@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: API keys read and change theme settings over REST
+
+- **What.** New owner-only scope `write:themes`: `GET /api/v1/themes/` lists the installed themes, and `GET` and `PUT /api/v1/themes/{name}/settings` read and change a theme's setting values. `PUT` merges the sent keys and validates them against the theme's settings schema; saves made with a key are audited as the key.
+- **Compatibility.** Owner-created `*` keys gain theme listing and theme settings over REST. Keys created by an editor do not, including `*`. Sessions and the admin behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:themes` as an unknown scope when a key is created or changed.
+
 ## Next release: API keys change tracking and site access over REST
 
 - **What.** `write:settings` now also unlocks `GET` and `PUT /api/v1/settings/tracking` and `GET` and `PUT /api/v1/settings/site-access`, with the same checks as the admin pages. `PUT` merges over the stored values. The site access password is write-only: responses carry `has_password` and never the password or its hash. Saves made with a key are audited as the key. REST `PATCH /api/v1/settings/site` now trims `custom_domain` and `notification_email`, and the notification email must be one address (no `,` or `;`) on both the admin form and REST.

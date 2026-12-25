@@ -63,6 +63,8 @@ GET /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owne
 GET /api/v1/settings/site/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=reached
 GET /api/v1/settings/tracking/{$} anon=401:invalid_token editor=403:forbidden owner=503:tracking_settings_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:tracking_settings_are_not_available
 GET /api/v1/terms/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=reached key-all-ed=reached key-all-own=reached
+GET /api/v1/themes/{$} anon=401:invalid_token editor=403:forbidden owner=503:theme_packages_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:theme_packages_are_not_available
+GET /api/v1/themes/{name}/settings anon=401:invalid_token editor=403:forbidden owner=503:theme_packages_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:theme_packages_are_not_available
 GET /api/v1/users/{$} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 GET /api/v1/users/{id} anon=401:invalid_token editor=403:forbidden owner=reached key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
 PATCH /api/v1/api-keys/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=403:forbidden
@@ -126,3 +128,4 @@ PUT /api/v1/settings/site-access/{$} anon=401:invalid_token editor=403:forbidden
 PUT /api/v1/settings/site/theme anon=401:invalid_token editor=403:forbidden owner=400:invalid_request_body key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=400:invalid_request_body
 PUT /api/v1/settings/tracking/{$} anon=401:invalid_token editor=403:forbidden owner=503:tracking_settings_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:tracking_settings_are_not_available
 PUT /api/v1/terms/{id} anon=401:invalid_token editor=403:forbidden owner=400:invalid_payload key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=400:invalid_payload
+PUT /api/v1/themes/{name}/settings anon=401:invalid_token editor=403:forbidden owner=503:theme_packages_are_not_available key-read-ed=403:forbidden key-all-ed=403:forbidden key-all-own=503:theme_packages_are_not_available

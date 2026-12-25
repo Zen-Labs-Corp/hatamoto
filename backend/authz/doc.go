@@ -28,7 +28,7 @@
 //     and only if the creator's role is allowed the action (so a key made by a
 //     read-only user can read but never write). A write scope implies the matching read scope (except that
 //     write:forms does not imply read:forms), "*" implies every scope, and the
-//     owner-only scopes (read:seo, write:seo, write:terms, write:forms, write:settings) need an owner as the creator, also through "*".
+//     owner-only scopes (read:seo, write:seo, write:terms, write:forms, write:settings, write:themes) need an owner as the creator, also through "*".
 //   - Owners and editors ignore the object; the author, contributor and
 //     reviewer roles decide some actions from CreatedBy and Status.
 //   - An action outside the catalogue is denied with ErrUnknownAction.

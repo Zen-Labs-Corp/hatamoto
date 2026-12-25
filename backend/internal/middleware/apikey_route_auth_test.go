@@ -196,6 +196,54 @@ func TestAuthOrAPIKeySiteSettings(t *testing.T) {
 	}
 }
 
+func TestAuthOrAPIKeyThemes(t *testing.T) {
+	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
+		k := testKey(scope)
+		k.CreatorRole = "owner"
+		return k
+	}
+	keys := map[string]*auth.APIKey{
+		"wt":    ownerKey(auth.ScopeWriteThemes),
+		"all":   ownerKey(auth.ScopeAll),
+		"ws":    ownerKey(auth.ScopeWriteSettings),
+		"went":  ownerKey(auth.ScopeWriteEntities),
+		"ent":   testKey(auth.ScopeReadEntities),
+		"wtEd":  testKey(auth.ScopeWriteThemes),
+		"allEd": testKey(auth.ScopeAll),
+	}
+	h := newKeyHarness(t, true, keys)
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/api/v1/themes"},
+		{"GET", "/api/v1/themes/"},
+		{"GET", "/api/v1/themes/kumo/settings"},
+		{"PUT", "/api/v1/themes/kumo/settings"},
+		{"GET", "/api/v1/themes/kumo/settings/"},
+	} {
+		for name := range keys {
+			wantCode := http.StatusForbidden
+			if name == "wt" || name == "all" {
+				wantCode = http.StatusOK
+			}
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != wantCode {
+				t.Errorf("%s %s with %s key: got %d want %d", c.method, c.path, name, rec.Code, wantCode)
+			}
+		}
+	}
+	for _, c := range []struct{ method, path string }{
+		{"POST", "/api/v1/themes/upload"},
+		{"POST", "/api/v1/themes/kumo/activate"},
+		{"DELETE", "/api/v1/themes/kumo/settings"},
+		{"GET", "/api/v1/themes/Kumo/settings"},
+		{"GET", "/api/v1/themes/a/b/settings"},
+	} {
+		for _, name := range []string{"wt", "all"} {
+			if rec := do(h.handler, c.method, c.path, name); rec.Code != http.StatusForbidden {
+				t.Errorf("%s %s with %s key: got %d want 403", c.method, c.path, name, rec.Code)
+			}
+		}
+	}
+}
+
 func TestAuthOrAPIKeyTrackingSiteAccess(t *testing.T) {
 	ownerKey := func(scope auth.APIKeyScope) *auth.APIKey {
 		k := testKey(scope)
@@ -715,6 +763,23 @@ func TestAuthOrAPIKeyOwnerOnlyScopeNeedsOwnerCreator(t *testing.T) {
 			})
 		}
 	}
+	for _, scope := range []auth.APIKeyScope{auth.ScopeWriteThemes, auth.ScopeAll} {
+		for _, role := range []string{"owner", "editor"} {
+			t.Run(string(scope)+"/themes/"+role, func(t *testing.T) {
+				k := testKey(scope)
+				k.CreatorRole = role
+				h := newKeyHarness(t, true, map[string]*auth.APIKey{"k": k})
+				rec := do(h.handler, "GET", "/api/v1/themes/", "k")
+				if role == "owner" {
+					if rec.Code == http.StatusForbidden {
+						t.Errorf("owner creator refused (403)")
+					}
+				} else if rec.Code != http.StatusForbidden || strings.TrimSpace(rec.Body.String()) != `{"error":"forbidden"}` {
+					t.Errorf("got %d %q, want 403 forbidden", rec.Code, rec.Body.String())
+				}
+			})
+		}
+	}
 	h := newKeyHarness(t, true, map[string]*auth.APIKey{"k": testKey(auth.ScopeAll)})
 	if rec := do(h.handler, "GET", "/api/v1/entities", "k"); rec.Code != http.StatusOK {
 		t.Errorf("* editor key on entities: got %d want 200", rec.Code)
@@ -779,6 +844,9 @@ func TestKeyRoutesKeepTheirScopes(t *testing.T) {
 		"PUT ^/api/v1/settings/tracking/?$":                            auth.ScopeWriteSettings,
 		"GET ^/api/v1/settings/site-access/?$":                         auth.ScopeWriteSettings,
 		"PUT ^/api/v1/settings/site-access/?$":                         auth.ScopeWriteSettings,
+		"GET ^/api/v1/themes/?$":                                       auth.ScopeWriteThemes,
+		"GET ^/api/v1/themes/" + themeName + "/settings/?$":            auth.ScopeWriteThemes,
+		"PUT ^/api/v1/themes/" + themeName + "/settings/?$":            auth.ScopeWriteThemes,
 		"GET ^/api/v1/media/?$":                                        auth.ScopeReadMedia,
 		"POST ^/api/v1/media/upload/?$":                                auth.ScopeWriteMedia,
 		"GET ^/api/v1/forms/?$":                                        auth.ScopeReadForms,
