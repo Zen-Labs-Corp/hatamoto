@@ -68,3 +68,54 @@ func joinN(s string, n int) string {
 	}
 	return out
 }
+
+const quoteFixture = `<h2>When did we open in 2014?</h2>
+<nav><p>Home. About us page link.</p></nav>
+<script>var x = "We opened in 2014 here today.";</script>
+<style>p { content: "We opened in 2014 here today."; }</style>
+<p>We opened in 2014 in a small hosted town. Support answers every ticket within 24 hours.</p>
+<p>Our team cares about doing the right thing every day.</p>`
+
+func TestPageQuotability(t *testing.T) {
+	t.Parallel()
+	q := PageQuotability(quoteFixture, "en")
+	if !q.Supported || q.Quotable != 2 || q.Total != 3 || len(q.Sentences) != 3 {
+		t.Fatalf("got %+v", q)
+	}
+	if pct, ok := q.Percent(); !ok || pct != 67 {
+		t.Errorf("Percent = %d, %v; want 67, true", pct, ok)
+	}
+
+	for _, body := range []string{"", "<h2>Only a heading</h2>", "<nav><p>Home. About us page link.</p></nav>"} {
+		q := PageQuotability(body, "en")
+		if q.HasText() {
+			t.Errorf("%q: HasText = true", body)
+		}
+		if pct, ok := q.Percent(); ok {
+			t.Errorf("%q: Percent ok with %d", body, pct)
+		}
+	}
+
+	for _, loc := range []string{"nl", "fr-FR", "es-MX"} {
+		q := PageQuotability(quoteFixture, loc)
+		if q.Supported || len(q.Sentences) != 0 || q.HasText() {
+			t.Errorf("%s: got %+v, want unsupported", loc, q)
+		}
+	}
+	for _, loc := range []string{"", "en", "en-GB", " EN-us "} {
+		if q := PageQuotability(quoteFixture, loc); !q.Supported || q.Total != 3 {
+			t.Errorf("%q: got %+v, want supported", loc, q)
+		}
+	}
+}
+
+func TestAnalyzeBodySkipsChrome(t *testing.T) {
+	t.Parallel()
+	st := analyzeBody(quoteFixture, "")
+	if len(st.Paragraphs) != 2 {
+		t.Errorf("Paragraphs = %q, want the 2 body paragraphs", st.Paragraphs)
+	}
+	if want := countWords("When did we open in 2014? We opened in 2014 in a small hosted town. Support answers every ticket within 24 hours. Our team cares about doing the right thing every day."); st.Words != want {
+		t.Errorf("Words = %d, want %d", st.Words, want)
+	}
+}

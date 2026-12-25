@@ -154,10 +154,26 @@ func attrOf(n *html.Node, key string) string {
 	return ""
 }
 
+// skippedElement reports an element whose content is not body text: page
+// chrome, code and inert markup.
+func skippedElement(n *html.Node) bool {
+	if n.Type != html.ElementNode {
+		return false
+	}
+	switch n.Data {
+	case "nav", "script", "style", "noscript", "template":
+		return true
+	}
+	return false
+}
+
 func textOf(n *html.Node) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
+		if skippedElement(n) {
+			return
+		}
 		if n.Type == html.TextNode {
 			b.WriteString(n.Data)
 		}
@@ -190,6 +206,9 @@ func analyzeBody(content, siteHost string) docStats {
 	inFAQ := false // a FAQ block's questions and answers are not outline headings or body paragraphs
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
+		if skippedElement(n) {
+			return
+		}
 		if n.Type == html.ElementNode && n.Data == "div" && strings.Contains(" "+attrOf(n, "class")+" ", " faq ") && !inFAQ {
 			inFAQ = true
 			defer func() { inFAQ = false }()

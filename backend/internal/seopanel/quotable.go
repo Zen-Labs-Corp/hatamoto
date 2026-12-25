@@ -215,3 +215,52 @@ func hasNamed(words []string) bool {
 }
 
 func notLetter(r rune) bool { return !unicode.IsLetter(r) }
+
+// Quotability is the quotability estimate of one page body.
+type Quotability struct {
+	Supported       bool       // false: the locale is not English and nothing was scored
+	Sentences       []Sentence // in body order, paragraph by paragraph
+	Quotable, Total int
+}
+
+// HasText reports whether any sentence was scored.
+func (q Quotability) HasText() bool { return q.Supported && q.Total > 0 }
+
+// Percent is the share of quotable sentences, rounded half up. ok is false
+// when there is no scored text, so callers never show "0%" for an empty page.
+func (q Quotability) Percent() (pct int, ok bool) {
+	if !q.HasText() {
+		return 0, false
+	}
+	return (q.Quotable*100 + q.Total/2) / q.Total, true
+}
+
+// englishLocale reports whether the primary subtag of a BCP 47 tag is "en".
+// The empty locale counts as English.
+func englishLocale(locale string) bool {
+	l := strings.ToLower(strings.TrimSpace(locale))
+	if i := strings.IndexAny(l, "-_"); i >= 0 {
+		l = l[:i]
+	}
+	return l == "" || l == "en"
+}
+
+// PageQuotability scores the paragraphs of a body's HTML; headings, nav,
+// scripts and styles are not scored. The empty locale counts as English:
+// callers pass the entity's locale resolved to the site language.
+func PageQuotability(bodyHTML, locale string) Quotability {
+	if !englishLocale(locale) {
+		return Quotability{}
+	}
+	q := Quotability{Supported: true}
+	for _, p := range analyzeBody(bodyHTML, "").Paragraphs {
+		for _, s := range ScoreSentences(p) {
+			q.Sentences = append(q.Sentences, s)
+			q.Total++
+			if s.Quotable {
+				q.Quotable++
+			}
+		}
+	}
+	return q
+}
