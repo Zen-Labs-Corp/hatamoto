@@ -170,6 +170,26 @@ func TestAnswersRewrite_FailClosed(t *testing.T) {
 	})
 }
 
+// A plugin error that quotes the sentences reaches neither the log nor the
+// returned error.
+func TestAnswersRewrite_ErrorTextStaysOut(t *testing.T) {
+	r := newCommentRig(t)
+	r.loadRewrite(t, rewriteManifest("rewriter", "error-echo", 0), true)
+	_, err := r.rt.Rewrite(context.Background(), "rewriter", rewriteIn)
+	if !errors.Is(err, ErrRewriteFailed) {
+		t.Fatalf("err = %v, want ErrRewriteFailed", err)
+	}
+	if strings.Contains(err.Error(), rewriteSentence) {
+		t.Fatalf("the sentence is in the error: %v", err)
+	}
+	if !strings.Contains(r.logs.String(), "answers.rewrite: failed") {
+		t.Fatalf("the failure was not logged:\n%s", r.logs.String())
+	}
+	if strings.Contains(r.logs.String(), rewriteSentence) {
+		t.Fatalf("the sentence was logged:\n%s", r.logs.String())
+	}
+}
+
 func TestAnswersRewrite_InputLimits(t *testing.T) {
 	many := make([]sdk.RewriteSentence, sdk.MaxRewriteSentences+1)
 	for i := range many {

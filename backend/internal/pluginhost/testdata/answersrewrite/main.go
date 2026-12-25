@@ -30,6 +30,8 @@ func init() {
 			echo(&v)
 		case "error":
 			return v, errors.New("boom")
+		case "error-echo": // an upstream error that quotes its input
+			return v, errors.New("400 Bad Request: " + v.Sentences[0].Text)
 		case "trap":
 			panic("trap")
 		case "empty":

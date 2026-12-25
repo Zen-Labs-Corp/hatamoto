@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"hatamoto.dev/core/internal/wasmhost"
 	"hatamoto.dev/sdk"
 )
 
@@ -79,14 +80,34 @@ func (r *Runtime) Rewrite(ctx context.Context, plugin string, in sdk.AnswersRewr
 		err = ctx.Err()
 	}
 	if err != nil {
-		r.log.Warn("answers.rewrite: failed", "plugin", plugin, "hook", sdk.AnswersRewriteF.Name, "error", err)
-		return nil, fmt.Errorf("%w: %v", ErrRewriteFailed, err)
+		class := rewriteFailureClass(err)
+		r.log.Warn("answers.rewrite: failed", "plugin", plugin, "hook", sdk.AnswersRewriteF.Name, "class", class)
+		return nil, fmt.Errorf("%w: %s", ErrRewriteFailed, class)
 	}
 	got, ok := res.(sdk.AnswersRewriteValue)
 	if !ok || len(got.Rewrites) == 0 {
 		return nil, fmt.Errorf("%w: no rewrites", ErrRewriteFailed)
 	}
 	return got.Rewrites, nil
+}
+
+// rewriteFailureClass names why a call failed in a fixed word. A plugin's own
+// error text can carry the sentences it was sent (an upstream API echoing its
+// input), so the text itself never reaches a log or a returned error.
+func rewriteFailureClass(err error) string {
+	switch {
+	case errors.Is(err, wasmhost.ErrCircuitOpen):
+		return "circuit open"
+	case errors.Is(err, wasmhost.ErrSaturated):
+		return "saturated"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout"
+	case errors.Is(err, wasmhost.ErrOutputTooLarge):
+		return "output too large"
+	}
+	return "plugin failed"
 }
 
 // validRewriteInput reports whether in is within the sdk.MaxRewrite* limits
