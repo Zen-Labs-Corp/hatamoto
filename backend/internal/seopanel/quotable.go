@@ -251,7 +251,7 @@ func hasDefinition(toks []string) bool {
 func hasNamed(words []string) bool {
 	for i, w := range words {
 		w = strings.TrimFunc(w, notLetter)
-		if i == 0 || w == "" || w == "I" || strings.HasPrefix(w, "I'") {
+		if i == 0 || w == "" || w == "I" || strings.HasPrefix(w, "I'") || strings.HasPrefix(w, "I’") {
 			continue
 		}
 		if unicode.IsUpper([]rune(w)[0]) {

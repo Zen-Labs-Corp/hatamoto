@@ -28,6 +28,7 @@ func TestScoreSentences(t *testing.T) {
 		{"definition not this", "This is the right thing to do for you.", ReasonNoFact, "", false},
 		{"definition not that", "That is the way we like to work each day.", ReasonNoFact, "", false},
 		{"means not this", "This means we can help you much faster now.", ReasonNoFact, "", false},
+		{"curly I is not named", "Sometimes I’ve wondered about doing the right thing.", ReasonNoFact, "", false},
 		{"too short", "It works well for us.", ReasonTooShort, "", false},
 		{"too long", long, ReasonTooLong, "", false},
 		{"no fact", "Our team cares about doing the right thing every day.", ReasonNoFact, "", false},
