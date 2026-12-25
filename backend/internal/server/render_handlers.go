@@ -146,9 +146,6 @@ type renderHandlers struct {
 	// asOfReq is set only on the per-request copy that renders the past.
 	asOfReq   *asOfSource
 	asOfPlain bool // CLI render: past page without the notice
-	// asOfTheme (optional) resolves the theme of a past date (packages.Manager.AsOfTheme).
-	// Called only for as-of requests.
-	asOfTheme func(context.Context, time.Time) packages.AsOfTheme
 	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
 	// engine is an old theme version: a page that fails to render is rendered again with it.
 	// nil on live handlers.
