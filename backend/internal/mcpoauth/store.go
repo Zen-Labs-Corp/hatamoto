@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"hatamoto.dev/core/internal/database"
 )
 
@@ -101,4 +102,14 @@ type GrantView struct {
 	Scopes                 []string
 	CreatedAt              time.Time
 	LastUsedAt             *time.Time
+}
+
+// personCols selects a Person from hatamoto_users aliased u. The role is the live one:
+// ” once the person's access has ended (same rule as API key creators).
+const personCols = `u.id, COALESCE(NULLIF(u.name, ''), u.email),
+	CASE WHEN u.access_ends_at <= now() THEN '' ELSE u.role END`
+
+// scanPerson scans the columns of personCols.
+func scanPerson(row pgx.Row, p *Person) error {
+	return row.Scan(&p.UserID, &p.Name, &p.Role)
 }

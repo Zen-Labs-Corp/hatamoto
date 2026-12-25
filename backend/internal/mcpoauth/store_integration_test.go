@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
 )
@@ -59,4 +60,14 @@ func (r *rig) count(t *testing.T, sql string, args ...any) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// newUser inserts a person with the given role and removes it (and its grants) afterwards.
+func (r *rig) newUser(t *testing.T, role string) uuid.UUID {
+	t.Helper()
+	id := uuid.New()
+	r.exec(t, `INSERT INTO hatamoto_users (id, email, role, name) VALUES ($1, $2, $3, 'Sam Person')`,
+		id, id.String()+"@example.com", role)
+	t.Cleanup(func() { r.exec(t, `DELETE FROM hatamoto_users WHERE id = $1`, id) })
+	return id
 }
