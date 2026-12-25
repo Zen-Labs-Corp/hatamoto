@@ -101,3 +101,18 @@ func TestPreviewStartRejectsSchemeRelativeTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateAssetsKeepsNoStore(t *testing.T) {
+	old := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		_, _ = w.Write([]byte("old"))
+	})
+	w := httptest.NewRecorder()
+	privateAssets(old).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/img/logo.png", nil))
+	if got := w.Header().Get("Cache-Control"); got != cachePrivate {
+		t.Fatalf("Cache-Control = %q, want %q", got, cachePrivate)
+	}
+	if w.Body.String() != "old" {
+		t.Fatalf("body = %q", w.Body.String())
+	}
+}

@@ -215,20 +215,48 @@ func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
 		var eng *render.Engine
 		if g != nil && asOfPresent(r) {
 			if src, ok := g.requestSource(r); ok {
-				eng, _ = src.engineFor()
+				if eng, _ = src.engineFor(); eng != nil {
+					return privateAssets(eng.AssetHandler())
+				}
 			}
 		}
-		if eng == nil && p != nil {
+		if p != nil {
 			eng = p.engine(r)
 		}
 		if eng == nil {
 			return nil
 		}
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Cache-Control", cachePrivate)
-			eng.AssetHandler().ServeHTTP(w, r)
-		})
+		return privateAssets(eng.AssetHandler())
 	})
+}
+
+// privateAssets serves another theme's assets with private, no-store, whatever
+// the asset handler sets, so a shared cache never keeps them under a live URL.
+func privateAssets(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(&privateWriter{ResponseWriter: w}, r)
+	})
+}
+
+// privateWriter forces Cache-Control to private, no-store when the header is written.
+type privateWriter struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (p *privateWriter) WriteHeader(code int) {
+	if !p.wrote {
+		p.wrote = true
+		p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
+	}
+	p.ResponseWriter.WriteHeader(code)
+}
+
+func (p *privateWriter) Write(b []byte) (int, error) {
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	return p.ResponseWriter.Write(b)
 }
 
 // inPreviewTheme wraps a view builder so the view is built for the previewed
