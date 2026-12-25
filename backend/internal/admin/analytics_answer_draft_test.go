@@ -1,0 +1,235 @@
+package admin
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/seopanel"
+	"hatamoto.dev/sdk"
+)
+
+// fakeDrafter is an AnswerDrafter with call counters.
+type fakeDrafter struct {
+	mu                          sync.Mutex
+	plugin                      string
+	n                           int
+	open                        *AnswerOpenDraft
+	openErr                     error
+	rewrites                    []sdk.RewriteText
+	rewriteErr, stageErr        error
+	locked                      bool
+	inputs                      []sdk.AnswersRewriteValue
+	staged                      []string // the staged bodies
+	opens, rewriteCalls, stages int
+}
+
+func (f *fakeDrafter) Source() (string, int) { return f.plugin, f.n }
+
+func (f *fakeDrafter) OpenDraft(context.Context, string, uuid.UUID) (AnswerOpenDraft, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.opens++
+	if f.open == nil {
+		return AnswerOpenDraft{}, false, f.openErr
+	}
+	return *f.open, true, f.openErr
+}
+
+func (f *fakeDrafter) Rewrite(_ context.Context, _ string, in sdk.AnswersRewriteValue) ([]sdk.RewriteText, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rewriteCalls++
+	f.inputs = append(f.inputs, in)
+	return f.rewrites, f.rewriteErr
+}
+
+func (f *fakeDrafter) StageDraft(_ context.Context, _ string, _ *entity.Entity, _, body string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.stages++
+	f.staged = append(f.staged, body)
+	return 7, f.stageErr
+}
+
+func (f *fakeDrafter) Begin(uuid.UUID) (func(), bool) { return func() {}, !f.locked }
+
+func (f *fakeDrafter) calls() (rewrites, stages int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.rewriteCalls, f.stages
+}
+
+// draftRig serves the default answer pages with d as the rewrite source and
+// body as the content of the first page.
+func draftRig(t *testing.T, d *fakeDrafter, body string) *rig {
+	t.Helper()
+	ents := seedAnswerEntities(t)
+	raw, err := jsonx.Marshal(map[string]any{"content": body})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents.ents[answerIDs()[0]].Attributes = raw
+	return newRig(t, func(dp *Deps) {
+		dp.Growth.Agents, dp.Growth.Referrals = &fakeAgentStats{}, fakeReferrals{}
+		dp.Content.Entities = ents
+		if d != nil { // never a typed nil
+			dp.Growth.AnswerDrafts = d
+		}
+	})
+}
+
+func TestAnswerDraftStates(t *testing.T) {
+	t.Parallel()
+	// One skipped sentence the body holds in one text node, one across a link.
+	const mixed = answersBody + `<p>Many great <a href="/x">customers</a> love our very popular work.</p>`
+	const hint = "Better wording needs a rewrite plugin. Install one under Plugins."
+	get := func(g *rig, token string) string {
+		t.Helper()
+		rec := g.do("GET", answerPageURL(""), token, nil, nil)
+		if rec.Code != 200 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		return cardOf(t, rec.Body.String(), "w-an-fix")
+	}
+	one := func() *fakeDrafter { return &fakeDrafter{plugin: "rw", n: 1} }
+
+	t.Run("no-source", func(t *testing.T) {
+		t.Parallel()
+		for name, d := range map[string]*fakeDrafter{"nil": nil, "zero": {n: 0}} {
+			card := get(draftRig(t, d, answersBody), "owner-token")
+			if !strings.Contains(card, hint) || strings.Contains(card, "Make a draft") || !strings.Contains(card, "Edit this page") {
+				t.Errorf("%s: card = %s", name, card)
+			}
+		}
+	})
+
+	t.Run("two-sources", func(t *testing.T) {
+		t.Parallel()
+		card := get(draftRig(t, &fakeDrafter{plugin: "rw", n: 2}, answersBody), "owner-token")
+		if !strings.Contains(card, "More than one plugin offers better wording, so Make a draft is off.") || strings.Contains(card, ">Make a draft<") {
+			t.Errorf("card = %s", card)
+		}
+	})
+
+	t.Run("ready", func(t *testing.T) {
+		t.Parallel()
+		g := draftRig(t, one(), answersBody)
+		page := g.do("GET", answerPageURL(""), "owner-token", nil, nil).Body.String()
+		card := cardOf(t, page, "w-an-fix")
+		qa := seopanel.PageQuotability(answersBody, "en")
+		cands, _ := answerCandidates(qa, answersBody)
+		if len(cands) != 1 {
+			t.Fatalf("%d candidates, want 1", len(cands))
+		}
+		for _, want := range []string{
+			"Make a draft sends the skipped sentence to “rw”. Nothing is published until you approve it.",
+			"<span>Make a draft</span>", `type="submit"`,
+		} {
+			if !strings.Contains(card, want) {
+				t.Errorf("card missing %q: %s", want, card)
+			}
+		}
+		for _, want := range []string{
+			`action="/admin/analytics/answers/draft"`, `name="page" value="` + answerIDs()[0].String() + `"`,
+			`name="sum" value="` + candidateSum(cands) + `"`,
+		} {
+			if !strings.Contains(page, want) {
+				t.Errorf("page missing %q", want)
+			}
+		}
+		// the only primary, "Edit this page", comes last in the footer (UI-01)
+		if i, j := strings.Index(card, "Edit this page"), strings.Index(card, "Make a draft</span>"); j < 0 || i < j || strings.Count(card, "hm-btn--primary") != 1 {
+			t.Errorf("button order or variant wrong: %s", card)
+		}
+	})
+
+	t.Run("some-placeable", func(t *testing.T) {
+		t.Parallel()
+		qa := seopanel.PageQuotability(mixed, "en")
+		cands, skipped := answerCandidates(qa, mixed)
+		if skipped != 2 || len(cands) != 1 {
+			t.Fatalf("fixture: %d candidates of %d skipped, want 1 of 2", len(cands), skipped)
+		}
+		card := get(draftRig(t, one(), mixed), "owner-token")
+		if want := "Make a draft sends 1 of the 2 skipped sentences to “rw”; the others cross a link or formatting, or appear more than once."; !strings.Contains(card, want) {
+			t.Errorf("card = %s", card)
+		}
+	})
+
+	t.Run("none-placeable", func(t *testing.T) {
+		t.Parallel()
+		const body = `<p>Our very <b>popular</b> company offers many great solutions.</p>`
+		card := get(draftRig(t, one(), body), "owner-token")
+		if !strings.Contains(card, "cannot be changed in place") || strings.Contains(card, ">Make a draft<") {
+			t.Errorf("card = %s", card)
+		}
+	})
+
+	t.Run("open", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.open = &AnswerOpenDraft{ChangesetID: 42, ExpiresAt: time.Date(2027, 1, 5, 10, 30, 0, 0, time.UTC)}
+		g := draftRig(t, d, answersBody)
+		card := get(g, "owner-token")
+		href := g.a.changesetURL("rw", 42, "")
+		for _, want := range []string{`href="` + href + `"`, "Review the draft", "“rw” has a suggestion waiting for review on this page. It is deleted on 5 Jan 2027 10:30 if nobody decides."} {
+			if !strings.Contains(card, want) {
+				t.Errorf("missing %q in %s", want, card)
+			}
+		}
+		if strings.Contains(card, ">Make a draft<") {
+			t.Error("button shown with an open draft")
+		}
+	})
+
+	t.Run("open-error", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		d.openErr = errors.New("db down")
+		card := get(draftRig(t, d, answersBody), "owner-token")
+		if !strings.Contains(card, "The draft status could not be read.") || strings.Contains(card, ">Make a draft<") || strings.Contains(card, "db down") {
+			t.Errorf("card = %s", card)
+		}
+	})
+
+	t.Run("editor", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		card := get(draftRig(t, d, answersBody), "editor-token")
+		if strings.Contains(card, "Make a draft") || strings.Contains(card, hint) || !strings.Contains(card, "Edit this page") {
+			t.Errorf("card = %s", card)
+		}
+		if d.opens != 0 {
+			t.Error("the editor's view read the draft status")
+		}
+	})
+
+	t.Run("blocks-and-english", func(t *testing.T) {
+		t.Parallel()
+		g := draftRig(t, one(), `{}`)
+		ents := g.a.deps.Content.Entities.(*fakeEntities)
+		ents.ents[answerIDs()[0]].Attributes = []byte(`{"page_doc":{"blocks":["x"]}}`)
+		for name, path := range map[string]string{"blocks": answerPageURL(""), "english": "/admin/analytics/answers?page=" + answerIDs()[2].String()} {
+			body := g.do("GET", path, "owner-token", nil, nil).Body.String()
+			if strings.Contains(body, "Make a draft") || strings.Contains(body, hint) {
+				t.Errorf("%s: draft UI shown", name)
+			}
+		}
+	})
+
+	t.Run("get-never-writes", func(t *testing.T) {
+		t.Parallel()
+		d := one()
+		get(draftRig(t, d, answersBody), "owner-token")
+		if r, s := d.calls(); r != 0 || s != 0 {
+			t.Errorf("GET made %d Rewrite and %d StageDraft calls", r, s)
+		}
+	})
+}

@@ -312,6 +312,9 @@ type GrowthDeps struct {
 	ChangesetPreview ChangesetPreviewer
 	// Reviewer reviews, publishes and undoes changesets (nil = unavailable).
 	Reviewer ChangesetReviewer
+	// AnswerDrafts is the rewrite source behind "Make a draft" on the Answers
+	// page detail (nil = no source; reviewers see a hint).
+	AnswerDrafts AnswerDrafter
 	// RunReader reads plugin runs (nil = the run pages are unavailable).
 	RunReader RunReader
 	// Standing reads and records standing approvals (nil = no Automatic updates tab).

@@ -39,6 +39,7 @@ type answerDetail struct {
 	Paras      []answerPara
 	Fixes      []string
 	EditHref   string // "" when the viewer cannot edit
+	Draft      *answerDraftView
 	Back       string
 }
 
@@ -234,6 +235,7 @@ func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int6
 		fetch30, fetch7 = "Not available", "Not available"
 	}
 	facts := ui.Stat{Label: "Quotable facts", Value: "Not scored"}
+	var scored *seopanel.Quotability
 	body, blocks := entityBody(e)
 	qa := seopanel.PageQuotability(body, e.Locale)
 	switch {
@@ -245,6 +247,7 @@ func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int6
 		out.State, out.Note = "notext", "This page has no paragraph text to score."
 	default:
 		out.Paras, out.Fixes = answerParas(qa), answerFixes(qa, body)
+		scored = &qa
 		pct, _ := qa.Percent()
 		facts = ui.Stat{Label: "Quotable facts", Value: strconv.Itoa(qa.Quotable) + " of " + strconv.Itoa(qa.Total), Note: strconv.Itoa(pct) + "%"}
 	}
@@ -254,6 +257,9 @@ func (a *Admin) answerDetail(ctx context.Context, e *entity.Entity, d7, d30 int6
 	out.Stats = []ui.Stat{{Label: "AI fetches, last 30 days", Value: fetch30}, {Label: "AI fetches, last 7 days", Value: fetch7}, facts}
 	if a.canEntity(ctx, authz.ActionEntityUpdate, e) {
 		out.EditHref = a.entityEditHref(usesVisualEditor(sc, e), e.ID.String())
+	}
+	if scored != nil {
+		out.Draft = a.answerDraftView(ctx, e, *scored, body)
 	}
 	return out
 }
