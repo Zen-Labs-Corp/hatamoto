@@ -1,0 +1,104 @@
+package mcpoauth
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/database"
+)
+
+// Default caps (ADR 0020 Decisions 3 and 4).
+const (
+	DefaultMaxClients = 500
+	DefaultMaxPending = 1000
+)
+
+// Lifetimes (ADR 0020 Decisions 4, 6 and 7).
+const (
+	CodeTTL      = 60 * time.Second
+	AccessTTL    = time.Hour
+	RefreshTTL   = 30 * 24 * time.Hour
+	PendingTTL   = 10 * time.Minute
+	RefreshGrace = 30 * time.Second
+)
+
+var (
+	ErrNotFound     = errors.New("mcpoauth: not found")
+	ErrInvalidToken = errors.New("mcpoauth: invalid token")
+	ErrUserGone     = errors.New("mcpoauth: person removed or access ended")
+	ErrCodeInvalid  = errors.New("mcpoauth: invalid authorization code")
+	ErrCodeReused   = errors.New("mcpoauth: authorization code reused")
+	ErrRefreshGrace = errors.New("mcpoauth: refresh token spent inside the grace window")
+	ErrRefreshReuse = errors.New("mcpoauth: refresh token reused")
+	ErrClientCap    = errors.New("mcpoauth: client limit reached")
+	ErrInvalidInput = errors.New("mcpoauth: invalid input")
+)
+
+// Options tunes the store. A value <= 0 selects the default.
+type Options struct{ MaxClients, MaxPending int }
+
+// Store persists clients, pending requests, codes, grants and tokens.
+// Every time comparison uses the database clock.
+type Store struct {
+	db  *database.DB
+	opt Options
+}
+
+// NewStore returns a Store on db.
+func NewStore(db *database.DB, opt Options) *Store {
+	if opt.MaxClients <= 0 {
+		opt.MaxClients = DefaultMaxClients
+	}
+	if opt.MaxPending <= 0 {
+		opt.MaxPending = DefaultMaxPending
+	}
+	return &Store{db: db, opt: opt}
+}
+
+// Person is the signed-in person behind a grant. Role is the live role, never empty.
+type Person struct {
+	UserID uuid.UUID
+	Name   string
+	Role   string
+}
+
+// AllowFunc lets the caller refuse a person before anything is issued. nil means allow.
+type AllowFunc func(ctx context.Context, p Person) error
+
+// Client is a registered public client.
+type Client struct {
+	ID           uuid.UUID
+	Name         string
+	RedirectURIs []string
+	CreatedAt    time.Time
+}
+
+// Pair is a freshly issued access and refresh token.
+type Pair struct {
+	Access, Refresh               string
+	AccessExpires, RefreshExpires time.Time
+	GrantID                       uuid.UUID
+	Scopes                        []string
+	Person                        Person
+}
+
+// Access is a verified access token.
+type Access struct {
+	GrantID, ClientID uuid.UUID
+	ClientName        string
+	Scopes            []string
+	Resource          string
+	Expires           time.Time
+	Person            Person
+}
+
+// GrantView is a grant as listed to its owner or an administrator.
+type GrantView struct {
+	ID, ClientID, UserID   uuid.UUID
+	ClientName, PersonName string
+	Scopes                 []string
+	CreatedAt              time.Time
+	LastUsedAt             *time.Time
+}
