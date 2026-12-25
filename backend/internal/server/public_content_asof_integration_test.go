@@ -158,6 +158,15 @@ func TestPublicContentAsOf_Integration(t *testing.T) {
 		t.Fatalf("as_of item = %d %q header=%q, want 200 Old with the header", rec.Code, itemTitle(rec), rec.Header().Get(publicAsOfHeader))
 	}
 
+	// A percent-encoded parameter name is the same parameter.
+	encoded := do(item+"?as%5Fof="+asOf, nil)
+	if encoded.Code != 200 || itemTitle(encoded) != "Old" || encoded.Header().Get(publicAsOfHeader) == "" {
+		t.Errorf("as%%5Fof item = %d %q header=%q, want 200 Old with the header", encoded.Code, itemTitle(encoded), encoded.Header().Get(publicAsOfHeader))
+	}
+	if got, want := titles(do(list+"?as%5Fof="+asOf, nil)), titles(do(list+"?as_of="+asOf, nil)); got != want {
+		t.Errorf("as%%5Fof list = %q, as_of list = %q, want the same", got, want)
+	}
+
 	// A3: what exists at T.
 	if got := titles(do(list+"?as_of="+asOf, nil)); !sameSet(got, "Old", "Stays", "Unpublished Later") {
 		t.Errorf("list at T = %q, want Old, Stays, Unpublished Later", got)
