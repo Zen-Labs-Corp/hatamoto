@@ -264,7 +264,7 @@ func PageQuotability(bodyHTML, locale string) Quotability {
 		return Quotability{}
 	}
 	q := Quotability{Supported: true}
-	for _, p := range analyzeBody(bodyHTML, "").Paragraphs {
+	for _, p := range scanBody(bodyHTML, "", true).Paragraphs {
 		for _, s := range ScoreSentences(p) {
 			q.Sentences = append(q.Sentences, s)
 			q.Total++

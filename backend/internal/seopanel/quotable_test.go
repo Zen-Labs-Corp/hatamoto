@@ -116,11 +116,23 @@ func TestPageQuotability(t *testing.T) {
 
 func TestAnalyzeBodySkipsChrome(t *testing.T) {
 	t.Parallel()
-	st := analyzeBody(quoteFixture, "")
+	st := scanBody(quoteFixture, "", true)
 	if len(st.Paragraphs) != 2 {
 		t.Errorf("Paragraphs = %q, want the 2 body paragraphs", st.Paragraphs)
 	}
 	if want := countWords("When did we open in 2014? We opened in 2014 in a small hosted town. Support answers every ticket within 24 hours. Our team cares about doing the right thing every day."); st.Words != want {
 		t.Errorf("Words = %d, want %d", st.Words, want)
+	}
+}
+
+func TestAnalyzeBodyKeepsNavLinks(t *testing.T) {
+	t.Parallel()
+	const body = `<nav><a href="/menu">Menu</a><img src="/l.png" alt="Logo"></nav><p>Read <a href="/more">more</a> here today.</p>`
+	st := analyzeBody(body, "")
+	if st.Internal != 2 || st.Images != 1 {
+		t.Errorf("Internal = %d, Images = %d; want 2, 1 (nav counts for the SEO checks)", st.Internal, st.Images)
+	}
+	if st := scanBody(body, "", true); st.Words != 4 {
+		t.Errorf("chrome-skipping Words = %d, want 4", st.Words)
 	}
 }

@@ -167,11 +167,14 @@ func skippedElement(n *html.Node) bool {
 	return false
 }
 
-func textOf(n *html.Node) string {
+func textOf(n *html.Node) string { return textOfSkipping(n, false) }
+
+// textOfSkipping is textOf that leaves out skippedElement subtrees when skip is set.
+func textOfSkipping(n *html.Node, skip bool) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
-		if skippedElement(n) {
+		if skip && skippedElement(n) {
 			return
 		}
 		if n.Type == html.TextNode {
@@ -194,7 +197,15 @@ func textOf(n *html.Node) string {
 // analyzeBody reads the body HTML. siteHost is the host that makes an absolute
 // link internal.
 func analyzeBody(content, siteHost string) docStats {
+	return scanBody(content, siteHost, false)
+}
+
+// scanBody is analyzeBody. With skipChrome set, nav, script, style, noscript
+// and template subtrees are ignored; the SEO checks do not set it, so their
+// counts (links, images) still include navigation.
+func scanBody(content, siteHost string, skipChrome bool) docStats {
 	var st docStats
+	textOf := func(n *html.Node) string { return textOfSkipping(n, skipChrome) }
 	root, err := html.Parse(strings.NewReader(content))
 	if err != nil {
 		return st
@@ -206,7 +217,7 @@ func analyzeBody(content, siteHost string) docStats {
 	inFAQ := false // a FAQ block's questions and answers are not outline headings or body paragraphs
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
-		if skippedElement(n) {
+		if skipChrome && skippedElement(n) {
 			return
 		}
 		if n.Type == html.ElementNode && n.Data == "div" && strings.Contains(" "+attrOf(n, "class")+" ", " faq ") && !inFAQ {
