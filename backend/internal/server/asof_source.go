@@ -31,13 +31,14 @@ type asOfTheme struct {
 // asOfSource is the content state of the site as of one past time. It implements
 // contentsource.Source and owns the render engine of that state.
 type asOfSource struct {
-	requested time.Time // the time the viewer asked for
-	at        time.Time // what is shown: requested, but not before the history starts
-	start     time.Time // history start; zero when unknown
-	rels      map[string]string
-	tables    []string
-	location  *time.Location // the site time zone for the notice; nil is UTC
-	themeNote string         // why the theme differs from the one active then, "" normally
+	requested  time.Time  // the time the viewer asked for
+	at         time.Time  // what is shown: requested, but not before the history starts
+	start      time.Time  // history start; zero when unknown
+	prev, next *time.Time // adjacent change instants; nil when none
+	rels       map[string]string
+	tables     []string
+	location   *time.Location // the site time zone for the notice; nil is UTC
+	themeNote  string         // why the theme differs from the one active then, "" normally
 
 	mu   sync.Mutex
 	memo map[string]any
@@ -131,6 +132,15 @@ func (a *asOfSource) engineFor() (*render.Engine, error) {
 	return a.engine, a.engErr
 }
 
+// clampPrev drops a previous change that lies before the history start (the viewer
+// cannot step to a state that is not shown); a zero start keeps it.
+func clampPrev(prev *time.Time, start time.Time) *time.Time {
+	if prev != nil && !start.IsZero() && prev.Before(start) {
+		return nil
+	}
+	return prev
+}
+
 // asOfSourceFor builds the source for requested: it reads where history starts (capped by
 // the owner's retention) and prepares the engine builder for theme th.
 func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOfTheme) (*asOfSource, error) {
@@ -156,6 +166,15 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 		}
 	}
 	a := newAsOfSource(requested, start)
+	if s.db != nil {
+		// A failure only hides the step links, never the page.
+		prev, next, err := history.NewStore(s.db).Adjacent(ctx, a.at)
+		if err != nil {
+			s.logger.Warn("as-of: adjacent changes", "error", err)
+		} else {
+			a.prev, a.next = clampPrev(prev, start), next
+		}
+	}
 	a.themeNote = th.Note
 	if s.siteConfig != nil {
 		if cfg := s.siteConfig.Cached(); cfg != nil && cfg.Timezone != "" {

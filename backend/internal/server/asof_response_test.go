@@ -75,6 +75,43 @@ func TestAsOfDecorate(t *testing.T) {
 	}
 }
 
+func TestAsOfDecorateSteps(t *testing.T) {
+	a := newAsOfSource(time.Date(2026, 1, 2, 15, 4, 30, 0, time.UTC), time.Time{})
+	prev := time.Date(2026, 1, 2, 14, 0, 0, 123456789, time.UTC)
+	next := time.Date(2026, 1, 3, 9, 30, 0, 0, time.UTC)
+	a.prev, a.next = &prev, &next
+	r := httptest.NewRequest("GET", "/shop?x=1", nil)
+	out := string(a.decorate(r, []byte("<body>x</body>")))
+
+	for _, want := range []string{
+		"Viewing <strong>2 Jan 2026, 15:04:30 (UTC)</strong>",
+		`<a href="/-/as-of?` + asOfParam + `=2026-01-02T14%3A00%3A00.123456789Z&amp;next=%2Fshop%3Fx%3D1">‹ Previous change</a>`,
+		`<a href="/-/as-of?` + asOfParam + `=2026-01-03T09%3A30%3A00Z&amp;next=%2Fshop%3Fx%3D1">Next change ›</a>`,
+		`">Back to today ×</a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+	if n := strings.Count(out, `class="hm-asof-bar"`); n != 1 {
+		t.Errorf("bar count = %d", n)
+	}
+
+	a.prev, a.next = nil, nil
+	out = string(a.decorate(r, []byte("<body>x</body>")))
+	for _, want := range []string{`<span aria-disabled="true">‹ Previous change</span>`, `<span aria-disabled="true">Next change ›</span>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "Previous change</a>") || strings.Contains(out, "Next change ›</a>") {
+		t.Errorf("step link without a change: %s", out)
+	}
+	if !strings.Contains(out, "Back to today ×</a>") {
+		t.Errorf("back link missing: %s", out)
+	}
+}
+
 // asOfFixture is a render fixture whose handlers have an as-of gate with one owner session.
 func asOfFixture(t *testing.T) (*renderFixture, *http.Cookie, *http.Cookie) {
 	t.Helper()

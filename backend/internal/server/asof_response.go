@@ -58,12 +58,26 @@ var (
 
 // asOfBarStyle styles the notice. Inline, no script, no reference to admin CSS.
 const asOfBarStyle = `<style data-hm-asof-style>` +
-	`.hm-asof-bar{margin:0;padding:.6rem 1rem;background:#1f3a5f;color:#fff;font:14px/1.4 system-ui,sans-serif;text-align:center}` +
-	`.hm-asof-bar p{margin:.15rem 0}.hm-asof-bar a{color:#fff;text-decoration:underline}` +
+	`.hm-asof-bar{position:sticky;top:0;z-index:2147483000;margin:0;padding:.6rem 1rem;background:#1f3a5f;color:#fff;font:14px/1.4 system-ui,sans-serif;text-align:center}` +
+	`.hm-asof-bar p{margin:.15rem 0}.hm-asof-bar a{color:#fff;text-decoration:underline;margin:0 .5rem}` +
+	`.hm-asof-bar a:focus-visible{outline:2px solid #fff;outline-offset:2px}.hm-asof-bar [aria-disabled]{opacity:.6;margin:0 .5rem}` +
 	`.hm-asof-formnote{font:14px/1.4 system-ui,sans-serif;font-style:italic}` +
 	`</style>`
 
 const asOfFormNote = `<p class="hm-asof-formnote">Forms are off while viewing the past</p>`
+
+// asOfStep is the entry address that views the site at t, then opens uri.
+func asOfStep(t time.Time, uri string) string {
+	return asOfEntryPath + "?" + asOfParam + "=" + url.QueryEscape(t.UTC().Format(time.RFC3339Nano)) + "&next=" + url.QueryEscape(uri)
+}
+
+// asOfStepLink is a link to the change at t, or a disabled label when there is none.
+func asOfStepLink(t *time.Time, uri, label string) string {
+	if t == nil {
+		return `<span aria-disabled="true">` + label + `</span>`
+	}
+	return `<a href="` + html.EscapeString(asOfStep(*t, uri)) + `">` + label + `</a>`
+}
 
 // decorate adds the notice after <body ...> and makes every form inert with a note. A
 // document without a body is returned unchanged.
@@ -78,9 +92,16 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	}
 	var b strings.Builder
 	b.WriteString(`<div class="hm-asof-bar" role="region" aria-label="Past view">`)
-	b.WriteString(`<p>Viewing the site as it was on <strong>` + html.EscapeString(a.requested.In(loc).Format("2 Jan 2006, 15:04")) + ` (` + html.EscapeString(loc.String()) + `)</strong>. `)
-	back := asOfEntryPath + "?" + asOfParam + "=off&next=" + url.QueryEscape(r.URL.RequestURI())
-	b.WriteString(`<a href="` + html.EscapeString(back) + `">Back to today</a></p>`)
+	layout := "2 Jan 2006, 15:04"
+	if a.requested.Second() != 0 {
+		layout = "2 Jan 2006, 15:04:05"
+	}
+	uri := r.URL.RequestURI()
+	b.WriteString(`<p>Viewing <strong>` + html.EscapeString(a.requested.In(loc).Format(layout)) + ` (` + html.EscapeString(loc.String()) + `)</strong>`)
+	b.WriteString(asOfStepLink(a.prev, uri, "‹ Previous change"))
+	b.WriteString(asOfStepLink(a.next, uri, "Next change ›"))
+	back := asOfEntryPath + "?" + asOfParam + "=off&next=" + url.QueryEscape(uri)
+	b.WriteString(`<a href="` + html.EscapeString(back) + `">Back to today ×</a></p>`)
 	if a.at.After(a.requested) {
 		b.WriteString(`<p>History starts on ` + html.EscapeString(a.at.In(loc).Format("2 Jan 2006")) + `; showing the earliest recorded state.</p>`)
 	}
