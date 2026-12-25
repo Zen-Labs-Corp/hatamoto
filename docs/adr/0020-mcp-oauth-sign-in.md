@@ -119,15 +119,25 @@ redirect addresses, so replacing it later (see Not decided, Q1) is cheap.
 challenge and `resource`. `state` is required by this server, which goes
 beyond OAuth 2.1 (PKCE already covers it); the response carries `iss`
 (RFC 9207). A bad client or a bad redirect address shows an error page and
-never redirects. Every other error goes back to the registered redirect
-address with an OAuth error code.
+never redirects. Any other error found before the person has signed in and
+seen the consent screen also shows the neutral error page and does not
+redirect, because anyone can register a redirect address (RFC 9700 section
+4.11.2). Errors go back to the client only from the consent step (Cancel, a
+role that cannot connect, an expired pending request), through the 200 page of
+the consent POST.
 
 A valid request is stored server-side as a pending authorization request: a
 random id, the validated parameters, a life of 10 minutes, one use. Step 2
-adds its table. Nothing else travels through `next`: the client parameters
+adds its table, with a total cap and a purge job, because rows are created
+without authentication. Nothing else travels through `next`: the client parameters
 never pass through the sign-in form or the URL, so the consent page cannot be
 reached with parameters that skipped these checks, and `SafeNextFor` (which
 drops a `next` over 2048 bytes) cannot cut a long `state`.
+
+Every `/oauth/*` response and the metadata error pages send
+`Cache-Control: no-store` (RFC 6749 section 5.1 requires it for token
+responses; the authorize page holds a pending request id and the admin
+address).
 
 `/oauth/authorize` answers 200 with a neutral page and a "Continue to sign
 in" link, not a redirect. This makes the next hop same-site, which the
@@ -150,7 +160,8 @@ Consent needs a live admin session. The consent GET and POST ask
 every call. A person who lacks it (an author, contributor or reviewer, today)
 sees a page saying their role cannot connect MCP clients, and the client
 receives `access_denied`; no grant is made. The POST is CSRF-protected,
-consumes the pending request id once and checks that it is still valid, then
+consumes the pending request id once and checks that it is still valid and
+that the client still exists (the cap may have evicted it mid-flow), then
 mints the code from the stored request and the session user, never from
 posted fields. The screen shows the client name, the host of the return
 address, the person's name and role, and the choice of preset. Cancel returns
@@ -162,7 +173,10 @@ redirect to the client. It answers 200 with a page whose link and meta
 refresh go to the client's redirect address with the code (or the error), the
 same pattern as `continueSignIn`. The CSP is not relaxed, and the page keeps
 the admin framing denial (`X-Frame-Options: DENY`, `frame-ancestors 'none'`),
-whatever the client. The step-5 browser check (admin-qa) must drive the
+whatever the client. The address is the stored, validated redirect address,
+with the query built by URL encoding (`url.Values`: `state`, `code`, `iss`).
+Step 4 documents `View.ContinueTo` as no longer same-origin only, and puts
+nothing but that address in it. The step-5 browser check (admin-qa) must drive the
 whole flow in Chromium, including this hop, because a Go test with no
 browser cannot catch a blocked navigation.
 
@@ -197,9 +211,14 @@ distinct from `nxk_`.
   sliding: a grant in regular use does not expire, and an unused one ends
   after 30 days. Spent refresh token hashes are kept until the grant ends.
   The previous token of a pair may be presented again for 30 seconds after
-  its rotation and then returns the same new pair, so a retry or two parallel
-  refreshes of an honest client do not disconnect it. Any later reuse of a spent
-  token revokes the whole grant and is audited.
+  its rotation. It then returns the same new pair, which core keeps in
+  process memory only, for those 30 seconds and never on disk (core is one
+  process, ADR 0002). So a retry or two parallel refreshes of an honest client
+  do not disconnect it, and tokens are never stored readable. If the pair is no
+  longer in memory (after a restart), a replay inside the window gets
+  `invalid_grant` and does not revoke the grant. Any reuse after the window
+  revokes the whole grant and is audited. A replay never creates a second
+  refresh chain.
 - `/oauth/token` checks `resource` on both grants against the code and the
   grant. Before it issues anything on a refresh it applies the checks of
   Decision 7 (person exists and has access, switch on, grant not revoked,
@@ -233,14 +252,18 @@ actor is not a key actor. Step 3 changes this exactly as follows:
 - `agentpolicy.Request` gains a `Subject` field (`key` or `grant`). For a
   grant, `RequestFor` sets it to `grant` and the requester text to
   `mcp-grant:<grant id>`, instead of trimming `api-key:` from the name.
-  `Changes(keyID)` for a staged grant change takes the grant id with that
-  subject. ADR 0016 allows `Request` to gain fields.
+  `Changes(keyID)` for a staged grant change takes the grant id alone,
+  because key and grant ids are unique UUIDs and cannot collide. ADR 0016
+  allows `Request` to gain fields.
+- `audit.KindGrant` is in the public `hatamoto.dev/core/audit` package, so
+  sinks and plugins see a new `ActorKind` value. The step-3 changelog says so.
 
 ### 8. Audit
 
 The actor is the person's display name, via mcp, and the detail holds the
 client name and the grant id. `hatamoto_mcp_audit` gains a nullable `grant_id`
-beside `api_key_id`. A grant row leaves `api_key_id` empty, sets `grant_id`,
+beside `api_key_id`. It is a plain nullable uuid with no foreign key, like
+`api_key_id`, so audit rows outlive the grant and the person. A grant row leaves `api_key_id` empty, sets `grant_id`,
 and puts the person's display name in `api_key_name` (the column the audit
 page shows as the actor). The audit page (`server/admin_audit.go`) filters by
 `api_key_id` and lists the "k:" facet from it today. Step 6 changes both to
@@ -279,7 +302,9 @@ does not revive a revoked grant.
 "Let people connect MCP clients by signing in" is off by default and sits in
 Settings > System > Integrations, beside the API keys and the public API
 switch. Its help text says that turning it on makes the private admin address
-discoverable without signing in. While it is off:
+discoverable without signing in. It also says that turning the switch off
+and choosing a new address with `hatamoto admin-url set` restores Layer C.
+While it is off:
 
 - the metadata documents, `/oauth/*` and the consent page answer 404;
 - the 401 from `/mcp` has no `resource_metadata`;
@@ -289,7 +314,9 @@ discoverable without signing in. While it is off:
 ### 11. What stays an API key
 
 `nxk_` keys work at `/mcp` and on the REST API with the switch on or off.
-Token verification takes the grant path only for the grant prefixes. Keys
+Token verification takes the grant path only for the grant prefixes. The
+REST API refuses `hmo_` tokens in version 1, so nobody wires grants into
+`restAuditActor`. Keys
 remain the answer for scripts, servers and anything without a browser.
 
 ### 12. Storage
@@ -330,7 +357,8 @@ are long-lived, and a grant belongs to a person and expires.
   Core publishes it to anyone who registers a client and starts a request.
   This removes Layer C of `docs/SECURITY_MODEL.md` (the per-install admin
   address) on every install that turns the switch on. Step 6 adds that
-  carve-out to the security model.
+  carve-out to the security model, including that turning the switch off and
+choosing a new address with `hatamoto admin-url set` restores Layer C.
 - A person who is already signed in sees the consent page after one extra
   click, and a person below the roles that may connect MCP clients sees a
   refusal page.
@@ -338,7 +366,8 @@ are long-lived, and a grant belongs to a person and expires.
 ## Security
 
 - Redirect addresses match exactly, and a bad client or redirect never
-  redirects.
+  redirects. `/oauth/authorize` never redirects before the person has signed
+  in.
 - PKCE with `S256` is required. `resource` is required and checked against
   this site's `/mcp`.
 - The consent POST is CSRF-protected, needs a live admin session, a role
