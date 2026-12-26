@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestPurgeHorizons(t *testing.T) {
@@ -168,8 +170,8 @@ func TestRevokedTokenFailsVerify(t *testing.T) {
 	ctx := context.Background()
 	u, c := r.newUser(t, "editor"), r.newClient(t)
 	pair := tokMint(t, r, u, c)
-	if _, found, err := r.store.RevokeByToken(ctx, pair.Refresh); err != nil || !found {
-		t.Fatalf("RevokeByToken = %v, %v", found, err)
+	if _, revoked, err := r.store.RevokeByToken(ctx, pair.Refresh, uuid.Nil); err != nil || !revoked {
+		t.Fatalf("RevokeByToken = %v, %v", revoked, err)
 	}
 	if _, err := r.store.VerifyAccess(ctx, pair.Access); !errors.Is(err, ErrInvalidToken) {
 		t.Errorf("VerifyAccess: err = %v, want ErrInvalidToken", err)

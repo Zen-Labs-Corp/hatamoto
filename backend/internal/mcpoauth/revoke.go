@@ -28,29 +28,48 @@ func (s *Store) revokeWhere(ctx context.Context, by *uuid.UUID, cond string, arg
 	return n, err
 }
 
-// RevokeByToken revokes the grant behind an access or refresh token, whatever the token's
-// state. It reports false for an unknown or foreign token (RFC 7009 still answers 200).
-func (s *Store) RevokeByToken(ctx context.Context, token string) (uuid.UUID, bool, error) {
+// RevokedGrant is the grant behind a token passed to RevokeByToken.
+type RevokedGrant struct {
+	GrantID, UserID, ClientID uuid.UUID
+	PersonName, ClientName    string
+}
+
+// RevokeByToken revokes the live grant behind an access or refresh token, whatever the
+// token's own state. clientID, when not uuid.Nil, must be the grant's client, else the token
+// counts as unknown. revoked is true only when this call revoked a live grant: an unknown or
+// foreign token, another client's token and an already revoked grant all give false (RFC 7009
+// answers 200 either way; the caller audits only on true).
+func (s *Store) RevokeByToken(ctx context.Context, token string, clientID uuid.UUID) (RevokedGrant, bool, error) {
 	if !strings.HasPrefix(token, AccessPrefix) && !strings.HasPrefix(token, RefreshPrefix) {
-		return uuid.Nil, false, nil
+		return RevokedGrant{}, false, nil
 	}
 	conn, err := s.db.GetConn(ctx)
 	if err != nil {
-		return uuid.Nil, false, err
+		return RevokedGrant{}, false, err
 	}
-	var grantID uuid.UUID
-	err = conn.QueryRow(ctx, `SELECT grant_id FROM hatamoto_mcp_oauth_tokens WHERE token_hash = $1`, hashSecret(token)).Scan(&grantID)
+	var rg RevokedGrant
+	err = conn.QueryRow(ctx, `SELECT g.id, g.user_id, g.client_id, COALESCE(NULLIF(u.name, ''), u.email), c.name
+		FROM hatamoto_mcp_oauth_tokens t
+		JOIN hatamoto_mcp_oauth_grants g ON g.id = t.grant_id
+		JOIN hatamoto_users u ON u.id = g.user_id
+		JOIN hatamoto_mcp_oauth_clients c ON c.id = g.client_id
+		WHERE t.token_hash = $1`, hashSecret(token)).
+		Scan(&rg.GrantID, &rg.UserID, &rg.ClientID, &rg.PersonName, &rg.ClientName)
 	conn.Release()
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, false, nil
+		return RevokedGrant{}, false, nil
 	}
 	if err != nil {
-		return uuid.Nil, false, err
+		return RevokedGrant{}, false, err
 	}
-	if _, err := s.revokeWhere(ctx, nil, `g.id = $2`, grantID); err != nil {
-		return uuid.Nil, false, err
+	if clientID != uuid.Nil && clientID != rg.ClientID {
+		return RevokedGrant{}, false, nil
 	}
-	return grantID, true, nil
+	n, err := s.revokeWhere(ctx, nil, `g.id = $2`, rg.GrantID)
+	if err != nil {
+		return RevokedGrant{}, false, err
+	}
+	return rg, n > 0, nil
 }
 
 // RevokeOwn revokes a live grant that belongs to userID, or returns ErrNotFound.
