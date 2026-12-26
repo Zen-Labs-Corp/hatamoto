@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -106,44 +107,66 @@ func TestDeletedSpan_Covers(t *testing.T) {
 	}
 }
 
+// waitIdle blocks until no load is in flight.
+func (x *deletedMediaIndex) waitIdle() {
+	x.mu.Lock()
+	ld := x.inflight
+	x.mu.Unlock()
+	if ld != nil {
+		<-ld.done
+	}
+}
+
 func TestDeletedMediaIndex_ReloadAndErrors(t *testing.T) {
+	var mu sync.Mutex
 	calls, fail := 0, false
 	rows := delRows()
+	set := func(f func()) { mu.Lock(); f(); mu.Unlock() }
+	callCount := func() int { mu.Lock(); defer mu.Unlock(); return calls }
 	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) {
+		mu.Lock()
+		defer mu.Unlock()
 		calls++
 		if fail {
 			return nil, errors.New("down")
 		}
 		return rows, nil
 	})
-	now := delT0
-	x.now = func() time.Time { return now }
+	var clk struct {
+		sync.Mutex
+		t time.Time
+	}
+	clk.t = delT0
+	x.now = func() time.Time { clk.Lock(); defer clk.Unlock(); return clk.t }
+	advance := func(d time.Duration) { clk.Lock(); clk.t = clk.t.Add(d); clk.Unlock() }
 	ctx := context.Background()
 
-	if _, ok, _ := x.lookup(ctx, "a/photo.png"); !ok || calls != 1 {
-		t.Fatalf("first lookup: ok=%v calls=%d", ok, calls)
+	if _, ok, _ := x.lookup(ctx, "a/photo.png"); !ok || callCount() != 1 {
+		t.Fatalf("first lookup: ok=%v calls=%d", ok, callCount())
 	}
 	x.lookup(ctx, "a/photo.png")
-	if calls != 1 {
-		t.Fatalf("a fresh snapshot reloaded: calls=%d", calls)
+	if callCount() != 1 {
+		t.Fatalf("a fresh snapshot reloaded: calls=%d", callCount())
 	}
-	rows = nil
+	set(func() { rows = nil })
 	x.invalidate()
-	if _, ok, _ := x.lookup(ctx, "a/photo.png"); ok || calls != 2 {
-		t.Fatalf("after invalidate: ok=%v calls=%d", ok, calls)
+	if _, ok, _ := x.lookup(ctx, "a/photo.png"); ok || callCount() != 2 {
+		t.Fatalf("after invalidate: ok=%v calls=%d", ok, callCount())
 	}
 
-	rows = delRows()
+	set(func() { rows = delRows() })
 	x.invalidate()
 	x.lookup(ctx, "a/photo.png")
-	fail = true
-	now = now.Add(deletedMediaTTL + time.Second)
+	set(func() { fail = true })
+	advance(deletedMediaTTL + time.Second)
+	// past the TTL the old snapshot is served at once; the reload runs behind it
 	if _, ok, err := x.lookup(ctx, "a/photo.png"); err != nil || !ok {
 		t.Fatalf("stale snapshot not kept on a load error: ok=%v err=%v", ok, err)
 	}
+	x.waitIdle()
 
 	empty := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return nil, errors.New("down") })
-	if _, ok, err := empty.lookup(ctx, "a/photo.png"); err == nil || ok {
+	if _, ok, err := empty.lookup(ctx, "a/photo.png"); !errors.Is(err, errDeletedIndexUnavailable) || ok {
 		t.Fatalf("no snapshot ever loaded must return the error: ok=%v err=%v", ok, err)
 	}
 }
