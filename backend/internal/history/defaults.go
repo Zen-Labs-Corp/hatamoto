@@ -15,7 +15,7 @@ import (
 // written before a column existed lacks its key; the as-of relation fills it from here.
 type Defaults map[string]map[string]string
 
-// literalDefault accepts only a quoted string (” escapes) with an optional cast, a
+// literalDefault accepts only a quoted string (doubled quotes escape) with an optional cast, a
 // number, or a boolean, so the text is safe to splice into SQL. Function calls
 // (now(), gen_random_uuid(), nextval(...)) and anything parenthesised are refused:
 // those columns stay NULL in the past.
