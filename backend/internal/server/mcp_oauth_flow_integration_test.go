@@ -32,7 +32,7 @@ var (
 	flowHrefRx = regexp.MustCompile(`<a href="([^"]+)">Continue to sign in</a>`)
 	flowCSRFRx = regexp.MustCompile(`name="_csrf" value="([^"]+)"`)
 	flowMetaRx = regexp.MustCompile(`<meta http-equiv="refresh" content="0;url=([^"]+)"`)
-	flowDiscRx = regexp.MustCompile(`action="(/admin/profile/connected-apps/[0-9a-f-]{36}/disconnect)"`)
+	flowDiscRx = regexp.MustCompile(`data-hm-post="(/admin/profile/connected-apps/[0-9a-f-]{36}/disconnect)"`)
 )
 
 // The whole browser flow over real HTTP against Postgres: register, authorize, the admin
