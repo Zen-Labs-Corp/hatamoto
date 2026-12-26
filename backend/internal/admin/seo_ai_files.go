@@ -149,7 +149,8 @@ func (a *Admin) aiFilesTables(r *http.Request) (files, changes ui.Table) {
 			what += " (" + fmtKB(f.Bytes) + ")"
 		}
 		files.Rows = append(files.Rows, ui.Row{ID: id, Label: id, Cells: []ui.Cell{{Text: id, Mono: true}, {Text: what}, updated},
-			Actions: []ui.Action{{Label: "View", Href: "/" + id, NewTab: true, Button: true}}})
+			Actions: []ui.Action{{Label: "View", Href: "/" + id, OpenNew: true, Button: true,
+				AriaLabel: "View " + id + " (opens in a new tab)"}}})
 	}
 	row("llms.txt", "Site summary and key pages", st.LLMs, false)
 	row("llms-full.txt", "Every page as Markdown", st.Full, true)

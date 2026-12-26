@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"hatamoto.dev/core/internal/admin/a11y"
 )
 
 func fakeAIFilesStatus(context.Context) (AIFilesStatus, error) {
@@ -126,4 +128,26 @@ func TestSEOAIFilesPageGolden(t *testing.T) {
 	s.svc.set.AIFiles.Summary = "Acme Studio builds websites for small firms in Lisbon."
 	s.a.deps.AIFiles = fakeAIFilesStatus
 	compareGolden(t, "pages/settings-seo-ai-files.html", normalizePage(s.get(t, "/admin/settings/seo/ai-files")))
+}
+
+func TestSEOAIFilesViewOpensNewTab(t *testing.T) {
+	s := newSEORig(t, newFakeSEO())
+	s.a.deps.AIFiles = fakeAIFilesStatus
+	body := s.get(t, "/admin/settings/seo/ai-files")
+	for _, id := range []string{"llms.txt", "llms-full.txt"} {
+		want := `aria-label="View ` + id + ` (opens in a new tab)"`
+		// The page also links the file from its footer; the row button is the one with the label.
+		tag := regexp.MustCompile(`<a [^>]*aria-label="View ` + regexp.QuoteMeta(id) + `[^>]*>`).FindString(body)
+		if tag == "" {
+			t.Fatalf("no labelled View button for %s", id)
+		}
+		for _, w := range []string{`target="_blank"`, `rel="noopener"`, want, `href="/` + id + `"`} {
+			if !strings.Contains(tag, w) {
+				t.Errorf("%s: row button %q lacks %s", id, tag, w)
+			}
+		}
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
 }
