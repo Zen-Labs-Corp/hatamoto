@@ -9,6 +9,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -229,5 +230,62 @@ func TestCodeAfterRevokeCreatesNewGrant(t *testing.T) {
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE revoked_at IS NULL AND id = $1`, first.GrantID); n != 0 {
 		t.Error("old grant live again")
+	}
+}
+
+func TestCodeConcurrentFirstExchangesShareOneGrant(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	for i := 0; i < 20; i++ {
+		u, c := r.newUser(t, "editor"), r.newClient(t)
+		codeA, verA := codeFlow(t, r, u, c, codeReadScopes())
+		codeB, verB := codeFlow(t, r, u, c, codeReadScopes())
+		start := make(chan struct{})
+		errs := make([]error, 2)
+		var wg sync.WaitGroup
+		for j, in := range []ExchangeInput{codeExchange(c, codeA, verA), codeExchange(c, codeB, verB)} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, errs[j] = r.store.ExchangeCode(ctx, in, nil)
+			}()
+		}
+		close(start)
+		wg.Wait()
+		for _, err := range errs {
+			if err != nil {
+				t.Fatalf("iteration %d: exchange failed: %v", i, err)
+			}
+		}
+		if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL`, u, c.ID); n != 1 {
+			t.Fatalf("iteration %d: live grants = %d, want 1", i, n)
+		}
+	}
+}
+
+func TestCodeStaleGrantIsReplacedNotRevived(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, c := r.newUser(t, "editor"), r.newClient(t)
+	code, verifier := codeFlow(t, r, u, c, codeReadScopes())
+	first, err := r.store.ExchangeCode(ctx, codeExchange(c, code, verifier), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET expires_at = now() - interval '1 second' WHERE grant_id = $1 AND kind = 'refresh'`, first.GrantID)
+	code, verifier = codeFlow(t, r, u, c, codeReadScopes())
+	second, err := r.store.ExchangeCode(ctx, codeExchange(c, code, verifier), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.GrantID == first.GrantID {
+		t.Fatal("the stale grant was revived")
+	}
+	if !revGrantRevoked(t, r, first.GrantID) {
+		t.Error("stale grant not revoked")
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL`, u, c.ID); n != 1 {
+		t.Errorf("live grants = %d, want 1", n)
 	}
 }

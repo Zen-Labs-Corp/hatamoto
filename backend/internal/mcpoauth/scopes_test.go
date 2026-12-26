@@ -2,7 +2,11 @@ package mcpoauth
 
 import (
 	"errors"
+	"slices"
 	"testing"
+
+	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/user"
 )
 
 func TestScopePresets(t *testing.T) {
@@ -39,6 +43,33 @@ func TestValidScopes(t *testing.T) {
 	} {
 		if err := validScopes(in); !errors.Is(err, ErrScope) {
 			t.Errorf("%s: err = %v, want ErrScope", name, err)
+		}
+	}
+}
+
+func TestLiveScopes(t *testing.T) {
+	granted := []string{"read:entities", "read:seo", "write:terms", "write:settings", "*", "write:entities"}
+	cases := []struct {
+		role string
+		want []auth.APIKeyScope
+	}{
+		{string(user.RoleOwner), []auth.APIKeyScope{"read:entities", "read:seo", "write:terms", "write:entities"}},
+		{string(user.RoleEditor), []auth.APIKeyScope{"read:entities", "write:entities"}},
+		{"", nil},
+	}
+	for _, c := range cases {
+		got := LiveScopes(granted, c.role)
+		if c.role == "" {
+			// An ended person keeps no owner-only scope.
+			for _, s := range got {
+				if auth.OwnerOnlyScope(s) {
+					t.Errorf("empty role kept %q", s)
+				}
+			}
+			continue
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("role %q: got %v, want %v", c.role, got, c.want)
 		}
 	}
 }

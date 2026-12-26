@@ -16,7 +16,7 @@ type MCPSignInSettings interface {
 }
 
 // mcpSignInSettingsData is the Connected apps settings page.
-type mcpSignInSettingsData struct{ Enabled bool }
+type mcpSignInSettingsData struct{ Enabled, NoAddress bool }
 
 func (a *Admin) mountConnectedApps(owner *httpx.Group) {
 	owner.HandleFunc("GET "+connectedAppsPath, a.handleConnectedApps)
@@ -31,7 +31,7 @@ func (a *Admin) handleConnectedApps(w http.ResponseWriter, r *http.Request) {
 	v := a.NewView(w, r, "Connected apps")
 	v.Section, v.Tab = "integrations", "connected-apps"
 	v.Width = "compact"
-	v.Data = mcpSignInSettingsData{Enabled: a.deps.MCPSignIn.Enabled(r.Context())}
+	v.Data = mcpSignInSettingsData{Enabled: a.deps.MCPSignIn.Enabled(r.Context()), NoAddress: a.deps.MCPSignInNoAddress}
 	a.Render(w, r, http.StatusOK, "settings/connected-apps", v)
 }
 

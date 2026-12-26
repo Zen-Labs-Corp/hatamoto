@@ -60,3 +60,32 @@ func TestCoreAuthPathsMatchRoutes(t *testing.T) {
 		}
 	}
 }
+
+// TestCoreOAuthPathsMatchRoutes fails when core serves a new path under /oauth/
+// that modhost.CoreOAuthPaths does not name, so a module could shadow it.
+func TestCoreOAuthPathsMatchRoutes(t *testing.T) {
+	table, err := RouteTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, rt := range table {
+		_, p, _ := strings.Cut(rt.Pattern, " ")
+		if !strings.HasPrefix(p, "/oauth/") {
+			continue
+		}
+		seen++
+		seg := strings.Split(strings.TrimPrefix(p, "/oauth/"), "/")[0]
+		if !slices.Contains(modhost.CoreOAuthPaths, seg) || modhost.RouteRefusal("/oauth/"+seg+"/") == "" {
+			t.Errorf("core route %s is not covered by modhost.CoreOAuthPaths", rt.Pattern)
+		}
+	}
+	if seen == 0 {
+		t.Fatal("the route table has no /oauth/ route: the mount moved and this test went blind")
+	}
+	for _, seg := range modhost.CoreOAuthPaths {
+		if modhost.RouteRefusal("/oauth/"+seg+"/") == "" {
+			t.Errorf("/oauth/%s/ is not refused", seg)
+		}
+	}
+}

@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: MCP sign-in token and revocation endpoints
+
+- **What.** With the MCP sign-in switch on, `POST /oauth/token` exchanges an authorization code (PKCE S256) for an access and a refresh token and rotates refresh tokens, and `POST /oauth/revoke` (RFC 7009) disconnects a client. Both are rate limited per address. A refresh checks the person's current role first, and connecting, disconnecting and a reused refresh token are written to the audit log. Expired sign-in rows are removed by the daily retention purge. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
+- **Compatibility.** API keys are unchanged. The admin address `/oauth` set with `HATAMOTO_ADMIN_PATH` is refused at boot, because core serves `/oauth/`; an `/oauth` address stored by `hatamoto admin-url set` only logs a warning. Choose another address before upgrading. With no `PUBLIC_BASE_URL`, Settings > Integrations > Connected apps now says that sign-in needs it.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in switch, discovery and client registration
 
 - **What.** Settings > Integrations > Connected apps has the owner switch "Let people connect MCP clients by signing in". It is off by default. While it is on, `/.well-known/oauth-protected-resource` (also at `/.well-known/oauth-protected-resource/mcp`) and `/.well-known/oauth-authorization-server` describe the sign-in, `POST /oauth/register` registers public MCP clients (rate limited per address), and a 401 from `/mcp` points to the metadata. MCP clients cannot finish signing in yet: the authorize step ships in a later release, so leave the switch off until then. While it is off, these paths answer 404 and `/mcp` answers as before.

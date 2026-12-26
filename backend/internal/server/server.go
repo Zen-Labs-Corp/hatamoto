@@ -771,6 +771,7 @@ func (s *Server) setupDependencies() {
 			retention.AddPurge("email log", s.emailLog.Purge)
 			s.addFormRetention(retention)
 			s.addCommentRetention(retention)
+			s.addMCPOAuthRetention(retention)
 			s.scheduler.SetRetentionPurgeWorker(retention)
 		}
 

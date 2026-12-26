@@ -55,20 +55,9 @@ func grantOf(req *mcp.CallToolRequest) *grantCaller {
 	return nil
 }
 
-// grantScopes clamps a grant's scopes to the presets and to the live role: owner-only scopes
-// only for an owner. authz.Can still decides each call; this is the clamp ADR 0020 rule 5 asks for.
+// grantScopes clamps a grant's scopes to the presets and to the live role (mcpoauth.LiveScopes).
 func grantScopes(granted []string, role string) []hmauth.APIKeyScope {
-	out := make([]hmauth.APIKeyScope, 0, len(granted))
-	for _, g := range granted {
-		sc := hmauth.APIKeyScope(g)
-		// HasScope holds the owner-only rule: such a scope counts only for an owner role.
-		holder := &hmauth.APIKey{Scopes: []hmauth.APIKeyScope{sc}, CreatorRole: role}
-		if !mcpoauth.AllowedScope(g) || !holder.HasScope(sc) {
-			continue
-		}
-		out = append(out, sc)
-	}
-	return out
+	return mcpoauth.LiveScopes(granted, role)
 }
 
 // record writes the call's audit row: for a grant api_key_id stays empty, grant_id is set and

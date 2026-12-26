@@ -55,6 +55,36 @@ func TestConnectedAppsPage(t *testing.T) {
 	}
 }
 
+func TestConnectedAppsNoAddressNote(t *testing.T) {
+	t.Parallel()
+
+	const marker = `id="mcp-signin-no-address"`
+	svc := &fakeMCPSignIn{}
+	p := newConnectedAppsRig(t, svc)
+	if body := p.do("GET", connectedAppsURL, "owner-token", nil, nil).Body.String(); strings.Contains(body, marker) {
+		t.Error("callout shown although an address is set")
+	}
+
+	p.a.deps.MCPSignInNoAddress = true
+	rec := p.do("GET", connectedAppsURL, "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, marker) || !strings.Contains(body, "PUBLIC_BASE_URL") {
+		t.Error("callout missing without a public address")
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+
+	// The switch stays savable.
+	rec = p.do("POST", connectedAppsURL, "owner-token", url.Values{"mcp_oauth": {"1"}}, nil)
+	if rec.Code != 303 || len(svc.saved) != 1 || !svc.saved[0] {
+		t.Errorf("save without address = %d, saved %v", rec.Code, svc.saved)
+	}
+}
+
 func TestConnectedAppsSave(t *testing.T) {
 	t.Parallel()
 

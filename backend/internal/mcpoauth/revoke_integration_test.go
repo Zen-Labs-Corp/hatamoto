@@ -54,9 +54,12 @@ func TestRevokeByEitherToken(t *testing.T) {
 			if kind == "refresh" {
 				token = pair.Refresh
 			}
-			id, found, err := r.store.RevokeByToken(ctx, token)
-			if err != nil || !found || id != pair.GrantID {
-				t.Fatalf("RevokeByToken = %v, %v, %v", id, found, err)
+			rg, revoked, err := r.store.RevokeByToken(ctx, token, uuid.Nil)
+			if err != nil || !revoked || rg.GrantID != pair.GrantID {
+				t.Fatalf("RevokeByToken = %+v, %v, %v", rg, revoked, err)
+			}
+			if rg.UserID != u || rg.ClientID != c.ID || rg.PersonName != "Sam Person" || rg.ClientName != "Example MCP client" {
+				t.Errorf("RevokedGrant = %+v", rg)
 			}
 			if !revGrantRevoked(t, r, pair.GrantID) {
 				t.Error("grant not revoked")
@@ -66,14 +69,16 @@ func TestRevokeByEitherToken(t *testing.T) {
 				pair.GrantID, hashSecret(pair.Access), hashSecret(pair.Refresh)); n != 2 {
 				t.Errorf("tokens on the revoked grant = %d, want 2", n)
 			}
-			if _, found, err := r.store.RevokeByToken(ctx, token); err != nil || !found {
-				t.Errorf("idempotent repeat = %v, %v", found, err)
+			for _, again := range []string{token, pair.Access, pair.Refresh} {
+				if _, revoked, err := r.store.RevokeByToken(ctx, again, uuid.Nil); err != nil || revoked {
+					t.Errorf("repeat = %v, %v, want no second revoke", revoked, err)
+				}
 			}
 		})
 	}
 	for _, token := range []string{AccessPrefix + "unknown", RefreshPrefix + "unknown", "nxk_x", ""} {
-		if id, found, err := r.store.RevokeByToken(ctx, token); err != nil || found || id != uuid.Nil {
-			t.Errorf("token %q = %v, %v, %v", token, id, found, err)
+		if rg, revoked, err := r.store.RevokeByToken(ctx, token, uuid.Nil); err != nil || revoked || rg != (RevokedGrant{}) {
+			t.Errorf("token %q = %+v, %v, %v", token, rg, revoked, err)
 		}
 	}
 }
@@ -163,5 +168,28 @@ func TestRevokeForUserDropsUnusedCodes(t *testing.T) {
 	}
 	if _, err := r.store.ExchangeCode(ctx, codeExchange(c, otherCode, otherVerifier), nil); err != nil {
 		t.Errorf("another person's code: %v", err)
+	}
+}
+
+func TestRevokeByTokenClientFilter(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, c := r.newUser(t, "editor"), r.newClient(t)
+	pair := tokMint(t, r, u, c)
+	rg, revoked, err := r.store.RevokeByToken(ctx, pair.Refresh, uuid.New())
+	if err != nil || revoked || rg != (RevokedGrant{}) {
+		t.Fatalf("other client = %+v, %v, %v", rg, revoked, err)
+	}
+	if revGrantRevoked(t, r, pair.GrantID) {
+		t.Fatal("a mismatched client revoked the grant")
+	}
+	if _, err := r.store.VerifyAccess(ctx, pair.Access); err != nil {
+		t.Fatalf("VerifyAccess after mismatch: %v", err)
+	}
+	if _, revoked, err := r.store.RevokeByToken(ctx, pair.Refresh, c.ID); err != nil || !revoked {
+		t.Fatalf("own client = %v, %v", revoked, err)
+	}
+	if !revGrantRevoked(t, r, pair.GrantID) {
+		t.Error("grant not revoked")
 	}
 }

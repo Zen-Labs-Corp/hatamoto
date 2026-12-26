@@ -161,6 +161,8 @@ POST /api/v1/track -> hatamoto.dev/core/internal/analytics.(*Handlers).Track-fm
 POST /api/v1/users/ -> (*Server).handleCreateUser-fm
 POST /forms/{slug}/submit -> (*Server).handlePublicFormPost-fm
 POST /oauth/register -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleRegister-fm
+POST /oauth/revoke -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleRevoke-fm
+POST /oauth/token -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleToken-fm
 POST /p/{plugin}/{rest...} -> (*Server).handlePluginPublicRoute-fm
 PUT /api/v1/agent-analytics/robots-policy -> hatamoto.dev/core/internal/agents.(*AdminHandlers).HandlePutRobotsPolicy-fm
 PUT /api/v1/authors/{id} -> hatamoto.dev/core/internal/author.(*Handlers).Update-fm
