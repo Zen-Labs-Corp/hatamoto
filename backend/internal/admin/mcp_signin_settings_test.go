@@ -165,7 +165,7 @@ func TestConnectedAppsOwnerList(t *testing.T) {
 		want    []string
 		notWant []string
 	}{
-		"rows, on":  {&fakeGrants{rows: rows}, true, []string{"Edie", "Olive", "Read only", "Read and edit", "/admin/settings/connected-apps/" + rows[0].ID.String() + "/disconnect"}, []string{"MCP sign-in is off"}},
+		"rows, on":  {&fakeGrants{rows: rows}, true, []string{"Edie", "Olive", "Read only", "Read and edit", "/admin/settings/connected-apps/" + rows[0].ID.String() + "/disconnect", `data-hm-confirm="Example MCP client can no longer act as Edie.`}, []string{"MCP sign-in is off"}},
 		"rows, off": {&fakeGrants{rows: rows}, false, []string{"Edie", "MCP sign-in is off, so these apps cannot act"}, nil},
 		"empty":     {&fakeGrants{}, true, []string{"No MCP clients are connected"}, nil},
 		"empty off": {&fakeGrants{}, false, []string{"No MCP clients are connected"}, []string{"MCP sign-in is off, so"}},

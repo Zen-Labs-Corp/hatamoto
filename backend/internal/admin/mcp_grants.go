@@ -143,11 +143,12 @@ func (a *Admin) personAppsTable(r *http.Request) (t *ui.Table, loadErr bool) {
 		t.Rows = append(t.Rows, ui.Row{
 			ID: "app-" + id, Label: g.ClientName,
 			Cells: []ui.Cell{{Text: g.ClientName}, {Text: grantAccessLabel(g.Scopes)}, {Text: fmtDate(g.CreatedAt)}, {Text: grantLastUsed(now, g.LastUsedAt)}},
-			// A visible Post button: Button + Confirm needs a no-JS confirmation page, and a
-			// disconnect loses no data (the app connects again), so it posts at once.
+			// The row menu, like passkeys: the shared dialog asks first, since the app must
+			// sign in and be approved again to get its access back.
 			Actions: []ui.Action{{
-				Label: "Disconnect", Post: a.adminPath + "/profile/connected-apps/" + id + "/disconnect", Button: true,
-				AriaLabel: "Disconnect " + g.ClientName,
+				Label: "Disconnect", Post: a.adminPath + "/profile/connected-apps/" + id + "/disconnect", Danger: true,
+				Confirm:      g.ClientName + " can no longer act as you. Connect it again from the app to use it again.",
+				ConfirmLabel: "Disconnect",
 			}},
 		})
 	}
@@ -177,8 +178,9 @@ func (a *Admin) ownerAppsTable(r *http.Request) (t *ui.Table, loadErr bool) {
 			ID: "app-" + id, Label: g.ClientName + " for " + g.PersonName,
 			Cells: []ui.Cell{{Text: g.PersonName}, {Text: g.ClientName}, {Text: grantAccessLabel(g.Scopes)}, {Text: grantLastUsed(now, g.LastUsedAt)}},
 			Actions: []ui.Action{{
-				Label: "Disconnect", Post: a.adminPath + connectedAppsPath + "/" + id + "/disconnect", Button: true,
-				AriaLabel: "Disconnect " + g.ClientName + " for " + g.PersonName,
+				Label: "Disconnect", Post: a.adminPath + connectedAppsPath + "/" + id + "/disconnect", Danger: true,
+				Confirm:      g.ClientName + " can no longer act as " + g.PersonName + ". They can connect it again from the app.",
+				ConfirmLabel: "Disconnect",
 			}},
 		})
 	}

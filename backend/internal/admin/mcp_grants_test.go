@@ -206,7 +206,7 @@ func TestProfileConnectedAppsCard(t *testing.T) {
 	}
 	for _, want := range []string{
 		`id="connected-apps"`, "Example MCP client", "Read and edit", "Never",
-		"/admin/profile/connected-apps/" + rows[0].ID.String() + "/disconnect", `aria-label="Disconnect Example MCP client"`,
+		"/admin/profile/connected-apps/" + rows[0].ID.String() + "/disconnect", `data-hm-confirm="Example MCP client can no longer act as you.`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)

@@ -115,7 +115,14 @@ try {
   await settle(owner);
   check((await owner.getByText("Read and edit").count()) > 0, "the owner list shows the access");
   await shot(owner, "step6-settings-connected-apps-1440.png");
-  await Promise.all([owner.waitForLoadState("load"), owner.click('#connected-apps-list button:has-text("Disconnect")')]);
+  await owner.click('#connected-apps-list button[aria-haspopup="menu"]');
+  await owner.click('#connected-apps-list a[role="menuitem"]:has-text("Disconnect")');
+  await owner.waitForSelector("#hm-confirm[open]", { timeout: 10000 });
+  await settle(owner);
+  check(((await owner.locator("#hm-confirm-message").textContent()) || "").includes("can no longer act as"), "Disconnect asks first");
+  await shot(owner, "step6-settings-disconnect-confirm-1440.png");
+  await owner.waitForTimeout(700); // the confirm ignores clicks for its first 500 ms
+  await Promise.all([owner.waitForLoadState("load"), owner.locator("[data-hm-confirm-ok]").click()]);
   await settle(owner);
   check((await owner.content()).includes("No MCP clients are connected"), "the owner list is empty after Disconnect");
   await shot(owner, "step6-settings-connected-apps-empty-1440.png");
