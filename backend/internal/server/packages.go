@@ -98,7 +98,7 @@ func (s *Server) setupPackages() {
 		}
 	}
 	if s.db != nil {
-		opts.History = history.NewStore(s.db)
+		opts.History = history.NewStore(s.db).WithRetention(s.historyCap)
 	}
 	s.packages = packages.NewManager(opts)
 	if s.plugins != nil {
@@ -139,4 +139,13 @@ func (s *Server) onThemeChange(ctx context.Context) {
 	}
 	s.invalidateRendered(ctx)
 	s.staticTrigger.Notify("theme", true)
+}
+
+// historyCap reads the owner's history cap. setupPackages runs before siteConfig is set,
+// so it is read on each call; no site config means no cap.
+func (s *Server) historyCap(ctx context.Context) (*int, error) {
+	if s.siteConfig == nil {
+		return nil, nil
+	}
+	return s.siteConfig.HistoryRetentionYears(ctx)
 }

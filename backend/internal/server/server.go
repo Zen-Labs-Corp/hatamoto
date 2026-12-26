@@ -822,7 +822,8 @@ func (s *Server) setupDependencies() {
 		// Entity-version retention: coalesce identical-consecutive versions and
 		// keep the newest N per entity (Settings > Publishing > Versions, read on
 		// every run) plus every version that was ever live, unless the owner
-		// capped history in years.
+		// capped history in years. The cap only lifts that protection here;
+		// history rows are pruned by history_retention.
 		if s.entityRepo != nil && workerJobEnabled("entity_versions") {
 			keep := func(ctx context.Context) (int, error) {
 				if s.siteConfig == nil {
@@ -839,12 +840,19 @@ func (s *Server) setupDependencies() {
 			}
 			vw := worker.NewEntityVersionWorker(s.entityRepo, keep, s.logger)
 			if s.db != nil && s.siteConfig != nil {
-				vw.SetHistory(history.NewStore(s.db), s.siteConfig.HistoryRetentionYears)
+				vw.SetHistory(nil, s.siteConfig.HistoryRetentionYears)
 			}
 			s.scheduler.SetEntityVersionWorker(vw)
 			if s.demoOn() {
 				s.scheduler.SetEntityVersionInterval(10 * time.Minute)
 			}
+		}
+
+		// The owner's history cap: its own job, so turning off entity_versions does not
+		// keep history forever, and turning this off stops every history delete.
+		if s.db != nil && s.siteConfig != nil && workerJobEnabled("history_retention") {
+			s.scheduler.SetHistoryRetentionWorker(worker.NewHistoryRetentionWorker(
+				history.NewStore(s.db), s.siteConfig.HistoryRetentionYears, s.logger))
 		}
 
 		s.scheduleWebhooks()

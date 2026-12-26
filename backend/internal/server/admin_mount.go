@@ -149,7 +149,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	d.HashEmail = auditlog.NewEmailHasher(s.cfg.Secret)
 	if s.db != nil {
 		d.AuditLog = adminAuditLog{pool: s.db.Pool()}
-		d.History = history.NewStore(s.db)
+		d.History = history.NewStore(s.db).WithRetention(s.historyCap)
 		d.FrameTickets = frameticket.NewStore(s.db)
 		d.LocaleConvert = localeconv.NewService(s.db.Pool(), s.logger)
 		d.LocaleConvertCandidates = regionTreeCandidates(s.db.Pool())
