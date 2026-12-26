@@ -188,6 +188,8 @@ type Server struct {
 	mcpOAuthOn func(context.Context) bool
 	// publicContentAsOfOn overrides the ?as_of switch read; a test seam.
 	publicContentAsOfOn func(context.Context) bool
+	// publicAsOfLastChange overrides history's LastChange for the public ?as_of; a test seam.
+	publicAsOfLastChange func(ctx context.Context, at time.Time) (time.Time, bool, error)
 	// publicAsOfSources caches the sources behind the public API's ?as_of.
 	publicAsOfSources *asOfCache
 	seoLogOnce        sync.Once

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -99,5 +100,65 @@ func TestPublicAsOfMalformedPassesThrough(t *testing.T) {
 	}
 	if reached != len(targets) {
 		t.Fatalf("next reached %d times, want %d", reached, len(targets))
+	}
+}
+
+func TestPublicAsOfSnapsToLastChange(t *testing.T) {
+	ctx := context.Background()
+	c1, c2 := asOfTestNow.Add(-2*time.Hour), asOfTestNow.Add(-time.Hour)
+	s := &Server{logger: slog.Default(), publicAsOfSources: &asOfCache{now: time.Now},
+		publicAsOfLastChange: func(_ context.Context, at time.Time) (time.Time, bool, error) {
+			switch {
+			case !at.Before(c2):
+				return c2, true, nil
+			case !at.Before(c1):
+				return c1, true, nil
+			}
+			return time.Time{}, false, nil
+		}}
+	get := func(at time.Time) *asOfSource {
+		t.Helper()
+		src, err := s.publicAsOfSource(ctx, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return src
+	}
+	a, b := get(c1.Add(10*time.Minute)), get(c1.Add(20*time.Minute))
+	if a != b || !a.at.Equal(c1) {
+		t.Errorf("times between two changes: sources %p %p, at %v; want one source at %v", a, b, a.at, c1)
+	}
+	if c := get(asOfTestNow); c == a || !c.at.Equal(c2) {
+		t.Errorf("a time after a later change shares the earlier source (at %v)", c.at)
+	}
+	early := c1.Add(-time.Minute)
+	if e := get(early); !e.at.Equal(early) || e == a {
+		t.Errorf("a time before any change: at %v, want unsnapped %v", e.at, early)
+	}
+}
+
+func TestPublicAsOfLastChangeErrorKeepsRequestedTime(t *testing.T) {
+	s := &Server{logger: slog.Default(), publicAsOfSources: &asOfCache{now: time.Now},
+		publicAsOfLastChange: func(context.Context, time.Time) (time.Time, bool, error) {
+			return time.Time{}, false, errors.New("db down")
+		}}
+	at := asOfTestNow.Add(-time.Hour)
+	src, err := s.publicAsOfSource(context.Background(), at)
+	if err != nil || !src.at.Equal(at) {
+		t.Fatalf("source at %v err %v, want unsnapped %v", src.at, err, at)
+	}
+}
+
+func TestPublicAsOfShown(t *testing.T) {
+	start := asOfTestNow.Add(-time.Hour)
+	at := asOfTestNow.Add(-30 * time.Minute)
+	snapped := newAsOfSource(start, time.Time{}) // snapped instant differs from the request
+	if got := publicAsOfShown(at, snapped); !got.Equal(at) {
+		t.Errorf("shown = %v, want requested %v", got, at)
+	}
+	late := newAsOfSource(at, start)
+	before := start.Add(-time.Hour)
+	if got := publicAsOfShown(before, late); !got.Equal(start) {
+		t.Errorf("shown before the start = %v, want %v", got, start)
 	}
 }
