@@ -213,3 +213,29 @@ func TestTokenTouchGrant(t *testing.T) {
 		t.Error("last_used_at not set")
 	}
 }
+
+func TestTokenRotateErrorsCarryGrant(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, c := r.newUser(t, "editor"), r.newClient(t)
+	pair := tokMint(t, r, u, c)
+	if _, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil); err != nil {
+		t.Fatal(err)
+	}
+	refrCheck := func(want error) {
+		t.Helper()
+		_, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil)
+		var re *RefreshError
+		if !errors.Is(err, want) || !errors.As(err, &re) || re.GrantID != pair.GrantID {
+			t.Fatalf("err = %v (%+v), want %v with grant %s", err, re, want, pair.GrantID)
+		}
+	}
+	refrCheck(ErrRefreshGrace)
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET spent_at = now() - interval '31 seconds' WHERE token_hash = $1`, hashSecret(pair.Refresh))
+	refrCheck(ErrRefreshReuse)
+	_, err := r.store.Rotate(ctx, tokRotate(c, RefreshPrefix+"unknown"), nil)
+	var re *RefreshError
+	if !errors.Is(err, ErrInvalidToken) || errors.As(err, &re) {
+		t.Errorf("unknown refresh: err = %v, want plain ErrInvalidToken", err)
+	}
+}
