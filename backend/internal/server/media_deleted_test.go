@@ -339,3 +339,49 @@ func TestDeletedMediaIndex_Nil(t *testing.T) {
 		t.Fatalf("nil index = %v, %v, %v", sp, ok, err)
 	}
 }
+
+// An invalidate that lands while a load is running: that load read its rows
+// before the delete, so it must not count as clean.
+func TestDeletedMediaIndex_InvalidateDuringLoadStaysStale(t *testing.T) {
+	x, f, clk := newFakeIndex(liveOnly)
+	ctx := context.Background()
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); ok || err != nil {
+		t.Fatalf("live lookup = %v, %v", ok, err)
+	}
+	clk.advance(deletedMediaTTL + time.Second)
+	gate := make(chan struct{})
+	f.set(func() { f.gate = gate })
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); ok || err != nil {
+		t.Fatalf("lookup past the TTL = %v, %v", ok, err)
+	}
+	// the background load has read the live rows and now blocks on the gate
+	for deadline := time.Now().Add(time.Second); f.callCount() < 2 && time.Now().Before(deadline); {
+		runtime.Gosched()
+	}
+	if n := f.callCount(); n != 2 {
+		t.Fatalf("calls = %d, want 2 (refresh running)", n)
+	}
+	f.set(func() { f.rows = delRows() })
+	x.invalidate()
+	done := make(chan bool, 1)
+	go func() { _, ok, _ := x.lookup(ctx, "a/photo.png"); done <- ok }()
+	close(gate)
+	select {
+	case ok := <-done:
+		if !ok {
+			t.Fatal("deleted file served: the load that predates the invalidate counted as clean")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("waiter never returned")
+	}
+	x.waitIdle()
+	if n := f.callCount(); n != 3 {
+		t.Fatalf("calls = %d, want 3 (a fresh load after the invalidate)", n)
+	}
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); err != nil || !ok {
+		t.Fatalf("further lookup = %v, %v; want deleted", ok, err)
+	}
+	if n := f.callCount(); n != 3 {
+		t.Fatalf("calls = %d, want 3 (snapshot clean, no reload)", n)
+	}
+}
