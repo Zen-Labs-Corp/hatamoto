@@ -37,6 +37,10 @@ type Actor struct {
 	KeyName, KeyID string
 	// UserID and Email identify a signed-in owner.
 	UserID, Email string
+	// GrantID and Client name a person's MCP connection; both empty otherwise.
+	// UserID and Email then hold the person (Email is their display name), so
+	// Label shows the person.
+	GrantID, Client string
 }
 
 // Label is the audit actor: "api-key:<name>" for a key, else the owner's email.

@@ -241,7 +241,7 @@ func (s *Server) registerContent() {
 				return nil, err
 			}
 			if res.Entity.TookOwnership {
-				s.d.Audit.Record(ctx, AuditEntry{KeyID: key.ID, KeyName: key.Name, Tool: "entities_take_over", Args: auditArgs(map[string]string{"id": in.ID})})
+				s.record(ctx, key, "entities_take_over", auditArgs(map[string]string{"id": in.ID}), nil)
 			}
 			return s.summary(ctx, res.Entity, false), nil
 		})
@@ -345,7 +345,7 @@ func (s *Server) registerContent() {
 			if e.TookOwnership {
 				// The call's own audit row carries the arguments; this one says
 				// the plugin lost the entity.
-				s.d.Audit.Record(ctx, AuditEntry{KeyID: key.ID, KeyName: key.Name, Tool: "entities_take_over", Args: auditArgs(map[string]string{"id": in.ID})})
+				s.record(ctx, key, "entities_take_over", auditArgs(map[string]string{"id": in.ID}), nil)
 			}
 			return s.summary(ctx, e, true), nil
 		})

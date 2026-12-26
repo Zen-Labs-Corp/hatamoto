@@ -622,6 +622,10 @@ func seoAuditDetail(actor seosvc.Actor, sections []string) map[string]any {
 	if actor.KeyName != "" {
 		d["key"] = actor.KeyName
 	}
+	if actor.GrantID != "" {
+		d["grant_id"] = actor.GrantID
+		d["client"] = actor.Client
+	}
 	return d
 }
 
