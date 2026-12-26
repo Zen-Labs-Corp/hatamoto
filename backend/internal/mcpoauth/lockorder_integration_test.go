@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -73,11 +74,11 @@ func TestLockOrderPurgeVsRotate(t *testing.T) {
 	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET expires_at = now() - interval '1 second' WHERE grant_id = $1 AND kind = 'refresh'`, ended.GrantID)
 
 	locked, release := make(chan struct{}), make(chan struct{})
-	testHookPurgeTokensDeleted = func() {
+	testHookPurgeClientsTouched = func() {
 		close(locked)
 		<-release
 	}
-	t.Cleanup(func() { testHookPurgeTokensDeleted = nil })
+	t.Cleanup(func() { testHookPurgeClientsTouched = nil })
 
 	var wg sync.WaitGroup
 	var purgeErr, rotateErr error
@@ -110,5 +111,60 @@ func TestLockOrderPurgeVsRotate(t *testing.T) {
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1`, ended.GrantID); n != 0 {
 		t.Errorf("ended grant left = %d", n)
+	}
+}
+
+// Purge sweeps a client's grants while a re-consent of another person's live grant for the same
+// client starts. The re-consent locks its grant, then that grant's tokens (an expired access token
+// Purge also deletes), then the client; Purge must take grants, tokens, then clients (40P01 otherwise).
+func TestLockOrderPurgeVsReconsent(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	c := r.newClient(t)
+	live := tokMint(t, r, r.newUser(t, "editor"), c)
+	ended := tokMint(t, r, r.newUser(t, "editor"), c)
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now() WHERE id = $1`, ended.GrantID)
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET expires_at = now() - interval '1 second' WHERE grant_id = $1 AND kind = 'access'`, live.GrantID)
+	var liveUser uuid.UUID
+	if err := r.db.Pool().QueryRow(ctx, `SELECT user_id FROM hatamoto_mcp_oauth_grants WHERE id = $1`, live.GrantID).Scan(&liveUser); err != nil {
+		t.Fatal(err)
+	}
+	code, verifier := codeFlow(t, r, liveUser, c, codeReadWriteScopes())
+
+	locked, release := make(chan struct{}), make(chan struct{})
+	testHookPurgeClientsTouched = func() {
+		close(locked)
+		<-release
+	}
+	t.Cleanup(func() { testHookPurgeClientsTouched = nil })
+
+	var wg sync.WaitGroup
+	var purgeErr, exchangeErr error
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_, purgeErr = r.store.Purge(ctx)
+	}()
+	<-locked
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_, exchangeErr = r.store.ExchangeCode(ctx, codeExchange(c, code, verifier), nil)
+	}()
+	time.Sleep(300 * time.Millisecond)
+	close(release)
+	wg.Wait()
+
+	if purgeErr != nil {
+		t.Errorf("purge: %v", purgeErr)
+	}
+	if exchangeErr != nil {
+		t.Errorf("exchange: %v", exchangeErr)
+	}
+	for _, err := range []error{purgeErr, exchangeErr} {
+		var pe *pgconn.PgError
+		if errors.As(err, &pe) && pe.Code == "40P01" {
+			t.Errorf("deadlock: %v", err)
+		}
 	}
 }
