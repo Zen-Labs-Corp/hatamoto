@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"hatamoto.dev/core/internal/history"
@@ -28,6 +29,8 @@ type asOfTheme struct {
 	Note     string
 	Info     *asOfThemeInfo // the theme for the notice; nil without a theme history
 	Old      bool           // Layers are an old version: a failing page is retried in today's theme
+	// Transient is set when the theme was resolved under a failure that may pass: the source is cached briefly.
+	Transient bool
 }
 
 // asOfSource is the content state of the site as of one past time. It implements
@@ -43,6 +46,7 @@ type asOfSource struct {
 	themeNote  string         // why the theme differs from the one active then, "" normally
 	themeInfo  *asOfThemeInfo // the theme for the notice; nil without a theme history
 	old        bool           // the engine is an old theme version
+	transient  atomic.Bool    // a failure that may pass shaped this source: cached for asOfTransientTTL
 
 	mu   sync.Mutex
 	memo map[string]any
@@ -143,9 +147,15 @@ func (a *asOfSource) engineFor() (*render.Engine, error) {
 			return
 		}
 		a.engine, a.engErr = a.buildEngine(a)
+		if a.engErr != nil {
+			a.transient.Store(true)
+		}
 	})
 	return a.engine, a.engErr
 }
+
+// degraded reports whether a failure that may pass shaped this source (it is rebuilt soon).
+func (a *asOfSource) degraded() bool { return a.transient.Load() }
 
 // clampPrev drops a previous change that lies before the history start (the viewer
 // cannot step to a state that is not shown); a zero start keeps it.
@@ -165,6 +175,9 @@ func (a *asOfSource) todayEngine() (pageRenderer, error) {
 			return
 		}
 		a.today, a.todayErr = a.buildToday(a)
+		if a.todayErr != nil {
+			a.transient.Store(true)
+		}
 	})
 	if a.todayErr != nil {
 		return nil, a.todayErr
@@ -204,11 +217,15 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 		}
 	}
 	a := newAsOfSourceWith(requested, start, defs)
+	if th.Transient {
+		a.transient.Store(true)
+	}
 	if s.db != nil {
 		// A failure only hides the step links, never the page.
 		prev, next, err := history.NewStore(s.db).Adjacent(ctx, a.at)
 		if err != nil {
 			s.logger.Warn("as-of: adjacent changes", "error", err)
+			a.transient.Store(true)
 		} else {
 			a.prev, a.next = clampPrev(prev, start), next
 		}
@@ -254,8 +271,9 @@ func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[strin
 // --- per-gate cache and request lookup -----------------------------------------
 
 const (
-	asOfCacheSize = 4
-	asOfCacheTTL  = 10 * time.Minute
+	asOfCacheSize    = 4
+	asOfCacheTTL     = 10 * time.Minute
+	asOfTransientTTL = 30 * time.Second // a source degraded by a failure that may pass
 )
 
 type asOfCacheEntry struct {
@@ -271,6 +289,9 @@ type asOfCache struct {
 	now     func() time.Time
 }
 
+// get drops a degraded source after asOfTransientTTL. The flag matters most when the
+// degraded and the healthy source share a key (a history read failed but the theme is
+// today's), so it is not redundant with the key.
 func (c *asOfCache) get(key string) *asOfSource {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -279,7 +300,11 @@ func (c *asOfCache) get(key string) *asOfSource {
 		if e.key != key {
 			continue
 		}
-		if now.Sub(e.added) > asOfCacheTTL {
+		ttl := asOfCacheTTL
+		if e.src.degraded() {
+			ttl = asOfTransientTTL
+		}
+		if now.Sub(e.added) > ttl {
 			c.entries = append(c.entries[:i], c.entries[i+1:]...)
 			return nil
 		}
@@ -312,7 +337,7 @@ func (g *asOfGate) theme(ctx context.Context, at time.Time) asOfTheme {
 	}
 	th, err := g.themeAt(ctx, at)
 	if err != nil {
-		return asOfTheme{Key: defaultThemeKey, Note: "Shown with the built-in theme: " + err.Error()}
+		return asOfTheme{Key: defaultThemeKey, Note: "Shown with the built-in theme: " + err.Error(), Transient: true}
 	}
 	return th
 }

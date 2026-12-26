@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/render"
 )
 
 var _ contentsource.Source = (*asOfSource)(nil)
@@ -134,5 +136,62 @@ func TestClampPrev(t *testing.T) {
 	}
 	if got := clampPrev(nil, start); got != nil {
 		t.Errorf("nil prev: %v", got)
+	}
+}
+
+func TestAsOfCacheExpiresDegradedSourceSoon(t *testing.T) {
+	now := asOfTestNow
+	c := &asOfCache{now: func() time.Time { return now }}
+	bad := newAsOfSource(asOfTestNow, time.Time{})
+	bad.buildEngine = func(*asOfSource) (*render.Engine, error) { return nil, errors.New("db down") }
+	good := newAsOfSource(asOfTestNow, time.Time{})
+	c.put("bad", bad)
+	c.put("good", good)
+	if _, err := bad.engineFor(); err == nil || !bad.degraded() {
+		t.Fatalf("engine failure: err=%v degraded=%v", err, bad.degraded())
+	}
+	now = asOfTestNow.Add(asOfTransientTTL - time.Second)
+	if c.get("bad") != bad || c.get("good") != good {
+		t.Fatal("both sources must be served before the short TTL")
+	}
+	now = asOfTestNow.Add(asOfTransientTTL + time.Second)
+	if c.get("bad") != nil {
+		t.Error("degraded source served past the short TTL")
+	}
+	if c.get("good") != good {
+		t.Error("healthy source expired early")
+	}
+	now = asOfTestNow.Add(asOfCacheTTL + time.Second)
+	if c.get("good") != nil {
+		t.Error("healthy source served past the TTL")
+	}
+}
+
+func TestAsOfSourceTodayFailureDegrades(t *testing.T) {
+	a := newAsOfSource(asOfTestNow, time.Time{})
+	a.buildToday = func(*asOfSource) (*render.Engine, error) { return nil, errors.New("boom") }
+	if _, err := a.todayEngine(); err == nil || !a.degraded() {
+		t.Fatalf("today failure: err=%v degraded=%v", err, a.degraded())
+	}
+}
+
+func TestAsOfSourceForPropagatesTransientTheme(t *testing.T) {
+	s := &Server{}
+	for _, transient := range []bool{false, true} {
+		a, err := s.asOfSourceFor(context.Background(), asOfTestNow, asOfTheme{Key: "k", Transient: transient})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.degraded() != transient {
+			t.Errorf("theme Transient=%v: source degraded=%v", transient, a.degraded())
+		}
+	}
+}
+
+func TestAsOfGateThemeErrorIsTransient(t *testing.T) {
+	g := &asOfGate{themeAt: func(context.Context, time.Time) (asOfTheme, error) { return asOfTheme{}, errors.New("db down") }}
+	th := g.theme(context.Background(), asOfTestNow)
+	if !th.Transient || th.Key != defaultThemeKey || !strings.Contains(th.Note, "db down") {
+		t.Errorf("theme after a read error = %+v", th)
 	}
 }

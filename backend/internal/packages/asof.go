@@ -31,7 +31,7 @@ const (
 
 // asOfBuildTimeout bounds building an old theme's engine. The build is shared
 // through the cache, so it must not depend on one request's context.
-const asOfBuildTimeout = 30 * time.Second
+var asOfBuildTimeout = 30 * time.Second // a var for tests
 
 // AsOfTheme is the theme a past date renders with.
 type AsOfTheme struct {
@@ -51,6 +51,9 @@ type AsOfTheme struct {
 	Layers   []fs.FS
 	Settings map[string]any
 	Key      string
+	// Transient is set when Err may pass (a history or database read failed, a build
+	// timed out): callers cache what they built from this result only briefly.
+	Transient bool
 }
 
 // AsOfTheme resolves the theme package, version and settings that were active
@@ -62,13 +65,13 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	}
 	act, err := asOfClamped(ctx, m.History, history.KindThemeActive, history.SiteObject, at)
 	if err != nil {
-		return AsOfTheme{Err: err} // nothing recorded: today's theme
+		return AsOfTheme{Err: err, Transient: !errors.Is(err, history.ErrNotFound)} // ErrNotFound: nothing recorded, today's theme
 	}
 	name, version, sha := themeActiveSnapshot(act.Snapshot)
 	var stored jsontext.Value
 	if name != "" {
 		if stored, err = m.storedSettingsAsOf(ctx, name, at); err != nil {
-			return AsOfTheme{Err: err}
+			return AsOfTheme{Err: err, Transient: true}
 		}
 	}
 	out := AsOfTheme{Name: name, Version: version, SHA256: sha}
@@ -84,9 +87,13 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	res := m.asOf.get(key, func() asOfResult {
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfBuildTimeout)
 		defer cancel()
-		return m.buildAsOf(bctx, name, sha, stored)
+		r := m.buildAsOf(bctx, name, sha, stored)
+		if r.eng == nil && bctx.Err() != nil {
+			r.transient = true // the build ran out of time in some step: try again soon
+		}
+		return r
 	})
-	out.Engine, out.Fallback, out.Err = res.eng, res.fallback, res.err
+	out.Engine, out.Fallback, out.Err, out.Transient = res.eng, res.fallback, res.err, res.transient
 	if res.eng != nil {
 		out.Layers, out.Settings, out.Key = res.layers, res.settings, key
 	}
@@ -103,7 +110,7 @@ func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsonte
 			return asOfResult{fallback: FallbackMissing, err: err}
 		}
 		if err != nil {
-			return asOfResult{fallback: FallbackInvalid, err: err}
+			return asOfResult{fallback: FallbackInvalid, err: err, transient: true}
 		}
 		if reason, err := m.versionTrust(ctx, p, vr); reason != "" {
 			return asOfResult{fallback: reason, err: err}

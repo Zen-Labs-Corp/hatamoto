@@ -15,17 +15,19 @@ import (
 )
 
 const (
-	asOfEngines  = 4                // old-version engines kept; each holds a parsed template set
-	asOfEntryTTL = 10 * time.Minute // a revocation or trust change is seen within this
+	asOfEngines      = 4                // old-version engines kept; each holds a parsed template set
+	asOfEntryTTL     = 10 * time.Minute // a revocation or trust change is seen within this
+	asOfTransientTTL = 30 * time.Second // a failure that may pass (database error, timeout) is retried after this
 )
 
 // asOfResult is what building the engine of an old theme version came to.
 type asOfResult struct {
-	eng      *render.Engine // nil with fallback set
-	fallback string         // the reason when eng is nil
-	err      error          // detail for logs
-	layers   []fs.FS        // what eng was built from (nil for the built-in theme)
-	settings map[string]any // shared, read-only
+	eng       *render.Engine // nil with fallback set
+	fallback  string         // the reason when eng is nil
+	err       error          // detail for logs
+	layers    []fs.FS        // what eng was built from (nil for the built-in theme)
+	settings  map[string]any // shared, read-only
+	transient bool           // err may pass: cached for asOfTransientTTL only
 }
 
 type asOfEntry struct {
@@ -76,7 +78,11 @@ func (c *asOfCache) lookup(key string) (asOfResult, bool) {
 		if e.key != key {
 			continue
 		}
-		if c.clock().Sub(e.at) >= asOfEntryTTL {
+		ttl := asOfEntryTTL
+		if e.res.transient {
+			ttl = asOfTransientTTL
+		}
+		if c.clock().Sub(e.at) >= ttl {
 			return asOfResult{}, false
 		}
 		c.entries = append(append(c.entries[:i:i], c.entries[i+1:]...), e)

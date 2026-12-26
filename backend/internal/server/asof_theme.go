@@ -33,14 +33,15 @@ func asOfThemeFromHistory(t packages.AsOfTheme, today func() (asOfTheme, error))
 	info := asOfThemeInfo{Name: t.Name, Version: t.Version, Fallback: t.Fallback}
 	if t.Engine != nil {
 		return asOfTheme{Layers: t.Layers, Settings: t.Settings, Key: "v|" + t.Key,
-			Note: asOfThemeLine(&info), Info: &info, Old: true}, nil
+			Note: asOfThemeLine(&info), Info: &info, Old: true, Transient: t.Transient}, nil
 	}
 	th, err := today()
 	if err != nil {
 		return th, err
 	}
+	th.Transient = th.Transient || t.Transient
 	if t.Err != nil && t.Name == "" && t.Fallback == "" {
-		return th, nil // nothing recorded: today's theme, no line
+		return th, nil // nothing recorded (or a read that may pass: Transient): today's theme, no line
 	}
 	if t.Fallback != "" {
 		th.Key += "|" + t.Fallback

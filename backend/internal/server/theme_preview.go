@@ -242,15 +242,27 @@ func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
 // privateAssets serves another theme's assets with private, no-store, whatever
 // the asset handler sets, so a shared cache never keeps them under a live URL.
 // A 404 from h falls through to today (when not nil): a page rendered in today's
-// theme after the old one failed links today's bundle, not the old one's.
+// theme after the old one failed links today's bundle, not the old one's. The
+// retry starts from the headers the request came in with, not the 404's.
 func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var saved http.Header
+		if today != nil {
+			saved = w.Header().Clone()
+		}
 		pw := &privateWriter{ResponseWriter: w, hold404: today != nil}
 		h.ServeHTTP(pw, r)
 		if !pw.held {
 			return
 		}
 		if th := today(); th != nil {
+			hdr := w.Header()
+			for k := range hdr {
+				delete(hdr, k)
+			}
+			for k, v := range saved {
+				hdr[k] = v
+			}
 			pw.held, pw.hold404 = false, false
 			th.ServeHTTP(pw, r)
 			return

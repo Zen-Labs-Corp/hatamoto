@@ -43,22 +43,27 @@ func TestAsOfThemeFromHistory(t *testing.T) {
 	old := newTestEngine(t)
 	layers := []fs.FS{fstest.MapFS{"old": &fstest.MapFile{}}}
 	cases := []struct {
-		name      string
-		in        packages.AsOfTheme
-		wantKey   string
-		wantNote  string
-		wantOld   bool
-		wantInfo  bool
-		ownLayers bool
+		name          string
+		in            packages.AsOfTheme
+		wantKey       string
+		wantNote      string
+		wantOld       bool
+		wantInfo      bool
+		ownLayers     bool
+		wantTransient bool
 	}{
 		{"old engine", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Engine: old, Layers: layers, Settings: map[string]any{"a": 1}, Key: "kiri@x#y"},
-			"v|kiri@x#y", "Theme: kiri 1.4.0 (as it was then)", true, true, true},
+			"v|kiri@x#y", "Theme: kiri 1.4.0 (as it was then)", true, true, true, false},
 		{"same as live", packages.AsOfTheme{Name: "kiri", Version: "1.0.0"},
-			"today", "Theme: kiri 1.0.0 (as it was then)", false, true, false},
+			"today", "Theme: kiri 1.0.0 (as it was then)", false, true, false, false},
 		{"invalid", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Fallback: packages.FallbackInvalid, Err: errors.New("x")},
-			"today|invalid", "Shown in today's theme: kiri 1.4.0 could not be loaded by this version of Hatamoto.", false, true, false},
+			"today|invalid", "Shown in today's theme: kiri 1.4.0 could not be loaded by this version of Hatamoto.", false, true, false, false},
 		{"nothing recorded", packages.AsOfTheme{Err: errors.New("none")},
-			"today", "", false, false, false},
+			"today", "", false, false, false, false},
+		{"history read failed", packages.AsOfTheme{Err: errors.New("db"), Transient: true},
+			"today", "", false, false, false, true},
+		{"invalid, transient", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Fallback: packages.FallbackInvalid, Err: errors.New("x"), Transient: true},
+			"today|invalid", "Shown in today's theme: kiri 1.4.0 could not be loaded by this version of Hatamoto.", false, true, false, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -68,6 +73,9 @@ func TestAsOfThemeFromHistory(t *testing.T) {
 			}
 			if got.Key != c.wantKey || got.Note != c.wantNote || got.Old != c.wantOld || (got.Info != nil) != c.wantInfo {
 				t.Fatalf("got key %q note %q old %v info %v", got.Key, got.Note, got.Old, got.Info)
+			}
+			if got.Transient != c.wantTransient {
+				t.Fatalf("Transient = %v, want %v", got.Transient, c.wantTransient)
 			}
 			if c.ownLayers && (len(got.Layers) != 1 || got.Settings["a"] != 1) {
 				t.Fatalf("not the old version's inputs: %v %v", got.Layers, got.Settings)
