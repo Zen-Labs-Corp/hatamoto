@@ -44,7 +44,9 @@ func TestFormSubmissionReadsNeedTheReadAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sub := ff.addSub(fm, form.SubmissionStatusNew, time.Now(), map[string]any{"name": "Ada",
+	// The needle has a space: the random CSP nonce in every page can never contain one.
+	const name = "Ada Lovelace"
+	sub := ff.addSub(fm, form.SubmissionStatusNew, time.Now(), map[string]any{"name": name,
 		"cv": map[string]any{"id": fid, "name": "cv.pdf", "type": "application/pdf", "size": float64(len(pdfBody))}})
 
 	sid := sub.ID.String()
@@ -62,7 +64,7 @@ func TestFormSubmissionReadsNeedTheReadAction(t *testing.T) {
 			if rec.Code != http.StatusForbidden {
 				t.Errorf("%s GET %s = %d, want 403", role, p, rec.Code)
 			}
-			if strings.Contains(rec.Body.String(), "Ada") || strings.Contains(rec.Body.String(), "%PDF") {
+			if strings.Contains(rec.Body.String(), name) || strings.Contains(rec.Body.String(), "%PDF") {
 				t.Errorf("%s GET %s leaked submission data", role, p)
 			}
 		}
