@@ -54,14 +54,17 @@ func TestDeletedMedia(t *testing.T) {
 	if v, ok := got[varA]; !ok || v.Original || !v.From.Before(v.To) {
 		t.Fatalf("variant of deleted item = %+v, found %v", v, ok)
 	}
-	if _, ok := got[pathB]; ok {
-		t.Fatal("a live item's path is listed as deleted")
+	if l, ok := got[pathB]; !ok || !l.Live {
+		t.Fatalf("a live item's path = %+v, found %v; want a Live entry", l, ok)
+	}
+	if orig.Live || got[varA].Live {
+		t.Fatal("a deleted item's path is flagged Live")
 	}
 
 	insert(c, pathA, `[]`) // a live row owns the path again: it wins
 	list()
-	if _, ok := got[pathA]; ok {
-		t.Fatal("a path owned by a live row is still listed as deleted")
+	if l, ok := got[pathA]; !ok || !l.Live {
+		t.Fatalf("a path owned by a live row = %+v, found %v; want a Live entry", l, ok)
 	}
 	if _, ok := got[varA]; !ok {
 		t.Fatal("the unowned variant path disappeared")
