@@ -108,7 +108,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			scopes                                       []string
 			spent, dead, inGrace                         bool
 		)
-		// Lock order (every writer): grant row, then token rows. ExchangeCode does the same.
+		// Lock order (every writer): grant row, then token rows. ExchangeCode and Purge do the same.
 		var lockedGrant uuid.UUID
 		err := tx.QueryRow(ctx, `SELECT g.id FROM hatamoto_mcp_oauth_grants g
 			WHERE g.id = (SELECT grant_id FROM hatamoto_mcp_oauth_tokens WHERE token_hash = $1 AND kind = 'refresh')

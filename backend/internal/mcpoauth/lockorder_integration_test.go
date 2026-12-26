@@ -62,3 +62,53 @@ func TestLockOrderReconsentVsRotate(t *testing.T) {
 		}
 	}
 }
+
+// Purge deletes a grant and its tokens while a rotation of that grant's refresh token starts.
+// Both must take the grant row before the token rows (SQLSTATE 40P01 otherwise).
+func TestLockOrderPurgeVsRotate(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, c := r.newUser(t, "editor"), r.newClient(t)
+	ended := tokMint(t, r, u, c)
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET expires_at = now() - interval '1 second' WHERE grant_id = $1 AND kind = 'refresh'`, ended.GrantID)
+
+	locked, release := make(chan struct{}), make(chan struct{})
+	testHookPurgeTokensDeleted = func() {
+		close(locked)
+		<-release
+	}
+	t.Cleanup(func() { testHookPurgeTokensDeleted = nil })
+
+	var wg sync.WaitGroup
+	var purgeErr, rotateErr error
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_, purgeErr = r.store.Purge(ctx)
+	}()
+	<-locked
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_, rotateErr = r.store.Rotate(ctx, tokRotate(c, ended.Refresh), nil)
+	}()
+	time.Sleep(300 * time.Millisecond)
+	close(release)
+	wg.Wait()
+
+	if purgeErr != nil {
+		t.Errorf("purge: %v", purgeErr)
+	}
+	if !errors.Is(rotateErr, ErrInvalidToken) {
+		t.Errorf("rotate = %v, want ErrInvalidToken", rotateErr)
+	}
+	for _, err := range []error{purgeErr, rotateErr} {
+		var pe *pgconn.PgError
+		if errors.As(err, &pe) && pe.Code == "40P01" {
+			t.Errorf("deadlock: %v", err)
+		}
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1`, ended.GrantID); n != 0 {
+		t.Errorf("ended grant left = %d", n)
+	}
+}
