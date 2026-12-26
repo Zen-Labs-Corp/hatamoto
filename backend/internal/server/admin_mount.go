@@ -101,6 +101,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.sessionStore != nil {
 		d.Sessions = s.sessionStore
 	}
+	if s.mcpOAuth != nil {
+		d.Grants = s.mcpOAuth
+	}
 	if s.userRepo != nil {
 		d.Users = s.userRepo
 	}

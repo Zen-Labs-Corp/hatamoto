@@ -54,6 +54,7 @@ import (
 	"hatamoto.dev/core/internal/installstats"
 	"hatamoto.dev/core/internal/llmstxt"
 	"hatamoto.dev/core/internal/mailsettings"
+	"hatamoto.dev/core/internal/mcpoauth"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/media/modern"
 	"hatamoto.dev/core/internal/menu"
@@ -215,6 +216,7 @@ type Server struct {
 	formRates              ipFreeLimiter
 	uploadsInFlight        atomic.Int32 // multipart bodies being read, see maxConcurrentUploads
 	apiKeyService          *auth.APIKeyService
+	mcpOAuth               *mcpoauth.Store         // MCP sign-in store (ADR 0020); nil without a database
 	provisioner            *authbridge.Provisioner // user provisioning for sign-in providers; published in Start
 	// Test seams for /health and /ready; nil means the database and apiKeyService.
 	pingDB                 func(context.Context) error
@@ -686,7 +688,10 @@ func (s *Server) setupDependencies() {
 	// API key service
 	s.apiKeyService = auth.NewAPIKeyService(s.db, s.logger)
 	s.apiKeyRateLimiter = middleware.NewAPIKeyRateLimiter()
-	s.provisioner = authbridge.NewProvisioner(authbridge.ProvisionerDeps{
+	if s.db != nil {
+		s.mcpOAuth = mcpoauth.NewStore(s.db, mcpoauth.Options{})
+	}
+	provDeps := authbridge.ProvisionerDeps{
 		Users:      user.NewPostgresRepository(s.db),
 		Identities: user.NewIdentityStore(s.db),
 		Sessions:   s.sessionStore,
@@ -695,7 +700,11 @@ func (s *Server) setupDependencies() {
 		AdminPath:  s.adminPathValue,
 		Now:        time.Now,
 		Audit:      s.recordProvisionerAudit,
-	})
+	}
+	if s.mcpOAuth != nil { // never a typed nil in the interface
+		provDeps.Grants = s.mcpOAuth
+	}
+	s.provisioner = authbridge.NewProvisioner(provDeps)
 
 	// Knowledge / segmentation services deleted in Phase 6 along with
 	// the rest of the AI-Visibility platform — see notes above.

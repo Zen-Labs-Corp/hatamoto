@@ -34,6 +34,9 @@ func (s *Server) scheduleUserAccess() bool {
 		Now:        time.Now,
 		Log:        s.logger,
 	}
+	if s.mcpOAuth != nil {
+		job.Grants = s.mcpOAuth.RevokeGrantsForUser
+	}
 	err := s.scheduler.ScheduleJitter(userAccessJob, time.Hour, 10*time.Minute, 2*time.Minute, job.Run)
 	if err != nil {
 		s.logger.Error("user access job not scheduled", "error", err)
