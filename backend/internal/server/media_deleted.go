@@ -30,6 +30,9 @@ type deletedSnap struct {
 	at     time.Time
 	byPath map[string][]deletedSpan
 	byStem map[string][]deletedSpan // originals only
+
+	livePath map[string]bool // paths of live items and their variants
+	liveStem map[string]bool // stems of live originals
 }
 
 // deletedMediaIndex knows the /media paths of deleted items that history still
@@ -57,8 +60,17 @@ func (x *deletedMediaIndex) invalidate() {
 }
 
 func buildDeletedSnap(rows []history.DeletedMediaPath, at time.Time) *deletedSnap {
-	s := &deletedSnap{at: at, byPath: map[string][]deletedSpan{}, byStem: map[string][]deletedSpan{}}
+	s := &deletedSnap{at: at, byPath: map[string][]deletedSpan{}, byStem: map[string][]deletedSpan{},
+		livePath: map[string]bool{}, liveStem: map[string]bool{}}
 	for _, r := range rows {
+		if r.Live {
+			s.livePath[r.Path] = true
+			if r.Original {
+				stem, _, _ := media.FileStems(r.Path)
+				s.liveStem[stem] = true
+			}
+			continue
+		}
 		sp := deletedSpan{from: r.From, to: r.To}
 		s.byPath[r.Path] = append(s.byPath[r.Path], sp)
 		if r.Original {
@@ -102,7 +114,8 @@ func (x *deletedMediaIndex) snapshot(ctx context.Context) (*deletedSnap, error) 
 
 // lookup finds the spans of the deleted item a /media/ path belongs to: the
 // original, one of its variants, or a file with the stem of the original
-// (regenerated variants are named <stem>_<size><ext>). An error means no
+// (regenerated variants are named <stem>_<size><ext>). A path of a live item,
+// or sharing the stem of a live original, is never deleted. An error means no
 // snapshot was ever loaded and the answer is unknown.
 func (x *deletedMediaIndex) lookup(ctx context.Context, rel string) ([]deletedSpan, bool, error) {
 	if x == nil {
@@ -116,10 +129,16 @@ func (x *deletedMediaIndex) lookup(ctx context.Context, rel string) ([]deletedSp
 		return nil, false, nil
 	}
 	p := path.Clean(strings.TrimPrefix(rel, "/"))
+	if s.livePath[p] {
+		return nil, false, nil
+	}
 	if sp, ok := s.byPath[p]; ok {
 		return sp, true, nil
 	}
 	stem, parent, hasParent := media.FileStems(p)
+	if s.liveStem[stem] || (hasParent && s.liveStem[parent]) {
+		return nil, false, nil // possibly a regenerated variant of a live item
+	}
 	if sp, ok := s.byStem[stem]; ok {
 		return sp, true, nil
 	}

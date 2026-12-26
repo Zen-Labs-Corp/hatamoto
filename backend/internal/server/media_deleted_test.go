@@ -36,6 +36,28 @@ func TestDeletedMediaIndex_Lookup(t *testing.T) {
 	}
 }
 
+func TestDeletedMediaIndex_LiveNeverDeleted(t *testing.T) {
+	rows := append(delRows(),
+		history.DeletedMediaPath{Path: "a/photo_2.png", Original: true, Live: true},
+		history.DeletedMediaPath{Path: "a/photo.svg", Original: true, Live: true},
+		history.DeletedMediaPath{Path: "a/photo_thumb.svg", Live: true},
+		history.DeletedMediaPath{Path: "c/doc.pdf", Original: true, Live: true})
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return rows, nil })
+	for p, want := range map[string]bool{
+		"a/photo_2.png":     false, // live, would match the stem of the deleted a/photo.png
+		"a/photo.svg":       false,
+		"a/photo_thumb.svg": false,
+		"a/photo_big.svg":   false, // regenerated variant of a live original
+		"c/doc.pdf":         false,
+		"a/photo.png":       true,
+		"a/photo_small.png": true,
+	} {
+		if _, ok, err := x.lookup(context.Background(), p); err != nil || ok != want {
+			t.Errorf("lookup(%q) = %v, %v; want %v", p, ok, err, want)
+		}
+	}
+}
+
 func TestDeletedSpan_Covers(t *testing.T) {
 	sp := deletedSpan{from: delT0, to: delT0.Add(time.Hour)}
 	for at, want := range map[time.Time]bool{

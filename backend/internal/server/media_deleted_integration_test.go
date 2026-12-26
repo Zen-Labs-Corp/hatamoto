@@ -146,3 +146,31 @@ func TestDeletedMedia_LiveMediaUntouched(t *testing.T) {
 		t.Fatalf("path owned by a live item again = %d", w.Code)
 	}
 }
+
+// A live item whose name shares the stem of a deleted original stays public
+// while the deleted file is still gated.
+func TestDeletedMedia_LiveStemSiblingsStayServed(t *testing.T) {
+	r := newDeletedDBRig(t)
+	base := "dm/" + uuid.NewString()
+	old := r.item(t, base+".png")
+	r.item(t, base+"_2.png")
+	r.item(t, base+".svg")
+	r.remove(t, old)
+
+	for _, p := range []string{base + "_2.png", base + ".svg"} {
+		if w := deletedGet(r.h, p); w.Code != http.StatusOK {
+			t.Errorf("live %s = %d", p, w.Code)
+		}
+	}
+	if w := deletedGet(r.h, base+".png"); w.Code != http.StatusNotFound {
+		t.Fatalf("deleted anonymous = %d", w.Code)
+	}
+	var from, to time.Time
+	must(t, r.db.Pool().QueryRow(context.Background(),
+		`SELECT valid_from, valid_to FROM hatamoto_history WHERE kind = 'media_meta' AND object_id = $1 AND valid_to IS NOT NULL`, old.String()).Scan(&from, &to), "read span")
+	c := &http.Cookie{Name: asOfCookie, Value: r.g.sign(from.Add(to.Sub(from)/2), r.uid, r.g.now().Add(time.Hour))}
+	sess := &http.Cookie{Name: auth.SessionCookieName, Value: "sess"}
+	if w := deletedGet(r.h, base+".png", c, sess); w.Code != http.StatusOK {
+		t.Fatalf("deleted authorised as-of = %d", w.Code)
+	}
+}

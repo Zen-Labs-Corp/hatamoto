@@ -9,15 +9,18 @@ import (
 )
 
 // DeletedMediaPath is one stored path of a media item that no longer exists,
-// with one span [From, To) during which the item had it.
+// with one span [From, To) during which the item had it. A Live row instead
+// names a path of an existing item (no span).
 type DeletedMediaPath struct {
 	Path     string
 	Original bool // storage_path, not a variant
+	Live     bool // owned by a live media row; From and To are zero
 	From, To time.Time
 }
 
 // DeletedMedia lists every path of every deleted media item (a media_meta
-// object with no open state) that no live media row owns.
+// object with no open state) that no live media row owns, followed by the
+// paths of the live media rows (Live) so callers can tell them apart.
 func (s *Store) DeletedMedia(ctx context.Context) ([]DeletedMediaPath, error) {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
 	if err != nil {
@@ -59,6 +62,31 @@ func (s *Store) DeletedMedia(ctx context.Context) ([]DeletedMediaPath, error) {
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("history deleted media: %w", err)
+	}
+	rows.Close()
+
+	live, err := conn.Query(ctx, `SELECT storage_path, true FROM hatamoto_media
+		UNION ALL
+		SELECT v->>'path', false FROM hatamoto_media m,
+		  jsonb_array_elements(CASE WHEN jsonb_typeof(m.variants) = 'array' THEN m.variants ELSE '[]'::jsonb END) v`)
+	if err != nil {
+		return nil, fmt.Errorf("history live media: %w", err)
+	}
+	defer live.Close()
+	for live.Next() {
+		d := DeletedMediaPath{Live: true}
+		var p *string
+		if err := live.Scan(&p, &d.Original); err != nil {
+			return nil, fmt.Errorf("history live media: %w", err)
+		}
+		if p == nil || *p == "" {
+			continue
+		}
+		d.Path = *p
+		out = append(out, d)
+	}
+	if err := live.Err(); err != nil {
+		return nil, fmt.Errorf("history live media: %w", err)
 	}
 	return out, nil
 }
