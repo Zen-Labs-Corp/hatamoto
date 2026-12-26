@@ -32,6 +32,7 @@ var (
 	flowHrefRx = regexp.MustCompile(`<a href="([^"]+)">Continue to sign in</a>`)
 	flowCSRFRx = regexp.MustCompile(`name="_csrf" value="([^"]+)"`)
 	flowMetaRx = regexp.MustCompile(`<meta http-equiv="refresh" content="0;url=([^"]+)"`)
+	flowDiscRx = regexp.MustCompile(`action="(/admin/profile/connected-apps/[0-9a-f-]{36}/disconnect)"`)
 )
 
 // The whole browser flow over real HTTP against Postgres: register, authorize, the admin
@@ -311,5 +312,61 @@ func TestMCPOAuthBrowserFlowIntegration(t *testing.T) {
 	resp, _ = do("GET", href, "", "")
 	if resp.StatusCode != http.StatusSeeOther || !strings.HasPrefix(resp.Header.Get("Location"), "/admin/oauth/consent?req=") {
 		t.Fatalf("signed-in sign-in link = %d", resp.StatusCode)
+	}
+
+	// 13 Connect again from the consent page the sign-in link led to.
+	consentPath := resp.Header.Get("Location")
+	_, body = do("GET", consentPath, "", "")
+	csrf = grab(flowCSRFRx, body, "csrf token")
+	req = consentPath[strings.Index(consentPath, "req=")+len("req="):]
+	_, body = postForm("/admin/oauth/consent", url.Values{"req": {req}, "decision": {"allow"}, "preset": {"readwrite"}, "_csrf": {csrf}})
+	target, err = url.Parse(grab(flowMetaRx, body, "meta refresh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, tok3 := tokenJSON(url.Values{
+		"grant_type": {"authorization_code"}, "client_id": {clientID.String()}, "code": {target.Query().Get("code")},
+		"redirect_uri": {redirect}, "code_verifier": {verifier}, "resource": {origin + "/mcp"},
+	})
+	if status != 200 {
+		t.Fatalf("second exchange = %d, error %v", status, tok3["error"])
+	}
+	access3, refresh3 := tok3["access_token"].(string), tok3["refresh_token"].(string)
+	if err := callTool(access3); err != nil {
+		t.Fatalf("tools/call with the second connection: %v", err)
+	}
+
+	// 14 Your profile lists it, with a Disconnect button.
+	resp, body = do("GET", "/admin/profile", "", "")
+	if resp.StatusCode != 200 || !strings.Contains(body, `id="connected-apps"`) || !strings.Contains(body, "Example MCP client") {
+		t.Fatalf("profile = %d without the connected app", resp.StatusCode)
+	}
+	disconnect := grab(flowDiscRx, body, "disconnect action")
+	csrf = grab(flowCSRFRx, body, "csrf token")
+
+	// 15 Disconnect.
+	resp, _ = postForm(disconnect, url.Values{"_csrf": {csrf}})
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/admin/profile#connected-apps" {
+		t.Fatalf("disconnect = %d, Location %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	// 16 The access token gets 401, the refresh token invalid_grant, and the list is empty.
+	req3, _ := http.NewRequest(http.MethodPost, ts.URL+"/mcp", strings.NewReader(`{}`))
+	req3.Header.Set("Authorization", "Bearer "+access3)
+	r3, err := http.DefaultClient.Do(req3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r3.Body.Close()
+	if r3.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("/mcp after disconnect = %d, want 401", r3.StatusCode)
+	}
+	status, tokErr := tokenJSON(url.Values{"grant_type": {"refresh_token"}, "client_id": {clientID.String()}, "refresh_token": {refresh3}})
+	if status != 400 || tokErr["error"] != "invalid_grant" {
+		t.Fatalf("refresh after disconnect = %d, error %v", status, tokErr["error"])
+	}
+	_, body = do("GET", "/admin/profile", "", "")
+	if !strings.Contains(body, "No apps are connected") {
+		t.Error("the profile still lists the disconnected app")
 	}
 }
