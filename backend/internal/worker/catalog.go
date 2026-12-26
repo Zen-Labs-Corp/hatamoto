@@ -34,6 +34,7 @@ var Catalog = []JobDef{
 	{ID: "agent_attribution_backfill", Name: "Agent attribution backfill", Schedule: "daily", Switch: true},
 	{ID: "prune", Name: "Table prune", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "entity_versions", Name: "Entity version cleanup", Schedule: "daily", Safe: true, Switch: true, Claim: true},
+	{ID: "history_retention", Name: "History retention", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "changeset_sweep", Name: "Change set sweep", Schedule: "hourly", Safe: true, Switch: true, Claim: true},
 	{ID: "traffic_prune", Name: "Traffic rollup prune", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "webhook_deliver", Name: "Webhook delivery", Schedule: "every 10 seconds; slower while idle", Switch: true},
