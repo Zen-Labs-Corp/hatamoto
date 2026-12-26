@@ -4,9 +4,12 @@ package history
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/database"
 )
 
 func TestDeletedMedia(t *testing.T) {
@@ -68,5 +71,22 @@ func TestDeletedMedia(t *testing.T) {
 	}
 	if _, ok := got[varA]; !ok {
 		t.Fatal("the unowned variant path disappeared")
+	}
+}
+
+func TestDeletedMedia_OneMediaScan(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := database.WithSuperadmin(context.Background())
+	conn, err := db.GetConn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	var plan string
+	if err := conn.QueryRow(ctx, "EXPLAIN (FORMAT JSON) "+deletedMediaSQL).Scan(&plan); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(plan, `"Relation Name": "hatamoto_media"`); n != 1 {
+		t.Fatalf("hatamoto_media scanned %d times, want 1:\n%s", n, plan)
 	}
 }
