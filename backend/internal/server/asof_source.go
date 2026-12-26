@@ -294,6 +294,7 @@ type asOfCache struct {
 	entries []asOfCacheEntry // most recently used first
 	now     func() time.Time
 	flight  singleflight.Group // concurrent misses of one key share one build
+	themes  asOfThemeMemo      // the theme resolved per time, for the asset requests of a page
 }
 
 // getOrBuild returns the cached source for key or builds it once; a failed build is not kept.
@@ -360,11 +361,23 @@ func (c *asOfCache) put(key string, src *asOfSource) {
 	}
 }
 
-// theme resolves the theme for at; a failure falls back to the built-in theme with a note.
+// theme returns the theme for at, resolved at most once per asOfThemeTTL.
 func (g *asOfGate) theme(ctx context.Context, at time.Time) asOfTheme {
 	if g.themeAt == nil {
 		return asOfTheme{Key: defaultThemeKey}
 	}
+	if g.sources == nil {
+		return g.resolveTheme(ctx, at)
+	}
+	return g.sources.themes.get(at, func() asOfTheme {
+		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfSourceBuildTimeout)
+		defer cancel()
+		return g.resolveTheme(bctx, at)
+	})
+}
+
+// resolveTheme asks the theme hook; a failure falls back to the built-in theme with a note.
+func (g *asOfGate) resolveTheme(ctx context.Context, at time.Time) asOfTheme {
 	th, err := g.themeAt(ctx, at)
 	if err != nil {
 		return asOfTheme{Key: defaultThemeKey, Note: "Shown with the built-in theme: " + err.Error(), Transient: true}

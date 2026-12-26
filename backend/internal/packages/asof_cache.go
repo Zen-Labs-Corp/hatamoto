@@ -36,7 +36,9 @@ type asOfEntry struct {
 	at  time.Time
 }
 
-// asOfCache keeps the last few as-of engines. Keys are immutable (name, sha and
+// asOfCache keeps the last few as-of engines: the validation (CheckTheme) result shared by
+// every past date of one theme version, not the data-bound engine the server builds once per
+// (time, theme) source. Keys are immutable (name, sha and
 // the settings that were stored), so nothing is invalidated on install or
 // uninstall; failures are cached too, so a broken old theme is not rebuilt per
 // request. Engines are never changed after they are cached.
