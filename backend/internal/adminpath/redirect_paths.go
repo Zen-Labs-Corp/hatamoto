@@ -10,7 +10,7 @@ import (
 // path. The icon names are served from the site icon directory; the server
 // test checks them against the live list.
 var redirectOwned = []string{
-	"admin", "mcp", "uploads", "sitemap.xsl", "-",
+	"admin", "mcp", "oauth", "uploads", "sitemap.xsl", "-",
 	"favicon-16.png", "favicon-32.png", "apple-icon.png", "icon-192.png", "icon-512.png",
 	"locale",
 }
