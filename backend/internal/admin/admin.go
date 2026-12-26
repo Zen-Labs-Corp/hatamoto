@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/adminpagestate"
@@ -639,15 +640,31 @@ func New(d Deps) (*Admin, error) {
 // Nav returns the sidebar registry (plugins register their items on it).
 func (a *Admin) Nav() *Nav { return a.nav }
 
-// revokeGrants revokes uid's MCP connections; a failure is logged and never
-// blocks the caller.
-func (a *Admin) revokeGrants(ctx context.Context, uid uuid.UUID) {
+// AuditMCPRevokeFailed records that a person's MCP connections could not be revoked.
+const AuditMCPRevokeFailed = "mcp_oauth.revoke_failed"
+
+const msgGrantsNotRevoked = "Connected MCP clients could not be disconnected. Try again, or ask an owner."
+
+// revokeGrants revokes uid's MCP connections. A failure is logged, audited with result
+// error and returned, so the caller tells the person; it never blocks the sign-out itself.
+func (a *Admin) revokeGrants(r *http.Request, uid uuid.UUID, reason string) error {
 	if a.deps.Grants == nil {
-		return
+		return nil
 	}
-	if _, err := a.deps.Grants.RevokeGrantsForUser(ctx, uid); err != nil {
-		a.logger().Error("revoke mcp connections failed", "err", err)
+	_, err := a.deps.Grants.RevokeGrantsForUser(r.Context(), uid)
+	if err == nil {
+		return nil
 	}
+	a.logger().Error("revoke mcp connections failed", "reason", reason, "err", err)
+	if a.deps.Audit != nil {
+		e := signInAuditEvent(r, AuditMCPRevokeFailed, "", "", audit.ResultError, map[string]any{"reason": reason})
+		e.Target = uid.String()
+		if u := userFrom(r.Context()); u != nil {
+			e.ActorID, e.Actor = u.ID, u.Email
+		}
+		a.deps.Audit(r.Context(), e)
+	}
+	return err
 }
 
 func (a *Admin) logger() *slog.Logger {

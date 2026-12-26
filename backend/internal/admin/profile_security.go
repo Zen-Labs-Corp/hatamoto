@@ -281,22 +281,28 @@ func (a *Admin) handleCodesRegenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(r, "user.recovery_codes.regenerate", userFrom(r.Context()).Email, nil)
-	a.signOutOthers(r, uid)
+	a.signOutOthers(w, r, uid)
 	a.showCodes(w, r, codes)
 }
 
 // signOutOthers ends the user's other sessions after a second factor was
 // removed or the recovery codes were replaced: whoever held them loses access.
-// MCP connections end too. Best effort; a failure is logged and the change stands.
-func (a *Admin) signOutOthers(r *http.Request, uid uuid.UUID) {
+// MCP connections end too. Best effort; a failure is logged and the change stands. A
+// failed MCP revoke sets an error flash and reports false, so the caller keeps its
+// success flash back.
+func (a *Admin) signOutOthers(w http.ResponseWriter, r *http.Request, uid uuid.UUID) bool {
 	s := sessionFrom(r.Context())
 	if s == nil || a.deps.Sessions == nil {
-		return
+		return true
 	}
 	if err := a.deps.Sessions.RevokeOthersForUser(r.Context(), uid, s.ID); err != nil {
 		a.logger().Error("sign out other sessions failed", "err", err)
 	}
-	a.revokeGrants(r.Context(), uid)
+	if a.revokeGrants(r, uid, "sign_out_others") != nil {
+		a.SetFlash(w, r, "error", msgGrantsNotRevoked)
+		return false
+	}
+	return true
 }
 
 // removalAllowed refuses a removal that would leave a user without any factor
@@ -332,8 +338,9 @@ func (a *Admin) handleTOTPRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(r, "user.totp.disable", userFrom(r.Context()).Email, nil)
-	a.signOutOthers(r, uid)
-	a.SetFlash(w, r, "success", "Authenticator app removed.")
+	if a.signOutOthers(w, r, uid) {
+		a.SetFlash(w, r, "success", "Authenticator app removed.")
+	}
 	http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
 }
 
@@ -366,8 +373,9 @@ func (a *Admin) handlePasskeyRemove(w http.ResponseWriter, r *http.Request) {
 	}
 	if removed {
 		a.audit(r, "user.passkey.remove", userFrom(r.Context()).Email, nil)
-		a.signOutOthers(r, uid)
-		a.SetFlash(w, r, "success", "Passkey removed.")
+		if a.signOutOthers(w, r, uid) {
+			a.SetFlash(w, r, "success", "Passkey removed.")
+		}
 	}
 	http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
 }
