@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: MCP sign-in consent screen
+
+- **What.** With the switch on, a signed-in person sees a consent screen under the admin address. It names the MCP client and where it returns to, shows the person's name and role, and offers "Read only" or "Read and edit" (owner-only scopes are left out for other roles). Allowing or cancelling is written to the audit log. A refresh-token replay inside the 30-second grace window now re-checks the person's current role. Revoking a connection drops its cached tokens at once, and a rare deadlock between a re-consent and a token refresh is fixed. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
+- **Compatibility.** API keys are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in token and revocation endpoints
 
 - **What.** With the MCP sign-in switch on, `POST /oauth/token` exchanges an authorization code (PKCE S256) for an access and a refresh token and rotates refresh tokens, and `POST /oauth/revoke` (RFC 7009) disconnects a client. Both are rate limited per address. A refresh checks the person's current role first, and connecting, disconnecting and a reused refresh token are written to the audit log. Expired sign-in rows are removed by the daily retention purge. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
