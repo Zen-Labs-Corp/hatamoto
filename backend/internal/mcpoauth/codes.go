@@ -55,7 +55,8 @@ type ExchangeInput struct {
 // ExchangeCode redeems a code for a first token pair. The code is consumed on every path
 // after it is found, so a failed check never leaves it usable. Redeeming a used code
 // revokes the tokens that came from it. The grant for (person, client) is created or, when
-// live, replaced in place with the new scopes and its old tokens revoked.
+// live and still refreshable, replaced in place with the new scopes and its old tokens revoked;
+// a live grant with no usable refresh token is revoked and a new one created.
 func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowFunc) (Pair, error) {
 	var (
 		pair    Pair
@@ -108,11 +109,25 @@ func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowF
 				return nil
 			}
 		}
-		var grantID uuid.UUID
-		err = tx.QueryRow(ctx, `SELECT id FROM hatamoto_mcp_oauth_grants
-			WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL FOR UPDATE`, userID, clientID).Scan(&grantID)
+		// One live grant per (person, client): serialise exchanges for the pair, so two first
+		// exchanges cannot both INSERT (uq_hatamoto_mcp_oauth_grants_live, SQLSTATE 23505).
+		// The two-int lock form is a key space of its own.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('hatamoto_mcp_oauth_grant'),
+			hashtext($1::text || $2::text))`, userID, clientID); err != nil {
+			return err
+		}
+		var (
+			grantID uuid.UUID
+			usable  bool
+		)
+		err = tx.QueryRow(ctx, `SELECT g.id, `+liveRefresh+` FROM hatamoto_mcp_oauth_grants g
+			WHERE g.user_id = $1 AND g.client_id = $2 AND g.revoked_at IS NULL FOR UPDATE`, userID, clientID).Scan(&grantID, &usable)
+		insertGrant := func() error {
+			return tx.QueryRow(ctx, `INSERT INTO hatamoto_mcp_oauth_grants (user_id, client_id, scopes, resource)
+				VALUES ($1, $2, $3, $4) RETURNING id`, userID, clientID, scopes, res).Scan(&grantID)
+		}
 		switch {
-		case err == nil:
+		case err == nil && usable:
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET scopes = $2, resource = $3, updated_at = now()
 				WHERE id = $1`, grantID, scopes, res); err != nil {
 				return err
@@ -121,9 +136,17 @@ func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowF
 				WHERE grant_id = $1 AND revoked_at IS NULL`, grantID); err != nil {
 				return err
 			}
+		case err == nil:
+			// Stale: no usable refresh token left, and purge may be deleting the row right now.
+			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
+				WHERE id = $1`, grantID); err != nil {
+				return err
+			}
+			if err := insertGrant(); err != nil {
+				return err
+			}
 		case errors.Is(err, pgx.ErrNoRows):
-			if err := tx.QueryRow(ctx, `INSERT INTO hatamoto_mcp_oauth_grants (user_id, client_id, scopes, resource)
-				VALUES ($1, $2, $3, $4) RETURNING id`, userID, clientID, scopes, res).Scan(&grantID); err != nil {
+			if err := insertGrant(); err != nil {
 				return err
 			}
 		default:
