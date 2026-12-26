@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"time"
 
 	"hatamoto.dev/core/internal/packages"
@@ -58,7 +59,11 @@ func (s *Server) historyThemeAt(ctx context.Context, at time.Time) (asOfTheme, e
 	}
 	t := s.packages.AsOfTheme(ctx, at)
 	if t.Err != nil {
-		s.logger.WarnContext(ctx, "as-of: theme", "theme", t.Name, "version", t.Version, "fallback", t.Fallback, "error", t.Err)
+		lvl := slog.LevelDebug // a fallback is a lasting state the notice already shows
+		if t.Transient {
+			lvl = slog.LevelWarn
+		}
+		s.logger.Log(ctx, lvl, "as-of: theme", "theme", t.Name, "version", t.Version, "fallback", t.Fallback, "error", t.Err)
 	}
 	return asOfThemeFromHistory(t, func() (asOfTheme, error) { return s.defaultThemeAt(ctx, at) })
 }

@@ -39,6 +39,8 @@ type AsOfTheme struct {
 	Name, Version, SHA256 string
 	// Engine is nil when the caller renders with the engine it already has:
 	// the theme and its settings are today's, or Fallback says why they are used.
+	// It is the validation (CheckTheme) result, shared by every past date of one theme
+	// version; the server builds its own data-bound engine once per (time, theme) source.
 	Engine *render.Engine
 	// Fallback is "" or a Fallback* reason (Engine is nil then).
 	Fallback string

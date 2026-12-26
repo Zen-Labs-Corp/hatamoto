@@ -81,26 +81,49 @@ func (s *Server) publicAsOf(next http.Handler) http.Handler {
 			writePublicUnavailable(w)
 			return
 		}
-		w.Header().Set(publicAsOfHeader, src.at.Format(time.RFC3339Nano))
+		w.Header().Set(publicAsOfHeader, publicAsOfShown(at, src).Format(time.RFC3339Nano))
 		next.ServeHTTP(w, r.WithContext(contentsource.With(ctx, src)))
 	})
 }
 
 // publicAsOfSource finds or builds the source for at in the public cache (its own, never
-// shared with the cookie gate's).
+// shared with the cookie gate's). It is keyed and built at the last recorded change at or
+// before at: every time between two changes reads the same rows, so they share one source.
+// Comments have no history, but the public API routes (content, terms) never read them
+// through this source, so the snap cannot hide a comment.
 func (s *Server) publicAsOfSource(ctx context.Context, at time.Time) (*asOfSource, error) {
-	key := strconv.FormatInt(at.UnixNano(), 10) + "|api"
-	if s.publicAsOfSources != nil {
-		if src := s.publicAsOfSources.get(key); src != nil {
-			return src, nil
+	snap := at
+	last := s.publicAsOfLastChange
+	if last == nil && s.db != nil {
+		last = history.NewStore(s.db).LastChange
+	}
+	if last != nil {
+		if t, ok, err := last(ctx, at); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err() // the client left: build nothing for it
+			}
+			s.logger.Warn("public content api: as-of last change", "error", err) // unsnapped: still correct
+		} else if ok {
+			snap = t
 		}
 	}
-	src, err := s.asOfSourceFor(ctx, at, asOfTheme{Key: "api"})
-	if err != nil {
-		return nil, err
+	key := strconv.FormatInt(snap.UnixNano(), 10) + "|api"
+	build := func() (*asOfSource, error) {
+		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfSourceBuildTimeout)
+		defer cancel()
+		return s.asOfSourceFor(bctx, snap, asOfTheme{Key: "api"})
 	}
-	if s.publicAsOfSources != nil {
-		s.publicAsOfSources.put(key, src)
+	if s.publicAsOfSources == nil {
+		return build()
 	}
-	return src, nil
+	return s.publicAsOfSources.getOrBuild(key, build)
+}
+
+// publicAsOfShown is the Hatamoto-As-Of value: the requested time, or where history starts
+// when that is later (never the snapped instant).
+func publicAsOfShown(at time.Time, src *asOfSource) time.Time {
+	if !src.start.IsZero() && at.Before(src.start) {
+		return src.start.UTC()
+	}
+	return at.UTC()
 }

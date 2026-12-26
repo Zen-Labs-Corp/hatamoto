@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
@@ -274,6 +276,10 @@ const (
 	asOfCacheSize    = 4
 	asOfCacheTTL     = 10 * time.Minute
 	asOfTransientTTL = 30 * time.Second // a source degraded by a failure that may pass
+
+	// asOfSourceBuildTimeout bounds a shared source build; it runs detached from the request
+	// that started it, so a cancelled request does not fail the others waiting on it.
+	asOfSourceBuildTimeout = 30 * time.Second
 )
 
 type asOfCacheEntry struct {
@@ -287,6 +293,31 @@ type asOfCache struct {
 	mu      sync.Mutex
 	entries []asOfCacheEntry // most recently used first
 	now     func() time.Time
+	flight  singleflight.Group // concurrent misses of one key share one build
+	themes  asOfThemeMemo      // the theme resolved per time, for the asset requests of a page
+}
+
+// getOrBuild returns the cached source for key or builds it once; a failed build is not kept.
+// build runs outside the cache lock.
+func (c *asOfCache) getOrBuild(key string, build func() (*asOfSource, error)) (*asOfSource, error) {
+	if src := c.get(key); src != nil {
+		return src, nil
+	}
+	v, err, _ := c.flight.Do(key, func() (any, error) {
+		if src := c.get(key); src != nil { // a build that finished while this call queued
+			return src, nil
+		}
+		src, err := build()
+		if err != nil {
+			return nil, err
+		}
+		c.put(key, src)
+		return src, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.(*asOfSource), nil
 }
 
 // get drops a degraded source after asOfTransientTTL. The flag matters most when the
@@ -330,11 +361,23 @@ func (c *asOfCache) put(key string, src *asOfSource) {
 	}
 }
 
-// theme resolves the theme for at; a failure falls back to the built-in theme with a note.
+// theme returns the theme for at, resolved at most once per asOfThemeTTL.
 func (g *asOfGate) theme(ctx context.Context, at time.Time) asOfTheme {
 	if g.themeAt == nil {
 		return asOfTheme{Key: defaultThemeKey}
 	}
+	if g.sources == nil {
+		return g.resolveTheme(ctx, at)
+	}
+	return g.sources.themes.get(at, func() asOfTheme {
+		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfSourceBuildTimeout)
+		defer cancel()
+		return g.resolveTheme(bctx, at)
+	})
+}
+
+// resolveTheme asks the theme hook; a failure falls back to the built-in theme with a note.
+func (g *asOfGate) resolveTheme(ctx context.Context, at time.Time) asOfTheme {
 	th, err := g.themeAt(ctx, at)
 	if err != nil {
 		return asOfTheme{Key: defaultThemeKey, Note: "Shown with the built-in theme: " + err.Error(), Transient: true}
@@ -352,18 +395,24 @@ func (g *asOfGate) requestSource(r *http.Request) (*asOfSource, bool) {
 	ctx := r.Context()
 	th := g.theme(ctx, at)
 	key := strconv.FormatInt(at.UnixNano(), 10) + "|" + th.Key
-	if src := g.sources.get(key); src != nil {
-		return src, true
-	}
-	if g.build == nil {
+	if g.sources == nil {
 		return nil, false
 	}
-	src, err := g.build(ctx, at, th)
+	if g.build == nil { // a cached source still serves; there is nothing to build with
+		src := g.sources.get(key)
+		return src, src != nil
+	}
+	src, err := g.sources.getOrBuild(key, func() (*asOfSource, error) {
+		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfSourceBuildTimeout)
+		defer cancel()
+		return g.build(bctx, at, th)
+	})
 	if err != nil {
-		g.logger.Warn("as-of: source unavailable", "error", err)
+		if g.logger != nil {
+			g.logger.Warn("as-of: source unavailable", "error", err)
+		}
 		return nil, false
 	}
-	g.sources.put(key, src)
 	return src, true
 }
 
