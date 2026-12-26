@@ -1,0 +1,149 @@
+package mcpoauth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+// CodeInput is what the consent step records for one authorization code.
+type CodeInput struct {
+	ClientID, UserID                     uuid.UUID
+	RedirectURI, CodeChallenge, Resource string
+	Scopes                               []string
+}
+
+// IssueCode stores a single-use code for CodeTTL and returns its plain value. No grant is
+// created here: the grant appears when the code is exchanged.
+func (s *Store) IssueCode(ctx context.Context, in CodeInput) (string, error) {
+	if err := validScopes(in.Scopes); err != nil {
+		return "", err
+	}
+	if len(in.CodeChallenge) != 43 || len(in.RedirectURI) < 1 || len(in.RedirectURI) > 2048 ||
+		len(in.Resource) < 1 || len(in.Resource) > 2048 {
+		return "", fmt.Errorf("%w: code field", ErrInvalidInput)
+	}
+	code, hash, err := newSecret("")
+	if err != nil {
+		return "", err
+	}
+	conn, err := s.db.GetConn(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Release()
+	_, err = conn.Exec(ctx, `INSERT INTO hatamoto_mcp_oauth_codes
+		(code_hash, client_id, user_id, redirect_uri, code_challenge, resource, scopes, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, now() + $8 * interval '1 second')`,
+		hash, in.ClientID, in.UserID, in.RedirectURI, in.CodeChallenge, in.Resource, in.Scopes, CodeTTL.Seconds())
+	if err != nil {
+		return "", err
+	}
+	return code, nil
+}
+
+// ExchangeInput is the token request that redeems a code.
+type ExchangeInput struct {
+	Code                            string
+	ClientID                        uuid.UUID
+	RedirectURI, Verifier, Resource string
+}
+
+// ExchangeCode redeems a code for a first token pair. The code is consumed on every path
+// after it is found, so a failed check never leaves it usable. Redeeming a used code
+// revokes the tokens that came from it. The grant for (person, client) is created or, when
+// live, replaced in place with the new scopes and its old tokens revoked.
+func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowFunc) (Pair, error) {
+	var (
+		pair    Pair
+		outcome error // returned after the transaction commits
+	)
+	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
+		var (
+			codeID, clientID, userID uuid.UUID
+			redirect, challenge, res string
+			scopes                   []string
+			expired, used            bool
+		)
+		err := tx.QueryRow(ctx, `SELECT id, client_id, user_id, redirect_uri, code_challenge, resource, scopes,
+				expires_at <= now(), used_at IS NOT NULL
+			FROM hatamoto_mcp_oauth_codes WHERE code_hash = $1 FOR UPDATE`, hashSecret(in.Code)).
+			Scan(&codeID, &clientID, &userID, &redirect, &challenge, &res, &scopes, &expired, &used)
+		if errors.Is(err, pgx.ErrNoRows) {
+			outcome = ErrCodeInvalid
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if used {
+			_, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET revoked_at = now()
+				WHERE family_id = $1 AND revoked_at IS NULL`, codeID)
+			outcome = ErrCodeReused
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_codes SET used_at = now() WHERE id = $1`, codeID); err != nil {
+			return err
+		}
+		if expired || clientID != in.ClientID || redirect != in.RedirectURI || res != in.Resource ||
+			!VerifyPKCE(in.Verifier, challenge) {
+			outcome = ErrCodeInvalid
+			return nil
+		}
+		var p Person
+		err = scanPerson(tx.QueryRow(ctx, `SELECT `+personCols+` FROM hatamoto_users u WHERE u.id = $1`, userID), &p)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && p.Role == "" {
+			outcome = ErrUserGone
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if allow != nil {
+			if err := allow(ctx, p); err != nil {
+				outcome = err
+				return nil
+			}
+		}
+		var grantID uuid.UUID
+		err = tx.QueryRow(ctx, `SELECT id FROM hatamoto_mcp_oauth_grants
+			WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL FOR UPDATE`, userID, clientID).Scan(&grantID)
+		switch {
+		case err == nil:
+			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET scopes = $2, resource = $3, updated_at = now()
+				WHERE id = $1`, grantID, scopes, res); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET revoked_at = now()
+				WHERE grant_id = $1 AND revoked_at IS NULL`, grantID); err != nil {
+				return err
+			}
+		case errors.Is(err, pgx.ErrNoRows):
+			if err := tx.QueryRow(ctx, `INSERT INTO hatamoto_mcp_oauth_grants (user_id, client_id, scopes, resource)
+				VALUES ($1, $2, $3, $4) RETURNING id`, userID, clientID, scopes, res).Scan(&grantID); err != nil {
+				return err
+			}
+		default:
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients
+			SET last_granted_at = now(), last_active_at = now() WHERE id = $1`, clientID); err != nil {
+			return err
+		}
+		if pair, err = issuePair(ctx, tx, grantID, codeID); err != nil {
+			return err
+		}
+		pair.Scopes, pair.Person = scopes, p
+		return nil
+	})
+	if err != nil {
+		return Pair{}, err
+	}
+	if outcome != nil {
+		return Pair{}, outcome
+	}
+	return pair, nil
+}
