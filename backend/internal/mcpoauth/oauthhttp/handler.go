@@ -83,5 +83,5 @@ func (h *Handler) Mount(r *httpx.Group) {
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath+mcpoauth.ResourcePath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+AuthServerMetadataPath, h.handleServerMetadata)
-	r.Group("", noStore, h.regLimit.Middleware, h.gate).HandleFunc("POST "+RegisterPath, h.handleRegister)
+	r.Group("", noStore, h.gate, h.regLimit.Middleware).HandleFunc("POST "+RegisterPath, h.handleRegister)
 }

@@ -22,7 +22,7 @@ func TestMCPOAuthSwitch(t *testing.T) {
 			t.Fatal(err)
 		}
 		if cfg, err := s.Get(ctx); err != nil || cfg.MCPOAuth != want {
-			t.Fatalf("Get after set(%v): PublicContentAPI = %v, %v", want, cfg != nil && cfg.MCPOAuth, err)
+			t.Fatalf("Get after set(%v): MCPOAuth = %v, %v", want, cfg != nil && cfg.MCPOAuth, err)
 		}
 	}
 }

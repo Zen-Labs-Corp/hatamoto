@@ -179,3 +179,13 @@ func TestRegisterOffAndNoStoreAre404(t *testing.T) {
 		}
 	}
 }
+
+// With the switch off the route is unknown: 404 however often it is hit, never 429.
+func TestRegisterOffIsNever429(t *testing.T) {
+	h := mount(Deps{Store: &fakeStore{}, Origin: testOrigin, Enabled: off})
+	for i := 0; i < 3*RegisterBurst; i++ {
+		if rec := post(h, "application/json", `{}`, "192.0.2.1:1234"); rec.Code != http.StatusNotFound {
+			t.Fatalf("request %d: status %d, want 404", i+1, rec.Code)
+		}
+	}
+}
