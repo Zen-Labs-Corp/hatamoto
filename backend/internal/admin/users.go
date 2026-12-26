@@ -932,6 +932,8 @@ func (a *Admin) handleUserDelete(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Sessions != nil {
 		_ = a.deps.Sessions.RevokeAllForUser(r.Context(), u.ID)
 	}
+	// The FK cascade already removed the grants; this covers a later soft delete.
+	a.revokeGrants(r.Context(), u.ID)
 	a.SetFlash(w, r, "success", displayName(u)+" was deleted.")
 	http.Redirect(w, r, a.adminPath+"/settings/users", http.StatusSeeOther)
 }

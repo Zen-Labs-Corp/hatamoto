@@ -185,6 +185,7 @@ func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 		}
 		if all {
 			err = a.deps.Sessions.RevokeAllForUser(r.Context(), *s.UserID)
+			a.revokeGrants(r.Context(), *s.UserID)
 		} else {
 			err = a.deps.Sessions.Revoke(r.Context(), s.ID)
 		}
