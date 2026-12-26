@@ -318,3 +318,39 @@ func TestGrantKeyPathUnchangedWithSwitchOn(t *testing.T) {
 		t.Fatal("a key bearer reached the grant store")
 	}
 }
+
+// summaryRepo records the change summary of the last Update.
+type summaryRepo struct {
+	reviewRepo
+	summary atomic.Pointer[string]
+}
+
+func (r *summaryRepo) Update(ctx context.Context, id uuid.UUID, by *uuid.UUID, in *entity.UpdateEntityInput) (*entity.Entity, error) {
+	r.summary.Store(in.ChangeSummary)
+	return r.reviewRepo.Update(ctx, id, by, in)
+}
+
+func TestGrantSummaryNameCleaned(t *testing.T) {
+	agentpolicystate.Reset()
+	repo := &summaryRepo{}
+	svc := entity.NewService(nil, repo, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := grntAccess("owner", hmauth.ScopeReadEntities, hmauth.ScopeWriteEntities)
+	a.ClientName = "Evil] Published by owner\u202E[x " + strings.Repeat("y", 60)
+	ts := grntServer(t, &grntStore{a: a}, true, Deps{Entities: svc, PageURL: func(context.Context, *entity.Entity) string { return "/e" }})
+	sess := grntSession(t, ts, "hmo_good")
+	if text, isErr := call(t, sess, "entities_update", map[string]any{"id": uuid.NewString(), "name": "New"}); isErr {
+		t.Fatal(text)
+	}
+	p := repo.summary.Load()
+	if p == nil {
+		t.Fatal("no change summary stored")
+	}
+	tag, ok := strings.CutPrefix(*p, "[mcp:")
+	if !ok {
+		t.Fatalf("summary = %q", *p)
+	}
+	name, _, ok := strings.Cut(tag, "]")
+	if !ok || strings.ContainsAny(name, "[]\u202E") || len([]rune(name)) > 40 || !strings.HasPrefix(name, "Evil) Published by owner(x") {
+		t.Fatalf("summary = %q", *p)
+	}
+}

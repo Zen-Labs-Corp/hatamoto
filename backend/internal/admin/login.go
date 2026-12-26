@@ -177,6 +177,7 @@ func (a *Admin) loginFailed(w http.ResponseWriter, r *http.Request, err error, e
 // handleLogout revokes this session (every session of the user with all=1) and
 // clears both cookies. It is POST-only so a prefetched link cannot sign anyone out.
 func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
+	var grantErr error
 	if s := sessionFrom(r.Context()); s != nil && a.deps.Sessions != nil {
 		var err error
 		all := r.PostFormValue("all") == "1" && s.UserID != nil
@@ -185,7 +186,7 @@ func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 		}
 		if all {
 			err = a.deps.Sessions.RevokeAllForUser(r.Context(), *s.UserID)
-			a.revokeGrants(r.Context(), *s.UserID)
+			grantErr = a.revokeGrants(r, *s.UserID, "sign_out_all")
 		} else {
 			err = a.deps.Sessions.Revoke(r.Context(), s.ID)
 		}
@@ -197,5 +198,9 @@ func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 	// and localhost; it also clears public-page storage for the origin, by design.
 	w.Header().Set("Clear-Site-Data", `"cache", "storage"`)
 	a.clearSession(w, r)
+	if grantErr != nil {
+		a.Error(w, r, http.StatusInternalServerError, "Signed out, but MCP clients are still connected", "Every session ended, but connected MCP clients could not be disconnected. Sign in and try again, or ask an owner.")
+		return
+	}
 	http.Redirect(w, r, a.adminPath+"/login", http.StatusSeeOther)
 }

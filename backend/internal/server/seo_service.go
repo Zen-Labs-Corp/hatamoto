@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/agents"
 	"hatamoto.dev/core/internal/bizprofile"
@@ -609,10 +610,21 @@ func (v *seoService) Update(ctx context.Context, actor seosvc.Actor, patch map[s
 
 // auditSaved records a write of the named sections.
 func (v *seoService) auditSaved(ctx context.Context, actor seosvc.Actor, sections []string) {
-	v.audit(ctx, admin.AuditEvent{
+	v.audit(ctx, seoAuditEvent(actor, sections))
+}
+
+// seoAuditEvent is the admin audit event of a settings write. A grant's write is
+// a grant actor with the grant id as KeyID (ADR 0020 Decision 8); keys and
+// owners keep the derived kind.
+func seoAuditEvent(actor seosvc.Actor, sections []string) admin.AuditEvent {
+	ev := admin.AuditEvent{
 		ActorID: actor.UserID, Actor: actor.Label(), Action: "seo.settings", Target: "seo",
 		Detail: seoAuditDetail(actor, sections),
-	})
+	}
+	if actor.GrantID != "" {
+		ev.ActorKind, ev.KeyID = audit.KindGrant, actor.GrantID
+	}
+	return ev
 }
 
 // seoAuditDetail names who changed which sections. Values stay out: a section

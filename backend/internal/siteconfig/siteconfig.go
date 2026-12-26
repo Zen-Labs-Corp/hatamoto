@@ -86,6 +86,9 @@ type Config struct {
 	// PublicContentAPIAsOf lets the public content API answer ?as_of (Settings > Integrations).
 	// Off by default.
 	PublicContentAPIAsOf bool
+	// MCPOAuth is the owner switch "Let people connect MCP clients by signing in" (Settings >
+	// Integrations > Connected apps). Off by default; off answers 404 on the sign-in endpoints.
+	MCPOAuth bool
 	// EntityVersionsKeep is how many earlier versions of each item the daily
 	// prune keeps (10 to 500).
 	EntityVersionsKeep int
@@ -880,6 +883,23 @@ func (s *Store) SetPublicContentAPI(ctx context.Context, on bool) error {
 	return nil
 }
 
+// SetMCPOAuth stores the MCP sign-in switch and drops the cached settings.
+func (s *Store) SetMCPOAuth(ctx context.Context, on bool) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := conn.Exec(ctx, `
+		UPDATE hatamoto_site_config SET mcp_oauth_enabled = $1, updated_at = NOW()
+		WHERE id = TRUE`, on); err != nil {
+		return fmt.Errorf("set mcp oauth: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
 // SetPublicContentAPIAsOf switches ?as_of on the public content API and drops the
 // cached settings.
 func (s *Store) SetPublicContentAPIAsOf(ctx context.Context, on bool) error {
@@ -1052,7 +1072,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		       admin_brand_name, admin_logo_url, admin_accent,
 		       admin_managed_by_text, admin_managed_by_url,
 		       visitor_entry, favicon_url, review_enabled, csp_enforce,
-		       public_content_api, public_content_api_as_of, media_max_doc_mb, media_max_av_mb
+		       public_content_api, public_content_api_as_of, mcp_oauth_enabled, media_max_doc_mb, media_max_av_mb
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
@@ -1073,7 +1093,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		&cfg.AdminBrand.Name, &cfg.AdminBrand.LogoURL, &cfg.AdminBrand.Accent,
 		&cfg.AdminBrand.ManagedText, &cfg.AdminBrand.ManagedURL,
 		&visitorEntry, &cfg.FaviconURL, &cfg.ReviewEnabled, &cspEnforce,
-		&cfg.PublicContentAPI, &cfg.PublicContentAPIAsOf, &mediaDocMB, &mediaAVMB,
+		&cfg.PublicContentAPI, &cfg.PublicContentAPIAsOf, &cfg.MCPOAuth, &mediaDocMB, &mediaAVMB,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotConfigured

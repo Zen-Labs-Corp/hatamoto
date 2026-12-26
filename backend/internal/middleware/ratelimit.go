@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"math"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"sync"
 	"time"
 
@@ -93,12 +95,20 @@ type visitor struct {
 // NewRateLimiter creates a new rate limiter.
 // rate: requests per second
 // burst: maximum burst size
+//
+// A visitor is forgotten after 3 minutes idle, or after a full refill
+// (burst/rps) when that is longer: forgetting it earlier would hand a client
+// that spent its burst a fresh one before the rate allowed it.
 func NewRateLimiter(rps float64, burst int) *RateLimiter {
+	cleanup := 3 * time.Minute
+	if rps > 0 {
+		cleanup = max(cleanup, time.Duration(float64(burst)/rps*float64(time.Second)))
+	}
 	rl := &RateLimiter{
 		visitors: make(map[string]*visitor),
 		rate:     rate.Limit(rps),
 		burst:    burst,
-		cleanup:  3 * time.Minute,
+		cleanup:  cleanup,
 
 		sweepEvery: time.Minute,
 		lastSweep:  time.Now(),
@@ -174,7 +184,7 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 		limiter := rl.getVisitor(ip)
 
 		if !limiter.Allow() {
-			w.Header().Set("Retry-After", "1")
+			w.Header().Set("Retry-After", retryAfter(limiter))
 			http.Error(w, `{"error":"rate limit exceeded"}`, http.StatusTooManyRequests)
 			return
 		}
@@ -193,4 +203,12 @@ func AuthRateLimiter() *RateLimiter {
 func APIRateLimiter() *RateLimiter {
 	// 100 requests per second, burst of 200
 	return NewRateLimiter(100, 200)
+}
+
+// retryAfter is the whole seconds until limiter has a token again, at least 1.
+func retryAfter(l *rate.Limiter) string {
+	res := l.Reserve()
+	d := res.Delay()
+	res.Cancel()
+	return strconv.Itoa(max(1, int(math.Ceil(d.Seconds()))))
 }

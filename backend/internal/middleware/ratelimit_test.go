@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"runtime"
 	"testing"
 	"time"
@@ -117,4 +119,46 @@ func TestRateLimiterZeroValueClock(t *testing.T) {
 		t.Fatal("zero-value limiter refused")
 	}
 	rl.Stop()
+}
+
+// A slow limiter must remember a visitor for its whole refill time: dropping it
+// sooner gives a client that spent its burst a fresh one.
+func TestRateLimiterKeepsVisitorUntilRefilled(t *testing.T) {
+	rl := NewRateLimiter(1.0/60, 10)
+	at := time.Now()
+	rl.now = func() time.Time { return at }
+	for range 10 {
+		rl.Allow("a")
+	}
+	at = at.Add(4 * time.Minute) // past the 3 minute default, before the 10 minute refill
+	rl.Allow("b")                // triggers a sweep
+	rl.mu.Lock()
+	_, kept := rl.visitors["a"]
+	rl.mu.Unlock()
+	if !kept {
+		t.Fatal("visitor forgotten before its bucket refilled")
+	}
+	if rl.Allow("a") {
+		t.Fatal("spent bucket handed out a token after idle-forget")
+	}
+}
+
+func TestRateLimiterRetryAfterIsTheRefill(t *testing.T) {
+	for _, c := range []struct {
+		rps  float64
+		want string
+	}{{1.0 / 60, "60"}, {100, "1"}} {
+		rl := NewRateLimiter(c.rps, 1)
+		h := rl.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		var rec *httptest.ResponseRecorder
+		for range 2 {
+			rec = httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.RemoteAddr = "192.0.2.1:1"
+			h.ServeHTTP(rec, req)
+		}
+		if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != c.want {
+			t.Errorf("rps %v: status %d Retry-After %q, want 429 %q", c.rps, rec.Code, rec.Header().Get("Retry-After"), c.want)
+		}
+	}
 }

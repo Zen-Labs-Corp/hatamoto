@@ -287,7 +287,7 @@ func (s *Server) verifyGrant(ctx context.Context, token string) (*auth.TokenInfo
 		exp = limit
 	}
 	uid := a.Person.UserID
-	key := &hmauth.APIKey{ID: a.GrantID, Name: a.ClientName, Scopes: grantScopes(a.Scopes, a.Person.Role),
+	key := &hmauth.APIKey{ID: a.GrantID, Name: grantKeyName(a.ClientName), Scopes: grantScopes(a.Scopes, a.Person.Role),
 		RateLimit: hmauth.DefaultRateLimit, ExpiresAt: &exp, IsActive: true, CreatedBy: &uid, CreatorRole: a.Person.Role}
 	if !authzsubject.CreatorCanAct(ctx, key) {
 		return nil, errGrantToken

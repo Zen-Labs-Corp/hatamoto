@@ -184,6 +184,8 @@ type Server struct {
 	// publicContentAPIOn overrides the public content API switch read; a
 	// test seam (nil in production).
 	publicContentAPIOn func(context.Context) bool
+	// mcpOAuthOn overrides the MCP sign-in switch read; a test seam.
+	mcpOAuthOn func(context.Context) bool
 	// publicContentAsOfOn overrides the ?as_of switch read; a test seam.
 	publicContentAsOfOn func(context.Context) bool
 	// publicAsOfSources caches the sources behind the public API's ?as_of.
@@ -1093,6 +1095,7 @@ func (s *Server) setupRoutes() {
 
 	// MCP endpoint for AI agents (API key Bearer auth, scoped per tool).
 	s.mountMCP(s.routes)
+	s.mountMCPOAuth(s.routes)
 
 	// Public plugin routes (/p/<plugin>/...): fixed catch-all, rate limited.
 	s.mountPluginPublicRoutes(s.routes)

@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: MCP sign-in switch, discovery and client registration
+
+- **What.** Settings > Integrations > Connected apps has the owner switch "Let people connect MCP clients by signing in". It is off by default. While it is on, `/.well-known/oauth-protected-resource` (also at `/.well-known/oauth-protected-resource/mcp`) and `/.well-known/oauth-authorization-server` describe the sign-in, `POST /oauth/register` registers public MCP clients (rate limited per address), and a 401 from `/mcp` points to the metadata. MCP clients cannot finish signing in yet: the authorize step ships in a later release, so leave the switch off until then. While it is off, these paths answer 404 and `/mcp` answers as before.
+- **Compatibility.** API keys are unchanged. Static same-host web server configs now pass `/oauth/` to Hatamoto: regenerate them from Settings > Hosting. Sites behind the site-access password let `/oauth/register`, `/oauth/token` and `/oauth/revoke` through.
+- **Plugins.** A plugin that declares a `request.redirect` path, a `page_paths` entry or a `page_path_prefixes` entry under `/oauth/` is now refused at load and install; core serves `/oauth/`. A compiled module may still mount `/oauth/<name>/`, except `register`, `token`, `revoke` and `authorize`.
+- **Migration.** Adds `hatamoto_site_config.mcp_oauth_enabled` (boolean, default false). **Rollback floor:** unchanged; the previous release ignores the column.
+
 ## Next release: groundwork for MCP sign-in (grant tokens at /mcp)
 
 - **What.** `/mcp` can verify sign-in access tokens once the owner switch exists (a later release). Until then nothing changes: grant tokens are refused and the 401 is the same. Removing a person, ending their access, "sign out everywhere", second-factor removal and new recovery codes also end their MCP connections.

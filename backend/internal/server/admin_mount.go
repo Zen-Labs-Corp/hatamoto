@@ -177,6 +177,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	}
 	if s.siteConfig != nil {
 		d.PublicAPI = publicAPIAdmin{site: s.siteConfig}
+		d.MCPSignIn = mcpSignInAdmin{site: s.siteConfig}
 	}
 	if s.spamStore != nil {
 		d.Spam = spamAdmin{store: s.spamStore, verifier: s.spamVerifier, key: s.spam.SecretKey}

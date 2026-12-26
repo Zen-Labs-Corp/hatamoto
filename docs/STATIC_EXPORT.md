@@ -291,7 +291,7 @@ saves an empty live origin.
 The web server passes these paths to Hatamoto:
 
 - `/forms/`, `/-/` (for example the comment form), `/f/`, `/p/`, `/api/`,
-  `/auth/`, `/plugin-ui/` and `/preview/`, and `/mcp`;
+  `/auth/`, `/oauth/`, `/plugin-ui/` and `/preview/`, and `/mcp`;
 - `/search` and `/<locale>/search`;
 - the admin path (`/admin` here, or the path you configured);
 - the public API prefix, when it is set and not already under `/api/`;
@@ -319,7 +319,7 @@ without further setup.
 ```
 example.com {
 	@hatamoto {
-		path /admin /admin/* /api/* /auth/* /f/* /forms/* /mcp /p/* /plugin-ui/* /preview/* /search /-/* /theme/assets/hm-live.js
+		path /admin /admin/* /api/* /auth/* /f/* /forms/* /mcp /oauth/* /p/* /plugin-ui/* /preview/* /search /-/* /theme/assets/hm-live.js
 	}
 	@hatamoto_search path_regexp ^/[^/]+/search$
 	handle @hatamoto {
@@ -369,7 +369,7 @@ server {
 		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 		proxy_set_header X-Forwarded-Proto $scheme;
 	}
-	# ... the same block for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
+	# ... the same block for /-/, /f/, /p/, /api/, /auth/, /oauth/, /plugin-ui/,
 	# /preview/, the admin path, and exact locations for /mcp, /search
 	# and /theme/assets/hm-live.js
 	location ~ ^/[^/]+/search$ {
@@ -451,7 +451,7 @@ reload Apache.
 	RewriteRule ^/forms/ - [L]
 	# ... the same for the other paths, then the wildcard redirects
 	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
-	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /plugin-ui/,
+	# ... the same line for /-/, /f/, /p/, /api/, /auth/, /oauth/, /plugin-ui/,
 	# /preview/, the admin path, and ProxyPassMatch for /mcp, /search
 	# and /theme/assets/hm-live.js
 	ProxyPassMatch ^(/[^/]+/search)$ http://127.0.0.1:8090$1

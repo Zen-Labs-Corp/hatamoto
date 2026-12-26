@@ -57,6 +57,7 @@ var inventory = []Island{
 		"POST /api/v1/auth/login", "POST /api/v1/auth/logout"}},
 	{Key: "agent-logs", Name: "Agent log ingest", Where: Stays, Routes: []string{"POST /api/v1/public/agent-logs"}},
 	{Key: "mcp", Name: "MCP endpoint", Where: Stays, Routes: []string{"GET /mcp", "POST /mcp", "DELETE /mcp"}},
+	{Key: "mcp-sign-in", Name: "MCP sign-in", Where: Stays, Routes: []string{"POST /oauth/register"}},
 }
 
 // Inventory returns a deep copy, so a caller cannot change the source of truth

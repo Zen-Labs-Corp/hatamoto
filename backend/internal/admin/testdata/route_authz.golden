@@ -140,6 +140,7 @@ GET /admin/settings/comments/commenters/{id}/erase anon=303 editor=403 owner=303
 GET /admin/settings/comments/commenters/{id}/export anon=303 editor=403 owner=303
 GET /admin/settings/comments/commenters/{id}/{action} anon=303 editor=503 owner=503
 GET /admin/settings/comments/enable anon=303 editor=403 owner=503
+GET /admin/settings/connected-apps anon=303 editor=403 owner=503
 GET /admin/settings/content-model anon=303 editor=403 owner=302
 GET /admin/settings/email anon=303 editor=403 owner=503
 GET /admin/settings/email/log anon=303 editor=403 owner=503
@@ -451,6 +452,7 @@ POST /admin/settings/comments/enable anon=303 editor=403 owner=503
 POST /admin/settings/comments/switch anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id} anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id}/revoke anon=303 editor=403 owner=503
+POST /admin/settings/connected-apps anon=303 editor=403 owner=503
 POST /admin/settings/email anon=303 editor=403 owner=503
 POST /admin/settings/email/log/{id}/resend anon=303 editor=403 owner=503
 POST /admin/settings/email/reset anon=303 editor=403 owner=503
