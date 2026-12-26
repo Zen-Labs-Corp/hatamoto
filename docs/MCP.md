@@ -4,6 +4,20 @@ Hatamoto serves the [Model Context Protocol](https://modelcontextprotocol.io) at
 
 ## Connect
 
+There are two ways in. MCP clients that support sign-in can connect as a person. Scripts and servers use an API key.
+
+### Sign in (MCP clients that support it)
+
+An owner turns this on under Settings > Integrations > Connected apps with the switch "Let people connect MCP clients by signing in". It is off by default and needs `PUBLIC_BASE_URL` to be set. Turning it on lets anyone who registers a client and starts a sign-in learn the admin address ([ADR 0020](adr/0020-mcp-oauth-sign-in.md)).
+
+Point the client at `https://your-site/mcp`. The first request gets a `401` whose `resource_metadata` tells the client where sign-in lives. The client registers itself, then sends the person to the admin sign-in. The site's sign-in rules apply, including password, passkey, provider sign-in and two-step sign-in. After that the person sees a consent screen with "Read only" or "Read and edit". The client chose its own name and the site has not verified it, so check the name and the return address before you allow. Return addresses must be `https` or loopback `http`; custom schemes are refused. "Read and edit" lets the app change content as you, so choose it only for apps you trust.
+
+The connection acts as that person and never beyond their current role: owner-only scopes are given to owners only. It stops when the account is removed, when access ends or on "Sign out everywhere". The access token lasts 1 hour. The refresh token lasts 30 days and rotates on every use.
+
+A person disconnects their own apps under Your profile > Connected apps. Owners can disconnect any connection under Settings > Integrations > Connected apps. Switching the setting off refuses new and existing connections without deleting them.
+
+### API key (scripts and servers)
+
 1. Create an API key in the admin (or `POST /api/v1/api-keys`) with the scopes the agent needs.
 2. Point the client at `https://your-site/mcp` and send `Authorization: Bearer nxk_...`.
 
@@ -11,7 +25,7 @@ Hatamoto serves the [Model Context Protocol](https://modelcontextprotocol.io) at
 { "mcpServers": { "hatamoto": { "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer nxk_..." } } } }
 ```
 
-No key, or a revoked/expired key, gets `401`. The key's rate limit applies to every HTTP request to `/mcp` (initialize, list, ping and tool calls alike; over the limit: `429`). Idle sessions are closed after 30 minutes.
+No key or token, or a revoked or expired one, gets `401`. The key's rate limit applies to every HTTP request to `/mcp` (initialize, list, ping and tool calls alike; over the limit: `429`). A signed-in connection is rate limited per connection in the same way. Idle sessions are closed after 30 minutes.
 
 **Origin.** A request with an `Origin` header (a browser) must come from the site's own origin (`PUBLIC_BASE_URL`) or one listed in `HATAMOTO_MCP_ALLOWED_ORIGINS` (comma-separated); anything else gets `403`. Clients without an `Origin` header (agents, CLIs) are not affected. Behind a reverse proxy on the same host (Caddy, nginx) nothing else is needed: the SDK's loopback `Host` check is off because every request already needs a secret bearer key.
 
@@ -301,6 +315,8 @@ Save the final tweak and publish in one call:
 ```
 
 ## Audit log
+
+Calls made through a signed-in connection are recorded under the person's name with `via` set to `mcp`, the client name and the connection id.
 
 Every call (allowed or refused) writes a row to `hatamoto_mcp_audit`: time, key id and name, tool, success, error and the arguments (long strings shortened, capped at 4 KB). The rows also appear on the admin Audit log as source Agent. The worker prunes rows older than 90 days unless the owner raises the period under Audit log, Keep entries for.
 
