@@ -1,7 +1,8 @@
 // Package mcpserver is the Model Context Protocol endpoint (/mcp): the tools
 // an AI agent uses to draft, publish and inspect a site. Every tool calls the
 // same internal services as the HTTP API (no HTTP self-calls), is gated by the
-// calling API key's scopes, and is audit-logged.
+// caller's scopes (an API key or, when the owner allows it, a person's sign-in
+// access token), and is audit-logged.
 package mcpserver
 
 import (
@@ -27,6 +28,7 @@ import (
 	"hatamoto.dev/core/internal/authzsubject"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/mcpoauth"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/redirect"
@@ -43,6 +45,12 @@ type KeyService interface {
 // Limiter is the per-key rate limiter (middleware.APIKeyRateLimiter).
 type Limiter interface {
 	Allow(keyID uuid.UUID, rateLimit int) bool
+}
+
+// GrantStore verifies MCP sign-in access tokens (mcpoauth.Store).
+type GrantStore interface {
+	VerifyAccess(ctx context.Context, token string) (mcpoauth.Access, error)
+	TouchGrant(ctx context.Context, grantID uuid.UUID) error
 }
 
 // Response is an in-process answer of the public site.
@@ -67,6 +75,14 @@ type Deps struct {
 	Conversions    conversionsReader
 	Audit          Auditor
 	Logger         *slog.Logger
+
+	// Grants verifies sign-in access tokens; nil refuses them.
+	Grants GrantStore
+	// OAuthEnabled reports the owner switch "Let people connect MCP clients by
+	// signing in" (ADR 0020 Decision 10). nil means off: grant tokens are
+	// refused and the 401 has no resource_metadata. It is called on every
+	// request, so pass a cached read.
+	OAuthEnabled func(ctx context.Context) bool
 
 	// ClientIP is the caller's address as the API sees it (trusted-proxy
 	// aware). Defaults to the connection's remote address.
@@ -131,7 +147,8 @@ func MaxRequestBodyBytes(mediaMaxMB int) int64 {
 }
 
 // New builds the MCP server and returns its HTTP handler (streamable HTTP;
-// every request must carry an API key as "Authorization: Bearer <key>").
+// every request must carry an API key or, when the owner allows it, a sign-in
+// access token as "Authorization: Bearer <token>").
 func New(d Deps, version string) http.Handler {
 	s := &Server{d: d, mcp: mcp.NewServer(&mcp.Implementation{Name: "hatamoto", Version: version}, &mcp.ServerOptions{
 		Instructions: "Hatamoto CMS. Create drafts with entities_create, review them, then entities_publish. " +
@@ -169,7 +186,24 @@ func New(d Deps, version string) http.Handler {
 		}
 		h.ServeHTTP(w, r)
 	})
-	return s.checkOrigin(auth.RequireBearerToken(s.verify, nil)(limited))
+	plain := auth.RequireBearerToken(s.verify, nil)(limited)
+	// The SDK writes resource_metadata only from a static option, so a second
+	// wrapper carries it and the switch picks one per request.
+	var meta http.Handler
+	if u := mcpoauth.ResourceMetadataURL(d.PublicOrigin); u != "" {
+		meta = auth.RequireBearerToken(s.verify, &auth.RequireBearerTokenOptions{ResourceMetadataURL: u})(limited)
+	}
+	return s.checkOrigin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if meta != nil && s.oauthOn(r.Context()) {
+			meta.ServeHTTP(w, r)
+			return
+		}
+		plain.ServeHTTP(w, r)
+	}))
+}
+
+func (s *Server) oauthOn(ctx context.Context) bool {
+	return s.d.OAuthEnabled != nil && s.d.OAuthEnabled(ctx)
 }
 
 func keyFromContext(ctx context.Context) (*hmauth.APIKey, bool) {
@@ -201,6 +235,9 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 // verify turns a bearer token into the calling API key. Revoked, expired and
 // orphaned keys fail as in the API's key middleware.
 func (s *Server) verify(ctx context.Context, token string, r *http.Request) (*auth.TokenInfo, error) {
+	if strings.HasPrefix(token, mcpoauth.AccessPrefix) || strings.HasPrefix(token, mcpoauth.RefreshPrefix) {
+		return s.verifyGrant(ctx, token)
+	}
 	key, err := s.d.Keys.ValidateKey(ctx, token)
 	if err != nil || key == nil || !authzsubject.CreatorCanAct(ctx, key) {
 		return nil, fmt.Errorf("%w: invalid api key", auth.ErrInvalidToken)
@@ -223,6 +260,50 @@ func (s *Server) verify(ctx context.Context, token string, r *http.Request) (*au
 		_ = s.d.Keys.RecordUsage(rctx, id, ip)
 	}(key.ID, ip)
 	return &auth.TokenInfo{Scopes: scopes, Expiration: exp, UserID: key.ID.String(), Extra: map[string]any{"key": key}}, nil
+}
+
+var errGrantToken = fmt.Errorf("%w: invalid access token", auth.ErrInvalidToken)
+
+// verifyGrant turns a sign-in access token into an in-memory key of the person
+// behind it, so every tool and the key limiter treat it like a key. Every
+// refusal is the same fixed error; the token never reaches a log or an error.
+func (s *Server) verifyGrant(ctx context.Context, token string) (*auth.TokenInfo, error) {
+	res := mcpoauth.Resource(s.d.PublicOrigin)
+	if !s.oauthOn(ctx) || s.d.Grants == nil || res == "" {
+		return nil, errGrantToken
+	}
+	a, err := s.d.Grants.VerifyAccess(ctx, token)
+	if err != nil {
+		if s.d.Logger != nil && !errors.Is(err, mcpoauth.ErrInvalidToken) && !errors.Is(err, mcpoauth.ErrUserGone) {
+			s.d.Logger.Warn("mcp grant verify failed", "err", err)
+		}
+		return nil, errGrantToken
+	}
+	if a.Resource != res {
+		return nil, errGrantToken
+	}
+	exp := a.Expires
+	if limit := time.Now().Add(time.Hour); limit.Before(exp) {
+		exp = limit
+	}
+	uid := a.Person.UserID
+	key := &hmauth.APIKey{ID: a.GrantID, Name: a.ClientName, Scopes: grantScopes(a.Scopes, a.Person.Role),
+		RateLimit: hmauth.DefaultRateLimit, ExpiresAt: &exp, IsActive: true, CreatedBy: &uid, CreatorRole: a.Person.Role}
+	if !authzsubject.CreatorCanAct(ctx, key) {
+		return nil, errGrantToken
+	}
+	go func(id uuid.UUID) {
+		tctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = s.d.Grants.TouchGrant(tctx, id)
+	}(a.GrantID)
+	g := &grantCaller{ID: a.GrantID, ClientID: a.ClientID, ClientName: a.ClientName, PersonName: a.Person.Name}
+	scopes := make([]string, len(key.Scopes))
+	for i, sc := range key.Scopes {
+		scopes[i] = string(sc)
+	}
+	return &auth.TokenInfo{Scopes: scopes, Expiration: exp, UserID: a.GrantID.String(),
+		Extra: map[string]any{"key": key, "grant": g}}, nil
 }
 
 func keyOf(req *mcp.CallToolRequest) (*hmauth.APIKey, error) {
@@ -265,6 +346,8 @@ func register[In any](s *Server, spec toolSpec, h func(ctx context.Context, key 
 		if err != nil {
 			return nil, nil, err
 		}
+		g := grantOf(req)
+		ctx = withGrant(ctx, g)
 		var out any
 		ok, aerr := authz.Can(ctx, authzsubject.ForKey(key), spec.action, authz.Object{})
 		switch {
@@ -283,11 +366,11 @@ func register[In any](s *Server, spec toolSpec, h func(ctx context.Context, key 
 			// The entity service checks the object with the key's creator and scopes.
 			hctx := authzctx.With(ctx, authzsubject.ForKey(key))
 			if spec.write {
-				hctx = auditctx.With(hctx, keyActor(key))
+				hctx = auditctx.With(hctx, callerActor(key, g))
 			}
 			out, err = h(hctx, key, in)
 		}
-		s.d.Audit.Record(ctx, AuditEntry{KeyID: key.ID, KeyName: key.Name, Tool: spec.name, Args: auditArgs(in), Err: err})
+		s.record(ctx, key, spec.name, auditArgs(in), err)
 		if err != nil {
 			return nil, nil, publicError(s.d.Logger, spec.name, err)
 		}
