@@ -119,4 +119,5 @@ func (h *Handler) Mount(r *httpx.Group) {
 	meta.HandleFunc("GET "+AuthServerMetadataPath, h.handleServerMetadata)
 	r.Group("", noStore, h.gate, h.regLimit.Middleware).HandleFunc("POST "+RegisterPath, h.handleRegister)
 	r.Group("", noStore, h.gate, h.tokLimit.Middleware).HandleFunc("POST "+TokenPath, h.handleToken)
+	r.Group("", noStore, h.gate, h.revLimit.Middleware).HandleFunc("POST "+RevokePath, h.handleRevoke)
 }
