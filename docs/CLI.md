@@ -220,7 +220,7 @@ render: 2019-01-01 is before the kept history
 - `--all` renders every page of the sitemap set as it was then, together with the files those pages need. The directory must be missing or empty. Use either `--all` or paths, not both.
 - The output is the public view at that time: published content only, as a visitor saw it. It has no notice bar. Robots, sitemap, `llms.txt` and feed files are not written, because they describe the site as it is today.
 - If history starts after TIME, the command renders the earliest recorded state and prints the time it used. If the owner's history retention is shorter than the distance to TIME, the command stops with `render: TIME is before the kept history`.
-- The retention floor limits only the public `?as_of` and this command. The admin history API (`/api/v1/history`, `/api/v1/timeline`) is not limited by it and reads every kept version.
+- The retention floor limits the public `?as_of`, this command and the admin history API: `/api/v1/history/{kind}/{id}` answers `410` for an `as_of` before the floor, `/api/v1/timeline` starts at the floor, and `/api/v1/history` leaves out states that ended before it.
 - The pages use the theme that is active now, because theme history is not kept yet. The summary names it. When that theme cannot load, the pages use the built-in theme and a line after the summary says so.
 - The command never records traffic. It writes no request log line, no 404 log entry, no redirect hit and no analytics, and it starts no export run. It does not touch the live caches, so a running server shows no change.
 - It refuses like `static export`: in the demo, while the site access gate is on, and when no site URL is set. The refusal is printed as `render: refused: ...`.

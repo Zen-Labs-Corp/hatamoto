@@ -4,6 +4,7 @@ package history
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -81,5 +82,67 @@ func TestList(t *testing.T) {
 	}
 	if _, err := s.List(ctx, ListQuery{Kind: KindMenu, Cursor: "bad"}); err == nil {
 		t.Error("bad cursor accepted")
+	}
+}
+
+func TestListKindsAndFloor(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+
+	menuID := uuid.New()
+	name := "lk-" + uuid.NewString()[:8]
+	t.Cleanup(func() { mustExec(t, db, `DELETE FROM hatamoto_menus WHERE id = $1`, menuID) })
+	forgetHistory(t, db, KindMenu, menuID.String())
+
+	t0 := mark(t, db)
+	mustExec(t, db, `INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, $2, $2)`, menuID, name)
+	mark(t, db)
+	mustExec(t, db, `UPDATE hatamoto_menus SET name = $2 WHERE id = $1`, menuID, name+"-b")
+	t2 := mark(t, db)
+	mustExec(t, db, `UPDATE hatamoto_menus SET name = $2 WHERE id = $1`, menuID, name+"-c")
+	mark(t, db)
+
+	own := func(p ListPage) int {
+		n := 0
+		for _, v := range p.Versions {
+			if v.Kind == KindMenu && v.ObjectID == menuID.String() {
+				n++
+			}
+		}
+		return n
+	}
+
+	page, err := s.List(ctx, ListQuery{Kinds: []Kind{KindTerm}, From: t0, Limit: 200})
+	if err != nil || own(page) != 0 {
+		t.Errorf("term kinds = %d menu rows, %v", own(page), err)
+	}
+	for _, v := range page.Versions {
+		if v.Kind != KindTerm {
+			t.Errorf("kinds [term] returned a %s row", v.Kind)
+		}
+	}
+	page, err = s.List(ctx, ListQuery{Kinds: []Kind{KindMenu}, From: t0, Limit: 200})
+	if err != nil || own(page) != 3 {
+		t.Errorf("menu kinds = %d menu rows, %v; want 3", own(page), err)
+	}
+
+	page, err = s.List(ctx, ListQuery{Kinds: []Kind{}})
+	if err != nil || len(page.Versions) != 0 || page.Next != "" {
+		t.Errorf("empty kinds = %+v, %v", page, err)
+	}
+
+	// The insert state ended before t2 (what Prune(t2) deletes); the update that ended after t2
+	// and the current state stay.
+	page, err = s.List(ctx, ListQuery{Kind: KindMenu, ObjectID: menuID.String(), Floor: t2})
+	if err != nil || len(page.Versions) != 2 {
+		t.Fatalf("floor t2 = %+v, %v", page, err)
+	}
+	if page.Versions[0].ValidTo != nil || page.Versions[1].Op != "update" {
+		t.Errorf("floor t2 versions = %+v", page.Versions)
+	}
+
+	if _, err := s.List(ctx, ListQuery{Kinds: []Kind{"nope"}}); !errors.Is(err, ErrUnknownKind) {
+		t.Errorf("unknown kind err = %v", err)
 	}
 }

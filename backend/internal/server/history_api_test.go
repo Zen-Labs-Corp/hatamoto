@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -53,18 +54,27 @@ func (f *fakeHistory) Timeline(_ context.Context, q history.TimelineQuery) (hist
 // historyAPIMux mounts the history routes as server_core does: key or session
 // authentication, then the subject, then the RequireCan group. A session's role comes from
 // the X-Test-Role header.
-func historyAPIMux(f historyReader) http.Handler {
-	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+func historyAPIMux(f historyReader) http.Handler { return historyAPIMuxRetention(f, nil) }
+
+// historyAPIMuxYears is historyAPIMux with a retention cap in years.
+func historyAPIMuxYears(f historyReader, years int) http.Handler {
+	return historyAPIMuxRetention(f, func(context.Context) (*int, error) { return &years, nil })
+}
+
+// historyAPIMuxRetention is historyAPIMux with the retention-cap read replaced (nil = kept forever).
+func historyAPIMuxRetention(f historyReader, retention func(context.Context) (*int, error)) http.Handler {
+	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil)), historyYears: retention}
 	if f != nil {
 		s.historyAPI = f
 	}
 	keys := matrixKeys{
-		"owner-read":     matrixKey("owner", auth.ScopeReadEntities),
-		"owner-settings": matrixKey("owner", auth.ScopeWriteSettings),
-		"owner-menus":    matrixKey("owner", auth.ScopeWriteMenus),
-		"editor-all":     matrixKey("editor", auth.ScopeAll),
-		"editor-read":    matrixKey("editor", auth.ScopeReadEntities),
-		"owner-all-key":  matrixKey("owner", auth.ScopeAll),
+		"owner-read":            matrixKey("owner", auth.ScopeReadEntities),
+		"owner-settings":        matrixKey("owner", auth.ScopeWriteSettings),
+		"owner-menus":           matrixKey("owner", auth.ScopeWriteMenus),
+		"owner-settings-themes": matrixKey("owner", auth.ScopeWriteSettings, auth.ScopeWriteThemes),
+		"editor-all":            matrixKey("editor", auth.ScopeAll),
+		"editor-read":           matrixKey("editor", auth.ScopeReadEntities),
+		"owner-all-key":         matrixKey("owner", auth.ScopeAll),
 	}
 	session := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +137,7 @@ func TestHistoryAPIListOwnerSession(t *testing.T) {
 func TestHistoryAPIKeysAndRoles(t *testing.T) {
 	f := &fakeHistory{version: &history.Version{Kind: history.KindMenu, ObjectID: "x", Snapshot: jsontext.Value(`{}`)}}
 	h := historyAPIMux(f)
-	paths := []string{"/api/v1/history", "/api/v1/history/menu/x", "/api/v1/timeline"}
+	paths := []string{"/api/v1/history", "/api/v1/history/site_config/site", "/api/v1/timeline"}
 	cases := []struct {
 		name string
 		hdr  []string
@@ -148,6 +158,155 @@ func TestHistoryAPIKeysAndRoles(t *testing.T) {
 			if rec := historyGet(h, p, c.hdr...); rec.Code != c.want {
 				t.Errorf("%s GET %s: %d, want %d", c.name, p, rec.Code, c.want)
 			}
+		}
+	}
+}
+
+func TestHistoryKindActionsCoverEveryKind(t *testing.T) {
+	for _, k := range history.Kinds() {
+		if _, ok := historyKindAction[k]; !ok {
+			t.Errorf("history kind %q has no entry in historyKindAction", k)
+		}
+	}
+}
+
+func TestHistoryAPIThemeKindsNeedWriteThemes(t *testing.T) {
+	f := &fakeHistory{version: &history.Version{ID: 1, Kind: history.KindThemeSettings, ObjectID: "aurora", Op: "update", Snapshot: jsontext.Value(`{"accent":"#123"}`)}}
+	h := historyAPIMux(f)
+	settings := []string{"X-API-Key", "owner-settings"}
+	themes := []string{"X-API-Key", "owner-settings-themes"}
+	for _, p := range []string{
+		"/api/v1/history/theme_settings/aurora",
+		"/api/v1/history/theme_active/site",
+		"/api/v1/history?kind=theme_settings",
+		"/api/v1/history?kind=theme_active",
+		"/api/v1/timeline?kind=theme_settings",
+		"/api/v1/timeline?kind=site_config&kind=theme_active",
+	} {
+		if rec := historyGet(h, p, settings...); rec.Code != 403 {
+			t.Errorf("write:settings GET %s = %d, want 403", p, rec.Code)
+		}
+		if rec := historyGet(h, p, themes...); rec.Code != 200 {
+			t.Errorf("write:settings+write:themes GET %s = %d, want 200", p, rec.Code)
+		}
+	}
+
+	// The allowed caller gets the snapshot, same shape as before.
+	rec := historyGet(h, "/api/v1/history/theme_settings/aurora", themes...)
+	var body struct {
+		Data struct {
+			Snapshot jsontext.Value `json:"snapshot"`
+		} `json:"data"`
+	}
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body.Data.Snapshot), `"accent"`) {
+		t.Errorf("body = %s", rec.Body)
+	}
+
+	// Unfiltered list and timeline ask the store only for readable kinds.
+	themeKinds := []history.Kind{history.KindThemeSettings, history.KindThemeActive}
+	for _, c := range []struct {
+		path string
+		got  func() []history.Kind
+	}{
+		{"/api/v1/history", func() []history.Kind { return f.list.Kinds }},
+		{"/api/v1/timeline", func() []history.Kind { return f.timeline.Kinds }},
+	} {
+		if rec := historyGet(h, c.path, settings...); rec.Code != 200 {
+			t.Fatalf("write:settings GET %s = %d", c.path, rec.Code)
+		}
+		kinds := c.got()
+		if !slices.Contains(kinds, history.KindSiteConfig) {
+			t.Errorf("%s write:settings kinds = %v, want site_config in it", c.path, kinds)
+		}
+		for _, k := range themeKinds {
+			if slices.Contains(kinds, k) {
+				t.Errorf("%s write:settings kinds = %v, must omit %s", c.path, kinds, k)
+			}
+		}
+
+		historyGet(h, c.path, themes...)
+		kinds = c.got()
+		for _, k := range themeKinds {
+			if !slices.Contains(kinds, k) {
+				t.Errorf("%s write:settings+write:themes kinds = %v, want %s", c.path, kinds, k)
+			}
+		}
+	}
+
+	// Owner session and owner * key: no restriction.
+	historyGet(h, "/api/v1/history", "X-Test-Role", "owner")
+	if f.list.Kinds != nil {
+		t.Errorf("owner session list kinds = %v, want nil", f.list.Kinds)
+	}
+	historyGet(h, "/api/v1/timeline", "X-API-Key", "owner-all-key")
+	if f.timeline.Kinds != nil {
+		t.Errorf("owner * key timeline kinds = %v, want nil", f.timeline.Kinds)
+	}
+}
+
+func TestHistoryAPIRetentionFloor(t *testing.T) {
+	owner := []string{"X-Test-Role", "owner"}
+	now := time.Now().UTC()
+	day := func(t time.Time) string { return t.Format("2006-01-02") }
+	near := func(t *testing.T, what string, got, want time.Time) {
+		t.Helper()
+		if d := got.Sub(want); d < -time.Minute || d > time.Minute {
+			t.Errorf("%s = %v, want about %v", what, got, want)
+		}
+	}
+	floor := now.AddDate(-1, 0, 0)
+	newFake := func() *fakeHistory {
+		return &fakeHistory{version: &history.Version{ID: 1, Kind: history.KindMenu, ObjectID: "m1", Snapshot: jsontext.Value(`{}`)}}
+	}
+
+	f := newFake()
+	h := historyAPIMuxYears(f, 1)
+	rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(-2, 0, 0)), owner...)
+	if rec.Code != 410 || !strings.Contains(rec.Body.String(), "as_of is outside the kept history") {
+		t.Errorf("as_of before the floor: %d %s", rec.Code, rec.Body)
+	}
+	if f.asOfKind != "" {
+		t.Error("the store was asked for a state outside the kept history")
+	}
+	if rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(0, -6, 0)), owner...); rec.Code != 200 {
+		t.Errorf("as_of inside the cap: %d", rec.Code)
+	}
+
+	historyGet(h, "/api/v1/timeline", owner...)
+	near(t, "timeline from, none given", f.timeline.From, floor)
+	historyGet(h, "/api/v1/timeline?from="+now.AddDate(-3, 0, 0).Format(time.RFC3339), owner...)
+	near(t, "timeline from before the floor", f.timeline.From, floor)
+	week := now.AddDate(0, 0, -7)
+	historyGet(h, "/api/v1/timeline?from="+week.Format(time.RFC3339), owner...)
+	near(t, "timeline from after the floor", f.timeline.From, week)
+
+	historyGet(h, "/api/v1/history", owner...)
+	near(t, "list floor", f.list.Floor, floor)
+	if !f.list.From.IsZero() {
+		t.Errorf("list from = %v, want it left open", f.list.From)
+	}
+
+	// No cap: nothing changes.
+	f = newFake()
+	h = historyAPIMux(f)
+	historyGet(h, "/api/v1/history", owner...)
+	historyGet(h, "/api/v1/timeline", owner...)
+	if !f.list.Floor.IsZero() || !f.timeline.From.IsZero() {
+		t.Errorf("no cap: list floor %v, timeline from %v", f.list.Floor, f.timeline.From)
+	}
+	if rec := historyGet(h, "/api/v1/history/menu/m1?as_of="+day(now.AddDate(-2, 0, 0)), owner...); rec.Code != 200 {
+		t.Errorf("no cap as_of: %d", rec.Code)
+	}
+
+	// A failed cap read is a 500 on every route.
+	h = historyAPIMuxRetention(newFake(), func(context.Context) (*int, error) { return nil, errors.New("boom") })
+	for _, p := range []string{"/api/v1/history", "/api/v1/history/menu/m1", "/api/v1/timeline"} {
+		rec := historyGet(h, p, owner...)
+		if rec.Code != 500 || !strings.Contains(rec.Body.String(), "failed to read history") {
+			t.Errorf("GET %s with a failing cap read: %d %s", p, rec.Code, rec.Body)
 		}
 	}
 }
@@ -279,7 +438,7 @@ func TestHistoryAPITimeline(t *testing.T) {
 
 func TestHistoryAPIUnavailable(t *testing.T) {
 	h := historyAPIMux(nil)
-	for _, p := range []string{"/api/v1/history", "/api/v1/history/menu/x", "/api/v1/timeline"} {
+	for _, p := range []string{"/api/v1/history", "/api/v1/history/site_config/site", "/api/v1/timeline"} {
 		if rec := historyGet(h, p, "X-Test-Role", "owner"); rec.Code != http.StatusServiceUnavailable {
 			t.Errorf("GET %s: %d, want 503", p, rec.Code)
 		}
