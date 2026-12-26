@@ -27,13 +27,13 @@ func (u actorUsers) GetByID(context.Context, uuid.UUID) (*user.User, error) {
 	return &user.User{ID: u.id, Role: user.RoleOwner}, nil
 }
 
-// siteConfigChangedBy returns changed_by of the newest site_config history row
+// siteConfigChangedBy returns changed_by of the first site_config history row
 // whose snapshot carries the unique company name.
 func siteConfigChangedBy(t *testing.T, srv *Server, ctx context.Context, name string) *uuid.UUID {
 	t.Helper()
 	var got *uuid.UUID
 	err := srv.db.Pool().QueryRow(ctx, `SELECT changed_by FROM hatamoto_history
-		WHERE kind = 'site_config' AND snapshot->>'company_name' = $1 ORDER BY id DESC LIMIT 1`, name).Scan(&got)
+		WHERE kind = 'site_config' AND snapshot->>'company_name' = $1 ORDER BY id ASC LIMIT 1`, name).Scan(&got)
 	if err != nil {
 		t.Fatalf("site_config history row for %q: %v", name, err)
 	}
