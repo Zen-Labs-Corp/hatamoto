@@ -89,6 +89,8 @@ func (s *Server) publicAsOf(next http.Handler) http.Handler {
 // publicAsOfSource finds or builds the source for at in the public cache (its own, never
 // shared with the cookie gate's). It is keyed and built at the last recorded change at or
 // before at: every time between two changes reads the same rows, so they share one source.
+// Comments have no history, but the public API routes (content, terms) never read them
+// through this source, so the snap cannot hide a comment.
 func (s *Server) publicAsOfSource(ctx context.Context, at time.Time) (*asOfSource, error) {
 	snap := at
 	last := s.publicAsOfLastChange
@@ -97,6 +99,9 @@ func (s *Server) publicAsOfSource(ctx context.Context, at time.Time) (*asOfSourc
 	}
 	if last != nil {
 		if t, ok, err := last(ctx, at); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err() // the client left: build nothing for it
+			}
 			s.logger.Warn("public content api: as-of last change", "error", err) // unsnapped: still correct
 		} else if ok {
 			snap = t

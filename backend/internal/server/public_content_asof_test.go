@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -160,5 +161,17 @@ func TestPublicAsOfShown(t *testing.T) {
 	before := start.Add(-time.Hour)
 	if got := publicAsOfShown(before, late); !got.Equal(start) {
 		t.Errorf("shown before the start = %v, want %v", got, start)
+	}
+}
+
+func TestPublicAsOfSourceCancelledSkipsBuild(t *testing.T) {
+	s := &Server{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s.publicAsOfLastChange = func(ctx context.Context, at time.Time) (time.Time, bool, error) {
+		return time.Time{}, false, ctx.Err()
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := s.publicAsOfSource(ctx, time.Now()); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 }
