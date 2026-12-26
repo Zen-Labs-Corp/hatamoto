@@ -60,13 +60,19 @@ type asOfSource struct {
 
 // newAsOfSource builds the source for requested; a time before start shows start.
 func newAsOfSource(requested, start time.Time) *asOfSource {
+	return newAsOfSourceWith(requested, start, nil)
+}
+
+// newAsOfSourceWith is newAsOfSource with the content tables' literal column defaults,
+// which fill the columns a past snapshot predates.
+func newAsOfSourceWith(requested, start time.Time, defs history.Defaults) *asOfSource {
 	requested = requested.UTC()
 	a := &asOfSource{requested: requested, at: requested, start: start, rels: map[string]string{}}
 	if !start.IsZero() && requested.Before(start) {
 		a.at = start.UTC()
 	}
 	for _, t := range history.Tables() {
-		if rel, ok := history.Relation(t, a.at); ok {
+		if rel, ok := history.RelationWith(t, a.at, defs); ok {
 			a.rels[t] = rel
 			a.tables = append(a.tables, t)
 		}
@@ -170,6 +176,7 @@ func (a *asOfSource) todayEngine() (pageRenderer, error) {
 // the owner's retention) and prepares the engine builder for theme th.
 func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOfTheme) (*asOfSource, error) {
 	var start time.Time
+	var defs history.Defaults
 	if s.db != nil {
 		first, ok, err := history.NewStore(s.db).Earliest(ctx)
 		if err != nil {
@@ -188,7 +195,15 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			}
 		}
 	}
-	a := newAsOfSource(requested, start)
+	if s.db != nil {
+		var err error
+		if defs, err = history.NewStore(s.db).LiteralDefaults(ctx); err != nil {
+			// The past reads NULL for later columns, as before.
+			s.logger.Warn("as-of: column defaults", "error", err)
+			defs = nil
+		}
+	}
+	a := newAsOfSourceWith(requested, start, defs)
 	if s.db != nil {
 		// A failure only hides the step links, never the page.
 		prev, next, err := history.NewStore(s.db).Adjacent(ctx, a.at)

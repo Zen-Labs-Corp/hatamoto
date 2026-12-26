@@ -239,14 +239,16 @@ func nullTime(t time.Time) *time.Time {
 	return &t
 }
 
-// adjacentSQL steps whole transactions. A change is a transaction's writes (they share a
-// txid and are microseconds apart); a removal that no later write replaces has no txid
-// and stands alone. cur is the change on screen at $1; prev and next are the nearest
-// other changes, reported at their last instant (the state a visitor saw after the save).
+// adjacentSQL steps whole transactions. A change is a transaction's writes: inserts and
+// updates by txid, removals by ended_txid, so a save that deletes and adds is one step.
+// A removal recorded before ended_txid existed (NULL) stands alone. cur is the change on
+// screen at $1; prev and next are the nearest other changes, reported at their last
+// instant. Transactions can interleave, so prev is the last instant of that change
+// before $1: stepping back always moves back.
 const adjacentSQL = `WITH ev AS (
 	SELECT valid_from AS at, 't' || txid AS k FROM hatamoto_history WHERE op <> 'baseline'
 	UNION ALL
-	SELECT h.valid_to, 'e' || h.valid_to::text FROM hatamoto_history h
+	SELECT h.valid_to, COALESCE('t' || h.ended_txid, 'e' || h.valid_to::text) FROM hatamoto_history h
 	 WHERE h.valid_to IS NOT NULL
 	   AND NOT EXISTS (SELECT 1 FROM hatamoto_history n
 	                   WHERE n.kind = h.kind AND n.object_id = h.object_id AND n.valid_from = h.valid_to)
@@ -254,7 +256,7 @@ const adjacentSQL = `WITH ev AS (
 	SELECT k FROM ev WHERE at <= $1 ORDER BY at DESC LIMIT 1
 )
 SELECT
-	(SELECT max(at) FROM ev WHERE k = (SELECT k FROM ev WHERE at < $1 AND k IS DISTINCT FROM (SELECT k FROM cur) ORDER BY at DESC LIMIT 1)),
+	(SELECT max(at) FROM ev WHERE at < $1 AND k = (SELECT k FROM ev WHERE at < $1 AND k IS DISTINCT FROM (SELECT k FROM cur) ORDER BY at DESC LIMIT 1)),
 	(SELECT max(at) FROM ev WHERE k = (SELECT k FROM ev WHERE at > $1 AND k IS DISTINCT FROM (SELECT k FROM cur) ORDER BY at LIMIT 1))`
 
 // Adjacent returns the last instant of the change before the one shown at at, and of the

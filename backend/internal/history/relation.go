@@ -1,6 +1,7 @@
 package history
 
 import (
+	"sort"
 	"strings"
 	"time"
 )
@@ -25,10 +26,15 @@ var relationTables = []string{
 // Tables lists the content tables Relation answers for, in a fixed order.
 func Tables() []string { return append([]string(nil), relationTables...) }
 
-// Relation is the SQL relation of table as it stood at at: the rows valid at that
+// Relation is RelationWith without column defaults.
+func Relation(table string, at time.Time) (string, bool) { return RelationWith(table, at, nil) }
+
+// RelationWith is the SQL relation of table as it stood at at: the rows valid at that
 // instant, typed as the table (jsonb_populate_record), with the columns history
-// leaves out filled in. ok is false for a table history does not record.
-func Relation(table string, at time.Time) (string, bool) {
+// leaves out filled in. Keys a snapshot lacks (a column added after it was written)
+// take the column's literal default from defs, else NULL. ok is false for a table
+// history does not record.
+func RelationWith(table string, at time.Time, defs Defaults) (string, bool) {
 	kind, ok := tableKinds[table]
 	if !ok {
 		return "", false
@@ -43,11 +49,25 @@ func Relation(table string, at time.Time) (string, bool) {
 			` CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(c, h.snapshot) r`, true
 	}
 	defaults := `pg_catalog.jsonb_build_object('updated_at', h.valid_from`
+	fixed := map[string]bool{"updated_at": true}
 	switch table {
 	case "hatamoto_entities":
 		defaults += `, 'version', 1`
+		fixed["version"] = true
 	case "hatamoto_redirects":
 		defaults += `, 'hit_count', 0`
+		fixed["hit_count"] = true
+	}
+	var cols []string
+	for c, expr := range defs[table] {
+		// Re-checked here so a hand-built Defaults cannot inject SQL.
+		if !fixed[c] && columnName.MatchString(c) && literalDefault.MatchString(expr) {
+			cols = append(cols, c)
+		}
+	}
+	sort.Strings(cols)
+	for _, c := range cols {
+		defaults += `, '` + c + `', pg_catalog.to_jsonb(` + defs[table][c] + `)`
 	}
 	defaults += `)`
 	var b strings.Builder
@@ -62,6 +82,11 @@ func Relation(table string, at time.Time) (string, bool) {
 	b.WriteString(` AND (h.valid_to IS NULL OR h.valid_to > `)
 	b.WriteString(lit)
 	b.WriteString(`)`)
+	if table == "hatamoto_entities" {
+		// Always true for an entity row; they let a lookup by slug or id reach the
+		// history indexes (Postgres carries e.slug = $1 over to the history row).
+		b.WriteString(` AND r.slug::text = (h.snapshot ->> 'slug') AND r.id = CASE WHEN h.kind = 'entity_published' THEN h.object_id::uuid END`)
+	}
 	return b.String(), true
 }
 
