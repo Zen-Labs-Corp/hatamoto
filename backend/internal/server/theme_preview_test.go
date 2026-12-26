@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -132,6 +133,37 @@ func TestPrivateAssetsFallsBackToToday(t *testing.T) {
 	privateAssets(old, func() http.Handler { return nil }).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/x.css", nil))
 	if w.Code != 404 {
 		t.Fatalf("no today engine: code %d, want 404", w.Code)
+	}
+}
+
+func TestPrivateAssetsRetryServesItsOwnContentType(t *testing.T) {
+	old := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Old", "1")
+		http.NotFound(w, r)
+	})
+	pngBytes := []byte("\x89PNG\r\n\x1a\n" + "rest")
+	today := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(w, r, "logo", time.Time{}, bytes.NewReader(pngBytes))
+	})
+	w := httptest.NewRecorder()
+	w.Header().Set("Vary", "Cookie")
+	privateAssets(old, func() http.Handler { return today }).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/logo", nil))
+	if w.Code != 200 {
+		t.Fatalf("code = %d", w.Code)
+	}
+	for k, want := range map[string]string{
+		"Content-Type":           "image/png",
+		"X-Old":                  "",
+		"Vary":                   "Cookie",
+		"Cache-Control":          cachePrivate,
+		"X-Content-Type-Options": "nosniff",
+	} {
+		if got := w.Header().Get(k); got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+	if !bytes.Equal(w.Body.Bytes(), pngBytes) {
+		t.Fatalf("body = %q", w.Body.String())
 	}
 }
 
