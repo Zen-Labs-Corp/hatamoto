@@ -3,10 +3,12 @@ package packages
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"testing"
 	"time"
 
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/render"
 )
 
 type fakeHistory struct {
@@ -95,5 +97,22 @@ func TestAsOfThemeWithoutHistory(t *testing.T) {
 	got := m.AsOfTheme(context.Background(), time.Now())
 	if got.Engine != nil || got.Fallback != "" || got.Name != "" {
 		t.Errorf("no history must mean today's theme: %+v", got)
+	}
+}
+
+func TestAsOfThemeTransientHistoryError(t *testing.T) {
+	boom := errors.New("boom")
+	newPreview := func([]fs.FS, map[string]any) (*render.Engine, error) { return nil, nil }
+	m := &Manager{NewPreview: newPreview, History: fakeHistory{asOf: func(history.Kind, string, time.Time) (*history.Version, error) {
+		return nil, boom
+	}}}
+	if th := m.AsOfTheme(context.Background(), time.Unix(2000, 0)); !th.Transient || !errors.Is(th.Err, boom) {
+		t.Errorf("read error: Transient=%v Err=%v, want transient", th.Transient, th.Err)
+	}
+	m.History = fakeHistory{asOf: func(history.Kind, string, time.Time) (*history.Version, error) {
+		return nil, history.ErrNotFound
+	}}
+	if th := m.AsOfTheme(context.Background(), time.Unix(2000, 0)); th.Transient || th.Err == nil {
+		t.Errorf("nothing recorded: Transient=%v Err=%v, want a non-transient Err", th.Transient, th.Err)
 	}
 }

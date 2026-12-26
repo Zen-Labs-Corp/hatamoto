@@ -108,3 +108,29 @@ func TestAsOfKey(t *testing.T) {
 		t.Error("a different sha gave the same key")
 	}
 }
+
+func TestAsOfCacheTransientResult(t *testing.T) {
+	now := time.Unix(1000, 0)
+	c := &asOfCache{now: func() time.Time { return now }}
+	builds := map[string]int{}
+	get := func(k string, transient bool) {
+		c.get(k, func() asOfResult {
+			builds[k]++
+			return asOfResult{fallback: FallbackInvalid, transient: transient}
+		})
+	}
+	get("t", true)
+	get("p", false)
+	now = now.Add(asOfTransientTTL - time.Second)
+	get("t", true)
+	get("p", false)
+	if builds["t"] != 1 || builds["p"] != 1 {
+		t.Fatalf("builds before the short TTL = %v", builds)
+	}
+	now = now.Add(2 * time.Second)
+	get("t", true)
+	get("p", false)
+	if builds["t"] != 2 || builds["p"] != 1 {
+		t.Fatalf("builds after the short TTL = %v, want only the transient one rebuilt", builds)
+	}
+}
