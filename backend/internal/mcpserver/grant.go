@@ -49,7 +49,9 @@ func grantScopes(granted []string, role string) []hmauth.APIKeyScope {
 	out := make([]hmauth.APIKeyScope, 0, len(granted))
 	for _, g := range granted {
 		sc := hmauth.APIKeyScope(g)
-		if !mcpoauth.AllowedScope(g) || (hmauth.OwnerOnlyScope(sc) && role != "owner") {
+		// HasScope holds the owner-only rule: such a scope counts only for an owner role.
+		holder := &hmauth.APIKey{Scopes: []hmauth.APIKeyScope{sc}, CreatorRole: role}
+		if !mcpoauth.AllowedScope(g) || !holder.HasScope(sc) {
 			continue
 		}
 		out = append(out, sc)
