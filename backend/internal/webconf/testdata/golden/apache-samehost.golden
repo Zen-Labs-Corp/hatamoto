@@ -46,7 +46,8 @@
 	RewriteRule ^/old-page$ /new-page [R=301,L]
 	RewriteRule ^/promo$ https://example.com/offers?src=old [R=302,L]
 	RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]
-	RewriteCond %{HTTP_COOKIE} (^|;\s*)hm_theme_preview=[^;]
+	RewriteCond %{HTTP_COOKIE} (^|;\s*)hm_theme_preview=[^;] [OR]
+	RewriteCond %{HTTP_COOKIE} (^|;\s*)hm_as_of=[^;]
 	RewriteCond %{THE_REQUEST} "^\S+ (?:[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*)?(/[^?\s]*)"
 	RewriteRule ^ http://127.0.0.1:8090%1 [P,NE,L]
 	RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f

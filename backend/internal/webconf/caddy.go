@@ -101,14 +101,19 @@ func caddyProxyHandles(w func(string, ...any), in Input, presentHeaders func()) 
 			paths = append(paths, p.Path)
 		}
 	}
-	// A theme preview is a query or a cookie on any page: the owner must see the
-	// previewed theme, not the exported one.
+	// A theme preview is a query or a cookie on any page, and an as-of view is a
+	// cookie: the owner must see the previewed theme or the as-of state, not the
+	// exported one.
 	w("\t@hatamoto_preview_query query %s=*", previewName)
 	w("\thandle @hatamoto_preview_query {")
 	w("\t\treverse_proxy %s", in.Upstream)
 	w("\t}")
 	w("\t@hatamoto_preview_cookie header_regexp Cookie (^|;\\s*)%s=", previewName)
 	w("\thandle @hatamoto_preview_cookie {")
+	w("\t\treverse_proxy %s", in.Upstream)
+	w("\t}")
+	w("\t@hatamoto_as_of_cookie header_regexp Cookie (^|;\\s*)%s=", asOfName)
+	w("\thandle @hatamoto_as_of_cookie {")
 	w("\t\treverse_proxy %s", in.Upstream)
 	w("\t}")
 	if len(paths) > 0 {
