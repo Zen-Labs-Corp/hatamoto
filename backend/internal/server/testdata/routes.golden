@@ -20,6 +20,9 @@ DELETE /p/{plugin}/{rest...} -> (*Server).handlePluginPublicRoute-fm
 GET / -> (*renderHandlers).handleRenderHome-fm
 GET /* -> (*renderHandlers).handleRenderCatchAll-fm
 GET /-/edit -> hatamoto.dev/core/internal/admin.(*Admin).handleEditLink-fm
+GET /.well-known/oauth-authorization-server -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleServerMetadata-fm
+GET /.well-known/oauth-protected-resource -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleResourceMetadata-fm
+GET /.well-known/oauth-protected-resource/mcp -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleResourceMetadata-fm
 GET /api/v1/404-log/ -> (*Server).handleList404Entries-fm
 GET /api/v1/agent-analytics/agents -> hatamoto.dev/core/internal/agents.(*AdminHandlers).HandleAgents-fm
 GET /api/v1/agent-analytics/agents/{id} -> hatamoto.dev/core/internal/agents.(*AdminHandlers).HandleAgentDetail-fm
@@ -157,6 +160,7 @@ POST /api/v1/themes/{name}/activate -> (*themeInstallHandlers).handleActivate-fm
 POST /api/v1/track -> hatamoto.dev/core/internal/analytics.(*Handlers).Track-fm
 POST /api/v1/users/ -> (*Server).handleCreateUser-fm
 POST /forms/{slug}/submit -> (*Server).handlePublicFormPost-fm
+POST /oauth/register -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleRegister-fm
 POST /p/{plugin}/{rest...} -> (*Server).handlePluginPublicRoute-fm
 PUT /api/v1/agent-analytics/robots-policy -> hatamoto.dev/core/internal/agents.(*AdminHandlers).HandlePutRobotsPolicy-fm
 PUT /api/v1/authors/{id} -> hatamoto.dev/core/internal/author.(*Handlers).Update-fm

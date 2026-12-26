@@ -52,9 +52,8 @@ func (s *Server) mountMCP(r *httpx.Group) {
 	}
 	if s.mcpOAuth != nil {
 		deps.Grants = s.mcpOAuth
+		deps.OAuthEnabled = s.mcpOAuthEnabled
 	}
-	// OAuthEnabled stays nil until the owner switch exists: grant tokens are
-	// refused and the 401 carries no resource_metadata.
 	if s.entityService != nil && s.taxonomyService != nil && s.termGroups != nil {
 		deps.Duplicator = entity.NewDuplicator(s.entityService, copyTerms{tax: s.taxonomyService, groups: s.termGroups})
 	}

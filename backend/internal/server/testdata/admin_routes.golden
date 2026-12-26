@@ -139,6 +139,7 @@ GET /admin/settings/comments/commenters/{id}/erase -> admin.(*Admin).handleComme
 GET /admin/settings/comments/commenters/{id}/export -> admin.(*Admin).handleCommenterExport-fm
 GET /admin/settings/comments/commenters/{id}/{action} -> admin.(*Admin).handleCommenterConfirm-fm
 GET /admin/settings/comments/enable -> admin.(*Admin).handleCommentEnablePage-fm
+GET /admin/settings/connected-apps -> admin.(*Admin).handleConnectedApps-fm
 GET /admin/settings/content-model -> admin.(*Admin).mountSettingsFrame.func1
 GET /admin/settings/email -> admin.(*Admin).handleEmail-fm
 GET /admin/settings/email/log -> admin.(*Admin).handleEmailLog-fm
@@ -447,6 +448,7 @@ POST /admin/settings/comments/enable -> admin.(*Admin).handleCommentEnable-fm
 POST /admin/settings/comments/switch -> admin.(*Admin).handleCommentSwitch-fm
 POST /admin/settings/comments/types/{id} -> admin.(*Admin).handleCommentPolicySave-fm
 POST /admin/settings/comments/types/{id}/revoke -> admin.(*Admin).handleCommentPolicyRevoke-fm
+POST /admin/settings/connected-apps -> admin.(*Admin).handleConnectedAppsSave-fm
 POST /admin/settings/email -> admin.(*Admin).handleEmailSave-fm
 POST /admin/settings/email/log/{id}/resend -> admin.(*Admin).handleEmailLogResend-fm
 POST /admin/settings/email/reset -> admin.(*Admin).handleEmailReset-fm
