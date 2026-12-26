@@ -19,3 +19,16 @@ func TestRedirectPathRefusal(t *testing.T) {
 		}
 	}
 }
+
+// /oauth is guarded by redirectOwned only. Reserving it would stop an install
+// whose admin address or PUBLIC_API_PREFIX sits under /oauth from booting.
+func TestOAuthIsRedirectOwnedNotReserved(t *testing.T) {
+	for _, r := range ReservedPrefixes {
+		if r == "oauth" {
+			t.Fatal("oauth must not be in ReservedPrefixes (see redirectOwned)")
+		}
+	}
+	if RedirectPathRefusal("/oauth/callback") == "" {
+		t.Error("/oauth/callback allowed for a plugin")
+	}
+}

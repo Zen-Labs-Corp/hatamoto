@@ -9,13 +9,13 @@ func TestRouteRefusal(t *testing.T) {
 	for _, p := range []string{
 		"/", "/admin/", "/api/", "/api/v2/", "/p/", "/mcp/", "/media/", "/auth/", "/auth/login/", "/auth/register/",
 		"/auth/login/x/", "/forms/", "/health/", "/-/", "/locale/", "/uploads/", "/robots.txt/", "/Example/",
-		"/example", "example/", "/ex//",
+		"/example", "example/", "/ex//", "/oauth/", "/oauth/register/", "/oauth/authorize/x/",
 	} {
 		if RouteRefusal(p) == "" {
 			t.Errorf("%q accepted, want refused", p)
 		}
 	}
-	for _, p := range []string{"/example/", "/sync/v2/", "/auth/sso/", "/auth/sso/v2/"} {
+	for _, p := range []string{"/example/", "/sync/v2/", "/auth/sso/", "/auth/sso/v2/", "/oauth/sso/"} {
 		if why := RouteRefusal(p); why != "" {
 			t.Errorf("%q refused: %s", p, why)
 		}

@@ -43,6 +43,11 @@ func TestEveryFixedRoutePrefixReserved(t *testing.T) {
 	}
 	sr := &siteReserved{}
 	ctx := context.Background()
+	// redirectOwned: /oauth is guarded against plugin redirects and pages by
+	// adminpath.RedirectPathRefusal, not ReservedPrefixes, so that an existing
+	// admin address or PUBLIC_API_PREFIX under /oauth keeps booting. The server
+	// provider still reserves it (checked below).
+	redirectOwned := map[string]bool{"oauth": true}
 	checked := 0
 	for _, rt := range table {
 		p := rt.Pattern
@@ -56,7 +61,7 @@ func TestEveryFixedRoutePrefixReserved(t *testing.T) {
 		checked++
 		// Invalid counts too: a segment such as mcp (too short) or sitemap.xsl
 		// (a dot) can never be chosen as an address.
-		if res := adminpath.Assess(ctx, "/"+seg, nil); res.Level != adminpath.LevelReserved && res.Level != adminpath.LevelInvalid {
+		if res := adminpath.Assess(ctx, "/"+seg, nil); !redirectOwned[seg] && res.Level != adminpath.LevelReserved && res.Level != adminpath.LevelInvalid {
 			t.Errorf("route %q: Assess(/%s) = %v, want reserved or invalid (add %q to adminpath.ReservedPrefixes)", rt.Pattern, seg, res.Level, seg)
 		}
 		if ok, _ := sr.Serves(ctx, "/"+seg); !ok {
