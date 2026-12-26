@@ -135,7 +135,7 @@ func (a *Admin) shareUsageTable(ctx context.Context, fs FormStore, f *form.Form,
 		}
 		return ui.Row{ID: path, Label: title, Cells: []ui.Cell{
 			{Text: path, Mono: true}, {Text: title}, {Text: views}, {Text: subs}, {Text: conv},
-		}, Actions: []ui.Action{{Label: "Open page", Href: origin + path, NewTab: true, Button: true, AriaLabel: "Open " + path}}}
+		}, Actions: []ui.Action{{Label: "Open page", Href: origin + path, OpenNew: true, Button: true, AriaLabel: "Open page " + path + " (opens in a new tab)"}}}
 	}
 	other := func(name, note string) ui.Row {
 		return ui.Row{ID: name, Label: name, Cells: []ui.Cell{
