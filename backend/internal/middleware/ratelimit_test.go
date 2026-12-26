@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"runtime"
 	"testing"
 	"time"
@@ -138,5 +140,25 @@ func TestRateLimiterKeepsVisitorUntilRefilled(t *testing.T) {
 	}
 	if rl.Allow("a") {
 		t.Fatal("spent bucket handed out a token after idle-forget")
+	}
+}
+
+func TestRateLimiterRetryAfterIsTheRefill(t *testing.T) {
+	for _, c := range []struct {
+		rps  float64
+		want string
+	}{{1.0 / 60, "60"}, {100, "1"}} {
+		rl := NewRateLimiter(c.rps, 1)
+		h := rl.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		var rec *httptest.ResponseRecorder
+		for range 2 {
+			rec = httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.RemoteAddr = "192.0.2.1:1"
+			h.ServeHTTP(rec, req)
+		}
+		if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != c.want {
+			t.Errorf("rps %v: status %d Retry-After %q, want 429 %q", c.rps, rec.Code, rec.Header().Get("Retry-After"), c.want)
+		}
 	}
 }

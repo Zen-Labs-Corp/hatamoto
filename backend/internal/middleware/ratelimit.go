@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"math"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"sync"
 	"time"
 
@@ -182,7 +184,7 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 		limiter := rl.getVisitor(ip)
 
 		if !limiter.Allow() {
-			w.Header().Set("Retry-After", "1")
+			w.Header().Set("Retry-After", retryAfter(limiter))
 			http.Error(w, `{"error":"rate limit exceeded"}`, http.StatusTooManyRequests)
 			return
 		}
@@ -201,4 +203,12 @@ func AuthRateLimiter() *RateLimiter {
 func APIRateLimiter() *RateLimiter {
 	// 100 requests per second, burst of 200
 	return NewRateLimiter(100, 200)
+}
+
+// retryAfter is the whole seconds until limiter has a token again, at least 1.
+func retryAfter(l *rate.Limiter) string {
+	res := l.Reserve()
+	d := res.Delay()
+	res.Cancel()
+	return strconv.Itoa(max(1, int(math.Ceil(d.Seconds()))))
 }
