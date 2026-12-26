@@ -4,6 +4,8 @@ package packages
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -281,5 +283,51 @@ func TestAsOfThemeAfterUninstall(t *testing.T) {
 	}
 	if out := r.renderOn(got.Engine); !strings.Contains(out, "v=1.0.0") {
 		t.Fatalf("the uninstalled theme does not render:\n%s", out)
+	}
+}
+
+// A build that runs out of time in the trust step is cached only briefly, whatever
+// reason it falls back with.
+func TestAsOfThemeBuildTimeoutIsTransient(t *testing.T) {
+	ctx := context.Background()
+	r := asOfRig(t)
+	sha := r.installVersioned("1.0.0")
+	if err := r.mgr.Activate(ctx, "sunrise", false); err != nil {
+		t.Fatal(err)
+	}
+	t1 := r.dbNow()
+	r.installVersioned("2.0.0")
+	// A developer version asks the developer registry, which hangs until the build gives up.
+	if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_package_versions SET developer = true WHERE name = 'sunrise' AND sha256 = $1`, sha); err != nil {
+		t.Fatal(err)
+	}
+	hang := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) { <-req.Context().Done() }))
+	t.Cleanup(hang.Close)
+	r.mgr.DeveloperRegistry = &Registry{URL: hang.URL + "/developer.json", Client: hang.Client(), Trust: trust(t, r.key), AllowInsecure: true, Limits: DefaultLimits}
+	defer func(d time.Duration) { asOfBuildTimeout = d }(asOfBuildTimeout)
+	asOfBuildTimeout = 300 * time.Millisecond
+
+	got := r.mgr.AsOfTheme(ctx, t1)
+	if got.Engine != nil || got.Fallback != FallbackUntrusted || !got.Transient {
+		t.Fatalf("timed-out trust step: fallback=%q transient=%v err=%v", got.Fallback, got.Transient, got.Err)
+	}
+}
+
+// A failed version read is a database problem, not a missing version: retry soon.
+func TestAsOfThemeVersionReadErrorIsTransient(t *testing.T) {
+	ctx := context.Background()
+	r := asOfRig(t)
+	r.installVersioned("1.0.0")
+	if err := r.mgr.Activate(ctx, "sunrise", false); err != nil {
+		t.Fatal(err)
+	}
+	t1 := r.dbNow()
+	r.installVersioned("2.0.0")
+	if _, err := r.pool.Exec(ctx, `ALTER TABLE hatamoto_package_versions RENAME TO hatamoto_package_versions_gone`); err != nil {
+		t.Fatal(err)
+	}
+	got := r.mgr.AsOfTheme(ctx, t1)
+	if got.Engine != nil || got.Fallback != FallbackInvalid || !got.Transient || got.Err == nil {
+		t.Fatalf("version read error: fallback=%q transient=%v err=%v", got.Fallback, got.Transient, got.Err)
 	}
 }

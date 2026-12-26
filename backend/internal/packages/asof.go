@@ -31,7 +31,7 @@ const (
 
 // asOfBuildTimeout bounds building an old theme's engine. The build is shared
 // through the cache, so it must not depend on one request's context.
-const asOfBuildTimeout = 30 * time.Second
+var asOfBuildTimeout = 30 * time.Second // a var for tests
 
 // AsOfTheme is the theme a past date renders with.
 type AsOfTheme struct {
@@ -87,7 +87,11 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	res := m.asOf.get(key, func() asOfResult {
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfBuildTimeout)
 		defer cancel()
-		return m.buildAsOf(bctx, name, sha, stored)
+		r := m.buildAsOf(bctx, name, sha, stored)
+		if r.eng == nil && bctx.Err() != nil {
+			r.transient = true // the build ran out of time in some step: try again soon
+		}
+		return r
 	})
 	out.Engine, out.Fallback, out.Err, out.Transient = res.eng, res.fallback, res.err, res.transient
 	if res.eng != nil {
@@ -127,7 +131,7 @@ func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsonte
 		err = eng.CheckTheme(layers...)
 	}
 	if err != nil {
-		return asOfResult{fallback: FallbackInvalid, err: err, transient: ctx.Err() != nil}
+		return asOfResult{fallback: FallbackInvalid, err: err}
 	}
 	return asOfResult{eng: eng, layers: layers, settings: settings}
 }
