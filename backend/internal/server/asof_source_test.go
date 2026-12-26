@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http/httptest"
 	"strings"
@@ -171,5 +172,26 @@ func TestAsOfSourceTodayFailureDegrades(t *testing.T) {
 	a.buildToday = func(*asOfSource) (*render.Engine, error) { return nil, errors.New("boom") }
 	if _, err := a.todayEngine(); err == nil || !a.degraded() {
 		t.Fatalf("today failure: err=%v degraded=%v", err, a.degraded())
+	}
+}
+
+func TestAsOfSourceForPropagatesTransientTheme(t *testing.T) {
+	s := &Server{}
+	for _, transient := range []bool{false, true} {
+		a, err := s.asOfSourceFor(context.Background(), asOfTestNow, asOfTheme{Key: "k", Transient: transient})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.degraded() != transient {
+			t.Errorf("theme Transient=%v: source degraded=%v", transient, a.degraded())
+		}
+	}
+}
+
+func TestAsOfGateThemeErrorIsTransient(t *testing.T) {
+	g := &asOfGate{themeAt: func(context.Context, time.Time) (asOfTheme, error) { return asOfTheme{}, errors.New("db down") }}
+	th := g.theme(context.Background(), asOfTestNow)
+	if !th.Transient || th.Key != defaultThemeKey || !strings.Contains(th.Note, "db down") {
+		t.Errorf("theme after a read error = %+v", th)
 	}
 }

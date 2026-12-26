@@ -289,6 +289,9 @@ type asOfCache struct {
 	now     func() time.Time
 }
 
+// get drops a degraded source after asOfTransientTTL. The flag matters most when the
+// degraded and the healthy source share a key (a history read failed but the theme is
+// today's), so it is not redundant with the key.
 func (c *asOfCache) get(key string) *asOfSource {
 	c.mu.Lock()
 	defer c.mu.Unlock()
