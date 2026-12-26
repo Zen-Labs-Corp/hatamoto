@@ -110,7 +110,7 @@ func TestConsentPage(t *testing.T) {
 	for _, want := range []string{
 		"Example &lt;b&gt;MCP&lt;/b&gt; client", "https://client.example", `value="read"`, `value="readwrite"`,
 		"Read only", "Read and edit", `name="_csrf"`, `name="decision" value="allow"`, `name="decision" value="deny"`,
-		"read:entities", "write:entities",
+		"read:entities", "write:entities", "has not verified it",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
@@ -124,6 +124,10 @@ func TestConsentPage(t *testing.T) {
 	}
 	if st.consumed != 0 {
 		t.Errorf("GET consumed the request %d times", st.consumed)
+	}
+	sends, radio, button := strings.Index(body, "Allow sends you to"), strings.Index(body, `value="readwrite"`), strings.Index(body, `name="decision" value="deny"`)
+	if sends < radio || sends > button || radio < 0 {
+		t.Errorf("returns-to line at %d, want after the presets (%d) and before the buttons (%d)", sends, radio, button)
 	}
 	compareGolden(t, "pages/oauth-consent.html", normalizePage(body))
 }
@@ -259,7 +263,7 @@ func TestConsentAllow(t *testing.T) {
 		t.Run(tc.token, func(t *testing.T) {
 			p, st, c := newConsentRig(t)
 			rec := consentPost(p, tc.token, url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"readwrite"}}, nil)
-			if rec.Code != 200 || rec.Header().Get("Location") != "" || rec.Header().Get("Referrer-Policy") != "no-referrer" {
+			if rec.Code != 200 || rec.Header().Get("Location") != "" || rec.Header().Get("Referrer-Policy") != "no-referrer" || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
 				t.Fatalf("POST = %d, Location %q, Referrer-Policy %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Referrer-Policy"))
 			}
 			if len(st.issued) != 1 || st.consumed != 1 {
@@ -455,5 +459,46 @@ func TestConsentPostOff(t *testing.T) {
 	rec := consentPost(p, "owner-token", url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"read"}}, nil)
 	if rec.Code != http.StatusNotFound || st.consumed != 0 {
 		t.Errorf("POST = %d, consumed %d, want 404 and 0", rec.Code, st.consumed)
+	}
+}
+
+func TestConsentRefusesStoredRedirectWithoutOrigin(t *testing.T) {
+	t.Parallel()
+
+	const bad = "https://my_app.example/cb"
+	p, st, c := newConsentRig(t)
+	c.RedirectURIs = []string{bad}
+	st.clients[c.ID] = c
+	pend := st.pending[consentTestReq]
+	pend.RedirectURI = bad
+	st.pending[consentTestReq] = pend
+
+	rec := p.do("GET", consentURL+"?req="+consentTestReq, "owner-token", nil, nil)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Request not valid") {
+		t.Fatalf("GET = %d, want the Request not valid page", rec.Code)
+	}
+	rec = consentPost(p, "owner-token", url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"read"}}, nil)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Request not valid") {
+		t.Fatalf("POST = %d, want the Request not valid page", rec.Code)
+	}
+	if len(st.issued) != 0 {
+		t.Errorf("issued %d codes for a redirect with no origin", len(st.issued))
+	}
+	for _, e := range p.events {
+		if e.Action == "mcp_oauth.consent" {
+			t.Errorf("audited %+v for a request that was refused", e)
+		}
+	}
+}
+
+func TestSessionUserID(t *testing.T) {
+	t.Parallel()
+
+	id := uuid.New()
+	if got, ok := sessionUserID(&CurrentUser{ID: id.String()}); !ok || got != id {
+		t.Errorf("sessionUserID(uuid) = %v, %v", got, ok)
+	}
+	if _, ok := sessionUserID(&CurrentUser{ID: "not-a-uuid"}); ok {
+		t.Error("sessionUserID accepted an id that is not a uuid")
 	}
 }
