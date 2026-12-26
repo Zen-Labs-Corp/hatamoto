@@ -37,6 +37,16 @@ var (
 	ErrInvalidInput = errors.New("mcpoauth: invalid input")
 )
 
+// RefreshError is a refused refresh replay with the grant it belongs to. It unwraps to
+// ErrRefreshGrace or ErrRefreshReuse, so errors.Is keeps working.
+type RefreshError struct {
+	GrantID uuid.UUID
+	Err     error
+}
+
+func (e *RefreshError) Error() string { return e.Err.Error() }
+func (e *RefreshError) Unwrap() error { return e.Err }
+
 // Options tunes the store. A value <= 0 selects the default.
 type Options struct{ MaxClients, MaxPending int }
 

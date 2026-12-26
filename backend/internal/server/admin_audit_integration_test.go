@@ -227,3 +227,30 @@ func TestAdminAuditLogSearchIntegration(t *testing.T) {
 		t.Errorf("window facets = %+v %v", fx, err)
 	}
 }
+
+func TestAdminAuditGrantRowIsAPISource(t *testing.T) {
+	dsn := os.Getenv("HATAMOTO_TEST_DB_URL")
+	if dsn == "" {
+		dsn = os.Getenv("DATABASE_URL")
+	}
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set: skipping (needs Postgres)")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, scratchMigratedDB(t, dsn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec(ctx, `INSERT INTO hatamoto_admin_audit (actor_id, actor, actor_kind, action, detail)
+		VALUES ('7a1f3c52-9d1e-4a67-b1c4-3e8d2f5a6b70', 'Ada', 'grant', 'grnt.test.action', '{"client":"Example MCP client"}')`); err != nil {
+		t.Fatal(err)
+	}
+	log := adminAuditLog{pool: pool}
+	for src, want := range map[string]int{"api": 1, "admin": 0} {
+		p, err := log.Search(ctx, admin.AuditQuery{Source: src, Action: "grnt.test.action", Limit: 10})
+		if err != nil || len(p.Rows) != want {
+			t.Fatalf("source %s: rows %d (want %d), err %v", src, len(p.Rows), want, err)
+		}
+	}
+}

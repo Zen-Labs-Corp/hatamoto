@@ -15,3 +15,17 @@ func keyActor(key *hmauth.APIKey) auditctx.Actor {
 	}
 	return a
 }
+
+// callerActor is keyActor for a key and the person for a grant. The client
+// name goes in the detail, never in Name.
+func callerActor(key *hmauth.APIKey, g *grantCaller) auditctx.Actor {
+	if g == nil {
+		return keyActor(key)
+	}
+	a := auditctx.Actor{Kind: audit.KindGrant, KeyID: g.ID.String(), Name: g.PersonName, Via: "mcp",
+		Detail: map[string]any{"client": g.ClientName, "grant_id": g.ID.String()}}
+	if key.CreatedBy != nil {
+		a.ID = key.CreatedBy.String()
+	}
+	return a
+}

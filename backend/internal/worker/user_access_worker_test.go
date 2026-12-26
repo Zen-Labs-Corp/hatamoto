@@ -77,6 +77,8 @@ type accessRig struct {
 	configured bool
 	sessions   []uuid.UUID
 	keys       []uuid.UUID
+	grants     []uuid.UUID
+	grantErr   error
 	audits     []string
 	auditExtra []map[string]any
 	mails      []string // "to>user email"
@@ -98,6 +100,13 @@ func newAccessRig() *accessRig {
 		Keys: func(_ context.Context, id uuid.UUID) (int64, error) {
 			r.keys = append(r.keys, id)
 			return 2, nil
+		},
+		Grants: func(_ context.Context, id uuid.UUID) (int64, error) {
+			if r.grantErr != nil {
+				return 0, r.grantErr
+			}
+			r.grants = append(r.grants, id)
+			return 1, nil
 		},
 		Audit: func(_ context.Context, action, target string, detail map[string]any) {
 			r.audits = append(r.audits, action+" "+target)
@@ -135,6 +144,9 @@ func TestUserAccessRevokesOnce(t *testing.T) {
 	if !slices.Equal(r.sessions, []uuid.UUID{ended.ID}) || !slices.Equal(r.keys, []uuid.UUID{ended.ID}) {
 		t.Fatalf("revoked sessions %v keys %v", r.sessions, r.keys)
 	}
+	if !slices.Equal(r.grants, []uuid.UUID{ended.ID}) || r.auditExtra[0]["grants_revoked"] != int64(1) {
+		t.Fatalf("revoked grants %v audit %v", r.grants, r.auditExtra)
+	}
 	if !slices.Equal(r.audits, []string{"user.access_ended ended@example.test"}) || r.auditExtra[0]["keys_revoked"] != int64(2) {
 		t.Fatalf("audits %v %v", r.audits, r.auditExtra)
 	}
@@ -161,6 +173,22 @@ func TestUserAccessFailedRevokeIsRetried(t *testing.T) {
 	r.revokeErr = nil
 	if err := r.job.Run(context.Background()); err != nil || len(r.audits) != 1 {
 		t.Fatalf("retry: %v %v", err, r.audits)
+	}
+}
+
+func TestUserAccessFailedGrantRevokeIsRetried(t *testing.T) {
+	r := newAccessRig()
+	r.add("ended@example.test", r.now.Add(-time.Hour))
+	r.grantErr = errors.New("db down")
+	if err := r.job.Run(context.Background()); err == nil {
+		t.Fatal("error swallowed")
+	}
+	if len(r.audits) != 0 {
+		t.Fatal("audited a failed revoke")
+	}
+	r.grantErr = nil
+	if err := r.job.Run(context.Background()); err != nil || len(r.audits) != 1 || len(r.grants) != 1 {
+		t.Fatalf("retry: %v %v %v", err, r.audits, r.grants)
 	}
 }
 

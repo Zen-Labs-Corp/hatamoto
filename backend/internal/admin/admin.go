@@ -48,6 +48,11 @@ type SessionStore interface {
 	RevokeOthersForUser(ctx context.Context, userID, keep uuid.UUID) error
 }
 
+// GrantRevoker revokes a person's MCP connections (mcpoauth.Store). nil when not wired.
+type GrantRevoker interface {
+	RevokeGrantsForUser(ctx context.Context, userID uuid.UUID) (int64, error)
+}
+
 // UserReader loads the signed-in user.
 type UserReader interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*user.User, error)
@@ -219,6 +224,9 @@ type Deps struct {
 	// Sessions, Users and Site may be nil only in route-table builds: the
 	// handlers are never invoked there.
 	Sessions SessionStore
+	// Grants revokes MCP connections on sign-out everywhere; nil: none
+	// (route-table builds, tests).
+	Grants GrantRevoker
 	// FrameTickets keeps unspent frame tickets; nil keeps them in this
 	// process (tests, route builds). The server passes the database store so
 	// a ticket minted on one server opens on another.
@@ -628,6 +636,17 @@ func New(d Deps) (*Admin, error) {
 
 // Nav returns the sidebar registry (plugins register their items on it).
 func (a *Admin) Nav() *Nav { return a.nav }
+
+// revokeGrants revokes uid's MCP connections; a failure is logged and never
+// blocks the caller.
+func (a *Admin) revokeGrants(ctx context.Context, uid uuid.UUID) {
+	if a.deps.Grants == nil {
+		return
+	}
+	if _, err := a.deps.Grants.RevokeGrantsForUser(ctx, uid); err != nil {
+		a.logger().Error("revoke mcp connections failed", "err", err)
+	}
+}
 
 func (a *Admin) logger() *slog.Logger {
 	if a.deps.Logger != nil {

@@ -7,7 +7,7 @@ import (
 )
 
 // PurgeStats counts the rows Purge deleted.
-type PurgeStats struct{ Pending, Codes, AccessTokens, Grants, Clients int64 }
+type PurgeStats struct{ Pending, Codes, AccessTokens, RefreshTokens, Grants, Clients int64 }
 
 // liveRefresh is true for a grant g that still has a refresh token that can be used.
 const liveRefresh = `EXISTS (SELECT 1 FROM hatamoto_mcp_oauth_tokens t WHERE t.grant_id = g.id AND t.kind = 'refresh'
@@ -16,7 +16,10 @@ const liveRefresh = `EXISTS (SELECT 1 FROM hatamoto_mcp_oauth_tokens t WHERE t.g
 // Purge deletes what can no longer be used, on the database clock: expired pending requests,
 // codes a day after they expire, expired access tokens, revoked or ended grants (with their
 // tokens, spent refresh tokens included), and clients that never got a grant within a day or
-// have had no grant and no activity for 30 days. Spent refresh tokens of a live grant stay.
+// have had no grant and no activity for 30 days. A refresh token past its own expires_at can
+// no longer be rotated: a replay already fails in Rotate as dead (no revoke), so deleting it
+// changes no outcome and bounds the growth of spent rows. Unexpired spent refresh tokens of a
+// live grant stay, for reuse detection.
 func (s *Store) Purge(ctx context.Context) (PurgeStats, error) {
 	var st PurgeStats
 	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
@@ -32,6 +35,9 @@ func (s *Store) Purge(ctx context.Context) (PurgeStats, error) {
 			return err
 		}
 		if err := del(&st.AccessTokens, `DELETE FROM hatamoto_mcp_oauth_tokens WHERE kind = 'access' AND expires_at <= now()`); err != nil {
+			return err
+		}
+		if err := del(&st.RefreshTokens, `DELETE FROM hatamoto_mcp_oauth_tokens WHERE kind = 'refresh' AND expires_at <= now()`); err != nil {
 			return err
 		}
 		// The 30 day client clock starts when its last grant goes.

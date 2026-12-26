@@ -145,3 +145,23 @@ func TestListAllAndForUser(t *testing.T) {
 		t.Errorf("order after use: %+v", all)
 	}
 }
+
+func TestRevokeForUserDropsUnusedCodes(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, other, c := r.newUser(t, "editor"), r.newUser(t, "editor"), r.newClient(t)
+	code, verifier := codeFlow(t, r, u, c, codeReadScopes())
+	otherCode, otherVerifier := codeFlow(t, r, other, c, codeReadScopes())
+	if n, err := r.store.RevokeGrantsForUser(ctx, u); err != nil || n != 0 {
+		t.Fatalf("RevokeGrantsForUser = %d, %v, want 0", n, err)
+	}
+	if _, err := r.store.ExchangeCode(ctx, codeExchange(c, code, verifier), nil); !errors.Is(err, ErrCodeInvalid) {
+		t.Fatalf("exchange after revoke: err = %v, want ErrCodeInvalid", err)
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE user_id = $1`, u); n != 0 {
+		t.Errorf("grant rows of the person = %d, want 0", n)
+	}
+	if _, err := r.store.ExchangeCode(ctx, codeExchange(c, otherCode, otherVerifier), nil); err != nil {
+		t.Errorf("another person's code: %v", err)
+	}
+}

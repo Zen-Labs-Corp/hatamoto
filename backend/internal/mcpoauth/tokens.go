@@ -89,7 +89,8 @@ type RotateInput struct {
 
 // Rotate spends a refresh token and issues a new pair in the same chain. A replay inside
 // RefreshGrace gives ErrRefreshGrace and changes nothing (the first response may have been
-// lost); a replay after it revokes the grant and gives ErrRefreshReuse. Nothing is spent
+// lost); a replay after it revokes the grant and gives ErrRefreshReuse. Both come wrapped in
+// a *RefreshError (use errors.As) that carries the grant id. Nothing is spent
 // when the person is gone or the allow hook refuses.
 func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pair, error) {
 	if !strings.HasPrefix(in.Refresh, RefreshPrefix) {
@@ -127,7 +128,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 		}
 		if spent {
 			if inGrace {
-				outcome = ErrRefreshGrace
+				outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshGrace}
 				return nil
 			}
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
@@ -135,7 +136,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 				return err
 			}
 			_, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
-			outcome = ErrRefreshReuse
+			outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshReuse}
 			return err
 		}
 		var p Person
@@ -157,7 +158,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 		err = tx.QueryRow(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET spent_at = now()
 			WHERE id = $1 AND spent_at IS NULL RETURNING id`, tokenID).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			outcome = ErrRefreshGrace
+			outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshGrace}
 			return nil
 		}
 		if err != nil {

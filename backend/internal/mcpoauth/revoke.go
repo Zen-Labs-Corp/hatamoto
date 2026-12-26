@@ -78,9 +78,24 @@ func (s *Store) RevokeAny(ctx context.Context, grantID, by uuid.UUID) error {
 }
 
 // RevokeGrantsForUser revokes every live grant of a person (removal, end of access, sign
-// out everywhere) and returns how many there were.
+// out everywhere) and deletes their unused codes first, so a code issued just before cannot
+// mint a new grant. It returns the number of grants revoked. Used codes stay (purge keeps
+// them a day for reuse detection).
 func (s *Store) RevokeGrantsForUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	if err := s.deleteUnusedCodes(ctx, userID); err != nil {
+		return 0, err
+	}
 	return s.revokeWhere(ctx, nil, `g.user_id = $2`, userID)
+}
+
+func (s *Store) deleteUnusedCodes(ctx context.Context, userID uuid.UUID) error {
+	conn, err := s.db.GetConn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	_, err = conn.Exec(ctx, `DELETE FROM hatamoto_mcp_oauth_codes WHERE user_id = $1 AND used_at IS NULL`, userID)
+	return err
 }
 
 // listGrants returns live grants (with a refresh token that can still be used), newest use

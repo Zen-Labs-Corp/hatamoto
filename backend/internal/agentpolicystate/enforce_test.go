@@ -153,3 +153,52 @@ func TestEnforceKeySubjectWithoutAuditActorFailsClosed(t *testing.T) {
 		t.Fatal("a person is not asked for")
 	}
 }
+
+func grantCtx(keyID string) context.Context {
+	return auditctx.With(context.Background(), auditctx.Actor{
+		ID: "person", Name: "Pat (Example MCP client)", Kind: audit.KindGrant, KeyID: keyID, Via: "mcp",
+	})
+}
+
+func TestKeyActorAcceptsGrant(t *testing.T) {
+	if _, ok := KeyActor(grantCtx(testKey)); !ok {
+		t.Fatal("grant with id must be accepted")
+	}
+	if _, ok := KeyActor(grantCtx("")); ok {
+		t.Fatal("grant without id must not be accepted")
+	}
+	if _, ok := KeyActor(auditctx.With(context.Background(), auditctx.Actor{Kind: audit.KindUser, KeyID: testKey})); ok {
+		t.Fatal("user must not be accepted")
+	}
+}
+
+func TestRequestForGrant(t *testing.T) {
+	a, _ := KeyActor(grantCtx(testKey))
+	r := RequestFor(a, ActionPublish, Entity{ID: "e"})
+	if r.Subject != SubjectGrant || r.KeyName != "mcp-grant:"+testKey || r.KeyID != testKey || r.Via != "mcp" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestRequestForKeyUnchanged(t *testing.T) {
+	a, _ := KeyActor(keyCtx())
+	r := RequestFor(a, ActionPublish, Entity{ID: "e"})
+	if r.Subject != SubjectKey || r.KeyName != "bot" || r.KeyID != testKey {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestEnforceGrantAsksThePolicy(t *testing.T) {
+	p := &fakePolicy{d: Decision{Outcome: OutcomeDeny, Reason: "nope"}}
+	use(t, p)
+	evs := captureRuntime(t)
+	ctx := authzctx.With(grantCtx(testKey), authz.Subject{UserID: "u", KeyID: testKey})
+	_, err := Enforce(ctx, ActionPublish, Entity{ID: "e1"}, true)
+	var de *DeniedError
+	if !errors.As(err, &de) || p.calls != 1 {
+		t.Fatalf("err %v, calls %d", err, p.calls)
+	}
+	if len(*evs) != 1 || (*evs)[0].ActorKind != audit.KindGrant {
+		t.Fatalf("events %+v", *evs)
+	}
+}

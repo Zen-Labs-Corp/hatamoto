@@ -49,7 +49,8 @@ func TestPurgeHorizons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (PurgeStats{Pending: 1, Codes: 1, AccessTokens: 1, Grants: 2, Clients: 2}); st != want {
+	// RefreshTokens: the refresh token of the ended grant is past its expiry.
+	if want := (PurgeStats{Pending: 1, Codes: 1, AccessTokens: 1, RefreshTokens: 1, Grants: 2, Clients: 2}); st != want {
 		t.Errorf("stats = %+v, want %+v", st, want)
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1`, live.GrantID); n != 1 {
@@ -89,6 +90,38 @@ func TestPurgeKeepsLiveGrantAndSpentRefresh(t *testing.T) {
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_tokens WHERE grant_id = $1 AND kind = 'refresh'`, first.GrantID); n != 2 {
 		t.Errorf("refresh rows = %d, want the spent and the live one", n)
+	}
+}
+
+func TestPurgeExpiredSpentRefreshOfLiveGrant(t *testing.T) {
+	r := newRig(t, Options{})
+	ctx := context.Background()
+	u, c := r.newUser(t, "editor"), r.newClient(t)
+	first := tokMint(t, r, u, c)
+	second, err := r.store.Rotate(ctx, tokRotate(c, first.Refresh), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	third, err := r.store.Rotate(ctx, tokRotate(c, second.Refresh), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.exec(t, `UPDATE hatamoto_mcp_oauth_tokens SET expires_at = now() - interval '1 second' WHERE token_hash = $1`, hashSecret(first.Refresh))
+	st, err := r.store.Purge(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.RefreshTokens != 1 || st.Grants != 0 {
+		t.Errorf("stats = %+v, want one refresh token and no grant", st)
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1 AND revoked_at IS NULL`, first.GrantID); n != 1 {
+		t.Error("grant is no longer live")
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_tokens WHERE token_hash = $1`, hashSecret(second.Refresh)); n != 1 {
+		t.Error("unexpired spent refresh row was purged")
+	}
+	if _, err := r.store.Rotate(ctx, tokRotate(c, third.Refresh), nil); err != nil {
+		t.Errorf("live refresh no longer rotates: %v", err)
 	}
 }
 

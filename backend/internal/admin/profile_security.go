@@ -287,7 +287,7 @@ func (a *Admin) handleCodesRegenerate(w http.ResponseWriter, r *http.Request) {
 
 // signOutOthers ends the user's other sessions after a second factor was
 // removed or the recovery codes were replaced: whoever held them loses access.
-// Best effort; a failure is logged and the change stands.
+// MCP connections end too. Best effort; a failure is logged and the change stands.
 func (a *Admin) signOutOthers(r *http.Request, uid uuid.UUID) {
 	s := sessionFrom(r.Context())
 	if s == nil || a.deps.Sessions == nil {
@@ -296,6 +296,7 @@ func (a *Admin) signOutOthers(r *http.Request, uid uuid.UUID) {
 	if err := a.deps.Sessions.RevokeOthersForUser(r.Context(), uid, s.ID); err != nil {
 		a.logger().Error("sign out other sessions failed", "err", err)
 	}
+	a.revokeGrants(r.Context(), uid)
 }
 
 // removalAllowed refuses a removal that would leave a user without any factor
