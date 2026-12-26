@@ -129,6 +129,22 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A4 state: ember 1.0.0 was live at t3, but its footer fails on the real home page. It
+	// must fail only there: CheckTheme smoke-renders every layout with Page.Name "Smoke", and a
+	// failure in that render makes the whole theme unloadable (the A3 path), not a page-level
+	// fallback.
+	install(asOfThemeFiles("ember", "1.0.0", ""))
+	activate("ember")
+	t3 := now()
+	activate("dusk")
+	failingHome, err := packages.PackFiles(asOfThemeFiles("ember", "1.0.0", `{{define "footer"}}{{if eq .Page.Name "Home"}}{{len 3}}{{end}}{{end}}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_package_versions SET data = $1, signature = NULL, signer_key_id = NULL WHERE name = 'ember' AND version = '1.0.0'`, failingHome); err != nil {
+		t.Fatal(err)
+	}
+
 	ownerID := uuid.New()
 	s.asOf.validate = func(_ context.Context, tok string) (*auth.Claims, error) {
 		if tok == "owner" {
@@ -194,6 +210,25 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 	t.Run("A3_unloadable_version_shows_today", func(t *testing.T) {
 		expect(t, do("/", mintCookie(t2), owner),
 			[]string{`id="dusk">v=2.0.0`, html.EscapeString("Shown in today's theme: dusk 1.0.0 could not be loaded by this version of Hatamoto.")})
+	})
+
+	t.Run("A4_fallback_page_stylesheet", func(t *testing.T) {
+		// The page fails in ember 1.0.0 and is rendered in today's theme, so it links today's
+		// fingerprinted stylesheet, which ember's asset handler does not have.
+		cookies := []*http.Cookie{mintCookie(t3), owner}
+		rec := do("/", cookies...)
+		expect(t, rec, []string{`id="dusk">v=2.0.0`, html.EscapeString("Shown in today's theme: ember 1.0.0")})
+		href := cssRe.FindString(rec.Body.String())
+		if href == "" {
+			t.Fatalf("no stylesheet link in the page")
+		}
+		css := do(href, cookies...)
+		if css.Code != 200 || !strings.Contains(css.Body.String(), "v-dusk-2-0-0") {
+			t.Fatalf("fallback stylesheet: %d %.200s", css.Code, css.Body.String())
+		}
+		if cc := css.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+			t.Errorf("Cache-Control = %q, want no-store", cc)
+		}
 	})
 
 	t.Run("live", func(t *testing.T) {
