@@ -301,7 +301,8 @@ The web server passes these paths to Hatamoto:
 folder when the file is there and passed to Hatamoto when it is not, so an
 upload newer than the last export still works and a certificate client can
 write its challenge files into the folder. A theme preview (the
-`hm_theme_preview` query or cookie) is always passed to Hatamoto.
+`hm_theme_preview` query or cookie) and an owner's as-of view (the `hm_as_of`
+cookie) are always passed to Hatamoto.
 
 Everything else is a file from the export folder. A missing file answers with
 `/404.html`. `/_redirects` and `/.hatamoto-static.json` are answered with 404.

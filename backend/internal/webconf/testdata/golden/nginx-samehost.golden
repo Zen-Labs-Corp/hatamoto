@@ -21,6 +21,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -94,6 +97,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -134,6 +140,9 @@ server {
 			return 418;
 		}
 		if ($cookie_hm_theme_preview != "") {
+			return 418;
+		}
+		if ($cookie_hm_as_of != "") {
 			return 418;
 		}
 		location ~ /\.(?!well-known(/|$)) {
@@ -200,6 +209,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -252,6 +264,9 @@ server {
 			return 418;
 		}
 		if ($cookie_hm_theme_preview != "") {
+			return 418;
+		}
+		if ($cookie_hm_as_of != "") {
 			return 418;
 		}
 		add_header X-Content-Type-Options "nosniff" always;

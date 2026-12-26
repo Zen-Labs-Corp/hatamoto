@@ -45,12 +45,15 @@ func nginx(in Input, rules []rule) string {
 		}
 	}
 
-	// A theme preview is a query or a cookie on any page: pass it to Hatamoto.
+	// A theme preview (query or cookie) and an as-of view (cookie) go to Hatamoto.
 	preview := func(indent string) {
 		w(indent+"if ($arg_%s != \"\") {", previewName)
 		w(indent + "\treturn 418;")
 		w(indent + "}")
 		w(indent+"if ($cookie_%s != \"\") {", previewName)
+		w(indent + "\treturn 418;")
+		w(indent + "}")
+		w(indent+"if ($cookie_%s != \"\") {", asOfName)
 		w(indent + "\treturn 418;")
 		w(indent + "}")
 	}

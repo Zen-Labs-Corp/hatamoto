@@ -161,7 +161,8 @@ func apache(in Input, rules []rule) string {
 	if in.Live == "" {
 		// A theme preview is a query or a cookie on any page: pass it to Hatamoto.
 		w("\tRewriteCond %%{QUERY_STRING} (^|&)%s=[^&] [OR]", previewName)
-		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", previewName)
+		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;] [OR]", previewName)
+		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", asOfName) // last bypass cond: no [OR]
 		rawPath()
 		w("\tRewriteRule ^ %s%%1 [P,NE,L]", upstream)
 		for _, p := range in.Proxy {
