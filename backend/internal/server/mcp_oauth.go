@@ -21,6 +21,7 @@ var (
 
 	_ oauthhttp.AuthorizeStore = (*mcpoauth.Store)(nil)
 	_ admin.MCPConsentStore    = (*mcpoauth.Store)(nil)
+	_ admin.MCPGrantsStore     = (*mcpoauth.Store)(nil)
 )
 
 // mcpOAuthAllow refuses a person who may no longer let a client act for them

@@ -111,6 +111,7 @@ func TestConsentPage(t *testing.T) {
 		"Example &lt;b&gt;MCP&lt;/b&gt; client", "https://client.example", `value="read"`, `value="readwrite"`,
 		"Read only", "Read and edit", `name="_csrf"`, `name="decision" value="allow"`, `name="decision" value="deny"`,
 		"read:entities", "write:entities", "has not verified it",
+		"Choose it only for an app you trust", "Your profile &gt; Connected apps",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
@@ -448,7 +449,7 @@ func TestConsentIssueCodeError(t *testing.T) {
 	if !strings.Contains(logs.String(), "store down") || strings.Contains(logs.String(), "a b&c=é") || strings.Contains(logs.String(), "client.example") {
 		t.Errorf("log = %q", logs.String())
 	}
-	assertConsentAudit(t, p, "denied")
+	assertConsentAudit(t, p, "error")
 }
 
 func TestConsentPostOff(t *testing.T) {

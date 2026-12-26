@@ -72,6 +72,10 @@ right; sign in once in a private window after saving.
 A person who has a passkey or an authenticator on their Hatamoto account is still asked for it after single
 sign-on. The identity service's own multi-factor result (`amr`) is not trusted in this version.
 
+## MCP sign-in
+
+A person who connects an MCP client to this site signs in on the same page, so your providers, the sign-in policy, the second step and access end dates all apply to it. There is no separate sign-in path for MCP clients. See [MCP.md](MCP.md) and [ADR 0010](adr/0010-sign-in-providers.md) and [ADR 0020](adr/0020-mcp-oauth-sign-in.md).
+
 ## Several servers
 
 Settings are read from the database and cached for up to 15 seconds, so a change reaches every server within

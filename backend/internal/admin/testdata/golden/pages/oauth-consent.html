@@ -34,13 +34,13 @@
 <p>You are signed in as Owner Olga (Owner). This app asks to act as you on this site.</p>
 <p>It asked for:</p>
 <ul><li><code>read:entities</code></li><li><code>write:entities</code></li></ul>
-<p class="hm-muted">It can never do more than your role allows. Everything it does is logged under your name. You can disconnect it at any time under Account &gt; Connected apps.</p>
+<p class="hm-muted">It can never do more than your role allows. Everything it does is logged under your name. You can disconnect it at any time under Your profile &gt; Connected apps.</p>
 <form method="post" action="/admin/oauth/consent" class="hm-stack">
 <input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
 <input type="hidden" name="req" value="req-1">
 <fieldset class="hm-radiocards"><legend class="hm-field__label">What it may do</legend>
 <label class="hm-radiocard" for="preset-0"><input class="hm-radiocard__input" type="radio" id="preset-0" name="preset" value="read" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">Read only</span><span class="hm-muted">Look at content, media, SEO and comments. It cannot change anything.</span></span></label>
-<label class="hm-radiocard" for="preset-1"><input class="hm-radiocard__input" type="radio" id="preset-1" name="preset" value="readwrite"><span class="hm-radiocard__body"><span class="hm-radiocard__title">Read and edit</span><span class="hm-muted">Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments.</span></span></label>
+<label class="hm-radiocard" for="preset-1"><input class="hm-radiocard__input" type="radio" id="preset-1" name="preset" value="readwrite"><span class="hm-radiocard__body"><span class="hm-radiocard__title">Read and edit</span><span class="hm-muted">Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments. Choose it only for an app you trust: its changes are made and logged as you, and publishing follows your role and the site&#39;s review rule.</span></span></label>
 </fieldset>
 <button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true" name="decision" value="allow">Allow</button>
 <p>Allow sends you to <code>https://client.example</code>.</p>

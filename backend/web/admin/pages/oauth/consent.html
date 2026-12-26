@@ -5,7 +5,7 @@
 {{if .Refused}}<p>Your role cannot connect MCP clients.</p>
 {{else}}{{if .Requested}}<p>It asked for:</p>
 <ul>{{range .Requested}}<li><code>{{.}}</code></li>{{end}}</ul>
-{{end}}<p class="hm-muted">It can never do more than your role allows. Everything it does is logged under your name. You can disconnect it at any time under Account &gt; Connected apps.</p>{{end}}
+{{end}}<p class="hm-muted">It can never do more than your role allows. Everything it does is logged under your name. You can disconnect it at any time under Your profile &gt; Connected apps.</p>{{end}}
 <form method="post" action="{{adminPath}}/oauth/consent" class="hm-stack">
 {{template "hm/csrf" $}}
 <input type="hidden" name="req" value="{{.Req}}">

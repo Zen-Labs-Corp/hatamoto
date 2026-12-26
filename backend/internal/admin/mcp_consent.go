@@ -116,7 +116,7 @@ func (a *Admin) handleConsent(w http.ResponseWriter, r *http.Request) {
 	if !d.Refused {
 		d.Presets = []ui.RadioCardItem{
 			consentPreset("read", "Read only", "Look at content, media, SEO and comments. It cannot change anything.", mcpoauth.PresetRead, cu.Role, true),
-			consentPreset("readwrite", "Read and edit", "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments.", mcpoauth.PresetReadWrite, cu.Role, false),
+			consentPreset("readwrite", "Read and edit", "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments. Choose it only for an app you trust: its changes are made and logged as you, and publishing follows your role and the site's review rule.", mcpoauth.PresetReadWrite, cu.Role, false),
 		}
 	}
 	v := a.NewView(w, r, "Connect "+c.Name)
@@ -217,6 +217,7 @@ func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				a.logger().Error("mcp consent session user id is not a uuid")
 				params.Set("error", "server_error")
+				decision = "error"
 				break
 			}
 			granted = scopeStrings(scopes)
@@ -227,6 +228,7 @@ func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				a.logger().Error("mcp consent issue code", "err", err)
 				params.Set("error", "server_error")
+				decision = "error"
 				granted = nil
 			} else {
 				params.Set("code", code)

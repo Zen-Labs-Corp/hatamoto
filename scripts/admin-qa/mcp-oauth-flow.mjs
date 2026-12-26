@@ -1,5 +1,6 @@
 // MCP sign-in in Chromium: /oauth/authorize, the admin sign-in, the consent screen and the return
-// hop to a loopback client callback, for the owner (Allow) and the editor (Cancel).
+// hop to a loopback client callback, for the owner (Allow) and the editor (Cancel); then the
+// Connected apps lists (Your profile, Settings) and Disconnect.
 // Needs a public address: run-local.sh exports PUBLIC_BASE_URL for this script.
 import http from "node:http";
 import crypto from "node:crypto";
@@ -11,6 +12,11 @@ const failures = [];
 const check = (ok, what) => {
   if (!ok) failures.push(what);
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+};
+// settle waits for the page to load and its animations to finish, so a shot never catches a fade.
+const settle = async (p) => {
+  await p.waitForLoadState("networkidle");
+  await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 };
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, name), fullPage: true });
 
@@ -100,6 +106,33 @@ try {
   const tj = await tok.json();
   check(tok.status === 200 && !!tj.access_token, "the code exchanges for a token");
 
+  // The person's own list on Your profile, then the owner's list and Disconnect.
+  await anon.goto(`${base}${admin}/profile#connected-apps`);
+  await settle(anon);
+  check((await anon.locator("#connected-apps").getByText("Example MCP client").count()) > 0, "the person sees the app on Your profile");
+  await shot(anon, "step6-profile-connected-apps-1440.png");
+  await owner.goto(`${base}${admin}/settings/connected-apps`);
+  await settle(owner);
+  check((await owner.getByText("Read and edit").count()) > 0, "the owner list shows the access");
+  await shot(owner, "step6-settings-connected-apps-1440.png");
+  await owner.click('#connected-apps-list button[aria-haspopup="menu"]');
+  await owner.click('#connected-apps-list a[role="menuitem"]:has-text("Disconnect")');
+  await owner.waitForSelector("#hm-confirm[open]", { timeout: 10000 });
+  await settle(owner);
+  check(((await owner.locator("#hm-confirm-message").textContent()) || "").includes("can no longer act as"), "Disconnect asks first");
+  await shot(owner, "step6-settings-disconnect-confirm-1440.png");
+  await owner.waitForTimeout(700); // the confirm ignores clicks for its first 500 ms
+  await Promise.all([owner.waitForLoadState("load"), owner.locator("[data-hm-confirm-ok]").click()]);
+  await settle(owner);
+  check((await owner.content()).includes("No MCP clients are connected"), "the owner list is empty after Disconnect");
+  await shot(owner, "step6-settings-connected-apps-empty-1440.png");
+  const mcp = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${tj.access_token}`, "content-type": "application/json" },
+    body: "{}",
+  });
+  check(mcp.status === 401, "the disconnected token is refused");
+
   // Editor signs in and cancels.
   editor = await newSession(browser, { signedIn: false, width: 390, theme: "dark" });
   const f2 = flow();
@@ -109,10 +142,16 @@ try {
   await editor.fill("#password", password);
   await Promise.all([editor.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), editor.click(`form[action="${admin}/login"] button[type=submit]`)]);
   check((await editor.content()).includes("Your role leaves out"), "the editor sees what the role leaves out");
+  await settle(editor);
   await shot(editor, "step5b-consent-editor-390.png");
   await editor.click('button:has-text("Cancel")');
   hit = await nextHit();
   check(hit.searchParams.get("error") === "access_denied" && hit.searchParams.get("state") === f2.state, "cancel returns access_denied with the state");
+  await editor.waitForURL((u) => u.pathname === "/cb"); // the return page has finished its hop
+  await editor.goto(`${base}${admin}/profile#connected-apps`);
+  await settle(editor);
+  check((await editor.content()).includes("No apps are connected"), "the editor sees the empty state on Your profile");
+  await shot(editor, "step6-profile-empty-390.png");
 } catch (e) {
   failures.push(String(e && e.message));
   console.log("FAIL", e && e.message);

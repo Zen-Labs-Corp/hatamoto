@@ -33,11 +33,12 @@
 {{template "hm/card-foot"}}
 {{template "hm/button" dict "Label" "Manage two-step sign-in" "Href" (printf "%s/profile/security" adminPath)}}
 {{template "hm/card-foot-end"}}{{end}}
+{{if or .ConnectedApps .ConnectedAppsErr}}{{template "hm/card-start" dict "ID" "connected-apps" "Title" "Connected apps" "Description" "Apps you let act as you on this site. Disconnect ends an app's access; connect it again from the app to use it again."}}{{if .ConnectedAppsErr}}{{template "hm/callout-start" (dict "Kind" "danger" "ID" "connected-apps-error")}}<p>Connected apps could not be loaded. Try again in a moment.</p>{{template "hm/button" (dict "Label" "Retry" "Size" "sm" "Href" (printf "%s/profile#connected-apps" adminPath))}}{{template "hm/callout-end"}}{{else}}{{template "hm/table" .ConnectedApps}}{{end}}{{template "hm/card-end"}}{{end}}
 <form method="post" action="{{adminPath}}/logout" class="hm-cardform">
 {{template "hm/card-start" dict "ID" "signout-card" "Title" "Sign out everywhere"}}
 {{template "hm/csrf" $}}
 <input type="hidden" name="all" value="1">
-<p class="hm-muted">Ends every session of this account, including this one.</p>
+<p class="hm-muted">Ends every session of this account, including this one, and disconnects your connected apps.</p>
 {{template "hm/card-foot"}}
 {{template "hm/button" dict "Label" "Sign out on all devices" "Variant" "danger-text" "Type" "submit"}}
 {{template "hm/card-foot-end"}}

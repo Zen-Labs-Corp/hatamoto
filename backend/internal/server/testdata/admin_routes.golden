@@ -408,6 +408,7 @@ POST /admin/plugins/{name}/uninstall -> admin.(*Admin).handlePluginUninstall-fm
 POST /admin/plugins/{name}/update -> admin.(*Admin).handlePluginUpdate-fm
 POST /admin/profile -> admin.(*Admin).handleProfileSave-fm
 POST /admin/profile/complete -> admin.(*Admin).handleProfileCompleteSave-fm
+POST /admin/profile/connected-apps/{id}/disconnect -> admin.(*Admin).handleConnectedAppDisconnectOwn-fm
 POST /admin/profile/density -> admin.(*Admin).handleProfileDensity-fm
 POST /admin/profile/overview/restore -> admin.(*Admin).handleProfileOverviewRestore-fm
 POST /admin/profile/password -> admin.(*Admin).handleProfilePassword-fm
@@ -451,6 +452,7 @@ POST /admin/settings/comments/switch -> admin.(*Admin).handleCommentSwitch-fm
 POST /admin/settings/comments/types/{id} -> admin.(*Admin).handleCommentPolicySave-fm
 POST /admin/settings/comments/types/{id}/revoke -> admin.(*Admin).handleCommentPolicyRevoke-fm
 POST /admin/settings/connected-apps -> admin.(*Admin).handleConnectedAppsSave-fm
+POST /admin/settings/connected-apps/{id}/disconnect -> admin.(*Admin).handleConnectedAppDisconnectAny-fm
 POST /admin/settings/email -> admin.(*Admin).handleEmailSave-fm
 POST /admin/settings/email/log/{id}/resend -> admin.(*Admin).handleEmailLogResend-fm
 POST /admin/settings/email/reset -> admin.(*Admin).handleEmailReset-fm

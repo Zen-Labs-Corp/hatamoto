@@ -157,9 +157,9 @@ limited and creates a pending row that expires.
 
 Consent needs a live admin session. The consent GET and POST ask
 `apikey.creator.act` as the person, the same action a connection is held to on
-every call. A person who lacks it (an author, contributor or reviewer, today)
-sees a page saying their role cannot connect MCP clients, and the client
-receives `access_denied`; no grant is made. The POST is CSRF-protected,
+every call. A person who lacks it (every built-in role holds it today, so
+only a module or a custom authorization rule can withhold it) sees a page
+saying their role cannot connect MCP clients, and the client receives `access_denied`; no grant is made. The POST is CSRF-protected,
 consumes the pending request id once and checks that it is still valid and
 that the client still exists (the cap may have evicted it mid-flow), then
 mints the code from the stored request and the session user, never from
@@ -273,8 +273,8 @@ revoke are admin audit events through `audit.Record` (ADR 0009).
 
 ### 9. Revocation
 
-A person revokes their own connections in Account > Connected apps. The owner
-sees and revokes all of them in Settings > System > Integrations > Connected
+A person revokes their own connections in Your profile > Connected apps. The owner
+sees and revokes all of them in Settings > Integrations > Connected
 apps (step 6 follows this location, not the shorter one in the brief). `/oauth/revoke` (RFC 7009) answers 200 for tokens it does not know. Revoking
 either token of a grant revokes the grant, matching rule 8.
 
@@ -300,7 +300,7 @@ does not revive a revoked grant.
 ### 10. The owner switch
 
 "Let people connect MCP clients by signing in" is off by default and sits in
-Settings > System > Integrations, beside the API keys and the public API
+Settings > Integrations, beside the API keys and the public API
 switch. Its help text says that turning it on makes the private admin address
 discoverable without signing in. It also says that turning the switch off
 and choosing a new address with `hatamoto admin-url set` restores Layer C.

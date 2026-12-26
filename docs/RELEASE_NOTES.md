@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Connected apps lists
+
+- **What.** A person sees the MCP clients connected as them under Your profile > Connected apps, and owners see every connection under Settings > Integrations > Connected apps. Each row has Disconnect, and both lists have an empty state. The consent screen warns that "Read and edit" lets the app change content as the person. The consent audit entry now says error when the server failed, instead of reporting a refusal.
+- **Compatibility.** API keys are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP clients can finish signing in
 
 - **What.** With the switch on, the public `GET /oauth/authorize` checks an MCP client's request and shows a "Continue to sign in" page that leads to the admin sign-in and then the consent screen. MCP clients can now finish signing in end to end. The consent screen says the app chose its own name and this site has not verified it, and shows where Allow sends you. Redirect addresses whose host cannot be converted to ASCII are refused at registration.

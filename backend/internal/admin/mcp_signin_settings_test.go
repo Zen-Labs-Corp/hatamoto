@@ -2,11 +2,16 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/a11y"
+	"hatamoto.dev/core/internal/mcpoauth"
 )
 
 // fakeMCPSignIn is an MCPSignInSettings that records the saves.
@@ -141,5 +146,55 @@ func TestConnectedAppsUnavailable(t *testing.T) {
 func TestConnectedAppsPageGolden(t *testing.T) {
 	c := reviewGoldenRig(t)
 	c.a.deps.MCPSignIn = &fakeMCPSignIn{}
+	used := time.Date(2026, 1, 3, 9, 0, 0, 0, time.UTC)
+	created := time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC)
+	c.a.deps.MCPGrants = &fakeGrants{rows: []mcpoauth.GrantView{
+		{ID: uuid.MustParse("00000000-0000-4000-8000-000000000001"), ClientName: "Example MCP client", PersonName: "Edie", Scopes: []string{"write:entities"}, CreatedAt: created},
+		{ID: uuid.MustParse("00000000-0000-4000-8000-000000000002"), ClientName: "Reader MCP client", PersonName: "Olive", Scopes: []string{"read:entities"}, CreatedAt: created, LastUsedAt: &used},
+	}}
 	compareGolden(t, "pages/settings-connected-apps.html", normalizePage(c.get(t, "owner-token", "/admin/settings/connected-apps", "")))
+}
+
+func TestConnectedAppsOwnerList(t *testing.T) {
+	t.Parallel()
+
+	rows := sampleGrants()
+	for name, tc := range map[string]struct {
+		st      *fakeGrants
+		on      bool
+		want    []string
+		notWant []string
+	}{
+		"rows, on":  {&fakeGrants{rows: rows}, true, []string{"Edie", "Olive", "Read only", "Read and edit", "/admin/settings/connected-apps/" + rows[0].ID.String() + "/disconnect", `data-hm-confirm="Example MCP client can no longer act as Edie.`}, []string{"MCP sign-in is off"}},
+		"rows, off": {&fakeGrants{rows: rows}, false, []string{"Edie", "MCP sign-in is off, so these apps cannot act"}, nil},
+		"empty":     {&fakeGrants{}, true, []string{"No MCP clients are connected"}, nil},
+		"empty off": {&fakeGrants{}, false, []string{"No MCP clients are connected"}, []string{"MCP sign-in is off, so"}},
+		"error":     {&fakeGrants{listErr: errors.New("db down")}, true, []string{"Connected apps could not be loaded. Try again in a moment.", ">Retry<"}, nil},
+		"no store":  {nil, true, nil, []string{"connected-apps-list-card"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newConnectedAppsRig(t, &fakeMCPSignIn{on: tc.on})
+			if tc.st != nil {
+				p.a.deps.MCPGrants = tc.st
+			}
+			rec := p.do("GET", connectedAppsURL, "owner-token", nil, nil)
+			if rec.Code != 200 {
+				t.Fatalf("GET = %d", rec.Code)
+			}
+			body := rec.Body.String()
+			if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+				t.Errorf("a11y: %v", issues)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(body, w) {
+					t.Errorf("page lacks %q", w)
+				}
+			}
+			for _, w := range tc.notWant {
+				if strings.Contains(body, w) {
+					t.Errorf("page has %q", w)
+				}
+			}
+		})
+	}
 }

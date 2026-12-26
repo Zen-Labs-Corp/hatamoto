@@ -37,6 +37,11 @@ type profileData struct {
 	// OverviewItems lists the viewer's hidden Overview items; nil hides the card.
 	OverviewItems *ui.Table
 
+	// ConnectedApps lists the viewer's MCP connections; nil hides the card, unless
+	// ConnectedAppsErr says the list could not be loaded.
+	ConnectedApps    *ui.Table
+	ConnectedAppsErr bool
+
 	// TwoFactor shows the link to Profile > Security.
 	TwoFactor bool
 
@@ -58,6 +63,7 @@ func (a *Admin) mountProfile(authed *httpx.Group) {
 	authed.HandleFunc("POST /profile/density", a.handleProfileDensity)
 	authed.HandleFunc("POST /profile/password", a.handleProfilePassword)
 	authed.HandleFunc("POST "+profileOverviewRestorePath, a.handleProfileOverviewRestore)
+	authed.HandleFunc("POST /profile"+connectedAppDisconnect, a.handleConnectedAppDisconnectOwn)
 	authed.HandleFunc("GET /profile/complete", a.handleProfileComplete)
 	authed.HandleFunc("POST /profile/complete", a.handleProfileCompleteSave)
 	a.mountSecurity(authed)
@@ -128,6 +134,7 @@ func (a *Admin) renderProfile(w http.ResponseWriter, r *http.Request, status int
 	}
 	if page != "profile/complete" {
 		d.OverviewItems = a.overviewItemsTable(r)
+		d.ConnectedApps, d.ConnectedAppsErr = a.personAppsTable(r)
 	}
 	v := a.NewView(w, r, "Your profile")
 	if page == "profile/complete" {

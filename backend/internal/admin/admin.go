@@ -342,6 +342,8 @@ type Deps struct {
 	MCPSignInNoAddress bool
 	// MCPConsent is the MCP sign-in store behind the consent page (mcpoauth.Store); nil = page off.
 	MCPConsent MCPConsentStore
+	// MCPGrants lists and disconnects MCP connections (mcpoauth.Store); nil hides the lists.
+	MCPGrants MCPGrantsStore
 	// MCPIssuer is the public origin used as the OAuth issuer and audience base; "" = page off.
 	MCPIssuer string
 	// Comments is the comment store behind the Comments screen and Settings >
