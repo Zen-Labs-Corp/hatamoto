@@ -42,6 +42,7 @@ var (
 // ErrRefreshGrace or ErrRefreshReuse, so errors.Is keeps working.
 type RefreshError struct {
 	GrantID, UserID uuid.UUID
+	Role            string // the person's live role; set only with ErrRefreshGrace
 	Err             error
 }
 

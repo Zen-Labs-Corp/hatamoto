@@ -138,11 +138,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			outcome = ErrInvalidToken
 			return nil
 		}
-		if spent {
-			if inGrace {
-				outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
-				return nil
-			}
+		if spent && !inGrace {
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
 				WHERE id = $1 AND revoked_at IS NULL`, grantID); err != nil {
 				return err
@@ -166,11 +162,15 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 				return nil
 			}
 		}
+		if spent { // a replay inside the grace window: the person is still live and allowed
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Role: p.Role, Err: ErrRefreshGrace}
+			return nil
+		}
 		var id uuid.UUID
 		err = tx.QueryRow(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET spent_at = now()
 			WHERE id = $1 AND spent_at IS NULL RETURNING id`, tokenID).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Role: p.Role, Err: ErrRefreshGrace}
 			return nil
 		}
 		if err != nil {

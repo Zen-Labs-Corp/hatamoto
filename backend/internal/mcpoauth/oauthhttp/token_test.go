@@ -332,7 +332,7 @@ func TestTokenRefreshSuccessAndGrace(t *testing.T) {
 		t.Fatalf("rotate input %+v", got)
 	}
 	// The store now reports a replay inside the window: the cached pair comes back.
-	fx.store.rotateErrs = []error{&mcpoauth.RefreshError{GrantID: fx.store.pair.GrantID, Err: mcpoauth.ErrRefreshGrace}}
+	fx.store.rotateErrs = []error{&mcpoauth.RefreshError{GrantID: fx.store.pair.GrantID, Role: "editor", Err: mcpoauth.ErrRefreshGrace}}
 	fx.clk.advance(10 * time.Second)
 	again := fx.post(fx.refreshForm("hmr_old"))
 	a, f := decodeTokens(t, again), decodeTokens(t, first)
@@ -348,6 +348,25 @@ func TestTokenRefreshSuccessAndGrace(t *testing.T) {
 	fx.store.rotateErrs = []error{&mcpoauth.RefreshError{Err: mcpoauth.ErrRefreshGrace}}
 	if rec := fx.post(other); rec.Code != 400 || errCode(t, rec) != "invalid_grant" {
 		t.Fatalf("other client: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestTokenGraceClampsWithLiveRole(t *testing.T) {
+	fx := newTokenFixture(t, nil)
+	fx.store.pair.Person.Role = "owner"
+	first := decodeTokens(t, fx.post(fx.refreshForm("hmr_old")))
+	if !strings.Contains(first.Scope, "read:seo") {
+		t.Fatalf("owner scope = %q, want read:seo", first.Scope)
+	}
+	fx.store.rotateErrs = []error{&mcpoauth.RefreshError{GrantID: fx.store.pair.GrantID, Role: "editor", Err: mcpoauth.ErrRefreshGrace}}
+	rec := fx.post(fx.refreshForm("hmr_old"))
+	again := decodeTokens(t, rec)
+	if rec.Code != 200 || again.RefreshToken != first.RefreshToken || strings.Contains(again.Scope, "read:seo") {
+		t.Fatalf("replay %d scope %q", rec.Code, again.Scope)
+	}
+	fx.store.rotateErrs = []error{&mcpoauth.RefreshError{GrantID: fx.store.pair.GrantID, Err: mcpoauth.ErrRefreshGrace}}
+	if rec := fx.post(fx.refreshForm("hmr_old")); rec.Code != 400 || errCode(t, rec) != "invalid_grant" {
+		t.Fatalf("empty role: %d %s", rec.Code, rec.Body.String())
 	}
 }
 

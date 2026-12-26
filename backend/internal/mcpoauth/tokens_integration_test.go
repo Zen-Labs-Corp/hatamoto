@@ -239,3 +239,48 @@ func TestTokenRotateErrorsCarryGrant(t *testing.T) {
 		t.Errorf("unknown refresh: err = %v, want plain ErrInvalidToken", err)
 	}
 }
+
+func TestTokenGraceReplayRechecksPerson(t *testing.T) {
+	ctx := context.Background()
+	setup := func(t *testing.T) (*rig, uuid.UUID, Client, Pair) {
+		r := newRig(t, Options{})
+		u, c := r.newUser(t, "owner"), r.newClient(t)
+		pair := tokMint(t, r, u, c)
+		if _, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil); err != nil {
+			t.Fatal(err)
+		}
+		return r, u, c, pair
+	}
+	live := func(t *testing.T, r *rig, pair Pair) {
+		t.Helper()
+		if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1 AND revoked_at IS NULL`, pair.GrantID); n != 1 {
+			t.Error("a refused grace replay revoked the grant")
+		}
+	}
+	t.Run("access ended", func(t *testing.T) {
+		r, u, c, pair := setup(t)
+		r.exec(t, `UPDATE hatamoto_users SET access_ends_at = now() WHERE id = $1`, u)
+		if _, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil); !errors.Is(err, ErrUserGone) {
+			t.Fatalf("err = %v, want ErrUserGone", err)
+		}
+		live(t, r, pair)
+	})
+	t.Run("allow hook refuses", func(t *testing.T) {
+		r, _, c, pair := setup(t)
+		refuse := func(context.Context, Person) error { return ErrNotAllowed }
+		if _, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), refuse); !errors.Is(err, ErrNotAllowed) {
+			t.Fatalf("err = %v, want ErrNotAllowed", err)
+		}
+		live(t, r, pair)
+	})
+	t.Run("demoted carries the live role", func(t *testing.T) {
+		r, u, c, pair := setup(t)
+		r.exec(t, `UPDATE hatamoto_users SET role = 'editor' WHERE id = $1`, u)
+		_, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil)
+		var re *RefreshError
+		if !errors.As(err, &re) || !errors.Is(err, ErrRefreshGrace) || re.Role != "editor" {
+			t.Fatalf("err = %v, want grace with Role editor", err)
+		}
+		live(t, r, pair)
+	})
+}
