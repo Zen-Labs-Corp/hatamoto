@@ -37,6 +37,7 @@ Each server runs its own scheduler. A job is one of three kinds:
 | `agent_hits_maintenance` | claimed |
 | `prune` | claimed |
 | `entity_versions` | claimed |
+| `history_retention` | claimed |
 | `changeset_sweep` | claimed |
 | `traffic_prune` | claimed |
 | `webhook_prune` | claimed |
