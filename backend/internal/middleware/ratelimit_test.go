@@ -118,3 +118,25 @@ func TestRateLimiterZeroValueClock(t *testing.T) {
 	}
 	rl.Stop()
 }
+
+// A slow limiter must remember a visitor for its whole refill time: dropping it
+// sooner gives a client that spent its burst a fresh one.
+func TestRateLimiterKeepsVisitorUntilRefilled(t *testing.T) {
+	rl := NewRateLimiter(1.0/60, 10)
+	at := time.Now()
+	rl.now = func() time.Time { return at }
+	for range 10 {
+		rl.Allow("a")
+	}
+	at = at.Add(4 * time.Minute) // past the 3 minute default, before the 10 minute refill
+	rl.Allow("b")                // triggers a sweep
+	rl.mu.Lock()
+	_, kept := rl.visitors["a"]
+	rl.mu.Unlock()
+	if !kept {
+		t.Fatal("visitor forgotten before its bucket refilled")
+	}
+	if rl.Allow("a") {
+		t.Fatal("spent bucket handed out a token after idle-forget")
+	}
+}

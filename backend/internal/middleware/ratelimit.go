@@ -93,12 +93,20 @@ type visitor struct {
 // NewRateLimiter creates a new rate limiter.
 // rate: requests per second
 // burst: maximum burst size
+//
+// A visitor is forgotten after 3 minutes idle, or after a full refill
+// (burst/rps) when that is longer: forgetting it earlier would hand a client
+// that spent its burst a fresh one before the rate allowed it.
 func NewRateLimiter(rps float64, burst int) *RateLimiter {
+	cleanup := 3 * time.Minute
+	if rps > 0 {
+		cleanup = max(cleanup, time.Duration(float64(burst)/rps*float64(time.Second)))
+	}
 	rl := &RateLimiter{
 		visitors: make(map[string]*visitor),
 		rate:     rate.Limit(rps),
 		burst:    burst,
-		cleanup:  3 * time.Minute,
+		cleanup:  cleanup,
 
 		sweepEvery: time.Minute,
 		lastSweep:  time.Now(),
