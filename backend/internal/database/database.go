@@ -197,7 +197,8 @@ func (db *DB) PoolGrowing() bool {
 	return db.pool.Stat().ConstructingConns() > 0
 }
 
-// WithTx executes a function within a transaction with tenant context.
+// WithTx executes a function within a transaction with tenant context and the
+// acting user (see StampActor).
 func (db *DB) WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return db.WithTxDetachedCommit(ctx, 0, fn)
 }
@@ -213,7 +214,7 @@ func (db *DB) WithTxDetachedCommit(ctx context.Context, commitTimeout time.Durat
 	}
 	defer conn.Release()
 
-	tx, err := conn.Begin(ctx)
+	tx, err := Begin(ctx, conn)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}
