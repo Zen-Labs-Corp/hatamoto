@@ -11,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/mcpoauth"
+	"hatamoto.dev/core/internal/middleware"
 )
 
 // Store is what the handlers need from the grant store; *mcpoauth.Store implements it.
@@ -28,10 +29,15 @@ type Deps struct {
 }
 
 // Handler serves the OAuth endpoints.
-type Handler struct{ d Deps }
+type Handler struct {
+	d        Deps
+	regLimit *middleware.RateLimiter
+}
 
 // New returns a Handler over d.
-func New(d Deps) *Handler { return &Handler{d: d} }
+func New(d Deps) *Handler {
+	return &Handler{d: d, regLimit: middleware.NewRateLimiter(RegisterRate, RegisterBurst).ByIPv6Prefix()}
+}
 
 // on reports whether the endpoints answer: the switch is on and the origin is known.
 func (h *Handler) on(ctx context.Context) bool {
@@ -66,10 +72,16 @@ func (h *Handler) notFound(w http.ResponseWriter, r *http.Request) {
 	jsonx.WriteError(w, http.StatusNotFound, "not found")
 }
 
+// writeOAuthError answers with an RFC 6749 error body; desc is a fixed string.
+func writeOAuthError(w http.ResponseWriter, status int, code, desc string) {
+	jsonx.WriteJSON(w, status, map[string]string{"error": code, "error_description": desc})
+}
+
 // Mount registers the routes on r.
 func (h *Handler) Mount(r *httpx.Group) {
 	meta := r.Group("", noStore, h.gate)
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath+mcpoauth.ResourcePath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+AuthServerMetadataPath, h.handleServerMetadata)
+	r.Group("", noStore, h.regLimit.Middleware, h.gate).HandleFunc("POST "+RegisterPath, h.handleRegister)
 }
