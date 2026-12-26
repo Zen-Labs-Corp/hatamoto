@@ -24,6 +24,9 @@ func ValidRedirectURI(raw string) error {
 	if err != nil || !u.IsAbs() || u.Opaque != "" || u.User != nil || u.Host == "" {
 		return ErrRedirectURI
 	}
+	if _, ok := asciiHost(u); !ok { // RedirectWith and RedirectOrigin must be able to use it later
+		return ErrRedirectURI
+	}
 	switch {
 	case u.Scheme == "https" && u.Hostname() != "":
 		return nil

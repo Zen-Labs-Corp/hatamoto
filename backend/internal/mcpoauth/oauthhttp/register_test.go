@@ -71,6 +71,7 @@ func TestRegisterRefusals(t *testing.T) {
 		{"private scheme", "application/json", `{"redirect_uris":["vendor-app://cb"]}`, 400, "invalid_redirect_uri"},
 		{"fragment", "application/json", `{"redirect_uris":["https://client.example/cb#x"]}`, 400, "invalid_redirect_uri"},
 		{"userinfo", "application/json", `{"redirect_uris":["https://u@client.example/cb"]}`, 400, "invalid_redirect_uri"},
+		{"host not ascii convertible", "application/json", `{"redirect_uris":["https://my_app.example/cb"]}`, 400, "invalid_redirect_uri"},
 		{"relative", "application/json", `{"redirect_uris":["/cb"]}`, 400, "invalid_redirect_uri"},
 		{"auth method", "application/json", `{"redirect_uris":["` + ok + `"],"token_endpoint_auth_method":"client_secret_basic"}`, 400, "invalid_client_metadata"},
 		{"grant type", "application/json", `{"redirect_uris":["` + ok + `"],"grant_types":["password"]}`, 400, "invalid_client_metadata"},

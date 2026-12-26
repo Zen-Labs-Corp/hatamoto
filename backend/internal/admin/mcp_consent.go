@@ -20,6 +20,9 @@ import (
 
 const consentPath = "/oauth/consent"
 
+// ConsentPath is the consent page under the admin address; the public authorize page links to it.
+const ConsentPath = consentPath
+
 // MCPConsentStore is the part of mcpoauth.Store the consent page uses.
 type MCPConsentStore interface {
 	GetPending(ctx context.Context, id string) (mcpoauth.Pending, error)
@@ -82,7 +85,8 @@ func (a *Admin) loadConsent(w http.ResponseWriter, r *http.Request, req string, 
 		a.logger().Error("mcp consent load client", "err", err)
 		return fail(http.StatusInternalServerError, "Something went wrong", "The sign-in request could not be read.")
 	}
-	if !mcpoauth.MatchRedirect(c.RedirectURIs, p.RedirectURI) || p.Resource != mcpoauth.Resource(a.deps.MCPIssuer) {
+	if !mcpoauth.MatchRedirect(c.RedirectURIs, p.RedirectURI) || p.Resource != mcpoauth.Resource(a.deps.MCPIssuer) ||
+		mcpoauth.RedirectOrigin(p.RedirectURI) == "" {
 		return fail(http.StatusBadRequest, "Request not valid", "This sign-in request does not match the app's registration. Start again from your MCP client.")
 	}
 	return p, c, true
@@ -158,6 +162,12 @@ type consentReturn struct {
 	Allowed            bool
 }
 
+// sessionUserID parses the session user's id; a code is never issued for an id that is not a uuid.
+func sessionUserID(cu *CurrentUser) (uuid.UUID, bool) {
+	uid, err := uuid.Parse(cu.ID)
+	return uid, err == nil
+}
+
 // presetScopes maps a posted preset value to its scopes.
 func presetScopes(v string) ([]auth.APIKeyScope, bool) {
 	switch v {
@@ -203,7 +213,12 @@ func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
 		case len(scopes) == 0:
 			params.Set("error", "access_denied")
 		default:
-			uid, _ := uuid.Parse(cu.ID)
+			uid, ok := sessionUserID(cu)
+			if !ok {
+				a.logger().Error("mcp consent session user id is not a uuid")
+				params.Set("error", "server_error")
+				break
+			}
 			granted = scopeStrings(scopes)
 			code, err := a.deps.MCPConsent.IssueCode(ctx, mcpoauth.CodeInput{
 				ClientID: c.ID, UserID: uid, RedirectURI: p.RedirectURI,

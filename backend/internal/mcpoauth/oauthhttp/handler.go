@@ -1,6 +1,6 @@
 // Package oauthhttp serves the OAuth endpoints of MCP sign-in (ADR 0020): discovery
-// metadata, client registration, token issue and revocation; the authorization endpoint
-// joins later. Every answer is Cache-Control: no-store.
+// metadata, client registration, the authorization request, token issue and revocation. Every answer is
+// Cache-Control: no-store.
 package oauthhttp
 
 import (
@@ -31,6 +31,12 @@ type TokenStore interface {
 	RevokeByToken(ctx context.Context, token string, clientID uuid.UUID) (mcpoauth.RevokedGrant, bool, error)
 }
 
+// AuthorizeStore is what the authorization endpoint needs; *mcpoauth.Store implements it.
+type AuthorizeStore interface {
+	GetClient(ctx context.Context, id uuid.UUID) (mcpoauth.Client, error)
+	CreatePending(ctx context.Context, in mcpoauth.PendingInput) (string, error)
+}
+
 // Deps are the handlers' collaborators.
 type Deps struct {
 	Store    Store                      // nil: registration answers like an unknown route
@@ -42,21 +48,27 @@ type Deps struct {
 	Allow    mcpoauth.AllowFunc                        // asked before anything is issued; nil refuses
 	Audit    func(ctx context.Context, ev audit.Event) // admin audit events; nil drops them
 	Now      func() time.Time                          // nil = time.Now
+
+	Authorize AuthorizeStore          // nil: authorize answers like an unknown route
+	SignInURL func(req string) string // the admin sign-in link whose next is the consent page; nil = off
 }
 
 // Limits per client IP (IPv6 by /64): a burst, then one request every two seconds.
 const (
 	TokenRate, TokenBurst   = 0.5, 20
 	RevokeRate, RevokeBurst = 0.5, 10
+
+	AuthorizeRate, AuthorizeBurst = 0.5, 20
 )
 
 // Handler serves the OAuth endpoints.
 type Handler struct {
-	d        Deps
-	regLimit *middleware.RateLimiter
-	tokLimit *middleware.RateLimiter
-	revLimit *middleware.RateLimiter
-	grace    *graceCache
+	d         Deps
+	regLimit  *middleware.RateLimiter
+	tokLimit  *middleware.RateLimiter
+	revLimit  *middleware.RateLimiter
+	authLimit *middleware.RateLimiter
+	grace     *graceCache
 }
 
 // ForgetGrants drops the cached pairs of revoked grants (wired to mcpoauth.Store.OnRevoke).
@@ -68,11 +80,12 @@ func New(d Deps) *Handler {
 		d.Now = time.Now
 	}
 	return &Handler{
-		d:        d,
-		regLimit: middleware.NewRateLimiter(RegisterRate, RegisterBurst).ByIPv6Prefix(),
-		tokLimit: middleware.NewRateLimiter(TokenRate, TokenBurst).ByIPv6Prefix(),
-		revLimit: middleware.NewRateLimiter(RevokeRate, RevokeBurst).ByIPv6Prefix(),
-		grace:    newGraceCache(d.Now),
+		d:         d,
+		regLimit:  middleware.NewRateLimiter(RegisterRate, RegisterBurst).ByIPv6Prefix(),
+		tokLimit:  middleware.NewRateLimiter(TokenRate, TokenBurst).ByIPv6Prefix(),
+		revLimit:  middleware.NewRateLimiter(RevokeRate, RevokeBurst).ByIPv6Prefix(),
+		authLimit: middleware.NewRateLimiter(AuthorizeRate, AuthorizeBurst).ByIPv6Prefix(),
+		grace:     newGraceCache(d.Now),
 	}
 }
 
@@ -120,6 +133,7 @@ func (h *Handler) Mount(r *httpx.Group) {
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath+mcpoauth.ResourcePath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+AuthServerMetadataPath, h.handleServerMetadata)
+	r.Group("", noStore, h.gate, h.authLimit.Middleware).HandleFunc("GET "+AuthorizePath, h.handleAuthorize)
 	r.Group("", noStore, h.gate, h.regLimit.Middleware).HandleFunc("POST "+RegisterPath, h.handleRegister)
 	r.Group("", noStore, h.gate, h.tokLimit.Middleware).HandleFunc("POST "+TokenPath, h.handleToken)
 	r.Group("", noStore, h.gate, h.revLimit.Middleware).HandleFunc("POST "+RevokePath, h.handleRevoke)

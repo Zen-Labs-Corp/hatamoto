@@ -1,16 +1,17 @@
 {{template "layouts/bare" .}}
 {{define "main"}}{{with .Data}}<h1>Connect "{{.ClientName}}" to {{$.SiteName}}</h1>
+{{template "hm/callout" (dict "Kind" "warning" "ID" "consent-unverified" "Body" "The app chose this name itself. This site has not verified it. Only continue if you started this from an app you trust.")}}
 <p>You are signed in as {{.PersonName}} ({{.RoleLabel}}). This app asks to act as you on this site.</p>
 {{if .Refused}}<p>Your role cannot connect MCP clients.</p>
 {{else}}{{if .Requested}}<p>It asked for:</p>
 <ul>{{range .Requested}}<li><code>{{.}}</code></li>{{end}}</ul>
 {{end}}<p class="hm-muted">It can never do more than your role allows. Everything it does is logged under your name. You can disconnect it at any time under Account &gt; Connected apps.</p>{{end}}
-<p>Returns to: <code>{{.ReturnsTo}}</code></p>
 <form method="post" action="{{adminPath}}/oauth/consent" class="hm-stack">
 {{template "hm/csrf" $}}
 <input type="hidden" name="req" value="{{.Req}}">
 {{if not .Refused}}{{template "hm/radiocard" dict "Legend" "What it may do" "Name" "preset" "Items" .Presets}}{{end}}
 {{if not .Refused}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true" name="decision" value="allow">Allow</button>{{end}}
+<p>{{if .Refused}}Cancel sends you to{{else}}Allow sends you to{{end}} <code>{{.ReturnsTo}}</code>.</p>
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" "Cancel" "Type" "submit" "Attrs" (attrmap "name" "decision" "value" "deny")}}
 {{if not .Refused}}{{template "hm/button" dict "Label" "Allow" "Variant" "primary" "Type" "submit" "Attrs" (attrmap "name" "decision" "value" "allow")}}{{end}}
