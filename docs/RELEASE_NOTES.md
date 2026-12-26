@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: groundwork for MCP sign-in (grant tokens at /mcp)
+
+- **What.** `/mcp` can verify sign-in access tokens once the owner switch exists (a later release). Until then nothing changes: grant tokens are refused and the 401 is the same. Removing a person, ending their access, "sign out everywhere", second-factor removal and new recovery codes also end their MCP connections.
+- **Compatibility.** The new actor kind `audit.KindGrant` (`"grant"`) reaches audit sinks; its `KeyID` is the connection's id. `agentpolicy.Request` gains `Subject` (`SubjectKey`, `SubjectGrant`); for a connection `KeyName` is `mcp-grant:<grant id>`, and a change held only by the policy has that requester.
+- **Plugins.** Sinks that switch on `ActorKind` should handle `grant`. A policy that reads `KeyName` should read `Subject` too.
+- **Migration.** None (the tables shipped earlier). **Rollback floor:** unchanged.
+
 ## Next release: Answers page makes a draft with better wording from a rewrite plugin
 
 - **What.** For a page with a skipped sentence, the Answers page detail shows what a draft would do. With no rewrite plugin installed it says so. With one, **Make a draft** sends the skipped sentences that can be changed in place (at most 20) and the locale to that plugin, and stages the better wording as a suggested edit; **Review the draft** opens it on the plugin's changeset page. Nothing is published until you approve it, and an undecided suggestion is deleted after 72 hours. Only a viewer with `plugin.changeset.review` sees the button. A press is refused while a suggestion for the page is open.
