@@ -64,7 +64,7 @@ var settingsLive = map[string]bool{
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
 	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
-	"review": true, "media-limits": true, "public-api": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
+	"review": true, "media-limits": true, "public-api": true, "connected-apps": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
 }
 
 // adminArea is a primary nav item with a secondary sidebar of sections and
@@ -151,6 +151,7 @@ var settingsRegistry = []settingsSectionDef{
 		{ID: "subscriptions", Label: "Webhooks", Final: "/settings/webhooks", Cap: authz.ActionWebhookManage},
 		{ID: "deliveries", Label: "Delivery log", Final: "/settings/webhooks/deliveries", Cap: authz.ActionWebhookManage},
 		{ID: "public-api", Label: "Public content API", Final: "/settings/public-api", Cap: authz.ActionSettingsManage},
+		{ID: "connected-apps", Label: "Connected apps", Final: "/settings/connected-apps", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "performance", Label: "Performance", Icon: "database", Desc: "Page cache, size limit and preload.", Group: "System", Tabs: []settingsTabDef{
 		{ID: "performance", Label: "Performance", Final: "/settings/performance", Cap: authz.ActionSettingsManage},

@@ -334,6 +334,8 @@ type Deps struct {
 	Spam SpamService
 	// PublicAPI is the switch behind Settings > Integrations > Public content API; nil answers that page with 503.
 	PublicAPI PublicAPISettings
+	// MCPSignIn is the switch behind Settings > Integrations > Connected apps; nil answers that page with 503.
+	MCPSignIn MCPSignInSettings
 	// Comments is the comment store behind the Comments screen and Settings >
 	// Comments; nil hides the sidebar item and the cards and answers those
 	// pages with 503.
