@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: MCP clients can finish signing in
+
+- **What.** With the switch on, the public `GET /oauth/authorize` checks an MCP client's request and shows a "Continue to sign in" page that leads to the admin sign-in and then the consent screen. MCP clients can now finish signing in end to end. The consent screen says the app chose its own name and this site has not verified it, and shows where Allow sends you. Redirect addresses whose host cannot be converted to ASCII are refused at registration.
+- **Compatibility.** API keys are unchanged. A client registered earlier with such a redirect host now gets an error page at the consent step. The switch stays off by default; turning it on lets a registered client learn the admin address, as ADR 0020 says.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in consent screen
 
 - **What.** With the switch on, a signed-in person sees a consent screen under the admin address. It names the MCP client and where it returns to, shows the person's name and role, and offers "Read only" or "Read and edit" (owner-only scopes are left out for other roles). Allowing or cancelling is written to the audit log. A refresh-token replay inside the 30-second grace window now re-checks the person's current role. Revoking a connection drops its cached tokens at once, and a rare deadlock between a re-consent and a token refresh is fixed. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
