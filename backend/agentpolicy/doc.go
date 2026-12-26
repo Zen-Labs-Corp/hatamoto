@@ -8,6 +8,8 @@
 // or edit a reusable block, theme part or person. Unpublish and the edit of a
 // block, theme part or person cannot be staged: RequireReview refuses them
 // like a Deny. An API key cannot delete entities, so delete is not asked.
+// A person's MCP connection is asked like a key, with Subject "grant", and a
+// change held only by the policy has the requester "mcp-grant:<grant id>".
 // People are governed by roles and review, not by this policy.
 //
 // RequireReview stages the change for the site's reviewers even when the

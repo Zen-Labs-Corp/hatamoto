@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	// Request is one change an API key wants to make to live content.
+	// Request is one change an API key or MCP connection wants to make to live content.
 	Request = agentpolicystate.Request
 	// Entity describes the content the change touches.
 	Entity = agentpolicystate.Entity
@@ -38,6 +38,12 @@ const (
 	// ActionUnpublish (offline or archive) cannot be staged: RequireReview
 	// refuses it.
 	ActionUnpublish = agentpolicystate.ActionUnpublish
+)
+
+// Values of Request.Subject.
+const (
+	SubjectKey   = agentpolicystate.SubjectKey
+	SubjectGrant = agentpolicystate.SubjectGrant
 )
 
 // MaxChanges is the most rows one Changes call returns.
