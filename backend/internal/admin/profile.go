@@ -58,6 +58,7 @@ func (a *Admin) mountProfile(authed *httpx.Group) {
 	authed.HandleFunc("POST /profile/density", a.handleProfileDensity)
 	authed.HandleFunc("POST /profile/password", a.handleProfilePassword)
 	authed.HandleFunc("POST "+profileOverviewRestorePath, a.handleProfileOverviewRestore)
+	authed.HandleFunc("POST /profile"+connectedAppDisconnect, a.handleConnectedAppDisconnectOwn)
 	authed.HandleFunc("GET /profile/complete", a.handleProfileComplete)
 	authed.HandleFunc("POST /profile/complete", a.handleProfileCompleteSave)
 	a.mountSecurity(authed)

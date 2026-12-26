@@ -21,6 +21,7 @@ type mcpSignInSettingsData struct{ Enabled, NoAddress bool }
 func (a *Admin) mountConnectedApps(owner *httpx.Group) {
 	owner.HandleFunc("GET "+connectedAppsPath, a.handleConnectedApps)
 	owner.HandleFunc("POST "+connectedAppsPath, a.handleConnectedAppsSave)
+	owner.HandleFunc("POST "+connectedAppsPath+"/{id}/disconnect", a.handleConnectedAppDisconnectAny)
 }
 
 func (a *Admin) handleConnectedApps(w http.ResponseWriter, r *http.Request) {
