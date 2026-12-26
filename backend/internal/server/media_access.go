@@ -42,11 +42,41 @@ type mediaGate struct {
 	staff func(r *http.Request, id uuid.UUID) bool
 }
 
+// gateDeletedMedia decides a path that belongs only to deleted media items:
+// served privately inside an authorised as-of view whose time the item existed
+// at, 404 otherwise. Undecided for any other path, or when the index never
+// loaded (live files must keep serving).
+func (s *Server) gateDeletedMedia(w http.ResponseWriter, r *http.Request, rel string) (http.ResponseWriter, bool, bool) {
+	spans, found, err := s.mediaDeleted.lookup(r.Context(), rel)
+	if err != nil {
+		if s.logger != nil {
+			s.logger.ErrorContext(r.Context(), "media: deleted index unavailable", "error", err)
+		}
+		return w, true, false
+	}
+	if !found {
+		return w, true, false
+	}
+	if at, ok := s.asOf.verify(r); ok {
+		for _, sp := range spans {
+			if sp.covers(at) {
+				return &gatedWriter{ResponseWriter: w}, true, true
+			}
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeError(w, http.StatusNotFound, "file not found") // same body as the missing-file branch
+	return w, false, true
+}
+
 // gateMedia decides a /media/ request for rel before anything of the file is
 // read. It returns the writer to serve with and whether to serve; when it
 // reports false the response is already written. An ungated file gets w back
 // untouched.
 func (s *Server) gateMedia(w http.ResponseWriter, r *http.Request, rel string) (http.ResponseWriter, bool) {
+	if w2, serve, decided := s.gateDeletedMedia(w, r, rel); decided {
+		return w2, serve
+	}
 	g := s.mediaGate
 	if g == nil || g.index == nil {
 		return w, true

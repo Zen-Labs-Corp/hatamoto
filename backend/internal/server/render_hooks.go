@@ -440,6 +440,7 @@ func (s *Server) onMediaChange(ctx context.Context) {
 	if s.mediaAccess != nil {
 		s.mediaAccess.Invalidate()
 	}
+	s.mediaDeleted.invalidate()
 	s.logoSizes.reset()
 	if s.renderData != nil {
 		s.renderData.resetVariants()
