@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Site design tokens on section-only pages
+
+- **What.** Changes to design tokens now reach theme sections even on pages that use no native builder blocks.
+- **Compatibility.** Only themes that enable `builder.tokens` and sites with custom token values are affected.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in consent screen
 
 - **What.** With the switch on, a signed-in person sees a consent screen under the admin address. It names the MCP client and where it returns to, shows the person's name and role, and offers "Read only" or "Read and edit" (owner-only scopes are left out for other roles). Allowing or cancelling is written to the audit log. A refresh-token replay inside the 30-second grace window now re-checks the person's current role. Revoking a connection drops its cached tokens at once, and a rare deadlock between a re-consent and a token refresh is fixed. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.

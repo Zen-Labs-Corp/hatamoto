@@ -88,6 +88,22 @@ func TestDesignDoesNotTouchGoldens(t *testing.T) {
 	}
 }
 
+func TestOptInTokensWithoutBuilderStyles(t *testing.T) {
+	doc := builder.FromSections([]builder.Section{{ID: "a", Type: "content", Content: map[string]any{"body": "<p>one</p>"}}})
+	for name, layers := range map[string][]fs.FS{
+		"default":        optInTheme(),
+		"no-plugin-head": append(optInTheme(), jsLessLayers()...),
+	} {
+		for _, d := range []*builder.Doc{nil, doc} {
+			out := renderDesign(t, layers, d, testDesign(), false)
+			head, _, _ := strings.Cut(out, "</head>")
+			if strings.Count(head, "--hm-accent:#112233") != 1 || strings.Contains(out, BaseCSS) {
+				t.Errorf("%s (doc=%t): expected site tokens once in head without the builder stylesheet", name, d != nil)
+			}
+		}
+	}
+}
+
 func TestOptInTokenBlock(t *testing.T) {
 	out := renderDesign(t, optInTheme(), tokenDoc(), testDesign(), false)
 	want := `<style id="hm-builder-css">:root{--hm-accent:#112233;--hm-space-2:0.75rem;--hm-space-4:1.25rem;}` + BaseCSS
