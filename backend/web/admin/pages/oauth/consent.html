@@ -1,6 +1,6 @@
 {{template "layouts/bare" .}}
 {{define "main"}}{{with .Data}}<h1>Connect "{{.ClientName}}" to {{$.SiteName}}</h1>
-<p class="hm-muted">The app chose this name itself. This site has not verified it. Only continue if you started this from an app you trust.</p>
+{{template "hm/callout" (dict "Kind" "warning" "ID" "consent-unverified" "Body" "The app chose this name itself. This site has not verified it. Only continue if you started this from an app you trust.")}}
 <p>You are signed in as {{.PersonName}} ({{.RoleLabel}}). This app asks to act as you on this site.</p>
 {{if .Refused}}<p>Your role cannot connect MCP clients.</p>
 {{else}}{{if .Requested}}<p>It asked for:</p>
