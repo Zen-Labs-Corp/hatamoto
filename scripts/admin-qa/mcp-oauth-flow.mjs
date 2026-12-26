@@ -27,7 +27,10 @@ const cb = http.createServer((req, res) => {
 await new Promise((r) => cb.listen(0, "127.0.0.1", r));
 const redirect = `http://127.0.0.1:${cb.address().port}/cb`;
 const nextHit = async () => {
-  if (!hits.length) await Promise.race([new Promise((r) => waiters.push(r)), new Promise((_, j) => setTimeout(() => j(new Error("no callback hit")), 15000))]);
+  if (!hits.length) {
+    let timer;
+    await Promise.race([new Promise((r) => waiters.push(r)), new Promise((_, j) => { timer = setTimeout(() => j(new Error("no callback hit")), 15000); })]).finally(() => clearTimeout(timer));
+  }
   return hits.shift();
 };
 
@@ -77,7 +80,7 @@ try {
   await anon.fill("#email", process.env.QA_EMAIL || "owner@qa.test");
   await anon.fill("#password", password);
   await Promise.all([anon.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), anon.click(`form[action="${admin}/login"] button[type=submit]`)]);
-  check(true, "sign-in lands on the consent page");
+  check(new URL(anon.url()).searchParams.get("req") !== null, "sign-in lands on the consent page with its request");
   await anon.getByText("Read and edit").click();
   await shot(anon, "step5b-consent-owner-1440.png");
   await anon.click('button.hm-btn--primary:has-text("Allow")');
