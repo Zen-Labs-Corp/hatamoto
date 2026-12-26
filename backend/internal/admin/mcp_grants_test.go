@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/mcpoauth"
 )
 
@@ -178,5 +179,79 @@ func TestGrantLastUsed(t *testing.T) {
 	ago := now.Add(-2 * time.Hour)
 	if got := grantLastUsed(now, &ago); got != "2h ago" {
 		t.Errorf("2h = %q", got)
+	}
+}
+
+func sampleGrants() []mcpoauth.GrantView {
+	return []mcpoauth.GrantView{
+		{ID: uuid.New(), ClientName: "Example MCP client", PersonName: "Edie", Scopes: []string{"read:entities", "write:entities"}, CreatedAt: time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC)},
+		{ID: uuid.New(), ClientName: "Reader MCP client", PersonName: "Olive", Scopes: []string{"read:entities"}, CreatedAt: time.Date(2026, 1, 2, 9, 0, 0, 0, time.UTC)},
+	}
+}
+
+func TestProfileConnectedAppsCard(t *testing.T) {
+	t.Parallel()
+
+	rows := sampleGrants()
+	st := &fakeGrants{rows: rows[:1]}
+	p := newGrantsRig(t, st)
+	p.a.deps.MCPSignIn = &fakeMCPSignIn{on: true}
+	rec := p.do("GET", "/admin/profile", "editor-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
+	}
+	for _, want := range []string{
+		`id="connected-apps"`, "Example MCP client", "Read and edit", "Never",
+		"/admin/profile/connected-apps/" + rows[0].ID.String() + "/disconnect", `aria-label="Disconnect Example MCP client"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "write:entities") || strings.Contains(body, rows[0].ClientID.String()+"\"") {
+		t.Error("page shows a scope string")
+	}
+	if len(st.listedFor) != 1 || st.listedFor[0].String() != userIDOf(p, "editor-token") {
+		t.Errorf("listed for %v, want the session user only", st.listedFor)
+	}
+}
+
+func TestProfileConnectedAppsStates(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		st       *fakeGrants
+		on       bool
+		wantCard bool
+		want     string
+	}{
+		"empty, on":  {&fakeGrants{}, true, true, "No apps are connected"},
+		"empty, off": {&fakeGrants{}, false, false, ""},
+		"rows, off":  {&fakeGrants{rows: sampleGrants()[:1]}, false, true, "Example MCP client"},
+		"list error": {&fakeGrants{listErr: errors.New("db down")}, true, true, "Connected apps could not be loaded. Try again in a moment."},
+		"nil store":  {nil, true, false, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newPerfRig(t, nil)
+			p.a.deps.MCPSignIn = &fakeMCPSignIn{on: tc.on}
+			if tc.st != nil {
+				p.a.deps.MCPGrants = tc.st
+			}
+			rec := p.do("GET", "/admin/profile", "editor-token", nil, nil)
+			body := rec.Body.String()
+			if rec.Code != 200 {
+				t.Fatalf("GET = %d", rec.Code)
+			}
+			if got := strings.Contains(body, `id="connected-apps"`); got != tc.wantCard {
+				t.Errorf("card shown = %v, want %v", got, tc.wantCard)
+			}
+			if tc.want != "" && !strings.Contains(body, tc.want) {
+				t.Errorf("page lacks %q", tc.want)
+			}
+		})
 	}
 }

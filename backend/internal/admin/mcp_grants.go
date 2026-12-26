@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/mcpoauth"
 )
 
@@ -107,4 +108,48 @@ func (a *Admin) disconnectDone(w http.ResponseWriter, r *http.Request, err error
 		a.SetFlash(w, r, "success", okMsg)
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
+}
+
+// personAppsTable is the signed-in person's Connected apps card on Your profile.
+// The table is nil when the card stays hidden (no store, or the switch is off and
+// nothing is connected); loadErr asks for the warning instead of the table.
+func (a *Admin) personAppsTable(r *http.Request) (t *ui.Table, loadErr bool) {
+	st := a.deps.MCPGrants
+	cu := userFrom(r.Context())
+	if st == nil || cu == nil {
+		return nil, false
+	}
+	uid, ok := sessionUserID(cu)
+	if !ok {
+		return nil, false
+	}
+	ctx := r.Context()
+	list, err := st.ListForUser(ctx, uid)
+	if err != nil {
+		a.logger().Error("admin: connected apps list failed", "err", err)
+		return nil, true
+	}
+	if len(list) == 0 && (a.deps.MCPSignIn == nil || !a.deps.MCPSignIn.Enabled(ctx)) {
+		return nil, false
+	}
+	now := time.Now()
+	t = &ui.Table{
+		ID: "connected-apps-list", Caption: "Connected apps", CSRF: csrfToken(ctx),
+		Columns: []ui.Col{{Key: "app", Label: "App"}, {Key: "access", Label: "Access"}, {Key: "connected", Label: "Connected"}, {Key: "used", Label: "Last used"}},
+		Empty:   ui.Empty{Title: "No apps are connected", Body: "An MCP client connects by sending you here to sign in."},
+	}
+	for _, g := range list {
+		id := g.ID.String()
+		t.Rows = append(t.Rows, ui.Row{
+			ID: "app-" + id, Label: g.ClientName,
+			Cells: []ui.Cell{{Text: g.ClientName}, {Text: grantAccessLabel(g.Scopes)}, {Text: fmtDate(g.CreatedAt)}, {Text: grantLastUsed(now, g.LastUsedAt)}},
+			// A visible Post button: Button + Confirm needs a no-JS confirmation page, and a
+			// disconnect loses no data (the app connects again), so it posts at once.
+			Actions: []ui.Action{{
+				Label: "Disconnect", Post: a.adminPath + "/profile/connected-apps/" + id + "/disconnect", Button: true,
+				AriaLabel: "Disconnect " + g.ClientName,
+			}},
+		})
+	}
+	return t, false
 }
