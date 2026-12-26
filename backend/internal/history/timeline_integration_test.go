@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/database"
 )
 
 func TestTimelineAndAdjacentMenu(t *testing.T) {
@@ -157,5 +159,151 @@ func TestAdjacentStepsWholeTransactions(t *testing.T) {
 	prev, _, err = s.Adjacent(ctx, t2)
 	if err != nil || prev == nil || !prev.Equal(hi1) {
 		t.Fatalf("prev from between saves: %v (want %v) %v", prev, hi1, err)
+	}
+}
+
+// ownMenus gives a test two fresh menus (history forgotten, rows removed on cleanup) and a
+// helper that runs one statement per menu in a single transaction.
+func ownMenus(t *testing.T, db *database.DB) (ids []uuid.UUID, inTx func(q string, args ...uuid.UUID)) {
+	t.Helper()
+	ctx := context.Background()
+	ids = []uuid.UUID{uuid.New(), uuid.New()}
+	for _, id := range ids {
+		forgetHistory(t, db, KindMenu, id.String())
+	}
+	t.Cleanup(func() {
+		for _, id := range ids {
+			mustExec(t, db, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
+		}
+	})
+	return ids, func(q string, args ...uuid.UUID) {
+		t.Helper()
+		tx, err := db.Pool().Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range args {
+			if _, err := tx.Exec(ctx, q, id, "md-"+id.String()[:8]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func idStrings(ids []uuid.UUID) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = id.String()
+	}
+	return out
+}
+
+// deleteTwoMenus inserts two menus, deletes both in one transaction and returns the last
+// insert instant and the two removal instants.
+func deleteTwoMenus(t *testing.T, db *database.DB) (ids []uuid.UUID, insHi, lo, hi, t2 time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	ids, inTx := ownMenus(t, db)
+	inTx(`INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, $2, $2)`, ids...)
+	t1 := mark(t, db)
+	inTx(`DELETE FROM hatamoto_menus WHERE id = $1 AND $2 <> ''`, ids...)
+	t2 = mark(t, db)
+	var distinct int
+	var allSet bool
+	if err := db.Pool().QueryRow(ctx, `SELECT min(valid_to), max(valid_to), count(DISTINCT ended_txid), bool_and(ended_txid IS NOT NULL)
+		FROM hatamoto_history WHERE kind = 'menu' AND object_id = ANY($1) AND valid_to > $2`,
+		idStrings(ids), t1).Scan(&lo, &hi, &distinct, &allSet); err != nil {
+		t.Fatal(err)
+	}
+	if !lo.Before(hi) || distinct != 1 || !allSet {
+		t.Fatalf("delete should write two instants of one transaction: %v %v txids=%d set=%v", lo, hi, distinct, allSet)
+	}
+	if err := db.Pool().QueryRow(ctx, `SELECT max(valid_from) FROM hatamoto_history
+		WHERE kind = 'menu' AND op = 'insert' AND object_id = ANY($1)`, idStrings(ids)).Scan(&insHi); err != nil {
+		t.Fatal(err)
+	}
+	return ids, insHi, lo, hi, t2
+}
+
+// A delete of several objects in one transaction is one step, however many instants it wrote.
+func TestAdjacentGroupsDeletesByTransaction(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+	_, insHi, _, hi, t2 := deleteTwoMenus(t, db)
+
+	prev, _, err := s.Adjacent(ctx, hi)
+	if err != nil || prev == nil || !prev.Equal(insHi) {
+		t.Fatalf("prev from the end of the delete: %v (want %v) %v", prev, insHi, err)
+	}
+	_, next, err := s.Adjacent(ctx, insHi)
+	if err != nil || next == nil || !next.Equal(hi) {
+		t.Fatalf("next from the inserts: %v (want %v) %v", next, hi, err)
+	}
+	prev, _, err = s.Adjacent(ctx, t2)
+	if err != nil || prev == nil || !prev.Equal(insHi) {
+		t.Fatalf("prev from after the delete: %v (want %v) %v", prev, insHi, err)
+	}
+}
+
+// A save that removes one object and adds another is one step.
+func TestAdjacentDeleteAndInsertInOneTransaction(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+	ids, inTx := ownMenus(t, db)
+	a, b := ids[0], ids[1]
+
+	inTx(`INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, $2, $2)`, a)
+	mark(t, db)
+	var insA time.Time
+	if err := db.Pool().QueryRow(ctx, `SELECT valid_from FROM hatamoto_history WHERE kind = 'menu' AND object_id = $1`, a.String()).Scan(&insA); err != nil {
+		t.Fatal(err)
+	}
+	// One transaction: delete A, add B.
+	tx, err := db.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_menus WHERE id = $1`, a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, $2, $2)`, b, "md-"+b.String()[:8]); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var end time.Time
+	if err := db.Pool().QueryRow(ctx, `SELECT greatest(
+		(SELECT valid_to FROM hatamoto_history WHERE kind = 'menu' AND object_id = $1),
+		(SELECT valid_from FROM hatamoto_history WHERE kind = 'menu' AND object_id = $2))`, a.String(), b.String()).Scan(&end); err != nil {
+		t.Fatal(err)
+	}
+
+	prev, _, err := s.Adjacent(ctx, end)
+	if err != nil || prev == nil || !prev.Equal(insA) {
+		t.Fatalf("prev from the end of the save: %v (want %v) %v", prev, insA, err)
+	}
+	_, next, err := s.Adjacent(ctx, insA)
+	if err != nil || next == nil || !next.Equal(end) {
+		t.Fatalf("next from before the save: %v (want %v) %v", next, end, err)
+	}
+}
+
+// Removals recorded before ended_txid existed stand alone, as before.
+func TestAdjacentLegacyRemovalsStandAlone(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+	ids, _, lo, hi, _ := deleteTwoMenus(t, db)
+
+	mustExec(t, db, `UPDATE hatamoto_history SET ended_txid = NULL WHERE kind = 'menu' AND object_id = ANY($1)`, idStrings(ids))
+	prev, _, err := s.Adjacent(ctx, hi)
+	if err != nil || prev == nil || !prev.Equal(lo) {
+		t.Fatalf("legacy prev from the later removal: %v (want %v) %v", prev, lo, err)
 	}
 }
