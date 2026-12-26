@@ -31,8 +31,7 @@ type deletedSnap struct {
 	byPath map[string][]deletedSpan
 	byStem map[string][]deletedSpan // originals only
 
-	livePath map[string]bool // paths of live items and their variants
-	liveStem map[string]bool // stems of live originals
+	livePath map[string]bool // paths listed on live rows (originals and variants)
 }
 
 // deletedMediaIndex knows the /media paths of deleted items that history still
@@ -61,14 +60,10 @@ func (x *deletedMediaIndex) invalidate() {
 
 func buildDeletedSnap(rows []history.DeletedMediaPath, at time.Time) *deletedSnap {
 	s := &deletedSnap{at: at, byPath: map[string][]deletedSpan{}, byStem: map[string][]deletedSpan{},
-		livePath: map[string]bool{}, liveStem: map[string]bool{}}
+		livePath: map[string]bool{}}
 	for _, r := range rows {
 		if r.Live {
 			s.livePath[r.Path] = true
-			if r.Original {
-				stem, _, _ := media.FileStems(r.Path)
-				s.liveStem[stem] = true
-			}
 			continue
 		}
 		sp := deletedSpan{from: r.From, to: r.To}
@@ -114,8 +109,11 @@ func (x *deletedMediaIndex) snapshot(ctx context.Context) (*deletedSnap, error) 
 
 // lookup finds the spans of the deleted item a /media/ path belongs to: the
 // original, one of its variants, or a file with the stem of the original
-// (regenerated variants are named <stem>_<size><ext>). A path of a live item,
-// or sharing the stem of a live original, is never deleted. An error means no
+// (regenerated variants are named <stem>_<size><ext>). Only a path listed on a
+// live row is never deleted. An unlisted file under a stem a deleted original
+// owns is deleted even when a live original shares that stem (fail closed): a
+// live item lists every file it owns. When the stem and the parent stem both
+// belong to deleted originals, the spans are merged. An error means no
 // snapshot was ever loaded and the answer is unknown.
 func (x *deletedMediaIndex) lookup(ctx context.Context, rel string) ([]deletedSpan, bool, error) {
 	if x == nil {
@@ -136,16 +134,9 @@ func (x *deletedMediaIndex) lookup(ctx context.Context, rel string) ([]deletedSp
 		return sp, true, nil
 	}
 	stem, parent, hasParent := media.FileStems(p)
-	if s.liveStem[stem] || (hasParent && s.liveStem[parent]) {
-		return nil, false, nil // possibly a regenerated variant of a live item
-	}
-	if sp, ok := s.byStem[stem]; ok {
-		return sp, true, nil
-	}
+	spans := append([]deletedSpan(nil), s.byStem[stem]...)
 	if hasParent {
-		if sp, ok := s.byStem[parent]; ok {
-			return sp, true, nil
-		}
+		spans = append(spans, s.byStem[parent]...)
 	}
-	return nil, false, nil
+	return spans, len(spans) > 0, nil
 }

@@ -47,7 +47,7 @@ func TestDeletedMediaIndex_LiveNeverDeleted(t *testing.T) {
 		"a/photo_2.png":     false, // live, would match the stem of the deleted a/photo.png
 		"a/photo.svg":       false,
 		"a/photo_thumb.svg": false,
-		"a/photo_big.svg":   false, // regenerated variant of a live original
+		"a/photo_big.svg":   true, // unlisted, under a stem a deleted original owns: fail closed
 		"c/doc.pdf":         false,
 		"a/photo.png":       true,
 		"a/photo_small.png": true,
@@ -55,6 +55,40 @@ func TestDeletedMediaIndex_LiveNeverDeleted(t *testing.T) {
 		if _, ok, err := x.lookup(context.Background(), p); err != nil || ok != want {
 			t.Errorf("lookup(%q) = %v, %v; want %v", p, ok, err, want)
 		}
+	}
+}
+
+func TestDeletedMediaIndex_ContestedStem(t *testing.T) {
+	rows := append(delRows(),
+		history.DeletedMediaPath{Path: "a/photo.svg", Original: true, Live: true},
+		history.DeletedMediaPath{Path: "a/photo_thumb.svg", Live: true})
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return rows, nil })
+	for p, want := range map[string]bool{
+		"a/photo_large.png": true,
+		"a/photo.webp":      true,
+		"a/photo_big.svg":   true,
+		"a/photo_small.png": true,
+		"a/photo.png":       true,
+		"a/photo.svg":       false, // listed live
+		"a/photo_thumb.svg": false, // listed live
+		"a/other_large.png": false,
+	} {
+		if _, ok, err := x.lookup(context.Background(), p); err != nil || ok != want {
+			t.Errorf("lookup(%q) = %v, %v; want %v", p, ok, err, want)
+		}
+	}
+}
+
+func TestDeletedMediaIndex_MergedSpans(t *testing.T) {
+	rows := []history.DeletedMediaPath{
+		{Path: "x/a.png", Original: true, From: delT0, To: delT0.Add(time.Hour)},
+		{Path: "x/a_b.png", Original: true, From: delT0.Add(2 * time.Hour), To: delT0.Add(3 * time.Hour)},
+	}
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return rows, nil })
+	// stem x/a_b and parent stem x/a both belong to deleted originals
+	spans, ok, err := x.lookup(context.Background(), "x/a_b.webp")
+	if err != nil || !ok || len(spans) != 2 {
+		t.Fatalf("lookup = %v, %v, %v; want 2 merged spans", spans, ok, err)
 	}
 }
 
