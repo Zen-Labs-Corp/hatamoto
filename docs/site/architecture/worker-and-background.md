@@ -74,7 +74,7 @@ Partitions for the crawler hits table are also ensured at boot, independently of
 | `WORKER_DISABLE_JOBS=publish,prune` | skip the named jobs; names are comma separated and case-insensitive |
 | `WORKER_DRAIN=true` | create the scheduler but start none of its loops (also accepts `1`, `yes`, `on`); meant for the moments you run a risky migration and want no background writes |
 
-The job names accepted by `WORKER_DISABLE_JOBS` are exactly `publish`, `retention_purge`, `prune`, `entity_versions`, `history_retention`, `agent_hits_partition`, `agent_hits_maintenance`, `agent_ranges_refresh`, `agent_verify`, `update_check`, `webhook_deliver`, `webhook_prune`, `changeset_sweep` `standing_digest` and `user_access`. The server logs which of them are disabled at start-up.
+The job names accepted by `WORKER_DISABLE_JOBS` are exactly `publish`, `retention_purge`, `prune`, `entity_versions`, `history_retention`, `agent_hits_partition`, `agent_hits_maintenance`, `agent_ranges_refresh`, `agent_verify`, `update_check`, `webhook_deliver`, `webhook_prune`, `changeset_sweep` `standing_digest` and `user_access`. The server logs which of them are disabled at start-up. Pruning of history states and of kept theme package versions belongs to `history_retention`, not to `entity_versions` (which only trims entity versions). To keep old history, add `history_retention` to the disabled list; disabling `entity_versions` alone no longer stops it.
 
 ```bash
 # a second replica that should serve traffic but not run maintenance
