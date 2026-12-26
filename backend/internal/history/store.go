@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"hatamoto.dev/core/internal/database"
 )
@@ -230,15 +229,8 @@ func (s *Store) MediaReferenced(ctx context.Context, mediaID string, keys []stri
 	return ok, nil
 }
 
-type execer interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
-}
-
 // SetActor records the acting user for the rest of the transaction; the
 // triggers read it. The setting is transaction-local.
-func SetActor(ctx context.Context, tx execer, id uuid.UUID) error {
-	if _, err := tx.Exec(ctx, `SELECT set_config('hatamoto.actor', $1, true)`, id.String()); err != nil {
-		return fmt.Errorf("set history actor: %w", err)
-	}
-	return nil
+func SetActor(ctx context.Context, tx database.Execer, id uuid.UUID) error {
+	return database.SetActor(ctx, tx, id)
 }
