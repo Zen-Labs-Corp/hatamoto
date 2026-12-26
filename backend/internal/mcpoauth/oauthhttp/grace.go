@@ -32,7 +32,10 @@ type graceCache struct {
 	now func() time.Time
 	mu  sync.Mutex
 	m   map[graceKey]graceEntry
-	sf  singleflight.Group
+	// gone holds a tombstone per revoked grant for RefreshGrace, so a rotation that committed
+	// before the revoke cannot put its pair back after it.
+	gone map[uuid.UUID]time.Time
+	sf   singleflight.Group
 }
 
 // newGraceCache returns an empty cache; a nil now means time.Now.
@@ -40,7 +43,7 @@ func newGraceCache(now func() time.Time) *graceCache {
 	if now == nil {
 		now = time.Now
 	}
-	return &graceCache{now: now, m: map[graceKey]graceEntry{}}
+	return &graceCache{now: now, m: map[graceKey]graceEntry{}, gone: map[uuid.UUID]time.Time{}}
 }
 
 // get returns the cached pair, false when absent or expired (an expired entry is dropped).
@@ -51,7 +54,7 @@ func (c *graceCache) get(k graceKey) (mcpoauth.Pair, bool) {
 	if !ok {
 		return mcpoauth.Pair{}, false
 	}
-	if !c.now().Before(e.until) {
+	if !c.now().Before(e.until) || c.tombstoned(e.pair.GrantID) {
 		delete(c.m, k)
 		return mcpoauth.Pair{}, false
 	}
@@ -64,6 +67,9 @@ func (c *graceCache) put(k graceKey, p mcpoauth.Pair) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := c.now()
+	if c.tombstoned(p.GrantID) {
+		return
+	}
 	if len(c.m) >= graceMax/2 {
 		for key, e := range c.m {
 			if !now.Before(e.until) {
@@ -75,6 +81,33 @@ func (c *graceCache) put(k graceKey, p mcpoauth.Pair) {
 		return
 	}
 	c.m[k] = graceEntry{pair: p, until: now.Add(mcpoauth.RefreshGrace)}
+}
+
+// tombstoned reports whether grant was revoked within RefreshGrace. The caller holds c.mu.
+func (c *graceCache) tombstoned(grant uuid.UUID) bool {
+	until, ok := c.gone[grant]
+	return ok && c.now().Before(until)
+}
+
+// forget drops the cached pairs of the revoked grants and tombstones the grants for
+// RefreshGrace; expired tombstones are swept.
+func (c *graceCache) forget(ids []uuid.UUID) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.now()
+	for id, until := range c.gone {
+		if !now.Before(until) {
+			delete(c.gone, id)
+		}
+	}
+	for _, id := range ids {
+		c.gone[id] = now.Add(mcpoauth.RefreshGrace)
+	}
+	for k, e := range c.m {
+		if _, ok := c.gone[e.pair.GrantID]; ok {
+			delete(c.m, k)
+		}
+	}
 }
 
 // do runs fn once per key at a time; concurrent callers share its result. A success is put.

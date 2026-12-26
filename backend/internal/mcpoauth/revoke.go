@@ -10,22 +10,29 @@ import (
 )
 
 // revokeWhere revokes the live grants matching cond (a SQL condition on alias g, with
-// arguments from $3) and bumps last_active_at of their clients. It returns how many grants
-// it revoked. Rows are kept: purge deletes them later.
-func (s *Store) revokeWhere(ctx context.Context, by *uuid.UUID, cond string, args ...any) (int64, error) {
+// arguments from $3) and bumps last_active_at of their clients. It returns the ids of the
+// grants it revoked and tells the OnRevoke hook. Rows are kept: purge deletes them later.
+func (s *Store) revokeWhere(ctx context.Context, by *uuid.UUID, cond string, args ...any) ([]uuid.UUID, error) {
 	conn, err := s.db.GetConn(ctx)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	defer conn.Release()
-	var n int64
-	err = conn.QueryRow(ctx, `WITH r AS (
+	rows, err := conn.Query(ctx, `WITH r AS (
 			UPDATE hatamoto_mcp_oauth_grants g SET revoked_at = now(), revoked_by = $1
-			WHERE g.revoked_at IS NULL AND (`+cond+`) RETURNING g.client_id),
+			WHERE g.revoked_at IS NULL AND (`+cond+`) RETURNING g.id, g.client_id),
 		c AS (UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now()
 			WHERE id IN (SELECT client_id FROM r))
-		SELECT count(*) FROM r`, append([]any{by}, args...)...).Scan(&n)
-	return n, err
+		SELECT id FROM r`, append([]any{by}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+	s.revoked(ids)
+	return ids, nil
 }
 
 // RevokedGrant is the grant behind a token passed to RevokeByToken.
@@ -65,20 +72,20 @@ func (s *Store) RevokeByToken(ctx context.Context, token string, clientID uuid.U
 	if clientID != uuid.Nil && clientID != rg.ClientID {
 		return RevokedGrant{}, false, nil
 	}
-	n, err := s.revokeWhere(ctx, nil, `g.id = $2`, rg.GrantID)
+	ids, err := s.revokeWhere(ctx, nil, `g.id = $2`, rg.GrantID)
 	if err != nil {
 		return RevokedGrant{}, false, err
 	}
-	return rg, n > 0, nil
+	return rg, len(ids) > 0, nil
 }
 
 // RevokeOwn revokes a live grant that belongs to userID, or returns ErrNotFound.
 func (s *Store) RevokeOwn(ctx context.Context, userID, grantID uuid.UUID) error {
-	n, err := s.revokeWhere(ctx, &userID, `g.id = $2 AND g.user_id = $3`, grantID, userID)
+	ids, err := s.revokeWhere(ctx, &userID, `g.id = $2 AND g.user_id = $3`, grantID, userID)
 	if err != nil {
 		return err
 	}
-	if n == 0 {
+	if len(ids) == 0 {
 		return ErrNotFound
 	}
 	return nil
@@ -86,11 +93,11 @@ func (s *Store) RevokeOwn(ctx context.Context, userID, grantID uuid.UUID) error 
 
 // RevokeAny revokes a live grant on behalf of an administrator, or returns ErrNotFound.
 func (s *Store) RevokeAny(ctx context.Context, grantID, by uuid.UUID) error {
-	n, err := s.revokeWhere(ctx, &by, `g.id = $2`, grantID)
+	ids, err := s.revokeWhere(ctx, &by, `g.id = $2`, grantID)
 	if err != nil {
 		return err
 	}
-	if n == 0 {
+	if len(ids) == 0 {
 		return ErrNotFound
 	}
 	return nil
@@ -104,7 +111,8 @@ func (s *Store) RevokeGrantsForUser(ctx context.Context, userID uuid.UUID) (int6
 	if err := s.deleteUnusedCodes(ctx, userID); err != nil {
 		return 0, err
 	}
-	return s.revokeWhere(ctx, nil, `g.user_id = $2`, userID)
+	ids, err := s.revokeWhere(ctx, nil, `g.user_id = $2`, userID)
+	return int64(len(ids)), err
 }
 
 func (s *Store) deleteUnusedCodes(ctx context.Context, userID uuid.UUID) error {

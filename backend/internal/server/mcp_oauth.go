@@ -68,7 +68,11 @@ func (s *Server) mountMCPOAuth(r *httpx.Group) {
 		d.Store = s.mcpOAuth
 		d.Tokens = s.mcpOAuth
 	}
-	oauthhttp.New(d).Mount(r)
+	h := oauthhttp.New(d)
+	if s.mcpOAuth != nil {
+		s.mcpOAuth.OnRevoke(h.ForgetGrants)
+	}
+	h.Mount(r)
 }
 
 // mcpSignInAdmin is the admin's view of the switch.

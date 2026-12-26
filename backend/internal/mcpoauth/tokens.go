@@ -98,7 +98,8 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 	}
 	var (
 		pair    Pair
-		outcome error // returned after the transaction commits
+		outcome error       // returned after the transaction commits
+		revoked []uuid.UUID // the grant a reuse revoked; reported after the commit
 	)
 	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
 		var (
@@ -139,11 +140,15 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			return nil
 		}
 		if spent && !inGrace {
-			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
-				WHERE id = $1 AND revoked_at IS NULL`, grantID); err != nil {
+			tag, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
+				WHERE id = $1 AND revoked_at IS NULL`, grantID)
+			if err != nil {
 				return err
 			}
-			_, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
+			if tag.RowsAffected() > 0 {
+				revoked = append(revoked, grantID)
+			}
+			_, err = tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
 			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshReuse}
 			return err
 		}
@@ -191,6 +196,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 	if err != nil {
 		return Pair{}, err
 	}
+	s.revoked(revoked)
 	if outcome != nil {
 		return Pair{}, outcome
 	}
