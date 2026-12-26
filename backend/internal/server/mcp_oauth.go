@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"hatamoto.dev/core/audit"
+	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/authzsubject"
 	"hatamoto.dev/core/internal/httpx"
@@ -14,8 +15,9 @@ import (
 )
 
 var (
-	_ oauthhttp.Store      = (*mcpoauth.Store)(nil)
-	_ oauthhttp.TokenStore = (*mcpoauth.Store)(nil)
+	_ oauthhttp.Store       = (*mcpoauth.Store)(nil)
+	_ oauthhttp.TokenStore  = (*mcpoauth.Store)(nil)
+	_ admin.MCPConsentStore = (*mcpoauth.Store)(nil)
 )
 
 // mcpOAuthAllow refuses a person who may no longer let a client act for them
@@ -68,7 +70,11 @@ func (s *Server) mountMCPOAuth(r *httpx.Group) {
 		d.Store = s.mcpOAuth
 		d.Tokens = s.mcpOAuth
 	}
-	oauthhttp.New(d).Mount(r)
+	h := oauthhttp.New(d)
+	if s.mcpOAuth != nil {
+		s.mcpOAuth.OnRevoke(h.ForgetGrants)
+	}
+	h.Mount(r)
 }
 
 // mcpSignInAdmin is the admin's view of the switch.

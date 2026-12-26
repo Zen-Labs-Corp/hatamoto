@@ -13,7 +13,8 @@ import (
 // adminWriteAllow lists the non-read routes that may answer something other
 // than 403 for the restricted roles, with the reason.
 var adminWriteAllow = map[string]string{
-	"POST /admin/logout": "own account", "POST /admin/profile": "own account", "POST /admin/profile/density": "own account",
+	"POST /admin/oauth/consent": "any signed-in role answers a consent request for itself; the handler clamps scopes to the live role",
+	"POST /admin/logout":        "own account", "POST /admin/profile": "own account", "POST /admin/profile/density": "own account",
 	"POST /admin/profile/overview/restore": "own Overview preference",
 	"POST /admin/profile/password":         "own account", "POST /admin/profile/complete": "own account", "POST /admin/sudo": "own account",
 	"POST /admin/profile/security/codes": "own 2FA", "POST /admin/profile/security/passkeys/begin": "own passkey",

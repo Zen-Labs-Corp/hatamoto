@@ -137,3 +137,45 @@ func TestGraceCapSweepAndSkip(t *testing.T) {
 		t.Fatalf("full map accepted a put (len %d)", len(c.m))
 	}
 }
+
+func TestGraceForgetDropsOnlyMatchingGrant(t *testing.T) {
+	c, _ := newTestGrace()
+	g1, g2 := uuid.New(), uuid.New()
+	k1, k2 := graceKeyOf("r1", uuid.New(), "res"), graceKeyOf("r2", uuid.New(), "res")
+	c.put(k1, mcpoauth.Pair{GrantID: g1})
+	c.put(k2, mcpoauth.Pair{GrantID: g2})
+	c.forget([]uuid.UUID{g1})
+	if _, ok := c.get(k1); ok {
+		t.Error("revoked grant's pair still cached")
+	}
+	if _, ok := c.get(k2); !ok {
+		t.Error("another grant's pair was dropped")
+	}
+}
+
+func TestGracePutAfterForgetIsSkipped(t *testing.T) {
+	c, clk := newTestGrace()
+	g := uuid.New()
+	k := graceKeyOf("r", uuid.New(), "res")
+	c.forget([]uuid.UUID{g})
+	clk.advance(mcpoauth.RefreshGrace - time.Second)
+	c.put(k, mcpoauth.Pair{GrantID: g})
+	if _, ok := c.get(k); ok {
+		t.Fatal("a pair of a revoked grant was cached inside the tombstone window")
+	}
+	clk.advance(2 * time.Second)
+	c.put(k, mcpoauth.Pair{GrantID: g})
+	if _, ok := c.get(k); !ok {
+		t.Fatal("put still refused after the tombstone expired")
+	}
+}
+
+func TestGraceTombstonesAreSwept(t *testing.T) {
+	c, clk := newTestGrace()
+	c.forget([]uuid.UUID{uuid.New(), uuid.New()})
+	clk.advance(mcpoauth.RefreshGrace + time.Second)
+	c.forget([]uuid.UUID{uuid.New()})
+	if len(c.gone) != 1 {
+		t.Fatalf("tombstones = %d, want 1", len(c.gone))
+	}
+}

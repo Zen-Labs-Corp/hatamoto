@@ -340,6 +340,10 @@ type Deps struct {
 	// MCPSignInNoAddress is true when the site has no public base URL: MCP sign-in then
 	// answers 404 whatever the switch says, and the Connected apps page says so.
 	MCPSignInNoAddress bool
+	// MCPConsent is the MCP sign-in store behind the consent page (mcpoauth.Store); nil = page off.
+	MCPConsent MCPConsentStore
+	// MCPIssuer is the public origin used as the OAuth issuer and audience base; "" = page off.
+	MCPIssuer string
 	// Comments is the comment store behind the Comments screen and Settings >
 	// Comments; nil hides the sidebar item and the cards and answers those
 	// pages with 503.
@@ -728,6 +732,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountUsers(authed)
 	a.mountProfile(account)
 	a.mountSudo(account)
+	a.mountMCPConsent(account)
 	a.mountPeople(authed)
 	a.mountSettings(authed)
 	a.mountGrowth(authed)

@@ -2,9 +2,12 @@ package mcpoauth
 
 import (
 	"errors"
+	"net"
 	"net/url"
 	"slices"
 	"strings"
+
+	"golang.org/x/net/idna"
 )
 
 // ErrRedirectURI is a redirect address that ADR 0020 Decision 3 does not allow.
@@ -61,4 +64,101 @@ func loopbackURL(s string) (*url.URL, bool) {
 		return nil, false
 	}
 	return u, true
+}
+
+// RedirectWith returns raw (a registered, validated redirect address) with params added to
+// its query, as RFC 6749 4.1.2 asks: the registered query is kept, bytes a query may not hold
+// raw (space, non-ASCII, quotes, <, >, a stray %, ...) are percent-encoded, the path is escaped
+// and an IDN host becomes ASCII. No fragment is ever added.
+func RedirectWith(raw string, params url.Values) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Opaque != "" || u.Fragment != "" || strings.Contains(raw, "#") || u.Host == "" || u.Scheme == "" {
+		return "", ErrRedirectURI
+	}
+	host, ok := asciiHost(u)
+	if !ok {
+		return "", ErrRedirectURI
+	}
+	q := escapeQuery(u.RawQuery)
+	if p := params.Encode(); p != "" {
+		if q != "" {
+			q += "&"
+		}
+		q += p
+	}
+	out := u.Scheme + "://" + host + u.EscapedPath()
+	if q != "" {
+		out += "?" + q
+	}
+	return out, nil
+}
+
+// RedirectOrigin is scheme://ascii-host[:port] of raw, for showing where a client returns;
+// "" when raw does not parse.
+func RedirectOrigin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Opaque != "" || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	host, ok := asciiHost(u)
+	if !ok {
+		return ""
+	}
+	return u.Scheme + "://" + host
+}
+
+// asciiHost returns u's host with an IDN name converted to ASCII, the port kept and an IPv6
+// literal bracketed.
+func asciiHost(u *url.URL) (string, bool) {
+	h := u.Hostname()
+	if h == "" {
+		return "", false
+	}
+	if strings.Contains(h, ":") {
+		h = "[" + h + "]"
+	} else {
+		a, err := idna.Lookup.ToASCII(h)
+		if err != nil || a == "" {
+			return "", false
+		}
+		h = a
+	}
+	if port := u.Port(); port != "" {
+		return net.JoinHostPort(strings.Trim(h, "[]"), port), true
+	}
+	return h, true
+}
+
+// escapeQuery keeps the bytes RFC 3986 allows in a query (pchar, "/", "?") and every valid
+// %XX, and percent-encodes the rest. It never reorders or rewrites keys.
+func escapeQuery(q string) string {
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(q); i++ {
+		c := q[i]
+		switch {
+		case c == '%' && i+2 < len(q) && isHex(q[i+1]) && isHex(q[i+2]):
+			b.WriteString(q[i : i+3])
+			i += 2
+		case queryByteOK(c):
+			b.WriteByte(c)
+		default:
+			b.WriteByte('%')
+			b.WriteByte(hex[c>>4])
+			b.WriteByte(hex[c&15])
+		}
+	}
+	return b.String()
+}
+
+func isHex(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+}
+
+func queryByteOK(c byte) bool {
+	switch {
+	case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
+		return true
+	}
+	return strings.IndexByte("-._~!$&()*+,;=:@/?", c) >= 0
 }

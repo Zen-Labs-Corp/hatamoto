@@ -160,10 +160,11 @@ func (h *Handler) refreshGrant(w http.ResponseWriter, r *http.Request, form url.
 	switch {
 	case errors.As(err, &re) && errors.Is(err, mcpoauth.ErrRefreshGrace):
 		cached, ok := h.grace.get(key)
-		if !ok {
+		if !ok || re.Role == "" {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "the grant is not valid")
 			return
 		}
+		cached.Person.Role = re.Role // clamp with the live role, not the one cached at rotation
 		h.writeTokens(w, cached)
 		return
 	case errors.As(err, &re) && errors.Is(err, mcpoauth.ErrRefreshReuse):

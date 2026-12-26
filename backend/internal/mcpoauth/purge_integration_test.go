@@ -51,8 +51,8 @@ func TestPurgeHorizons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// RefreshTokens: the refresh token of the ended grant is past its expiry.
-	if want := (PurgeStats{Pending: 1, Codes: 1, AccessTokens: 1, RefreshTokens: 1, Grants: 2, Clients: 2}); st != want {
+	// The refresh token of the ended grant goes with its grant, so RefreshTokens stays 0.
+	if want := (PurgeStats{Pending: 1, Codes: 1, AccessTokens: 1, Grants: 2, Clients: 2}); st != want {
 		t.Errorf("stats = %+v, want %+v", st, want)
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE id = $1`, live.GrantID); n != 1 {

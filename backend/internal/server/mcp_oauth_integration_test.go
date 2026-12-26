@@ -291,3 +291,131 @@ func sha256Of(plain string) []byte {
 	h := sha256.Sum256([]byte(plain))
 	return h[:]
 }
+
+// Revoking a grant must drop its cached refresh pair: the handler's ForgetGrants is wired to
+// the store's OnRevoke in mountMCPOAuth. The revoke is undone in SQL, so the replay of the
+// spent refresh token reaches the grace branch (a revoked grant would answer invalid_grant
+// from the store alone) and only the tombstone refuses it.
+//
+//	DATABASE_URL=... go test -tags integration ./internal/server -run MCPOAuthRevokeForgetsGraceIntegration
+func TestMCPOAuthRevokeForgetsGraceIntegration(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set; needs a migrated Postgres")
+	}
+	const origin = "https://oauth-it.example.test"
+	const redirect = "https://client.example/cb"
+	t.Setenv("JWT_SECRET", strings.Repeat("j", 40))
+	t.Setenv("HATAMOTO_CANONICAL_SLUG", "oauth-it")
+	t.Setenv("HATAMOTO_SITE_NAME", "OAuth IT")
+	t.Setenv("SMTP_FROM", "it@example.test")
+	t.Setenv("SMTP_FROM_NAME", "OAuth IT")
+	t.Setenv("PUBLIC_BASE_URL", origin)
+	t.Setenv("ENVIRONMENT", "development")
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	db, err := database.New(ctx, cfg.Database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := db.Pool().Exec(ctx, q, args...); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+
+	userID := uuid.New()
+	exec(`INSERT INTO hatamoto_users (id,email,name,password_hash,role) VALUES ($1,$2,'Dana Editor','x','editor')`,
+		userID, "forget-"+uuid.NewString()[:6]+"@example.test")
+	srv := New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv.mcpOAuthOn = func(context.Context) bool { return true }
+	ts := httptest.NewServer(srv.router)
+	t.Cleanup(ts.Close)
+
+	resp, err := http.Post(ts.URL+"/oauth/register", "application/json",
+		strings.NewReader(`{"client_name":"Example MCP client","redirect_uris":["`+redirect+`"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	var reg map[string]any
+	if err := jsonx.Unmarshal(raw, &reg); err != nil || resp.StatusCode != http.StatusCreated {
+		t.Fatalf("register: %d %s %v", resp.StatusCode, raw, err)
+	}
+	clientID, err := uuid.Parse(reg["client_id"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		c := context.Background()
+		_, _ = db.Pool().Exec(c, `DELETE FROM hatamoto_users WHERE id=$1`, userID)
+		_, _ = db.Pool().Exec(c, `DELETE FROM hatamoto_mcp_oauth_clients WHERE id=$1`, clientID)
+	})
+
+	verifier := strings.Repeat("v", 43)
+	sum := sha256.Sum256([]byte(verifier))
+	scopes := make([]string, len(mcpoauth.PresetReadWrite))
+	for i, s := range mcpoauth.PresetReadWrite {
+		scopes[i] = string(s)
+	}
+	code, err := srv.mcpOAuth.IssueCode(ctx, mcpoauth.CodeInput{
+		ClientID: clientID, UserID: userID, RedirectURI: redirect, CodeChallenge: base64.RawURLEncoding.EncodeToString(sum[:]),
+		Resource: origin + "/mcp", Scopes: scopes,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := func(v url.Values) (int, map[string]any) {
+		t.Helper()
+		resp, err := http.Post(ts.URL+"/oauth/token", "application/x-www-form-urlencoded", strings.NewReader(v.Encode()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		out := map[string]any{}
+		if len(raw) > 0 {
+			if err := jsonx.Unmarshal(raw, &out); err != nil {
+				t.Fatalf("token body %q: %v", raw, err)
+			}
+		}
+		return resp.StatusCode, out
+	}
+	status, body := token(url.Values{
+		"grant_type": {"authorization_code"}, "client_id": {clientID.String()}, "code": {code},
+		"redirect_uri": {redirect}, "code_verifier": {verifier}, "resource": {origin + "/mcp"},
+	})
+	if status != 200 {
+		t.Fatalf("exchange: %d %v", status, body)
+	}
+	refresh0 := body["refresh_token"].(string)
+	var grantID uuid.UUID
+	if err := db.Pool().QueryRow(ctx, `SELECT grant_id FROM hatamoto_mcp_oauth_tokens WHERE token_hash=$1`,
+		sha256Of(refresh0)).Scan(&grantID); err != nil {
+		t.Fatal(err)
+	}
+	refresh := func() (int, map[string]any) {
+		return token(url.Values{"grant_type": {"refresh_token"}, "client_id": {clientID.String()}, "refresh_token": {refresh0}})
+	}
+	if status, body := refresh(); status != 200 {
+		t.Fatalf("refresh: %d %v", status, body)
+	}
+	if status, body := refresh(); status != 200 {
+		t.Fatalf("grace replay before the revoke: %d %v", status, body)
+	}
+
+	if err := srv.mcpOAuth.RevokeOwn(ctx, userID, grantID); err != nil {
+		t.Fatal(err)
+	}
+	exec(`UPDATE hatamoto_mcp_oauth_grants SET revoked_at = NULL WHERE id=$1`, grantID)
+	exec(`UPDATE hatamoto_mcp_oauth_tokens SET revoked_at = NULL WHERE grant_id=$1`, grantID)
+	if status, body := refresh(); status != 400 || body["error"] != "invalid_grant" {
+		t.Fatalf("grace replay after the revoke: %d %v, want 400 invalid_grant", status, body)
+	}
+}

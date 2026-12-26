@@ -59,6 +59,9 @@ type Handler struct {
 	grace    *graceCache
 }
 
+// ForgetGrants drops the cached pairs of revoked grants (wired to mcpoauth.Store.OnRevoke).
+func (h *Handler) ForgetGrants(ids []uuid.UUID) { h.grace.forget(ids) }
+
 // New returns a Handler over d.
 func New(d Deps) *Handler {
 	if d.Now == nil {

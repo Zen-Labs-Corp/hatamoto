@@ -91,14 +91,15 @@ type RotateInput struct {
 // RefreshGrace gives ErrRefreshGrace and changes nothing (the first response may have been
 // lost); a replay after it revokes the grant and gives ErrRefreshReuse. Both come wrapped in
 // a *RefreshError (use errors.As) that carries the grant id. Nothing is spent
-// when the person is gone or the allow hook refuses.
+// when the person is gone or the allow hook refuses. Lock order: grant, then tokens.
 func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pair, error) {
 	if !strings.HasPrefix(in.Refresh, RefreshPrefix) {
 		return Pair{}, ErrInvalidToken
 	}
 	var (
 		pair    Pair
-		outcome error // returned after the transaction commits
+		outcome error       // returned after the transaction commits
+		revoked []uuid.UUID // the grant a reuse revoked; reported after the commit
 	)
 	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
 		var (
@@ -107,7 +108,20 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			scopes                                       []string
 			spent, dead, inGrace                         bool
 		)
-		err := tx.QueryRow(ctx, `SELECT t.id, t.family_id, g.id, g.client_id, g.user_id, g.resource, g.scopes,
+		// Lock order (every writer): grant row, then token rows, then the client row. ExchangeCode,
+		// Purge and revokeWhere do the same.
+		var lockedGrant uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT g.id FROM hatamoto_mcp_oauth_grants g
+			WHERE g.id = (SELECT grant_id FROM hatamoto_mcp_oauth_tokens WHERE token_hash = $1 AND kind = 'refresh')
+			FOR NO KEY UPDATE`, hashSecret(in.Refresh)).Scan(&lockedGrant)
+		if errors.Is(err, pgx.ErrNoRows) {
+			outcome = ErrInvalidToken
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `SELECT t.id, t.family_id, g.id, g.client_id, g.user_id, g.resource, g.scopes,
 				t.spent_at IS NOT NULL,
 				t.revoked_at IS NOT NULL OR g.revoked_at IS NOT NULL OR t.expires_at <= now(),
 				COALESCE(t.spent_at > now() - $2 * interval '1 second', false)
@@ -126,16 +140,16 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			outcome = ErrInvalidToken
 			return nil
 		}
-		if spent {
-			if inGrace {
-				outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
-				return nil
-			}
-			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
-				WHERE id = $1 AND revoked_at IS NULL`, grantID); err != nil {
+		if spent && !inGrace {
+			tag, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
+				WHERE id = $1 AND revoked_at IS NULL`, grantID)
+			if err != nil {
 				return err
 			}
-			_, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
+			if tag.RowsAffected() > 0 {
+				revoked = append(revoked, grantID)
+			}
+			_, err = tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
 			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshReuse}
 			return err
 		}
@@ -154,11 +168,15 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 				return nil
 			}
 		}
+		if spent { // a replay inside the grace window: the person is still live and allowed
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Role: p.Role, Err: ErrRefreshGrace}
+			return nil
+		}
 		var id uuid.UUID
 		err = tx.QueryRow(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET spent_at = now()
 			WHERE id = $1 AND spent_at IS NULL RETURNING id`, tokenID).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Role: p.Role, Err: ErrRefreshGrace}
 			return nil
 		}
 		if err != nil {
@@ -179,6 +197,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 	if err != nil {
 		return Pair{}, err
 	}
+	s.revoked(revoked)
 	if outcome != nil {
 		return Pair{}, outcome
 	}
