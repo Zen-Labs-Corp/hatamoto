@@ -123,6 +123,8 @@ esac
 # registry on this machine cannot be used: the server's registry client refuses loopback and private
 # addresses (safefetch), so the review and apply screens stay with their Go tests and goldens.
 case " $* " in *" kits-admin.mjs "*|*" import-look.mjs "*) export HATAMOTO_REGISTRY_URL=off ;; esac
+# mcp-oauth-flow.mjs: MCP sign-in needs a public address; the client callback is a loopback server in the script.
+case " $* " in *" mcp-oauth-flow.mjs "*) export PUBLIC_BASE_URL="$BASE" ;; esac
 mkdir -p "$W/cwd"
 (cd "$W/cwd" && ${PLUGIN_DIR:+export HATAMOTO_PLUGIN_DIR="$PLUGIN_DIR"} && exec "$W/hm" serve >"$W/hm.log" 2>&1) &
 SRV=$!
