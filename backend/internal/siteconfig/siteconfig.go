@@ -550,7 +550,7 @@ func (s *Store) Update(ctx context.Context, in UpdateInput) (*Config, error) {
 		preloadInterval = *in.PagePreloadIntervalSeconds
 	}
 
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return nil, fmt.Errorf("begin site config update: %w", err)
 	}
@@ -745,12 +745,12 @@ func (s *Store) SetLocaleProfile(ctx context.Context, tag string, raw jsontext.V
 	defer conn.Release()
 
 	if len(raw) == 0 {
-		_, err = conn.Exec(ctx, `
+		_, err = database.ExecAs(ctx, conn, `
 			UPDATE hatamoto_site_config
 			SET locale_profiles = locale_profiles - $1::text, updated_at = NOW()
 			WHERE id = TRUE`, tag)
 	} else {
-		_, err = conn.Exec(ctx, `
+		_, err = database.ExecAs(ctx, conn, `
 			UPDATE hatamoto_site_config
 			SET locale_profiles = locale_profiles || jsonb_build_object($1::text, $2::jsonb), updated_at = NOW()
 			WHERE id = TRUE`, tag, []byte(raw))
@@ -771,7 +771,7 @@ func (s *Store) SetSiteAccess(ctx context.Context, a siteaccess.Settings) error 
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET site_access_mode = $1, site_access_retry_after = $2,
 		    site_access_password_hash = $3, site_access_epoch = $4,
@@ -794,7 +794,7 @@ func (s *Store) SetEntityVersionsKeep(ctx context.Context, n int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET entity_versions_keep = $1, updated_at = NOW()
 		WHERE id = TRUE`, n); err != nil {
 		return fmt.Errorf("set entity versions keep: %w", err)
@@ -822,7 +822,7 @@ func (s *Store) SetMediaLimits(ctx context.Context, doc, av *int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET media_max_doc_mb = $1, media_max_av_mb = $2, updated_at = NOW()
 		WHERE id = TRUE`, doc, av); err != nil {
 		return fmt.Errorf("set media limits: %w", err)
@@ -839,7 +839,7 @@ func (s *Store) SetReviewEnabled(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET review_enabled = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set review enabled: %w", err)
@@ -856,7 +856,7 @@ func (s *Store) SetCSPEnforce(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET csp_enforce = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set csp enforce: %w", err)
@@ -874,7 +874,7 @@ func (s *Store) SetPublicContentAPI(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET public_content_api = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set public content api: %w", err)
@@ -891,7 +891,7 @@ func (s *Store) SetMCPOAuth(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET mcp_oauth_enabled = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set mcp oauth: %w", err)
@@ -909,7 +909,7 @@ func (s *Store) SetPublicContentAPIAsOf(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET public_content_api_as_of = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set public content api as_of: %w", err)
@@ -972,7 +972,7 @@ func (s *Store) SetAuditRetention(ctx context.Context, admin, agent int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET audit_retention_days = $1, agent_audit_retention_days = $2, updated_at = NOW()
 		WHERE id = TRUE`, admin, agent); err != nil {
@@ -995,7 +995,7 @@ func (s *Store) PatchThemeExtra(ctx context.Context, key string, raw jsontext.Va
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET theme_extra = jsonb_set(COALESCE(theme_extra, '{}'::jsonb), ARRAY[$1::text], $2::jsonb, true),
 		    updated_at = NOW()
@@ -1015,7 +1015,7 @@ func (s *Store) MarkMenusSeeded(ctx context.Context) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET menus_seeded_at = COALESCE(menus_seeded_at, NOW())
 		WHERE id = TRUE`); err != nil {

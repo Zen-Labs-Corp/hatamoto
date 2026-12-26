@@ -52,7 +52,7 @@ func (s *Store) SetHistoryRetentionYears(ctx context.Context, years *int) error 
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET history_retention_years = $1, updated_at = NOW()
 		WHERE id = TRUE`, years); err != nil {
 		return fmt.Errorf("set history retention: %w", err)
