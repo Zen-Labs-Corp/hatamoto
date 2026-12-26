@@ -2,10 +2,13 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/jsonx"
@@ -134,5 +137,15 @@ func TestMCPOAuthRetentionRegistered(t *testing.T) {
 	}
 	if n, err := rec.fns[0](context.Background()); n != 0 || err != nil {
 		t.Fatalf("purge without a store = %d, %v", n, err)
+	}
+}
+
+func TestMCPOAuthAllow(t *testing.T) {
+	ctx := context.Background()
+	if err := mcpOAuthAllow(ctx, mcpoauth.Person{UserID: uuid.New(), Role: "editor"}); err != nil {
+		t.Fatalf("editor refused: %v", err)
+	}
+	if err := mcpOAuthAllow(ctx, mcpoauth.Person{UserID: uuid.New(), Role: ""}); !errors.Is(err, mcpoauth.ErrNotAllowed) {
+		t.Fatalf("a person without a live role: %v", err)
 	}
 }
