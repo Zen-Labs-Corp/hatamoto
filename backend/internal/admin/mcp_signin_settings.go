@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
 )
 
@@ -16,7 +17,12 @@ type MCPSignInSettings interface {
 }
 
 // mcpSignInSettingsData is the Connected apps settings page.
-type mcpSignInSettingsData struct{ Enabled, NoAddress bool }
+type mcpSignInSettingsData struct {
+	Enabled, NoAddress bool
+	// Apps lists every live connection; nil hides the card, AppsErr says it could not be loaded.
+	Apps    *ui.Table
+	AppsErr bool
+}
 
 func (a *Admin) mountConnectedApps(owner *httpx.Group) {
 	owner.HandleFunc("GET "+connectedAppsPath, a.handleConnectedApps)
@@ -31,8 +37,9 @@ func (a *Admin) handleConnectedApps(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, "Connected apps")
 	v.Section, v.Tab = "integrations", "connected-apps"
-	v.Width = "compact"
-	v.Data = mcpSignInSettingsData{Enabled: a.deps.MCPSignIn.Enabled(r.Context()), NoAddress: a.deps.MCPSignInNoAddress}
+	d := mcpSignInSettingsData{Enabled: a.deps.MCPSignIn.Enabled(r.Context()), NoAddress: a.deps.MCPSignInNoAddress}
+	d.Apps, d.AppsErr = a.ownerAppsTable(r)
+	v.Data = d
 	a.Render(w, r, http.StatusOK, "settings/connected-apps", v)
 }
 

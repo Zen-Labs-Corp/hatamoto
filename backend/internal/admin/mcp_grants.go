@@ -153,3 +153,34 @@ func (a *Admin) personAppsTable(r *http.Request) (t *ui.Table, loadErr bool) {
 	}
 	return t, false
 }
+
+// ownerAppsTable is the owner's list of every live connection; nil only without a store.
+func (a *Admin) ownerAppsTable(r *http.Request) (t *ui.Table, loadErr bool) {
+	if a.deps.MCPGrants == nil {
+		return nil, false
+	}
+	ctx := r.Context()
+	list, err := a.deps.MCPGrants.ListAll(ctx)
+	if err != nil {
+		a.logger().Error("admin: connected apps list failed", "err", err)
+		return nil, true
+	}
+	now := time.Now()
+	t = &ui.Table{
+		ID: "connected-apps-list", Caption: "Connected apps", CSRF: csrfToken(ctx),
+		Columns: []ui.Col{{Key: "person", Label: "Person"}, {Key: "app", Label: "App"}, {Key: "access", Label: "Access"}, {Key: "used", Label: "Last used"}},
+		Empty:   ui.Empty{Title: "No MCP clients are connected", Body: "When someone connects an MCP client by signing in, it is listed here."},
+	}
+	for _, g := range list {
+		id := g.ID.String()
+		t.Rows = append(t.Rows, ui.Row{
+			ID: "app-" + id, Label: g.ClientName + " for " + g.PersonName,
+			Cells: []ui.Cell{{Text: g.PersonName}, {Text: g.ClientName}, {Text: grantAccessLabel(g.Scopes)}, {Text: grantLastUsed(now, g.LastUsedAt)}},
+			Actions: []ui.Action{{
+				Label: "Disconnect", Post: a.adminPath + connectedAppsPath + "/" + id + "/disconnect", Button: true,
+				AriaLabel: "Disconnect " + g.ClientName + " for " + g.PersonName,
+			}},
+		})
+	}
+	return t, false
+}
