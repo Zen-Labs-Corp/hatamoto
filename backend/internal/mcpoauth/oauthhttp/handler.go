@@ -1,13 +1,17 @@
 // Package oauthhttp serves the OAuth endpoints of MCP sign-in (ADR 0020): discovery
-// metadata and client registration; the token, revocation and authorization endpoints
-// join later. Every answer is Cache-Control: no-store.
+// metadata, client registration, token issue and revocation; the authorization endpoint
+// joins later. Every answer is Cache-Control: no-store.
 package oauthhttp
 
 import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/mcpoauth"
@@ -19,6 +23,14 @@ type Store interface {
 	RegisterClient(ctx context.Context, name string, redirectURIs []string) (mcpoauth.Client, error)
 }
 
+// TokenStore is what the token and revocation endpoints need; *mcpoauth.Store implements it.
+type TokenStore interface {
+	GetClient(ctx context.Context, id uuid.UUID) (mcpoauth.Client, error)
+	ExchangeCode(ctx context.Context, in mcpoauth.ExchangeInput, allow mcpoauth.AllowFunc) (mcpoauth.Pair, error)
+	Rotate(ctx context.Context, in mcpoauth.RotateInput, allow mcpoauth.AllowFunc) (mcpoauth.Pair, error)
+	RevokeByToken(ctx context.Context, token string, clientID uuid.UUID) (mcpoauth.RevokedGrant, bool, error)
+}
+
 // Deps are the handlers' collaborators.
 type Deps struct {
 	Store    Store                      // nil: registration answers like an unknown route
@@ -26,17 +38,39 @@ type Deps struct {
 	Enabled  func(context.Context) bool // the owner switch; nil = off
 	NotFound http.Handler               // the answer of an unknown route
 	Logger   *slog.Logger
+	Tokens   TokenStore                                // nil: token and revoke answer like an unknown route
+	Allow    mcpoauth.AllowFunc                        // asked before anything is issued; nil refuses
+	Audit    func(ctx context.Context, ev audit.Event) // admin audit events; nil drops them
+	Now      func() time.Time                          // nil = time.Now
 }
+
+// Limits per client IP (IPv6 by /64): a burst, then one request every two seconds.
+const (
+	TokenRate, TokenBurst   = 0.5, 20
+	RevokeRate, RevokeBurst = 0.5, 10
+)
 
 // Handler serves the OAuth endpoints.
 type Handler struct {
 	d        Deps
 	regLimit *middleware.RateLimiter
+	tokLimit *middleware.RateLimiter
+	revLimit *middleware.RateLimiter
+	grace    *graceCache
 }
 
 // New returns a Handler over d.
 func New(d Deps) *Handler {
-	return &Handler{d: d, regLimit: middleware.NewRateLimiter(RegisterRate, RegisterBurst).ByIPv6Prefix()}
+	if d.Now == nil {
+		d.Now = time.Now
+	}
+	return &Handler{
+		d:        d,
+		regLimit: middleware.NewRateLimiter(RegisterRate, RegisterBurst).ByIPv6Prefix(),
+		tokLimit: middleware.NewRateLimiter(TokenRate, TokenBurst).ByIPv6Prefix(),
+		revLimit: middleware.NewRateLimiter(RevokeRate, RevokeBurst).ByIPv6Prefix(),
+		grace:    newGraceCache(d.Now),
+	}
 }
 
 // on reports whether the endpoints answer: the switch is on and the origin is known.
@@ -84,4 +118,5 @@ func (h *Handler) Mount(r *httpx.Group) {
 	meta.HandleFunc("GET "+mcpoauth.ResourceMetadataPath+mcpoauth.ResourcePath, h.handleResourceMetadata)
 	meta.HandleFunc("GET "+AuthServerMetadataPath, h.handleServerMetadata)
 	r.Group("", noStore, h.gate, h.regLimit.Middleware).HandleFunc("POST "+RegisterPath, h.handleRegister)
+	r.Group("", noStore, h.gate, h.tokLimit.Middleware).HandleFunc("POST "+TokenPath, h.handleToken)
 }
