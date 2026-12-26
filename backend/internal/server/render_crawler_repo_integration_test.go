@@ -41,11 +41,16 @@ func TestCrawlerSheetFromRepositoryEntity_Integration(t *testing.T) {
 	}
 	cleanup()
 	t.Cleanup(cleanup)
-	for q, args := range map[string][]any{
-		`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,$2,$2,'{"type":"object"}',$3)`:                                      {schemaID, slug, `{"editor":"post","url_pattern":"/notes/{slug}"}`},
-		`INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes) VALUES ($1,$2,'Facts','facts','published',now(),$3::jsonb)`: {uuid.New(), schemaID, `{"seo":{"crawler_version":true}}`},
+	// Schema first: the entity trigger reads slug_nested from it and yields NULL
+	// when it is missing, so the order must not come from a map.
+	for _, st := range []struct {
+		q    string
+		args []any
+	}{
+		{`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,$2,$2,'{"type":"object"}',$3)`, []any{schemaID, slug, `{"editor":"post","url_pattern":"/notes/{slug}"}`}},
+		{`INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes) VALUES ($1,$2,'Facts','facts','published',now(),$3::jsonb)`, []any{uuid.New(), schemaID, `{"seo":{"crawler_version":true}}`}},
 	} {
-		if _, err := db.Pool().Exec(ctx, q, args...); err != nil {
+		if _, err := db.Pool().Exec(ctx, st.q, st.args...); err != nil {
 			t.Fatal(err)
 		}
 	}

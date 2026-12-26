@@ -1,0 +1,123 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"hatamoto.dev/core/internal/history"
+)
+
+var delT0 = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+func delRows() []history.DeletedMediaPath {
+	return []history.DeletedMediaPath{
+		{Path: "a/photo.png", Original: true, From: delT0, To: delT0.Add(time.Hour)},
+		{Path: "a/photo_small.png", From: delT0, To: delT0.Add(time.Hour)},
+	}
+}
+
+func TestDeletedMediaIndex_Lookup(t *testing.T) {
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return delRows(), nil })
+	for p, want := range map[string]bool{
+		"a/photo.png":       true,
+		"/a/photo.png":      true,
+		"a/photo_small.png": true,
+		"a/photo_large.png": true, // unlisted regenerated variant
+		"a/photo.webp":      true, // same stem
+		"a/other.png":       false,
+		"b/photo.png":       false,
+		"a/photo_x/y.png":   false,
+	} {
+		if _, ok, err := x.lookup(context.Background(), p); err != nil || ok != want {
+			t.Errorf("lookup(%q) = %v, %v; want %v", p, ok, err, want)
+		}
+	}
+}
+
+func TestDeletedMediaIndex_LiveNeverDeleted(t *testing.T) {
+	rows := append(delRows(),
+		history.DeletedMediaPath{Path: "a/photo_2.png", Original: true, Live: true},
+		history.DeletedMediaPath{Path: "a/photo.svg", Original: true, Live: true},
+		history.DeletedMediaPath{Path: "a/photo_thumb.svg", Live: true},
+		history.DeletedMediaPath{Path: "c/doc.pdf", Original: true, Live: true})
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return rows, nil })
+	for p, want := range map[string]bool{
+		"a/photo_2.png":     false, // live, would match the stem of the deleted a/photo.png
+		"a/photo.svg":       false,
+		"a/photo_thumb.svg": false,
+		"a/photo_big.svg":   false, // regenerated variant of a live original
+		"c/doc.pdf":         false,
+		"a/photo.png":       true,
+		"a/photo_small.png": true,
+	} {
+		if _, ok, err := x.lookup(context.Background(), p); err != nil || ok != want {
+			t.Errorf("lookup(%q) = %v, %v; want %v", p, ok, err, want)
+		}
+	}
+}
+
+func TestDeletedSpan_Covers(t *testing.T) {
+	sp := deletedSpan{from: delT0, to: delT0.Add(time.Hour)}
+	for at, want := range map[time.Time]bool{
+		delT0.Add(-time.Nanosecond): false,
+		delT0:                       true,
+		delT0.Add(time.Minute):      true,
+		delT0.Add(time.Hour):        false,
+	} {
+		if got := sp.covers(at); got != want {
+			t.Errorf("covers(%v) = %v, want %v", at, got, want)
+		}
+	}
+}
+
+func TestDeletedMediaIndex_ReloadAndErrors(t *testing.T) {
+	calls, fail := 0, false
+	rows := delRows()
+	x := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) {
+		calls++
+		if fail {
+			return nil, errors.New("down")
+		}
+		return rows, nil
+	})
+	now := delT0
+	x.now = func() time.Time { return now }
+	ctx := context.Background()
+
+	if _, ok, _ := x.lookup(ctx, "a/photo.png"); !ok || calls != 1 {
+		t.Fatalf("first lookup: ok=%v calls=%d", ok, calls)
+	}
+	x.lookup(ctx, "a/photo.png")
+	if calls != 1 {
+		t.Fatalf("a fresh snapshot reloaded: calls=%d", calls)
+	}
+	rows = nil
+	x.invalidate()
+	if _, ok, _ := x.lookup(ctx, "a/photo.png"); ok || calls != 2 {
+		t.Fatalf("after invalidate: ok=%v calls=%d", ok, calls)
+	}
+
+	rows = delRows()
+	x.invalidate()
+	x.lookup(ctx, "a/photo.png")
+	fail = true
+	now = now.Add(deletedMediaTTL + time.Second)
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); err != nil || !ok {
+		t.Fatalf("stale snapshot not kept on a load error: ok=%v err=%v", ok, err)
+	}
+
+	empty := newDeletedMediaIndex(func(context.Context) ([]history.DeletedMediaPath, error) { return nil, errors.New("down") })
+	if _, ok, err := empty.lookup(ctx, "a/photo.png"); err == nil || ok {
+		t.Fatalf("no snapshot ever loaded must return the error: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestDeletedMediaIndex_Nil(t *testing.T) {
+	var x *deletedMediaIndex
+	x.invalidate()
+	if sp, ok, err := x.lookup(context.Background(), "a/photo.png"); sp != nil || ok || err != nil {
+		t.Fatalf("nil index = %v, %v, %v", sp, ok, err)
+	}
+}

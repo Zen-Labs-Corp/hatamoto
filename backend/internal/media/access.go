@@ -135,6 +135,14 @@ func stemOf(p string) string {
 	return strings.TrimSuffix(p, path.Ext(p))
 }
 
+// FileStems returns the stem of a cleaned media path and, when its base name
+// ends in "_<suffix>", the stem without it (see Lookup).
+func FileStems(p string) (stem, parent string, hasParent bool) {
+	stem = stemOf(p)
+	parent, hasParent = stemWithoutSuffix(stem)
+	return
+}
+
 // stemWithoutSuffix drops one trailing "_<suffix>" of the stem's base name
 // ("a/photo_large" -> "a/photo"); ok is false when there is none.
 func stemWithoutSuffix(stem string) (string, bool) {

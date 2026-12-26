@@ -358,6 +358,7 @@ type Server struct {
 	mediaGate      *mediaGate    // nil: no media is gated
 	mediaNames     mediaNameFunc // nil: public media carry no download name
 	mediaAccess    *media.AccessIndex
+	mediaDeleted   *deletedMediaIndex // paths of deleted media history keeps; nil gates none
 	pageCache      *pageCacheService
 
 	// staticTrigger turns content changes into debounced static exports. Nil
@@ -596,6 +597,7 @@ func (s *Server) setupDependencies() {
 		s.bundles = media.NewBundleStore(s.db)
 		s.mediaService.SetFileRefs(history.NewStore(s.db).MediaReferenced)
 		s.historyAPI = history.NewStore(s.db)
+		s.mediaDeleted = newDeletedMediaIndex(history.NewStore(s.db).DeletedMedia)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
