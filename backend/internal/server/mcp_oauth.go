@@ -4,13 +4,40 @@ import (
 	"context"
 	"net/http"
 
+	"hatamoto.dev/core/audit"
+	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/authzsubject"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/mcpoauth"
 	"hatamoto.dev/core/internal/mcpoauth/oauthhttp"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
-var _ oauthhttp.Store = (*mcpoauth.Store)(nil)
+var (
+	_ oauthhttp.Store      = (*mcpoauth.Store)(nil)
+	_ oauthhttp.TokenStore = (*mcpoauth.Store)(nil)
+)
+
+// mcpOAuthAllow refuses a person who may no longer let a client act for them
+// (apikey.creator.act as the person, the check /mcp makes on every call).
+func mcpOAuthAllow(ctx context.Context, p mcpoauth.Person) error {
+	uid := p.UserID
+	if !authzsubject.CreatorCanAct(ctx, &auth.APIKey{CreatedBy: &uid, CreatorRole: p.Role}) {
+		return mcpoauth.ErrNotAllowed
+	}
+	return nil
+}
+
+// addMCPOAuthRetention makes the daily purge delete expired MCP sign-in rows, whatever the switch.
+func (s *Server) addMCPOAuthRetention(w retentionAdder) {
+	w.AddPurge("mcp sign-in", func(ctx context.Context) (int64, error) {
+		if s.mcpOAuth == nil {
+			return 0, nil
+		}
+		st, err := s.mcpOAuth.Purge(ctx)
+		return st.Pending + st.Codes + st.AccessTokens + st.RefreshTokens + st.Grants + st.Clients, err
+	})
+}
 
 // mcpOAuthEnabled reads the owner switch "Let people connect MCP clients by
 // signing in" (Settings > Integrations > Connected apps) from the cached site
@@ -26,17 +53,20 @@ func (s *Server) mcpOAuthEnabled(ctx context.Context) bool {
 	return err == nil && c.MCPOAuth
 }
 
-// mountMCPOAuth serves the MCP sign-in discovery documents and client
-// registration (ADR 0020); all answer 404 while the switch is off.
+// mountMCPOAuth serves the MCP sign-in discovery documents, client
+// registration, token issue and revocation (ADR 0020); all answer 404 while the switch is off.
 func (s *Server) mountMCPOAuth(r *httpx.Group) {
 	d := oauthhttp.Deps{
 		Origin:   publicOrigin(s.cfg),
 		Enabled:  s.mcpOAuthEnabled,
 		NotFound: http.HandlerFunc(notFoundHandler),
 		Logger:   s.logger,
+		Allow:    mcpOAuthAllow,
+		Audit:    func(ctx context.Context, ev audit.Event) { s.recordProvisionerAudit(ctx, ev) },
 	}
 	if s.mcpOAuth != nil { // never a typed nil in the interface
 		d.Store = s.mcpOAuth
+		d.Tokens = s.mcpOAuth
 	}
 	oauthhttp.New(d).Mount(r)
 }

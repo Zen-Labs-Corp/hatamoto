@@ -42,6 +42,8 @@ var oauthDiscoveryRequests = [][2]string{
 	{"GET", "/.well-known/oauth-protected-resource/mcp"},
 	{"GET", "/.well-known/oauth-authorization-server"},
 	{"POST", "/oauth/register"},
+	{"POST", "/oauth/token"},
+	{"POST", "/oauth/revoke"},
 }
 
 func TestMCPOAuthOffAnswersNotFound(t *testing.T) {
@@ -95,5 +97,42 @@ func TestMCPOAuthOnServesMetadata(t *testing.T) {
 func TestMCPOAuthEnabledWithoutSiteConfigIsOff(t *testing.T) {
 	if (&Server{}).mcpOAuthEnabled(context.Background()) {
 		t.Fatal("the switch reads on without site settings")
+	}
+}
+
+// With the switch on, a malformed token or revoke request is refused before the store is
+// reached (the store here has no database).
+func TestMCPOAuthTokenAndRevokeRefuseEmptyForms(t *testing.T) {
+	h := oauthBoot(t, func(context.Context) bool { return true })
+	for _, p := range []string{"/oauth/token", "/oauth/revoke"} {
+		req := httptest.NewRequest("POST", p, strings.NewReader(""))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if p == "/oauth/token" && rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s: status %d, want 401 (no client_id)", p, rec.Code)
+		}
+		if p == "/oauth/revoke" && rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400 (no token)", p, rec.Code)
+		}
+	}
+	// A token request with a client id but no grant fields is invalid_request.
+	req := httptest.NewRequest("POST", "/oauth/token", strings.NewReader("client_id=00000000-0000-4000-8000-000000000001"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_request") {
+		t.Errorf("no grant type: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMCPOAuthRetentionRegistered(t *testing.T) {
+	var rec recordingAdder
+	(&Server{}).addMCPOAuthRetention(&rec)
+	if len(rec.names) != 1 || rec.names[0] != "mcp sign-in" {
+		t.Fatalf("purges = %v", rec.names)
+	}
+	if n, err := rec.fns[0](context.Background()); n != 0 || err != nil {
+		t.Fatalf("purge without a store = %d, %v", n, err)
 	}
 }
