@@ -42,7 +42,9 @@ func TestAsOfLinkOpensEntryForOwner(t *testing.T) {
 	g := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: uuid.New(), Role: "owner"}})
 	s := &Server{asOf: g}
 	at := asOfTestNow.Add(-36*time.Hour + 123456789)
-	r := asOfRequest(s.asOfLink(at, "/"), &http.Cookie{Name: auth.SessionCookieName, Value: "owner"})
+	owner := &http.Cookie{Name: auth.SessionCookieName, Value: "owner"}
+	r := asOfRequest(s.asOfLink(at, "/"), owner)
+	r.Header.Set("Sec-Fetch-Site", "same-origin")
 	w := httptest.NewRecorder()
 	s.handleAsOfEntry(w, r)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
@@ -54,6 +56,14 @@ func TestAsOfLinkOpensEntryForOwner(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("no as-of cookie set")
+	}
+
+	r = asOfRequest(s.asOfLink(at, "/"), owner)
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	w = httptest.NewRecorder()
+	s.handleAsOfEntry(w, r)
+	if w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("cross-site link: status %d cookies %v", w.Code, w.Result().Cookies())
 	}
 }
 

@@ -124,6 +124,11 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 
 // handleLogin authenticates a user.
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if s.viewingPast(r) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeError(w, http.StatusConflict, "signing in is off while viewing the past; leave the past view first")
+		return
+	}
 	var input auth.LoginRequest
 	if err := parseJSON(r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")

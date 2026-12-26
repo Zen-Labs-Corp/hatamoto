@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/comment/identity"
 )
 
@@ -279,5 +280,36 @@ func TestSignInLinkTokenIsRedactedInLogs(t *testing.T) {
 	}
 	if got := redactPreviewToken(commentSignInPath); got != commentSignInPath {
 		t.Errorf("the form path is not a secret: %q", got)
+	}
+}
+
+func TestSignInRefusedWhileViewingPast(t *testing.T) {
+	owner := uuid.New()
+	g := newSignInRig()
+	gate := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: owner, Role: "owner"}})
+	g.s.asOf = gate
+	cookies := asOfCookie + "=" + gate.sign(asOfTestNow.Add(-time.Hour), owner, asOfTestNow.Add(time.Hour)) +
+		"; " + auth.SessionCookieName + "=owner"
+	hdr := func(site string) map[string]string {
+		return map[string]string{"Sec-Fetch-Site": site, "Cookie": cookies}
+	}
+	for _, p := range []string{commentSignInPath, commentSignInPrefix + "tok", commentSignOutPath} {
+		w := g.serve("POST", p, hdr("same-origin"), url.Values{"email": {"a@b.test"}})
+		if w.Code != http.StatusConflict {
+			t.Errorf("POST %s: %d, want 409", p, w.Code)
+		}
+		if w.Header().Get("Set-Cookie") != "" {
+			t.Errorf("POST %s set a cookie", p)
+		}
+		// The same-origin check still comes first.
+		if w := g.serve("POST", p, hdr("cross-site"), url.Values{}); w.Code != http.StatusForbidden {
+			t.Errorf("cross-site POST %s: %d, want 403", p, w.Code)
+		}
+	}
+	if len(g.f.requests) != 0 || g.f.confirms != 0 || g.f.clears != 0 {
+		t.Error("handler acted while viewing the past")
+	}
+	if w := g.serve("GET", commentSignInPath, hdr("same-origin"), nil); w.Code == http.StatusConflict {
+		t.Error("GET of the sign-in form was refused")
 	}
 }

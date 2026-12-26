@@ -129,6 +129,7 @@ func TestAsOfEntry(t *testing.T) {
 	s := &Server{asOf: g}
 	do := func(target, session string) *httptest.ResponseRecorder {
 		r := asOfRequest(target)
+		r.Header.Set("Sec-Fetch-Site", "same-origin")
 		if session != "" {
 			r.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: session})
 		}
@@ -187,5 +188,57 @@ func TestAsOfEntry(t *testing.T) {
 	cs = w.Result().Cookies()
 	if w.Code != http.StatusSeeOther || len(cs) != 1 || cs[0].MaxAge != -1 || cs[0].Value != "" {
 		t.Errorf("off = %d %+v", w.Code, cs)
+	}
+}
+
+func TestAsOfEntryNeedsSameSite(t *testing.T) {
+	g := newTestAsOfGate(map[string]*auth.Claims{
+		"owner":  {UserID: uuid.New(), Role: "owner"},
+		"editor": {UserID: uuid.New(), Role: "editor"},
+	})
+	s := &Server{asOf: g}
+	at := asOfTestNow.Add(-72 * time.Hour).Format(time.RFC3339)
+	set := asOfEntryPath + "?when=" + at
+	cases := []struct {
+		name, target, session, site, referer string
+		code                                 int
+		cookie                               string // "set", "clear" or "" for none
+	}{
+		{"same-site", set, "owner", "same-site", "", http.StatusForbidden, ""},
+		{"cross-site", set, "owner", "cross-site", "", http.StatusForbidden, ""},
+		{"no signals", set, "owner", "", "", http.StatusForbidden, ""},
+		{"foreign referer", set, "owner", "", "https://evil.test/page", http.StatusForbidden, ""},
+		{"same-host referer", set, "owner", "", "http://example.com/admin", http.StatusSeeOther, "set"},
+		{"off without header", asOfEntryPath + "?when=off", "owner", "", "", http.StatusSeeOther, "clear"},
+		{"non-admin cross-site", set, "editor", "cross-site", "", http.StatusNotFound, ""},
+	}
+	for _, c := range cases {
+		r := asOfRequest(c.target, &http.Cookie{Name: auth.SessionCookieName, Value: c.session})
+		if c.site != "" {
+			r.Header.Set("Sec-Fetch-Site", c.site)
+		}
+		if c.referer != "" {
+			r.Header.Set("Referer", c.referer)
+		}
+		w := httptest.NewRecorder()
+		s.handleAsOfEntry(w, r)
+		if w.Code != c.code {
+			t.Errorf("%s: status = %d, want %d", c.name, w.Code, c.code)
+		}
+		cs := w.Result().Cookies()
+		switch c.cookie {
+		case "":
+			if len(cs) != 0 {
+				t.Errorf("%s: cookies = %v, want none", c.name, cs)
+			}
+		case "set":
+			if len(cs) != 1 || cs[0].Value == "" {
+				t.Errorf("%s: cookies = %v, want a set cookie", c.name, cs)
+			}
+		case "clear":
+			if len(cs) != 1 || cs[0].MaxAge != -1 {
+				t.Errorf("%s: cookies = %v, want a clearing cookie", c.name, cs)
+			}
+		}
 	}
 }

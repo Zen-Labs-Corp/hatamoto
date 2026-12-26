@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/comment/identity"
 	"hatamoto.dev/core/internal/commentsubmit"
@@ -748,5 +749,30 @@ func TestCommentPostFallsBackToRedirectWithoutFragment(t *testing.T) {
 	rec := r.do(r.form(time.Minute), header("HX-Request", "true"))
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status %d, want the plain redirect", rec.Code)
+	}
+}
+
+func TestCommentPostAsOfViewStoresNothing(t *testing.T) {
+	r := newPostRig(t)
+	owner := uuid.New()
+	g := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: owner, Role: "owner"}})
+	r.srv.asOf = g
+	past := func(req *http.Request) {
+		req.AddCookie(&http.Cookie{Name: asOfCookie, Value: g.sign(asOfTestNow.Add(-time.Hour), owner, asOfTestNow.Add(time.Hour))})
+		req.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: "owner"})
+	}
+	rec := r.do(r.form(time.Minute), header("Sec-Fetch-Site", "same-origin"), past)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "viewing the past") {
+		t.Fatalf("status %d body %q, want 409 viewing the past", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("Cache-Control = %q", rec.Header().Get("Cache-Control"))
+	}
+	if len(r.c.stored) != 0 {
+		t.Fatalf("stored %d comments while viewing the past", len(r.c.stored))
+	}
+	r.do(r.form(time.Minute), header("Sec-Fetch-Site", "same-origin"))
+	if len(r.c.stored) != 1 {
+		t.Fatalf("live post stored %d, want 1", len(r.c.stored))
 	}
 }

@@ -157,6 +157,9 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 				http.Error(w, "Forbidden", http.StatusForbidden)
 				return
 			}
+			if s.refuseAsOf(w, r) {
+				return
+			}
 			r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 			switch {
 			case isOut:
