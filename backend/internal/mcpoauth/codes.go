@@ -52,6 +52,9 @@ type ExchangeInput struct {
 	RedirectURI, Verifier, Resource string
 }
 
+// testHookExchangeGrantLocked runs right after ExchangeCode locks the grant row; tests only.
+var testHookExchangeGrantLocked func()
+
 // ExchangeCode redeems a code for a first token pair. The code is consumed on every path
 // after it is found, so a failed check never leaves it usable. Redeeming a used code
 // revokes the tokens that came from it. The grant for (person, client) is created or, when
@@ -122,6 +125,9 @@ func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowF
 		)
 		err = tx.QueryRow(ctx, `SELECT g.id, `+liveRefresh+` FROM hatamoto_mcp_oauth_grants g
 			WHERE g.user_id = $1 AND g.client_id = $2 AND g.revoked_at IS NULL FOR UPDATE`, userID, clientID).Scan(&grantID, &usable)
+		if testHookExchangeGrantLocked != nil {
+			testHookExchangeGrantLocked()
+		}
 		insertGrant := func() error {
 			return tx.QueryRow(ctx, `INSERT INTO hatamoto_mcp_oauth_grants (user_id, client_id, scopes, resource)
 				VALUES ($1, $2, $3, $4) RETURNING id`, userID, clientID, scopes, res).Scan(&grantID)

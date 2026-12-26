@@ -91,7 +91,7 @@ type RotateInput struct {
 // RefreshGrace gives ErrRefreshGrace and changes nothing (the first response may have been
 // lost); a replay after it revokes the grant and gives ErrRefreshReuse. Both come wrapped in
 // a *RefreshError (use errors.As) that carries the grant id. Nothing is spent
-// when the person is gone or the allow hook refuses.
+// when the person is gone or the allow hook refuses. Lock order: grant, then tokens.
 func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pair, error) {
 	if !strings.HasPrefix(in.Refresh, RefreshPrefix) {
 		return Pair{}, ErrInvalidToken
@@ -107,7 +107,19 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 			scopes                                       []string
 			spent, dead, inGrace                         bool
 		)
-		err := tx.QueryRow(ctx, `SELECT t.id, t.family_id, g.id, g.client_id, g.user_id, g.resource, g.scopes,
+		// Lock order (every writer): grant row, then token rows. ExchangeCode does the same.
+		var lockedGrant uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT g.id FROM hatamoto_mcp_oauth_grants g
+			WHERE g.id = (SELECT grant_id FROM hatamoto_mcp_oauth_tokens WHERE token_hash = $1 AND kind = 'refresh')
+			FOR NO KEY UPDATE`, hashSecret(in.Refresh)).Scan(&lockedGrant)
+		if errors.Is(err, pgx.ErrNoRows) {
+			outcome = ErrInvalidToken
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `SELECT t.id, t.family_id, g.id, g.client_id, g.user_id, g.resource, g.scopes,
 				t.spent_at IS NOT NULL,
 				t.revoked_at IS NOT NULL OR g.revoked_at IS NOT NULL OR t.expires_at <= now(),
 				COALESCE(t.spent_at > now() - $2 * interval '1 second', false)
