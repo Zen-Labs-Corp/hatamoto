@@ -14,7 +14,32 @@ import (
 )
 
 // Store reads (and prunes) the history table. The triggers own all writes.
-type Store struct{ db *database.DB }
+type Store struct {
+	db       *database.DB
+	capYears func(context.Context) (*int, error) // nil: no cap applied to Start/Earliest
+}
+
+// WithRetention makes Start and Earliest report no time before the owner's cap
+// (RetentionFloor): states before it may already be pruned. Call it once, at setup.
+func (s *Store) WithRetention(capYears func(context.Context) (*int, error)) *Store {
+	s.capYears = capYears
+	return s
+}
+
+// floor clamps t to the cap floor when a cap is set.
+func (s *Store) floor(ctx context.Context, t time.Time) (time.Time, error) {
+	if s.capYears == nil {
+		return t, nil
+	}
+	years, err := s.capYears(ctx)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("history retention: %w", err)
+	}
+	if f, capped := RetentionFloor(time.Now(), years); capped && f.After(t) {
+		return f, nil
+	}
+	return t, nil
+}
 
 // NewStore returns a Store on db.
 func NewStore(db *database.DB) *Store { return &Store{db: db} }
@@ -81,8 +106,8 @@ func (s *Store) AllAsOf(ctx context.Context, k Kind, at time.Time) ([]Version, e
 	return out, rows.Err()
 }
 
-// Start returns the earliest recorded time of a kind; ok is false when the
-// kind has no rows.
+// Start returns the earliest recorded time of a kind, or the cap floor when the
+// Store has a cap and it is later; ok is false when the kind has no rows.
 func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
 	if err != nil {
@@ -97,12 +122,17 @@ func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
 	if t == nil {
 		return time.Time{}, false, nil
 	}
-	return *t, true, nil
+	f, err := s.floor(ctx, *t)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	return f, true, nil
 }
 
 // Earliest is the first instant every kind has state: the latest baseline time (the
 // baselines are taken by two migrations), or the first recorded time when no baseline
-// row is left. ok is false on an empty history.
+// row is left, or the cap floor when the Store has a cap and it is later. ok is
+// false on an empty history.
 func (s *Store) Earliest(ctx context.Context) (time.Time, bool, error) {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
 	if err != nil {
@@ -119,11 +149,16 @@ func (s *Store) Earliest(ctx context.Context) (time.Time, bool, error) {
 	if t == nil {
 		return time.Time{}, false, nil
 	}
-	return *t, true, nil
+	f, err := s.floor(ctx, *t)
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	return f, true, nil
 }
 
-// Prune deletes states that ended before the given time and returns how many.
-// A zero time never prunes.
+// Prune deletes states that ended before the given time, and the kept theme package
+// versions created before it that no remaining theme_active state and no installed
+// package uses; it returns how many rows went. A zero time never prunes.
 func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
 	if before.IsZero() {
 		return 0, nil
@@ -134,11 +169,32 @@ func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
 	}
 	defer conn.Release()
 
-	tag, err := conn.Exec(ctx, `DELETE FROM hatamoto_history WHERE valid_to IS NOT NULL AND valid_to < $1`, before)
+	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("prune history: %w", err)
 	}
-	return tag.RowsAffected(), nil
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `DELETE FROM hatamoto_history WHERE valid_to IS NOT NULL AND valid_to < $1`, before)
+	if err != nil {
+		return 0, fmt.Errorf("prune history: %w", err)
+	}
+	n := tag.RowsAffected()
+	// After the history delete, so references are computed on the surviving rows.
+	tag, err = tx.Exec(ctx, `DELETE FROM hatamoto_package_versions v
+		WHERE v.kind = 'theme' AND v.created_at < $1
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_history h WHERE h.kind = $2
+		                  AND h.snapshot->>'name' = v.name AND h.snapshot->>'sha256' = v.sha256)
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_packages p WHERE p.kind = 'theme'
+		                  AND p.name = v.name AND p.sha256 = v.sha256)`, before, string(KindThemeActive))
+	if err != nil {
+		return 0, fmt.Errorf("prune theme versions: %w", err)
+	}
+	n += tag.RowsAffected()
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("prune history: %w", err)
+	}
+	return n, nil
 }
 
 // MediaReferenced reports whether any of keys (storage paths or file names)
