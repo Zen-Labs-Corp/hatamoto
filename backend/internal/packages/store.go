@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"time"
 
+	"hatamoto.dev/core/internal/database"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -221,7 +223,7 @@ func (s *Store) DisableWithReason(ctx context.Context, kind Kind, name, reason s
 
 // Delete removes the package row (and a theme's settings). It touches nothing else.
 func (s *Store) Delete(ctx context.Context, kind Kind, name string) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `DELETE FROM hatamoto_packages WHERE kind = $1 AND name = $2`, string(kind), name)
 		if err != nil {
 			return err
@@ -321,7 +323,7 @@ func (s *Store) SetActiveTheme(ctx context.Context, name string) error {
 	if name != "" {
 		v = &name
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE hatamoto_package_config SET active_theme = $1, updated_at = now() WHERE singleton`, v)
+	_, err := database.ExecAs(ctx, s.pool, `UPDATE hatamoto_package_config SET active_theme = $1, updated_at = now() WHERE singleton`, v)
 	return err
 }
 
@@ -337,7 +339,7 @@ func (s *Store) ThemeSettings(ctx context.Context, theme string) (jsontext.Value
 
 // PutThemeSettings stores a theme's settings object.
 func (s *Store) PutThemeSettings(ctx context.Context, theme string, v jsontext.Value) error {
-	_, err := s.pool.Exec(ctx, `
+	_, err := database.ExecAs(ctx, s.pool, `
 		INSERT INTO hatamoto_theme_settings (theme, settings) VALUES ($1, $2::jsonb)
 		ON CONFLICT (theme) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`, theme, []byte(v))
 	return err
