@@ -74,6 +74,8 @@ The floating button is the `contact-float` partial, called from the default `lay
 
 A theme that sets it gets the site's design tokens as CSS custom properties in the builder style block (`:root{--hm-space-4:1.25rem;...}`, only values that differ from the defaults) and the `fs` style compiles to `var(--hm-fs-<name>,<literal>)`. Your CSS may define or override the same variables as defaults: `--hm-surface`, `--hm-muted`, `--hm-accent`, `--hm-space-0` to `--hm-space-12`, `--hm-fs-xs` to `--hm-fs-4xl` and `--hm-shadow-sm`, `--hm-shadow-md` and `--hm-shadow-lg`. A value the owner sets in Settings wins when the block comes later in the head. Without the flag, nothing changes.
 
+On pages that need no builder styles, including pages made entirely of theme sections, `hm-builder-css` contains only the changed tokens. If all tokens have their default values, these pages omit the style block.
+
 Separately from this opt-in, the site's colours, fonts and radii (primary colour, background, text, font, heading font and three radii) reach every theme through a small inline `<style>` in the default `base.html`, which emits only values the owner changed from the stock defaults. A theme with its own `base.html` can read them from `.Tokens`.
 
 ## Layout parts (`builder.parts`)
