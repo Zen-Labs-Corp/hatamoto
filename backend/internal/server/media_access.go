@@ -45,12 +45,20 @@ type mediaGate struct {
 // gateDeletedMedia decides a path that belongs only to deleted media items:
 // served privately inside an authorised as-of view whose time the item existed
 // at, 404 otherwise. Undecided for any other path, or when the index never
-// loaded (live files must keep serving).
+// loaded and no change was seen (live files must keep serving). While a media
+// change is pending and no reload succeeded, nothing is served: the deleted file
+// may be any path, so every request gets 503.
 func (s *Server) gateDeletedMedia(w http.ResponseWriter, r *http.Request, rel string) (http.ResponseWriter, bool, bool) {
 	spans, found, err := s.mediaDeleted.lookup(r.Context(), rel)
 	if err != nil {
 		if s.logger != nil {
 			s.logger.ErrorContext(r.Context(), "media: deleted index unavailable", "error", err)
+		}
+		if errors.Is(err, errDeletedIndexStale) {
+			w.Header().Set("Cache-Control", "private, no-store")
+			w.Header().Set("Retry-After", "5")
+			writeError(w, http.StatusServiceUnavailable, "media unavailable")
+			return w, false, true
 		}
 		return w, true, false
 	}
