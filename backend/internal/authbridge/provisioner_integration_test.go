@@ -17,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/authstate"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/mcpoauth"
 	"hatamoto.dev/core/internal/session"
 	"hatamoto.dev/core/internal/user"
 )
@@ -128,6 +129,34 @@ func TestProvisionDisableRevokesAtOnce(t *testing.T) {
 	}
 	if n := r.count(t, `SELECT count(*) FROM hatamoto_api_keys WHERE created_by = $1 AND is_active`, u.ID); n != 0 {
 		t.Errorf("%d active keys left", n)
+	}
+}
+
+func TestProvisionDisableRevokesGrants(t *testing.T) {
+	r := newBridgeRig(t)
+	u := r.newUser(t, user.RoleEditor)
+	ctx := database.WithSuperadmin(r.ctx)
+	var clientID uuid.UUID
+	if err := r.db.Pool().QueryRow(ctx, `INSERT INTO hatamoto_mcp_oauth_clients (name, redirect_uris) VALUES ('Example MCP client', ARRAY['https://client.example/cb']) RETURNING id`).Scan(&clientID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = r.db.Pool().Exec(database.WithSuperadmin(r.ctx), `DELETE FROM hatamoto_mcp_oauth_clients WHERE id = $1`, clientID)
+	})
+	if _, err := r.db.Pool().Exec(ctx, `INSERT INTO hatamoto_mcp_oauth_grants (user_id, client_id, scopes, resource) VALUES ($1,$2,ARRAY['read:entities'],'https://site.example/mcp')`, u.ID, clientID); err != nil {
+		t.Fatal(err)
+	}
+	prov := NewProvisioner(ProvisionerDeps{
+		Users: r.users, Identities: r.idents, Sessions: r.sessions, Keys: r.keys, Tokens: r.tokens,
+		Grants:    mcpoauth.NewStore(r.db, mcpoauth.Options{}),
+		AdminPath: func() string { return "/admin" }, Now: time.Now,
+	})
+
+	if err := prov.Disable(r.ctx, u.ID.String()); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.count(t, `SELECT count(*) FROM hatamoto_mcp_oauth_grants WHERE user_id = $1 AND revoked_at IS NULL`, u.ID); n != 0 {
+		t.Errorf("%d live grants left", n)
 	}
 }
 

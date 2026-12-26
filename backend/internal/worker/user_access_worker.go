@@ -32,6 +32,8 @@ type UserAccessJob struct {
 	Sessions func(ctx context.Context, id uuid.UUID) error
 	// Keys revokes the API keys the user created and returns how many.
 	Keys func(ctx context.Context, id uuid.UUID) (int64, error)
+	// Grants revokes the person's MCP connections and returns how many; nil skips it.
+	Grants func(ctx context.Context, id uuid.UUID) (int64, error)
 	// Audit records one audit entry as the scheduler.
 	Audit func(ctx context.Context, action, target string, detail map[string]any)
 	// Configured reports whether mail can be sent.
@@ -70,11 +72,11 @@ func (j *UserAccessJob) revoke(ctx context.Context, now time.Time) error {
 	return first
 }
 
-// revokeOne revokes sessions, then keys, then audits. When revoking fails the
+// revokeOne revokes sessions, keys and MCP connections, then audits. When revoking fails the
 // claim is released (on a context that survives a cancelled tick) so the next
 // run retries.
 func (j *UserAccessJob) revokeOne(ctx context.Context, u user.AccessUser) error {
-	keys, err := j.revokeAccess(ctx, u.ID)
+	keys, grants, err := j.revokeAccess(ctx, u.ID)
 	if err != nil {
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
@@ -84,22 +86,29 @@ func (j *UserAccessJob) revokeOne(ctx context.Context, u user.AccessUser) error 
 		return err
 	}
 	j.Audit(ctx, "user.access_ended", u.Email, map[string]any{
-		"email":        u.Email,
-		"ended_at":     u.EndsAt.UTC().Format(time.RFC3339),
-		"keys_revoked": keys,
+		"email":          u.Email,
+		"ended_at":       u.EndsAt.UTC().Format(time.RFC3339),
+		"keys_revoked":   keys,
+		"grants_revoked": grants,
 	})
 	return nil
 }
 
-func (j *UserAccessJob) revokeAccess(ctx context.Context, id uuid.UUID) (int64, error) {
+func (j *UserAccessJob) revokeAccess(ctx context.Context, id uuid.UUID) (keys, grants int64, err error) {
 	if err := j.Sessions(ctx, id); err != nil {
-		return 0, fmt.Errorf("revoke sessions: %w", err)
+		return 0, 0, fmt.Errorf("revoke sessions: %w", err)
 	}
-	keys, err := j.Keys(ctx, id)
+	keys, err = j.Keys(ctx, id)
 	if err != nil {
-		return 0, fmt.Errorf("revoke keys: %w", err)
+		return 0, 0, fmt.Errorf("revoke keys: %w", err)
 	}
-	return keys, nil
+	if j.Grants != nil {
+		grants, err = j.Grants(ctx, id)
+		if err != nil {
+			return 0, 0, fmt.Errorf("revoke connections: %w", err)
+		}
+	}
+	return keys, grants, nil
 }
 
 // remind sends one reminder per user and end date. It claims nothing when mail
