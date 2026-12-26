@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
+{{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}{{if .NoAddress}}{{template "hm/callout-start" (dict "Kind" "warning" "ID" "mcp-signin-no-address")}}<p>MCP sign-in needs your site's public address (PUBLIC_BASE_URL). Until it is set, MCP clients cannot find or use sign-in, even with the switch on.</p>{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{adminPath}}/settings/connected-apps" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "mcp-signin-card" "Title" "MCP sign-in" "Heading" "h2" "Description" "Let people connect MCP clients by signing in instead of pasting an API key."}}<div class="hm-setlist">

@@ -337,6 +337,9 @@ type Deps struct {
 	PublicAPI PublicAPISettings
 	// MCPSignIn is the switch behind Settings > Integrations > Connected apps; nil answers that page with 503.
 	MCPSignIn MCPSignInSettings
+	// MCPSignInNoAddress is true when the site has no public base URL: MCP sign-in then
+	// answers 404 whatever the switch says, and the Connected apps page says so.
+	MCPSignInNoAddress bool
 	// Comments is the comment store behind the Comments screen and Settings >
 	// Comments; nil hides the sidebar item and the cards and answers those
 	// pages with 503.
