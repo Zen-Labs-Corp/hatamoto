@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -37,6 +38,7 @@ type consentData struct {
 
 func (a *Admin) mountMCPConsent(account *httpx.Group) {
 	account.HandleFunc("GET "+consentPath, a.handleConsent)
+	account.HandleFunc("POST "+consentPath, a.handleConsentPost)
 }
 
 // consentOn reports whether the consent page is served: store wired, public address set and
@@ -148,4 +150,86 @@ func scopeStrings(in []auth.APIKeyScope) []string {
 		out[i] = string(s)
 	}
 	return out
+}
+
+// consentReturn is the page that hands the person back to the MCP client.
+type consentReturn struct {
+	ClientName, Target string
+	Allowed            bool
+}
+
+// presetScopes maps a posted preset value to its scopes.
+func presetScopes(v string) ([]auth.APIKeyScope, bool) {
+	switch v {
+	case "read":
+		return mcpoauth.PresetRead, true
+	case "readwrite":
+		return mcpoauth.PresetReadWrite, true
+	}
+	return nil, false
+}
+
+// handleConsentPost spends the pending request and answers the client: a code when the person
+// allows, an error otherwise. Only req, decision and preset are read from the form; everything
+// else comes from the stored request and the session. The answer is a 200 page (the admin
+// content security policy does not allow a form to leave the site, and there is no Location).
+func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if !a.consentOn(ctx) {
+		a.consentNotFound(w, r)
+		return
+	}
+	_ = r.ParseForm() // a malformed body leaves the form empty: the request is unknown
+	p, c, ok := a.loadConsent(w, r, r.PostFormValue("req"), true)
+	if !ok {
+		return
+	}
+	cu := userFrom(ctx)
+	params := url.Values{"state": {p.State}, "iss": {a.deps.MCPIssuer}}
+	decision := "denied"
+	var granted []string
+	switch {
+	case !a.can(ctx, authz.ActionAPIKeyCreatorAct):
+		params.Set("error", "access_denied")
+		decision = "refused"
+	case r.PostFormValue("decision") != "allow":
+		params.Set("error", "access_denied")
+	default:
+		preset, known := presetScopes(r.PostFormValue("preset"))
+		scopes := mcpoauth.LiveScopes(scopeStrings(preset), cu.Role)
+		switch {
+		case !known:
+			params.Set("error", "invalid_request")
+		case len(scopes) == 0:
+			params.Set("error", "access_denied")
+		default:
+			uid, _ := uuid.Parse(cu.ID)
+			granted = scopeStrings(scopes)
+			code, err := a.deps.MCPConsent.IssueCode(ctx, mcpoauth.CodeInput{
+				ClientID: c.ID, UserID: uid, RedirectURI: p.RedirectURI,
+				CodeChallenge: p.CodeChallenge, Resource: p.Resource, Scopes: granted,
+			})
+			if err != nil {
+				a.logger().Error("mcp consent issue code", "err", err)
+				params.Set("error", "server_error")
+				granted = nil
+			} else {
+				params.Set("code", code)
+				decision = "allowed"
+			}
+		}
+	}
+	a.audit(r, "mcp_oauth.consent", c.ID.String(), map[string]any{
+		"client": c.Name, "client_id": c.ID.String(), "decision": decision, "scopes": granted,
+	})
+	target, err := mcpoauth.RedirectWith(p.RedirectURI, params)
+	if err != nil {
+		a.ErrorBack(w, r, http.StatusBadRequest, "Request not valid", "The app's return address cannot be used.", a.adminPath+"/", "Back to the admin")
+		return
+	}
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	v := a.NewView(w, r, "Returning to "+c.Name)
+	v.ContinueTo = target
+	v.Data = consentReturn{ClientName: c.Name, Target: target, Allowed: decision == "allowed"}
+	a.Render(w, r, http.StatusOK, "oauth/return", v)
 }

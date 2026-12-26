@@ -132,8 +132,9 @@ type View struct {
 	// vw answers what the signed-in user may do; viewer() falls back for test-built Views.
 	vw    viewer
 	Title string
-	// ContinueTo, when set, is a same-origin address the page opens by itself
-	// (a meta refresh, which the content security policy does not govern).
+	// ContinueTo, when set, is an address the page opens by itself (a meta refresh, which the
+	// content security policy does not govern): same-origin, or the validated redirect address
+	// of an MCP client (ADR 0020 §4).
 	ContinueTo string
 	Crumbs     []Crumb
 	// ViewOnDate is the top bar's "View site on a date" control; nil hides it.
