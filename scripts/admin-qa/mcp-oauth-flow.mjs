@@ -80,7 +80,7 @@ try {
   await anon.fill("#email", process.env.QA_EMAIL || "owner@qa.test");
   await anon.fill("#password", password);
   await Promise.all([anon.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), anon.click(`form[action="${admin}/login"] button[type=submit]`)]);
-  check(new URL(anon.url()).searchParams.get("req") !== null, "sign-in lands on the consent page with its request");
+  check(!!new URL(anon.url()).searchParams.get("req"), "sign-in lands on the consent page with its request");
   await anon.getByText("Read and edit").click();
   await shot(anon, "step5b-consent-owner-1440.png");
   await anon.click('button.hm-btn--primary:has-text("Allow")');
