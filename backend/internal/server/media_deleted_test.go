@@ -171,6 +171,162 @@ func TestDeletedMediaIndex_ReloadAndErrors(t *testing.T) {
 	}
 }
 
+type fakeDeletedLoader struct {
+	mu    sync.Mutex
+	calls int
+	rows  []history.DeletedMediaPath
+	err   error
+	gate  chan struct{} // when non-nil, load blocks until it is closed
+}
+
+func (f *fakeDeletedLoader) load(ctx context.Context) ([]history.DeletedMediaPath, error) {
+	f.mu.Lock()
+	f.calls++
+	g, rows, err := f.gate, f.rows, f.err
+	f.mu.Unlock()
+	if g != nil {
+		select {
+		case <-g:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return rows, err
+}
+
+func (f *fakeDeletedLoader) set(fn func()) { f.mu.Lock(); fn(); f.mu.Unlock() }
+
+func (f *fakeDeletedLoader) callCount() int { f.mu.Lock(); defer f.mu.Unlock(); return f.calls }
+
+type testClock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *testClock) now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.t }
+
+func (c *testClock) advance(d time.Duration) { c.mu.Lock(); c.t = c.t.Add(d); c.mu.Unlock() }
+
+func newFakeIndex(rows []history.DeletedMediaPath) (*deletedMediaIndex, *fakeDeletedLoader, *testClock) {
+	f := &fakeDeletedLoader{rows: rows}
+	clk := &testClock{t: delT0}
+	x := newDeletedMediaIndex(f.load)
+	x.now = clk.now
+	return x, f, clk
+}
+
+var liveOnly = []history.DeletedMediaPath{{Path: "a/photo.png", Original: true, Live: true}}
+
+func TestDeletedMediaIndex_FailedReloadAfterInvalidateStaysStale(t *testing.T) {
+	x, f, clk := newFakeIndex(liveOnly)
+	ctx := context.Background()
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); ok || err != nil {
+		t.Fatalf("live lookup = %v, %v", ok, err)
+	}
+	f.set(func() { f.err = errors.New("down") })
+	x.invalidate()
+	// the clock stays inside the TTL: the stale snapshot must not be trusted
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); !errors.Is(err, errDeletedIndexStale) || ok {
+		t.Fatalf("after failed reload = %v, %v; want stale", ok, err)
+	}
+	calls := f.callCount()
+	if _, _, err := x.lookup(ctx, "a/photo.png"); !errors.Is(err, errDeletedIndexStale) {
+		t.Fatalf("second lookup = %v; want stale", err)
+	}
+	if f.callCount() != calls {
+		t.Fatalf("backoff ignored: calls %d -> %d", calls, f.callCount())
+	}
+	clk.advance(deletedMediaRetry)
+	if _, _, err := x.lookup(ctx, "a/photo.png"); !errors.Is(err, errDeletedIndexStale) {
+		t.Fatalf("lookup after retry window = %v; want stale", err)
+	}
+	if f.callCount() != calls+1 {
+		t.Fatalf("calls = %d, want %d", f.callCount(), calls+1)
+	}
+	f.set(func() { f.err = nil; f.rows = delRows() })
+	clk.advance(deletedMediaRetry)
+	if _, ok, err := x.lookup(ctx, "a/photo.png"); err != nil || !ok {
+		t.Fatalf("after a successful reload = %v, %v; want deleted", ok, err)
+	}
+}
+
+func TestDeletedMediaIndex_ReloadDoesNotBlock(t *testing.T) {
+	x, f, clk := newFakeIndex(delRows())
+	ctx := context.Background()
+	if _, ok, _ := x.lookup(ctx, "a/photo.png"); !ok {
+		t.Fatal("first lookup must find the deleted file")
+	}
+	first := x.snap.Load().at
+	clk.advance(deletedMediaTTL + time.Second)
+	gate := make(chan struct{})
+	f.set(func() { f.gate = gate })
+
+	lookup := func() {
+		t.Helper()
+		done := make(chan bool, 1)
+		go func() { _, ok, _ := x.lookup(ctx, "a/photo.png"); done <- ok }()
+		select {
+		case ok := <-done:
+			if !ok {
+				t.Error("old snapshot answer lost")
+			}
+		case <-time.After(time.Second):
+			t.Fatal("lookup blocked on the reload")
+		}
+	}
+	lookup()
+	lookup()
+	if n := f.callCount(); n != 2 {
+		t.Fatalf("calls = %d, want 2 (one load in flight)", n)
+	}
+	close(gate)
+	x.waitIdle()
+	if !x.snap.Load().at.After(first) {
+		t.Fatal("snapshot not refreshed")
+	}
+}
+
+func TestDeletedMediaIndex_DirtyWaiterHonoursCtx(t *testing.T) {
+	x, f, _ := newFakeIndex(delRows())
+	if _, ok, _ := x.lookup(context.Background(), "a/photo.png"); !ok {
+		t.Fatal("first lookup must find the deleted file")
+	}
+	gate := make(chan struct{})
+	f.set(func() { f.gate = gate })
+	x.invalidate()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { _, _, err := x.lookup(ctx, "a/photo.png"); done <- err }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, errDeletedIndexStale) {
+			t.Fatalf("err = %v, want stale", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("waiter ignored its ctx")
+	}
+	close(gate)
+	x.waitIdle()
+	if _, ok, err := x.lookup(context.Background(), "a/photo.png"); err != nil || !ok {
+		t.Fatalf("after the load = %v, %v", ok, err)
+	}
+}
+
+func TestDeletedMediaIndex_NeverLoadedVsInvalidated(t *testing.T) {
+	x, f, _ := newFakeIndex(nil)
+	f.set(func() { f.err = errors.New("down") })
+	if _, ok, err := x.lookup(context.Background(), "a/photo.png"); !errors.Is(err, errDeletedIndexUnavailable) || ok {
+		t.Fatalf("never loaded = %v, %v", ok, err)
+	}
+	y, g, _ := newFakeIndex(nil)
+	g.set(func() { g.err = errors.New("down") })
+	y.invalidate()
+	if _, ok, err := y.lookup(context.Background(), "a/photo.png"); !errors.Is(err, errDeletedIndexStale) || ok {
+		t.Fatalf("invalidated, never loaded = %v, %v", ok, err)
+	}
+}
+
 func TestDeletedMediaIndex_Nil(t *testing.T) {
 	var x *deletedMediaIndex
 	x.invalidate()
