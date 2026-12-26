@@ -232,7 +232,7 @@ func TestProfileConnectedAppsStates(t *testing.T) {
 		"empty, on":  {&fakeGrants{}, true, true, "No apps are connected"},
 		"empty, off": {&fakeGrants{}, false, false, ""},
 		"rows, off":  {&fakeGrants{rows: sampleGrants()[:1]}, false, true, "Example MCP client"},
-		"list error": {&fakeGrants{listErr: errors.New("db down")}, true, true, "Connected apps could not be loaded. Try again in a moment."},
+		"list error": {&fakeGrants{listErr: errors.New("db down")}, true, true, "/admin/profile#connected-apps\"><span>Retry</span>"},
 		"nil store":  {nil, true, false, ""},
 	} {
 		t.Run(name, func(t *testing.T) {

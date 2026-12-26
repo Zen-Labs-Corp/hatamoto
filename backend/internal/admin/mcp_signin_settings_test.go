@@ -169,7 +169,7 @@ func TestConnectedAppsOwnerList(t *testing.T) {
 		"rows, off": {&fakeGrants{rows: rows}, false, []string{"Edie", "MCP sign-in is off, so these apps cannot act"}, nil},
 		"empty":     {&fakeGrants{}, true, []string{"No MCP clients are connected"}, nil},
 		"empty off": {&fakeGrants{}, false, []string{"No MCP clients are connected"}, []string{"MCP sign-in is off, so"}},
-		"error":     {&fakeGrants{listErr: errors.New("db down")}, true, []string{"Connected apps could not be loaded. Try again in a moment."}, nil},
+		"error":     {&fakeGrants{listErr: errors.New("db down")}, true, []string{"Connected apps could not be loaded. Try again in a moment.", ">Retry<"}, nil},
 		"no store":  {nil, true, nil, []string{"connected-apps-list-card"}},
 	} {
 		t.Run(name, func(t *testing.T) {
