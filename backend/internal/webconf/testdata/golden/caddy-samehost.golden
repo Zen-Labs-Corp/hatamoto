@@ -9,7 +9,7 @@ example.com {
 	handle @hatamoto_preview_cookie {
 		reverse_proxy 127.0.0.1:8090
 	}
-	@hatamoto path /-/* /admin /admin/* /api-public /api-public/* /api/* /auth/* /f/* /forms/* /mcp /mcp/* /p/* /plugin-ui/* /preview/* /search /theme/assets/hm-live.js
+	@hatamoto path /-/* /admin /admin/* /api-public /api-public/* /api/* /auth/* /f/* /forms/* /mcp /mcp/* /oauth/* /p/* /plugin-ui/* /preview/* /search /theme/assets/hm-live.js
 	handle @hatamoto {
 		reverse_proxy 127.0.0.1:8090
 	}

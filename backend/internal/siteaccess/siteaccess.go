@@ -95,6 +95,8 @@ var bypassExact = map[string]bool{
 	"/api/v1/track": true,
 	// The MCP endpoint authenticates API keys itself.
 	"/mcp": true,
+	// MCP sign-in endpoints called by MCP clients (ADR 0020); the browser step /oauth/authorize follows the mode.
+	"/oauth/register": true, "/oauth/token": true, "/oauth/revoke": true,
 	// Machine ingest of agent access logs, authenticated by its own secret.
 	"/api/v1/public/agent-logs": true,
 }

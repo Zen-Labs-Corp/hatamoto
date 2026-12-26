@@ -72,6 +72,7 @@
 	RewriteRule ^/forms/ - [L]
 	RewriteRule ^/mcp$ - [L]
 	RewriteRule ^/mcp/ - [L]
+	RewriteRule ^/oauth/ - [L]
 	RewriteRule ^/p/ - [L]
 	RewriteRule ^/plugin-ui/ - [L]
 	RewriteRule ^/preview/ - [L]
@@ -96,6 +97,7 @@
 	ProxyPass /forms/ http://127.0.0.1:8090/forms/ nocanon
 	ProxyPassMatch ^(/mcp)$ http://127.0.0.1:8090$1 flushpackets=on
 	ProxyPass /mcp/ http://127.0.0.1:8090/mcp/ flushpackets=on nocanon
+	ProxyPass /oauth/ http://127.0.0.1:8090/oauth/ nocanon
 	ProxyPass /p/ http://127.0.0.1:8090/p/ nocanon
 	ProxyPass /plugin-ui/ http://127.0.0.1:8090/plugin-ui/ nocanon
 	ProxyPass /preview/ http://127.0.0.1:8090/preview/ nocanon
