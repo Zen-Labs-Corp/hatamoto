@@ -128,7 +128,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 		}
 		if spent {
 			if inGrace {
-				outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshGrace}
+				outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
 				return nil
 			}
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
@@ -136,7 +136,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 				return err
 			}
 			_, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_clients SET last_active_at = now() WHERE id = $1`, clientID)
-			outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshReuse}
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshReuse}
 			return err
 		}
 		var p Person
@@ -158,7 +158,7 @@ func (s *Store) Rotate(ctx context.Context, in RotateInput, allow AllowFunc) (Pa
 		err = tx.QueryRow(ctx, `UPDATE hatamoto_mcp_oauth_tokens SET spent_at = now()
 			WHERE id = $1 AND spent_at IS NULL RETURNING id`, tokenID).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			outcome = &RefreshError{GrantID: grantID, Err: ErrRefreshGrace}
+			outcome = &RefreshError{GrantID: grantID, UserID: userID, Err: ErrRefreshGrace}
 			return nil
 		}
 		if err != nil {

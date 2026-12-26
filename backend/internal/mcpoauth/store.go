@@ -35,13 +35,14 @@ var (
 	ErrRefreshReuse = errors.New("mcpoauth: refresh token reused")
 	ErrClientCap    = errors.New("mcpoauth: client limit reached")
 	ErrInvalidInput = errors.New("mcpoauth: invalid input")
+	ErrNotAllowed   = errors.New("mcpoauth: person may not connect MCP clients") // returned by an AllowFunc
 )
 
-// RefreshError is a refused refresh replay with the grant it belongs to. It unwraps to
+// RefreshError is a refused refresh replay with the grant and person it belongs to. It unwraps to
 // ErrRefreshGrace or ErrRefreshReuse, so errors.Is keeps working.
 type RefreshError struct {
-	GrantID uuid.UUID
-	Err     error
+	GrantID, UserID uuid.UUID
+	Err             error
 }
 
 func (e *RefreshError) Error() string { return e.Err.Error() }
@@ -76,6 +77,8 @@ type Person struct {
 }
 
 // AllowFunc lets the caller refuse a person before anything is issued. nil means allow.
+// It runs inside the store's transaction while row locks and a pool connection are held:
+// it must not touch the database. Return ErrNotAllowed to refuse.
 type AllowFunc func(ctx context.Context, p Person) error
 
 // Client is a registered public client.

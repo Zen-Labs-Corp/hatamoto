@@ -226,8 +226,8 @@ func TestTokenRotateErrorsCarryGrant(t *testing.T) {
 		t.Helper()
 		_, err := r.store.Rotate(ctx, tokRotate(c, pair.Refresh), nil)
 		var re *RefreshError
-		if !errors.Is(err, want) || !errors.As(err, &re) || re.GrantID != pair.GrantID {
-			t.Fatalf("err = %v (%+v), want %v with grant %s", err, re, want, pair.GrantID)
+		if !errors.Is(err, want) || !errors.As(err, &re) || re.GrantID != pair.GrantID || re.UserID != u {
+			t.Fatalf("err = %v (%+v), want %v with grant %s and person %s", err, re, want, pair.GrantID, u)
 		}
 	}
 	refrCheck(ErrRefreshGrace)
