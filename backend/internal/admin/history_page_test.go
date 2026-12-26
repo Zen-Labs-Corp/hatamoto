@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/a11y"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/history"
 )
 
@@ -165,5 +166,72 @@ func TestHistoryPageErrorAndAccess(t *testing.T) {
 	}
 	if rec := newRig(t).do("GET", "/admin/history", "owner-token", nil, nil); rec.Code != 404 {
 		t.Errorf("no reader = %d, want 404", rec.Code)
+	}
+}
+
+// countingEntities counts GetEntity calls.
+type countingEntities struct {
+	*fakeEntities
+	gets int
+}
+
+func (c *countingEntities) GetEntity(ctx context.Context, id uuid.UUID) (*entity.Entity, error) {
+	c.gets++
+	return c.fakeEntities.GetEntity(ctx, id)
+}
+
+func TestHistoryRowLinksEntityPage(t *testing.T) {
+	t.Parallel()
+
+	ents := newFakeEntities()
+	schema := ents.addSchema(1, "Page", "page", `{"type":"object"}`, `{}`, false)
+	pub := ents.addEntity(1, schema, "About", "about", entity.StatusPublished, `{}`, t0)
+	draft := ents.addEntity(2, schema, "Draft", "draft", entity.StatusDraft, `{}`, t0)
+	odd := ents.addEntity(3, schema, "Odd", "odd", entity.StatusPublished, `{}`, t0)
+	counted := &countingEntities{fakeEntities: ents}
+
+	paths := map[string]string{pub.Slug: "/p/about", draft.Slug: "/p/draft", odd.Slug: "//evil.example/x"}
+	h := &fakeHistory{}
+	g := newRig(t, func(d *Deps) {
+		d.History = h
+		d.AsOfLink = fakeAsOfLink
+		d.Content.Entities = counted
+		d.Content.PublicPath = func(_ context.Context, e *entity.Entity) string { return paths[e.Slug] }
+	})
+	at := time.Date(2026, 3, 14, 9, 30, 0, 0, time.UTC)
+	ch := func(kind history.Kind, verb history.Verb, obj string) history.Change {
+		return history.Change{Kind: kind, Verb: verb, At: at, Label: "x", ObjectID: obj, Count: 1}
+	}
+	h.page = history.TimelinePage{Changes: []history.Change{
+		ch(history.KindEntityPublished, history.VerbChanged, pub.ID.String()),
+		ch(history.KindEntityPublished, history.VerbAdded, pub.ID.String()),
+		ch(history.KindEntityPublished, history.VerbRemoved, pub.ID.String()),
+		ch(history.KindEntityPublished, history.VerbChanged, draft.ID.String()),
+		ch(history.KindEntityPublished, history.VerbChanged, odd.ID.String()),
+		ch(history.KindEntityPublished, history.VerbChanged, "not-a-uuid"),
+		ch(history.KindEntityPublished, history.VerbChanged, uuid.NewString()),
+		ch(history.KindMenu, history.VerbChanged, pub.ID.String()),
+	}}
+
+	rec := g.do("GET", "/admin/history", "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if n := strings.Count(body, "next=%2Fp%2Fabout"); n != 2 {
+		t.Errorf("entity page links = %d, want 2 (changed + added)", n)
+	}
+	if n := strings.Count(body, "next=%2Fp%2F"); n != 2 {
+		t.Errorf("only the published entry may link its page, got %d /p/ links", n)
+	}
+	if strings.Contains(body, "evil.example") {
+		t.Error("a non-local public path reached the link")
+	}
+	if n := strings.Count(body, "next=%2F"); n != 2+6 {
+		t.Errorf("links with a next = %d, want 8 (2 entity pages + 6 root)", n)
+	}
+	// pub (memoised), draft, odd, and the unknown UUID: one lookup each.
+	if counted.gets != 4 {
+		t.Errorf("GetEntity calls = %d, want 4", counted.gets)
 	}
 }

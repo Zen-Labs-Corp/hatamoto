@@ -1,12 +1,17 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/history"
 )
 
@@ -166,6 +171,7 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 		Columns: []ui.Col{{Key: "when", Label: "When"}, {Key: "change", Label: "Change"}, {Key: "by", Label: "By"}},
 		Empty:   empty,
 	}
+	nextMemo := map[string]string{}
 	for i, c := range page.Changes {
 		when := fmtDateTime(c.At.In(loc))
 		text := historyChangeText(c)
@@ -173,7 +179,7 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 			{Text: when, Nowrap: true}, {Text: text, Clip: true}, {Text: who(c)},
 		}}
 		if a.deps.AsOfLink != nil {
-			row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, "/"), Button: true, OpenNew: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
+			row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, a.historyNext(ctx, c, nextMemo)), Button: true, OpenNew: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
 		}
 		t.Rows = append(t.Rows, row)
 	}
@@ -201,4 +207,28 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 		StartsOn string
 	}{t, older, newest, startsOn}
 	a.Render(w, r, http.StatusOK, historyPage, v)
+}
+
+// historyNext is the public path the "View site here" button opens: a
+// published entry's own page, or "/" for everything else (removals, entries
+// no longer published, other kinds, or when the entry cannot be resolved).
+// memo keeps it to one lookup per object per request.
+func (a *Admin) historyNext(ctx context.Context, c history.Change, memo map[string]string) string {
+	if c.Kind != history.KindEntityPublished || c.Verb == history.VerbRemoved ||
+		a.deps.Content.Entities == nil || a.deps.Content.PublicPath == nil {
+		return "/"
+	}
+	if p, ok := memo[c.ObjectID]; ok {
+		return p
+	}
+	p := "/"
+	if id, err := uuid.Parse(c.ObjectID); err == nil {
+		if e, err := a.deps.Content.Entities.GetEntity(ctx, id); err == nil && e.Status == entity.StatusPublished {
+			if u := a.deps.Content.PublicPath(ctx, e); strings.HasPrefix(u, "/") && !strings.HasPrefix(u, "//") {
+				p = u
+			}
+		}
+	}
+	memo[c.ObjectID] = p
+	return p
 }
