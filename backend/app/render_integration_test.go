@@ -5,6 +5,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -120,6 +121,69 @@ func TestRenderCLI_Paths(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(out2, "later")); err == nil {
 		t.Error("a missing page left a file")
+	}
+}
+
+// captureStderr runs fn with os.Stderr redirected and returns what it wrote. The swap is
+// process-wide, so callers must not run in parallel (renderCLISite already forbids it).
+func captureStderr(t *testing.T, fn func()) string {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	done := make(chan string)
+	go func() {
+		b, _ := io.ReadAll(r)
+		done <- string(b)
+	}()
+	defer func() { os.Stderr = old }()
+	fn()
+	os.Stderr = old
+	w.Close()
+	return <-done
+}
+
+// A page that fails to render must not stop --all: the error is reported, the exit code is 1
+// and every other page is still written.
+func TestRenderCLI_AllReportsFailedPage(t *testing.T) {
+	pool, _ := renderCLISite(t)
+	ctx := context.Background()
+	// A page with slug "media" is listed in the sitemap, but /media is the media route and
+	// answers 404, which Build reports as a failed page.
+	if _, err := pool.Exec(ctx, `INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes)
+		SELECT $1,id,'Media','media','published','2026-01-01T00:00:00Z','{"content":"<p>Body.</p>"}'::jsonb
+		FROM hatamoto_entity_schemas WHERE slug='page'`, uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	var at time.Time
+	if err := pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "all")
+	var buf bytes.Buffer
+	var err error
+	stderr := captureStderr(t, func() {
+		err = runRender(ctx, []string{"--as-of", at.UTC().Format(time.RFC3339Nano), "--out", out, "--all"}, &buf)
+	})
+	if ee, ok := err.(exitError); !ok || ee.code != 1 {
+		t.Fatalf("err = %v, want exit 1\n%s", err, buf.String())
+	}
+	if !strings.Contains(buf.String(), "(1 failed)") {
+		t.Errorf("output = %s", buf.String())
+	}
+	if !strings.Contains(stderr, "render: /media: render 404") {
+		t.Errorf("stderr = %s", stderr)
+	}
+	for _, f := range []string{"index.html", "pricing/index.html", "later/index.html"} {
+		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
+			t.Errorf("missing %s: %v", f, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(out, "media", "index.html")); err == nil {
+		t.Error("the failed page left a file")
 	}
 }
 
