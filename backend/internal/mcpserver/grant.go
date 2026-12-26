@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"encoding/json/jsontext"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -10,6 +11,17 @@ import (
 	hmauth "hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/mcpoauth"
 )
+
+// grantKeyName is the name a grant's in-memory key carries into version summaries
+// ("[mcp:<name>]", tools_versions.go, tools_content.go, tools_builder_docs.go). The client
+// chose it, so it is cleaned, brackets become parentheses, and it is capped at 40 runes.
+func grantKeyName(client string) string {
+	n := strings.NewReplacer("[", "(", "]", ")").Replace(mcpoauth.CleanClientName(client))
+	if r := []rune(n); len(r) > 40 {
+		n = strings.TrimSpace(string(r[:40]))
+	}
+	return n
+}
 
 // grantCaller is the person and client behind a grant token; nil for an API key.
 type grantCaller struct {
