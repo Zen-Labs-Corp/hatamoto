@@ -69,6 +69,7 @@ func TestCoreOAuthPathsMatchRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := 0
+	served := map[string]bool{}
 	for _, rt := range table {
 		_, p, _ := strings.Cut(rt.Pattern, " ")
 		if !strings.HasPrefix(p, "/oauth/") {
@@ -76,6 +77,7 @@ func TestCoreOAuthPathsMatchRoutes(t *testing.T) {
 		}
 		seen++
 		seg := strings.Split(strings.TrimPrefix(p, "/oauth/"), "/")[0]
+		served[seg] = true
 		if !slices.Contains(modhost.CoreOAuthPaths, seg) || modhost.RouteRefusal("/oauth/"+seg+"/") == "" {
 			t.Errorf("core route %s is not covered by modhost.CoreOAuthPaths", rt.Pattern)
 		}
@@ -84,6 +86,9 @@ func TestCoreOAuthPathsMatchRoutes(t *testing.T) {
 		t.Fatal("the route table has no /oauth/ route: the mount moved and this test went blind")
 	}
 	for _, seg := range modhost.CoreOAuthPaths {
+		if !served[seg] {
+			t.Errorf("modhost.CoreOAuthPaths names /oauth/%s but core serves no route there", seg)
+		}
 		if modhost.RouteRefusal("/oauth/"+seg+"/") == "" {
 			t.Errorf("/oauth/%s/ is not refused", seg)
 		}

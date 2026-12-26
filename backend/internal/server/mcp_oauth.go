@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"net/url"
 
 	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/admin"
@@ -15,9 +16,11 @@ import (
 )
 
 var (
-	_ oauthhttp.Store       = (*mcpoauth.Store)(nil)
-	_ oauthhttp.TokenStore  = (*mcpoauth.Store)(nil)
-	_ admin.MCPConsentStore = (*mcpoauth.Store)(nil)
+	_ oauthhttp.Store      = (*mcpoauth.Store)(nil)
+	_ oauthhttp.TokenStore = (*mcpoauth.Store)(nil)
+
+	_ oauthhttp.AuthorizeStore = (*mcpoauth.Store)(nil)
+	_ admin.MCPConsentStore    = (*mcpoauth.Store)(nil)
 )
 
 // mcpOAuthAllow refuses a person who may no longer let a client act for them
@@ -55,24 +58,35 @@ func (s *Server) mcpOAuthEnabled(ctx context.Context) bool {
 	return err == nil && c.MCPOAuth
 }
 
+// mcpSignInURL is the admin sign-in link the authorize page offers: next is the consent page for
+// req. The admin address is read per request because it can change at runtime.
+func (s *Server) mcpSignInURL(req string) string {
+	p := s.adminPathValue()
+	return p + "/login?next=" + url.QueryEscape(p+admin.ConsentPath+"?req="+req)
+}
+
 // mountMCPOAuth serves the MCP sign-in discovery documents, client
-// registration, token issue and revocation (ADR 0020); all answer 404 while the switch is off.
+// registration, the authorization page, token issue and revocation (ADR 0020); all answer 404
+// while the switch is off.
 func (s *Server) mountMCPOAuth(r *httpx.Group) {
 	d := oauthhttp.Deps{
-		Origin:   publicOrigin(s.cfg),
-		Enabled:  s.mcpOAuthEnabled,
-		NotFound: http.HandlerFunc(notFoundHandler),
-		Logger:   s.logger,
-		Allow:    mcpOAuthAllow,
-		Audit:    func(ctx context.Context, ev audit.Event) { s.recordProvisionerAudit(ctx, ev) },
+		Origin:    publicOrigin(s.cfg),
+		Enabled:   s.mcpOAuthEnabled,
+		NotFound:  http.HandlerFunc(notFoundHandler),
+		Logger:    s.logger,
+		Allow:     mcpOAuthAllow,
+		SignInURL: s.mcpSignInURL,
+		Audit:     func(ctx context.Context, ev audit.Event) { s.recordProvisionerAudit(ctx, ev) },
 	}
 	if s.mcpOAuth != nil { // never a typed nil in the interface
 		d.Store = s.mcpOAuth
 		d.Tokens = s.mcpOAuth
+		d.Authorize = s.mcpOAuth
 	}
 	h := oauthhttp.New(d)
 	if s.mcpOAuth != nil {
 		s.mcpOAuth.OnRevoke(h.ForgetGrants)
+		s.mcpOAuth.OnReplace(h.EvictGrants)
 	}
 	h.Mount(r)
 }
