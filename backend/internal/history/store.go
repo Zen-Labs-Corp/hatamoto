@@ -106,17 +106,26 @@ func (s *Store) AllAsOf(ctx context.Context, k Kind, at time.Time) ([]Version, e
 	return out, rows.Err()
 }
 
+// queryTime runs a single-row time query and releases the connection before
+// returning, so no connection is held while the retention cap is read.
+func (s *Store) queryTime(ctx context.Context, query string, args ...any) (*time.Time, error) {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	var t *time.Time
+	if err := conn.QueryRow(ctx, query, args...).Scan(&t); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
 // Start returns the earliest recorded time of a kind, or the cap floor when the
 // Store has a cap and it is later; ok is false when the kind has no rows.
 func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
-	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	t, err := s.queryTime(ctx, `SELECT min(valid_from) FROM hatamoto_history WHERE kind = $1`, string(k))
 	if err != nil {
-		return time.Time{}, false, fmt.Errorf("acquire db conn: %w", err)
-	}
-	defer conn.Release()
-
-	var t *time.Time
-	if err := conn.QueryRow(ctx, `SELECT min(valid_from) FROM hatamoto_history WHERE kind = $1`, string(k)).Scan(&t); err != nil {
 		return time.Time{}, false, fmt.Errorf("history start: %w", err)
 	}
 	if t == nil {
@@ -134,16 +143,10 @@ func (s *Store) Start(ctx context.Context, k Kind) (time.Time, bool, error) {
 // row is left, or the cap floor when the Store has a cap and it is later. ok is
 // false on an empty history.
 func (s *Store) Earliest(ctx context.Context) (time.Time, bool, error) {
-	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
-	if err != nil {
-		return time.Time{}, false, fmt.Errorf("acquire db conn: %w", err)
-	}
-	defer conn.Release()
-
-	var t *time.Time
-	if err := conn.QueryRow(ctx, `SELECT coalesce(
+	t, err := s.queryTime(ctx, `SELECT coalesce(
 		(SELECT max(valid_from) FROM hatamoto_history WHERE op = 'baseline'),
-		(SELECT min(valid_from) FROM hatamoto_history))`).Scan(&t); err != nil {
+		(SELECT min(valid_from) FROM hatamoto_history))`)
+	if err != nil {
 		return time.Time{}, false, fmt.Errorf("history earliest: %w", err)
 	}
 	if t == nil {
