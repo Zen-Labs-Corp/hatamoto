@@ -152,6 +152,9 @@ func TestAuthorizeRefuses(t *testing.T) {
 		{"state missing", del("state"), ""},
 		{"state long", set("state", strings.Repeat("a", 1025)), ""},
 		{"scope long", set("scope", strings.Repeat("a", 1025)), ""},
+		{"state invalid utf8", set("state", "a\xff"), ""},
+		{"state nul", set("state", "a\x00b"), ""},
+		{"scope nul", set("scope", "read\x00"), ""},
 		{"state repeated", set("state", "a"), "&state=b"},
 	}
 	for _, tc := range cases {

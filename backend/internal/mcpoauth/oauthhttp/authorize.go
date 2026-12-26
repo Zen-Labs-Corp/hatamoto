@@ -5,6 +5,8 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -75,7 +77,8 @@ func (h *Handler) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		!isChallenge(challenge),
 		resource != mcpoauth.Resource(h.origin()),
 		len(state) < 1 || len(state) > maxAuthorizeField,
-		len(scope) > maxAuthorizeField:
+		len(scope) > maxAuthorizeField,
+		!storableText(state) || !storableText(scope):
 		h.authorizeBad(w)
 		return
 	}
@@ -92,6 +95,11 @@ func (h *Handler) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.authorizeRender(w, http.StatusOK, authorizeView{OK: true, Href: h.d.SignInURL(id)})
+}
+
+// storableText reports whether s can be stored in a text column: valid UTF-8 without NUL.
+func storableText(s string) bool {
+	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }
 
 // isChallenge reports whether s is an S256 code challenge: 43 base64url characters.
