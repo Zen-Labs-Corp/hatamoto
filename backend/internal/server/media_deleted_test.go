@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -276,6 +277,10 @@ func TestDeletedMediaIndex_ReloadDoesNotBlock(t *testing.T) {
 	}
 	lookup()
 	lookup()
+	// the load goroutine may not have reached the loader yet
+	for deadline := time.Now().Add(time.Second); f.callCount() < 2 && time.Now().Before(deadline); {
+		runtime.Gosched()
+	}
 	if n := f.callCount(); n != 2 {
 		t.Fatalf("calls = %d, want 2 (one load in flight)", n)
 	}
