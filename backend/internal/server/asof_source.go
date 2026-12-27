@@ -275,7 +275,7 @@ func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[strin
 const (
 	asOfCacheSize    = 4
 	asOfCacheTTL     = 10 * time.Minute
-	asOfTransientTTL = 30 * time.Second // a source degraded by a failure that may pass
+	asOfTransientTTL = 15 * time.Second // a source degraded by a failure that may pass
 
 	// asOfSourceBuildTimeout bounds a shared source build; it runs detached from the request
 	// that started it, so a cancelled request does not fail the others waiting on it.

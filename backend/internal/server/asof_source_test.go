@@ -285,3 +285,20 @@ func TestAsOfBuildErrorNotCached(t *testing.T) {
 		t.Errorf("builds = %d, want 2 (errors are not cached)", builds)
 	}
 }
+
+func TestAsOfCacheDegradedSourceRebuiltWithin15s(t *testing.T) {
+	const maxTransient = 15 * time.Second // a failure that may pass is retried within 15 s
+	now := asOfTestNow
+	c := &asOfCache{now: func() time.Time { return now }}
+	bad, good := newAsOfSource(asOfTestNow, time.Time{}), newAsOfSource(asOfTestNow, time.Time{})
+	bad.transient.Store(true) // a history read failed while building it
+	c.put("bad", bad)
+	c.put("good", good)
+	now = asOfTestNow.Add(maxTransient + time.Second)
+	if c.get("bad") != nil {
+		t.Errorf("degraded source served %v after it was built", maxTransient+time.Second)
+	}
+	if c.get("good") != good {
+		t.Error("healthy source expired early")
+	}
+}

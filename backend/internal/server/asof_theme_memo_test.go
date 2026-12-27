@@ -75,3 +75,17 @@ func TestAsOfGateThemeIsMemoized(t *testing.T) {
 		t.Fatalf("themeAt calls = %d, want 1", n)
 	}
 }
+
+func TestAsOfThemeMemoTransientWithin15s(t *testing.T) {
+	const maxTransient = 15 * time.Second
+	now := asOfTestNow
+	m := &asOfThemeMemo{now: func() time.Time { return now }}
+	n := 0
+	resolve := func() asOfTheme { n++; return asOfTheme{Key: defaultThemeKey, Transient: true} }
+	m.get(asOfTestNow, resolve)
+	now = now.Add(maxTransient + time.Second)
+	m.get(asOfTestNow, resolve)
+	if n != 2 {
+		t.Fatalf("transient theme reused after %v (resolves=%d)", maxTransient+time.Second, n)
+	}
+}
