@@ -3,12 +3,10 @@
 (function () {
   'use strict';
 
-  // Owner text for the page language rides on this script's own tag as
-  // data-hm-* attributes, present only when overridden; English is the default.
+  // Owner text rides on this tag as data-hm-* attributes; English is the default.
   var SELF = document.currentScript;
   function say(name, english) {
-    var v = SELF && SELF.getAttribute('data-hm-' + name);
-    return v || english;
+    return (SELF && SELF.getAttribute('data-hm-' + name)) || english;
   }
 
   // Keys left out of the JSON body: the honeypot, the redirect target and the
