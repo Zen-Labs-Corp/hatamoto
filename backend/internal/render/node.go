@@ -225,8 +225,7 @@ func (b builderCSS) islands() template.HTML {
 	return widgets().islandTags(b.kinds)
 }
 
-// pending reports whether the page needs the builder stylesheet at all: a doc
-// of only v1-shaped nodes needs none (public output stays byte-identical to v1).
+// pending reports whether the page needs builder styles beyond site tokens.
 func (b builderCSS) pending() bool { return b.native || len(b.css) > 0 || b.canvas }
 
 // marker is the substring that proves the theme printed head().
@@ -241,6 +240,9 @@ func (b builderCSS) marker() string {
 // sheet plus one tag per node so the editor can swap a node's rules on patch.
 func (b builderCSS) head() template.HTML {
 	if !b.pending() {
+		if b.tokens != "" {
+			return template.HTML(`<style id="hm-builder-css">` + b.tokens + `</style>`) // #nosec G203 -- TokenCSS validates names and values.
+		}
 		return ""
 	}
 	ids := make([]string, 0, len(b.css))

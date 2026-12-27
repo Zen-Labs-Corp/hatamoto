@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Site design tokens on section-only pages
+
+- **What.** Changes to design tokens now reach theme sections even on pages that use no native builder blocks.
+- **Compatibility.** Only themes that enable `builder.tokens` and sites with custom token values are affected.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in connections act within the person's role
 
 - **What.** An MCP client connected by signing in now publishes, unpublishes or changes live content directly only for a person who may decide reviews: with the built-in roles, Owners, Editors and Reviewers. For Authors and Contributors a publish request or a change to live content waits for review when the site has a review rule, and is refused with the reason when nothing holds it. Every refusal names the role and the next step, for example `forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` The consent screen tells Authors, Contributors and Read-only people what the connection cannot do. `tools/list` is unchanged. The MCP guide has a table of what each role may do.

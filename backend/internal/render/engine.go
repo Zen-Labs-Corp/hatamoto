@@ -763,6 +763,9 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.Blocks, docCSS = e.docBlocks(c, v)
 	} else {
 		d.Blocks = prepareSectionsFor(c.theme, v.Sections, v.Canvas, v)
+		if c.theme.BuilderTokens {
+			docCSS = newBuilderCSS(c, v, false)
+		}
 	}
 	// Body is expanded here, before the form island decision below.
 	d.Body = template.HTML(RewriteEntityLinks(string(e.entryBody(c, tmpl, v, settings)), v.EntityLinks)) // #nosec G203 -- sanitised, only href replaced
@@ -791,7 +794,8 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	framed := v.Preview || v.Canvas
 	editor := framed || v.Access != nil || v.CommentConfirm != nil || v.CommentSignIn != nil // access, comment-confirm and comment-signin pages run no plugin or page scripts
 	d.PluginHead, d.PluginBody = pluginAssetMarkup(!editor)
-	d.PluginHead += docCSS.head()
+	builderHead := docCSS.head()
+	d.PluginHead += builderHead
 	var islands template.HTML
 	if !editor {
 		islands = docCSS.islands()
@@ -841,8 +845,8 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		return fmt.Errorf("render %s: %w", candidates[0], err)
 	}
 	out := buf.Bytes()
-	if docCSS.pending() && !bytes.Contains(out, []byte(docCSS.marker())) {
-		out = spliceHead(out, docCSS.head()) // the theme never printed plugin-head
+	if builderHead != "" && !bytes.Contains(out, []byte(docCSS.marker())) {
+		out = spliceHead(out, builderHead) // the theme never printed plugin-head
 	}
 	if c.preload != "" {
 		out = spliceHead(out, c.preload) // theme.json "preload": core adds the links, no theme template needed
