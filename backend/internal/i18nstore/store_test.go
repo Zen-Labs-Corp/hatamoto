@@ -107,6 +107,30 @@ func TestSetValidatesBeforeSQL(t *testing.T) {
 	}
 }
 
+func TestSetManyRefusesBeforeSQL(t *testing.T) {
+	s := NewStatic(testCat, nil)
+	ctx := context.Background()
+	if err := s.SetMany(ctx, "x y", map[string]string{"core.test.hello": "[fr] Hello"}); !errors.Is(err, ErrInvalidLocale) {
+		t.Errorf("invalid locale: %v", err)
+	}
+	for _, rows := range []map[string]string{
+		{"core.test.nope": "[fr] x"},
+		{"core.test.greet": "[fr] Hi {other}"},
+		{"core.test.hello": "[fr] Hello", "core.test.greet": "[fr] Hi"},
+	} {
+		err := s.SetMany(ctx, "fr", rows)
+		if err == nil || errors.Is(err, errReadOnly) {
+			t.Errorf("SetMany(%v) = %v, want a validation error", rows, err)
+		}
+	}
+	if err := s.SetMany(ctx, "fr", map[string]string{"core.test.hello": "[fr] Hello"}); !errors.Is(err, errReadOnly) {
+		t.Errorf("valid rows on a static store: %v", err)
+	}
+	if err := s.SetMany(ctx, "fr", nil); err != nil {
+		t.Errorf("empty rows: %v", err)
+	}
+}
+
 func TestSnapshotForMemoAllocs(t *testing.T) {
 	s := NewStatic(testCat, i18n.Overrides{"fr": {"core.test.hello": "[fr] Hello"}})
 	sn := s.Get(context.Background())
