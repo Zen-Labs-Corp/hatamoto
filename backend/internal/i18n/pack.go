@@ -1,0 +1,142 @@
+package i18n
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+const (
+	// ScopeAdmin is accepted in packs; core has no admin catalog before phase 3.
+	ScopeAdmin = "admin"
+	// PackMaxBytes caps one pack catalog file.
+	PackMaxBytes = 8 << 20
+	// PackMaxEntries caps the entries of one pack catalog file.
+	PackMaxEntries = 20000
+)
+
+var sourceRE = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// PackEntry is one translated string of a pack catalog. Source is the
+// SourceHash of the English entry it was translated from ("" = current).
+// An empty Text means untranslated.
+type PackEntry struct {
+	ID     string            `json:"id"`
+	Text   string            `json:"text"`
+	Plural map[string]string `json:"plural,omitempty"`
+	Source string            `json:"source,omitempty"`
+}
+
+// PackFile is a pack catalog file (catalog/public.json, catalog/admin.json).
+// It is a superset of File, so an `i18n extract` output is a valid start.
+type PackFile struct {
+	Format  int         `json:"format"`
+	Scope   string      `json:"scope"`
+	Locale  string      `json:"locale"`
+	Entries []PackEntry `json:"entries"`
+}
+
+// ValidPackText applies the pack text rules: 1..MaxTextLen runes, no < or >,
+// no control characters. Unlike ValidText it allows &.
+func ValidPackText(s string) error {
+	n := utf8.RuneCountInString(s)
+	if n == 0 {
+		return fmt.Errorf("text is empty")
+	}
+	if n > MaxTextLen {
+		return fmt.Errorf("text is %d characters, the limit is %d", n, MaxTextLen)
+	}
+	if strings.ContainsAny(s, "<>") {
+		return fmt.Errorf("text contains < or >")
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return fmt.Errorf("text contains a control character")
+		}
+	}
+	return nil
+}
+
+// ParsePackFile decodes and validates a pack catalog file. It refuses a file
+// over PackMaxBytes, a format outside [FormatMin, FormatMax] (*FormatError),
+// unknown members, a bad scope or locale, too many entries and any bad entry.
+func ParsePackFile(b []byte) (*PackFile, error) {
+	if len(b) > PackMaxBytes {
+		return nil, fmt.Errorf("catalog file is %d bytes, the limit is %d", len(b), PackMaxBytes)
+	}
+	var head struct {
+		Format int `json:"format"`
+	}
+	if jsonx.Unmarshal(b, &head) == nil {
+		if err := checkFormat(head.Format); err != nil {
+			return nil, err
+		}
+	}
+	var f PackFile
+	if err := jsonx.Unmarshal(b, &f, jsonx.StrictNoUnknown); err != nil {
+		return nil, fmt.Errorf("catalog file: %w", err)
+	}
+	if f.Scope != ScopePublic && f.Scope != ScopeAdmin {
+		return nil, fmt.Errorf("catalog scope %q, want %q or %q", f.Scope, ScopePublic, ScopeAdmin)
+	}
+	loc, ok := NormalizeLocale(f.Locale)
+	if !ok {
+		return nil, fmt.Errorf("catalog locale %q is not a valid language tag", f.Locale)
+	}
+	f.Locale = loc
+	if len(f.Entries) > PackMaxEntries {
+		return nil, fmt.Errorf("catalog has %d entries, the limit is %d", len(f.Entries), PackMaxEntries)
+	}
+	seen := make(map[string]bool, len(f.Entries))
+	for _, e := range f.Entries {
+		if !ValidID(e.ID) {
+			return nil, fmt.Errorf("invalid string id %q", e.ID)
+		}
+		if seen[e.ID] {
+			return nil, fmt.Errorf("%s: duplicate id", e.ID)
+		}
+		seen[e.ID] = true
+		if e.Source != "" && !sourceRE.MatchString(e.Source) {
+			return nil, fmt.Errorf("%s: source %q is not 16 lower-case hex characters", e.ID, e.Source)
+		}
+		if e.Text != "" {
+			if err := ValidPackText(e.Text); err != nil {
+				return nil, fmt.Errorf("%s: %w", e.ID, err)
+			}
+		}
+		for _, form := range slices.Sorted(maps.Keys(e.Plural)) {
+			if !slices.Contains(categories, form) {
+				return nil, fmt.Errorf("%s: plural key %q is not a plural category (the other form goes in text)", e.ID, form)
+			}
+			if text := e.Plural[form]; text != "" {
+				if err := ValidPackText(text); err != nil {
+					return nil, fmt.Errorf("%s:%s: %w", e.ID, form, err)
+				}
+			}
+		}
+	}
+	return &f, nil
+}
+
+// SourceHash identifies the English text an entry was translated from: the hex
+// of the first 8 bytes of SHA-256 over Text, then for each plural category
+// present, in categories order, "\x1f"+category+"\x1e"+text. Published packs
+// carry it, so the framing must not change.
+func SourceHash(e Entry) string {
+	h := sha256.New()
+	h.Write([]byte(e.Text))
+	for _, cat := range categories {
+		if text, ok := e.Plural[cat]; ok {
+			h.Write([]byte("\x1f" + cat + "\x1e" + text))
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil)[:8])
+}
