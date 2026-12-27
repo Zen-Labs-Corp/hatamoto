@@ -399,7 +399,7 @@ func TestThemeCheckWarnings(t *testing.T) {
 		"warning: sections/hero.html:2: dynamic tag name `<{{$tag}}>`" + dyn +
 		"warning: sections/hero.html:2: dynamic tag name `</{{$tag}}>`" + dyn +
 		"warning: sections/hero.html:3: .Content.subtitel is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle.\n" +
-		"warning: sections/hero.html:4: .Page.Slug is not a field of a section's .Page. Known: Forms, Path, Submitted, FormError, PageNum, Params, Strings, Links, Site, Kind.\n" +
+		"warning: sections/hero.html:4: .Page.Slug is not a field of a section's .Page. Known: Forms, Path, Submitted, FormError, PageNum, Params, Strings, Localizer, Links, Site, Kind.\n" +
 		"warning: sections/posts.html:3: range over a query result; a query returns {Items, Total, Page, Pages, Limit}. Use `range $r.Items`.\n" +
 		"ok: theme mytheme v1.0.0\n"
 	if out.String() != want {
