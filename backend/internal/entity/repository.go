@@ -584,6 +584,9 @@ func (r *PostgresEntityRepository) Update(ctx context.Context, id uuid.UUID, use
 	if input.ExpectedVersion != nil && *input.ExpectedVersion != currentVersion {
 		return nil, &VersionConflictError{Current: currentVersion}
 	}
+	if input.RefuseLive && live(EntityStatus(prevStatus)) {
+		return nil, ErrNoReviewStep
+	}
 
 	// An existing clash stays editable: the cross-locale check runs only when
 	// the slug, the locale or (for nested types) the parent actually changes.
