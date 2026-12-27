@@ -19,6 +19,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
 )
 
@@ -326,5 +327,57 @@ func TestAsOfSourceEngineFallbackIsShortLived(t *testing.T) {
 	now = now.Add(maxTransient + time.Second)
 	if c.get("k") != nil {
 		t.Errorf("fallback source served %v after it was built", maxTransient+time.Second)
+	}
+}
+
+func TestAsOfSourceOldThemeInvalidFallsBackToToday(t *testing.T) {
+	s := &Server{logger: slog.New(slog.DiscardHandler)}
+	// parses, but fails when the smoke render executes it
+	broken := fstest.MapFS{"partials/footer.html": {Data: []byte(`{{define "footer"}}{{len 3}}{{end}}`)}}
+	info := &asOfThemeInfo{Name: "kiri", Version: "1.0.0"}
+	reported := 0
+	th := asOfTheme{Key: "v|k", Old: true, Layers: []fs.FS{broken}, Info: info, invalid: func(error) { reported++ }}
+	a, err := s.asOfSourceFor(context.Background(), asOfTestNow, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if eng, err := a.engineFor(); err != nil || eng == nil {
+		t.Fatalf("today's engine: %v", err)
+	}
+	if a.old || a.themeInfo == nil || a.themeInfo.Fallback != packages.FallbackInvalid {
+		t.Fatalf("old = %v, info = %+v", a.old, a.themeInfo)
+	}
+	if !strings.Contains(a.themeNote, "could not be loaded") || !strings.Contains(a.themeNote, "kiri 1.0.0") {
+		t.Errorf("note = %q", a.themeNote)
+	}
+	if reported != 1 {
+		t.Errorf("invalid reported %d times, want 1", reported)
+	}
+	if !a.degraded() {
+		t.Error("the fallback source must be rebuilt soon, from the cached invalid result")
+	}
+	if info.Fallback != "" {
+		t.Errorf("the shared theme info was changed: %+v", info)
+	}
+}
+
+func TestAsOfSourceOldThemeBuildsOnce(t *testing.T) {
+	s := &Server{logger: slog.New(slog.DiscardHandler)}
+	good := fstest.MapFS{"partials/footer.html": {Data: []byte(`{{define "footer"}}<footer>old</footer>{{end}}`)}}
+	reported := 0
+	th := asOfTheme{Key: "v|k", Old: true, Layers: []fs.FS{good}, Info: &asOfThemeInfo{Name: "kiri", Version: "1.0.0"}, invalid: func(error) { reported++ }}
+	a, err := s.asOfSourceFor(context.Background(), asOfTestNow, th)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := a.engineFor()
+	if err != nil || first == nil {
+		t.Fatalf("engine: %v", err)
+	}
+	if second, _ := a.engineFor(); second != first {
+		t.Error("a second engineFor built another engine")
+	}
+	if !a.old || reported != 0 || a.degraded() {
+		t.Errorf("old = %v, reported = %d, degraded = %v", a.old, reported, a.degraded())
 	}
 }

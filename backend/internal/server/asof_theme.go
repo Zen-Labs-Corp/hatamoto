@@ -65,7 +65,12 @@ func (s *Server) historyThemeAt(ctx context.Context, at time.Time) (asOfTheme, e
 		}
 		s.logger.Log(ctx, lvl, "as-of: theme", "theme", t.Name, "version", t.Version, "fallback", t.Fallback, "error", t.Err)
 	}
-	return asOfThemeFromHistory(t, func() (asOfTheme, error) { return s.defaultThemeAt(ctx, at) })
+	th, err := asOfThemeFromHistory(t, func() (asOfTheme, error) { return s.defaultThemeAt(ctx, at) })
+	if err == nil && th.Old {
+		key := t.Key
+		th.invalid = func(err error) { s.packages.NoteAsOfInvalid(key, err) }
+	}
+	return th, err
 }
 
 // renderAsOfFallback renders v again with today's engine after the old theme
