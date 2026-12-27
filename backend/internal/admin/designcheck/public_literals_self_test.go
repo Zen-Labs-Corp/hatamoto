@@ -54,6 +54,8 @@ func TestPublicLiteralsSelfGoProse(t *testing.T) {
 var _ = page{Error: "That password is not right. Try again."}`, []string{"That password is not right. Try again."}},
 		{"Sprintf is scanned", `package p
 func f() string { return fmt.Sprintf("Page %d of %d", 1, 2) }`, []string{"Page %d of %d"}},
+		{"struct tag is skipped", "package p\ntype T struct {\n\tA string `Some words here`\n}", nil},
+		{"literal next to a struct tag is a hit", "package p\ntype T struct {\n\tA string `Some words here`\n}\nvar _ = \"Another sentence here\"", []string{"Another sentence here"}},
 		{"log call is skipped", `package p
 func f() { log.Warn("Could not reach the server") }`, nil},
 	} {
@@ -97,5 +99,24 @@ func TestPublicLiteralsSelfJS(t *testing.T) {
 		{"comparison is not a sink", `if (el.value === 'send') go();`, nil},
 	} {
 		checkSelf(t, c, jsHits("x.js", c.src, selfCat))
+	}
+}
+
+func TestPublicLiteralsSelfRowMatch(t *testing.T) {
+	sub := literalRow{"a.go", "error", "api", "r"}
+	exact := literalRow{"a.go", "=error", "api", "r"}
+	for _, c := range []struct {
+		row  literalRow
+		hit  literalHit
+		want bool
+	}{
+		{sub, literalHit{File: "a.go", Text: "an error occurred"}, true},
+		{exact, literalHit{File: "a.go", Text: "error"}, true},
+		{exact, literalHit{File: "a.go", Text: "an error occurred"}, false},
+		{exact, literalHit{File: "b.go", Text: "error"}, false},
+	} {
+		if got := rowMatches(c.row, c.hit); got != c.want {
+			t.Errorf("rowMatches(%q, %q) = %v, want %v", c.row.Needle, c.hit.Text, got, c.want)
+		}
 	}
 }

@@ -18,8 +18,8 @@ import (
 
 // webRows classify script and template hits outside the public scope.
 var webRows = []literalRow{
-	{"render/themes/default/assets/js/hm.js", "null", "marker", "JSON.parse argument for an empty draft, never shown"},
-	{"render/themes/default/assets/js/hm.js", "plugin", "unused", "noun fallback of a plugin directory list; no core template carries its data-hm-plugin-search hook, and a theme that does sets data-noun in its own language"},
+	{"render/themes/default/assets/js/hm.js", "=null", "marker", "JSON.parse argument for an empty draft, never shown"},
+	{"render/themes/default/assets/js/hm.js", "=plugin", "unused", "noun fallback of a plugin directory list; no core template carries its data-hm-plugin-search hook, and a theme that does sets data-noun in its own language"},
 	{"render/themes/default/assets/js/hm.js", "=s", "unused", "plural suffix of the same plugin directory count; see the plugin row"},
 	{"render/widgets/form/widget.html", "Form not found", "builder", "canvas-only placeholder"},
 	{"render/widgets/loop/widget.html", "Loop limit reached", "builder", "canvas-only"},

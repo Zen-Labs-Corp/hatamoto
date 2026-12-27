@@ -54,7 +54,8 @@ var literalRows = []literalRow{
 	{"server/adminaddr_seam.go", "", "owner", "admin address seam"},
 	{"server/asof_gate.go", "", "owner", "past view, owner/superadmin session only"},
 	{"server/asof_refuse.go", "", "owner", "past view, owner/superadmin session only"},
-	{"server/consent_handlers.go", `"error"`, "api", "JSON body of the consent record POST, read by hm_consent.js, never shown"},
+	{"server/consent_handlers.go", `={"error":"invalid_payload"}`, "api", "JSON body of the consent record POST, read by hm_consent.js, never shown"},
+	{"server/consent_handlers.go", `={"error":"unavailable"}`, "api", "JSON body of the consent record POST, read by hm_consent.js, never shown"},
 	{"server/demo.go", "", "owner", "demo write limits on admin writes"},
 	{"server/fault_testkeys.go", "", "dev", "fault injection for tests"},
 	{"server/feeds.go", "", "machine", "feed and sitemap XSL answers for feed readers"},
@@ -339,20 +340,23 @@ func goProseHits(t *testing.T) []literalHit {
 // goProseFile is the go-prose walk of one parsed file.
 func goProseFile(fset *token.FileSet, f *ast.File, rel string, cat map[string]bool) []literalHit {
 	var out []literalHit
+	tags := map[*ast.BasicLit]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if fl, ok := n.(*ast.Field); ok && fl.Tag != nil {
+			tags[fl.Tag] = true
+		}
+		return true
+	})
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.ImportSpec:
 			return false
-		case *ast.Field:
-			if x.Tag != nil {
-				return true
-			}
 		case *ast.CallExpr:
 			if proseSkipCalls[callName(x)] {
 				return false
 			}
 		case *ast.BasicLit:
-			if x.Kind != token.STRING {
+			if x.Kind != token.STRING || tags[x] {
 				return true
 			}
 			s, err := strconv.Unquote(x.Value)

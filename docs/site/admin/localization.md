@@ -111,7 +111,7 @@ Some strings have one text per plural form, and the page lists the forms the loc
 
 The **Import catalog file** page takes a catalog file of up to 4 MiB for one of your locales. The import is all or nothing: if any row is refused, the page lists the problems (up to 20) and saves nothing. An import never deletes a saved text.
 
-A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Every word the core prints on public pages is in this list.
+A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Every word the core prints on public pages is in this list, except the texts under What stays English.
 
 The consent banner's saved title and text (Settings > Consent) count as the text for every locale that has no text of its own. The Language texts page shows the English default `Cookies on this site` for `core.consent.title`, while the site shows the saved title.
 
