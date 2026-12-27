@@ -98,7 +98,7 @@ A request-path call (filter or template function) waits at most two seconds for 
 
 Plugins cannot register routes with the main mux, since it is fixed at boot. Instead two catch-alls exist:
 
-- `/p/{plugin}/...` for **public** routes, anonymous and rate limited (10 requests per second per IP, burst 30);
+- `/p/{plugin}/...` for **public** routes, anonymous and rate limited (10 requests/s, burst 30 by default; the operator sets them with `HATAMOTO_PLUGIN_PUBLIC_RATE` and `HATAMOTO_PLUGIN_PUBLIC_BURST`);
 - `/api/v1/p/{plugin}/...` for **admin** routes, behind session or key authentication and CSRF, with a per-route role gate.
 
 Each plugin has its own small router in an immutable map, so changing a plugin's routes is a pointer swap. Built-in paths are never shadowed. Only a short allowlist of headers passes, bodies are capped at 1 MiB, and every response carries a `sandbox` Content-Security-Policy. `/p/{plugin}/assets/` serves the static files shipped in the package.

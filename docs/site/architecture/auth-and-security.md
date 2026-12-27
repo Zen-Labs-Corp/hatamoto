@@ -81,10 +81,12 @@ Several routes carry in-memory per-IP limiters (token buckets):
 | form submissions (`/forms/{slug}/submit` and `/api/v1/public/forms/{slug}/submit`, each with its own budget) | 1 every 10 seconds | 5 |
 | site search (`/search` with `q`) | 2 per second | 30 |
 | pageview beacon (`/api/v1/track`) | 20 per second | 50 |
-| public plugin routes (`/p/{plugin}/...`) | 10 per second | 30 |
+| public plugin routes (`/p/{plugin}/...`) | 10 per second (default) | 30 (default) |
 | public term archives (`/api/v1/public/terms/{kind}/{slug}/entities`) | 10 per second | 30 |
 | public content API (`/api/v1/public/content/...`, `/api/v1/public/terms/{kind}`, only when switched on) | 10 per second | 30 |
 | access log ingest (`/api/v1/public/agent-logs`, only when `AGENT_LOG_INGEST` is on with a secret) | 2 per second | 10 |
+
+The two defaults for public plugin routes are tunable with `HATAMOTO_PLUGIN_PUBLIC_RATE` and `HATAMOTO_PLUGIN_PUBLIC_BURST`; see the [configuration reference](../operate/configuration-reference.md).
 
 A limited request gets `429` with `Retry-After: 1`.
 
