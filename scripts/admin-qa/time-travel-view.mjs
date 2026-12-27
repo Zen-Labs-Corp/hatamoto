@@ -81,7 +81,10 @@ if (role === "editor") {
     if ((await btn.getAttribute("target")) !== "_blank") throw new Error("target " + (await btn.getAttribute("target")));
     const rel = (await btn.getAttribute("rel")) || "";
     if (!/noopener/.test(rel)) throw new Error("rel " + rel);
-    return "target=_blank rel=" + rel;
+    const href = (await btn.getAttribute("href")) || "";
+    const next = new URL(href, base).searchParams.get("next") || "";
+    if (!next.startsWith("/") || next.startsWith("//")) throw new Error("next " + next);
+    return "target=_blank rel=" + rel + " next=" + next;
   });
   await check("past-view bar in the admin-side tab (site opened from History)", async () => {
     await p.goto(base + "/admin/history");
@@ -93,10 +96,11 @@ if (role === "editor") {
     // The live "/" may come from the browser cache (it carries no Vary: Cookie); a reload revalidates it.
     await tab.reload({ waitUntil: "load" });
     if ((await tab.locator(".hm-asof-bar").count()) !== 1) throw new Error("no bar at " + tab.url() + ": " + (await tab.title()) + " " + (await tab.locator("body").innerText()).slice(0, 120).replace(/\n/g, " "));
+    const path = new URL(tab.url()).pathname;
     await shot(tab, "past-view-bar-from-history");
     await Promise.all([tab.waitForLoadState("load"), tab.getByRole("link", { name: /Back to today/ }).click()]);
     await tab.close();
-    return "bar shown, returned to today";
+    return "bar shown at " + path + ", returned to today";
   });
 }
 await b.close();

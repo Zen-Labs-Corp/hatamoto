@@ -147,6 +147,10 @@ func TestSEOAIFilesViewOpensNewTab(t *testing.T) {
 			}
 		}
 	}
+	foot := regexp.MustCompile(`<a [^>]*href="/llms.txt"[^>]*><span>View llms.txt</span></a>`).FindString(body)
+	if !strings.Contains(foot, `target="_blank"`) || !strings.Contains(foot, `rel="noopener"`) {
+		t.Errorf("footer View llms.txt button %q does not open in a new tab", foot)
+	}
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
 	}

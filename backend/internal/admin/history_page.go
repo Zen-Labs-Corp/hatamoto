@@ -179,7 +179,9 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 			{Text: when, Nowrap: true}, {Text: text, Clip: true}, {Text: who(c)},
 		}}
 		if a.deps.AsOfLink != nil {
-			row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, a.historyNext(ctx, c, nextMemo)), Button: true, OpenNew: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
+			if next := a.historyNext(ctx, c, nextMemo); next != "" {
+				row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, next), Button: true, NewTab: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
+			}
 		}
 		t.Rows = append(t.Rows, row)
 	}
@@ -210,18 +212,18 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 // historyNext is the public path the "View site here" button opens: a
-// published entry's own page, or "/" for everything else (removals, entries
-// no longer published, other kinds, or when the entry cannot be resolved).
-// memo keeps it to one lookup per object per request.
+// published entry's own page, or "" when the change has none (removals,
+// entries no longer published, other kinds, or an entry that cannot be
+// resolved). memo keeps it to one lookup per object per request.
 func (a *Admin) historyNext(ctx context.Context, c history.Change, memo map[string]string) string {
 	if c.Kind != history.KindEntityPublished || c.Verb == history.VerbRemoved ||
 		a.deps.Content.Entities == nil || a.deps.Content.PublicPath == nil {
-		return "/"
+		return ""
 	}
 	if p, ok := memo[c.ObjectID]; ok {
 		return p
 	}
-	p := "/"
+	p := ""
 	if id, err := uuid.Parse(c.ObjectID); err == nil {
 		if e, err := a.deps.Content.Entities.GetEntity(ctx, id); err == nil && e.Status == entity.StatusPublished {
 			if u := a.deps.Content.PublicPath(ctx, e); strings.HasPrefix(u, "/") && !strings.HasPrefix(u, "//") {
