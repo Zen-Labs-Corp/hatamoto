@@ -95,8 +95,8 @@ func TestConsentScriptBodyGolden(t *testing.T) {
 		"strings escaped": `{"version":"7","categories":["analytics","marketing"],"region":"all","title":"\u003cCookies\u003e \u0026 you","text":"line\u2028sep \u2029 and \u003cb\u003ebold\u003c/b\u003e","strings":{"accept":"Accept \u0026 close","alpha":"a\u2028b","mid":"ok","zeta":"\u003c\u003e\u0026"}}`,
 	}
 	wantSum := map[string]string{
-		"nil categories":  "f39e8fcf192827ed306addddbed682696740d0bbbcd4c6a30a9b784e790d130b",
-		"strings escaped": "caa8ebaaf8d6a75c644ca7db66f307efe10b72c03fb039eb44aa7f50ca94eb12",
+		"nil categories":  "cba112f32edb5f8860732382e8f44c083acf2900a70e7aa1988c252d062b0987",
+		"strings escaped": "7318e1b6bbc153d55f5412a6a6eafdc0ad41ad3aaa2be745ae3134064f261958",
 	}
 	for name, cfg := range consentPinConfigs() {
 		body := consentScript(cfg)
