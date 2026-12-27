@@ -52,13 +52,14 @@ type pageText struct {
 type pageView struct {
 	PageData
 	Lang string // "en" unless Text has owner texts, then its locale
+	Dir  string // "rtl" when Lang is written right to left, else ""
 	T    pageText
 }
 
 // pageTmpl is a standalone, unthemed page: no script and no external asset.
 // The small inline style is allowed by the render CSP (style-src 'unsafe-inline').
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
-<html lang="{{.Lang}}">
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -120,6 +121,9 @@ func RenderPage(w io.Writer, d PageData) error {
 	}}
 	if d.Text.HasOverrides() {
 		v.Lang = d.Text.Locale()
+		if i18n.IsRTL(v.Lang) {
+			v.Dir = "rtl"
+		}
 	}
 	switch d.State {
 	case PageConfirm:
