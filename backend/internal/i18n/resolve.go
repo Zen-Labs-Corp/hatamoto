@@ -67,12 +67,28 @@ func (r *Resolver) For(locale string) Localizer {
 	exact := tag.String()
 	l.layers[0] = r.ov[exact]
 	if base, _ := tag.Base(); base.String() != exact {
-		l.layers[1] = r.ov[base.String()]
+		l.layers[1] = baseLayer(r.ov, tag, base)
 	}
 	if l.layers[0] != nil || l.layers[1] != nil {
 		l.tag = tag
 	}
 	return l
+}
+
+// baseLayer returns the overrides of the base language, only when it is
+// written in the same script as tag: fr-CA falls back to fr, but zh-Hant-TW
+// does not fall back to zh, nor sr-Latn to sr, nor az-Arab to az.
+func baseLayer(ov Overrides, tag language.Tag, base language.Base) map[string]string {
+	m := ov[base.String()]
+	if m == nil {
+		return nil
+	}
+	ts, _ := tag.Script()
+	bs, _ := language.Make(base.String()).Script()
+	if ts != bs {
+		return nil
+	}
+	return m
 }
 
 // Locale returns the locale this localizer was made for.

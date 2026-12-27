@@ -1,6 +1,11 @@
 // Package i18n is a leaf package for public core strings: stable IDs, text and
 // placeholder validation, CLDR plural categories and locale helpers. It
 // imports only the standard library, golang.org/x/text and internal/themestrings.
+//
+// Locale fallback is exact tag, then base language, then English. The base
+// language is used only when it is written in the same script as the tag
+// (compared after maximizing both), so fr-CA falls back to fr but zh-Hant-TW
+// does not fall back to zh, sr-Latn not to sr and az-Arab not to az.
 package i18n
 
 import (

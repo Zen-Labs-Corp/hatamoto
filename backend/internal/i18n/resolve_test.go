@@ -137,6 +137,24 @@ func TestResolverOrder(t *testing.T) {
 	}
 }
 
+func TestResolverBaseFallbackSameScriptOnly(t *testing.T) {
+	id := "core.consent.accept"
+	cases := []struct{ locale, base, want string }{
+		{"fr-CA", "fr", "[fr] Accept"},
+		{"zh-Hant-TW", "zh", "Accept all"},
+		{"zh-TW", "zh", "Accept all"},
+		{"zh-CN", "zh", "[zh] Accept"},
+		{"sr-Latn", "sr", "Accept all"},
+		{"az-Arab", "az", "Accept all"},
+	}
+	for _, tc := range cases {
+		r := testResolver(Overrides{tc.base: {id: "[" + tc.base + "] Accept"}})
+		if got := r.For(tc.locale).T(id); got != tc.want {
+			t.Errorf("%s with only %s: %q, want %q", tc.locale, tc.base, got, tc.want)
+		}
+	}
+}
+
 func TestResolverCanonicalKeyWins(t *testing.T) {
 	id := "core.consent.accept"
 	r := testResolver(Overrides{"fr_FR": {id: "[raw]"}, "fr-FR": {id: "[canonical]"}})
