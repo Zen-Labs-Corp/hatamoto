@@ -11,7 +11,6 @@ import (
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/pluginhost"
-	"hatamoto.dev/core/internal/render"
 )
 
 // ThemeHistory is what past-date rendering reads from the history store.
@@ -25,7 +24,7 @@ const (
 	FallbackMissing   = "missing"   // that version's package was not kept (installed before versions were kept)
 	FallbackRevoked   = "revoked"   // its signature or developer was revoked
 	FallbackUntrusted = "untrusted" // its signer is no longer trusted, or dev packages are off
-	FallbackInvalid   = "invalid"   // it does not load, compile or pass CheckTheme on this version
+	FallbackInvalid   = "invalid"   // it does not load or compile on this version (reported by the caller)
 	FallbackRender    = "render"    // the page itself failed to render (set by the server)
 )
 
@@ -37,19 +36,18 @@ var asOfBuildTimeout = 30 * time.Second // a var for tests
 type AsOfTheme struct {
 	// Name, Version and SHA256 are as recorded at that time; Name "" is the built-in theme.
 	Name, Version, SHA256 string
-	// Engine is nil when the caller renders with the engine it already has:
-	// the theme and its settings are today's, or Fallback says why they are used.
-	// It is the validation (CheckTheme) result, shared by every past date of one theme
-	// version; the server builds its own data-bound engine once per (time, theme) source.
-	Engine *render.Engine
-	// Fallback is "" or a Fallback* reason (Engine is nil then).
+	// Usable is set when the old version may render: Layers, Settings and Key are set and
+	// Fallback is "". The caller builds (and so validates) the engine; it reports a theme
+	// that does not load with NoteAsOfInvalid. Without Usable the caller renders with the
+	// theme and settings it already has: today's, or Fallback says why they are used.
+	Usable bool
+	// Fallback is "" or a Fallback* reason (Usable is false then).
 	Fallback string
 	// Err is the detail for the log, never shown.
 	Err error
-	// Layers and Settings are what Engine was built from, for a caller that builds
-	// its own engine (the history-aware data source). Settings is shared and
-	// read-only. Key identifies Name, SHA256 and the stored settings. All three
-	// are set only with Engine.
+	// Layers and Settings are what a caller builds its own engine from (the
+	// history-aware data source). Settings is shared and read-only. Key identifies
+	// Name, SHA256 and the stored settings. All three are set only with Usable.
 	Layers   []fs.FS
 	Settings map[string]any
 	Key      string
@@ -59,8 +57,8 @@ type AsOfTheme struct {
 }
 
 // AsOfTheme resolves the theme package, version and settings that were active
-// at at. It never changes the live engine; engines it returns are built with
-// their settings and never changed afterwards.
+// at at. It never changes the live engine and builds none: the caller compiles the
+// layers it returns.
 func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	if m.History == nil || m.NewPreview == nil {
 		return AsOfTheme{}
@@ -90,19 +88,28 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 		bctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), asOfBuildTimeout)
 		defer cancel()
 		r := m.buildAsOf(bctx, name, sha, stored)
-		if r.eng == nil && bctx.Err() != nil {
+		if !r.ok && bctx.Err() != nil {
 			r.transient = true // the build ran out of time in some step: try again soon
 		}
 		return r
 	})
-	out.Engine, out.Fallback, out.Err, out.Transient = res.eng, res.fallback, res.err, res.transient
-	if res.eng != nil {
+	out.Usable, out.Fallback, out.Err, out.Transient = res.ok, res.fallback, res.err, res.transient
+	if res.ok {
 		out.Layers, out.Settings, out.Key = res.layers, res.settings, key
 	}
 	return out
 }
 
-// buildAsOf runs on a cache miss: archive read, trust, parse, compile.
+// NoteAsOfInvalid records that the engine of the theme version behind key (AsOfTheme.Key)
+// did not build: later dates of that version fall back without another build.
+func (m *Manager) NoteAsOfInvalid(key string, err error) {
+	if key == "" {
+		return
+	}
+	m.asOf.put(key, asOfResult{fallback: FallbackInvalid, err: err})
+}
+
+// buildAsOf runs on a cache miss: archive read, trust, manifest.
 func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsontext.Value) asOfResult {
 	var layers []fs.FS
 	var schema jsontext.Value // the built-in theme has none and needs no trust check
@@ -128,14 +135,7 @@ func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsonte
 	}
 	settings := map[string]any{}
 	_ = jsonx.Unmarshal(pluginhost.MergeDefaults(schema, stored), &settings, jsonx.StoredLoose)
-	eng, err := m.NewPreview(layers, settings) // settings are fixed here, never changed later
-	if err == nil && len(layers) > 0 {
-		err = eng.CheckTheme(layers...)
-	}
-	if err != nil {
-		return asOfResult{fallback: FallbackInvalid, err: err}
-	}
-	return asOfResult{eng: eng, layers: layers, settings: settings}
+	return asOfResult{ok: true, layers: layers, settings: settings}
 }
 
 // versionTrust says why a kept version must not be loaded: "" when it may be.

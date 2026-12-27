@@ -11,21 +11,20 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"hatamoto.dev/core/internal/jsonx"
-	"hatamoto.dev/core/internal/render"
 )
 
 const (
-	asOfEngines      = 4                // old-version engines kept; each holds a parsed template set
+	asOfEngines      = 4                // old-version results kept
 	asOfEntryTTL     = 10 * time.Minute // a revocation or trust change is seen within this
 	asOfTransientTTL = 15 * time.Second // a failure that may pass (database error, timeout) is retried after this (same as the server as-of source cache)
 )
 
-// asOfResult is what building the engine of an old theme version came to.
+// asOfResult is what resolving an old theme version came to.
 type asOfResult struct {
-	eng       *render.Engine // nil with fallback set
-	fallback  string         // the reason when eng is nil
+	ok        bool           // the version may render (layers, settings set)
+	fallback  string         // the reason when !ok
 	err       error          // detail for logs
-	layers    []fs.FS        // what eng was built from (nil for the built-in theme)
+	layers    []fs.FS        // what the caller builds from (nil for the built-in theme)
 	settings  map[string]any // shared, read-only
 	transient bool           // err may pass: cached for asOfTransientTTL only
 }
@@ -36,12 +35,12 @@ type asOfEntry struct {
 	at  time.Time
 }
 
-// asOfCache keeps the last few as-of engines: the validation (CheckTheme) result shared by
-// every past date of one theme version, not the data-bound engine the server builds once per
-// (time, theme) source. Keys are immutable (name, sha and
+// asOfCache keeps the last few as-of results: the archive and trust outcome shared by
+// every past date of one theme version (the server builds the data-bound engine once per
+// (time, theme) source). Keys are immutable (name, sha and
 // the settings that were stored), so nothing is invalidated on install or
 // uninstall; failures are cached too, so a broken old theme is not rebuilt per
-// request. Engines are never changed after they are cached.
+// request. Results are never changed after they are cached.
 type asOfCache struct {
 	mu      sync.Mutex
 	entries []asOfEntry // most recent last; len <= asOfEngines

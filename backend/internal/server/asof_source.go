@@ -13,6 +13,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
 )
@@ -31,6 +32,7 @@ type asOfTheme struct {
 	Note     string
 	Info     *asOfThemeInfo // the theme for the notice; nil without a theme history
 	Old      bool           // Layers are an old version: a failing page is retried in today's theme
+	invalid  func(error)    // reports an Old version whose engine did not build (nil: nothing to report)
 	// Transient is set when the theme was resolved under a failure that may pass: the source is cached briefly.
 	Transient bool
 }
@@ -242,13 +244,32 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 		}
 	}
 	a.buildEngine = func(a *asOfSource) (*render.Engine, error) {
-		eng, err := s.newAsOfEngine(a, th.Layers, th.Settings)
+		eng, err := s.newAsOfEngine(a, th.Layers, th.Settings, th.Old)
+		if err != nil && th.Old {
+			// The old version does not load here: today's theme, as when the packages
+			// cache already knew it (asOfThemeFromHistory). A lasting state the notice
+			// shows, so no Info or Warn record.
+			s.logger.Debug("as-of: theme version could not be loaded", "error", err)
+			if th.invalid != nil {
+				th.invalid(err)
+			}
+			info := asOfThemeInfo{Fallback: packages.FallbackInvalid} // a copy: th.Info is shared
+			if th.Info != nil {
+				info.Name, info.Version = th.Info.Name, th.Info.Version
+			}
+			a.old, a.themeInfo = false, &info
+			a.themeNote = asOfThemeLine(&info)
+			a.transient.Store(true) // rebuilt within asOfTransientTTL, from the cached invalid result
+			if eng, err = a.buildToday(a); err == nil {
+				return eng, nil
+			}
+		}
 		if err != nil && th.Layers != nil {
 			s.logger.Warn("as-of: theme engine failed, using the built-in theme", "error", err)
 			a.themeNote = "Shown with the built-in theme: the theme could not be loaded."
 			a.old, a.themeInfo = false, nil
 			a.transient.Store(true) // retried within asOfTransientTTL, never pinned for asOfCacheTTL
-			eng, err = s.newAsOfEngine(a, nil, nil)
+			eng, err = s.newAsOfEngine(a, nil, nil, false)
 		}
 		return eng, err
 	}
@@ -258,15 +279,20 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 		if err != nil {
 			return nil, err
 		}
-		return s.newAsOfEngine(a, th2.Layers, th2.Settings)
+		return s.newAsOfEngine(a, th2.Layers, th2.Settings, false)
 	}
 	return a, nil
 }
 
-func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[string]any) (*render.Engine, error) {
+// newAsOfEngine compiles the theme data-bound to a. strict (an old theme version) returns
+// the smoke-render error instead of serving the built-in theme, so the caller can report it.
+func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[string]any, strict bool) (*render.Engine, error) {
+	if s.asOf != nil && s.asOf.compiled != nil {
+		s.asOf.compiled(strict)
+	}
 	ad := &renderData{s: s, src: a}
 	return render.New(render.Options{
-		Layers: layers, Settings: settings, Preview: true,
+		Layers: layers, Settings: settings, Preview: true, Strict: strict,
 		HeadFilter: pluginhost.HeadFilter(s.hooks), SiteGraphFilter: pluginhost.SiteGraphFilter(s.hooks),
 		ExtSources: pluginhost.ExtSources(s.hooks), Data: ad, Refs: ad, Logger: s.logger,
 	})
