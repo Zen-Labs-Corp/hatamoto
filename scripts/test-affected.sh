@@ -106,6 +106,14 @@ change docs/brand-new.md;            want "an added file adds the release guard"
 echo more >>docs/brand-new.md; g add -A; g commit -q -m edit; hm_affected "$T" HEAD~1..HEAD
 want "an edited (not added) doc adds nothing" affected ""
 
+# internal/i18nscan scans every non-testdata Go file for i18n.M/i18n.P declarations
+mkdir -p backend/internal/i18nscan; printf 'package i18nscan\n' >backend/internal/i18nscan/scan.go; g add -A; g commit -q -m i18nscan
+change backend/a/a.go;               want "Go change adds the i18n drift guard" affected "./a ./internal/i18nscan ./internal/release "
+change docs/brand-new2.md;           want "a doc change does not add the i18n drift guard" affected "./internal/release "
+mkdir -p backend/a/testdata; printf 'package x\n' >backend/a/testdata/fx.go; g add -A; g commit -q -m fixture
+hm_affected "$T" HEAD~1..HEAD
+want "a testdata Go fixture alone still falls back to a full run" full
+
 # an unreadable range
 hm_affected "$T" nosuchref..HEAD;    want "bad range" full
 
@@ -113,7 +121,7 @@ hm_affected "$T" nosuchref..HEAD;    want "bad range" full
 cd "$top"
 rows() { hm_readers_match scripts/affected-readers.txt "$1" | sort | tr '\t\n' ': '; }
 [[ $(rows design/homepage/page_attributes.json) == 'backend:./internal/render ' ]] || fail "design/** must map to internal/render"
-[[ $(rows backend/internal/wasmhost/testdata/hostile/x.go) == 'backend:./authz backend:./internal/i18nscan backend:./internal/pluginhost backend:./internal/wasmhost ' ]] || fail "wasmhost testdata must map to authz, pluginhost and wasmhost"
+[[ $(rows backend/internal/wasmhost/testdata/hostile/x.go) == 'backend:./authz backend:./internal/pluginhost backend:./internal/wasmhost ' ]] || fail "wasmhost testdata must map to authz, pluginhost and wasmhost"
 [[ $(rows backend/internal/supervisor/testdata/stub/main.go) == *./internal/supervisor* ]] || fail "supervisor testdata must map to internal/supervisor"
 # A Go fixture under testdata must have a row besides the authz guard, or the full-run fallback is lost.
 while IFS= read -r fx; do

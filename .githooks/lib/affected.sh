@@ -128,6 +128,11 @@ hm_affected() {
           || [[ -n $(git -C "$wt" diff --name-only --diff-filter=A --no-renames "$range" -- 2>/dev/null) ]]; }; then
     seeds[$m]+="S	./internal/release"$'\n'
   fi
+  # internal/i18nscan reads every non-testdata Go file (i18n.M/i18n.P declarations): the drift test.
+  if [[ -d $wt/backend/internal/i18nscan ]] && m=$(hm_affected_module "$wt" backend/internal/i18nscan) && [[ -n $m ]] \
+     && printf '%s\n' "${changed[@]}" | grep '\.go$' | grep -qv '/testdata/'; then
+    seeds[$m]+="S	./internal/i18nscan"$'\n'
+  fi
   for f in "${changed[@]}"; do
     if reason=$(hm_force_reason "$f"); then rm -rf "$tmp"; hm_affected_full "$reason"; return 0; fi
     d=$(dirname "$f")
