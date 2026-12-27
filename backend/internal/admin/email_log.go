@@ -211,6 +211,12 @@ func (a *Admin) handleEmailLogEntry(w http.ResponseWriter, r *http.Request) {
 		d.ResentOf = base + "/" + strconv.FormatInt(e.ResentFrom, 10)
 	}
 	switch {
+	case hasHiddenLinks(e):
+		d.Body = e.BodyText
+		if d.Body == "" {
+			d.Body = e.BodyHTML
+		}
+		d.BodyNote = "Private links in this plugin email were hidden in the log. It cannot be sent again. Body kept until " + e.CreatedAt.UTC().AddDate(0, 0, bodyDays).Format("2 January 2006") + "."
 	case e.HasBody:
 		d.Body = e.BodyText
 		if d.Body == "" {
@@ -238,6 +244,12 @@ func (a *Admin) handleEmailLogEntry(w http.ResponseWriter, r *http.Request) {
 	v.Width = "compact"
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "settings/emaillog-entry", v)
+}
+
+// hasHiddenLinks reports a plugin row whose stored body had bearer links
+// hidden: it is kept for reading but cannot be sent again.
+func hasHiddenLinks(e emaillog.Row) bool {
+	return email.Kind(e.Kind) == email.KindPlugin && e.HasBody && email.HasHiddenLinks(e.BodyText, e.BodyHTML)
 }
 
 func (a *Admin) loadEmailLogEntry(w http.ResponseWriter, r *http.Request, svc EmailLogService) (emaillog.Row, bool) {
@@ -274,6 +286,10 @@ func (a *Admin) handleEmailLogResend(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case e.Status == email.StatusSuppressed:
 		a.SetFlash(w, r, "error", "Nothing was sent for this email because email was switched off, so there is nothing to send again.")
+		http.Redirect(w, r, entry, http.StatusSeeOther)
+		return
+	case hasHiddenLinks(e):
+		a.SetFlash(w, r, "error", "Private links in this plugin email were hidden in the log, so it cannot be sent again.")
 		http.Redirect(w, r, entry, http.StatusSeeOther)
 		return
 	case !e.HasBody:
