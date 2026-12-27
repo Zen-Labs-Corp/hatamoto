@@ -163,7 +163,8 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 	for _, row := range textRows(c.cat, tag) {
 		byKey[row.Key] = row
 	}
-	posted := map[string]string{}
+	posted := map[string]string{} // edited rows only
+	origs := map[string]string{}
 	set := map[string]string{}
 	var clear []string
 	var errs []ui.FieldError
@@ -179,16 +180,18 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		text := strings.TrimSpace(vals[0])
-		posted[key] = text
 		if orig, carried := r.PostForm["orig_"+name]; carried && len(orig) > 0 {
 			if text == strings.TrimSpace(orig[0]) {
 				continue // untouched: a stale page must not revert it
 			}
-			if stored[key] != strings.TrimSpace(orig[0]) {
+			origs[key] = strings.TrimSpace(orig[0]) // a refused page keeps the baseline the owner edited from
+			posted[key] = text
+			if stored[key] != origs[key] && stored[key] != text {
 				errs = append(errs, ui.FieldError{ID: id, Label: rowLabel(key), Message: "This text was changed by someone else since you opened the page. Nothing was saved; reload and try again."})
 				continue
 			}
 		}
+		posted[key] = text
 		if text == "" || text == row.English {
 			if _, has := stored[key]; has {
 				clear = append(clear, key)
@@ -220,7 +223,14 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 		for k, v := range posted {
 			values[k] = v
 		}
-		a.renderLocaleTexts(w, r, http.StatusUnprocessableEntity, c, tag, values, stored, errs)
+		bases := map[string]string{}
+		for k, v := range stored {
+			bases[k] = v
+		}
+		for k, v := range origs {
+			bases[k] = v
+		}
+		a.renderLocaleTexts(w, r, http.StatusUnprocessableEntity, c, tag, values, bases, errs)
 		return
 	}
 	back := a.adminPath + localeTextsPath + "?locale=" + url.QueryEscape(tag)

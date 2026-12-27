@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -215,6 +217,86 @@ func TestLocaleTextsSaveRefusesConflictingRow(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "changed by someone else") {
 		t.Errorf("no conflict message in %s", rec.Body.String())
+	}
+}
+
+// pageFields reads the named inputs of a rendered page as a browser would post them.
+func pageFields(t *testing.T, body string) url.Values {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{}
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "input" {
+			var name, val string
+			for _, at := range n.Attr {
+				switch at.Key {
+				case "name":
+					name = at.Val
+				case "value":
+					val = at.Val
+				}
+			}
+			if name != "" {
+				form.Add(name, val)
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	return form
+}
+
+// A refused save re-renders the page's own baseline: posting that form again must
+// neither revert untouched rows nor let the conflicting row overwrite the newer text.
+func TestLocaleTextsRefusedPageResubmitKeepsNewerValues(t *testing.T) {
+	s, st := newLocaleTextsRig(t, textLocales...)
+	const path = "/admin/settings/locales/texts"
+	st.stored["fr"] = map[string]string{
+		"core.test.hello": "[fr] Hello newer {name}",
+		"core.test.items": "[fr] {n} newer items",
+	}
+	rec := s.do("POST", path, "owner-token", url.Values{
+		"locale":            {"fr"},
+		"t_core.test.hello": {"[fr] Hello mine {name}"}, "orig_t_core.test.hello": {"[fr] Hello old {name}"},
+		"t_core.test.items": {"[fr] {n} old items"}, "orig_t_core.test.items": {"[fr] {n} old items"},
+	}, nil)
+	if rec.Code != 422 || len(st.applied) != 0 {
+		t.Fatalf("conflict = %d, Apply calls %d", rec.Code, len(st.applied))
+	}
+	form := pageFields(t, rec.Body.String())
+	form.Set("locale", "fr")
+	if got := form.Get("t_core.test.items"); got != "[fr] {n} newer items" {
+		t.Fatalf("untouched row re-rendered as %q, want the stored text", got)
+	}
+	// Edit the conflicting row again: still refused.
+	form.Set("t_core.test.hello", "[fr] Hello mine again {name}")
+	rec = s.do("POST", path, "owner-token", form, nil)
+	if rec.Code != 422 || len(st.applied) != 0 {
+		t.Fatalf("second post = %d, Apply calls %d (applied %+v)", rec.Code, len(st.applied), st.applied)
+	}
+	// The page as rendered again still carries the old baseline: refused, nothing reverted.
+	form = pageFields(t, rec.Body.String())
+	form.Set("locale", "fr")
+	if rec = s.do("POST", path, "owner-token", form, nil); rec.Code != 422 || len(st.applied) != 0 {
+		t.Errorf("third post = %d, applied %+v", rec.Code, st.applied)
+	}
+}
+
+// The other writer saved the very text this page posts: no conflict, nothing to write.
+func TestLocaleTextsSaveSameTextIsNoConflict(t *testing.T) {
+	s, st := newLocaleTextsRig(t, textLocales...)
+	st.stored["fr"] = map[string]string{"core.test.hello": "[fr] Hello same {name}"}
+	rec := s.do("POST", "/admin/settings/locales/texts", "owner-token", url.Values{
+		"locale": {"fr"}, "t_core.test.hello": {"[fr] Hello same {name}"}, "orig_t_core.test.hello": {"[fr] Hello old {name}"},
+	}, nil)
+	if rec.Code != 303 || len(st.applied) != 0 {
+		t.Errorf("same text = %d, Apply calls %d", rec.Code, len(st.applied))
 	}
 }
 
