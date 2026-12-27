@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"math"
 
 	"hatamoto.dev/core/internal/i18n"
 )
@@ -27,12 +28,37 @@ func trCount(a any) (int, bool) {
 	switch n := a.(type) {
 	case int:
 		return n, true
-	case int64:
+	case int8:
+		return int(n), true
+	case int16:
 		return int(n), true
 	case int32:
 		return int(n), true
+	case int64:
+		return int(n), true
+	case uint:
+		return int(n), true
+	case uint8:
+		return int(n), true
+	case uint16:
+		return int(n), true
+	case uint32:
+		return int(n), true
+	case uint64:
+		return int(n), true
+	case float32:
+		return wholeCount(float64(n))
+	case float64:
+		return wholeCount(n)
 	}
 	return 0, false
+}
+
+func wholeCount(f float64) (int, bool) {
+	if f != math.Trunc(f) || f < math.MinInt32 || f > math.MaxInt32 {
+		return 0, false
+	}
+	return int(f), true
 }
 
 // trArgs reads name, value pairs. An odd trailing arg or a non-string name is
