@@ -7,9 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/i18n"
@@ -205,6 +209,52 @@ func (s *Store) Set(ctx context.Context, locale, key, text string) error {
 		ON CONFLICT (locale, string_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
 		norm, key, text); err != nil {
 		return fmt.Errorf("save i18n override: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// SetMany validates every row, then upserts them all in one transaction.
+// Nothing reaches the database when any row is invalid.
+func (s *Store) SetMany(ctx context.Context, locale string, rows map[string]string) error {
+	norm, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
+	}
+	keys := slices.Sorted(maps.Keys(rows))
+	var errs []error
+	for _, k := range keys {
+		if err := s.cat.CheckOverride(k, rows[k]); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	if err := s.writable(); err != nil {
+		return err
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		for _, k := range keys {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO hatamoto_i18n_overrides (locale, string_id, text) VALUES ($1, $2, $3)
+				ON CONFLICT (locale, string_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
+				norm, k, rows[k]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("save i18n overrides: %w", err)
 	}
 	s.Invalidate()
 	return nil

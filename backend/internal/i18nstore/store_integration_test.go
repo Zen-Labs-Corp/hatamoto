@@ -79,6 +79,40 @@ func TestStoreRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSetManyRoundTrip(t *testing.T) {
+	s, _ := newIntegrationStore(t)
+	ctx := context.Background()
+	rows := map[string]string{"core.test.hello": "[fr] Hello", "core.test.greet": "[fr] Hi {name}"}
+	if err := s.SetMany(ctx, "fr", rows); err != nil {
+		t.Fatal(err)
+	}
+	loc := s.Get(ctx).For("fr")
+	if got := loc.T("core.test.hello"); got != "[fr] Hello" {
+		t.Errorf("hello: %q", got)
+	}
+	if got := loc.T("core.test.greet", i18n.A("name", "Ann")); got != "[fr] Hi Ann" {
+		t.Errorf("greet: %q", got)
+	}
+	count := func() int {
+		t.Helper()
+		got, err := s.List(ctx, "fr")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(got)
+	}
+	if n := count(); n != 2 {
+		t.Fatalf("rows = %d, want 2", n)
+	}
+	bad := map[string]string{"core.test.items:one": "[fr] {n} item", "core.test.hello": "<b>"}
+	if err := s.SetMany(ctx, "fr", bad); err == nil {
+		t.Fatal("bad row accepted")
+	}
+	if n := count(); n != 2 {
+		t.Errorf("rows after refused batch = %d, want 2", n)
+	}
+}
+
 func TestStoreDropsUnknownRows(t *testing.T) {
 	s, exec := newIntegrationStore(t)
 	ctx := context.Background()

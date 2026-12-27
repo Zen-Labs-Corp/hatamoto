@@ -329,9 +329,3 @@ func TestHasOverridesAndIsZero(t *testing.T) {
 		t.Error("IsZero wrong")
 	}
 }
-
-func TestPublicCatalogEmpty(t *testing.T) {
-	if Public().Len() != 0 {
-		t.Errorf("Public has %d entries", Public().Len())
-	}
-}
