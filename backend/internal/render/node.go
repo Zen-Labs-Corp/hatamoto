@@ -12,6 +12,7 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // BaseCSS is the builder's own stylesheet for containers and core widgets.
@@ -218,11 +219,11 @@ func (b *builderCSS) markFormSections(blocks []preparedSection, forms map[string
 }
 
 // islands is the script markup of the present kinds' islands. Never in the canvas.
-func (b builderCSS) islands() template.HTML {
+func (b builderCSS) islands(l i18n.Localizer) template.HTML {
 	if b.canvas || len(b.kinds) == 0 {
 		return ""
 	}
-	return widgets().islandTags(b.kinds)
+	return widgets().islandTags(b.kinds, l)
 }
 
 // pending reports whether the page needs builder styles beyond site tokens.

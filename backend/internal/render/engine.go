@@ -798,7 +798,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	d.PluginHead += builderHead
 	var islands template.HTML
 	if !editor {
-		islands = docCSS.islands()
+		islands = docCSS.islands(v.Localizer)
 	} else {
 		d.Head.Ext = dropScriptSrc(d.Head.Ext)
 	}

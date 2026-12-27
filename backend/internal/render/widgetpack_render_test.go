@@ -5,11 +5,13 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"strings"
 	"sync"
 	"testing"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const packSchema = `{"type":"object","additionalProperties":false,
@@ -97,7 +99,7 @@ func TestPackIslandTagIntegrityAndServing(t *testing.T) {
 		t.Error("canvas has an island")
 	}
 	// Core islands keep the tag they always had.
-	if strings.Contains(string(widgets().islandTags(map[string]bool{"tabs": true, "video": true})), "integrity") {
+	if strings.Contains(string(widgets().islandTags(map[string]bool{"tabs": true, "video": true}, i18n.Localizer{})), "integrity") {
 		t.Error("core island tag carries integrity")
 	}
 
@@ -389,5 +391,43 @@ func TestPackWidgetDoesNotSeeNavlabel(t *testing.T) {
 	}
 	if d.Nodes[0].P["navlabel"] != "Secret name" {
 		t.Error("the node's own props were modified")
+	}
+}
+
+func TestIslandTagsOwnerText(t *testing.T) {
+	present := map[string]bool{"form": true, lightboxKind: true}
+	zero := string(widgets().islandTags(present, i18n.Localizer{}))
+	if strings.Contains(zero, "data-hm-") {
+		t.Errorf("zero localizer prints attributes: %s", zero)
+	}
+	r := i18n.NewResolver(i18n.Public(), i18n.Overrides{"fr": {
+		idGalleryClose: `[fr] "Close"`,
+		idFormSent:     "[fr] Sent",
+	}})
+	if got := string(widgets().islandTags(present, r.For("en"))); got != zero {
+		t.Error("english tags differ from the zero localizer's")
+	}
+	fr := string(widgets().islandTags(present, r.For("fr")))
+	for _, want := range []string{
+		`data-hm-i18n="lightbox" data-hm-close="[fr] &#34;Close&#34;"`,
+		`data-hm-i18n="form" data-hm-sent="[fr] Sent"`,
+	} {
+		if !strings.Contains(fr, want) {
+			t.Errorf("missing %s in %s", want, fr)
+		}
+	}
+	if strings.Contains(fr, "data-hm-previous") {
+		t.Error("printed an attribute that is not overridden")
+	}
+}
+
+func TestCoreIslandsParse(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node not installed")
+	}
+	for _, f := range []string{"islands/lightbox.js", "widgets/form/island.js"} {
+		if out, err := exec.Command("node", "--check", f).CombinedOutput(); err != nil {
+			t.Errorf("%s: %v\n%s", f, err, out)
+		}
 	}
 }
