@@ -82,3 +82,60 @@ func TestBuildHandlerLogsRedactedPluginRoute(t *testing.T) {
 		t.Fatalf("route value reached the log:\n%s", out)
 	}
 }
+
+func TestLogPathHidesSecret(t *testing.T) {
+	s := &Server{plugins: logRedactRuntime(t)}
+	cases := []struct {
+		in   string
+		want bool
+	}{
+		{"/p/demo/c/link/T", true},
+		{"/api/v1/p/demo/items/42", true},
+		{"/p/other/x", true},
+		{"/p/demo/", false},
+		{"/blog/a", false},
+		{s.adminPathValue() + "/settings", false},
+	}
+	for _, c := range cases {
+		if got := s.logPathHidesSecret(c.in); got != c.want {
+			t.Errorf("logPathHidesSecret(%q) = %v, want %v", c.in, got, c.want)
+		}
+	}
+}
+
+func TestBuildHandlerShortUserAgentOnPluginRoute(t *testing.T) {
+	s, err := routeShell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	s.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	s.plugins = logRedactRuntime(t)
+	s.setupRoutes()
+	h := s.buildHandler()
+	if s.stopProbes != nil {
+		t.Cleanup(s.stopProbes)
+	}
+	ua := "Agent/1.0 " + strings.Repeat("x", 200)
+	get := func(target string) string {
+		buf.Reset()
+		req := httptest.NewRequest("GET", target, nil)
+		req.Header.Set("User-Agent", ua)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+		return buf.String()
+	}
+	out := get("/p/demo/c/link/SECRETTOKEN")
+	if !strings.Contains(out, `msg="http request"`) {
+		t.Fatalf("no request log line:\n%s", out)
+	}
+	if !strings.Contains(out, "path=/p/demo/c/link/<token>") || strings.Contains(out, "SECRETTOKEN") {
+		t.Fatalf("path not redacted:\n%s", out)
+	}
+	if strings.Contains(out, ua) || !strings.Contains(out, "user_agent=\"Agent/1.0 ") {
+		t.Fatalf("user agent not trimmed:\n%s", out)
+	}
+	out = get("/p/demo/")
+	if strings.Contains(out, `msg="http request"`) && !strings.Contains(out, ua) {
+		t.Fatalf("user agent trimmed without a hidden value:\n%s", out)
+	}
+}

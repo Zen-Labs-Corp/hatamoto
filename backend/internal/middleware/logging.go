@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/logutil"
 )
@@ -51,10 +52,41 @@ func WithoutRequestLog(ctx context.Context) context.Context {
 	return context.WithValue(ctx, quietLogKey{}, true)
 }
 
+// ShortUserAgentLen is the user-agent prefix logged for a path that hid a secret.
+const ShortUserAgentLen = 40
+
+// LogOption tunes RequestLogger.
+type LogOption func(*logOpts)
+
+type logOpts struct{ shortUA func(path string) bool }
+
+// ShortUserAgent makes RequestLogger log only a short user-agent prefix when
+// hidden reports that the request path carries a secret value. A nil hidden is a no-op.
+func ShortUserAgent(hidden func(path string) bool) LogOption {
+	return func(o *logOpts) { o.shortUA = hidden }
+}
+
+// shortUA cuts s to at most ShortUserAgentLen bytes on a rune start; "..." marks a cut.
+func shortUA(s string) string {
+	if len(s) <= ShortUserAgentLen {
+		return s
+	}
+	cut := ShortUserAgentLen
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "..."
+}
+
 // RequestLogger logs HTTP requests with structured logging. redact maps the
 // request path to the string that is logged (nil logs it unchanged); it runs
 // before the handler so a prefix swapped mid-request is still the one redacted.
-func RequestLogger(logger *slog.Logger, redact func(path string) string) func(http.Handler) http.Handler {
+// The ShortUserAgent option trims the logged user agent on paths that hide a secret.
+func RequestLogger(logger *slog.Logger, redact func(path string) string, opts ...LogOption) func(http.Handler) http.Handler {
+	var o logOpts
+	for _, opt := range opts {
+		opt(&o)
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Context().Value(quietLogKey{}) != nil {
@@ -63,11 +95,17 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string) func(ht
 			}
 			start := time.Now()
 			path := redactPath(redact, r.URL.Path)
+			short := o.shortUA != nil && o.shortUA(r.URL.Path) // before next, like redact
 
 			wrapped := wrapResponseWriter(w)
 			next.ServeHTTP(wrapped, r)
 
 			duration := time.Since(start)
+
+			ua := logutil.CapField(r.UserAgent())
+			if short {
+				ua = shortUA(r.UserAgent())
+			}
 
 			// Log request
 			level := slog.LevelInfo
@@ -82,7 +120,7 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string) func(ht
 				slog.Int("status", wrapped.status),
 				slog.Int("size", wrapped.size),
 				slog.Duration("duration", duration),
-				slog.String("user_agent", logutil.CapField(r.UserAgent())),
+				slog.String("user_agent", ua),
 			)
 		})
 	}
