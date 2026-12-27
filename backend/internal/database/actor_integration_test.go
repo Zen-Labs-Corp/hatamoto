@@ -4,6 +4,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 
@@ -98,5 +99,36 @@ func TestActor_ExecAsWithoutUserIsPlainExec(t *testing.T) {
 	}
 	if v != nil && *v != "" {
 		t.Fatalf("actor set: %q", *v)
+	}
+}
+
+func TestActor_QueryRowAsStamps(t *testing.T) {
+	db, ctx := actorTestDB(t)
+	read := func(dst **string) func(pgx.Row) error {
+		return func(r pgx.Row) error { return r.Scan(dst) }
+	}
+	const q = `SELECT current_setting('hatamoto.actor', true)`
+
+	id := uuid.New()
+	var got *string
+	if err := QueryRowAs(WithUser(ctx, id), db.Pool(), read(&got), q); err != nil {
+		t.Fatal(err)
+	}
+	if got == nil || *got != id.String() {
+		t.Fatalf("actor with user = %v, want %s", got, id)
+	}
+
+	got = nil
+	if err := QueryRowAs(context.Background(), db.Pool(), read(&got), q); err != nil {
+		t.Fatal(err)
+	}
+	if got != nil && *got != "" {
+		t.Fatalf("actor without user = %q, want none", *got)
+	}
+
+	var n int
+	err := QueryRowAs(WithUser(ctx, id), db.Pool(), func(r pgx.Row) error { return r.Scan(&n) }, `SELECT 1 WHERE false`)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("err = %v, want pgx.ErrNoRows", err)
 	}
 }

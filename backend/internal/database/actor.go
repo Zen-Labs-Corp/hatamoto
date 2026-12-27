@@ -81,3 +81,23 @@ func ExecAs(ctx context.Context, b interface {
 	})
 	return tag, err
 }
+
+// RowQuerier runs a query returning one row: a connection, pool or transaction.
+type RowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// QueryRowAs runs one write that returns a row (INSERT/UPDATE ... RETURNING)
+// and hands it to scan. With a user on ctx it runs in its own stamped
+// transaction and scans inside it; without one it is a plain QueryRow.
+func QueryRowAs(ctx context.Context, b interface {
+	Beginner
+	RowQuerier
+}, scan func(pgx.Row) error, sql string, args ...any) error {
+	if id, ok := GetUserID(ctx); !ok || id == uuid.Nil {
+		return scan(b.QueryRow(ctx, sql, args...))
+	}
+	return InTx(ctx, b, func(tx pgx.Tx) error {
+		return scan(tx.QueryRow(ctx, sql, args...))
+	})
+}
