@@ -4,6 +4,102 @@
   "locale": "en",
   "entries": [
     {
+      "id": "core.breadcrumbs.label",
+      "text": "Breadcrumb"
+    },
+    {
+      "id": "core.comment.signin_bad_email",
+      "text": "Please enter an email address we can send to."
+    },
+    {
+      "id": "core.comment.site_team",
+      "text": "Site team"
+    },
+    {
+      "id": "core.comment_page.confirm",
+      "text": "Confirm"
+    },
+    {
+      "id": "core.comment_page.confirm_heading",
+      "text": "Confirm your comment on {site}"
+    },
+    {
+      "id": "core.comment_page.confirm_title",
+      "text": "Confirm your comment"
+    },
+    {
+      "id": "core.comment_page.confirming",
+      "text": "You are confirming your comment on \"{title}\"."
+    },
+    {
+      "id": "core.comment_page.email_label",
+      "text": "Email address"
+    },
+    {
+      "id": "core.comment_page.expired_text",
+      "text": "This link has expired or was already used. If you still want to comment, post it again and we will send a new link."
+    },
+    {
+      "id": "core.comment_page.expired_title",
+      "text": "Link expired"
+    },
+    {
+      "id": "core.comment_page.link_heading",
+      "text": "Sign in to {site}"
+    },
+    {
+      "id": "core.comment_page.send_link",
+      "text": "Send sign-in link"
+    },
+    {
+      "id": "core.comment_page.sent_text",
+      "text": "If this address can be used, we sent a sign-in link to it. The link works once and expires in 24 hours."
+    },
+    {
+      "id": "core.comment_page.sent_title",
+      "text": "Check your email"
+    },
+    {
+      "id": "core.comment_page.sign_in",
+      "text": "Sign in"
+    },
+    {
+      "id": "core.comment_page.sign_out",
+      "text": "Sign out"
+    },
+    {
+      "id": "core.comment_page.signed_in_text",
+      "text": "You are signed in on this browser."
+    },
+    {
+      "id": "core.comment_page.signed_in_title",
+      "text": "You are signed in"
+    },
+    {
+      "id": "core.comment_page.signed_out_text",
+      "text": "You are signed out on this browser."
+    },
+    {
+      "id": "core.comment_page.signed_out_title",
+      "text": "You are signed out"
+    },
+    {
+      "id": "core.comment_page.signin_expired_text",
+      "text": "This link has expired or was already used. Request a new sign-in link to comment."
+    },
+    {
+      "id": "core.comment_page.signin_heading",
+      "text": "Sign in to comment on {site}"
+    },
+    {
+      "id": "core.comment_page.signin_intro",
+      "text": "Enter your email address and we will send you a sign-in link."
+    },
+    {
+      "id": "core.comment_page.signin_title",
+      "text": "Sign in to comment"
+    },
+    {
       "id": "core.consent.accept",
       "text": "Accept all"
     },
@@ -90,6 +186,26 @@
     {
       "id": "core.contact.whatsapp",
       "text": "Chat on WhatsApp"
+    },
+    {
+      "id": "core.error.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "core.error.forbidden",
+      "text": "Forbidden"
+    },
+    {
+      "id": "core.error.internal",
+      "text": "Something went wrong"
+    },
+    {
+      "id": "core.error.method",
+      "text": "Method not allowed"
+    },
+    {
+      "id": "core.error.too_large",
+      "text": "Request too large"
     },
     {
       "id": "core.form.bad_format",
@@ -227,8 +343,48 @@
       "text": "Image viewer"
     },
     {
+      "id": "core.menu.label",
+      "text": "Menu"
+    },
+    {
       "id": "core.page.not_found",
       "text": "Page not found"
+    },
+    {
+      "id": "core.pager.current",
+      "text": "Page {n}, current page"
+    },
+    {
+      "id": "core.pager.label",
+      "text": "Pagination"
+    },
+    {
+      "id": "core.pager.next",
+      "text": "Next"
+    },
+    {
+      "id": "core.pager.page",
+      "text": "Page {n}"
+    },
+    {
+      "id": "core.pager.previous",
+      "text": "Previous"
+    },
+    {
+      "id": "core.pdf.cant_see",
+      "text": "Can't see it?"
+    },
+    {
+      "id": "core.pdf.document",
+      "text": "PDF document"
+    },
+    {
+      "id": "core.pdf.download",
+      "text": "Download PDF"
+    },
+    {
+      "id": "core.pdf.download_named",
+      "text": "Download PDF: {title}"
     },
     {
       "id": "core.theme.mode_light",
@@ -269,6 +425,14 @@
     {
       "id": "core.unsubscribe.title",
       "text": "Comment emails"
+    },
+    {
+      "id": "core.video.play",
+      "text": "Play video: {title}"
+    },
+    {
+      "id": "core.video.title",
+      "text": "Video"
     }
   ]
 }
