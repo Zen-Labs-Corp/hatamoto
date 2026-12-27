@@ -1,2 +1,2 @@
-{{define "scripts"}}{{if .JSHref}}<script src="{{.JSHref}}" defer></script>
+{{define "scripts"}}{{if .JSHref}}<script src="{{.JSHref}}"{{with trData . "core.form.sent"}} data-hm-sent="{{.}}"{{end}}{{with trData . "core.form.not_accepted"}} data-hm-not-accepted="{{.}}"{{end}}{{with trData . "core.form.captcha_retry"}} data-hm-captcha-retry="{{.}}"{{end}}{{with trData . "core.theme.mode_light"}} data-hm-mode-light="{{.}}"{{end}} defer></script>
 {{end}}{{end}}

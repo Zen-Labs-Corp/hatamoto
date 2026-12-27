@@ -223,6 +223,16 @@ Pass the page data as the first argument, as with `t`: `.` in a layout, partial 
 
 `tr` is new after v1.5.10. A core that old has no `tr`, so a template that calls it fails to parse there with `function "tr" not defined`. A theme has no minimum-core field. If it uses `tr`, state the oldest core it supports in its description or readme, or leave `tr` out of themes that must run on older cores.
 
+### trData
+
+`trData . "core.form.sent"` returns the owner's text for the page's locale with the placeholders unfilled, or an empty string when the English text applies. Use it for a `data-*` attribute that a script reads, so English pages print no attribute and the script keeps its English default:
+
+```gotemplate
+<script src="{{.JSHref}}"{{with trData . "core.form.sent"}} data-hm-sent="{{.}}"{{end}} defer></script>
+```
+
+`trData` is new after v1.5.10, like `tr`: a core that old fails to parse a template that calls it with `function "trData" not defined`. State the oldest core your theme supports, or leave `trData` out.
+
 ### query
 
 `query dict` lists published entities on any view and returns `{Items []RelatedItem, Total, Page, Pages, Limit int}`. Only `schema` is required.
