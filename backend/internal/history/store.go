@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -218,12 +219,70 @@ func (s *Store) MediaReferenced(ctx context.Context, mediaID string, keys []stri
 	}
 	defer conn.Release()
 
+	return mediaReferenced(ctx, conn, mediaID, ks)
+}
+
+// mediaReferencedSQL converts each row to text once (OFFSET 0 stops the planner
+// inlining the lateral, which would convert it once per key again). It checks the
+// exact keys only on rows that contain a needle ($3): every row holding a key
+// holds that key's needle.
+const mediaReferencedSQL = `SELECT
+	EXISTS (SELECT 1 FROM hatamoto_history h
+		CROSS JOIN LATERAL (SELECT h.snapshot::text AS t OFFSET 0) s
+		WHERE NOT (h.kind = 'media_meta' AND h.object_id = $1)
+		  AND EXISTS (SELECT 1 FROM unnest($3::text[]) p WHERE strpos(s.t, p) > 0)
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(s.t, k) > 0))
+	OR EXISTS (SELECT 1 FROM hatamoto_entity_versions v
+		CROSS JOIN LATERAL (SELECT v.attributes::text AS t OFFSET 0) s
+		WHERE EXISTS (SELECT 1 FROM unnest($3::text[]) p WHERE strpos(s.t, p) > 0)
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(s.t, k) > 0))`
+
+// rowQuerier is a pool conn or a transaction.
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// minNeedle: a shorter common prefix would match most rows, so the keys
+// themselves are the needles then.
+const minNeedle = 8
+
+// mediaNeedles returns strings every row that holds one of keys must contain:
+// mediaID when it is a key, and the longest common prefix of the other keys
+// (cut back to valid UTF-8), or those keys themselves when the prefix is short.
+func mediaNeedles(mediaID string, keys []string) []string {
+	var needles, paths []string
+	for _, k := range keys {
+		if k == mediaID {
+			if len(needles) == 0 {
+				needles = append(needles, k)
+			}
+			continue
+		}
+		paths = append(paths, k)
+	}
+	if len(paths) == 0 {
+		return needles
+	}
+	p := paths[0]
+	for _, k := range paths[1:] {
+		n := 0
+		for n < len(p) && n < len(k) && p[n] == k[n] {
+			n++
+		}
+		p = p[:n]
+	}
+	for !utf8.ValidString(p) {
+		p = p[:len(p)-1]
+	}
+	if len(p) >= minNeedle {
+		return append(needles, p)
+	}
+	return append(needles, paths...)
+}
+
+func mediaReferenced(ctx context.Context, q rowQuerier, mediaID string, keys []string) (bool, error) {
 	var ok bool
-	if err := conn.QueryRow(ctx, `SELECT
-		EXISTS (SELECT 1 FROM hatamoto_history h, unnest($2::text[]) k
-			WHERE NOT (h.kind = 'media_meta' AND h.object_id = $1) AND strpos(h.snapshot::text, k) > 0)
-		OR EXISTS (SELECT 1 FROM hatamoto_entity_versions v, unnest($2::text[]) k
-			WHERE strpos(v.attributes::text, k) > 0)`, mediaID, ks).Scan(&ok); err != nil {
+	if err := q.QueryRow(ctx, mediaReferencedSQL, mediaID, keys, mediaNeedles(mediaID, keys)).Scan(&ok); err != nil {
 		return false, fmt.Errorf("history media referenced: %w", err)
 	}
 	return ok, nil

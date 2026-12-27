@@ -1,0 +1,325 @@
+// Package i18nstore keeps the owner overrides of public core strings
+// (hatamoto_i18n_overrides) and serves them as a cached i18n resolver.
+package i18nstore
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"maps"
+	"slices"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+const (
+	cacheTTL = time.Minute
+	// maxMemo bounds the per-snapshot localizer memo: locale strings come from
+	// configured routes, but a crafted path must not grow it without limit.
+	maxMemo = 64
+)
+
+// ErrInvalidLocale is returned by writes for a locale that is not a valid tag.
+var ErrInvalidLocale = errors.New("i18n: invalid locale")
+
+var errReadOnly = errors.New("i18n: store has no database")
+
+// Snapshot is one immutable load of the override table.
+type Snapshot struct {
+	res  *i18n.Resolver
+	memo sync.Map // locale string -> i18n.Localizer
+	n    atomic.Int32
+}
+
+func newSnapshot(cat *i18n.Catalog, ov i18n.Overrides) *Snapshot {
+	return &Snapshot{res: i18n.NewResolver(cat, ov)}
+}
+
+// Resolver returns the resolver behind the snapshot.
+func (sn *Snapshot) Resolver() *i18n.Resolver { return sn.res }
+
+// HasOverrides reports whether any valid override was loaded.
+func (sn *Snapshot) HasOverrides() bool { return sn.res.HasOverrides() }
+
+// For returns the localizer of locale. With overrides the result is memoised
+// per locale string, so a warm call makes no allocation.
+func (sn *Snapshot) For(locale string) i18n.Localizer {
+	if !sn.res.HasOverrides() {
+		return sn.res.For(locale)
+	}
+	if l, ok := sn.memo.Load(locale); ok {
+		return l.(i18n.Localizer)
+	}
+	l := sn.res.For(locale)
+	if sn.n.Load() >= maxMemo {
+		return l
+	}
+	if actual, loaded := sn.memo.LoadOrStore(locale, l); loaded {
+		return actual.(i18n.Localizer)
+	}
+	sn.n.Add(1)
+	return l
+}
+
+// Store reads and writes hatamoto_i18n_overrides behind a TTL cache.
+type Store struct {
+	db     *database.DB
+	logger *slog.Logger
+	cat    *i18n.Catalog
+
+	mu       sync.RWMutex
+	snap     *Snapshot
+	loadedAt time.Time
+	static   bool
+	english  *Snapshot // served when a load fails and no snapshot exists
+
+	flight database.Flight[*Snapshot]
+	// loader overrides load; nil means load. A test seam.
+	loader func(context.Context) (i18n.Overrides, error)
+}
+
+// New returns a store over db. It touches the database on the first Get only.
+func New(db *database.DB, logger *slog.Logger, cat *i18n.Catalog) *Store {
+	return &Store{db: db, logger: logger, cat: cat, english: newSnapshot(cat, nil)}
+}
+
+// NewStatic returns a store with a fixed snapshot and no database. Writes fail.
+func NewStatic(cat *i18n.Catalog, ov i18n.Overrides) *Store {
+	s := &Store{cat: cat, static: true, english: newSnapshot(cat, nil)}
+	s.snap = newSnapshot(cat, ov)
+	return s
+}
+
+// Catalog returns the English catalog the store validates against.
+func (s *Store) Catalog() *i18n.Catalog { return s.cat }
+
+// Get returns the current snapshot, never nil: fresh, else the last one when a
+// load fails, else an English-only snapshot.
+func (s *Store) Get(ctx context.Context) *Snapshot {
+	s.mu.RLock()
+	if s.snap != nil && (s.static || time.Since(s.loadedAt) < cacheTTL) {
+		sn := s.snap
+		s.mu.RUnlock()
+		return sn
+	}
+	s.mu.RUnlock()
+
+	sn, err := s.flight.DoCommit(ctx, s.refresh, s.commit)
+	if err == nil {
+		return sn
+	}
+	s.mu.RLock()
+	stale := s.snap
+	s.mu.RUnlock()
+	if stale != nil {
+		return stale
+	}
+	return s.english
+}
+
+// refresh is the shared load: one run serves every concurrent caller, so the
+// failure is logged once per flight.
+func (s *Store) refresh(ctx context.Context) (*Snapshot, error) {
+	load := s.loader
+	if load == nil {
+		load = s.load
+	}
+	ov, err := load(ctx)
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("i18n override load failed, serving the last snapshot", slog.String("error", err.Error()))
+		}
+		return nil, err
+	}
+	return newSnapshot(s.cat, ov), nil
+}
+
+// commit records a fresh load; the flight skips it when Invalidate ran meanwhile.
+func (s *Store) commit(sn *Snapshot) {
+	s.mu.Lock()
+	s.snap = sn
+	s.loadedAt = time.Now()
+	s.mu.Unlock()
+}
+
+// Invalidate forces the next Get to load again. Writes call it.
+func (s *Store) Invalidate() {
+	if s.static {
+		return
+	}
+	s.flight.Forget()
+	s.mu.Lock()
+	s.loadedAt = time.Time{} // expire, but keep the snapshot as the stale fallback
+	s.mu.Unlock()
+}
+
+func (s *Store) load(ctx context.Context) (i18n.Overrides, error) {
+	if s.db == nil {
+		return nil, errReadOnly
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	rows, err := conn.Query(ctx, `SELECT locale, string_id, text FROM hatamoto_i18n_overrides`)
+	if err != nil {
+		return nil, fmt.Errorf("load i18n overrides: %w", err)
+	}
+	defer rows.Close()
+	ov := i18n.Overrides{}
+	for rows.Next() {
+		var locale, key, text string
+		if err := rows.Scan(&locale, &key, &text); err != nil {
+			return nil, fmt.Errorf("scan i18n override: %w", err)
+		}
+		if ov[locale] == nil {
+			ov[locale] = map[string]string{}
+		}
+		ov[locale][key] = text
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load i18n overrides: %w", err)
+	}
+	return ov, nil
+}
+
+// Set validates and upserts one override. Nothing reaches the database when
+// the locale, key or text is invalid.
+func (s *Store) Set(ctx context.Context, locale, key, text string) error {
+	norm, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
+	}
+	if err := s.cat.CheckOverride(key, text); err != nil {
+		return err
+	}
+	if err := s.writable(); err != nil {
+		return err
+	}
+	if err := s.exec(ctx, `
+		INSERT INTO hatamoto_i18n_overrides (locale, string_id, text) VALUES ($1, $2, $3)
+		ON CONFLICT (locale, string_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
+		norm, key, text); err != nil {
+		return fmt.Errorf("save i18n override: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// SetMany validates every row, then upserts them all in one transaction.
+// Nothing reaches the database when any row is invalid.
+func (s *Store) SetMany(ctx context.Context, locale string, rows map[string]string) error {
+	norm, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
+	}
+	keys := slices.Sorted(maps.Keys(rows))
+	var errs []error
+	for _, k := range keys {
+		if err := s.cat.CheckOverride(k, rows[k]); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	if err := s.writable(); err != nil {
+		return err
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		for _, k := range keys {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO hatamoto_i18n_overrides (locale, string_id, text) VALUES ($1, $2, $3)
+				ON CONFLICT (locale, string_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
+				norm, k, rows[k]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("save i18n overrides: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// Delete removes one override; a missing row is not an error.
+func (s *Store) Delete(ctx context.Context, locale, key string) error {
+	norm, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
+	}
+	if err := s.writable(); err != nil {
+		return err
+	}
+	if err := s.exec(ctx, `DELETE FROM hatamoto_i18n_overrides WHERE locale = $1 AND string_id = $2`, norm, key); err != nil {
+		return fmt.Errorf("delete i18n override: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// List returns key -> text of the stored rows of one locale, read straight
+// from the database (no catalog filtering, no cache).
+func (s *Store) List(ctx context.Context, locale string) (map[string]string, error) {
+	norm, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
+	}
+	if err := s.writable(); err != nil {
+		return nil, err
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	rows, err := conn.Query(ctx, `SELECT string_id, text FROM hatamoto_i18n_overrides WHERE locale = $1`, norm)
+	if err != nil {
+		return nil, fmt.Errorf("list i18n overrides: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var key, text string
+		if err := rows.Scan(&key, &text); err != nil {
+			return nil, fmt.Errorf("scan i18n override: %w", err)
+		}
+		out[key] = text
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) writable() error {
+	if s.static || s.db == nil {
+		return errReadOnly
+	}
+	return nil
+}
+
+func (s *Store) exec(ctx context.Context, sql string, args ...any) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	_, err = database.ExecAs(ctx, conn, sql, args...)
+	return err
+}

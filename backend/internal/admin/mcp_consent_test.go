@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/authzstate"
 	"hatamoto.dev/core/internal/mcpoauth"
+	"hatamoto.dev/core/internal/user"
 )
 
 const (
@@ -110,7 +111,8 @@ func TestConsentPage(t *testing.T) {
 	for _, want := range []string{
 		"Example &lt;b&gt;MCP&lt;/b&gt; client", "https://client.example", `value="read"`, `value="readwrite"`,
 		"Read only", "Read and edit", `name="_csrf"`, `name="decision" value="allow"`, `name="decision" value="deny"`,
-		"read:entities", "write:entities",
+		"read:entities", "write:entities", "has not verified it",
+		"Choose it only for an app you trust", "Your profile &gt; Connected apps",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
@@ -124,6 +126,10 @@ func TestConsentPage(t *testing.T) {
 	}
 	if st.consumed != 0 {
 		t.Errorf("GET consumed the request %d times", st.consumed)
+	}
+	sends, radio, button := strings.Index(body, "Allow sends you to"), strings.Index(body, `value="readwrite"`), strings.Index(body, `name="decision" value="deny"`)
+	if sends < radio || sends > button || radio < 0 {
+		t.Errorf("returns-to line at %d, want after the presets (%d) and before the buttons (%d)", sends, radio, button)
 	}
 	compareGolden(t, "pages/oauth-consent.html", normalizePage(body))
 }
@@ -259,7 +265,7 @@ func TestConsentAllow(t *testing.T) {
 		t.Run(tc.token, func(t *testing.T) {
 			p, st, c := newConsentRig(t)
 			rec := consentPost(p, tc.token, url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"readwrite"}}, nil)
-			if rec.Code != 200 || rec.Header().Get("Location") != "" || rec.Header().Get("Referrer-Policy") != "no-referrer" {
+			if rec.Code != 200 || rec.Header().Get("Location") != "" || rec.Header().Get("Referrer-Policy") != "no-referrer" || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
 				t.Fatalf("POST = %d, Location %q, Referrer-Policy %q", rec.Code, rec.Header().Get("Location"), rec.Header().Get("Referrer-Policy"))
 			}
 			if len(st.issued) != 1 || st.consumed != 1 {
@@ -444,7 +450,7 @@ func TestConsentIssueCodeError(t *testing.T) {
 	if !strings.Contains(logs.String(), "store down") || strings.Contains(logs.String(), "a b&c=é") || strings.Contains(logs.String(), "client.example") {
 		t.Errorf("log = %q", logs.String())
 	}
-	assertConsentAudit(t, p, "denied")
+	assertConsentAudit(t, p, "error")
 }
 
 func TestConsentPostOff(t *testing.T) {
@@ -455,5 +461,122 @@ func TestConsentPostOff(t *testing.T) {
 	rec := consentPost(p, "owner-token", url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"read"}}, nil)
 	if rec.Code != http.StatusNotFound || st.consumed != 0 {
 		t.Errorf("POST = %d, consumed %d, want 404 and 0", rec.Code, st.consumed)
+	}
+}
+
+func TestConsentRefusesStoredRedirectWithoutOrigin(t *testing.T) {
+	t.Parallel()
+
+	const bad = "https://my_app.example/cb"
+	p, st, c := newConsentRig(t)
+	c.RedirectURIs = []string{bad}
+	st.clients[c.ID] = c
+	pend := st.pending[consentTestReq]
+	pend.RedirectURI = bad
+	st.pending[consentTestReq] = pend
+
+	rec := p.do("GET", consentURL+"?req="+consentTestReq, "owner-token", nil, nil)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Request not valid") {
+		t.Fatalf("GET = %d, want the Request not valid page", rec.Code)
+	}
+	rec = consentPost(p, "owner-token", url.Values{"req": {consentTestReq}, "decision": {"allow"}, "preset": {"read"}}, nil)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Request not valid") {
+		t.Fatalf("POST = %d, want the Request not valid page", rec.Code)
+	}
+	if len(st.issued) != 0 {
+		t.Errorf("issued %d codes for a redirect with no origin", len(st.issued))
+	}
+	for _, e := range p.events {
+		if e.Action == "mcp_oauth.consent" {
+			t.Errorf("audited %+v for a request that was refused", e)
+		}
+	}
+}
+
+func TestSessionUserID(t *testing.T) {
+	t.Parallel()
+
+	id := uuid.New()
+	if got, ok := sessionUserID(&CurrentUser{ID: id.String()}); !ok || got != id {
+		t.Errorf("sessionUserID(uuid) = %v, %v", got, ok)
+	}
+	if _, ok := sessionUserID(&CurrentUser{ID: "not-a-uuid"}); ok {
+		t.Error("sessionUserID accepted an id that is not a uuid")
+	}
+}
+
+const (
+	consentOwnerText = "Choose it only for an app you trust: its changes are made and logged as you, and publishing follows your role and the site's review rule."
+	consentLimited   = "role, this app can create drafts and change your own content. Its changes are made and logged as you. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
+	consentReadOnly  = "With the Read-only role, this app cannot create or change anything, so this choice gives it no more than Read only."
+)
+
+// The "Read and edit" card says what the signed-in role can do: roles that decide reviews keep
+// the publishing line, the others read that the connection cannot publish or unpublish.
+func TestMCPConsentRoleCopy(t *testing.T) {
+	t.Parallel()
+
+	droppedPowers := []string{"menus", "redirects", "terms, SEO", "may create and change"}
+	decide := tcWant{want: []string{consentOwnerText}, bad: []string{"It cannot publish", consentReadOnly}}
+	cases := []struct {
+		role user.Role
+		tcWant
+	}{
+		{user.RoleOwner, decide},
+		{user.RoleEditor, decide},
+		{user.RoleReviewer, decide},
+		{user.RoleAuthor, tcWant{[]string{"With the Author " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleContributor, tcWant{[]string{"With the Contributor " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleReadOnly, tcWant{[]string{consentReadOnly}, []string{"create drafts", consentOwnerText}}},
+	}
+	p, _, _ := newConsentRig(t)
+	users := p.a.deps.Users.(fakeUsers)
+	ids := make([]uuid.UUID, len(cases))
+	for i, tc := range cases {
+		u := &user.User{ID: uuid.New(), Email: string(tc.role) + "@example.com", Role: tc.role}
+		users[u.ID] = u
+		ids[i] = u.ID
+	}
+	for i, tc := range cases {
+		t.Run(string(tc.role), func(t *testing.T) {
+			rec := p.do("GET", consentURL+"?req="+consentTestReq, p.freshToken(ids[i]), nil, nil)
+			if rec.Code != 200 {
+				t.Fatalf("GET = %d", rec.Code)
+			}
+			body := rec.Body.String()
+			for _, w := range tc.want {
+				if !strings.Contains(body, html.EscapeString(w)) {
+					t.Errorf("page lacks %q", w)
+				}
+			}
+			for _, b := range tc.bad {
+				if strings.Contains(body, html.EscapeString(b)) {
+					t.Errorf("page has %q", b)
+				}
+			}
+			if vs := a11y.Check(body, a11y.Options{Page: true}); len(vs) > 0 {
+				t.Errorf("a11y: %v", vs)
+			}
+		})
+	}
+}
+
+// tcWant is the text a consent page must and must not carry.
+type tcWant struct{ want, bad []string }
+
+// When the decide question is denied, even the owner reads the limited text.
+// Not parallel: it installs a process-wide authorizer.
+func TestMCPConsentRoleCopyFailsClosed(t *testing.T) {
+	p, _, _ := newConsentRig(t)
+	authzstate.Set(denyAction{authz.ActionEntityReviewDecide})
+	t.Cleanup(authzstate.Reset)
+
+	rec := p.do("GET", consentURL+"?req="+consentTestReq, "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, html.EscapeString("With the Owner "+consentLimited)) || strings.Contains(body, html.EscapeString(consentOwnerText)) {
+		t.Errorf("denied decide did not give the limited text:\n%s", body)
 	}
 }

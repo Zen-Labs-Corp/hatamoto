@@ -91,6 +91,7 @@ GET /health -> (*Server).handleHealth-fm
 GET /llms-full.txt -> (*Server).handleLLMsFullTxt-fm
 GET /llms.txt -> (*Server).handleLLMsTxt-fm
 GET /media/* -> (*Server).handleServeMedia-fm
+GET /oauth/authorize -> hatamoto.dev/core/internal/mcpoauth/oauthhttp.(*Handler).handleAuthorize-fm
 GET /p/{plugin}/{rest...} -> (*Server).handlePluginPublicRoute-fm
 GET /ready -> (*Server).handleReady-fm
 GET /robots.txt -> (*Server).handleRobots-fm

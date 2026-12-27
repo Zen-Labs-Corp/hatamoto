@@ -31,11 +31,22 @@ func TestValidRedirectURI(t *testing.T) {
 		{"https://client.example/cb#frag", false},
 		{"http://127.0.0.1.example/cb", false},
 		{"https:///cb", false},
+		{"https://my_app.example/cb", false},
+		{"https://ab--cd.example/cb", false},
+		{"https://bü.example/cb", true},
 	}
 	for _, c := range cases {
 		err := ValidRedirectURI(c.uri)
 		if (err == nil) != c.ok {
 			t.Errorf("ValidRedirectURI(%.40q) err=%v, want ok=%v", c.uri, err, c.ok)
+		}
+		if err == nil {
+			if RedirectOrigin(c.uri) == "" {
+				t.Errorf("accepted %.40q has an empty RedirectOrigin", c.uri)
+			}
+			if _, err := RedirectWith(c.uri, nil); err != nil {
+				t.Errorf("accepted %.40q: RedirectWith: %v", c.uri, err)
+			}
 		}
 	}
 }

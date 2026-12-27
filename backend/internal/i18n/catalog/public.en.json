@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "scope": "public",
+  "locale": "en",
+  "entries": [
+    {
+      "id": "core.consent.accept",
+      "text": "Accept all"
+    },
+    {
+      "id": "core.form.required",
+      "text": "{label} is required"
+    },
+    {
+      "id": "core.gallery.image_of",
+      "text": "Image {n} of {m}"
+    }
+  ]
+}

@@ -108,7 +108,10 @@ func (s *Service) authorizeStored(ctx context.Context, id uuid.UUID, act authz.A
 	if err != nil {
 		return err
 	}
-	return Authorize(ctx, act, e.AuthzObject())
+	if err := Authorize(ctx, act, e.AuthzObject()); err != nil {
+		return err
+	}
+	return limitLive(ctx, act)
 }
 
 // authorizeLocked asks for the publish or unpublish a locked status (a person follows Public) implies, so
@@ -118,7 +121,14 @@ func authorizeLocked(ctx context.Context, from EntityStatus, locked *EntityStatu
 		return nil
 	}
 	if act := statusAction(from, *locked); act != authz.ActionEntityUpdate {
-		return Authorize(ctx, act, obj)
+		if err := Authorize(ctx, act, obj); err != nil {
+			return err
+		}
+		// A live person who stays live is an edit, refused when unheld by refuseUnheld,
+		// so its text is the no-review one rather than "cannot publish".
+		if live(from) != live(*locked) {
+			return limitLive(ctx, act)
+		}
 	}
 	return nil
 }

@@ -52,3 +52,9 @@ func TestLineStripsLineBreaks(t *testing.T) {
 		t.Fatalf("not capped: %d", len(got))
 	}
 }
+
+func TestLineStripsControlCharacters(t *testing.T) {
+	if got := Line("a\r\nb\x00c\x1bd\x7fe"); got != "a  b c d e" {
+		t.Errorf("Line = %q", got)
+	}
+}

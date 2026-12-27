@@ -104,6 +104,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.mcpOAuth != nil {
 		d.Grants = s.mcpOAuth
 		d.MCPConsent = s.mcpOAuth
+		d.MCPGrants = s.mcpOAuth
 	}
 	if s.userRepo != nil {
 		d.Users = s.userRepo

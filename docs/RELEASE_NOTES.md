@@ -7,6 +7,48 @@
 - **Plugins.** None.
 - **Migration.** None.
 
+## Next release: MCP sign-in connections act within the person's role
+
+- **What.** An MCP client connected by signing in now publishes, unpublishes or changes live content directly only for a person who may decide reviews: with the built-in roles, Owners, Editors and Reviewers. For Authors and Contributors a publish request or a change to live content waits for review when the site has a review rule, and is refused with the reason when nothing holds it. Every refusal names the role and the next step, for example `forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` The consent screen tells Authors, Contributors and Read-only people what the connection cannot do. `tools/list` is unchanged. The MCP guide has a table of what each role may do.
+- **Compatibility.** An Author connection that published directly now gets `pending_review` or a refusal. Owner, Editor and Reviewer connections, API keys and admin rights are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Shorter first pause for failing plugin hooks
+
+- **What.** A plugin hook that traps or times out three calls in a row is now skipped for 5 seconds instead of 30. If it fails again right after the pause, the pause doubles (10, 20, then 30 seconds at most), and one successful call resets it. A short burst of timeouts on a busy host therefore blanks builder data, JSON-LD or head output for seconds, not half a minute, while a hook that stays broken is still probed only every 30 seconds. Time spent waiting for a free instance is never counted against the hook timeout.
+- **Compatibility.** Host behaviour only; no API, manifest or SDK change.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Tunable limit for public plugin routes
+
+- **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number from 0.1 to 1000 (rate) or a whole number from 1 to 1000 (burst) stops the server at boot.
+- **Compatibility.** No change unless you set the variables.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Plugin mail links hidden in the email log
+
+- **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. In the logged copy every http and https link keeps its host and the rest (path, query, fragment) is replaced by `[hidden link]`, for example `https://example.org/[hidden link]`. The mail itself is sent unchanged. An entry where something was hidden says so and has no Resend. Entries stored before the upgrade keep their bodies until the 30-day retention removes them, and plugins should send mail that carries a secret with `private`.
+- **Compatibility.** No API change. Entries written before the upgrade keep their links until the body period ends.
+- **Plugins.** None. The mail is unchanged; only the log copy differs.
+- **Migration.** None.
+
+## Next release: Connected apps lists
+
+- **What.** A person sees the MCP clients connected as them under Your profile > Connected apps, and owners see every connection under Settings > Integrations > Connected apps. Each row has Disconnect, and both lists have an empty state. The consent screen warns that "Read and edit" lets the app change content as the person. The consent audit entry now says error when the server failed, instead of reporting a refusal.
+- **Compatibility.** API keys are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP clients can finish signing in
+
+- **What.** With the switch on, the public `GET /oauth/authorize` checks an MCP client's request and shows a "Continue to sign in" page that leads to the admin sign-in and then the consent screen. MCP clients can now finish signing in end to end. The consent screen says the app chose its own name and this site has not verified it, and shows where Allow sends you. Redirect addresses whose host cannot be converted to ASCII are refused at registration.
+- **Compatibility.** API keys are unchanged. A client registered earlier with such a redirect host now gets an error page at the consent step. The switch stays off by default; turning it on lets a registered client learn the admin address, as ADR 0020 says.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: MCP sign-in consent screen
 
 - **What.** With the switch on, a signed-in person sees a consent screen under the admin address. It names the MCP client and where it returns to, shows the person's name and role, and offers "Read only" or "Read and edit" (owner-only scopes are left out for other roles). Allowing or cancelling is written to the audit log. A refresh-token replay inside the 30-second grace window now re-checks the person's current role. Revoking a connection drops its cached tokens at once, and a rare deadlock between a re-consent and a token refresh is fixed. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.

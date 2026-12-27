@@ -412,6 +412,7 @@ POST /admin/plugins/{name}/uninstall anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/update anon=303 editor=403 owner=503
 POST /admin/profile anon=303 editor=503 owner=503
 POST /admin/profile/complete anon=303 editor=503 owner=503
+POST /admin/profile/connected-apps/{id}/disconnect anon=303 editor=404 owner=404
 POST /admin/profile/density anon=303 editor=303 owner=303
 POST /admin/profile/overview/restore anon=303 editor=503 owner=503
 POST /admin/profile/password anon=303 editor=422 owner=422
@@ -455,6 +456,7 @@ POST /admin/settings/comments/switch anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id} anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id}/revoke anon=303 editor=403 owner=503
 POST /admin/settings/connected-apps anon=303 editor=403 owner=503
+POST /admin/settings/connected-apps/{id}/disconnect anon=303 editor=403 owner=503
 POST /admin/settings/email anon=303 editor=403 owner=503
 POST /admin/settings/email/log/{id}/resend anon=303 editor=403 owner=503
 POST /admin/settings/email/reset anon=303 editor=403 owner=503

@@ -5,11 +5,13 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/mcpoauth"
@@ -44,6 +46,7 @@ var oauthDiscoveryRequests = [][2]string{
 	{"GET", "/.well-known/oauth-protected-resource"},
 	{"GET", "/.well-known/oauth-protected-resource/mcp"},
 	{"GET", "/.well-known/oauth-authorization-server"},
+	{"GET", "/oauth/authorize"},
 	{"POST", "/oauth/register"},
 	{"POST", "/oauth/token"},
 	{"POST", "/oauth/revoke"},
@@ -147,5 +150,26 @@ func TestMCPOAuthAllow(t *testing.T) {
 	}
 	if err := mcpOAuthAllow(ctx, mcpoauth.Person{UserID: uuid.New(), Role: ""}); !errors.Is(err, mcpoauth.ErrNotAllowed) {
 		t.Fatalf("a person without a live role: %v", err)
+	}
+}
+
+func TestMCPSignInURL(t *testing.T) {
+	s, err := routeShell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := s.adminPathValue()
+	got := s.mcpSignInURL("abc_-")
+	want := prefix + "/login?next=" + url.QueryEscape(prefix+"/oauth/consent?req=abc_-")
+	if got != want {
+		t.Fatalf("mcpSignInURL = %q, want %q", got, want)
+	}
+	u, err := url.Parse(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := u.Query().Get("next")
+	if next != prefix+"/oauth/consent?req=abc_-" || admin.SafeNextFor(prefix, next) != next {
+		t.Errorf("next %q is not accepted by the sign-in page", next)
 	}
 }

@@ -53,7 +53,7 @@ The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished
 
 A filter that returns non-zero, traps, runs out of memory, exceeds its timeout or returns output that does not decode leaves the value as it was before that plugin. It is logged, the request goes on and the other plugins still run. An empty output from a filter means "unchanged". The instance that failed is discarded, while a guest that only reports an ordinary error (an error message plus non-zero status, no trap) keeps its instance.
 
-A hook that traps or times out three calls in a row is switched off for 30 seconds for that plugin and hook. When a request runs several filters under one deadline (page head, JSON-LD, sitemap), each filter gets at most its fair share of the time left, so a slow plugin cannot starve the ones after it.
+A hook that traps or times out three calls in a row is switched off for 5 seconds for that plugin and hook. Each time it fails again right after the pause, the pause doubles, up to 30 seconds, and one successful call resets it. When a request runs several filters under one deadline (page head, JSON-LD, sitemap), each filter gets at most its fair share of the time left, so a slow plugin cannot starve the ones after it.
 
 Output is bounded. One call returns at most `limits.max_output_bytes` (default 1 MiB, up to 4 MiB). `render.head` may add at most 64 tags, `render.site_graph` at most 64 elements per array and 20,000 tokens, and `sitemap.urls` at most 5,000 additions. JSON-LD arrays are capped at 1,000 elements and depth 32. Output over a cap counts as a failure.
 

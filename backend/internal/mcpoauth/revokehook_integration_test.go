@@ -44,6 +44,8 @@ func TestRevokeHook(t *testing.T) {
 	ctx := context.Background()
 	var log hookLog
 	r.store.OnRevoke(log.record)
+	var replaced hookLog
+	r.store.OnReplace(replaced.record)
 	admin := r.newUser(t, "owner")
 
 	t.Run("RevokeByToken", func(t *testing.T) {
@@ -92,11 +94,15 @@ func TestRevokeHook(t *testing.T) {
 		u, c := r.newUser(t, "editor"), r.newClient(t)
 		pair := tokMint(t, r, u, c)
 		log.take()
+		replaced.take()
 		code, verifier := codeFlow(t, r, u, c, codeReadWriteScopes())
 		if _, err := r.store.ExchangeCode(ctx, codeExchange(c, code, verifier), nil); err != nil {
 			t.Fatal(err)
 		}
-		log.wantOne(t, "re-consent", pair.GrantID)
+		replaced.wantOne(t, "re-consent", pair.GrantID)
+		if calls := log.take(); len(calls) != 0 {
+			t.Errorf("re-consent called OnRevoke: %v", calls)
+		}
 	})
 	t.Run("stale grant", func(t *testing.T) {
 		u, c := r.newUser(t, "editor"), r.newClient(t)
@@ -108,6 +114,9 @@ func TestRevokeHook(t *testing.T) {
 			t.Fatal(err)
 		}
 		log.wantOne(t, "stale grant", pair.GrantID)
+		if calls := replaced.take(); len(calls) != 0 {
+			t.Errorf("stale grant called OnReplace: %v", calls)
+		}
 	})
 	t.Run("code reuse", func(t *testing.T) {
 		u, c := r.newUser(t, "editor"), r.newClient(t)

@@ -170,6 +170,22 @@ func TestGracePutAfterForgetIsSkipped(t *testing.T) {
 	}
 }
 
+func TestGraceEvictLeavesNoTombstone(t *testing.T) {
+	c, _ := newTestGrace()
+	g := uuid.New()
+	k1 := graceKeyOf("r1", uuid.New(), "res")
+	k2 := graceKeyOf("r2", uuid.New(), "res")
+	c.put(k1, mcpoauth.Pair{GrantID: g})
+	c.evict([]uuid.UUID{g})
+	if _, ok := c.get(k1); ok {
+		t.Fatal("evict kept the cached pair")
+	}
+	c.put(k2, mcpoauth.Pair{GrantID: g})
+	if _, ok := c.get(k2); !ok {
+		t.Fatal("a new pair of an evicted grant was refused")
+	}
+}
+
 func TestGraceTombstonesAreSwept(t *testing.T) {
 	c, clk := newTestGrace()
 	c.forget([]uuid.UUID{uuid.New(), uuid.New()})

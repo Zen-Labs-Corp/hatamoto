@@ -84,7 +84,7 @@ func TestThemeTemplateWarnings(t *testing.T) {
 	t.Run("unknown_field", func(t *testing.T) {
 		const (
 			schema    = `{"properties":{"heading":{"x-hm-alias":["headline"]},"subtitle":{},"cta":{}}}`
-			pageKnown = "Forms, Path, Submitted, FormError, PageNum, Params, Strings, Links, Site, Kind"
+			pageKnown = "Forms, Path, Submitted, FormError, PageNum, Params, Strings, Localizer, Links, Site, Kind"
 			subtitel  = "sections/hero.html:%d: .Content.subtitel is not a field of schemas/hero.json; it renders nothing. Known: cta, heading, subtitle."
 			slug      = "sections/hero.html:%d: .Page.Slug is not a field of a section's .Page. Known: " + pageKnown + "."
 		)

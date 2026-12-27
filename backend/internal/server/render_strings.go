@@ -30,8 +30,10 @@ func stringsTheme(ctx context.Context, active string) string {
 // applyStrings fills v.StringOverrides: the owner's theme string overrides for
 // the active theme, chained locale -> default locale (the renderer puts the
 // theme's own defaults underneath). Call it after applyLocale, which sets
-// v.Locale. It only writes the view it is given.
+// v.Locale. It also sets v.Localizer (see applyLocalizer). It only writes the
+// view it is given.
 func (s *Server) applyStrings(ctx context.Context, v *render.PageView) {
+	s.applyLocalizer(ctx, v)
 	if s.renderEngine == nil || s.siteConfig == nil {
 		return
 	}

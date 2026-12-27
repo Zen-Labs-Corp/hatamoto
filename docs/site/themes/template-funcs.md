@@ -208,6 +208,21 @@ A key the theme did not declare returns the key itself, so a typo shows up on th
 <p>{{t . "n_results" .Pagination.Total}}</p>
 ```
 
+### tr
+
+`tr . "core.consent.accept"` returns a public core string, such as a word of the consent banner, in the language of the page. The owner's text for the page's locale comes first, then the text for the site's default language, then the English text of the core. The IDs are the `core.*` entries of the core catalog. Theme strings are a separate set, read with `t`.
+
+Name and value pairs fill the placeholders of the text: `tr . "core.form.required" "label" .Label` replaces `{label}`. A leading integer is the count: `tr . "core.x" 3` picks the plural form for 3 and fills `{n}`. An ID the core does not declare returns the ID itself, so a typo shows up on the page.
+
+Pass the page data as the first argument, as with `t`: `.` in a layout, partial or section, or `$` inside a `range` or `with`. A partial called with `dict` needs a `"Localizer"` entry, for example `{{template "pager" dict "Localizer" .Localizer}}`. Any other value as the first argument prints the English text.
+
+```gotemplate
+<button>{{tr . "core.consent.accept"}}</button>
+<p>{{tr . "core.form.required" "label" .Label}}</p>
+```
+
+`tr` is new after v1.5.10. A core that old has no `tr`, so a template that calls it fails to parse there with `function "tr" not defined`. A theme has no minimum-core field. If it uses `tr`, state the oldest core it supports in its description or readme, or leave `tr` out of themes that must run on older cores.
+
 ### query
 
 `query dict` lists published entities on any view and returns `{Items []RelatedItem, Total, Page, Pages, Limit int}`. Only `schema` is required.

@@ -452,7 +452,7 @@ func (s *Service) updateEntity(ctx context.Context, id uuid.UUID, userID *uuid.U
 		}
 	}
 	if err := authorizeReview(ctx, plan, authz.ActionEntityUpdate, existing.AuthzObject()); err != nil {
-		return nil, err
+		return nil, noReviewInstead(ctx, existing, plan, err)
 	}
 	if preview != nil {
 		preview.Version, preview.authorized = existing.Version, true
@@ -583,6 +583,10 @@ func (s *Service) updateEntity(ctx context.Context, id uuid.UUID, userID *uuid.U
 			return nil, err
 		}
 	}
+	if err := refuseUnheld(ctx, existing, plan); err != nil {
+		return nil, err
+	}
+	input.RefuseLive = draftOnly(ctx, existing, plan)
 	if preview != nil { // dry run: stop before anything is staged or stored
 		if plan.Held && unsupported {
 			return nil, ErrReviewUnsupported
@@ -1096,7 +1100,7 @@ func (s *Service) RestoreVersionIf(ctx context.Context, entityID uuid.UUID, user
 		}
 	}
 	if err := authorizeReview(ctx, plan, authz.ActionEntityVersionRestore, existing.AuthzObject()); err != nil {
-		return nil, err
+		return nil, noReviewInstead(ctx, existing, plan, err)
 	}
 	if askedDirectly(existing) {
 		if err := askAgentPolicy(ctx, existing, agentpolicystate.ActionEdit); err != nil {
@@ -1135,6 +1139,9 @@ func (s *Service) RestoreVersionIf(ctx context.Context, entityID uuid.UUID, user
 	if plan, err = s.settleLockedPlan(ctx, existing, locked, plan, authz.ActionEntityVersionRestore, false); err != nil {
 		return nil, err
 	}
+	if err := refuseUnheld(ctx, existing, plan); err != nil {
+		return nil, err
+	}
 	if plan.Held {
 		c := heldChange(ReviewRestore, existing, existing.Status)
 		if locked != nil {
@@ -1153,6 +1160,7 @@ func (s *Service) RestoreVersionIf(ctx context.Context, entityID uuid.UUID, user
 		Status:          locked,
 		TakeOwnership:   structuralAttrsChanged(existing.Schema, ver.Attributes, existing.Attributes),
 		ExpectedVersion: &readVersion,
+		RefuseLive:      draftOnly(ctx, existing, plan),
 	})
 	if err != nil {
 		if errors.Is(err, ErrVersionConflict) {

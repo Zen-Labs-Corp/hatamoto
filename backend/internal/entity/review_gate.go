@@ -119,12 +119,16 @@ func (s *Service) reviewPlan(ctx context.Context, e *Entity, kind ReviewKind) (R
 }
 
 // authorizeReview asks what the plan requires: entity.review.request when the
-// change is held, else act.
+// change is held (never limited), else act, which a live-limited caller may
+// still not use to publish or unpublish.
 func authorizeReview(ctx context.Context, p ReviewPlan, act authz.Action, obj authz.Object) error {
 	if p.Held {
-		act = authz.ActionEntityReviewRequest
+		return Authorize(ctx, authz.ActionEntityReviewRequest, obj)
 	}
-	return Authorize(ctx, act, obj)
+	if err := Authorize(ctx, act, obj); err != nil {
+		return err
+	}
+	return limitLive(ctx, act)
 }
 
 // settleLockedPlan revisits the plan of UpdateEntity and RestoreVersion once

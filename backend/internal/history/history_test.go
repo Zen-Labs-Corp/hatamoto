@@ -2,8 +2,11 @@ package history
 
 import (
 	"context"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestKinds(t *testing.T) {
@@ -35,5 +38,44 @@ func TestShortCircuitsWithoutDB(t *testing.T) {
 	}
 	if n, err := s.Prune(ctx, time.Time{}); n != 0 || err != nil {
 		t.Errorf("Prune = %d, %v", n, err)
+	}
+}
+
+func TestMediaNeedles(t *testing.T) {
+	const id = "0b9d6c1e-0000-4000-8000-000000000001"
+	cases := []struct {
+		name string
+		keys []string
+		want []string // nil: only the property checks
+	}{
+		{"id only", []string{id}, []string{id}},
+		{"shared prefix", []string{id, "2026/01/a1b2c3d4.jpg", "2026/01/a1b2c3d4_medium.jpg", "2026/01/a1b2c3d4_large.webp"},
+			[]string{id, "2026/01/a1b2c3d4"}},
+		{"short prefix", []string{"a.jpg", "b.jpg"}, []string{"a.jpg", "b.jpg"}},
+		{"cut inside a rune", []string{"media/日本語x.jpg", "media/日本語y.jpg"}, nil},
+		{"rune cut by lead byte", []string{"media/aaaa日", "media/aaaa本"}, nil},
+		{"single path", []string{id, "dir/unique.jpg"}, []string{id, "dir/unique.jpg"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := mediaNeedles(id, c.keys)
+			if c.want != nil && !reflect.DeepEqual(got, c.want) {
+				t.Errorf("needles = %q, want %q", got, c.want)
+			}
+			for _, n := range got {
+				if !utf8.ValidString(n) {
+					t.Errorf("needle %q is not valid UTF-8", n)
+				}
+			}
+			for _, k := range c.keys {
+				found := false
+				for _, n := range got {
+					found = found || strings.Contains(k, n)
+				}
+				if !found {
+					t.Errorf("no needle of %q is inside key %q", got, k)
+				}
+			}
+		})
 	}
 }

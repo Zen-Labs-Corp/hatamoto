@@ -3,11 +3,17 @@ package server
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/render"
@@ -193,5 +199,89 @@ func TestAsOfGateThemeErrorIsTransient(t *testing.T) {
 	th := g.theme(context.Background(), asOfTestNow)
 	if !th.Transient || th.Key != defaultThemeKey || !strings.Contains(th.Note, "db down") {
 		t.Errorf("theme after a read error = %+v", th)
+	}
+}
+
+func TestAsOfConcurrentMissesBuildOnce(t *testing.T) {
+	owner := uuid.New()
+	g := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: owner, Role: "owner"}})
+	g.sources = &asOfCache{now: time.Now}
+	at := asOfTestNow.Add(-24 * time.Hour)
+
+	var builds, engines atomic.Int32
+	entered := make(chan struct{}, 2)
+	g.build = func(context.Context, time.Time, asOfTheme) (*asOfSource, error) {
+		builds.Add(1)
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
+		time.Sleep(200 * time.Millisecond)
+		src := newAsOfSource(at, time.Time{})
+		src.buildEngine = func(*asOfSource) (*render.Engine, error) {
+			engines.Add(1)
+			return render.New(render.Options{})
+		}
+		return src, nil
+	}
+	newReq := func() *http.Request {
+		return asOfRequest("/about",
+			&http.Cookie{Name: asOfCookie, Value: g.sign(at, owner, asOfTestNow.Add(time.Hour))},
+			&http.Cookie{Name: auth.SessionCookieName, Value: "owner"})
+	}
+
+	var wg sync.WaitGroup
+	got := make([]*asOfSource, 2)
+	call := func(i int) {
+		defer wg.Done()
+		src, ok := g.requestSource(newReq())
+		if !ok {
+			t.Errorf("caller %d: no source", i)
+			return
+		}
+		if _, err := src.engineFor(); err != nil {
+			t.Errorf("caller %d: engine: %v", i, err)
+		}
+		got[i] = src
+	}
+	wg.Add(2)
+	go call(0)
+	<-entered
+	go call(1)
+	wg.Wait()
+
+	if n := builds.Load(); n != 1 {
+		t.Errorf("source builds = %d, want 1", n)
+	}
+	if n := engines.Load(); n != 1 {
+		t.Errorf("engine builds = %d, want 1", n)
+	}
+	if got[0] == nil || got[0] != got[1] {
+		t.Errorf("callers got different sources: %p %p", got[0], got[1])
+	}
+}
+
+func TestAsOfBuildErrorNotCached(t *testing.T) {
+	owner := uuid.New()
+	g := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: owner, Role: "owner"}})
+	g.sources = &asOfCache{now: time.Now}
+	at := asOfTestNow.Add(-24 * time.Hour)
+	var builds int
+	g.build = func(context.Context, time.Time, asOfTheme) (*asOfSource, error) {
+		builds++
+		return nil, errors.New("boom")
+	}
+	r := func() *http.Request {
+		return asOfRequest("/about",
+			&http.Cookie{Name: asOfCookie, Value: g.sign(at, owner, asOfTestNow.Add(time.Hour))},
+			&http.Cookie{Name: auth.SessionCookieName, Value: "owner"})
+	}
+	for range 2 {
+		if _, ok := g.requestSource(r()); ok {
+			t.Fatal("failed build returned a source")
+		}
+	}
+	if builds != 2 {
+		t.Errorf("builds = %d, want 2 (errors are not cached)", builds)
 	}
 }

@@ -56,9 +56,10 @@ type Options struct{ MaxClients, MaxPending int }
 // Store persists clients, pending requests, codes, grants and tokens.
 // Every time comparison uses the database clock.
 type Store struct {
-	db       *database.DB
-	opt      Options
-	onRevoke atomic.Pointer[func([]uuid.UUID)]
+	db        *database.DB
+	opt       Options
+	onRevoke  atomic.Pointer[func([]uuid.UUID)]
+	onReplace atomic.Pointer[func([]uuid.UUID)]
 }
 
 // OnRevoke sets a function called after every commit that revoked grants or their tokens
@@ -68,6 +69,18 @@ func (s *Store) OnRevoke(fn func(grantIDs []uuid.UUID)) { s.onRevoke.Store(&fn) 
 // revoked tells the OnRevoke hook which grants were revoked. Call it only after the commit.
 func (s *Store) revoked(ids []uuid.UUID) {
 	if f := s.onRevoke.Load(); f != nil && *f != nil && len(ids) > 0 {
+		(*f)(ids)
+	}
+}
+
+// OnReplace sets a function called after a re-consent replaced a live grant's tokens in place
+// (same grant id, old tokens revoked). The grant stays live, so the cache drops its pairs
+// without blocking the grant's new ones. It must be quick and never block.
+func (s *Store) OnReplace(fn func(grantIDs []uuid.UUID)) { s.onReplace.Store(&fn) }
+
+// replaced tells the OnReplace hook which grants were replaced. Call it only after the commit.
+func (s *Store) replaced(ids []uuid.UUID) {
+	if f := s.onReplace.Load(); f != nil && *f != nil && len(ids) > 0 {
 		(*f)(ids)
 	}
 }

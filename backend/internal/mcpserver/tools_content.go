@@ -356,10 +356,11 @@ func (s *Server) registerContent() {
 	}
 	setStatus := func(name, desc string, to entity.EntityStatus) {
 		action := authz.ActionEntityUnpublish
+		var propose authz.Action // an unpublish cannot be staged for review
 		if to == entity.StatusPublished {
-			action = authz.ActionEntityPublish
+			action, propose = authz.ActionEntityPublish, authz.ActionEntityReviewRequest
 		}
-		register(s, toolSpec{name: name, description: desc, scope: writeScope, action: action, write: true, idempotent: true, destructive: to != entity.StatusPublished},
+		register(s, toolSpec{name: name, description: desc, scope: writeScope, action: action, proposeAction: propose, write: true, idempotent: true, destructive: to != entity.StatusPublished},
 			func(ctx context.Context, key *hmauth.APIKey, in statusIn) (any, error) {
 				id, err := parseID("id", in.ID)
 				if err != nil {

@@ -123,6 +123,8 @@ esac
 # registry on this machine cannot be used: the server's registry client refuses loopback and private
 # addresses (safefetch), so the review and apply screens stay with their Go tests and goldens.
 case " $* " in *" kits-admin.mjs "*|*" import-look.mjs "*) export HATAMOTO_REGISTRY_URL=off ;; esac
+# mcp-oauth-flow.mjs: MCP sign-in needs a public address; the client callback is a loopback server in the script.
+case " $* " in *" mcp-oauth-flow.mjs "*) export PUBLIC_BASE_URL="$BASE" ;; esac
 mkdir -p "$W/cwd"
 (cd "$W/cwd" && ${PLUGIN_DIR:+export HATAMOTO_PLUGIN_DIR="$PLUGIN_DIR"} && exec "$W/hm" serve >"$W/hm.log" 2>&1) &
 SRV=$!
@@ -144,6 +146,10 @@ bash "$QA/backups-seed.sh"
 [ "${QA_SEED_HOSTING:-}" != 1 ] || bash "$QA/hosting-seed.sh"
 # review-edit-flow.mjs: an author with a published post and the review switch on (it would change every other screen, so only when asked for).
 case " $* " in *" review-edit-flow.mjs "*) bash "$QA/review-edit-seed.sh" ;; esac
+# mcp-oauth-flow.mjs: an author signs in too, to show the limited consent text (ADR 0021).
+case " $* " in *" mcp-oauth-flow.mjs "*)
+  printf '%s' "${QA_PASSWORD:-qa-password-123}" | "$HATAMOTO_BIN" user create --email "${QA_AUTHOR_EMAIL:-author@qa.test}" --name "QA Author" --role author --password-stdin >/dev/null 2>&1 || true ;;
+esac
 
 rc=0
 for s in "$@"; do

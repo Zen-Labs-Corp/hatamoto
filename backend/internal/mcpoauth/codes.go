@@ -62,9 +62,10 @@ var testHookExchangeGrantLocked func()
 // a live grant with no usable refresh token is revoked and a new one created.
 func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowFunc) (Pair, error) {
 	var (
-		pair    Pair
-		outcome error       // returned after the transaction commits
-		revoked []uuid.UUID // grants revoked or replaced; reported after the commit
+		pair     Pair
+		outcome  error       // returned after the transaction commits
+		revoked  []uuid.UUID // grants revoked; reported after the commit
+		replaced []uuid.UUID // live grants whose tokens were replaced in place; reported after the commit
 	)
 	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
 		var (
@@ -149,7 +150,7 @@ func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowF
 				WHERE grant_id = $1 AND revoked_at IS NULL`, grantID); err != nil {
 				return err
 			}
-			revoked = append(revoked, grantID)
+			replaced = append(replaced, grantID)
 		case err == nil:
 			// Stale: no usable refresh token left, and purge may be deleting the row right now.
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_mcp_oauth_grants SET revoked_at = now(), revoked_by = NULL
@@ -181,6 +182,7 @@ func (s *Store) ExchangeCode(ctx context.Context, in ExchangeInput, allow AllowF
 		return Pair{}, err
 	}
 	s.revoked(revoked)
+	s.replaced(replaced)
 	if outcome != nil {
 		return Pair{}, outcome
 	}

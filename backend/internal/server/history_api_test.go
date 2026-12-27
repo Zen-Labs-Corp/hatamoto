@@ -34,20 +34,25 @@ type fakeHistory struct {
 	asOfErr  error
 	timeline history.TimelineQuery
 	tlPage   history.TimelinePage
+
+	listCalls, asOfCalls, timelineCalls int
 }
 
 func (f *fakeHistory) List(_ context.Context, q history.ListQuery) (history.ListPage, error) {
 	f.list = q
+	f.listCalls++
 	return f.listPage, f.listErr
 }
 
 func (f *fakeHistory) AsOf(_ context.Context, k history.Kind, id string, at time.Time) (*history.Version, error) {
 	f.asOfKind, f.asOfID, f.asOfAt = k, id, at
+	f.asOfCalls++
 	return f.version, f.asOfErr
 }
 
 func (f *fakeHistory) Timeline(_ context.Context, q history.TimelineQuery) (history.TimelinePage, error) {
 	f.timeline = q
+	f.timelineCalls++
 	return f.tlPage, nil
 }
 
@@ -171,20 +176,57 @@ func TestHistoryKindActionsCoverEveryKind(t *testing.T) {
 }
 
 func TestHistoryAPIThemeKindsNeedWriteThemes(t *testing.T) {
-	f := &fakeHistory{version: &history.Version{ID: 1, Kind: history.KindThemeSettings, ObjectID: "aurora", Op: "update", Snapshot: jsontext.Value(`{"accent":"#123"}`)}}
+	themeVer := history.Version{ID: 1, Kind: history.KindThemeSettings, ObjectID: "aurora", Op: "update", Snapshot: jsontext.Value(`{"accent":"#123"}`)}
+	f := &fakeHistory{
+		version:  &themeVer,
+		listPage: history.ListPage{Versions: []history.Version{themeVer}},
+		tlPage:   history.TimelinePage{Changes: []history.Change{{Kind: history.KindThemeActive, Verb: "update", ObjectID: "site"}}},
+	}
 	h := historyAPIMux(f)
 	settings := []string{"X-API-Key", "owner-settings"}
 	themes := []string{"X-API-Key", "owner-settings-themes"}
+	rows := func(rec *httptest.ResponseRecorder) int {
+		t.Helper()
+		var body historyBody
+		if err := jsonx.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		return len(body.Data)
+	}
+
+	// Explicit kind filters the caller cannot read answer 200 with no rows, without asking the store.
 	for _, p := range []string{
-		"/api/v1/history/theme_settings/aurora",
-		"/api/v1/history/theme_active/site",
 		"/api/v1/history?kind=theme_settings",
-		"/api/v1/history?kind=theme_active",
+		"/api/v1/history?kind=theme_active&object_id=site",
 		"/api/v1/timeline?kind=theme_settings",
-		"/api/v1/timeline?kind=site_config&kind=theme_active",
+		"/api/v1/timeline?kind=theme_active&kind=theme_settings",
 	} {
-		if rec := historyGet(h, p, settings...); rec.Code != 403 {
-			t.Errorf("write:settings GET %s = %d, want 403", p, rec.Code)
+		*f = fakeHistory{version: f.version, listPage: f.listPage, tlPage: f.tlPage}
+		rec := historyGet(h, p, settings...)
+		if rec.Code != 200 || rows(rec) != 0 || f.listCalls+f.timelineCalls != 0 {
+			t.Errorf("write:settings GET %s = %d, %d rows, %d store calls; want 200, 0, 0", p, rec.Code, rows(rec), f.listCalls+f.timelineCalls)
+		}
+		if rec := historyGet(h, p, themes...); rec.Code != 200 || rows(rec) != 1 {
+			t.Errorf("write:settings+write:themes GET %s = %d, %d rows, want 200, 1", p, rec.Code, rows(rec))
+		}
+	}
+
+	// Mixed timeline filter: the readable kind survives, the store never sees the theme kind.
+	rec := historyGet(h, "/api/v1/timeline?kind=site_config&kind=theme_active", settings...)
+	if rec.Code != 200 || !slices.Equal(f.timeline.Kinds, []history.Kind{history.KindSiteConfig}) {
+		t.Errorf("mixed timeline = %d, store kinds %v, want 200, [site_config]", rec.Code, f.timeline.Kinds)
+	}
+	historyGet(h, "/api/v1/timeline?kind=site_config&kind=theme_active", themes...)
+	if !slices.Equal(f.timeline.Kinds, []history.Kind{history.KindSiteConfig, history.KindThemeActive}) {
+		t.Errorf("themes key timeline kinds = %v", f.timeline.Kinds)
+	}
+
+	// As-of of a kind the caller cannot read is "no state", and the store is not asked.
+	for _, p := range []string{"/api/v1/history/theme_settings/aurora", "/api/v1/history/theme_active/site"} {
+		f.asOfCalls = 0
+		rec := historyGet(h, p, settings...)
+		if rec.Code != 404 || !strings.Contains(rec.Body.String(), "no state at that time") || f.asOfCalls != 0 {
+			t.Errorf("write:settings GET %s = %d %s, %d store calls; want 404, 0", p, rec.Code, rec.Body, f.asOfCalls)
 		}
 		if rec := historyGet(h, p, themes...); rec.Code != 200 {
 			t.Errorf("write:settings+write:themes GET %s = %d, want 200", p, rec.Code)
@@ -192,7 +234,7 @@ func TestHistoryAPIThemeKindsNeedWriteThemes(t *testing.T) {
 	}
 
 	// The allowed caller gets the snapshot, same shape as before.
-	rec := historyGet(h, "/api/v1/history/theme_settings/aurora", themes...)
+	rec = historyGet(h, "/api/v1/history/theme_settings/aurora", themes...)
 	var body struct {
 		Data struct {
 			Snapshot jsontext.Value `json:"snapshot"`

@@ -20,6 +20,9 @@ import (
 
 const consentPath = "/oauth/consent"
 
+// ConsentPath is the consent page under the admin address; the public authorize page links to it.
+const ConsentPath = consentPath
+
 // MCPConsentStore is the part of mcpoauth.Store the consent page uses.
 type MCPConsentStore interface {
 	GetPending(ctx context.Context, id string) (mcpoauth.Pending, error)
@@ -82,7 +85,8 @@ func (a *Admin) loadConsent(w http.ResponseWriter, r *http.Request, req string, 
 		a.logger().Error("mcp consent load client", "err", err)
 		return fail(http.StatusInternalServerError, "Something went wrong", "The sign-in request could not be read.")
 	}
-	if !mcpoauth.MatchRedirect(c.RedirectURIs, p.RedirectURI) || p.Resource != mcpoauth.Resource(a.deps.MCPIssuer) {
+	if !mcpoauth.MatchRedirect(c.RedirectURIs, p.RedirectURI) || p.Resource != mcpoauth.Resource(a.deps.MCPIssuer) ||
+		mcpoauth.RedirectOrigin(p.RedirectURI) == "" {
 		return fail(http.StatusBadRequest, "Request not valid", "This sign-in request does not match the app's registration. Start again from your MCP client.")
 	}
 	return p, c, true
@@ -112,7 +116,7 @@ func (a *Admin) handleConsent(w http.ResponseWriter, r *http.Request) {
 	if !d.Refused {
 		d.Presets = []ui.RadioCardItem{
 			consentPreset("read", "Read only", "Look at content, media, SEO and comments. It cannot change anything.", mcpoauth.PresetRead, cu.Role, true),
-			consentPreset("readwrite", "Read and edit", "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments.", mcpoauth.PresetReadWrite, cu.Role, false),
+			consentPreset("readwrite", "Read and edit", a.readWriteText(r.Context(), d.RoleLabel), mcpoauth.PresetReadWrite, cu.Role, false),
 		}
 	}
 	v := a.NewView(w, r, "Connect "+c.Name)
@@ -126,6 +130,22 @@ func personName(u *CurrentUser) string {
 		return u.Name
 	}
 	return u.Email
+}
+
+// readWriteText is the "Read and edit" card text for the signed-in person. A person who may
+// not decide reviews gets a sign-in connection that cannot publish, unpublish or change live
+// content directly (ADR 0021 decision 1), so the card says so. Asked as the person; a deny or
+// an error gives the limited text.
+func (a *Admin) readWriteText(ctx context.Context, roleLabel string) string {
+	const trust = "Choose it only for an app you trust: its changes are made and logged as you"
+	switch {
+	case a.can(ctx, authz.ActionEntityReviewDecide):
+		return "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments. " + trust + ", and publishing follows your role and the site's review rule."
+	case a.can(ctx, authz.ActionEntityCreate):
+		return "With the " + roleLabel + " role, this app can create drafts and change your own content. Its changes are made and logged as you. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
+	default:
+		return "With the " + roleLabel + " role, this app cannot create or change anything, so this choice gives it no more than Read only."
+	}
 }
 
 // consentPreset is one radio card: the preset's description and, when the person's role clamps
@@ -156,6 +176,12 @@ func scopeStrings(in []auth.APIKeyScope) []string {
 type consentReturn struct {
 	ClientName, Target string
 	Allowed            bool
+}
+
+// sessionUserID parses the session user's id; a code is never issued for an id that is not a uuid.
+func sessionUserID(cu *CurrentUser) (uuid.UUID, bool) {
+	uid, err := uuid.Parse(cu.ID)
+	return uid, err == nil
 }
 
 // presetScopes maps a posted preset value to its scopes.
@@ -203,7 +229,13 @@ func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
 		case len(scopes) == 0:
 			params.Set("error", "access_denied")
 		default:
-			uid, _ := uuid.Parse(cu.ID)
+			uid, ok := sessionUserID(cu)
+			if !ok {
+				a.logger().Error("mcp consent session user id is not a uuid")
+				params.Set("error", "server_error")
+				decision = "error"
+				break
+			}
 			granted = scopeStrings(scopes)
 			code, err := a.deps.MCPConsent.IssueCode(ctx, mcpoauth.CodeInput{
 				ClientID: c.ID, UserID: uid, RedirectURI: p.RedirectURI,
@@ -212,6 +244,7 @@ func (a *Admin) handleConsentPost(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				a.logger().Error("mcp consent issue code", "err", err)
 				params.Set("error", "server_error")
+				decision = "error"
 				granted = nil
 			} else {
 				params.Set("code", code)

@@ -42,7 +42,7 @@ A plugin adds a feature to your site without changing the server: a tracking tag
 
    - If a filter fails, crashes, runs out of memory or takes too long, the value stays as it was and the page still loads without that plugin's change. The other plugins still run.
    - An action runs in the background after the event. If it fails, the server only logs it.
-   - A hook that crashes or times out three calls in a row is switched off for 30 seconds for that plugin.
+   - A hook that crashes or times out three calls in a row is switched off for 5 seconds for that plugin. Each time it fails again right after the pause, the pause doubles, up to 30 seconds, and one successful call resets it.
    - A plugin route that fails answers `502` (or `503` when the plugin is busy or switched off) with `{"error":"plugin error"}`, and the details go to the server log.
 
    The one deliberate exception is `entity.before_save`, a filter that may refuse a save on purpose.

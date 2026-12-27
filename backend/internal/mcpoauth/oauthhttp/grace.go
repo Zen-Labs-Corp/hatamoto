@@ -2,6 +2,7 @@ package oauthhttp
 
 import (
 	"crypto/sha256"
+	"slices"
 	"sync"
 	"time"
 
@@ -33,7 +34,10 @@ type graceCache struct {
 	mu  sync.Mutex
 	m   map[graceKey]graceEntry
 	// gone holds a tombstone per revoked grant for RefreshGrace, so a rotation that committed
-	// before the revoke cannot put its pair back after it.
+	// before the revoke cannot put its pair back after it. Tombstones live in this process
+	// only: with several replicas a revoke on one does not reach the others, so the cache must
+	// never answer without the DB-gated Rotate in front of it (Rotate returns ErrInvalidToken
+	// for a revoked grant before any lookup).
 	gone map[uuid.UUID]time.Time
 	sf   singleflight.Group
 }
@@ -109,6 +113,22 @@ func (c *graceCache) forget(ids []uuid.UUID) {
 		}
 	}
 }
+
+// evict drops the cached pairs of grants whose tokens a re-consent replaced. It leaves no
+// tombstone: the grant is live and its new pairs must be cacheable.
+func (c *graceCache) evict(ids []uuid.UUID) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, e := range c.m {
+		if slices.Contains(ids, e.pair.GrantID) {
+			delete(c.m, k)
+		}
+	}
+}
+
+// EvictGrants drops the cached pairs of grants a re-consent replaced in place, without a
+// tombstone (wired to mcpoauth.Store.OnReplace).
+func (h *Handler) EvictGrants(ids []uuid.UUID) { h.grace.evict(ids) }
 
 // do runs fn once per key at a time; concurrent callers share its result. A success is put.
 func (c *graceCache) do(k graceKey, fn func() (mcpoauth.Pair, error)) (mcpoauth.Pair, error) {

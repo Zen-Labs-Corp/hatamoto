@@ -694,6 +694,9 @@ func (c *Config) Validate() error {
 	if err := c.Purge.Validate(); err != nil {
 		return err
 	}
+	if err := c.Plugins.Validate(); err != nil {
+		return err
+	}
 	if err := c.Packages.Validate(); err != nil {
 		return err
 	}

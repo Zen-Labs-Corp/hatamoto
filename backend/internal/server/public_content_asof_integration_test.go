@@ -83,12 +83,22 @@ func TestPublicContentAsOf_Integration(t *testing.T) {
 		t.Fatal(err)
 	}
 	asOf := url.QueryEscape(tAt.UTC().Format(time.RFC3339Nano))
+	// A second time before any further write: no history change lies in (tAt, tAt2].
+	time.Sleep(5 * time.Millisecond)
+	var tAt2 time.Time
+	if err := db.Pool().QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&tAt2); err != nil {
+		t.Fatal(err)
+	}
 
 	// Changes after T.
 	exec(`UPDATE hatamoto_entities SET name='New' WHERE slug='pricing'`)
 	exec(`UPDATE hatamoto_entities SET status='archived' WHERE slug='unpub'`)
 	exec(`UPDATE hatamoto_entities SET status='published', published_at=now() - interval '1 minute' WHERE slug='draft'`)
 	entry("later", "Born After", "published", `{}`)
+	var tAfter time.Time // every change after T is at or before this
+	if err := db.Pool().QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&tAfter); err != nil {
+		t.Fatal(err)
+	}
 
 	srv := New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	t.Cleanup(func() { srv.stopProbes() })
@@ -156,6 +166,26 @@ func TestPublicContentAsOf_Integration(t *testing.T) {
 	rec = do(item+"?as_of="+asOf, nil)
 	if rec.Code != 200 || itemTitle(rec) != "Old" || rec.Header().Get(publicAsOfHeader) == "" {
 		t.Fatalf("as_of item = %d %q header=%q, want 200 Old with the header", rec.Code, itemTitle(rec), rec.Header().Get(publicAsOfHeader))
+	}
+
+	// A2 (perf): two times between the same two changes share one cached source; a time
+	// after a later change does not.
+	srcA, errA := srv.publicAsOfSource(ctx, tAt)
+	srcB, errB := srv.publicAsOfSource(ctx, tAt2)
+	if errA != nil || errB != nil {
+		t.Fatalf("public as-of sources: %v, %v", errA, errB)
+	}
+	if srcA != srcB {
+		t.Errorf("as_of %s and %s built two sources", tAt.Format(time.RFC3339Nano), tAt2.Format(time.RFC3339Nano))
+	}
+	if srcC, err := srv.publicAsOfSource(ctx, tAfter); err != nil || srcC == srcA {
+		t.Errorf("as_of after a change shares the source of before it (err %v)", err)
+	}
+	// The header carries the requested time, never the snapped instant.
+	rec2 := do(item+"?as_of="+url.QueryEscape(tAt2.UTC().Format(time.RFC3339Nano)), nil)
+	shown, perr := time.Parse(time.RFC3339Nano, rec2.Header().Get(publicAsOfHeader))
+	if rec2.Code != 200 || itemTitle(rec2) != "Old" || perr != nil || !shown.Truncate(time.Microsecond).Equal(tAt2.Truncate(time.Microsecond)) {
+		t.Errorf("as_of tAt2 = %d %q header=%q (%v), want 200 Old at %s", rec2.Code, itemTitle(rec2), rec2.Header().Get(publicAsOfHeader), perr, tAt2.Format(time.RFC3339Nano))
 	}
 
 	// A percent-encoded parameter name is the same parameter.

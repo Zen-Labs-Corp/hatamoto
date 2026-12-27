@@ -177,7 +177,8 @@ func (s *Server) handleHistoryList(w http.ResponseWriter, r *http.Request) {
 
 	if lq.Kind != "" {
 		if !canReadKind(r.Context(), lq.Kind) {
-			writeError(w, http.StatusForbidden, "forbidden")
+			// Filtered, not refused: the store is not asked (it needs Kind when object_id is set).
+			writeJSON(w, http.StatusOK, map[string]any{"data": []historyVersionDTO{}, "meta": historyMeta{}})
 			return
 		}
 	} else {
@@ -225,7 +226,8 @@ func (s *Server) handleHistoryAsOf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !canReadKind(r.Context(), kind) {
-		writeError(w, http.StatusForbidden, "forbidden")
+		// Same answer as "no state at that time", before any retention check: no oracle.
+		writeError(w, http.StatusNotFound, "no state at that time")
 		return
 	}
 	now := time.Now().UTC()
@@ -298,12 +300,14 @@ func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(tq.Kinds) > 0 {
+		// Non-nil even when nothing is left: a nil slice would mean every kind to the store.
+		readable := make([]history.Kind, 0, len(tq.Kinds))
 		for _, k := range tq.Kinds {
-			if !canReadKind(r.Context(), k) {
-				writeError(w, http.StatusForbidden, "forbidden")
-				return
+			if canReadKind(r.Context(), k) {
+				readable = append(readable, k)
 			}
 		}
+		tq.Kinds = readable
 	} else {
 		tq.Kinds = readableKinds(r.Context())
 	}
