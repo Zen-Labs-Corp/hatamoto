@@ -133,6 +133,8 @@ func TestLocaleTextsSaveSetsAndClears(t *testing.T) {
 	st.stored["fr"] = map[string]string{"core.test.hello": "[fr] Hello {name}", "core.test.items:one": "[fr] {n} item"}
 	rec := s.do("POST", "/admin/settings/locales/texts", "owner-token", url.Values{
 		"locale": {"fr"}, "t_core.test.items": {" [fr] {n} items "}, "t_core.test.items:one": {""},
+		"t_core.test.hello": {"[fr] Hello {name}"}, "orig_t_core.test.hello": {"[fr] Hello {name}"},
+		"orig_t_core.test.items": {""}, "orig_t_core.test.items:one": {"[fr] {n} item"},
 	}, nil)
 	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/settings/locales/texts?locale=fr" {
 		t.Fatalf("save = %d %s", rec.Code, rec.Header().Get("Location"))
@@ -170,6 +172,49 @@ func TestLocaleTextsSaveSetsAndClears(t *testing.T) {
 	}
 	if !strings.Contains(savedFlash(rec), "No changes to save.") {
 		t.Errorf("flash = %s", savedFlash(rec))
+	}
+}
+
+// The page posts every row with its loaded value; a row the owner did not touch
+// must not revert what someone else saved since.
+func TestLocaleTextsSaveStalePageKeepsNewerValues(t *testing.T) {
+	s, st := newLocaleTextsRig(t, textLocales...)
+	st.stored["fr"] = map[string]string{"core.test.hello": "[fr] Hello newer {name}"}
+	rec := s.do("POST", "/admin/settings/locales/texts", "owner-token", url.Values{
+		"locale": {"fr"}, "t_core.test.hello": {"[fr] Hello old {name}"}, "orig_t_core.test.hello": {"[fr] Hello old {name}"},
+		"t_core.test.items": {"[fr] {n} items"}, "orig_t_core.test.items": {""},
+		"t_core.test.items:one": {""}, "orig_t_core.test.items:one": {""},
+	}, nil)
+	if rec.Code != 303 || len(st.applied) != 1 {
+		t.Fatalf("save = %d, Apply calls %d", rec.Code, len(st.applied))
+	}
+	got := st.applied[0]
+	if _, touched := got.set["core.test.hello"]; touched || len(got.clear) != 0 || got.set["core.test.items"] != "[fr] {n} items" {
+		t.Errorf("applied = %+v, want only core.test.items set", got)
+	}
+
+	// Nothing edited at all: the newer value is neither reverted nor cleared.
+	st.applied = nil
+	rec = s.do("POST", "/admin/settings/locales/texts", "owner-token", url.Values{
+		"locale": {"fr"}, "t_core.test.hello": {""}, "orig_t_core.test.hello": {""},
+	}, nil)
+	if rec.Code != 303 || len(st.applied) != 0 {
+		t.Errorf("untouched blank row: code %d, applied %+v", rec.Code, st.applied)
+	}
+}
+
+func TestLocaleTextsSaveRefusesConflictingRow(t *testing.T) {
+	s, st := newLocaleTextsRig(t, textLocales...)
+	st.stored["fr"] = map[string]string{"core.test.hello": "[fr] Hello newer {name}"}
+	rec := s.do("POST", "/admin/settings/locales/texts", "owner-token", url.Values{
+		"locale": {"fr"}, "t_core.test.hello": {"[fr] Hello mine {name}"}, "orig_t_core.test.hello": {"[fr] Hello old {name}"},
+		"t_core.test.items": {"[fr] {n} items"}, "orig_t_core.test.items": {""},
+	}, nil)
+	if rec.Code != 422 || len(st.applied) != 0 {
+		t.Fatalf("conflict = %d, Apply calls %d", rec.Code, len(st.applied))
+	}
+	if !strings.Contains(rec.Body.String(), "changed by someone else") {
+		t.Errorf("no conflict message in %s", rec.Body.String())
 	}
 }
 

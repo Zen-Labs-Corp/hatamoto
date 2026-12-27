@@ -180,6 +180,15 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		text := strings.TrimSpace(vals[0])
 		posted[key] = text
+		if orig, carried := r.PostForm["orig_"+name]; carried && len(orig) > 0 {
+			if text == strings.TrimSpace(orig[0]) {
+				continue // untouched: a stale page must not revert it
+			}
+			if stored[key] != strings.TrimSpace(orig[0]) {
+				errs = append(errs, ui.FieldError{ID: id, Label: rowLabel(key), Message: "This text was changed by someone else since you opened the page. Nothing was saved; reload and try again."})
+				continue
+			}
+		}
 		if text == "" || text == row.English {
 			if _, has := stored[key]; has {
 				clear = append(clear, key)
