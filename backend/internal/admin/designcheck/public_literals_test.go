@@ -100,7 +100,7 @@ var literalRows = []literalRow{
 }
 
 // allRows is every row the walkers may match.
-func allRows() []literalRow { return literalRows }
+func allRows() []literalRow { return append(append([]literalRow{}, literalRows...), webRows...) }
 
 type literalHit struct {
 	File   string // relative to backend/internal, slash form
@@ -402,7 +402,9 @@ func classify(h literalHit) (literalRow, bool) {
 func allLiteralHits(t *testing.T) []literalHit {
 	t.Helper()
 	cat := catalogTexts(t, false)
-	return append(goSinkHits(t), goProseHits(t, cat)...)
+	out := append(goSinkHits(t), goProseHits(t, cat)...)
+	out = append(out, scriptHits(t)...)
+	return append(out, templateFileHits(t)...)
 }
 
 func reportUnclassified(t *testing.T, hits []literalHit) {
@@ -417,6 +419,8 @@ func reportUnclassified(t *testing.T, hits []literalHit) {
 func TestPublicLiterals(t *testing.T) {
 	t.Run("go-sinks", func(t *testing.T) { reportUnclassified(t, goSinkHits(t)) })
 	t.Run("go-prose", func(t *testing.T) { reportUnclassified(t, goProseHits(t, catalogTexts(t, false))) })
+	t.Run("js", func(t *testing.T) { reportUnclassified(t, scriptHits(t)) })
+	t.Run("templates", func(t *testing.T) { reportUnclassified(t, templateFileHits(t)) })
 }
 
 func TestPublicLiteralRowsValid(t *testing.T) {
