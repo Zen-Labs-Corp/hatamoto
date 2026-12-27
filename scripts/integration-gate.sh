@@ -59,7 +59,11 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT HUP    # a cancelled gate (pre-push) must stop Postgres and remove its directories
 
-"$pgdir/initdb" -D "$T/data" -E UTF8 -A scram-sha-256 --pwfile=<(echo pw) -U postgres >"$T/initdb.log" 2>&1 \
+# The text search parser classifies characters with the cluster's locale: under plain "C" every
+# non-ASCII character is a letter, so "2026（みな" is one token and CJK search tests fail on a host
+# with no LANG. CI's Postgres image runs a UTF-8 locale; use the C one that matches it.
+loc=$(locale -a 2>/dev/null | grep -ixm1 'c\.utf-\?8' || true)
+"$pgdir/initdb" ${loc:+--locale="$loc"} -D "$T/data" -E UTF8 -A scram-sha-256 --pwfile=<(echo pw) -U postgres >"$T/initdb.log" 2>&1 \
   || { tail "$T/initdb.log" >&2; exit 2; }
 # Pick a port and start; on "Address already in use" pick another. A probe alone races
 # with other sessions' clusters and with outgoing loopback connections (which take
