@@ -401,7 +401,9 @@ function initUpload(root) {
     ["dragleave", "drop"].forEach((t) => area.addEventListener(t, (e) => { e.preventDefault(); area.classList.remove("hm-dropzone--over"); }));
     area.addEventListener("drop", (e) => {
       if (!e.dataTransfer?.files?.length) return;
-      chosen(auto ? [...e.dataTransfer.files] : [...input.files, ...e.dataTransfer.files]);
+      const dropped = [...e.dataTransfer.files];
+      if (!input.multiple) chosen(dropped.slice(0, 1)); // a single-file input: the drop replaces
+      else chosen(auto ? dropped : [...input.files, ...dropped]);
     });
     input.addEventListener("change", () => chosen([...input.files]));
 

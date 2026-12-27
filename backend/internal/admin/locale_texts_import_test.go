@@ -128,3 +128,17 @@ func TestLocaleTextsImportGuards(t *testing.T) {
 		t.Error("a refused request reached the store")
 	}
 }
+
+func TestLocaleTextsImportRefusesSeveralFiles(t *testing.T) {
+	s, st := newLocaleTextsRig(t, textLocales...)
+	f := catalogFile(t, "fr", i18n.Entry{ID: "core.test.hello", Text: "[fr] Hello {name}"})
+	rec := postImport(s.rig, textsImportPath, "owner-token", nil,
+		importPart{"_csrf", "", csrfValue}, importPart{"locale", "", "fr"},
+		importPart{"file", "wrong.json", f}, importPart{"file", "fr.json", f})
+	if rec.Code != http.StatusUnprocessableEntity || len(st.applied) != 0 {
+		t.Fatalf("two files = %d, Apply calls %d", rec.Code, len(st.applied))
+	}
+	if !strings.Contains(rec.Body.String(), "Choose one catalog file.") {
+		t.Error("no single-file message in the page")
+	}
+}

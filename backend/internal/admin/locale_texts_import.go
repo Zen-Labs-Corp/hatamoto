@@ -54,6 +54,10 @@ func (a *Admin) handleLocaleTextsImport(w http.ResponseWriter, r *http.Request) 
 		fail(ui.FieldError{ID: "import-locale", Label: "Locale", Message: "That locale is not configured on this site."})
 		return
 	}
+	if len(r.MultipartForm.File["file"]) > 1 {
+		fail(ui.FieldError{ID: "catalog-file", Label: "File", Message: "Choose one catalog file."})
+		return
+	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
 		fail(ui.FieldError{ID: "catalog-file", Label: "File", Message: "Choose a catalog file."})

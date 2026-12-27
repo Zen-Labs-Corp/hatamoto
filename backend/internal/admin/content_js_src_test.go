@@ -105,3 +105,16 @@ func TestContentJSUploadFailureReplacesThePreviousRow(t *testing.T) {
 		t.Error("the failure handler must remove earlier [data-hm-upload-failed] rows before adding its own")
 	}
 }
+
+// A dropzone whose input has no `multiple` (the single catalog file) must replace on drop,
+// not accumulate: two files would be submitted and the server would read only the first.
+func TestContentJSDropHonoursSingleFileInput(t *testing.T) {
+	t.Parallel()
+
+	src := readContentJS(t)
+	for _, want := range []string{"if (!input.multiple) chosen(dropped.slice(0, 1))", "[...input.files, ...dropped]"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("content.js drop handler must contain %s", want)
+		}
+	}
+}
