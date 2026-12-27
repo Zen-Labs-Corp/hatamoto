@@ -24,3 +24,26 @@ var stringIDs = map[string]string{
 	"banner_label":    i18n.M("core.consent.banner_label", "Cookie notice"),
 	"reopen":          i18n.M("core.consent.reopen", "Cookie preferences"),
 }
+
+// Localize returns the banner copy for l's locale. Labels: owner override, else
+// English. Title and text: owner override, else the saved copy (it counts as the
+// override of every locale that has none). localized: any override applied.
+func Localize(set Settings, l i18n.Localizer) (strs map[string]string, title, text string, localized bool) {
+	strs = make(map[string]string, len(DefaultStrings))
+	for k, english := range DefaultStrings {
+		if s, ok := l.Override(stringIDs[k]); ok {
+			strs[k] = s
+			localized = true
+		} else {
+			strs[k] = english
+		}
+	}
+	title, text = set.Title, set.Text
+	if s, ok := l.Override(stringIDs["title"]); ok {
+		title = s
+	}
+	if s, ok := l.Override(stringIDs["text"]); ok {
+		text = s
+	}
+	return strs, title, text, localized
+}
