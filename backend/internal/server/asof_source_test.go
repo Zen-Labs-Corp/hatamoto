@@ -3,12 +3,15 @@ package server
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/google/uuid"
@@ -300,5 +303,28 @@ func TestAsOfCacheDegradedSourceRebuiltWithin15s(t *testing.T) {
 	}
 	if c.get("good") != good {
 		t.Error("healthy source expired early")
+	}
+}
+
+func TestAsOfSourceEngineFallbackIsShortLived(t *testing.T) {
+	const maxTransient = 15 * time.Second // a failed theme engine is retried within 15 s
+	s := &Server{logger: slog.New(slog.DiscardHandler)}
+	broken := fstest.MapFS{"partials/scripts.html": {Data: []byte(`{{define "scripts"}}{{broken`)}}
+	a, err := s.asOfSourceFor(context.Background(), asOfTestNow, asOfTheme{Key: "k", Layers: []fs.FS{broken}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if eng, err := a.engineFor(); err != nil || eng == nil {
+		t.Fatalf("fallback engine: %v", err)
+	}
+	if !a.degraded() {
+		t.Fatal("a failed theme engine must not pin the built-in fallback for the full TTL")
+	}
+	now := asOfTestNow
+	c := &asOfCache{now: func() time.Time { return now }}
+	c.put("k", a)
+	now = now.Add(maxTransient + time.Second)
+	if c.get("k") != nil {
+		t.Errorf("fallback source served %v after it was built", maxTransient+time.Second)
 	}
 }
