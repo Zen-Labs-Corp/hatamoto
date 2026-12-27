@@ -6,11 +6,13 @@ import (
 	"context"
 	"html"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/render"
 )
 
 // asOfThemeFiles is a theme whose footer and stylesheet name its version.
@@ -152,6 +155,27 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 		}
 		return nil, auth.ErrInvalidToken
 	}
+
+	// A1: a cold miss on an old version compiles the theme once, in the source engine.
+	var previews, engines atomic.Int32
+	if prev := s.packages.NewPreview; prev != nil {
+		s.packages.NewPreview = func(l []fs.FS, st map[string]any) (*render.Engine, error) {
+			previews.Add(1)
+			return prev(l, st)
+		}
+	}
+	build := s.asOf.build
+	s.asOf.build = func(ctx context.Context, at time.Time, th asOfTheme) (*asOfSource, error) {
+		src, err := build(ctx, at, th)
+		if src != nil && th.Old {
+			inner := src.buildEngine
+			src.buildEngine = func(a *asOfSource) (*render.Engine, error) {
+				engines.Add(1)
+				return inner(a)
+			}
+		}
+		return src, err
+	}
 	h := s.Handler()
 	mintCookie := func(at time.Time) *http.Cookie {
 		return &http.Cookie{Name: asOfCookie, Value: s.asOf.sign(at, ownerID, time.Now().Add(time.Hour))}
@@ -204,6 +228,9 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 		}
 		if live := do(href); live.Code == 200 && strings.Contains(live.Body.String(), "v-sunrise-1-0-0") {
 			t.Error("the old stylesheet is served without the as-of cookies")
+		}
+		if p, e := previews.Load(), engines.Load(); p != 0 || e != 1 {
+			t.Errorf("one as-of miss built %d preview + %d source engines, want 0 + 1", p, e)
 		}
 	})
 
