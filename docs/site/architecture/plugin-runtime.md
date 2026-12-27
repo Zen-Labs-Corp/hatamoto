@@ -88,7 +88,7 @@ On top of the manifest limits the host enforces fixed ones: no filesystem, no ne
 
 A request-path call (filter or template function) waits at most two seconds for a free instance slot, and a cold start is bounded to five seconds.
 
-**Circuit breaker.** A hook export that traps or times out three calls in a row is skipped for 30 seconds, per plugin and per export. A failed template function renders blank, and a page that depended on a degraded plugin is served but not cached.
+**Circuit breaker.** A hook export that traps or times out three calls in a row is skipped for 5 seconds, per plugin and per export. Each time it fails again right after the pause, the pause doubles, up to 30 seconds, and one successful call resets it. Waiting for a free instance and starting one never count toward the timeout. A failed template function renders blank, and a page that depended on a degraded plugin is served but not cached.
 
 **Compilation cache.** Compiled code is cached on disk under `HATAMOTO_PLUGIN_CACHE_DIR` (default `$HATAMOTO_DATA/cache/wasm`, mode 0700 because it holds native code), so a restart does not recompile every module. The cache is rebuildable; `HATAMOTO_PLUGIN_CACHE_DIR=off` turns it off.
 

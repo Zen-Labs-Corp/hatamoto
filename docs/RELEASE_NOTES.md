@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Shorter first pause for failing plugin hooks
+
+- **What.** A plugin hook that traps or times out three calls in a row is now skipped for 5 seconds instead of 30. If it fails again right after the pause, the pause doubles (10, 20, then 30 seconds at most), and one successful call resets it. A short burst of timeouts on a busy host therefore blanks builder data, JSON-LD or head output for seconds, not half a minute, while a hook that stays broken is still probed only every 30 seconds. Time spent waiting for a free instance is never counted against the hook timeout.
+- **Compatibility.** Host behaviour only; no API, manifest or SDK change.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: Tunable limit for public plugin routes
 
 - **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number from 0.1 to 1000 (rate) or a whole number from 1 to 1000 (burst) stops the server at boot.
