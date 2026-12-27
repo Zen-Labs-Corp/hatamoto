@@ -129,7 +129,7 @@ func (a *Admin) handleLocaleTexts(w http.ResponseWriter, r *http.Request) {
 	tag := c.pick(r.URL.Query().Get("locale"))
 	stored, err := c.store.List(r.Context(), tag)
 	if err != nil {
-		a.logger().Error("language texts list", "err", err)
+		a.logger().Error("language texts list", "err", logLine(err))
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be loaded.")
 		return
 	}
@@ -155,7 +155,7 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	stored, err := c.store.List(r.Context(), tag)
 	if err != nil {
-		a.logger().Error("language texts list", "err", err)
+		a.logger().Error("language texts list", "err", logLine(err))
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be loaded.")
 		return
 	}
@@ -241,7 +241,7 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	slices.Sort(clear)
 	if err := c.store.Apply(r.Context(), tag, set, clear); err != nil {
-		a.logger().Error("language texts save", "err", err)
+		a.logger().Error("language texts save", "err", logLine(err))
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be saved.")
 		return
 	}
@@ -302,4 +302,11 @@ func (a *Admin) renderLocaleTexts(w http.ResponseWriter, r *http.Request, status
 	v.Section, v.Tab = "locales", "locale-texts"
 	v.Data = d
 	a.Render(w, r, status, "settings/locale-texts", v)
+}
+
+// logLine strips line breaks from an error that may embed a request value so
+// it cannot forge log lines.
+func logLine(err error) string {
+	s := strings.ReplaceAll(err.Error(), "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }

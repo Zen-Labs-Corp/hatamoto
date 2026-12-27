@@ -114,7 +114,7 @@ func (a *Admin) handleLocaleTextsImport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err := c.store.Apply(r.Context(), tag, rows, nil); err != nil {
-		a.logger().Error("language texts import", "err", err)
+		a.logger().Error("language texts import", "err", logLine(err))
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be imported.")
 		return
 	}
