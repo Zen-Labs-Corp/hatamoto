@@ -54,10 +54,13 @@ func (sn *Snapshot) For(locale string) i18n.Localizer {
 		return l.(i18n.Localizer)
 	}
 	l := sn.res.For(locale)
-	if sn.n.Load() < maxMemo {
-		sn.n.Add(1)
-		sn.memo.Store(locale, l)
+	if sn.n.Load() >= maxMemo {
+		return l
 	}
+	if actual, loaded := sn.memo.LoadOrStore(locale, l); loaded {
+		return actual.(i18n.Localizer)
+	}
+	sn.n.Add(1)
 	return l
 }
 

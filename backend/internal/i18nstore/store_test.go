@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"sync"
 	"testing"
 
 	"hatamoto.dev/core/internal/i18n"
@@ -178,5 +179,29 @@ func TestFailedFirstLoadIsNotRetriedWithinWindow(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("loads = %d, want 1 within the error window", calls)
+	}
+}
+
+func TestSnapshotMemoCountMatchesEntries(t *testing.T) {
+	s := NewStatic(testCat, i18n.Overrides{"fr": {"core.test.hello": "[fr] Hello"}})
+	sn := s.Get(context.Background())
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for g := 0; g < 16; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for i := 0; i < 32; i++ {
+				sn.For(fmt.Sprintf("fr-x-t%d", i))
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	count := 0
+	sn.memo.Range(func(any, any) bool { count++; return true })
+	if got := int(sn.n.Load()); got != count {
+		t.Errorf("counter %d != %d memo entries", got, count)
 	}
 }
