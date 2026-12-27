@@ -152,3 +152,31 @@ func TestStaticWritesRefused(t *testing.T) {
 		t.Error("nil snapshot")
 	}
 }
+
+func TestInvalidateKeepsStaleFallback(t *testing.T) {
+	fail := false
+	s := seamStore(func(context.Context) (i18n.Overrides, error) {
+		if fail {
+			return nil, errors.New("down")
+		}
+		return i18n.Overrides{"fr": {"core.test.hello": "[fr] Hello"}}, nil
+	})
+	ctx := context.Background()
+	s.Get(ctx)
+	s.Invalidate()
+	fail = true
+	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[fr] Hello" {
+		t.Errorf("after Invalidate and a failed reload got %q, want the old override", got)
+	}
+}
+
+func TestFailedFirstLoadIsNotRetriedWithinWindow(t *testing.T) {
+	calls := 0
+	s := seamStore(func(context.Context) (i18n.Overrides, error) { calls++; return nil, errors.New("down") })
+	for i := 0; i < 5; i++ {
+		s.Get(context.Background())
+	}
+	if calls != 1 {
+		t.Fatalf("loads = %d, want 1 within the error window", calls)
+	}
+}

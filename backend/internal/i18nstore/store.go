@@ -149,8 +149,7 @@ func (s *Store) Invalidate() {
 	}
 	s.flight.Forget()
 	s.mu.Lock()
-	s.snap = nil
-	s.loadedAt = time.Time{}
+	s.loadedAt = time.Time{} // expire, but keep the snapshot as the stale fallback
 	s.mu.Unlock()
 }
 
