@@ -79,3 +79,16 @@ func TestMediaNeedles(t *testing.T) {
 		})
 	}
 }
+
+func TestLikeContains(t *testing.T) {
+	for in, want := range map[string]string{
+		"dir/a.jpg": "%dir/a.jpg%",
+		"50%_off":   `%50\%\_off%`,
+		`a\b`:       `%a\\b%`,
+		`\%`:        `%\\\%%`,
+	} {
+		if got := likeContains(in); got != want {
+			t.Errorf("likeContains(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

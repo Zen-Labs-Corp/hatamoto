@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"hatamoto.dev/core/internal/database"
 )
@@ -219,28 +221,39 @@ func (s *Store) MediaReferenced(ctx context.Context, mediaID string, keys []stri
 	}
 	defer conn.Release()
 
-	return mediaReferenced(ctx, conn, mediaID, ks)
+	tx, err := conn.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return false, fmt.Errorf("history media referenced: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	return mediaReferenced(ctx, tx, mediaID, ks)
 }
 
-// mediaReferencedSQL converts each row to text once (OFFSET 0 stops the planner
-// inlining the lateral, which would convert it once per key again). It checks the
-// exact keys only on rows that contain a needle ($3): every row holding a key
-// holds that key's needle.
+// mediaReferencedSQL prefilters rows with LIKE on the bare text expression, which
+// the trigram indexes serve ($3: one pattern per needle), then checks the exact
+// keys ($2) with strpos: the index is lossy, every row holding a key holds that
+// key's needle. Run inside mediaReferenced's transaction (seq scan off).
 const mediaReferencedSQL = `SELECT
 	EXISTS (SELECT 1 FROM hatamoto_history h
-		CROSS JOIN LATERAL (SELECT h.snapshot::text AS t OFFSET 0) s
 		WHERE NOT (h.kind = 'media_meta' AND h.object_id = $1)
-		  AND EXISTS (SELECT 1 FROM unnest($3::text[]) p WHERE strpos(s.t, p) > 0)
-		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(s.t, k) > 0))
+		  AND (h.snapshot::text) LIKE ANY ($3::text[])
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(h.snapshot::text, k) > 0))
 	OR EXISTS (SELECT 1 FROM hatamoto_entity_versions v
-		CROSS JOIN LATERAL (SELECT v.attributes::text AS t OFFSET 0) s
-		WHERE EXISTS (SELECT 1 FROM unnest($3::text[]) p WHERE strpos(s.t, p) > 0)
-		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(s.t, k) > 0))`
+		WHERE (v.attributes::text) LIKE ANY ($3::text[])
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) k WHERE strpos(v.attributes::text, k) > 0))`
 
-// rowQuerier is a pool conn or a transaction.
-type rowQuerier interface {
+// txQuerier is a transaction (or the test's rolled-back one).
+type txQuerier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
+
+// likeContains is the LIKE pattern matching s literally anywhere in a text.
+func likeContains(s string) string {
+	return "%" + likeEscaper.Replace(s) + "%"
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // minNeedle: a shorter common prefix would match most rows, so the keys
 // themselves are the needles then.
@@ -280,9 +293,20 @@ func mediaNeedles(mediaID string, keys []string) []string {
 	return append(needles, paths...)
 }
 
-func mediaReferenced(ctx context.Context, q rowQuerier, mediaID string, keys []string) (bool, error) {
+// mediaReferenced must run inside a transaction: the planner costs jsonb::text
+// at almost nothing and would pick a seq scan over the trigram indexes, so the
+// transaction turns seq scans off for this query only.
+func mediaReferenced(ctx context.Context, tx txQuerier, mediaID string, keys []string) (bool, error) {
+	if _, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = off`); err != nil {
+		return false, fmt.Errorf("history media referenced: %w", err)
+	}
+	needles := mediaNeedles(mediaID, keys)
+	patterns := make([]string, len(needles))
+	for i, n := range needles {
+		patterns[i] = likeContains(n)
+	}
 	var ok bool
-	if err := q.QueryRow(ctx, mediaReferencedSQL, mediaID, keys, mediaNeedles(mediaID, keys)).Scan(&ok); err != nil {
+	if err := tx.QueryRow(ctx, mediaReferencedSQL, mediaID, keys, patterns).Scan(&ok); err != nil {
 		return false, fmt.Errorf("history media referenced: %w", err)
 	}
 	return ok, nil
