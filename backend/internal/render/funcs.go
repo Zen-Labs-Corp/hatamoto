@@ -97,6 +97,7 @@ func baseFuncs() template.FuncMap {
 		"navlink":              navLink,
 		"publicPath":           urlpattern.PublicPath,
 		"t":                    tFunc,
+		"tr":                   trFunc,
 		"ago":                  ago,
 	}
 	for k, f := range extraFuncs() {

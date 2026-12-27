@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -43,6 +44,8 @@ type sectionPage struct {
 	Params  url.Values
 	// Strings are the resolved theme strings (see pageData.Strings).
 	Strings map[string]string
+	// Localizer is the page's localizer (see PageView.Localizer), read by "tr".
+	Localizer i18n.Localizer
 	// Links are the locale link rule inputs the localeURL func reads.
 	Links LocaleLinks
 	// Site is the page's site details, menu included (the layouts' .Site).
