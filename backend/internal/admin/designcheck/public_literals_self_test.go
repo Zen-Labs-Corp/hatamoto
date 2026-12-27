@@ -86,6 +86,15 @@ func TestPublicLiteralsSelfJS(t *testing.T) {
 		{"template literal with text is a hit", "el.textContent = `Image ${i} of ${n}`;", []string{"Image \x01 of \x01"}},
 		{"template literal without text passes", "el.textContent = `${i}/${n}`;", nil},
 		{"template literal prose is a hit", "var m = `Hello ${name}, welcome back.`;", []string{"Hello \x01, welcome back."}},
+		{"ternary branch after a sink", `btn.textContent = open ? 'Close' : 'Menu';`, []string{"Close", "Menu"}},
+		{"ternary without a sink passes", `var x = open ? 'Close' : 'Menu';`, nil},
+		{"ternary in setAttribute title", `el.setAttribute('title', open ? 'Hide' : 'Show');`, []string{"Hide", "Show"}},
+		{"createTextNode", `document.createTextNode('Close');`, []string{"Close"}},
+		{"innerHTML", `el.innerHTML = '<span>Close</span>';`, []string{"<span>Close</span>"}},
+		{"alt", `img.alt = 'Photo';`, []string{"Photo"}},
+		{"value", `input.value = 'Send';`, []string{"Send"}},
+		{"+=", `el.textContent += 'Loading';`, []string{"Loading"}},
+		{"comparison is not a sink", `if (el.value === 'send') go();`, nil},
 	} {
 		checkSelf(t, c, jsHits("x.js", c.src, selfCat))
 	}

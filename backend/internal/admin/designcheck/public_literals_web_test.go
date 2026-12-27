@@ -20,6 +20,7 @@ import (
 var webRows = []literalRow{
 	{"render/themes/default/assets/js/hm.js", "null", "marker", "JSON.parse argument for an empty draft, never shown"},
 	{"render/themes/default/assets/js/hm.js", "plugin", "unused", "noun fallback of a plugin directory list; no core template carries its data-hm-plugin-search hook, and a theme that does sets data-noun in its own language"},
+	{"render/themes/default/assets/js/hm.js", "=s", "unused", "plural suffix of the same plugin directory count; see the plugin row"},
 	{"render/widgets/form/widget.html", "Form not found", "builder", "canvas-only placeholder"},
 	{"render/widgets/loop/widget.html", "Loop limit reached", "builder", "canvas-only"},
 	{"render/widgets/loop/widget.html", "No items match", "builder", "canvas-only"},
@@ -35,10 +36,22 @@ var (
 	jsLiteral      = regexp.MustCompile("\"((?:\\\\.|[^\"\\\\\\n])*)\"|'((?:\\\\.|[^'\\\\\\n])*)'|`([^`]*)`")
 	jsQuoteEsc     = regexp.MustCompile(`\\(["'])`)
 	jsOrPrefix     = regexp.MustCompile(`\|\|\s*$|\bsay\(\s*'[^']*'\s*,\s*$`)
-	jsSinkPrefix   = regexp.MustCompile(`(?:textContent|innerText|ariaLabel|\.title|\.placeholder)\s*=\s*$|setAttribute\(\s*['"](?:aria-label|title|placeholder|alt)['"]\s*,\s*$|\b(?:alert|confirm|prompt)\(\s*$`)
+	jsSinkHead     = `(?:textContent|innerText|innerHTML|ariaLabel|\.title|\.placeholder|\.alt|\.value)\s*\+?=|setAttribute\(\s*['"](?:aria-label|title|placeholder|alt)['"]\s*,|\b(?:alert|confirm|prompt|createTextNode)\(`
+	jsSinkPrefix   = regexp.MustCompile(`(?:` + jsSinkHead + `)\s*$`)
+	jsSinkStmt     = regexp.MustCompile(jsSinkHead)
+	jsTernaryPre   = regexp.MustCompile(`[?:]\s*$`)
 	jsInterpRE     = regexp.MustCompile(`\$\{[^}]*\}`)
 	jsProseEnd     = regexp.MustCompile(`[a-z][.!?]$`)
 )
+
+// jsTernarySink reports whether before ends in a ternary branch ("? " or ": ")
+// of a statement that holds a text sink.
+func jsTernarySink(before string) bool {
+	if !jsTernaryPre.MatchString(before) {
+		return false
+	}
+	return jsSinkStmt.MatchString(before[strings.LastIndexAny(before, ";{}")+1:])
+}
 
 // jsHits reports the literals of src that are shown text and not catalog text.
 func jsHits(file, src string, cat map[string]bool) []literalHit {
@@ -60,7 +73,7 @@ func jsHits(file, src string, cat map[string]bool) []literalHit {
 		before := src[:m[0]]
 		prose := proseRE.MatchString(s) || (strings.Contains(s, " ") && jsProseEnd.MatchString(s))
 		fallback := jsOrPrefix.MatchString(before)
-		lettered := hasLetter(s) && (fallback || jsSinkPrefix.MatchString(before))
+		lettered := hasLetter(s) && (fallback || jsSinkPrefix.MatchString(before) || jsTernarySink(before))
 		if (prose || lettered) && !(fallback && cat[normText(s)]) {
 			out = append(out, literalHit{file, strings.Count(before, "\n") + 1, "js", s})
 		}
