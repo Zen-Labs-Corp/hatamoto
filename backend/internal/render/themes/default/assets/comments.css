@@ -5,7 +5,7 @@
 .hm-comments__closed { color: var(--ht-fg-muted); }
 .hm-comments__count { font-size: 1.1rem; margin-bottom: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--ht-line); }
 .hm-comments__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
-.hm-comments__list--nested { margin-top: 1rem; padding-left: 1.25rem; border-left: 2px solid var(--ht-line); }
+.hm-comments__list--nested { margin-top: 1rem; padding-inline-start: 1.25rem; border-inline-start: 2px solid var(--ht-line); }
 .hm-comment__meta { color: var(--ht-fg-muted); margin: 0 0 0.35rem; }
 .hm-comment__author { color: var(--ht-fg); }
 .hm-comment__badge { font-size: 0.75rem; padding: 0.1rem 0.4rem; border: 1px solid var(--ht-line); border-radius: var(--hm-radius-sm); }

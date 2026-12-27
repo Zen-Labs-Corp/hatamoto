@@ -15,12 +15,12 @@
 .hm-features__link { font-weight: 600; }
 
 .hm-features--centered .hm-features__header, .hm-features--centered .hm-features__item { text-align: center; }
-.hm-features--centered .hm-features__header { margin-left: auto; margin-right: auto; }
+.hm-features--centered .hm-features__header { margin-inline: auto; }
 
 /* bento: framed cells with number, category, description and a tag footer. */
 .hm-features--bento .hm-features__list { border-radius: var(--hm-radius-lg); overflow: hidden; }
 .hm-features--bento .hm-features__item { min-height: 236px; display: flex; flex-direction: column; gap: 0.5rem; position: relative; }
 .hm-features--bento .hm-features__number { font-family: var(--hm-font-mono); font-size: 0.75rem; color: var(--hm-label); }
 .hm-features--bento .hm-features__category { font-family: var(--hm-font-mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-label); }
-.hm-features--bento .hm-features__badge { position: absolute; top: 1.25rem; right: 1.25rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--hm-hair); background: var(--hm-kasumi); font-family: var(--hm-font-mono); font-size: 0.6875rem; color: var(--hm-hai); }
+.hm-features--bento .hm-features__badge { position: absolute; top: 1.25rem; inset-inline-end: 1.25rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--hm-hair); background: var(--hm-kasumi); font-family: var(--hm-font-mono); font-size: 0.6875rem; color: var(--hm-hai); }
 .hm-features__tags { margin-top: auto; padding-top: 1rem; font-family: var(--hm-font-mono); font-size: 0.75rem; color: var(--hm-hai); }

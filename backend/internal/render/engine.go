@@ -753,6 +753,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	}
 	tmpl := le.tmpl
 	settings := *e.settings.Load()
+	v.Site.Dir = siteDir(v.Site.Language)
 	v.strs = resolveStrings(c.theme.Strings, v.StringOverrides)
 	localizeHomeCrumb(v)
 	d := &pageData{
@@ -980,6 +981,7 @@ func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs 
 // ok is false when the section renders nothing (hidden, blank content).
 func prepareBlock(c *compiled, v *PageView, s Section, canvas bool, settings map[string]any) (p preparedSection, ok bool) {
 	s.IsVisible = nil
+	v.Site.Dir = siteDir(v.Site.Language)
 	out := prepareSectionsFor(c.theme, []Section{s}, canvas, v)
 	if len(out) == 0 {
 		return p, false

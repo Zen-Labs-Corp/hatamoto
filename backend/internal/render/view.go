@@ -594,6 +594,10 @@ type SiteView struct {
 	EmailPlain bool
 	// Language is the BCP 47 site language (default "en" when unset).
 	Language string
+	// Dir is the text direction of Language: "rtl" for a language written
+	// right to left (from its script), else "ltr". The engine sets it on every
+	// render; a value set by the caller is overwritten.
+	Dir string
 	// Phone, Hours and Address are the public contact details from the site
 	// settings; empty when unset. They also feed the Organization JSON-LD.
 	Phone, Hours string
