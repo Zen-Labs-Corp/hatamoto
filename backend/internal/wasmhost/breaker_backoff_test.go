@@ -43,13 +43,15 @@ func TestQueueWaitIsNotChargedToFilterDeadline(t *testing.T) {
 			t.Fatalf("queued call failed: %v", err)
 		}
 	}
+	// Before the final call: succeeded() clears the entry, so checking after it proves nothing.
+	p.brkMu.Lock()
+	b := p.breakers[export]
+	p.brkMu.Unlock()
+	if b != nil {
+		t.Fatalf("breaker has an entry after queued calls: %+v", *b)
+	}
 	if _, err := call(h, "good", export, ""); err != nil {
 		t.Fatalf("call after the queue drained: %v", err)
-	}
-	p.brkMu.Lock()
-	defer p.brkMu.Unlock()
-	if b := p.breakers[export]; b != nil {
-		t.Fatalf("breaker has an entry after queued calls: %+v", *b)
 	}
 }
 
