@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/database"
 )
 
 // Merge errors.
@@ -64,7 +65,7 @@ func (r *PostgresRepository) MergeTerms(ctx context.Context, from, into uuid.UUI
 		return err
 	}
 	defer conn.Release()
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return err
 	}
