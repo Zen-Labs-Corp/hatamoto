@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strings"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/i18n"
@@ -83,7 +84,7 @@ func (a *Admin) handleLocaleTextsImport(w http.ResponseWriter, r *http.Request) 
 	if len(errs) > 0 {
 		lines := make([]string, len(errs))
 		for i, e := range errs {
-			lines[i] = sentence(e.Error())
+			lines[i] = importProblem(e.Error())
 		}
 		sort.Strings(lines)
 		var out []ui.FieldError
@@ -126,4 +127,13 @@ func (a *Admin) renderLocaleTextsImport(w http.ResponseWriter, r *http.Request, 
 	v.Section, v.Tab = "locales", "locale-texts"
 	v.Data = d
 	a.Render(w, r, status, "settings/locale-texts-import", v)
+}
+
+// importProblem ends a problem with a full stop. A problem that starts with a
+// string ID ("core.x: ...") keeps it as written; the others start with a capital.
+func importProblem(msg string) string {
+	if first, _, _ := strings.Cut(msg, " "); strings.ContainsAny(first, ".:") {
+		return fullStop(msg)
+	}
+	return sentence(msg)
 }
