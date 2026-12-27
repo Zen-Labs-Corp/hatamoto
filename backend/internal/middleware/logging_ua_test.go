@@ -2,10 +2,10 @@ package middleware
 
 import (
 	"bytes"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -15,18 +15,21 @@ func TestRequestLoggerShortUserAgent(t *testing.T) {
 	hidden := func(p string) bool { return strings.HasPrefix(p, "/s/") }
 	logged := func(opts []LogOption, path, ua string) string {
 		var buf bytes.Buffer
-		logger := slog.New(slog.NewJSONHandler(&buf, nil))
+		logger := slog.New(slog.NewTextHandler(&buf, nil))
 		h := RequestLogger(logger, nil, opts...)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 		req := httptest.NewRequest("GET", path, nil)
 		req.Header.Set("User-Agent", ua)
 		h.ServeHTTP(httptest.NewRecorder(), req)
-		var rec struct {
-			UA string `json:"user_agent"`
+		line := buf.String()
+		i := strings.Index(line, "user_agent=")
+		if i < 0 {
+			t.Fatalf("no user_agent in log line:\n%s", line)
 		}
-		if err := json.Unmarshal(buf.Bytes(), &rec); err != nil {
-			t.Fatalf("log line: %v\n%s", err, buf.String())
+		v := strings.TrimSpace(line[i+len("user_agent="):])
+		if u, err := strconv.Unquote(v); err == nil {
+			return u
 		}
-		return rec.UA
+		return v
 	}
 	opt := []LogOption{ShortUserAgent(hidden)}
 	ua := "Agent/1.0 " + strings.Repeat("x", 200)
