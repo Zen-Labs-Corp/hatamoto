@@ -87,3 +87,20 @@ func TestFinishBlockCarriesLocalizer(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestTrPublicCatalogSeed(t *testing.T) {
+	t.Parallel()
+	pd := &pageData{}
+	for _, c := range []struct {
+		want, id string
+		args     []any
+	}{
+		{"Accept all", "core.consent.accept", nil},
+		{"Email is required", "core.form.required", []any{"label", "Email"}},
+		{"Image 2 of 5", "core.gallery.image_of", []any{"n", "2", "m", "5"}},
+	} {
+		if got := trFunc(pd, c.id, c.args...); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.id, got, c.want)
+		}
+	}
+}
