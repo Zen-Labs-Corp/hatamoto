@@ -9,6 +9,9 @@ question asked through `authz.Can`.
 Extends: [ADR 0011](0011-review-policy.md) and
 [ADR 0016](0016-agent-publishing-policy.md). Live changes go through the
 site's review rule and the publishing policy as today; the stricter wins.
+Supersedes: the refusal-text sentence of ADR 0020 decision 7 ("Refusals use
+the same `forbidden:` texts as keys"), for sign-in connections only. Decision 4
+sets the new texts.
 Issue: [#419](https://github.com/Zen-Labs-Corp/hatamoto/issues/419), raised in
 [#231](https://github.com/Zen-Labs-Corp/hatamoto/issues/231).
 
@@ -16,14 +19,16 @@ Issue: [#419](https://github.com/Zen-Labs-Corp/hatamoto/issues/419), raised in
 
 1. Any person whose role may use MCP clients can connect one by signing in
    (ADR 0020). This ADR does not change who may connect.
-2. A connection publishes or takes content offline only when its person may
-   decide reviews. With the built-in roles: Owner, Editor and Reviewer may;
-   Author, Contributor and Read-only may not.
+2. A connection makes content go live or come offline directly only when its
+   person may decide reviews. With the built-in roles: Owner, Editor and
+   Reviewer may; Author, Contributor and Read-only may not. This holds for
+   every write path, not for two tools: a person's Public flag and a
+   reusable block count too.
 3. Such a limited connection may create drafts and edit the drafts its role
    allows.
-4. Its changes to live content wait for review when the site has a review
-   rule. When nothing holds the change, it is refused and the message says
-   the site has no review step.
+4. Its publish request and its changes to live content wait for review when
+   the site has a review rule, as today. When nothing holds the change, it is
+   refused and the message says so.
 5. Tools are never hidden. `tools/list` is the same for every role; a tool
    the person cannot use is refused when it is called.
 6. A refusal names the role and says what to do next. API key texts stay as
@@ -42,8 +47,9 @@ and never more than either. Consent drops the owner-only scopes, and a role
 change takes effect on the next request.
 
 The premise of the issue, that only editors and above can connect, is stale
-for sign-in: every built-in role holds the right to create keys, so every
-built-in role may connect (ADR 0020 decision 4). The question is what such a
+for sign-in: every built-in role holds `apikey.creator.act`, the right asked
+before a key or connection acts, so every built-in role may connect (ADR 0020
+decision 4). Creating keys (`apikey.manage`) stays owner-only. The question is what such a
 connection may do.
 
 What is missing:
@@ -66,19 +72,45 @@ This ADR settles the first two and the tool behaviour behind them. Steps 3 and
 
 ### 1. Publishing from a connection
 
-A sign-in connection may publish, take content offline, or write live content
-directly only when its person may decide reviews. The check is
-`authz.Can` with the subject built from the person and the live role, for the
-action `entity.review.decide`. An error from the check counts as "may not":
-it fails closed.
+A sign-in connection may make content go live or come offline directly only
+when its person may decide reviews. The check is `authz.Can` for the action
+`entity.review.decide`, with the session subject of the person and the live
+role (`authzsubject.ForSession(userID, role)`, as `CreatorCanAct` does). A key
+subject would be wrong: keys never decide, so every role would be limited. An
+error from the check counts as "may not": it fails closed.
 
 With the built-in roles the result is: Owner, Editor and Reviewer are not
 limited, which is the behaviour today. Author, Contributor and Read-only are
 limited.
 
-The limit covers `entities_publish` and `entities_unpublish`. Unpublish
-changes what the public sees and cannot be staged as an edit, which is how
-ADR 0016 section 2 treats it too. Scheduling is not an MCP tool.
+The limit is on the actions `entity.publish` and `entity.unpublish`, wherever
+the entity service asks them, not on tool names. Besides `entities_publish`
+and `entities_unpublish` they are asked by create, update and restore when a
+person's Public flag moves the status (`personStatus`, `authorizeLocked`), and
+by the publish and unpublish paths of the service. A limited connection
+carries a marker on the context; when the service would ask one of the two
+actions for it, the call is refused instead. An Author holds both actions for
+own objects, so without this the flag would be a way round. Unpublish changes
+what the public sees and cannot be staged as an edit, which is how ADR 0016
+section 2 treats it too. Scheduling is not an MCP tool.
+
+The propose path stays. On a site with a review rule, a limited connection's
+publish request that the gate holds is not a publish: the service asks
+`entity.review.request`, which Author and Contributor hold, and stages it as
+`pending_review` exactly as today. Only a publish that would go live directly
+(nothing holds it) is refused, with the text of decision 4. Without this a
+Contributor could not send a new page for review over MCP at all.
+
+Persons and reusable blocks are never staged (`gateable`), so the review rule
+cannot hold them. Decided explicitly:
+
+- Persons: a limited connection cannot set, clear or change a person's Public
+  flag, and cannot edit a person that is live. It may create a person as a
+  draft (Public off) and edit a draft person.
+- Reusable blocks and theme parts: they show on live pages at once when
+  edited (ADR 0016 section 2). A limited connection may create one, but an
+  edit or restore of an existing one is refused, as it would change live
+  pages with no review.
 
 The question is asked as the person, not by role id. ADR 0013 makes
 `authz.Can` the only authority, and a module may replace the authorizer or
@@ -88,9 +120,10 @@ may decide approves.
 
 No new authz action is added, so the action catalogue and the route golden
 files do not change. The limit sits beside the review rule and the ADR 0016
-policy; the stricter wins, and a policy Allow never lifts it. It is checked
-before the tool runs, so a refused call writes nothing. The admin rights of an
-Author, who may publish own entries in the admin, are unchanged.
+policy; the stricter wins, and a policy Allow never lifts it. The tool layer
+decides the limit and the entity service enforces it, so a refused call
+writes nothing. The admin rights of an Author, who may publish own entries in
+the admin, are unchanged.
 
 ### 2. Live content without a review step
 
@@ -99,15 +132,23 @@ the review gate as it does today. The writes are `entities_update`,
 `entities_restore`, `builder_apply_ops` and a move under another parent in
 `entities_reorder`.
 
-- Held by the review rule: the change is staged as `pending_review` with its
-  changeset. The requester is the person. Someone who may decide approves it;
-  nobody decides their own change (ADR 0011).
+- Held by the review rule or by the publishing policy: the change is staged
+  as `pending_review` with its changeset. The requester is the person, or
+  `mcp-grant:<id>` when the policy alone holds it (ADR 0020 decision 7).
+  Someone who may decide approves it; nobody decides their own change
+  (ADR 0011).
 - Not held, because the site has no review rule or the rule lets the change
   through: the call is refused and fails closed, like rule 4 of ADR 0016.
 
-The no-review-step text is used only when the person could request review of
-that entry. Otherwise the normal role refusal applies. Draft writes are not
-affected. Blocks, theme parts and persons keep their own rules.
+Whether a write is held is known only inside the entity write: the service
+plans again once the row is locked (`settleLockedPlan`). So the refusal is
+decided there, after the locked plan, by the same marker as decision 1. A
+check in the MCP server before the call would race with an editor who
+publishes the draft in between, and the edit would land live directly.
+
+The no-review text is used only when the person could request review of that
+entry. Otherwise the normal role refusal applies. Draft writes are not
+affected.
 
 ### 3. Tools are refused, not hidden
 
@@ -126,8 +167,9 @@ of the live role; an unknown role shows its id.
 | Role model refuses | `forbidden: your role (<Label>) cannot <verb>. <next step>`, for example `forbidden: your role (Contributor) cannot publish. Ask an editor or reviewer to publish it.` |
 | Owner-only scope | `forbidden: your role (<Label>) cannot <verb>. This needs an owner.`, for example `... cannot change SEO settings. This needs an owner.` |
 | Limit, the role may do it in the admin | `forbidden: your role (<Label>) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` |
-| Limit, live edit with no review step | `forbidden: your role (<Label>) cannot change live content directly, and this site has no review step. Ask an editor.` |
-| The preset lacks the scope | `forbidden: this connection was approved as Read only. Connect again and choose Read and edit.` |
+| Limit, live change that nothing holds | `forbidden: your role (<Label>) cannot change live content directly, and no review step holds this change. Ask an editor.` |
+| The preset lacks a scope that "Read and edit" holds | `forbidden: this connection was approved as Read only. Connect again and choose Read and edit.` |
+| No connection made by signing in can hold the scope (for example `read:reports`) | `forbidden: connections made by signing in cannot <verb>. Use an API key created by an owner.` |
 
 The key texts (`the API key lacks the <scope> scope` and the others) do not
 change. The `pending_review:` text does not change. Refusals are audited as
@@ -163,7 +205,10 @@ the same live-role rule as ADR 0020 decision 7.
 ### 9. Where this is written
 
 This is a new ADR, with one pointer line in the Follow-ups of ADR 0020. ADR
-0020 is not edited otherwise.
+0020 is accepted and shipped, and a new ADR keeps it stable, which is why this
+does not extend the ADR of #418 as the issue suggests. ADR 0020 is not edited
+otherwise; the Supersedes line in the header records the change to its
+decision 7.
 
 ## Alternatives considered
 
@@ -172,6 +217,11 @@ This is a new ADR, with one pointer line in the Follow-ups of ADR 0020. ADR
 - A new authz action for publishing from a connection. Deferred: it changes
   the action catalogue and the route golden files for a choice the owner can
   make later.
+- Refuse every publish from a limited connection, held or not. Rejected: the
+  held publish is the propose path, the only way over MCP to send a new page
+  for review, and it needs no extra authority.
+- Limit only the two publish tools by name. Rejected: a person's Public flag
+  and reusable blocks reach live content by other paths.
 - Let an Author connection publish own entries, as in the admin. Rejected for
   now: the issue asks for "never publish". A stricter start can be loosened;
   a looser one cannot be taken back.
@@ -190,9 +240,12 @@ This is a new ADR, with one pointer line in the Follow-ups of ADR 0020. ADR
 - Authors and Contributors can draft and propose through an MCP client;
   someone who may decide publishes.
 - An Author connection can no longer publish or unpublish what the Author may
-  publish in the admin.
-- On a site with no review rule, a limited connection cannot change live
-  content at all.
+  publish in the admin, nor flip a person's Public flag or edit a live
+  block.
+- A publish request that the review gate holds still works for Author and
+  Contributor; it waits as `pending_review`.
+- On a site with no review rule, a limited connection cannot publish or
+  change live content at all.
 - Refusals for sign-in connections get new texts. MCP clients that matched
   the key texts for these tokens see the new text. Key texts do not change.
 - No new action, route, table or setting is added, and the route golden files
@@ -214,7 +267,8 @@ This is a new ADR, with one pointer line in the Follow-ups of ADR 0020. ADR
 Each default below is the most reversible option, and the owner may change
 it.
 
-- Q1. Whether an Author connection may publish its own entries. Default: no.
+- Q1. Whether an Author connection may publish its own entries directly.
+  Default: no; it may request review.
 - Q2. Whether a limited connection may unpublish its own entries. Default:
   no.
 - Q3. Which question sets the limit. Default: may decide reviews
@@ -226,8 +280,10 @@ it.
 
 ## Follow-ups
 
-- Step 2 of #419: refusals and the limit in the MCP server, with a role
-  matrix test.
+- Step 2 of #419: refusals in the MCP server, and the limit marker honoured
+  in `internal/entity` where it asks `entity.publish` and `entity.unpublish`,
+  with a role matrix test that includes persons, blocks and a held publish.
+  The texts come from decision 4 of this ADR.
 - Step 3 of #419: the consent screen says what a limited connection cannot
   do.
 - Step 4 of #419: the role table in the MCP guide, a security model row and
