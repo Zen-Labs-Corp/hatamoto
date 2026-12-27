@@ -48,6 +48,8 @@ import (
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18nstore"
 	"hatamoto.dev/core/internal/idle"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/indexnow"
@@ -122,7 +124,8 @@ type Server struct {
 	sessionStore *session.Store
 	userTokens   *auth.UserTokens
 	siteConfig   *siteconfig.Store
-	historyAPI   historyReader // nil: /api/v1/history answers 503
+	i18n         *i18nstore.Store // owner overrides of public core strings; nil: English only
+	historyAPI   historyReader    // nil: /api/v1/history answers 503
 	// historyYears replaces the retention-cap read of the history API (tests); nil reads siteConfig.
 	historyYears   func(context.Context) (*int, error)
 	pluginSiteInfo *pluginhost.SiteInfoCache   // site.info outside runs; cleared on settings save
@@ -514,6 +517,7 @@ func (s *Server) setupDependencies() {
 	// path (every public page render) so it caches with a 60s TTL inside the
 	// store.
 	s.siteConfig = siteconfig.NewStore(s.db, s.logger)
+	s.i18n = i18nstore.New(s.db, s.logger, i18n.Public())
 
 	// Services. tenantLookupAdapter reads name from hatamoto_site_config.
 	s.authService = auth.NewService(s.userRepo, &tenantLookupAdapter{siteConfig: s.siteConfig}, s.sessionStore)
