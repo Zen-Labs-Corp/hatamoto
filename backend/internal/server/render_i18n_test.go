@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"hatamoto.dev/core/internal/entity"
@@ -127,5 +129,33 @@ func TestVisitorLocalizerNoEntityService(t *testing.T) {
 	l := s.visitorLocalizer(context.Background(), "/nl/x")
 	if l.IsZero() || l.Locale() != "" {
 		t.Fatalf("locale %q, zero %v", l.Locale(), l.IsZero())
+	}
+}
+
+func TestVisitorTextEnglish(t *testing.T) {
+	t.Parallel()
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	for name, s := range map[string]*Server{
+		"no store":    {},
+		"static none": {i18n: i18nstore.NewStatic(i18n.Public(), nil)},
+	} {
+		if got := s.visitorText(req, idErrInternal); got != "Something went wrong" {
+			t.Errorf("%s: text %q", name, got)
+		}
+		rec := httptest.NewRecorder()
+		s.visitorError(rec, req, http.StatusForbidden, idErrForbidden)
+		if rec.Code != http.StatusForbidden || rec.Body.String() != "Forbidden\n" {
+			t.Errorf("%s: %d %q", name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestVisitorTextNoEntityService(t *testing.T) {
+	t.Parallel()
+	s := &Server{i18n: i18nstore.NewStatic(i18n.Public(), i18n.Overrides{"nl": {"core.error.internal": "[nl] oops"}})}
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req.Header.Set("Referer", "https://x.test/nl/a")
+	if got := s.visitorText(req, idErrInternal); got != "Something went wrong" {
+		t.Fatalf("text %q", got)
 	}
 }
