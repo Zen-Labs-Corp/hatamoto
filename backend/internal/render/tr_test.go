@@ -104,3 +104,18 @@ func TestTrPublicCatalogSeed(t *testing.T) {
 		}
 	}
 }
+
+func TestTrDataFunc(t *testing.T) {
+	r := trTestResolver(i18n.Overrides{"fr": {"core.test.greet": "[fr] Hi {name}"}})
+	page := func(locale string) *pageData {
+		return &pageData{PageView: PageView{Localizer: r.For(locale)}}
+	}
+	if got := trDataFunc(page("fr"), "core.test.greet"); got != "[fr] Hi {name}" {
+		t.Errorf("fr = %q, want the raw override", got)
+	}
+	for name, v := range map[string]any{"english": page("en"), "zero": &pageData{}, "not a page": 7} {
+		if got := trDataFunc(v, "core.test.greet"); got != "" {
+			t.Errorf("%s = %q, want empty", name, got)
+		}
+	}
+}

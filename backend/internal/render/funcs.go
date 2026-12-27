@@ -98,6 +98,7 @@ func baseFuncs() template.FuncMap {
 		"publicPath":           urlpattern.PublicPath,
 		"t":                    tFunc,
 		"tr":                   trFunc,
+		"trData":               trDataFunc,
 		"ago":                  ago,
 	}
 	for k, f := range extraFuncs() {

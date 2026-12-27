@@ -19,7 +19,7 @@ func testConsentConfig() ConsentConfig {
 
 func setConsentForTest(t *testing.T, c ConsentConfig) {
 	t.Helper()
-	SetConsent(func(context.Context) (ConsentConfig, bool) { return c, true })
+	SetConsent(func(context.Context, string) (ConsentConfig, bool) { return c, true })
 	t.Cleanup(func() { SetConsent(nil) })
 }
 
@@ -170,5 +170,38 @@ func TestConsentAssetServing(t *testing.T) {
 	}
 	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
 		t.Errorf("content type %q", ct)
+	}
+}
+
+func TestConsentTagPerLocale(t *testing.T) {
+	plain, fr := testConsentConfig(), testConsentConfig()
+	fr.Locale = "fr"
+	if plain.hash() != fr.hash() {
+		t.Error("Locale must not change the hash")
+	}
+	if got, want := string(consentTag(plain)), `<script src="/theme/assets/hm-consent.js?v=`+plain.hash()+`"></script>`; got != want {
+		t.Errorf("tag without locale = %s, want %s", got, want)
+	}
+	if got, want := string(consentTag(fr)), `?v=`+fr.hash()+`&amp;l=fr"></script>`; !strings.Contains(got, want) {
+		t.Errorf("tag with locale = %s, want it to contain %s", got, want)
+	}
+}
+
+func TestConsentAssetPassesLocale(t *testing.T) {
+	e, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	SetConsent(func(_ context.Context, locale string) (ConsentConfig, bool) {
+		got = append(got, locale)
+		return testConsentConfig(), true
+	})
+	t.Cleanup(func() { SetConsent(nil) })
+	for _, q := range []string{"?v=x&l=fr", "?v=x"} {
+		e.AssetHandler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, AssetPrefix+ConsentScriptName+q, nil))
+	}
+	if len(got) != 2 || got[0] != "fr" || got[1] != "" {
+		t.Errorf("hook locales = %q, want [fr \"\"]", got)
 	}
 }

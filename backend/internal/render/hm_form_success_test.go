@@ -16,6 +16,7 @@ import (
 const hmFormHarness = `
 const fs = require('fs');
 const reply = JSON.parse(process.env.REPLY);
+const attrs = JSON.parse(process.env.SCRIPT_ATTRS || '{}');
 class El {
   constructor(tag) { this.tagName = tag.toUpperCase(); this.children = []; this.parentNode = null; this.attrs = {};
     this.listeners = {}; this.className = ''; this.textContent = ''; this.elements = {}; }
@@ -35,6 +36,7 @@ const main = new El('main');
 main.appendChild(form);
 global.document = {
   readyState: 'complete', referrer: '',
+  currentScript: { getAttribute: k => (k in attrs ? attrs[k] : null) },
   querySelector: () => null,
   querySelectorAll: sel => (sel === 'form.hm-form' ? [form] : []),
   createElement: t => new El(t),
@@ -59,7 +61,7 @@ setTimeout(() => {
 }, 50);
 `
 
-func runHMForm(t *testing.T, reply string) (text string) {
+func runHMForm(t *testing.T, reply, attrs string) (text string) {
 	t.Helper()
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node not installed")
@@ -69,7 +71,7 @@ func runHMForm(t *testing.T, reply string) (text string) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("node", harness, filepath.Join("themes", "default", "assets", "js", "hm.js"))
-	cmd.Env = append(os.Environ(), "REPLY="+reply)
+	cmd.Env = append(os.Environ(), "REPLY="+reply, "SCRIPT_ATTRS="+attrs)
 	raw, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("node: %v\n%s", err, raw)
@@ -90,11 +92,14 @@ func runHMForm(t *testing.T, reply string) (text string) {
 // widget does, not one fixed sentence for every form.
 func TestHMFormShowsTheFormsSuccessMessage(t *testing.T) {
 	t.Parallel()
-	got := runHMForm(t, `{"success":true,"message":"Thanks, we will send your quote within two business days.","submission_id":"1"}`)
+	got := runHMForm(t, `{"success":true,"message":"Thanks, we will send your quote within two business days.","submission_id":"1"}`, "{}")
 	if got != "Thanks, we will send your quote within two business days." {
 		t.Errorf("success text = %q, want the form's own message", got)
 	}
-	if got := runHMForm(t, `{"success":true,"submission_id":"1"}`); got != "Thank you, your message has been sent." {
+	if got := runHMForm(t, `{"success":true,"submission_id":"1"}`, "{}"); got != "Thank you, your message has been sent." {
 		t.Errorf("without a message the text is %q, want the default", got)
+	}
+	if got := runHMForm(t, `{"success":true,"submission_id":"1"}`, `{"data-hm-sent":"[fr] Sent"}`); got != "[fr] Sent" {
+		t.Errorf("with data-hm-sent the text is %q, want the owner text", got)
 	}
 }

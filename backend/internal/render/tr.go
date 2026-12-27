@@ -24,6 +24,15 @@ func trFunc(v any, id string, args ...any) string {
 	return l.T(id, trArgs(args)...)
 }
 
+// trDataFunc is the "trData" template func for script strings: the owner text of
+// id for the page locale with placeholders left for the script, or "" when the
+// English text applies (the script keeps its English default, so English pages
+// carry no attribute).
+func trDataFunc(v any, id string) string {
+	text, _ := localizerOf(v).Override(id)
+	return text
+}
+
 func trCount(a any) (int, bool) {
 	switch n := a.(type) {
 	case int:

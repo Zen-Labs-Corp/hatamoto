@@ -121,6 +121,17 @@ func (l Localizer) T(id string, args ...Arg) string {
 	return Format(e.Text, args...)
 }
 
+// Override returns the owner text of id for the locale (exact tag, then base
+// language), placeholders left in. ok is false when the English text applies.
+func (l Localizer) Override(id string) (string, bool) {
+	for _, layer := range l.layers {
+		if text, ok := layer[id]; ok {
+			return text, true
+		}
+	}
+	return "", false
+}
+
 // Plural returns the text of id for count n. Each layer tries the locale's
 // category, then its "other"; the English fallback uses English rules. {n} is
 // filled from n unless args name it first.

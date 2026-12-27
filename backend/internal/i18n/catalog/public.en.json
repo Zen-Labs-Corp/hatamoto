@@ -8,12 +8,112 @@
       "text": "Accept all"
     },
     {
+      "id": "core.consent.analytics",
+      "text": "Analytics"
+    },
+    {
+      "id": "core.consent.analytics_desc",
+      "text": "Helps us understand how the site is used."
+    },
+    {
+      "id": "core.consent.banner_label",
+      "text": "Cookie notice"
+    },
+    {
+      "id": "core.consent.close",
+      "text": "Close"
+    },
+    {
+      "id": "core.consent.dialog_title",
+      "text": "Cookie preferences"
+    },
+    {
+      "id": "core.consent.functional",
+      "text": "Functional"
+    },
+    {
+      "id": "core.consent.functional_desc",
+      "text": "Remembers your settings and preferences."
+    },
+    {
+      "id": "core.consent.marketing",
+      "text": "Marketing"
+    },
+    {
+      "id": "core.consent.marketing_desc",
+      "text": "Used to show relevant ads and measure them."
+    },
+    {
+      "id": "core.consent.necessary",
+      "text": "Necessary"
+    },
+    {
+      "id": "core.consent.necessary_desc",
+      "text": "Needed for the site to work. Always on."
+    },
+    {
+      "id": "core.consent.preferences",
+      "text": "Preferences"
+    },
+    {
+      "id": "core.consent.reject",
+      "text": "Reject all"
+    },
+    {
+      "id": "core.consent.reopen",
+      "text": "Cookie preferences"
+    },
+    {
+      "id": "core.consent.save",
+      "text": "Save choices"
+    },
+    {
+      "id": "core.consent.text",
+      "text": "We use cookies to measure how the site is used and to improve it. You can accept all, reject all or choose."
+    },
+    {
+      "id": "core.consent.title",
+      "text": "Cookies on this site"
+    },
+    {
+      "id": "core.form.captcha_retry",
+      "text": "The spam check could not be completed. Please try again."
+    },
+    {
+      "id": "core.form.not_accepted",
+      "text": "Your message could not be accepted."
+    },
+    {
       "id": "core.form.required",
       "text": "{label} is required"
     },
     {
+      "id": "core.form.sent",
+      "text": "Thank you, your message has been sent."
+    },
+    {
+      "id": "core.gallery.close",
+      "text": "Close"
+    },
+    {
       "id": "core.gallery.image_of",
       "text": "Image {n} of {m}"
+    },
+    {
+      "id": "core.gallery.next",
+      "text": "Next"
+    },
+    {
+      "id": "core.gallery.previous",
+      "text": "Previous"
+    },
+    {
+      "id": "core.gallery.viewer",
+      "text": "Image viewer"
+    },
+    {
+      "id": "core.theme.mode_light",
+      "text": "Switch to light mode"
     }
   ]
 }

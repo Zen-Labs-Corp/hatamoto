@@ -177,7 +177,7 @@
       "tol_abs": 1024
     },
     "theme_default_js_gzip": {
-      "value": 5597,
+      "value": 6236,
       "unit": "bytes",
       "tol_abs": 512
     }
@@ -262,6 +262,10 @@
     {
       "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
       "date": "2026-12-03"
+    },
+    {
+      "reason": "hm.js reads owner text for form and theme-toggle strings from its script tag (#790 step 5); the baseline was stale",
+      "date": "2026-12-27"
     }
   ]
 }

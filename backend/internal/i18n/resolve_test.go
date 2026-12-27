@@ -329,3 +329,32 @@ func TestHasOverridesAndIsZero(t *testing.T) {
 		t.Error("IsZero wrong")
 	}
 }
+
+func TestLocalizerOverride(t *testing.T) {
+	const id = "core.form.required"
+	r := testResolver(Overrides{"fr": {id: "[fr] {label} needed"}})
+	for _, tc := range []struct {
+		name, locale, id, want string
+		ok                     bool
+	}{
+		{"exact", "fr", id, "[fr] {label} needed", true},
+		{"base language", "fr-CA", id, "[fr] {label} needed", true},
+		{"english", "en", id, "", false},
+		{"unknown id", "fr", "core.nope", "", false},
+	} {
+		got, ok := r.For(tc.locale).Override(tc.id)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("%s: Override = (%q, %v), want (%q, %v)", tc.name, got, ok, tc.want, tc.ok)
+		}
+	}
+	if _, ok := (Localizer{}).Override(id); ok {
+		t.Error("zero Localizer reported an override")
+	}
+	en, zero := r.For("en"), Localizer{}
+	if n := testing.AllocsPerRun(100, func() { en.Override(id) }); n != 0 {
+		t.Errorf("english Override allocs = %v", n)
+	}
+	if n := testing.AllocsPerRun(100, func() { zero.Override(id) }); n != 0 {
+		t.Errorf("zero Override allocs = %v", n)
+	}
+}

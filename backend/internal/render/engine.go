@@ -805,7 +805,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	d.PluginHead += builderHead
 	var islands template.HTML
 	if !editor {
-		islands = docCSS.islands()
+		islands = docCSS.islands(v.Localizer)
 	} else {
 		d.Head.Ext = dropScriptSrc(d.Head.Ext)
 	}
@@ -816,7 +816,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.PluginBody += track
 	}
 	var consent template.HTML
-	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx)); ok && !editor {
+	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx), v.Localizer.Locale()); ok && !editor {
 		consent = consentTag(cfg)
 	}
 	var tagsHTML template.HTML
