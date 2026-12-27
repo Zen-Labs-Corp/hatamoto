@@ -327,3 +327,31 @@ func TestEmailLogEntryPrivateNotes(t *testing.T) {
 		t.Errorf("a body-less row was sent: %+v", g.mail.tracked)
 	}
 }
+
+func TestEmailLogEntryHiddenLinksCannotBeResent(t *testing.T) {
+	t.Parallel()
+
+	g, f, _ := newEmailLogRig(t)
+	f.rows = append(f.rows,
+		emaillog.Row{ID: 6, CreatedAt: time.Now().Add(-time.Hour), Recipients: []string{"a@example.test"},
+			Subject: "Your booking", Kind: "plugin", Plugin: "acme", Status: "sent", HasBody: true,
+			BodyText: "Change or cancel: https://example.org/p/acme/manage/" + email.HiddenLink},
+		emaillog.Row{ID: 7, CreatedAt: time.Now().Add(-time.Hour), Recipients: []string{"a@example.test"},
+			Subject: "Hello", Kind: "plugin", Plugin: "acme", Status: "sent", HasBody: true, BodyText: "Plain note"})
+	g.mail.trackedID = "msg-1@example.test"
+
+	body := g.do("GET", "/admin/settings/email/log/6", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "Private links in this plugin email were hidden in the log. It cannot be sent again.") || strings.Contains(body, ">Resend<") {
+		t.Errorf("entry 6: want the hidden-links note and no Resend")
+	}
+	if rec := g.do("POST", "/admin/settings/email/log/6/resend", "owner-token", url.Values{}, nil); rec.Code != 303 {
+		t.Errorf("resend 6 = %d", rec.Code)
+	}
+	if len(g.mail.tracked) != 0 {
+		t.Errorf("a row with hidden links was sent: %+v", g.mail.tracked)
+	}
+
+	if body := g.do("GET", "/admin/settings/email/log/7", "owner-token", nil, nil).Body.String(); !strings.Contains(body, ">Resend<") {
+		t.Error("entry 7: a plugin row without hidden links lost Resend")
+	}
+}
