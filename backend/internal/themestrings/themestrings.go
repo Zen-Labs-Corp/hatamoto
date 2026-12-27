@@ -36,13 +36,17 @@ func ValidKey(k string) bool { return keyRE.MatchString(k) }
 
 // ValidText checks one default or override text: 1..300 runes, plain text
 // (no <, > or &) and no control characters.
-func ValidText(s string) error {
+func ValidText(s string) error { return ValidTextMax(s, MaxTextLen) }
+
+// ValidTextMax checks text against the plain-text rules of ValidText with a
+// caller-chosen rune limit (internal/i18n allows longer public texts).
+func ValidTextMax(s string, max int) error {
 	n := utf8.RuneCountInString(s)
 	if n == 0 {
 		return errors.New("text is empty")
 	}
-	if n > MaxTextLen {
-		return fmt.Errorf("text is longer than %d characters", MaxTextLen)
+	if n > max {
+		return fmt.Errorf("text is longer than %d characters", max)
 	}
 	if strings.ContainsAny(s, "<>&") {
 		return errors.New("text must not contain <, > or &")
