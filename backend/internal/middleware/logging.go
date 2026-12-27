@@ -115,12 +115,12 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string, opts ..
 			}
 			logger.LogAttrs(r.Context(), level, "http request",
 				slog.String("method", logutil.CapField(r.Method)),
-				slog.String("path", path),
+				slog.String("path", logutil.Line(path)),
 				slog.String("remote_addr", r.RemoteAddr),
 				slog.Int("status", wrapped.status),
 				slog.Int("size", wrapped.size),
 				slog.Duration("duration", duration),
-				slog.String("user_agent", ua),
+				slog.String("user_agent", logutil.Line(ua)),
 			)
 		})
 	}
@@ -172,7 +172,7 @@ func RecoveryLogger(logger *slog.Logger, redact func(path string) string, opts .
 					logger.Error("panic recovered",
 						slog.Any("error", err),
 						slog.String("method", logutil.CapField(r.Method)),
-						slog.String("path", path),
+						slog.String("path", logutil.Line(path)),
 					)
 					http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
 				}
