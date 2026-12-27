@@ -35,7 +35,7 @@ var logicalAllow = []logicalAllowEntry{
 	{"css/contact-float.css", "--bottom-right", "the owner picks a physical corner"},
 	{"css/contact-float.css", "--bottom-left", "the owner picks a physical corner"},
 	{"css/docs.css", "summary::after", "chevron drawn by right/bottom borders and a rotation"},
-	{"css/sections/logo_strip.css", "hm-logo-strip__track", "end padding pairs with the translateX marquee (two lines)"},
+	{"css/sections/logo_strip.css", "hm-logo-strip__track", "end padding pairs with the translateX marquee, which runs direction: ltr (two lines)"},
 }
 
 // physicalProp matches a physical left/right property name at a declaration start.
@@ -224,5 +224,17 @@ func TestPhysicalCSSMatcher(t *testing.T) {
 	}
 	if h := physicalCSS("/* a\nb */\n.a { left: 0 }"); len(h) != 1 || h[0].Line != 3 {
 		t.Errorf("line numbers after a comment: %+v", h)
+	}
+}
+
+func TestLogoMarqueeStaysLTR(t *testing.T) {
+	t.Parallel()
+
+	b, err := os.ReadFile(path.Join(themeAssetsRoot, "css/sections/logo_strip.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`\.hm-logo-strip--marquee \.hm-logo-strip__viewport\s*\{[^}]*direction:\s*ltr`).Match(b) {
+		t.Error("the marquee viewport needs direction: ltr: its physical translateX loop breaks under dir=rtl")
 	}
 }
