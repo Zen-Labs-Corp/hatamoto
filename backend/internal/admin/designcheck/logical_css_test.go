@@ -29,8 +29,6 @@ type logicalAllowEntry struct{ File, Needle, Reason string }
 var logicalAllow = []logicalAllowEntry{
 	{"css/wp-compat.css", ".hm-entry .alignleft", "WordPress class names a physical side"},
 	{"css/wp-compat.css", ".hm-entry .alignright", "WordPress class names a physical side"},
-	{"css/wp-compat.css", ".hm-entry .alignwide", "margin-left: 50% pairs with translateX(-50%) to centre"},
-	{"css/wp-compat.css", ".hm-entry .alignfull", "margin-left: 50% pairs with translateX(-50%) to centre"},
 	{"css/wp-compat.css", ".has-text-align-right", "WordPress class names a physical side"},
 	{"css/wp-compat.css", ".has-text-align-left", "WordPress class names a physical side"},
 	{"css/contact-float.css", "--bottom-right", "the owner picks a physical corner"},

@@ -6,8 +6,8 @@
 .hm-entry .alignleft { float: left; margin: 0.25em 1.5em 1em 0; max-width: 50%; }
 .hm-entry .alignright { float: right; margin: 0.25em 0 1em 1.5em; max-width: 50%; }
 .hm-entry .aligncenter { display: block; margin-inline: auto; text-align: center; }
-.hm-entry .alignwide { width: min(75rem, calc(100vw - 3rem)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
-.hm-entry .alignfull { width: 100vw; max-width: none; margin-left: 50%; transform: translateX(-50%); }
+.hm-entry .alignwide { width: min(75rem, calc(100vw - 3rem)); max-width: none; margin-inline: calc((100% - min(75rem, calc(100vw - 3rem))) / 2); }
+.hm-entry .alignfull { width: 100vw; max-width: none; margin-inline: calc(50% - 50vw); }
 /* A wide image stays a banner, not a full screen: cap its height and crop. */
 .hm-entry img.alignwide, .hm-entry img.alignfull, .hm-entry .alignwide img, .hm-entry .alignfull img { width: 100%; max-height: min(32rem, 70vh); object-fit: cover; }
 .hm-entry::after { content: ""; display: table; clear: both; }
