@@ -251,7 +251,7 @@ func (h *assetHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case name == LiveScriptName:
 		h.serve(w, r, name, hmLiveSrc, cacheShort)
 	case name == ConsentScriptName:
-		cfg, ok := consentConfig(r.Context())
+		cfg, ok := consentConfig(r.Context(), r.URL.Query().Get("l"))
 		if !ok {
 			http.NotFound(w, r)
 			return

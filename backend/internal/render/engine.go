@@ -809,7 +809,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.PluginBody += track
 	}
 	var consent template.HTML
-	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx)); ok && !editor {
+	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx), v.Localizer.Locale()); ok && !editor {
 		consent = consentTag(cfg)
 	}
 	var tagsHTML template.HTML

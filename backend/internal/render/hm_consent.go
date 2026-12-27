@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"html"
 	"html/template"
+	"net/url"
 	"regexp"
 	"sync/atomic"
 
@@ -30,6 +31,10 @@ type ConsentConfig struct {
 	Title      string            `json:"title"`
 	Text       string            `json:"text"`
 	Strings    map[string]string `json:"strings"`
+
+	// Locale of the owner text; set only when an override applied. Not in the
+	// JSON or the hash; it is the &l= of the tag.
+	Locale string `json:"-"`
 }
 
 // hash identifies the configuration; it is the cache-busting query of the tag,
@@ -40,12 +45,12 @@ func (c ConsentConfig) hash() string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
-var consentFn atomic.Pointer[func(context.Context) (ConsentConfig, bool)]
+var consentFn atomic.Pointer[func(context.Context, string) (ConsentConfig, bool)]
 
 // SetConsent installs the consent banner hook: when f reports true, public
 // pages carry the consent script and the asset is served. nil turns the
 // banner off (the default), leaving every page byte-identical.
-func SetConsent(f func(context.Context) (ConsentConfig, bool)) {
+func SetConsent(f func(context.Context, string) (ConsentConfig, bool)) {
 	if f == nil {
 		consentFn.Store(nil)
 		return
@@ -53,16 +58,20 @@ func SetConsent(f func(context.Context) (ConsentConfig, bool)) {
 	consentFn.Store(&f)
 }
 
-func consentConfig(ctx context.Context) (ConsentConfig, bool) {
+func consentConfig(ctx context.Context, locale string) (ConsentConfig, bool) {
 	if f := consentFn.Load(); f != nil {
-		return (*f)(ctx)
+		return (*f)(ctx, locale)
 	}
 	return ConsentConfig{}, false
 }
 
 // consentTag is the script tag placed first in <head>.
 func consentTag(c ConsentConfig) template.HTML {
-	return template.HTML(`<script src="` + html.EscapeString(AssetPrefix+ConsentScriptName+"?v="+c.hash()) + `"></script>`) // #nosec G203 -- constant path and a hex hash
+	src := AssetPrefix + ConsentScriptName + "?v=" + c.hash()
+	if c.Locale != "" {
+		src += "&l=" + url.QueryEscape(c.Locale)
+	}
+	return template.HTML(`<script src="` + html.EscapeString(src) + `"></script>`) // #nosec G203 -- constant path, a hex hash and an escaped locale
 }
 
 // consentScript renders the script with the configuration substituted. The
