@@ -68,7 +68,7 @@ type Recorder interface {
 // what a visitor typed (form mails), commenter text (an unsubscribe bearer
 // link and commenter-written names), an engine error text, a reviewer's
 // comment, or a module mail (it may carry links or tokens). A plugin mail
-// keeps its body unless sent private, with bearer links hidden (redactLinks).
+// keeps its body unless sent private, with the part of each link after the host hidden (redactLinks).
 var noBodyKinds = []Kind{
 	KindPasswordReset, KindInvite, KindAdminAddressChanged, KindAdminAddressSetup,
 	KindFormNotification, KindFormForward, KindFormConfirmation,

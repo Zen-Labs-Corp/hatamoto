@@ -5,34 +5,41 @@ import (
 	"strings"
 )
 
-// HiddenLink replaces a bearer token in the logged copy of a plugin mail.
+// HiddenLink replaces everything after the host of a link in the logged copy
+// of a plugin mail.
 const HiddenLink = "[hidden link]"
 
-var (
-	// bearerParam matches the value of a query parameter that names a secret.
-	// The value never starts with "[", so the marker is left alone.
-	bearerParam = regexp.MustCompile(`(?i)((?:[?&]|&amp;)(?:t|token|key|code|sig|signature)=)[^&#\s"'<>\[]+`)
-	longRun     = regexp.MustCompile(`([/=#])([A-Za-z0-9_-]{22,})`)
-)
+// urlRun matches an http(s) URL in plain text or HTML. It stops at white
+// space, quotes, angle brackets and parentheses; an earlier marker is part
+// of the match so a second pass sees it whole.
+var urlRun = regexp.MustCompile(`(?i)https?://(?:\[hidden link\]|[^\s<>"'()])+`)
 
-// redactLinks hides bearer tokens: named query values, and long url-safe
-// runs after / = # that hold a digit or an upper-case letter (a long
-// lower-case slug stays). It reports whether anything was hidden.
+// redactLinks keeps scheme and host of every http(s) URL and hides the rest
+// (a path beyond "/", any query, any fragment): a link in a mail is often a
+// bearer token and no pattern tells them apart reliably. It reports whether
+// this call hid something.
 func redactLinks(s string) (string, bool) {
 	hidden := false
-	s = bearerParam.ReplaceAllString(s, "${1}"+HiddenLink)
-	if strings.Contains(s, HiddenLink) {
-		hidden = true
-	}
-	s = longRun.ReplaceAllStringFunc(s, func(m string) string {
-		run := m[1:]
-		if !strings.ContainsAny(run, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+	out := urlRun.ReplaceAllStringFunc(s, func(m string) string {
+		body := strings.TrimRight(m, ".,;:!?")
+		tail := m[len(body):]
+		schemeEnd := strings.Index(body, "://") + 3
+		rest := body[schemeEnd:]
+		hostEnd := strings.IndexAny(rest, "/?#")
+		if hostEnd < 0 {
+			return m
+		}
+		host, path := rest[:hostEnd], rest[hostEnd:]
+		if path == "/" || path == "/"+HiddenLink {
 			return m
 		}
 		hidden = true
-		return m[:1] + HiddenLink
+		if at := strings.LastIndex(host, "@"); at >= 0 {
+			host = host[at+1:]
+		}
+		return body[:schemeEnd] + host + "/" + HiddenLink + tail
 	})
-	return s, hidden
+	return out, hidden
 }
 
 // HasHiddenLinks reports whether a stored body had links hidden.

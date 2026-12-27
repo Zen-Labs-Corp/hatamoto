@@ -14,16 +14,33 @@ const (
 )
 
 func TestRedactLinks(t *testing.T) {
+	const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
+	const h = "https://example.org/" + HiddenLink
 	cases := []struct {
 		name, in, want string
 		hidden         bool
 	}{
-		{"manage path", "see https://example.org/p/acme/manage/" + tokA + " now", "see https://example.org/p/acme/manage/" + HiddenLink + " now", true},
-		{"verify param", "https://example.org/p/acme/verify?t=" + tokA, "https://example.org/p/acme/verify?t=" + HiddenLink, true},
-		{"short param", "https://example.org/x?a=1&code=1234&b=2", "https://example.org/x?a=1&code=" + HiddenLink + "&b=2", true},
-		{"amp param", "https://example.org/x?a=1&amp;token=abc", "https://example.org/x?a=1&amp;token=" + HiddenLink, true},
-		{"fragment", "https://example.org/x#" + tokA, "https://example.org/x#" + HiddenLink, true},
-		{"lower slug kept", "https://example.org/blog/this-is-a-very-long-lowercase-article-slug", "https://example.org/blog/this-is-a-very-long-lowercase-article-slug", false},
+		{"long path token", "see https://example.org/p/acme/manage/" + tokA + " now", "see " + h + " now", true},
+		{"jwt in path", "https://example.org/r/" + jwt, h, true},
+		{"jwt in access_token", "https://example.org/r?access_token=" + jwt, h, true},
+		{"data.ts.sig", "https://example.org/v/data.1700000000.sig", h, true},
+		{"16 char path token", "https://example.org/m/Ab12Cd34Ef56Gh78", h, true},
+		{"fragment token", "https://example.org/x#token=abc", h, true},
+		{"fragment long", "https://example.org/x#" + tokA, h, true},
+		{"unlisted param", "https://example.org/x?auth=abc", h, true},
+		{"short code", "https://example.org/x?a=1&code=1234&b=2", h, true},
+		{"nested encoded", "https://example.org/l?u=https%3A%2F%2Fa.test%2Fx%3Ft%3Dsecret", h, true},
+		{"base64 plus slash", "https://example.org/c/ab+cd/ef0123456789/xyz==", h, true},
+		{"html href amp", `<a href="https://example.org/x?a=1&amp;s=abc">go</a>`, `<a href="` + h + `">go</a>`, true},
+		{"sentence period", "Open https://example.org/a/b9. Thanks", "Open " + h + ". Thanks", true},
+		{"sentence comma", "Open https://example.org/a?k=1, then", "Open " + h + ", then", true},
+		{"in parens", "(https://example.org/a/b)", "(" + h + ")", true},
+		{"userinfo", "https://u:pw@example.org:8443/a", "https://example.org:8443/" + HiddenLink, true},
+		{"two urls", "https://a.test/x and https://b.test/y", "https://a.test/" + HiddenLink + " and https://b.test/" + HiddenLink, true},
+		{"bare host", "https://example.org", "https://example.org", false},
+		{"host slash", "https://example.org/", "https://example.org/", false},
+		{"host slash period", "Visit https://example.org/.", "Visit https://example.org/.", false},
+		{"already hidden", h, h, false},
 		{"plain text", "Hello, your booking is confirmed.", "Hello, your booking is confirmed.", false},
 	}
 	for _, c := range cases {
@@ -32,9 +49,9 @@ func TestRedactLinks(t *testing.T) {
 			if got != c.want || hidden != c.hidden {
 				t.Errorf("redactLinks(%q) = %q, %v; want %q, %v", c.in, got, hidden, c.want, c.hidden)
 			}
-			again, _ := redactLinks(got)
-			if again != got {
-				t.Errorf("not idempotent: %q -> %q", got, again)
+			again, hiddenAgain := redactLinks(got)
+			if again != got || hiddenAgain {
+				t.Errorf("not idempotent: %q -> %q (%v)", got, again, hiddenAgain)
 			}
 		})
 	}
@@ -55,7 +72,7 @@ func TestSendPluginHidesBearerLinksInLog(t *testing.T) {
 		if strings.Contains(body, tokA) || strings.Contains(body, tokB) {
 			t.Errorf("token left in log: %q", body)
 		}
-		if !strings.Contains(body, HiddenLink) || !strings.Contains(body, "Change or cancel") || !strings.Contains(body, "example.org/p/acme/") {
+		if !strings.Contains(body, HiddenLink) || !strings.Contains(body, "Change or cancel") || !strings.Contains(body, "example.org/") {
 			t.Errorf("logged body lost its shape: %q", body)
 		}
 	}

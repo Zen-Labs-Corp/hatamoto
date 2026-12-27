@@ -2,7 +2,7 @@
 
 ## Next release: Plugin mail links hidden in the email log
 
-- **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. Links that look like private tokens (a long random path part, or a `t`, `token`, `key`, `code` or `sig` value in the query) are replaced by `[hidden link]` in the logged copy. The mail itself is sent unchanged. The log entry says the links were hidden and has no Resend.
+- **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. In the logged copy every link keeps its host and the rest (path, query, fragment) is replaced by `[hidden link]`, for example `https://example.org/[hidden link]`. The mail itself is sent unchanged. An entry where something was hidden says so and has no Resend. Entries stored before the upgrade keep their bodies until the 30-day retention removes them, and plugins should send mail that carries a secret with `private`.
 - **Compatibility.** No API change. Entries written before the upgrade keep their links until the body period ends.
 - **Plugins.** None. The mail is unchanged; only the log copy differs.
 - **Migration.** None.
