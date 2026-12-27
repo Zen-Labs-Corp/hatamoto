@@ -221,17 +221,18 @@ func (c *Client) do(ctx context.Context, r request) (*http.Response, error) {
 	if r.payload == "" {
 		r.payload = emptySHA256
 	}
-	// No body must stay http.NoBody (or nil): net/http sends any other body of
-	// unknown length chunked, which providers answer with 411 or 501.
+	// No body (including a zero-length Put) must stay http.NoBody (or nil):
+	// net/http sends any other body of unknown length chunked, which providers
+	// answer with 411 or 501.
 	var body io.Reader = http.NoBody
-	if r.body != nil {
+	if r.body != nil && r.size > 0 {
 		body = io.NopCloser(r.body)
 	}
 	req, err := http.NewRequestWithContext(ctx, r.method, u.String(), body)
 	if err != nil {
 		return nil, fmt.Errorf("s3 %s: %w", r.op, err)
 	}
-	if r.body != nil {
+	if r.body != nil && r.size > 0 {
 		req.ContentLength = r.size
 	}
 	for k, vs := range r.header {
