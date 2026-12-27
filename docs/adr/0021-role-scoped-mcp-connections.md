@@ -164,3 +164,71 @@ the same live-role rule as ADR 0020 decision 7.
 
 This is a new ADR, with one pointer line in the Follow-ups of ADR 0020. ADR
 0020 is not edited otherwise.
+
+## Alternatives considered
+
+- Limit by role id (Author, Contributor). Rejected: a module may replace the
+  authorizer or add roles (ADR 0013), and a list in core would drift.
+- A new authz action for publishing from a connection. Deferred: it changes
+  the action catalogue and the route golden files for a choice the owner can
+  make later.
+- Let an Author connection publish own entries, as in the admin. Rejected for
+  now: the issue asks for "never publish". A stricter start can be loosened;
+  a looser one cannot be taken back.
+- Write live edits directly when the site has no review rule. Rejected: the
+  issue asks that edits to live content go through review, and refusing
+  fails closed.
+- Always stage, with a default reviewer group, when the site has no rule.
+  Deferred: it would invent a review rule the owner never set.
+- Hide tools by role in `tools/list`. Rejected: the issue asks for clear
+  refusals.
+- A per-connection scope picker. Rejected: the presets and the live role
+  cover it.
+
+## Consequences
+
+- Authors and Contributors can draft and propose through an MCP client;
+  someone who may decide publishes.
+- An Author connection can no longer publish or unpublish what the Author may
+  publish in the admin.
+- On a site with no review rule, a limited connection cannot change live
+  content at all.
+- Refusals for sign-in connections get new texts. MCP clients that matched
+  the key texts for these tokens see the new text. Key texts do not change.
+- No new action, route, table or setting is added, and the route golden files
+  stay unchanged.
+
+## Security
+
+- The limit only removes authority; it never adds any. It fails closed when
+  the check errors.
+- It is asked as the person with the live role on every call, so a demotion
+  applies at once.
+- A staged change records the person as requester. A limited person cannot
+  decide reviews, so they cannot approve their own change by any path,
+  including the `mcp-grant:` requester of ADR 0020 decision 7.
+- API keys are not affected.
+
+## Not decided
+
+Each default below is the most reversible option, and the owner may change
+it.
+
+- Q1. Whether an Author connection may publish its own entries. Default: no.
+- Q2. Whether a limited connection may unpublish its own entries. Default:
+  no.
+- Q3. Which question sets the limit. Default: may decide reviews
+  (`entity.review.decide`), not role ids and not a new action.
+- Q4. What happens to a live edit when nothing holds it. Default: refused
+  with the reason.
+- Q5. The exact refusal sentences. Default: as in decision 4; steps 2 and 3
+  may tune the verbs, not the prefix.
+
+## Follow-ups
+
+- Step 2 of #419: refusals and the limit in the MCP server, with a role
+  matrix test.
+- Step 3 of #419: the consent screen says what a limited connection cannot
+  do.
+- Step 4 of #419: the role table in the MCP guide, a security model row and
+  release notes.
