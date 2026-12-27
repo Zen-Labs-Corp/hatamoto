@@ -167,7 +167,7 @@ hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translate
 ```
 
 - `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` only when the content changed. `--out FILE` writes elsewhere and `--out -` prints to stdout. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when the committed file is out of date. It needs no database.
-- `import` reads a catalog file of at most 4 MiB, from `FILE` or from stdin with `-`. The file is an object with `format` (1), `scope` (`public`), `locale` and `entries`, and each entry has `id`, `text` and, for plural strings, `plural` with a text per category. Start from the English file and translate the texts.
+- `import` reads a catalog file of at most 4 MiB, from `FILE` or from stdin with `-`. The file is an object with `format` (1), `scope` (`public`), `locale` and `entries`, and each entry has `id`, `text` and, for plural strings, `plural` with a text per category. Start from the English file and translate the texts. Only format 1 is read; any other or missing `format` is refused and nothing is saved.
 - The `locale` in the file must be empty or match `--locale`, which keeps an English copy from being saved under the wrong tag.
 - Empty texts and texts equal to the English source are skipped. Every other text is checked against the catalog: the ID must exist, the placeholders must match the English text, and the text must pass the text rules. Rows are saved in one transaction, so a failure saves none of them.
 - `--dry-run` validates the file, prints how many strings it would save and opens no database.

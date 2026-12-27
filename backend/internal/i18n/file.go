@@ -25,12 +25,18 @@ type File struct {
 // ParseFile decodes a catalog file, refusing unknown members, trailing data,
 // another format number and any scope but public.
 func ParseFile(b []byte) (*File, error) {
+	// The format is read first and leniently, so a newer file that adds members
+	// is reported as a format mismatch, not as an unknown member. Input that is
+	// not even an object falls through to the strict decode and its error.
+	var head struct {
+		Format int `json:"format"`
+	}
+	if jsonx.Unmarshal(b, &head) == nil && head.Format != FileFormat {
+		return nil, fmt.Errorf("catalog format %d, this core reads %d", head.Format, FileFormat)
+	}
 	var f File
 	if err := jsonx.Unmarshal(b, &f, jsonx.StrictNoUnknown); err != nil {
 		return nil, fmt.Errorf("catalog file: %w", err)
-	}
-	if f.Format != FileFormat {
-		return nil, fmt.Errorf("catalog format %d, this core reads %d", f.Format, FileFormat)
 	}
 	if f.Scope != ScopePublic {
 		return nil, fmt.Errorf("catalog scope %q, this core reads %q", f.Scope, ScopePublic)

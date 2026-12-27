@@ -13,11 +13,13 @@ func TestParseFile(t *testing.T) {
 		t.Fatalf("good file: %+v, %v", f, err)
 	}
 	for name, tc := range map[string]struct{ in, want string }{
-		"unknown member": {`{"format":1,"scope":"public","locale":"en","entries":[],"note":"x"}`, "note"},
-		"format 2":       {`{"format":2,"scope":"public","locale":"en","entries":[]}`, "2"},
-		"scope admin":    {`{"format":1,"scope":"admin","locale":"en","entries":[]}`, "admin"},
-		"trailing":       {good + ` junk`, ""},
-		"duplicate":      {`{"format":1,"format":1,"scope":"public","locale":"en","entries":[]}`, ""},
+		"unknown member":      {`{"format":1,"scope":"public","locale":"en","entries":[],"note":"x"}`, "note"},
+		"format 2":            {`{"format":2,"scope":"public","locale":"en","entries":[]}`, "2"},
+		"format 2 new member": {`{"format":2,"scope":"public","locale":"en","entries":[],"meta":{}}`, "catalog format 2, this core reads 1"},
+		"format missing":      {`{"scope":"public","locale":"en","entries":[]}`, "catalog format 0, this core reads 1"},
+		"scope admin":         {`{"format":1,"scope":"admin","locale":"en","entries":[]}`, "admin"},
+		"trailing":            {good + ` junk`, ""},
+		"duplicate":           {`{"format":1,"format":1,"scope":"public","locale":"en","entries":[]}`, ""},
 	} {
 		_, err := ParseFile([]byte(tc.in))
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
