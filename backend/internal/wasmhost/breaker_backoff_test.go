@@ -55,7 +55,7 @@ func TestQueueWaitIsNotChargedToFilterDeadline(t *testing.T) {
 
 func failN(p *plugin, export string, n int) {
 	for range n {
-		p.failed(export)
+		p.failed(export, p.now())
 	}
 }
 
@@ -84,7 +84,7 @@ func TestBreakerBacksOff(t *testing.T) {
 	failN(p, "x", breakerThreshold)
 	checkPause(t, p, c, breakerFirstCooldown)
 	for _, want := range []time.Duration{10 * time.Second, 20 * time.Second, breakerCooldown, breakerCooldown} {
-		p.failed("x") // the probe after the pause fails: re-open at once
+		p.failed("x", p.now()) // the probe after the pause fails: re-open at once
 		checkPause(t, p, c, want)
 	}
 
@@ -93,7 +93,7 @@ func TestBreakerBacksOff(t *testing.T) {
 	if !p.allow("x") {
 		t.Fatal("opened below the threshold")
 	}
-	p.failed("x")
+	p.failed("x", p.now())
 	checkPause(t, p, c, breakerFirstCooldown)
 }
 
@@ -105,6 +105,24 @@ func TestBreakerInFlightFailuresDoNotEscalate(t *testing.T) {
 	failN(p, "x", breakerThreshold)
 	failN(p, "x", 2) // calls that were already running when it opened
 	checkPause(t, p, c, breakerFirstCooldown)
+}
+
+// A call admitted before the breaker opened can fail after the pause; that
+// says nothing about the guest now, so it must not re-open or escalate.
+func TestBreakerStaleAdmissionDoesNotReopen(t *testing.T) {
+	h, c := clockedHost(t)
+	load(t, h, "bad", sdk.Limits{})
+	p := (*h.reg.Load())["bad"]
+
+	stale := p.now() // admitted while the breaker was still closed
+	failN(p, "x", breakerThreshold)
+	c.Advance(breakerFirstCooldown) // the pause is over
+	p.failed("x", stale)
+	if !p.allow("x") {
+		t.Fatal("a call admitted before the pause re-opened the breaker")
+	}
+	p.failed("x", p.now()) // a real probe still re-opens, one step up
+	checkPause(t, p, c, 10*time.Second)
 }
 
 func TestBreakerReopensAfterCooldownEndToEnd(t *testing.T) {

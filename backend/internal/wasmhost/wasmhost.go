@@ -243,7 +243,11 @@ func (p *plugin) succeeded(export string) {
 	delete(p.breakers, export)
 }
 
-func (p *plugin) failed(export string) {
+// failed charges one failed call of export. admitted is when the call passed
+// allow (the plugin clock): a call admitted before the current pause ended
+// is counted but never re-opens or escalates the breaker, since it says
+// nothing about the guest after the pause.
+func (p *plugin) failed(export string, admitted time.Time) {
 	p.brkMu.Lock()
 	defer p.brkMu.Unlock()
 	if p.breakers == nil {
@@ -256,8 +260,9 @@ func (p *plugin) failed(export string) {
 	}
 	b.fails++
 	now := p.now()
-	// A failure of a call already in flight while open neither extends nor escalates.
-	if b.fails >= breakerThreshold && !now.Before(b.openUntil) {
+	// A failure of a call already in flight while open, or admitted before the
+	// pause ended, neither extends nor escalates.
+	if b.fails >= breakerThreshold && !now.Before(b.openUntil) && !admitted.Before(b.openUntil) {
 		cool := breakerCooldown
 		if b.opens < 8 { // keeps the shift small; 5 s << 3 already exceeds the cap
 			cool = min(breakerCooldown, breakerFirstCooldown<<b.opens)
@@ -787,6 +792,7 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 	ctx, cancelCaller := context.WithCancel(ctx)
 	defer cancelCaller()
 	defer context.AfterFunc(p.closing, cancelCaller)()
+	admitted := p.now()
 	if !p.allow(export) {
 		return nil, fmt.Errorf("%w: %s.%s", ErrCircuitOpen, name, export)
 	}
@@ -919,7 +925,7 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		ran := time.Since(start)
 		if !errors.Is(callerCtx.Err(), context.Canceled) &&
 			(callerCtx.Err() == nil || ran >= timeout || ran >= start.Sub(entry)) {
-			p.failed(export)
+			p.failed(export, admitted)
 			observeError(name)
 		}
 		p.discarded.Add(1)
