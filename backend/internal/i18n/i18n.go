@@ -1,0 +1,156 @@
+// Package i18n is a leaf package for public core strings: stable IDs, text and
+// placeholder validation, CLDR plural categories and locale helpers. It
+// imports only the standard library, golang.org/x/text and internal/themestrings.
+package i18n
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"golang.org/x/text/feature/plural"
+	"golang.org/x/text/language"
+
+	"hatamoto.dev/core/internal/themestrings"
+)
+
+const (
+	// MaxTextLen is the rune limit of one text (saved consent text is up to 500).
+	MaxTextLen = 1000
+	maxIDLen   = 128
+	maxLocale  = 35
+)
+
+var (
+	idRE = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`)
+	phRE = regexp.MustCompile(`\{([a-z][a-z0-9_]{0,31})\}`)
+)
+
+// ValidID reports whether id is a dotted lower-case string ID. The ":"
+// character is reserved for plural keys.
+func ValidID(id string) bool { return len(id) <= maxIDLen && idRE.MatchString(id) }
+
+// ValidText applies the shared plain-text rules with the i18n length limit.
+func ValidText(s string) error { return themestrings.ValidTextMax(s, MaxTextLen) }
+
+// Placeholders returns the unique placeholder names of s, sorted; nil when none.
+func Placeholders(s string) []string {
+	var out []string
+	for _, m := range phRE.FindAllStringSubmatch(s, -1) {
+		out = append(out, m[1])
+	}
+	if out == nil {
+		return nil
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// CheckPlaceholders refuses a text that uses a placeholder the source lacks or
+// drops one the source has. A plural form may drop {n}.
+func CheckPlaceholders(source, text string, pluralForm bool) error {
+	src, got := Placeholders(source), Placeholders(text)
+	for _, n := range got {
+		if !slices.Contains(src, n) {
+			return fmt.Errorf("unknown placeholder {%s}", n)
+		}
+	}
+	for _, n := range src {
+		if !slices.Contains(got, n) && !(pluralForm && n == "n") {
+			return fmt.Errorf("missing placeholder {%s}", n)
+		}
+	}
+	return nil
+}
+
+// Arg is one named placeholder value. Values are plain strings: escaping is
+// the caller's job.
+type Arg struct{ Name, Value string }
+
+// N is the {n} argument.
+func N(n int) Arg { return Arg{"n", strconv.Itoa(n)} }
+
+// A is a named argument.
+func A(name, value string) Arg { return Arg{name, value} }
+
+// Format replaces {name} placeholders from args (first match wins) and copies
+// unknown or malformed braces verbatim.
+func Format(s string, args ...Arg) string {
+	if len(args) == 0 || !strings.Contains(s, "{") {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		if s[i] == '{' {
+			if m := phRE.FindStringSubmatchIndex(s[i:]); m != nil && m[0] == 0 {
+				name := s[i+m[2] : i+m[3]]
+				if idx := slices.IndexFunc(args, func(a Arg) bool { return a.Name == name }); idx >= 0 {
+					b.WriteString(args[idx].Value)
+					i += m[1]
+					continue
+				}
+			}
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+	return b.String()
+}
+
+// NormalizeLocale canonicalizes a locale tag (trim, "_" to "-", language.Parse).
+func NormalizeLocale(s string) (string, bool) {
+	tag, ok := parseLocale(s)
+	if !ok {
+		return "", false
+	}
+	return tag.String(), true
+}
+
+func parseLocale(s string) (language.Tag, bool) {
+	s = strings.ReplaceAll(strings.TrimSpace(s), "_", "-")
+	if s == "" || len(s) > maxLocale {
+		return language.Und, false
+	}
+	tag, err := language.Parse(s)
+	if err != nil || tag == language.Und {
+		return language.Und, false
+	}
+	return tag, true
+}
+
+// PluralForm returns the CLDR cardinal category of integer n for locale
+// ("zero", "one", "two", "few", "many" or "other"). An invalid locale uses
+// English rules.
+func PluralForm(locale string, n int) string {
+	tag, ok := parseLocale(locale)
+	if !ok {
+		tag = language.English
+	}
+	return pluralTag(tag, n)
+}
+
+func pluralTag(tag language.Tag, n int) string {
+	if n < 0 {
+		n = -n
+	}
+	return formName(plural.Cardinal.MatchPlural(tag, n, 0, 0, 0, 0))
+}
+
+func formName(f plural.Form) string {
+	switch f {
+	case plural.Zero:
+		return "zero"
+	case plural.One:
+		return "one"
+	case plural.Two:
+		return "two"
+	case plural.Few:
+		return "few"
+	case plural.Many:
+		return "many"
+	}
+	return "other"
+}
