@@ -210,16 +210,17 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			}
 		}
 	}
+	defsFailed := false
 	if s.db != nil {
 		var err error
 		if defs, err = history.NewStore(s.db).LiteralDefaults(ctx); err != nil {
 			// The past reads NULL for later columns, as before.
 			s.logger.Warn("as-of: column defaults", "error", err)
-			defs = nil
+			defs, defsFailed = nil, true
 		}
 	}
 	a := newAsOfSourceWith(requested, start, defs)
-	if th.Transient {
+	if th.Transient || defsFailed {
 		a.transient.Store(true)
 	}
 	if s.db != nil {
@@ -246,6 +247,7 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 			s.logger.Warn("as-of: theme engine failed, using the built-in theme", "error", err)
 			a.themeNote = "Shown with the built-in theme: the theme could not be loaded."
 			a.old, a.themeInfo = false, nil
+			a.transient.Store(true) // retried within asOfTransientTTL, never pinned for asOfCacheTTL
 			eng, err = s.newAsOfEngine(a, nil, nil)
 		}
 		return eng, err
@@ -275,7 +277,7 @@ func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[strin
 const (
 	asOfCacheSize    = 4
 	asOfCacheTTL     = 10 * time.Minute
-	asOfTransientTTL = 30 * time.Second // a source degraded by a failure that may pass
+	asOfTransientTTL = 15 * time.Second // a source degraded by a failure that may pass
 
 	// asOfSourceBuildTimeout bounds a shared source build; it runs detached from the request
 	// that started it, so a cancelled request does not fail the others waiting on it.

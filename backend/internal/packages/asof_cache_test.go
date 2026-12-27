@@ -134,3 +134,27 @@ func TestAsOfCacheTransientResult(t *testing.T) {
 		t.Fatalf("builds after the short TTL = %v, want only the transient one rebuilt", builds)
 	}
 }
+
+func TestAsOfCacheTransientResultRetriedWithin15s(t *testing.T) {
+	const maxTransient = 15 * time.Second // a failure that may pass is retried within 15 s
+	now := time.Unix(1000, 0)
+	c := &asOfCache{now: func() time.Time { return now }}
+	builds := map[string]int{}
+	get := func(k string, transient bool) {
+		c.get(k, func() asOfResult {
+			builds[k]++
+			return asOfResult{fallback: FallbackInvalid, transient: transient}
+		})
+	}
+	get("t", true)
+	get("p", false)
+	now = now.Add(maxTransient + time.Second)
+	get("t", true)
+	get("p", false)
+	if builds["t"] != 2 {
+		t.Fatalf("transient result served %v after it was cached (builds=%v)", maxTransient+time.Second, builds)
+	}
+	if builds["p"] != 1 {
+		t.Fatalf("permanent result rebuilt early: %v", builds)
+	}
+}

@@ -17,7 +17,7 @@ import (
 const (
 	asOfEngines      = 4                // old-version engines kept; each holds a parsed template set
 	asOfEntryTTL     = 10 * time.Minute // a revocation or trust change is seen within this
-	asOfTransientTTL = 30 * time.Second // a failure that may pass (database error, timeout) is retried after this
+	asOfTransientTTL = 15 * time.Second // a failure that may pass (database error, timeout) is retried after this (same as the server as-of source cache)
 )
 
 // asOfResult is what building the engine of an old theme version came to.
