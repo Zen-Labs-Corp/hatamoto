@@ -47,6 +47,7 @@ func (s *Server) writeCommentConfirm(w http.ResponseWriter, r *http.Request, sta
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	setCommentConfirmHeaders(w.Header())
 	w.WriteHeader(status)
+	fallback.Text = s.visitorLocalizer(r.Context(), "") // email links carry no locale: the site default
 	_ = identity.RenderPage(w, fallback)
 }
 
