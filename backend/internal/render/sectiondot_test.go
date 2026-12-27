@@ -41,7 +41,7 @@ func TestSectionDotFieldsResolve(t *testing.T) {
 		}
 	}
 	// Update together with sectionPage.
-	const wantPage = "Forms Path Submitted FormError PageNum Params Strings Links Site Kind"
+	const wantPage = "Forms Path Submitted FormError PageNum Params Strings Localizer Links Site Kind"
 	if got := strings.Join(page, " "); got != wantPage {
 		t.Errorf("SectionPageFields = %q, want %q", got, wantPage)
 	}
