@@ -9,9 +9,29 @@ import (
 const (
 	// FileFormat is the catalog file format this core reads and writes.
 	FileFormat = 1
+	// FormatMin and FormatMax bound the catalog formats this core reads.
+	FormatMin = 1
+	FormatMax = FileFormat
 	// ScopePublic is the only catalog scope in phase 1.
 	ScopePublic = "public"
 )
+
+// FormatError is a catalog written for a format outside [Min, Max].
+type FormatError struct{ Got, Min, Max int }
+
+func (e *FormatError) Error() string {
+	if e.Min == e.Max {
+		return fmt.Sprintf("catalog format %d, this core reads %d", e.Got, e.Min)
+	}
+	return fmt.Sprintf("catalog format %d, this core reads formats %d to %d", e.Got, e.Min, e.Max)
+}
+
+func checkFormat(got int) error {
+	if got < FormatMin || got > FormatMax {
+		return &FormatError{Got: got, Min: FormatMin, Max: FormatMax}
+	}
+	return nil
+}
 
 // File is a catalog file: the English catalog (`hatamoto i18n extract`) or a
 // translation of it (`hatamoto i18n import`).
@@ -31,8 +51,10 @@ func ParseFile(b []byte) (*File, error) {
 	var head struct {
 		Format int `json:"format"`
 	}
-	if jsonx.Unmarshal(b, &head) == nil && head.Format != FileFormat {
-		return nil, fmt.Errorf("catalog format %d, this core reads %d", head.Format, FileFormat)
+	if jsonx.Unmarshal(b, &head) == nil {
+		if err := checkFormat(head.Format); err != nil {
+			return nil, err
+		}
 	}
 	var f File
 	if err := jsonx.Unmarshal(b, &f, jsonx.StrictNoUnknown); err != nil {
