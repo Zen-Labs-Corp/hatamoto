@@ -1,7 +1,9 @@
 package i18n
 
 import (
+	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -82,6 +84,148 @@ func TestCheckOverride(t *testing.T) {
 	for _, tc := range cases {
 		if err := c.CheckOverride(tc.key, tc.text); (err == nil) != tc.ok {
 			t.Errorf("CheckOverride(%q,%q) = %v, want ok=%v", tc.key, tc.text, err, tc.ok)
+		}
+	}
+}
+
+func testResolver(ov Overrides) *Resolver {
+	cat := MustCatalog(
+		Entry{ID: "core.consent.accept", Text: "Accept all"},
+		Entry{ID: "core.form.required", Text: "{label} is required"},
+		Entry{ID: "core.gallery.image_of", Text: "Image {n} of {m}"},
+		Entry{ID: "core.comment.count", Text: "{n} comments", Plural: map[string]string{"one": "{n} comment"}},
+	)
+	return NewResolver(cat, ov)
+}
+
+func TestResolverOrder(t *testing.T) {
+	id := "core.consent.accept"
+	both := testResolver(Overrides{"fr-CA": {id: "[fr-CA] Accept"}, "fr": {id: "[fr] Accept"}})
+	if got := both.For("fr-CA").T(id); got != "[fr-CA] Accept" {
+		t.Errorf("exact: %q", got)
+	}
+	if got := both.For("fr").T(id); got != "[fr] Accept" {
+		t.Errorf("base: %q", got)
+	}
+	baseOnly := testResolver(Overrides{"fr": {id: "[fr] Accept"}})
+	if got := baseOnly.For("fr-CA").T(id); got != "[fr] Accept" {
+		t.Errorf("fr-CA falls to fr: %q", got)
+	}
+	if got := baseOnly.For("pl").T(id); got != "Accept all" {
+		t.Errorf("english: %q", got)
+	}
+	other := testResolver(Overrides{"fr-CA": {"core.form.required": "[fr-CA] {label}!"}, "fr": {id: "[fr] Accept"}})
+	if got := other.For("fr-CA").T(id); got != "[fr] Accept" {
+		t.Errorf("per id fall through: %q", got)
+	}
+	if got := other.For("fr-CA").T("core.nope.id"); got != "core.nope.id" {
+		t.Errorf("unknown id: %q", got)
+	}
+	norm := testResolver(Overrides{"FR_ca": {id: "[fr-CA] Accept"}})
+	if got := norm.For("fr-CA").T(id); got != "[fr-CA] Accept" {
+		t.Errorf("normalized key: %q", got)
+	}
+	if got := norm.For("fr_CA").Locale(); got != "fr_CA" {
+		t.Errorf("Locale = %q", got)
+	}
+	var zero Localizer
+	if got := zero.T(id); got != id {
+		t.Errorf("zero localizer: %q", got)
+	}
+}
+
+func TestResolverCanonicalKeyWins(t *testing.T) {
+	id := "core.consent.accept"
+	r := testResolver(Overrides{"fr_FR": {id: "[raw]"}, "fr-FR": {id: "[canonical]"}})
+	if got := r.For("fr-FR").T(id); got != "[canonical]" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestResolverDropsInvalidOverrides(t *testing.T) {
+	r := testResolver(Overrides{"fr": {
+		"core.consent.accept": "a<b",
+		"core.unknown.id":     "[fr] x",
+		"core.form.required":  "[fr] {other}",
+	}, "!!": {"core.consent.accept": "[x]"}})
+	l := r.For("fr")
+	if got := l.T("core.consent.accept"); got != "Accept all" {
+		t.Errorf("html: %q", got)
+	}
+	if got := l.T("core.form.required", A("label", "Name")); got != "Name is required" {
+		t.Errorf("placeholder: %q", got)
+	}
+	if got := l.T("core.unknown.id"); got != "core.unknown.id" {
+		t.Errorf("unknown: %q", got)
+	}
+}
+
+func TestResolverDoesNotAliasCallerMaps(t *testing.T) {
+	m := map[string]string{"core.consent.accept": "[fr] Accept"}
+	r := testResolver(Overrides{"fr": m})
+	m["core.consent.accept"] = "[fr] changed"
+	if got := r.For("fr").T("core.consent.accept"); got != "[fr] Accept" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestLocalizerNamedArgs(t *testing.T) {
+	l := testResolver(nil).For("en")
+	if got := l.T("core.form.required", A("label", "Name")); got != "Name is required" {
+		t.Errorf("got %q", got)
+	}
+	if got := l.T("core.gallery.image_of", N(2), A("m", "9")); got != "Image 2 of 9" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestLocalizerPlural(t *testing.T) {
+	id := "core.comment.count"
+	ar := testResolver(Overrides{"ar": {
+		Key(id, "few"): "[ar] few {n}", id: "[ar] other {n}",
+	}})
+	l := ar.For("ar")
+	if got := l.Plural(id, 3); got != "[ar] few 3" {
+		t.Errorf("few: %q", got)
+	}
+	if got := l.Plural(id, 100); got != "[ar] other 100" {
+		t.Errorf("other: %q", got)
+	}
+	if got := l.Plural(id, 1); got != "[ar] other 1" {
+		t.Errorf("one falls to other: %q", got)
+	}
+	pl := testResolver(nil).For("pl")
+	if got := pl.Plural(id, 1); got != "1 comment" {
+		t.Errorf("english one: %q", got)
+	}
+	if got := pl.Plural(id, 5); got != "5 comments" {
+		t.Errorf("english other: %q", got)
+	}
+	if got := pl.Plural("core.nope.id", 5); got != "core.nope.id" {
+		t.Errorf("unknown: %q", got)
+	}
+}
+
+func TestEnglishFastPathAllocs(t *testing.T) {
+	r := testResolver(nil)
+	for _, loc := range []string{"en", "fr"} {
+		if a := testing.AllocsPerRun(100, func() { l := r.For(loc); _ = l.T("core.consent.accept") }); a != 0 {
+			t.Errorf("For(%q).T allocs = %v", loc, a)
+		}
+	}
+}
+
+func TestLeafDeps(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", ".").Output()
+	if err != nil {
+		t.Fatalf("go list: %v", err)
+	}
+	for _, dep := range strings.Fields(string(out)) {
+		if !strings.Contains(dep, "hatamoto.dev/core/internal/") {
+			continue
+		}
+		if !strings.HasSuffix(dep, "/internal/i18n") && !strings.HasSuffix(dep, "/internal/themestrings") && !strings.HasSuffix(dep, "/internal/jsonx") {
+			t.Errorf("i18n imports internal package %s", dep)
 		}
 	}
 }
