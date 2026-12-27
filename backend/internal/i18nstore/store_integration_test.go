@@ -113,6 +113,34 @@ func TestSetManyRoundTrip(t *testing.T) {
 	}
 }
 
+func TestApplyRoundTrip(t *testing.T) {
+	s, _ := newIntegrationStore(t)
+	ctx := context.Background()
+	if err := s.SetMany(ctx, "fr", map[string]string{"core.test.hello": "[fr] Hello", "core.test.greet": "[fr] Hi {name}"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[fr] Hello" {
+		t.Fatalf("seed: %q", got)
+	}
+	if err := s.Apply(ctx, "fr", map[string]string{"core.test.hello": "[fr] Hello again"}, []string{"core.test.greet"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.List(ctx, "fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got["core.test.hello"] != "[fr] Hello again" {
+		t.Errorf("rows = %v", got)
+	}
+	loc := s.Get(ctx).For("fr")
+	if got := loc.T("core.test.hello"); got != "[fr] Hello again" {
+		t.Errorf("cache not invalidated: %q", got)
+	}
+	if got := loc.T("core.test.greet", i18n.A("name", "Ann")); got != "Hi Ann" {
+		t.Errorf("cleared row still resolves: %q", got)
+	}
+}
+
 func TestStoreDropsUnknownRows(t *testing.T) {
 	s, exec := newIntegrationStore(t)
 	ctx := context.Background()

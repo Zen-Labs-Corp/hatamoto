@@ -24,6 +24,8 @@ const (
 	// maxMemo bounds the per-snapshot localizer memo: locale strings come from
 	// configured routes, but a crafted path must not grow it without limit.
 	maxMemo = 64
+	// maxKeyLen is the string_id CHECK of the table.
+	maxKeyLen = 140
 )
 
 // ErrInvalidLocale is returned by writes for a locale that is not a valid tag.
@@ -217,21 +219,37 @@ func (s *Store) Set(ctx context.Context, locale, key, text string) error {
 // SetMany validates every row, then upserts them all in one transaction.
 // Nothing reaches the database when any row is invalid.
 func (s *Store) SetMany(ctx context.Context, locale string, rows map[string]string) error {
+	return s.Apply(ctx, locale, rows, nil)
+}
+
+// Apply validates set, then in one transaction deletes the clear keys and
+// upserts the set rows of one locale. Nothing is written when any set row is
+// invalid or a key is in both. Clear keys are not checked against the catalog,
+// so rows of IDs a newer core removed can still be deleted.
+func (s *Store) Apply(ctx context.Context, locale string, set map[string]string, clear []string) error {
 	norm, ok := i18n.NormalizeLocale(locale)
 	if !ok {
 		return fmt.Errorf("%w: %q", ErrInvalidLocale, locale)
 	}
-	keys := slices.Sorted(maps.Keys(rows))
+	keys := slices.Sorted(maps.Keys(set))
 	var errs []error
 	for _, k := range keys {
-		if err := s.cat.CheckOverride(k, rows[k]); err != nil {
+		if err := s.cat.CheckOverride(k, set[k]); err != nil {
 			errs = append(errs, err)
+		}
+	}
+	for _, k := range clear {
+		if _, both := set[k]; both {
+			errs = append(errs, fmt.Errorf("%s: set and cleared at once", k))
+		}
+		if k == "" || len(k) > maxKeyLen {
+			errs = append(errs, fmt.Errorf("invalid key %q", k))
 		}
 	}
 	if len(errs) > 0 {
 		return errors.Join(errs...)
 	}
-	if len(keys) == 0 {
+	if len(keys) == 0 && len(clear) == 0 {
 		return nil
 	}
 	if err := s.writable(); err != nil {
@@ -243,11 +261,16 @@ func (s *Store) SetMany(ctx context.Context, locale string, rows map[string]stri
 	}
 	defer conn.Release()
 	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		if len(clear) > 0 {
+			if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_i18n_overrides WHERE locale = $1 AND string_id = ANY($2)`, norm, clear); err != nil {
+				return err
+			}
+		}
 		for _, k := range keys {
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO hatamoto_i18n_overrides (locale, string_id, text) VALUES ($1, $2, $3)
 				ON CONFLICT (locale, string_id) DO UPDATE SET text = EXCLUDED.text, updated_at = now()`,
-				norm, k, rows[k]); err != nil {
+				norm, k, set[k]); err != nil {
 				return err
 			}
 		}
