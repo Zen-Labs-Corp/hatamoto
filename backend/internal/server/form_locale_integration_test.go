@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -126,6 +127,23 @@ func TestVisitorTextLocaleFromReferer(t *testing.T) {
 	}
 	if got := s.visitorText(httptest.NewRequest(http.MethodGet, "/x", nil), idErrInternal); got != "[nl] oops" {
 		t.Errorf("without Referer: %q", got)
+	}
+}
+
+// A refused edit answers with the overridden text of the Referer's locale and
+// keeps its status.
+func TestCommentEditRefusalLocale(t *testing.T) {
+	s, _ := localeWire(t)
+	s.commentSlot = nil // comments are on for this server
+	s.i18n = i18nstore.NewStatic(i18n.Public(), i18n.Overrides{"fr-FR": {idErrForbidden: "[fr-FR] refused"}})
+	req := httptest.NewRequest(http.MethodPost, "/-/comments/edit/"+uuid.NewString(), nil)
+	req.SetPathValue("commentID", uuid.NewString())
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	req.Header.Set("Referer", "https://site.test/fr/hello")
+	rec := httptest.NewRecorder()
+	s.serveOwnComment(rec, req, &fakeEditor{}, false, time.Now())
+	if rec.Code != http.StatusForbidden || strings.TrimSpace(rec.Body.String()) != "[fr-FR] refused" {
+		t.Errorf("%d %.80q", rec.Code, rec.Body)
 	}
 }
 
