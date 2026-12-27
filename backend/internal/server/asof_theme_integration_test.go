@@ -164,18 +164,7 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 			return prev(l, st)
 		}
 	}
-	build := s.asOf.build
-	s.asOf.build = func(ctx context.Context, at time.Time, th asOfTheme) (*asOfSource, error) {
-		src, err := build(ctx, at, th)
-		if src != nil && th.Old {
-			inner := src.buildEngine
-			src.buildEngine = func(a *asOfSource) (*render.Engine, error) {
-				engines.Add(1)
-				return inner(a)
-			}
-		}
-		return src, err
-	}
+	s.asOf.compiled = func(bool) { engines.Add(1) }
 	h := s.Handler()
 	mintCookie := func(at time.Time) *http.Cookie {
 		return &http.Cookie{Name: asOfCookie, Value: s.asOf.sign(at, ownerID, time.Now().Add(time.Hour))}
@@ -230,7 +219,7 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 			t.Error("the old stylesheet is served without the as-of cookies")
 		}
 		if p, e := previews.Load(), engines.Load(); p != 0 || e != 1 {
-			t.Errorf("one as-of miss built %d preview + %d source engines, want 0 + 1", p, e)
+			t.Errorf("one as-of miss ran %d preview + %d theme compiles, want 0 + 1", p, e)
 		}
 	})
 

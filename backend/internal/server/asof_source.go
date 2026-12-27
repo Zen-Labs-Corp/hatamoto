@@ -287,6 +287,9 @@ func (s *Server) asOfSourceFor(ctx context.Context, requested time.Time, th asOf
 // newAsOfEngine compiles the theme data-bound to a. strict (an old theme version) returns
 // the smoke-render error instead of serving the built-in theme, so the caller can report it.
 func (s *Server) newAsOfEngine(a *asOfSource, layers []fs.FS, settings map[string]any, strict bool) (*render.Engine, error) {
+	if s.asOf != nil && s.asOf.compiled != nil {
+		s.asOf.compiled(strict)
+	}
 	ad := &renderData{s: s, src: a}
 	return render.New(render.Options{
 		Layers: layers, Settings: settings, Preview: true, Strict: strict,

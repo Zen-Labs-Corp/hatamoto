@@ -37,6 +37,8 @@ type asOfGate struct {
 	validate middleware.SessionValidator
 	secure   func(*http.Request) bool
 	now      func() time.Time
+	// compiled, set by tests, is called once per theme compile of a source.
+	compiled func(strict bool)
 
 	sources *asOfCache // sources by time and theme
 	themeAt func(ctx context.Context, at time.Time) (asOfTheme, error)
