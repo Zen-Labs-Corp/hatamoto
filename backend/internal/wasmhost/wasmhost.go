@@ -45,10 +45,14 @@ const (
 	logBurst    = 20      // guest log lines allowed at once ...
 	logPerSec   = 10      // ... refilled at this rate; the rest are dropped
 
-	// A hook that traps or times out this many calls in a row is skipped for
-	// breakerCooldown (the circuit breaker, per plugin and export).
-	breakerThreshold = 3
-	breakerCooldown  = 30 * time.Second
+	// A hook that traps or times out breakerThreshold calls in a row is skipped,
+	// per plugin and export (the circuit breaker): for breakerFirstCooldown the
+	// first time, doubling on each re-open without a success in between, at
+	// most breakerCooldown. A transient burst (a CPU-starved host) blanks
+	// output for seconds; a broken hook settles at one probe per breakerCooldown.
+	breakerThreshold     = 3
+	breakerFirstCooldown = 5 * time.Second
+	breakerCooldown      = 30 * time.Second
 
 	// Getting ready for a call is bounded apart from the guest's deadline
 	// (see Call): a call waits at most slotWait(export, timeout) for a free instance
@@ -219,6 +223,7 @@ type plugin struct {
 // breaker counts consecutive traps and timeouts of one export.
 type breaker struct {
 	fails     int
+	opens     int // times it opened since the last success
 	openUntil time.Time
 }
 
@@ -229,7 +234,7 @@ func (p *plugin) allow(export string) bool {
 	p.brkMu.Lock()
 	defer p.brkMu.Unlock()
 	b := p.breakers[export]
-	return b == nil || !time.Now().Before(b.openUntil)
+	return b == nil || !p.now().Before(b.openUntil)
 }
 
 func (p *plugin) succeeded(export string) {
@@ -250,12 +255,17 @@ func (p *plugin) failed(export string) {
 		p.breakers[export] = b
 	}
 	b.fails++
-	if b.fails >= breakerThreshold {
-		if !time.Now().Before(b.openUntil) {
-			p.log.Error("plugin hook disabled after repeated failures",
-				slog.String("export", export), slog.Int("failures", b.fails), slog.Duration("cooldown", breakerCooldown))
+	now := p.now()
+	// A failure of a call already in flight while open neither extends nor escalates.
+	if b.fails >= breakerThreshold && !now.Before(b.openUntil) {
+		cool := breakerCooldown
+		if b.opens < 8 { // keeps the shift small; 5 s << 3 already exceeds the cap
+			cool = min(breakerCooldown, breakerFirstCooldown<<b.opens)
+			b.opens++
 		}
-		b.openUntil = time.Now().Add(breakerCooldown)
+		p.log.Error("plugin hook disabled after repeated failures",
+			slog.String("export", export), slog.Int("failures", b.fails), slog.Duration("cooldown", cool))
+		b.openUntil = now.Add(cool)
 	}
 }
 
