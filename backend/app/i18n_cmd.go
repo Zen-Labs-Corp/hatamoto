@@ -31,6 +31,8 @@ func runI18n(ctx context.Context, databaseURL string, args []string, out, errOut
 		switch args[0] {
 		case "extract":
 			return runI18nExtract(args[1:], out, errOut)
+		case "import":
+			return runI18nImport(ctx, databaseURL, args[1:], out, errOut)
 		}
 	}
 	return errors.New("usage: hatamoto i18n extract|import")
