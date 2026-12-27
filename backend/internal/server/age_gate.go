@@ -80,7 +80,7 @@ func (g *siteAccessGate) ageServe(w http.ResponseWriter, r *http.Request, next h
 			return
 		}
 		w.Header().Set("Allow", http.MethodPost)
-		writeGateText(w, r, http.StatusMethodNotAllowed, "Method not allowed\n", 0)
+		writeGateText(w, r, http.StatusMethodNotAllowed, g.errText(r, idErrMethod)+"\n", 0)
 		return
 	}
 	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || g.ageBypass(r.Context(), p, a) {
