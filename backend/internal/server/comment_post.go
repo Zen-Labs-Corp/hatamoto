@@ -5,7 +5,9 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -16,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/comment/identity"
 	"hatamoto.dev/core/internal/commentsubmit"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/statichost"
@@ -217,7 +220,13 @@ func (s *Server) commentAdminAuthor(r *http.Request) (uuid.UUID, string, bool) {
 // commentStaffName is the author name of a staff reply from an account
 // without a name, in the locale of the page at path; never the account's email.
 func (s *Server) commentStaffName(ctx context.Context, path string) string {
-	return s.visitorLocalizer(ctx, path).OrEnglish().T(idCommentSiteTeam)
+	loc := s.visitorLocalizer(ctx, path).OrEnglish()
+	// An owner text that is blank or over the name limit would make the post
+	// fail or be cut, so the English text stands in.
+	if name := strings.TrimSpace(loc.T(idCommentSiteTeam)); name != "" && utf8.RuneCountInString(name) <= commentsubmit.MaxNameRunes {
+		return name
+	}
+	return i18n.English().T(idCommentSiteTeam)
 }
 
 // commentStaff reports whether the session may reply as the site team. An

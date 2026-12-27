@@ -142,6 +142,18 @@ func TestCommentStaffNameLocale(t *testing.T) {
 	}
 }
 
+// A Site team override that is blank or longer than a name may be makes the
+// English text stand in, so the staff reply still posts.
+func TestCommentStaffNameUnusableOverride(t *testing.T) {
+	s, _ := localeWire(t)
+	for name, text := range map[string]string{"blank": " ", "81 runes": strings.Repeat("é", 81)} {
+		s.i18n = i18nstore.NewStatic(i18n.Public(), i18n.Overrides{"nl": {"core.comment.site_team": text}})
+		if got := s.commentStaffName(context.Background(), "/hello"); got != "Site team" {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
 // Without render handlers the confirm page is the plain fallback, in the site
 // default locale's texts.
 func TestCommentFallbackPageLocalized(t *testing.T) {
