@@ -83,14 +83,25 @@ With the built-in roles the result is: Owner, Editor and Reviewer are not
 limited, which is the behaviour today. Author, Contributor and Read-only are
 limited.
 
-The limit is on the actions `entity.publish` and `entity.unpublish`, wherever
-the entity service asks them, not on tool names. Besides `entities_publish`
-and `entities_unpublish` they are asked by create, update and restore when a
-person's Public flag moves the status (`personStatus`, `authorizeLocked`), and
-by the publish and unpublish paths of the service. A limited connection
-carries a marker on the context; when the service would ask one of the two
-actions for it, the call is refused instead. An Author holds both actions for
-own objects, so without this the flag would be a way round. Unpublish changes
+The limit is on what a write does, not on tool names. A limited connection
+carries a marker on the context, and the entity service refuses, at two sets
+of points:
+
+- (a) Where it asks `entity.publish` or `entity.unpublish`. Besides
+  `entities_publish` and `entities_unpublish` these are asked by create,
+  update and restore when a person's Public flag moves the status
+  (`personStatus`, `authorizeLocked`), and by the publish, unpublish and
+  schedule paths. The refusal applies only when the change is not held; a
+  held one asks `entity.review.request` instead (below).
+- (b) Where a write would change live content and nothing holds it: an update
+  or restore of a published or scheduled entry that the review gate does not
+  stage, of a live person, and an edit or restore of an existing reusable
+  block or theme part. None of these asks a publish action (a live edit asks
+  `entity.update`, `entity.version.restore`), so (a) cannot see them.
+
+The check points in `backend/internal/entity` are named in the Follow-ups.
+An Author holds both publish actions for own objects, so without (a) the flag
+would be a way round, and without (b) a live edit would land directly. Unpublish changes
 what the public sees and cannot be staged as an edit, which is how ADR 0016
 section 2 treats it too. Scheduling is not an MCP tool.
 
@@ -105,12 +116,12 @@ Persons and reusable blocks are never staged (`gateable`), so the review rule
 cannot hold them. Decided explicitly:
 
 - Persons: a limited connection cannot set, clear or change a person's Public
-  flag, and cannot edit a person that is live. It may create a person as a
+  flag (point a), and cannot edit a person that is live (point b). It may create a person as a
   draft (Public off) and edit a draft person.
 - Reusable blocks and theme parts: they show on live pages at once when
   edited (ADR 0016 section 2). A limited connection may create one, but an
-  edit or restore of an existing one is refused, as it would change live
-  pages with no review.
+  edit or restore of an existing one is refused (point b), as it would change
+  live pages with no review.
 
 The question is asked as the person, not by role id. ADR 0013 makes
 `authz.Can` the only authority, and a module may replace the authorizer or
@@ -142,12 +153,14 @@ the review gate as it does today. The writes are `entities_update`,
 
 Whether a write is held is known only inside the entity write: the service
 plans again once the row is locked (`settleLockedPlan`). So the refusal is
-decided there, after the locked plan, by the same marker as decision 1. A
+decided there, after the locked plan, by point (b) of decision 1. A
 check in the MCP server before the call would race with an editor who
 publishes the draft in between, and the edit would land live directly.
 
 The no-review text is used only when the person could request review of that
-entry. Otherwise the normal role refusal applies. Draft writes are not
+entry. Otherwise the normal role refusal applies: row 1 of decision 4, for
+example when an Author asks to stage a publish of someone else's entry and
+`entity.review.request` is denied. Draft writes are not
 affected.
 
 ### 3. Tools are refused, not hidden
@@ -166,7 +179,7 @@ of the live role; an unknown role shows its id.
 |---|---|
 | Role model refuses | `forbidden: your role (<Label>) cannot <verb>. <next step>`, for example `forbidden: your role (Contributor) cannot publish. Ask an editor or reviewer to publish it.` |
 | Owner-only scope | `forbidden: your role (<Label>) cannot <verb>. This needs an owner.`, for example `... cannot change SEO settings. This needs an owner.` |
-| Limit, the role may do it in the admin | `forbidden: your role (<Label>) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` |
+| Limit, the role may do it in the admin | `forbidden: your role (<Label>) cannot <verb> through an MCP client. <Next step>.`, for example `forbidden: your role (<Label>) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` |
 | Limit, live change that nothing holds | `forbidden: your role (<Label>) cannot change live content directly, and no review step holds this change. Ask an editor.` |
 | The preset lacks a scope that "Read and edit" holds | `forbidden: this connection was approved as Read only. Connect again and choose Read and edit.` |
 | No connection made by signing in can hold the scope (for example `read:reports`) | `forbidden: connections made by signing in cannot <verb>. Use an API key created by an owner.` |
@@ -281,8 +294,24 @@ it.
 ## Follow-ups
 
 - Step 2 of #419: refusals in the MCP server, and the limit marker honoured
-  in `internal/entity` where it asks `entity.publish` and `entity.unpublish`,
-  with a role matrix test that includes persons, blocks and a held publish.
+  in `internal/entity` at these points (line numbers at the time of writing),
+  with a role matrix test that includes persons, blocks and a held publish:
+  - (a) publish and unpublish: `authorizeReview` (`review_gate.go:123`, when
+    the plan is not held; called from `service.go:454,799,903,1098`),
+    `authorizeLocked` (`authz.go:116`; create at `service.go:380`, and the
+    end of `settleLockedPlan`, `review_gate.go:163`) and `authorizeStored`
+    (`authz.go:103`; `SetUnpublish` and `ClearUnpublish`, `service.go:1365,1376`).
+  - (b) live content nothing holds: in `UpdateEntity` (`updateEntity`,
+    `service.go:433`) right after the `settleLockedPlan` step
+    (`service.go:580-585`), and in `RestoreVersion` (`RestoreVersionIf`,
+    `service.go:1076`) right after `settleLockedPlan` (`service.go:1135`).
+    The check runs for every row, because blocks and theme parts skip the
+    review plan (`service.go:449,1093`) and `lockedStatus` is empty for them,
+    so `settleLockedPlan` does not run; the condition is: the row is live or
+    scheduled, or a reuse schema row (`IsReuseSchema`), and the plan is not
+    held. A draft entry or draft person passes. Cases (1) live own entry with
+    no rule, (2) live person name edit, (3) block edit and restore each need
+    a test.
   The texts come from decision 4 of this ADR.
 - Step 3 of #419: the consent screen says what a limited connection cannot
   do.
