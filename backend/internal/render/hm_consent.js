@@ -150,7 +150,7 @@
   var CSS =
     '.hm-consent-banner,.hm-consent-backdrop{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;box-sizing:border-box}' +
     '.hm-consent-banner *,.hm-consent-backdrop *{box-sizing:border-box}' +
-    '.hm-consent-banner{position:fixed;left:16px;right:16px;bottom:16px;max-width:640px;z-index:2147483000;background:#fff;border:1px solid #767676;border-radius:8px;padding:16px 20px;box-shadow:0 4px 24px rgba(0,0,0,.2)}' +
+    '.hm-consent-banner{position:fixed;inset-inline:16px;bottom:16px;max-width:640px;z-index:2147483000;background:#fff;border:1px solid #767676;border-radius:8px;padding:16px 20px;box-shadow:0 4px 24px rgba(0,0,0,.2)}' +
     '.hm-consent-title{margin:0 0 4px;font-size:1.125rem;font-weight:700}' +
     '.hm-consent-text{margin:0 0 12px}' +
     '.hm-consent-actions{display:flex;flex-wrap:wrap;gap:8px}' +
@@ -162,7 +162,7 @@
     '.hm-consent-cat label{display:flex;gap:8px;align-items:flex-start;font-weight:600}' +
     '.hm-consent-cat input{margin:5px 0 0;width:18px;height:18px;flex:none}' +
     '.hm-consent-desc{display:block;margin:0 0 0 26px;font-weight:400;color:#333}' +
-    '.hm-consent-reopen{position:fixed;left:16px;bottom:16px;z-index:2147482999;font:inherit;font-size:.875rem;padding:6px 12px;border-radius:6px;border:1px solid #767676;background:#fff;color:#111;cursor:pointer}' +
+    '.hm-consent-reopen{position:fixed;inset-inline-start:16px;bottom:16px;z-index:2147482999;font:inherit;font-size:.875rem;padding:6px 12px;border-radius:6px;border:1px solid #767676;background:#fff;color:#111;cursor:pointer}' +
     '.hm-consent-banner button:focus-visible,.hm-consent-backdrop button:focus-visible,.hm-consent-backdrop input:focus-visible,.hm-consent-reopen:focus-visible{outline:3px solid #1a56db;outline-offset:2px}' +
     '@media (prefers-reduced-motion:reduce){.hm-consent-banner,.hm-consent-backdrop{transition:none;animation:none}}';
 
