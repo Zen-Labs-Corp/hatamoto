@@ -36,6 +36,7 @@ func TestLanguagePackFile(t *testing.T) {
 		"1001 runes":          {one(`{"id":"core.t.a","text":"` + strings.Repeat("x", 1001) + `"}`), "core.t.a"},
 		"lt":                  {one(`{"id":"core.t.a","text":"a<b"}`), "core.t.a"},
 		"gt":                  {one(`{"id":"core.t.a","text":"a>b"}`), "core.t.a"},
+		"invalid utf-8":       {one("{\"id\":\"core.t.a\",\"text\":\"\xff\"}"), "UTF-8"},
 		"control":             {one(`{"id":"core.t.a","text":"a\u0007b"}`), "core.t.a"},
 		"plural text bad":     {one(`{"id":"core.t.a","text":"T","plural":{"one":"<"}}`), "core.t.a:one"},
 		"bad id":              {one(`{"id":"Bad Id","text":"T"}`), "Bad Id"},
@@ -63,7 +64,13 @@ func TestLanguagePackFile(t *testing.T) {
 		})
 	}
 
-	_, err := ParsePackFile([]byte(`{"format":2,"scope":"public","locale":"fr","entries":[]}`))
+	_, err := ParsePackFile([]byte(`{"scope":"public","locale":"fr","entries":[]}`))
+	var fe0 *FormatError
+	if !errors.As(err, &fe0) || fe0.Got != 0 {
+		t.Fatalf("format 0: want *FormatError, got %#v", err)
+	}
+
+	_, err = ParsePackFile([]byte(`{"format":2,"scope":"public","locale":"fr","entries":[]}`))
 	var fe *FormatError
 	if !errors.As(err, &fe) || fe.Got != 2 {
 		t.Fatalf("want *FormatError, got %#v", err)

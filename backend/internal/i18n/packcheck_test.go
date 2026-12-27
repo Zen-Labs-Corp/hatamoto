@@ -58,6 +58,20 @@ func TestLanguagePackCheck(t *testing.T) {
 			wantMiss: []Missing{{"core.t.count", "plural: few"}}, wantTr: 1, wantPct: 50,
 			notIn: []string{"core.t.count", "core.t.count:one", "core.t.count:many"},
 		},
+		"pl wrong placeholder in few": {
+			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
+				PackEntry{ID: "core.t.count", Text: "P {n}", Plural: map[string]string{"one": "P1 {n}", "few": "P2 {x}", "many": "P5 {n}"}}),
+			catalog:  c,
+			wantMiss: []Missing{{"core.t.count", "placeholders"}}, wantTr: 1, wantPct: 50,
+			notIn: []string{"core.t.count", "core.t.count:one", "core.t.count:few", "core.t.count:many"},
+		},
+		"pl other omits n": {
+			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
+				PackEntry{ID: "core.t.count", Text: "P", Plural: plPlural}),
+			catalog:  c,
+			wantMiss: []Missing{{"core.t.count", "placeholders"}}, wantTr: 1, wantPct: 50,
+			notIn: []string{"core.t.count", "core.t.count:few"},
+		},
 		"pl complete": {
 			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
 				PackEntry{ID: "core.t.count", Text: "P {n}", Plural: plPlural}),
