@@ -92,3 +92,35 @@ func TestLanguagePackSourceHash(t *testing.T) {
 		t.Fatal("hash did not change with a plural form")
 	}
 }
+
+func TestLanguagePackEntryCapDuringDecode(t *testing.T) {
+	var b strings.Builder
+	b.WriteString(`{"format":1,"scope":"public","locale":"fr","entries":[`)
+	for i := 0; i <= PackMaxEntries; i++ {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(`{}`)
+	}
+	// Entries with a malformed tail: the typed decode would fail on it, so a
+	// count error proves the cap fired before the full decode.
+	b.WriteString(`, !!!]}`)
+	_, err := ParsePackFile([]byte(b.String()))
+	if err == nil || !strings.Contains(err.Error(), "entries, the limit is") {
+		t.Fatalf("want the entry cap error, got %v", err)
+	}
+}
+
+func TestLanguagePackReadBounded(t *testing.T) {
+	b, err := ReadPackFile(strings.NewReader(strings.Repeat("x", PackMaxBytes)))
+	if err != nil || len(b) != PackMaxBytes {
+		t.Fatalf("at the limit: %d bytes, %v", len(b), err)
+	}
+	r := strings.NewReader(strings.Repeat("x", PackMaxBytes+10))
+	if _, err := ReadPackFile(r); err == nil || !strings.Contains(err.Error(), "limit") {
+		t.Fatalf("over the limit: %v", err)
+	}
+	if r.Len() < 9 {
+		t.Fatalf("read %d bytes past the limit", 10-r.Len())
+	}
+}

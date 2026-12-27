@@ -1,9 +1,12 @@
 package i18n
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json/jsontext"
 	"fmt"
+	"io"
 	"maps"
 	"regexp"
 	"slices"
@@ -65,6 +68,39 @@ func ValidPackText(s string) error {
 	return nil
 }
 
+// ReadPackFile reads a pack catalog file from r, reading at most PackMaxBytes
+// plus one byte, and refuses a file over PackMaxBytes.
+func ReadPackFile(r io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, PackMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > PackMaxBytes {
+		return nil, fmt.Errorf("catalog file is over the limit of %d bytes", PackMaxBytes)
+	}
+	return b, nil
+}
+
+// checkEntryCount refuses more than PackMaxEntries entries while scanning the
+// token stream, before anything is decoded into entries. It counts the
+// objects at array depth, so it stops at the first excess (the error counts up to there). Malformed input is
+// left to the typed decode to report.
+func checkEntryCount(b []byte) error {
+	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	n := 0
+	for {
+		tok, err := dec.ReadToken()
+		if err != nil {
+			return nil
+		}
+		if tok.Kind() == '{' && dec.StackDepth() == 3 {
+			if n++; n > PackMaxEntries {
+				return fmt.Errorf("catalog has %d entries, the limit is %d", n, PackMaxEntries)
+			}
+		}
+	}
+}
+
 // ParsePackFile decodes and validates a pack catalog file. It refuses a file
 // over PackMaxBytes, a format outside [FormatMin, FormatMax] (*FormatError),
 // unknown members, a bad scope or locale, too many entries and any bad entry.
@@ -79,6 +115,9 @@ func ParsePackFile(b []byte) (*PackFile, error) {
 		if err := checkFormat(head.Format); err != nil {
 			return nil, err
 		}
+	}
+	if err := checkEntryCount(b); err != nil {
+		return nil, err
 	}
 	var f PackFile
 	if err := jsonx.Unmarshal(b, &f, jsonx.StrictNoUnknown); err != nil {
