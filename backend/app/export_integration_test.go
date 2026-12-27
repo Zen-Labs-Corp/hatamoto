@@ -172,6 +172,7 @@ func TestExportImportRoundTrip_Integration(t *testing.T) {
 	exec(`INSERT INTO hatamoto_menu_items (id,menu_id,label,link_type,entity_id,position) VALUES ($1,$2,'Services','entity',$3,0)`, topItem, menuID, parentID)
 	exec(`INSERT INTO hatamoto_menu_items (menu_id,parent_id,label,link_type,entity_id,position,updated_at) VALUES ($1,$2,'Local SEO','entity',$3,0,'2026-01-01T00:00:00Z')`, menuID, topItem, childID)
 	exec(`INSERT INTO hatamoto_redirects (source_path,target_url,status_code) VALUES ('/old-services','/services',301)`)
+	exec(`INSERT INTO hatamoto_i18n_overrides (locale,string_id,text) VALUES ('fr','core.form.required','[fr] {label} is required')`)
 	formID := uuid.New()
 	exec(`INSERT INTO hatamoto_forms (id,name,slug,fields) VALUES ($1,'Contact','contact','[{"name":"email","label":"Email","type":"email","required":true,"position":1}]')`, formID)
 	exec(`INSERT INTO hatamoto_form_submissions (form_id,data) VALUES ($1,'{"email":"visitor@example.test"}')`, formID)
@@ -275,7 +276,7 @@ func TestExportImportRoundTrip_Integration(t *testing.T) {
 	// ---- compare
 	for _, tbl := range []string{"hatamoto_entity_schemas", "hatamoto_users", "hatamoto_site_config", "hatamoto_entities", "hatamoto_entity_versions",
 		"hatamoto_terms", "hatamoto_entity_terms", "hatamoto_menus", "hatamoto_menu_items", "hatamoto_redirects", "hatamoto_forms",
-		"hatamoto_form_submissions", "hatamoto_media", "hatamoto_section_templates", "hatamoto_authors", "hatamoto_user_people"} {
+		"hatamoto_form_submissions", "hatamoto_media", "hatamoto_section_templates", "hatamoto_authors", "hatamoto_user_people", "hatamoto_i18n_overrides"} {
 		var a, b int
 		_ = src.QueryRow(ctx, "SELECT count(*) FROM "+tbl).Scan(&a)
 		_ = dst.QueryRow(ctx, "SELECT count(*) FROM "+tbl).Scan(&b)
@@ -299,6 +300,7 @@ func TestExportImportRoundTrip_Integration(t *testing.T) {
 		`SELECT string_agg(id::text||'|'||kind||'|'||slug||'|'||description||'|'||coalesce(parent_id::text,'-'), ';' ORDER BY id) FROM hatamoto_terms`,
 		`SELECT string_agg(entity_id::text||'|'||version||'|'||created_at::text, ';') FROM hatamoto_entity_versions`,
 		`SELECT row_to_json(c)::text FROM hatamoto_site_config c`,
+		`SELECT string_agg(locale||'|'||string_id||'|'||text, ';' ORDER BY locale, string_id) FROM hatamoto_i18n_overrides`,
 	} {
 		if a, b := dump(src, q), dump(dst, q); a != b || a == "" {
 			t.Errorf("mismatch for %.60s…\n src: %s\n dst: %s", q, a, b)

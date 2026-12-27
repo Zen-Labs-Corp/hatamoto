@@ -90,7 +90,7 @@ type ImportResult struct {
 var contentTables = []string{
 	"hatamoto_entities", "hatamoto_authors", "hatamoto_user_people", "hatamoto_users", "hatamoto_terms", "hatamoto_menus", "hatamoto_redirects",
 	"hatamoto_forms", "hatamoto_media", "hatamoto_section_templates", "hatamoto_internal_link_rules",
-	"hatamoto_comments", "hatamoto_commenters",
+	"hatamoto_i18n_overrides", "hatamoto_comments", "hatamoto_commenters",
 }
 
 const insertBatch = 200
