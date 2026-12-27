@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"hatamoto.dev/core/internal/database"
 )
 
 // MoveInput says where a term goes: under another parent (or the root) and at
@@ -78,7 +79,7 @@ func (r *PostgresRepository) SetPosition(ctx context.Context, id uuid.UUID, pos 
 		return 0, 0, err
 	}
 	defer conn.Release()
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return 0, 0, fmt.Errorf("begin: %w", err)
 	}

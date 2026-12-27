@@ -144,7 +144,7 @@ func (r *PostgresRepository) CreateTerm(ctx context.Context, t *Term) error {
 	}
 	defer conn.Release()
 	now := time.Now()
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
         INSERT INTO hatamoto_terms (id, kind, slug, name, description, parent_id, seo, created_at, updated_at, sort_order)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8,
                 (SELECT CASE WHEN COALESCE(MAX(o.sort_order), 0) > 0 THEN MAX(o.sort_order) + 1 ELSE 0 END
@@ -184,7 +184,7 @@ func (r *PostgresRepository) UpdateTerm(ctx context.Context, t *Term) error {
 		return err
 	}
 	defer conn.Release()
-	tag, err := conn.Exec(ctx, `
+	tag, err := database.ExecAs(ctx, conn, `
         UPDATE hatamoto_terms
            SET slug = $2, name = $3, description = $4, parent_id = $5, seo = $6, updated_at = NOW(),
                sort_order = CASE WHEN parent_id IS NOT DISTINCT FROM $5::uuid THEN sort_order ELSE
@@ -215,7 +215,7 @@ func (r *PostgresRepository) DeleteTerm(ctx context.Context, id uuid.UUID) error
 		return err
 	}
 	defer conn.Release()
-	_, err = conn.Exec(ctx, `DELETE FROM hatamoto_terms WHERE id = $1`, id)
+	_, err = database.ExecAs(ctx, conn, `DELETE FROM hatamoto_terms WHERE id = $1`, id)
 	return err
 }
 

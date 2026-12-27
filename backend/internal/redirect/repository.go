@@ -312,10 +312,12 @@ func (r *Repository) CreateRedirect(ctx context.Context, input *CreateRedirectIn
 	`
 
 	var rd Redirect
-	err = conn.QueryRow(ctx, query, input.SourcePath, input.TargetURL, input.StatusCode, input.SourceTag, input.Inactive).Scan(
-		&rd.ID, &rd.SourcePath, &rd.TargetURL,
-		&rd.StatusCode, &rd.HitCount, &rd.IsActive, &rd.CreatedAt, &rd.UpdatedAt,
-	)
+	err = database.QueryRowAs(ctx, conn, func(row pgx.Row) error {
+		return row.Scan(
+			&rd.ID, &rd.SourcePath, &rd.TargetURL,
+			&rd.StatusCode, &rd.HitCount, &rd.IsActive, &rd.CreatedAt, &rd.UpdatedAt,
+		)
+	}, query, input.SourcePath, input.TargetURL, input.StatusCode, input.SourceTag, input.Inactive)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -398,10 +400,12 @@ func (r *Repository) UpdateRedirect(ctx context.Context, id uuid.UUID, input *Up
 	args = append(args, id)
 
 	var rd Redirect
-	err = conn.QueryRow(ctx, query, args...).Scan(
-		&rd.ID, &rd.SourcePath, &rd.TargetURL,
-		&rd.StatusCode, &rd.HitCount, &rd.IsActive, &rd.CreatedAt, &rd.UpdatedAt,
-	)
+	err = database.QueryRowAs(ctx, conn, func(row pgx.Row) error {
+		return row.Scan(
+			&rd.ID, &rd.SourcePath, &rd.TargetURL,
+			&rd.StatusCode, &rd.HitCount, &rd.IsActive, &rd.CreatedAt, &rd.UpdatedAt,
+		)
+	}, query, args...)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrRedirectNotFound
@@ -423,7 +427,7 @@ func (r *Repository) DeleteRedirect(ctx context.Context, id uuid.UUID) error {
 	}
 	defer conn.Release()
 
-	tag, err := conn.Exec(ctx, "DELETE FROM hatamoto_redirects WHERE id = $1", id)
+	tag, err := database.ExecAs(ctx, conn, "DELETE FROM hatamoto_redirects WHERE id = $1", id)
 	if err != nil {
 		return fmt.Errorf("failed to delete redirect: %w", err)
 	}
