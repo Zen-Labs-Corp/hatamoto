@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"net/http"
 	"net/url"
 
 	"hatamoto.dev/core/internal/entity"
@@ -83,4 +84,15 @@ func pagePath(urls ...string) string {
 		}
 	}
 	return ""
+}
+
+// visitorText is id's text in the visitor's locale for a response outside the
+// page view: the Referer's locale prefix, else the site default.
+func (s *Server) visitorText(r *http.Request, id string) string {
+	return s.visitorLocalizer(r.Context(), pagePath(r.Referer())).OrEnglish().T(id)
+}
+
+// visitorError is http.Error with a visitor-locale body.
+func (s *Server) visitorError(w http.ResponseWriter, r *http.Request, status int, id string) {
+	http.Error(w, s.visitorText(r, id), status)
 }

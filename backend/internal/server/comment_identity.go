@@ -84,7 +84,7 @@ func (s *Server) commentConfirmHandler(ci commentIdentity, lookup commentEntityL
 		if s.logger != nil {
 			s.logger.ErrorContext(r.Context(), "comment confirm: "+what, "error", err)
 		}
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 	}
 	invalid := func(w http.ResponseWriter, r *http.Request) {
 		s.writeCommentConfirm(w, r, http.StatusNotFound, &render.CommentConfirmView{Invalid: true},
@@ -124,7 +124,7 @@ func (s *Server) commentConfirmHandler(ci commentIdentity, lookup commentEntityL
 				identity.PageData{SiteName: name, EntityTitle: title, Action: action, State: identity.PageConfirm})
 		case http.MethodPost:
 			if !commentConfirmSameOrigin(r) {
-				http.Error(w, "Forbidden", http.StatusForbidden)
+				s.visitorError(w, r, http.StatusForbidden, idErrForbidden)
 				return
 			}
 			c, err := ci.Confirm(ctx, raw)
@@ -145,7 +145,7 @@ func (s *Server) commentConfirmHandler(ci commentIdentity, lookup commentEntityL
 			http.Redirect(w, r, path+"?cposted="+c.Comment.ID.String()+"#comment-"+c.Comment.ID.String(), http.StatusSeeOther)
 		default:
 			h.Set("Allow", "GET, HEAD, POST")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			s.visitorError(w, r, http.StatusMethodNotAllowed, idErrMethod)
 		}
 	}
 }

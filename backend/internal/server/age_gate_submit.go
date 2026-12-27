@@ -23,7 +23,7 @@ const (
 func (g *siteAccessGate) ageSubmit(w http.ResponseWriter, r *http.Request, a siteaccess.AgeSettings, next http.Handler) {
 	r.Body = http.MaxBytesReader(w, r.Body, siteAccessMaxForm)
 	if err := r.ParseForm(); err != nil {
-		writeGateText(w, r, http.StatusBadRequest, "Bad request\n", 0)
+		writeGateText(w, r, http.StatusBadRequest, g.errText(r, idErrBadRequest)+"\n", 0)
 		return
 	}
 	to := siteaccess.SafeNext(r.PostForm.Get("next"))

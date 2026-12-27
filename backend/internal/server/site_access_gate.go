@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteaccess"
@@ -49,6 +50,17 @@ type siteAccessGate struct {
 	// age reads the age confirmation settings; nil leaves the layer off.
 	age    func(ctx context.Context) siteaccess.AgeSettings
 	ageKey []byte
+	// text resolves visitor text for a path's locale; nil: English.
+	text func(ctx context.Context, path string) i18n.Localizer
+}
+
+// errText is id's text for a plain error body, in the locale of the Referer's prefix.
+func (g *siteAccessGate) errText(r *http.Request, id string) string {
+	l := i18n.Localizer{}
+	if g.text != nil {
+		l = g.text(r.Context(), pagePath(r.Referer()))
+	}
+	return l.OrEnglish().T(id)
 }
 
 // siteAccessKey derives the cookie key from the server secret, so it never
@@ -70,6 +82,7 @@ func (s *Server) siteAccessGate(next http.Handler) http.Handler {
 		limiter:     middleware.NewRateLimiter(0.2, 5),
 		now:         time.Now,
 		age:         s.ageSettings,
+		text:        s.visitorLocalizer,
 		typeFeed: func(ctx context.Context, p string) bool {
 			return feedSuffix(p) && isTypeFeedPath(s.urlSnapshot(ctx), p)
 		},

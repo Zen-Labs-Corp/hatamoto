@@ -6,6 +6,8 @@ import (
 	"path"
 	"strings"
 	"unicode"
+
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // pdfSrc is the address of a PDF of this site's media library, or "" when src
@@ -55,10 +57,11 @@ func init() {
 	registerWidget("pdf", func(w *widgetCtx) (any, error) {
 		w.Class = "hm-pdf"
 		raw := str(w.P, "src")
+		l := localizerOf(w.View)
 		x := struct {
-			Src, Href, Title, Text, Name string
-			Height                       int
-			Frame                        bool
+			Src, Href, Title, Text, Name, CantSee string
+			Height                                int
+			Frame                                 bool
 		}{Title: str(w.P, "title"), Text: str(w.P, "linktext"), Src: pdfSrc(raw)}
 		if x.Src == "" {
 			x.Href = pdfRemoteHref(raw)
@@ -67,14 +70,18 @@ func init() {
 			return nil, errWidgetEmpty // nothing to show: no empty styled box
 		}
 		if x.Text == "" {
-			x.Text = "Download PDF"
 			if x.Title != "" {
-				x.Text += ": " + x.Title // told apart from the other PDFs on the page
+				x.Text = l.T(idPDFDownloadNamed, i18n.A("title", x.Title)) // told apart from the other PDFs on the page
+			} else {
+				x.Text = l.T(idPDFDownload)
 			}
 			x.Text += sizeSuffix(w, x.Src)
 		}
 		if x.Title == "" {
-			x.Title = "PDF document"
+			x.Title = l.T(idPDFDocument)
+		}
+		if s, ok := l.Override(idPDFCantSee); ok {
+			x.CantSee = s // the template keeps the English literal: it holds a raw apostrophe
 		}
 		x.Height = min(max(intProp(w.P, "height", 600, -1<<30, 1<<30), 200), 2000)
 		if x.Src != "" {

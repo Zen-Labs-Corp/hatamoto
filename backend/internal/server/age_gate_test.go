@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/statichost"
 )
@@ -180,6 +181,19 @@ func TestAgeGateSubmitPathMethods(t *testing.T) {
 	p.age.On = false
 	if w := p.get(siteaccess.AgeSubmitPath); w.Code != http.StatusNoContent {
 		t.Fatalf("off: %d", w.Code)
+	}
+}
+
+func TestAgeGateErrorLocalized(t *testing.T) {
+	p := newAgeProbe(t)
+	l := i18n.NewResolver(i18n.Public(), i18n.Overrides{"nl": {"core.error.method": "[nl] Method"}}).For("nl")
+	p.x.gate.text = func(context.Context, string) i18n.Localizer { return l }
+	if w := p.get(siteaccess.AgeSubmitPath); w.Code != http.StatusMethodNotAllowed || w.Body.String() != "[nl] Method\n" {
+		t.Fatalf("localized: %d %q", w.Code, w.Body.String())
+	}
+	p.x.gate.text = nil
+	if w := p.get(siteaccess.AgeSubmitPath); w.Body.String() != "Method not allowed\n" {
+		t.Fatalf("English: %q", w.Body.String())
 	}
 }
 

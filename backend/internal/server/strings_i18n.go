@@ -4,7 +4,8 @@ import "hatamoto.dev/core/internal/i18n"
 
 // Public core strings of the visitor-facing server text: the spam-check
 // refusals and upload messages of a form submit, and the comment-email
-// unsubscribe page. Declared for the catalog (hatamoto i18n extract).
+// unsubscribe page, the plain error bodies of the public comment and age-gate
+// routes and the staff author name. Declared for the catalog (hatamoto i18n extract).
 var (
 	idFormCaptchaRequired = i18n.M("core.form.captcha_required", "Please complete the spam check and try again.")
 	idFormNotAccepted     = i18n.M("core.form.not_accepted", "Your message could not be accepted.")
@@ -22,4 +23,15 @@ var (
 	idUnsubAskTitle     = i18n.M("core.unsubscribe.ask_title", "Stop these emails?")
 	idUnsubAskText      = i18n.M("core.unsubscribe.ask_text", "{site} sends you comment emails. Confirm to stop them.")
 	idUnsubStop         = i18n.M("core.unsubscribe.stop", "Stop these emails")
+)
+
+var (
+	idErrInternal   = i18n.M("core.error.internal", "Something went wrong")
+	idErrMethod     = i18n.M("core.error.method", "Method not allowed")
+	idErrForbidden  = i18n.M("core.error.forbidden", "Forbidden")
+	idErrBadRequest = i18n.M("core.error.bad_request", "Bad request")
+	idErrTooLarge   = i18n.M("core.error.too_large", "Request too large")
+
+	idCommentSiteTeam       = i18n.M("core.comment.site_team", "Site team")
+	idCommentSignInBadEmail = i18n.M("core.comment.signin_bad_email", "Please enter an email address we can send to.")
 )

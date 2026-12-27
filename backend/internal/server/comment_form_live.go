@@ -92,7 +92,7 @@ func (s *Server) handleCommentFormLive(w http.ResponseWriter, r *http.Request) {
 	body, ok := s.commentSlot.fill(r, buf.Bytes())
 	if v.CommentForm != nil && !ok {
 		// Never send a form that still holds the placeholders.
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
