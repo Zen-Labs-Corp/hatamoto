@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
@@ -135,6 +136,34 @@ func PluralForm(locale string, n int) string {
 		tag = language.English
 	}
 	return pluralTag(tag, n)
+}
+
+var formsMemo sync.Map // normalised tag -> []string
+
+// PluralForms returns the CLDR categories locale uses for integer counts, in
+// CLDR order, always ending with "other" (the bare key and the fallback).
+func PluralForms(locale string) []string {
+	key, ok := NormalizeLocale(locale)
+	if !ok {
+		key = "en"
+	}
+	if v, ok := formsMemo.Load(key); ok {
+		return slices.Clone(v.([]string))
+	}
+	seen := map[string]bool{}
+	for n := 0; n <= 1000; n++ {
+		seen[PluralForm(key, n)] = true
+	}
+	seen[PluralForm(key, 1_000_000)] = true
+	var out []string
+	for _, c := range categories {
+		if seen[c] {
+			out = append(out, c)
+		}
+	}
+	out = append(out, "other")
+	formsMemo.Store(key, out)
+	return slices.Clone(out)
 }
 
 func pluralTag(tag language.Tag, n int) string {
