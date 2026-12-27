@@ -2,6 +2,7 @@ package entity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"hatamoto.dev/core/authz"
@@ -45,4 +46,36 @@ func limitLive(ctx context.Context, act authz.Action) error {
 		return &LiveLimitError{Action: act}
 	}
 	return nil
+}
+
+// liveTarget reports a row whose write shows on the public site: published or
+// scheduled, or a block or theme part (pages show them by reference at once).
+func liveTarget(e *Entity) bool { return live(e.Status) || IsReuseSchema(e.Schema) }
+
+// refuseUnheld refuses a limited caller's write to live content that nothing
+// holds (ADR 0021 decision 1 point b). It runs after settleLockedPlan, for every
+// row: blocks and theme parts never get a plan. A person who could not even
+// propose the change gets the role refusal instead.
+func refuseUnheld(ctx context.Context, e *Entity, plan ReviewPlan) error {
+	if !liveLimited(ctx) || plan.Held || !liveTarget(e) {
+		return nil
+	}
+	if err := Authorize(ctx, authz.ActionEntityReviewRequest, e.AuthzObject()); err != nil {
+		return err
+	}
+	return ErrNoReviewStep
+}
+
+// noReviewInstead words a role refusal of a limited caller's unheld live write
+// as ErrNoReviewStep when the person could have sent it for review (ADR 0021
+// decision 2), e.g. a contributor's edit of their own live entry.
+func noReviewInstead(ctx context.Context, e *Entity, plan ReviewPlan, err error) error {
+	var na *NotAllowedError
+	if !liveLimited(ctx) || plan.Held || !liveTarget(e) || !errors.As(err, &na) || na.Err != nil {
+		return err
+	}
+	if Authorize(ctx, authz.ActionEntityReviewRequest, e.AuthzObject()) != nil {
+		return err
+	}
+	return ErrNoReviewStep
 }
