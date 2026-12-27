@@ -507,7 +507,7 @@ func TestSessionUserID(t *testing.T) {
 
 const (
 	consentOwnerText = "Choose it only for an app you trust: its changes are made and logged as you, and publishing follows your role and the site's review rule."
-	consentLimited   = "role, this app can create and edit drafts and change your own content. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
+	consentLimited   = "role, this app can create drafts and change your own content. Its changes are made and logged as you. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
 	consentReadOnly  = "With the Read-only role, this app cannot create or change anything, so this choice gives it no more than Read only."
 )
 
@@ -516,6 +516,7 @@ const (
 func TestMCPConsentRoleCopy(t *testing.T) {
 	t.Parallel()
 
+	droppedPowers := []string{"menus", "redirects", "terms, SEO", "may create and change"}
 	decide := tcWant{want: []string{consentOwnerText}, bad: []string{"It cannot publish", consentReadOnly}}
 	cases := []struct {
 		role user.Role
@@ -524,9 +525,9 @@ func TestMCPConsentRoleCopy(t *testing.T) {
 		{user.RoleOwner, decide},
 		{user.RoleEditor, decide},
 		{user.RoleReviewer, decide},
-		{user.RoleAuthor, tcWant{[]string{"With the Author " + consentLimited}, []string{consentOwnerText, consentReadOnly}}},
-		{user.RoleContributor, tcWant{[]string{"With the Contributor " + consentLimited}, []string{consentOwnerText, consentReadOnly}}},
-		{user.RoleReadOnly, tcWant{[]string{consentReadOnly}, []string{"create and edit drafts", consentOwnerText}}},
+		{user.RoleAuthor, tcWant{[]string{"With the Author " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleContributor, tcWant{[]string{"With the Contributor " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleReadOnly, tcWant{[]string{consentReadOnly}, []string{"create drafts", consentOwnerText}}},
 	}
 	p, _, _ := newConsentRig(t)
 	users := p.a.deps.Users.(fakeUsers)

@@ -137,12 +137,12 @@ func personName(u *CurrentUser) string {
 // content directly (ADR 0021 decision 1), so the card says so. Asked as the person; a deny or
 // an error gives the limited text.
 func (a *Admin) readWriteText(ctx context.Context, roleLabel string) string {
-	const base = "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments. Choose it only for an app you trust: its changes are made and logged as you"
+	const trust = "Choose it only for an app you trust: its changes are made and logged as you"
 	switch {
 	case a.can(ctx, authz.ActionEntityReviewDecide):
-		return base + ", and publishing follows your role and the site's review rule."
+		return "Everything in Read only, and it may create and change content, media, menus, redirects, terms, SEO and comments. " + trust + ", and publishing follows your role and the site's review rule."
 	case a.can(ctx, authz.ActionEntityCreate):
-		return base + ". With the " + roleLabel + " role, this app can create and edit drafts and change your own content. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
+		return "With the " + roleLabel + " role, this app can create drafts and change your own content. Its changes are made and logged as you. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
 	default:
 		return "With the " + roleLabel + " role, this app cannot create or change anything, so this choice gives it no more than Read only."
 	}

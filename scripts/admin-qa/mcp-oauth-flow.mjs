@@ -166,7 +166,7 @@ try {
     await author.fill("#name", "QA Author");
     await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), author.getByRole("button", { name: "Save and continue" }).click()]);
   }
-  check((await author.content()).includes("With the Author role, this app can create and edit drafts"), "the author sees the limited text");
+  check((await author.content()).includes("With the Author role, this app can create drafts and change your own content"), "the author sees the limited text");
   await author.getByText("Read and edit").click();
   await settle(author);
   await shot(author, "step5b-consent-author-390.png");
