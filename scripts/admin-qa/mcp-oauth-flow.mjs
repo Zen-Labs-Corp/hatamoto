@@ -160,7 +160,12 @@ try {
   await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/login`), author.click("a:has-text(\"Continue to sign in\")")]);
   await author.fill("#email", process.env.QA_AUTHOR_EMAIL || "author@qa.test");
   await author.fill("#password", password);
-  await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), author.click(`form[action="${admin}/login"] button[type=submit]`)]);
+  await Promise.all([author.waitForURL((u) => u.pathname !== `${admin}/login`), author.click(`form[action="${admin}/login"] button[type=submit]`)]);
+  if (new URL(author.url()).pathname.endsWith("/profile/complete")) {
+    // A new account completes its profile once (a name is enough); the sign-in then goes on to the consent page.
+    await author.fill("#name", "QA Author");
+    await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), author.getByRole("button", { name: "Save and continue" }).click()]);
+  }
   check((await author.content()).includes("With the Author role, this app can create and edit drafts"), "the author sees the limited text");
   await author.getByText("Read and edit").click();
   await settle(author);
