@@ -154,3 +154,32 @@ func formName(f plural.Form) string {
 	}
 	return "other"
 }
+
+// rtlScripts are the ISO 15924 scripts in modern use that are written right
+// to left. It lists scripts, not languages: a locale is right to left when
+// its script (explicit, or the CLDR likely script) is in this set.
+var rtlScripts = func() map[language.Script]bool {
+	m := map[language.Script]bool{}
+	for _, c := range strings.Fields("Adlm Arab Hebr Mand Mend Nkoo Rohg Samr Syrc Thaa Yezi") {
+		m[language.MustParseScript(c)] = true
+	}
+	return m
+}()
+
+// IsRTL reports whether locale is written right to left. Invalid input is false.
+func IsRTL(locale string) bool {
+	tag, ok := parseLocale(locale)
+	if !ok {
+		return false
+	}
+	script, conf := tag.Script()
+	return conf != language.No && rtlScripts[script]
+}
+
+// Dir returns "rtl" or "ltr" for locale.
+func Dir(locale string) string {
+	if IsRTL(locale) {
+		return "rtl"
+	}
+	return "ltr"
+}
