@@ -71,3 +71,5 @@ backend/internal/wpimport/testdata/seo/**                  backend  ./internal/a
 backend/internal/wpimport/testdata/*.wxr.xml               backend  ./app
 backend/internal/platformimport/testdata/**                backend  ./app
 deploy/proxy/test-proxy-configs.sh                         backend  ./internal/webconf
+# the i18n drift test scans every Go file for i18n.M/i18n.P declarations
+backend/**/*.go                                            backend  ./internal/i18nscan
