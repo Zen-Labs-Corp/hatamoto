@@ -157,6 +157,23 @@ hatamoto locales convert --revert 1 [--force]          # undo conversion 1
 - Apply and revert lock writes for up to 5 seconds: editors' saves wait, public pages keep serving. A running server picks the change up within the content poll interval (3 seconds, 1 second in development); no restart is needed. Like the other CLI writes it fires no plugin events.
 - Run the migrations first; a database on an older layout reports `trigger_guard_missing`.
 
+## i18n extract and import
+
+`hatamoto i18n` works with the catalog of public core strings. Each string has an ID that starts with `core.` and an English text, declared in the Go source next to the code that prints it.
+
+```
+hatamoto i18n extract [--root DIR] [--out FILE|-] [--check]   # write the English catalog from the Go source
+hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translated catalog as owner overrides
+```
+
+- `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` only when the content changed. `--out FILE` writes elsewhere and `--out -` prints to stdout. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when the committed file is out of date. It needs no database.
+- `import` reads a catalog file of at most 4 MiB, from `FILE` or from stdin with `-`. The file is an object with `format` (1), `scope` (`public`), `locale` and `entries`, and each entry has `id`, `text` and, for plural strings, `plural` with a text per category. Start from the English file and translate the texts.
+- The `locale` in the file must be empty or match `--locale`, which keeps an English copy from being saved under the wrong tag.
+- Empty texts and texts equal to the English source are skipped. Every other text is checked against the catalog: the ID must exist, the placeholders must match the English text, and the text must pass the text rules. Rows are saved in one transaction, so a failure saves none of them.
+- `--dry-run` validates the file, prints how many strings it would save and opens no database.
+- Exit codes: 0 ok, 2 drift for `extract --check` or at least one refused row for `import` (every problem is printed and nothing is saved), 1 usage, IO or any other failure.
+- Import is an upsert: strings missing from the file keep their saved text. A running server picks up changes within 60 seconds.
+
 ## static export
 
 `hatamoto static export` renders the public site to plain files in a directory or an S3-compatible bucket. It is not `hatamoto export`, which writes an archive ([EXPORT.md](EXPORT.md)). Guide, layout and known gaps: [STATIC_EXPORT.md](STATIC_EXPORT.md).

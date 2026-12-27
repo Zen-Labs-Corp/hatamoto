@@ -70,6 +70,8 @@ The owner's text is kept per theme and locale. Switching themes does not delete 
 
 Theme strings cover the words in your templates. They do not cover text that does not come from the theme: the page content, the consent banner and its buttons, the words a widget prints, form labels (set in the form) and the script `hm.js`. Each of those has its own setting or is part of the content.
 
+The core's own public words (the consent banner, script and validation messages) live in the core catalog. The owner translates that catalog with `hatamoto i18n import`, and a template can print an entry with [`tr`](template-funcs.md#tr).
+
 ## Related pages
 
 - [Template functions](template-funcs.md#t) for the `t` signature.
