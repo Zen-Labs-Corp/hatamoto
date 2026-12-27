@@ -32,7 +32,7 @@ func asOfThemeFrom(ctx context.Context) *asOfThemeInfo {
 // is built from. today supplies today's theme when the old one cannot be used.
 func asOfThemeFromHistory(t packages.AsOfTheme, today func() (asOfTheme, error)) (asOfTheme, error) {
 	info := asOfThemeInfo{Name: t.Name, Version: t.Version, Fallback: t.Fallback}
-	if t.Engine != nil {
+	if t.Usable {
 		return asOfTheme{Layers: t.Layers, Settings: t.Settings, Key: "v|" + t.Key,
 			Note: asOfThemeLine(&info), Info: &info, Old: true, Transient: t.Transient}, nil
 	}

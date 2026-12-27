@@ -95,7 +95,7 @@ func TestThemeSettingsSnapshot(t *testing.T) {
 func TestAsOfThemeWithoutHistory(t *testing.T) {
 	m := &Manager{}
 	got := m.AsOfTheme(context.Background(), time.Now())
-	if got.Engine != nil || got.Fallback != "" || got.Name != "" {
+	if got.Usable || got.Fallback != "" || got.Name != "" {
 		t.Errorf("no history must mean today's theme: %+v", got)
 	}
 }

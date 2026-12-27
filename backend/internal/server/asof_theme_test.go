@@ -40,7 +40,6 @@ func TestAsOfThemeFromHistory(t *testing.T) {
 	today := func() (asOfTheme, error) {
 		return asOfTheme{Layers: []fs.FS{fstest.MapFS{}}, Key: "today"}, nil
 	}
-	old := newTestEngine(t)
 	layers := []fs.FS{fstest.MapFS{"old": &fstest.MapFile{}}}
 	cases := []struct {
 		name          string
@@ -52,7 +51,7 @@ func TestAsOfThemeFromHistory(t *testing.T) {
 		ownLayers     bool
 		wantTransient bool
 	}{
-		{"old engine", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Engine: old, Layers: layers, Settings: map[string]any{"a": 1}, Key: "kiri@x#y"},
+		{"old engine", packages.AsOfTheme{Name: "kiri", Version: "1.4.0", Usable: true, Layers: layers, Settings: map[string]any{"a": 1}, Key: "kiri@x#y"},
 			"v|kiri@x#y", "Theme: kiri 1.4.0 (as it was then)", true, true, true, false},
 		{"same as live", packages.AsOfTheme{Name: "kiri", Version: "1.0.0"},
 			"today", "Theme: kiri 1.0.0 (as it was then)", false, true, false, false},

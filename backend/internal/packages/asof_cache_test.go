@@ -1,6 +1,7 @@
 package packages
 
 import (
+	"errors"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -81,7 +82,7 @@ func TestAsOfCacheNegativeResult(t *testing.T) {
 	n := 0
 	build := func() asOfResult { n++; return okResult("invalid") }
 	for i := 0; i < 3; i++ {
-		if r := c.get("k", build); r.eng != nil || r.fallback != "invalid" {
+		if r := c.get("k", build); r.ok || r.fallback != "invalid" {
 			t.Fatalf("result %+v", r)
 		}
 	}
@@ -156,5 +157,19 @@ func TestAsOfCacheTransientResultRetriedWithin15s(t *testing.T) {
 	}
 	if builds["p"] != 1 {
 		t.Fatalf("permanent result rebuilt early: %v", builds)
+	}
+}
+
+func TestNoteAsOfInvalid(t *testing.T) {
+	m := &Manager{}
+	boom := errors.New("boom")
+	m.NoteAsOfInvalid("", boom)
+	if m.asOf.len() != 0 {
+		t.Fatal("an empty key must store nothing")
+	}
+	m.NoteAsOfInvalid("k", boom)
+	r, ok := m.asOf.lookup("k")
+	if !ok || r.ok || r.fallback != FallbackInvalid || r.transient || !errors.Is(r.err, boom) {
+		t.Fatalf("lookup = %+v, %v", r, ok)
 	}
 }
