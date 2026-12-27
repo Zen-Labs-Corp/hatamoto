@@ -1,5 +1,5 @@
 // MCP sign-in in Chromium: /oauth/authorize, the admin sign-in, the consent screen and the return
-// hop to a loopback client callback, for the owner (Allow) and the editor (Cancel); then the
+// hop to a loopback client callback, for the owner (Allow), the editor and an author (Cancel); then the
 // Connected apps lists (Your profile, Settings) and Disconnect.
 // Needs a public address: run-local.sh exports PUBLIC_BASE_URL for this script.
 import http from "node:http";
@@ -42,7 +42,7 @@ const nextHit = async () => {
 
 const browser = await launch();
 const owner = await newSession(browser, { width: 1440 });
-let anon, editor;
+let anon, editor, author;
 try {
   // The owner turns MCP sign-in on.
   await owner.goto(`${base}${admin}/settings/connected-apps`);
@@ -152,6 +152,27 @@ try {
   await settle(editor);
   check((await editor.content()).includes("No apps are connected"), "the editor sees the empty state on Your profile");
   await shot(editor, "step6-profile-empty-390.png");
+
+  // Author signs in, reads the limited text and cancels.
+  author = await newSession(browser, { signedIn: false, width: 390 });
+  const f3 = flow();
+  await author.goto(f3.url);
+  await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/login`), author.click("a:has-text(\"Continue to sign in\")")]);
+  await author.fill("#email", process.env.QA_AUTHOR_EMAIL || "author@qa.test");
+  await author.fill("#password", password);
+  await Promise.all([author.waitForURL((u) => u.pathname !== `${admin}/login`), author.click(`form[action="${admin}/login"] button[type=submit]`)]);
+  if (new URL(author.url()).pathname.endsWith("/profile/complete")) {
+    // A new account completes its profile once (a name is enough); the sign-in then goes on to the consent page.
+    await author.fill("#name", "QA Author");
+    await Promise.all([author.waitForURL((u) => u.pathname === `${admin}/oauth/consent`), author.getByRole("button", { name: "Save and continue" }).click()]);
+  }
+  check((await author.content()).includes("With the Author role, this app can create drafts and change your own content"), "the author sees the limited text");
+  await author.getByText("Read and edit").click();
+  await settle(author);
+  await shot(author, "step5b-consent-author-390.png");
+  await author.click('button:has-text("Cancel")');
+  hit = await nextHit();
+  check(hit.searchParams.get("error") === "access_denied", "the author cancel returns access_denied");
 } catch (e) {
   failures.push(String(e && e.message));
   console.log("FAIL", e && e.message);

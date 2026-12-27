@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/authzstate"
 	"hatamoto.dev/core/internal/mcpoauth"
+	"hatamoto.dev/core/internal/user"
 )
 
 const (
@@ -501,5 +502,81 @@ func TestSessionUserID(t *testing.T) {
 	}
 	if _, ok := sessionUserID(&CurrentUser{ID: "not-a-uuid"}); ok {
 		t.Error("sessionUserID accepted an id that is not a uuid")
+	}
+}
+
+const (
+	consentOwnerText = "Choose it only for an app you trust: its changes are made and logged as you, and publishing follows your role and the site's review rule."
+	consentLimited   = "role, this app can create drafts and change your own content. Its changes are made and logged as you. It cannot publish or unpublish. Changes to live content wait for review, and without a review step they are refused."
+	consentReadOnly  = "With the Read-only role, this app cannot create or change anything, so this choice gives it no more than Read only."
+)
+
+// The "Read and edit" card says what the signed-in role can do: roles that decide reviews keep
+// the publishing line, the others read that the connection cannot publish or unpublish.
+func TestMCPConsentRoleCopy(t *testing.T) {
+	t.Parallel()
+
+	droppedPowers := []string{"menus", "redirects", "terms, SEO", "may create and change"}
+	decide := tcWant{want: []string{consentOwnerText}, bad: []string{"It cannot publish", consentReadOnly}}
+	cases := []struct {
+		role user.Role
+		tcWant
+	}{
+		{user.RoleOwner, decide},
+		{user.RoleEditor, decide},
+		{user.RoleReviewer, decide},
+		{user.RoleAuthor, tcWant{[]string{"With the Author " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleContributor, tcWant{[]string{"With the Contributor " + consentLimited}, append([]string{consentOwnerText, consentReadOnly}, droppedPowers...)}},
+		{user.RoleReadOnly, tcWant{[]string{consentReadOnly}, []string{"create drafts", consentOwnerText}}},
+	}
+	p, _, _ := newConsentRig(t)
+	users := p.a.deps.Users.(fakeUsers)
+	ids := make([]uuid.UUID, len(cases))
+	for i, tc := range cases {
+		u := &user.User{ID: uuid.New(), Email: string(tc.role) + "@example.com", Role: tc.role}
+		users[u.ID] = u
+		ids[i] = u.ID
+	}
+	for i, tc := range cases {
+		t.Run(string(tc.role), func(t *testing.T) {
+			rec := p.do("GET", consentURL+"?req="+consentTestReq, p.freshToken(ids[i]), nil, nil)
+			if rec.Code != 200 {
+				t.Fatalf("GET = %d", rec.Code)
+			}
+			body := rec.Body.String()
+			for _, w := range tc.want {
+				if !strings.Contains(body, html.EscapeString(w)) {
+					t.Errorf("page lacks %q", w)
+				}
+			}
+			for _, b := range tc.bad {
+				if strings.Contains(body, html.EscapeString(b)) {
+					t.Errorf("page has %q", b)
+				}
+			}
+			if vs := a11y.Check(body, a11y.Options{Page: true}); len(vs) > 0 {
+				t.Errorf("a11y: %v", vs)
+			}
+		})
+	}
+}
+
+// tcWant is the text a consent page must and must not carry.
+type tcWant struct{ want, bad []string }
+
+// When the decide question is denied, even the owner reads the limited text.
+// Not parallel: it installs a process-wide authorizer.
+func TestMCPConsentRoleCopyFailsClosed(t *testing.T) {
+	p, _, _ := newConsentRig(t)
+	authzstate.Set(denyAction{authz.ActionEntityReviewDecide})
+	t.Cleanup(authzstate.Reset)
+
+	rec := p.do("GET", consentURL+"?req="+consentTestReq, "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, html.EscapeString("With the Owner "+consentLimited)) || strings.Contains(body, html.EscapeString(consentOwnerText)) {
+		t.Errorf("denied decide did not give the limited text:\n%s", body)
 	}
 }
