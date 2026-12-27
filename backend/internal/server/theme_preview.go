@@ -250,7 +250,7 @@ func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
 		if today != nil {
 			saved = w.Header().Clone()
 		}
-		pw := &privateWriter{ResponseWriter: w, hold404: today != nil}
+		pw := &privateWriter{ResponseWriter: w, out: w, hold404: today != nil}
 		h.ServeHTTP(pw, r)
 		if !pw.held {
 			return
@@ -275,6 +275,8 @@ func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
 // written and can hold back a 404 so another handler may answer instead.
 type privateWriter struct {
 	http.ResponseWriter
+	// out receives the body; it is the same writer, held as an io.Writer.
+	out                  io.Writer
 	hold404, held, wrote bool
 	// escape is set when the handler answered with HTML (an error page or a
 	// redirect link echoing the request path); assets are never HTML.
@@ -310,12 +312,12 @@ func (p *privateWriter) Write(b []byte) (int, error) {
 		p.WriteHeader(http.StatusOK)
 	}
 	if p.escape {
-		if _, err := io.WriteString(p.ResponseWriter, html.EscapeString(string(b))); err != nil {
+		if _, err := io.WriteString(p.out, html.EscapeString(string(b))); err != nil {
 			return 0, err
 		}
 		return len(b), nil
 	}
-	return p.ResponseWriter.Write(b)
+	return p.out.Write(b)
 }
 
 // staticAssetType reports whether ct is a non-HTML static asset type that may
