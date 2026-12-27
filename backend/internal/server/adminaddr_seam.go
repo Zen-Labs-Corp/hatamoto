@@ -47,6 +47,14 @@ func (s *Server) redactLogPath(p string) string {
 	return redactHookSecret(s.redactPluginRoute(redactPreviewToken(s.redactAdminPath(p))))
 }
 
+// logPathHidesSecret reports whether the logged form of p hides a caller
+// secret (a plugin route value, a bearer token, a hook secret). Hiding the
+// admin prefix alone does not count.
+func (s *Server) logPathHidesSecret(p string) bool {
+	q := s.redactAdminPath(p)
+	return redactHookSecret(s.redactPluginRoute(redactPreviewToken(q))) != q
+}
+
 // redactHookSecret hides the segments after /hooks/<provider>/ of a plugin route
 // (/p/<plugin>/hooks/<provider>/<secret>, or the same under the admin mount
 // /api/v1/p/) in a logged path, raw or as the mux cleans it.

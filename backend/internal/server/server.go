@@ -931,7 +931,7 @@ func (s *Server) buildHandler() http.Handler {
 	chain = append(chain, s.recoveryChain()...)
 	chain = append(chain,
 		quietAgeConfirm,
-		middleware.RequestLogger(s.logger, s.redactLogPath),
+		middleware.RequestLogger(s.logger, s.redactLogPath, middleware.ShortUserAgent(s.logPathHidesSecret)),
 		requestIDMiddleware,
 		// Inside the request logger so the 404 is logged; before everything that
 		// would hand the path to code that refuses invalid UTF-8.
