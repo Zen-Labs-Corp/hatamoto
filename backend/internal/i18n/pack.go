@@ -48,7 +48,7 @@ type PackFile struct {
 }
 
 // ValidPackText applies the pack text rules: 1..MaxTextLen runes, no < or >,
-// no control characters. Unlike ValidText it allows &.
+// no control, bidi-control or zero-width characters. Unlike ValidText it allows &.
 func ValidPackText(s string) error {
 	n := utf8.RuneCountInString(s)
 	if n == 0 {
@@ -64,8 +64,21 @@ func ValidPackText(s string) error {
 		if unicode.IsControl(r) {
 			return fmt.Errorf("text contains a control character")
 		}
+		if hiddenRune(r) {
+			return fmt.Errorf("text contains a bidirectional control or zero-width character")
+		}
 	}
 	return nil
+}
+
+// hiddenRune reports bidi controls and zero-width characters, which can make
+// shown text differ from its source.
+func hiddenRune(r rune) bool {
+	switch {
+	case r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0x200B && r <= 0x200F:
+		return true
+	}
+	return r == 0x061C || r == 0x2060 || r == 0xFEFF
 }
 
 // maxEchoRunes bounds a file-supplied value repeated in an error message.
