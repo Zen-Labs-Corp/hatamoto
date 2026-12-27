@@ -67,7 +67,8 @@ type Recorder interface {
 // noBodyKinds never keep a body: a one-time link, the secret admin address,
 // what a visitor typed (form mails), commenter text (an unsubscribe bearer
 // link and commenter-written names), an engine error text, a reviewer's
-// comment, or a module mail (it may carry links or tokens).
+// comment, or a module mail (it may carry links or tokens). A plugin mail
+// keeps its body unless sent private, with bearer links hidden (redactLinks).
 var noBodyKinds = []Kind{
 	KindPasswordReset, KindInvite, KindAdminAddressChanged, KindAdminAddressSetup,
 	KindFormNotification, KindFormForward, KindFormConfirmation,
@@ -195,7 +196,14 @@ func (s *Service) record(ctx context.Context, c Config, opts SendOptions, to []s
 		Error: errText, MessageID: messageID, ResentFrom: opts.ResentFrom,
 	}
 	if kind.StoresBody() && !opts.Private {
-		e.BodyText, e.BodyHTML = capBody(textBody), capBody(htmlBody)
+		text, html := textBody, htmlBody
+		if kind == KindPlugin {
+			// A plugin mail may carry bearer links; the log keeps a copy with
+			// them hidden. Redact before the cap so it never cuts a token.
+			text, _ = redactLinks(text)
+			html, _ = redactLinks(html)
+		}
+		e.BodyText, e.BodyHTML = capBody(text), capBody(html)
 	}
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
 	defer cancel()
