@@ -134,9 +134,9 @@ These texts are not in the list, because a visitor does not read them on a publi
 ### Notes for translated sites
 
 - A reply from a staff account with no name is stored with the "Site team" text of the page's locale at the time of posting. Match staff replies by their role, not by their name.
-- Plain error bodies follow the locale of the page the request came from (the `Referer`). Scripts and monitors should match the status code, not the text.
+- Plain error bodies follow the locale of the page the request came from (the `Referer`). Scripts and monitors should match the status code, not the text. The "password is not right" sentence on the site access page is the exception: it follows the site's default language.
 - The consent script URL carries `?v=` and `l=` and sends no `Vary` header. A cache in front of the site must keep the query string in its key.
-- Your text for `core.form.required_mark` also becomes the `title` of the `abbr` after required labels, and `core.form.honeypot` becomes the hidden spam-trap label. A stylesheet that selects `abbr[title="required"]` stops matching.
+- Your text for `core.form.required_mark` also becomes the `title` of the `abbr` after required labels, and `core.form.honeypot` becomes the hidden spam-trap label. A stylesheet that selects `abbr[title="required"]` stops matching once you change or translate `core.form.required_mark`. Until then it keeps matching.
 - The theme switch button takes its dark label from the theme string `theme_toggle_dark` (Theme > Strings) and its light label from `core.theme.mode_light` (Language texts). Translate both.
 
 ## Convert region page trees
