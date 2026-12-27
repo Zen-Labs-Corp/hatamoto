@@ -4,11 +4,12 @@ package history
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // MediaReferenced reads the trigram indexes, not every row: on 10x the history
@@ -73,23 +74,20 @@ func TestMediaReferencedGrowth(t *testing.T) {
 			t.Fatalf("explain: %v", err)
 		}
 		var doc []struct {
-			Plan json.RawMessage
+			Plan map[string]any
 		}
-		if err := json.Unmarshal(raw, &doc); err != nil || len(doc) != 1 {
+		if err := jsonx.Unmarshal(raw, &doc); err != nil || len(doc) != 1 {
 			t.Fatalf("explain output: %v: %s", err, raw)
 		}
 		// A node's buffers include its children's: the root alone is the total.
-		var root map[string]any
-		if err := json.Unmarshal(doc[0].Plan, &root); err != nil {
-			t.Fatal(err)
-		}
 		total := 0
 		for _, k := range []string{"Shared Hit Blocks", "Shared Read Blocks"} {
-			if v, ok := root[k].(float64); ok {
+			if v, ok := doc[0].Plan[k].(float64); ok {
 				total += int(v)
 			}
 		}
-		return total, string(doc[0].Plan)
+		plan, _ := jsonx.Marshal(doc[0].Plan)
+		return total, string(plan)
 	}
 	assertIndexes := func(plan string, rows int) {
 		t.Helper()
