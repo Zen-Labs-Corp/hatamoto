@@ -13,7 +13,7 @@
 .hm-team__social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.9rem; }
 .hm-team--cards .hm-team__member { border: 1px solid var(--ht-line); border-radius: var(--hm-radius-lg); padding: 1.25rem; background: var(--ht-surface); }
 .hm-team--centered .hm-team__member, .hm-team--centered .hm-team__header { text-align: center; }
-.hm-team--centered .hm-team__header { margin-left: auto; margin-right: auto; }
-.hm-team--centered .hm-team__photo { width: 8rem; height: 8rem; border-radius: 50%; margin-left: auto; margin-right: auto; }
+.hm-team--centered .hm-team__header { margin-inline: auto; }
+.hm-team--centered .hm-team__photo { width: 8rem; height: 8rem; border-radius: 50%; margin-inline: auto; }
 .hm-team--centered .hm-team__social { justify-content: center; }
 .hm-team--simple .hm-team__photo { display: none; }

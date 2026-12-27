@@ -1,8 +1,8 @@
 /* .hm-prose is the shared rich-text flow styling (content, overview). */
 .hm-prose > :last-child { margin-bottom: 0; }
 .hm-prose img { border-radius: var(--hm-radius-md); }
-.hm-prose ul, .hm-prose ol { padding-left: 1.4rem; margin: 0 0 1em; }
-.hm-prose blockquote { margin: 0 0 1em; padding-left: 1rem; border-left: 3px solid var(--ht-line); color: var(--ht-fg-muted); }
+.hm-prose ul, .hm-prose ol { padding-inline-start: 1.4rem; margin: 0 0 1em; }
+.hm-prose blockquote { margin: 0 0 1em; padding-inline-start: 1rem; border-inline-start: 3px solid var(--ht-line); color: var(--ht-fg-muted); }
 .hm-content { max-width: 48rem; }
 .hm-content__headline { margin-bottom: 0.75em; }
 
