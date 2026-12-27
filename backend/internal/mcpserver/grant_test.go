@@ -217,17 +217,17 @@ func TestGrantRefusals(t *testing.T) {
 	}
 }
 
-func TestGrantEditorOwnerOnlyToolSameText(t *testing.T) {
+func TestGrantOwnerOnlyAndPresetTexts(t *testing.T) {
 	st := &grntStore{a: grntAccess("editor", hmauth.ScopeReadEntities, hmauth.ScopeWriteSEO)}
 	sess := grntSession(t, grntServer(t, st, true, Deps{SEO: &fakeSEO{}}), "hmo_good")
 	text, isErr := call(t, sess, "seo_update", map[string]any{"patch": map[string]any{}})
-	if want := "forbidden: the write:seo scope needs a key created by an owner"; !isErr || text != want {
+	if want := "forbidden: your role (Editor) cannot change SEO settings. This needs an owner."; !isErr || text != want {
 		t.Fatalf("editor: %v %q, want %q", isErr, text, want)
 	}
 	ro := &grntStore{a: grntAccess("owner", hmauth.ScopeReadEntities)}
 	sess = grntSession(t, grntServer(t, ro, true, Deps{}), "hmo_good")
 	text, isErr = call(t, sess, "entities_publish", map[string]any{"id": uuid.NewString()})
-	if want := "forbidden: the API key lacks the write:entities scope"; !isErr || text != want {
+	if want := "forbidden: this connection was approved as Read only. Connect again and choose Read and edit."; !isErr || text != want {
 		t.Fatalf("read-only: %v %q, want %q", isErr, text, want)
 	}
 }
