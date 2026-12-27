@@ -5,7 +5,7 @@
 /* Alignment. alignwide and alignfull break out of the 46rem article column. */
 .hm-entry .alignleft { float: left; margin: 0.25em 1.5em 1em 0; max-width: 50%; }
 .hm-entry .alignright { float: right; margin: 0.25em 0 1em 1.5em; max-width: 50%; }
-.hm-entry .aligncenter { display: block; margin-left: auto; margin-right: auto; text-align: center; }
+.hm-entry .aligncenter { display: block; margin-inline: auto; text-align: center; }
 .hm-entry .alignwide { width: min(75rem, calc(100vw - 3rem)); max-width: none; margin-left: 50%; transform: translateX(-50%); }
 .hm-entry .alignfull { width: 100vw; max-width: none; margin-left: 50%; transform: translateX(-50%); }
 /* A wide image stays a banner, not a full screen: cap its height and crop. */
@@ -21,7 +21,7 @@
 .wp-block-gallery .wp-block-image { flex: 1 1 12rem; margin: 0; }
 
 /* Quote */
-.wp-block-quote { margin: 1.75em 0; padding: 0.25em 0 0.25em 1.25em; border-left: 3px solid var(--hm-primary); color: var(--hm-hai); font-size: 1.125em; }
+.wp-block-quote { margin: 1.75em 0; padding-block: 0.25em; padding-inline: 1.25em 0; border-inline-start: 3px solid var(--hm-primary); color: var(--hm-hai); font-size: 1.125em; }
 .wp-block-quote p { margin: 0 0 0.5em; }
 .wp-block-quote cite, .wp-block-quote__citation { display: block; font-size: 0.8125rem; font-style: normal; color: var(--hm-label); }
 .wp-block-pullquote { margin: 2em 0; padding: 1.5em 0; border-block: 1px solid var(--hm-hair); text-align: center; font-size: 1.375em; }
@@ -40,7 +40,7 @@
 .hm-entry > table { display: block; width: max-content; border-collapse: collapse; font-size: 0.9375rem; }
 .wp-block-table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 .hm-entry th, .hm-entry td { min-width: 7rem; }
-.wp-block-table th, .wp-block-table td, .hm-entry > table th, .hm-entry > table td { padding: 0.5rem 0.75rem; border: 1px solid var(--hm-hair); text-align: left; }
+.wp-block-table th, .wp-block-table td, .hm-entry > table th, .hm-entry > table td { padding: 0.5rem 0.75rem; border: 1px solid var(--hm-hair); text-align: start; }
 .wp-block-table thead th, .hm-entry > table thead th { background: var(--hm-kasumi); }
 .wp-block-table.is-style-stripes tbody tr:nth-child(odd) { background: var(--hm-kasumi); }
 .wp-block-table figcaption { margin-top: 0.6em; font-size: 0.8125rem; color: var(--hm-label); text-align: center; }
