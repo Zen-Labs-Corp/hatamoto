@@ -191,3 +191,43 @@ func TestPrivateAssetsDoesNotReflectMarkup(t *testing.T) {
 		t.Fatal("missing nosniff")
 	}
 }
+
+func TestPrivateAssetsEscapesBodyWithoutContentType(t *testing.T) {
+	const payload = "<script>alert(1)</script>"
+	echo := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(r.URL.Path))
+	})
+	r := httptest.NewRequest("GET", "/theme/assets/x", nil)
+	r.URL.Path = "/theme/assets/" + payload
+	w := httptest.NewRecorder()
+	privateAssets(echo, nil).ServeHTTP(w, r)
+	body := w.Body.String()
+	if strings.Contains(body, "<script>") || !strings.Contains(body, "&lt;script&gt;") {
+		t.Fatalf("body = %q, want escaped markup", body)
+	}
+}
+
+func TestPrivateAssetsEscapesSVG(t *testing.T) {
+	const payload = "<script>alert(1)</script>"
+	svg := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		_, _ = w.Write([]byte("<svg>" + payload + "</svg>"))
+	})
+	w := httptest.NewRecorder()
+	privateAssets(svg, nil).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/x.svg", nil))
+	if strings.Contains(w.Body.String(), "<script>") || !strings.Contains(w.Body.String(), "&lt;script&gt;") {
+		t.Fatalf("body = %q, want escaped markup", w.Body.String())
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Fatalf("Content-Type = %q, want text/plain", ct)
+	}
+}
+
+func TestPrivateAssetsReleasedNotFoundHasEmptyBody(t *testing.T) {
+	old := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	w := httptest.NewRecorder()
+	privateAssets(old, func() http.Handler { return nil }).ServeHTTP(w, httptest.NewRequest("GET", "/theme/assets/x.css", nil))
+	if w.Code != 404 || w.Body.Len() != 0 {
+		t.Fatalf("got %d body %q, want empty 404", w.Code, w.Body.String())
+	}
+}
