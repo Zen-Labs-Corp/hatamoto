@@ -59,10 +59,26 @@ func TestHistoryMediaTrgm_Integration(t *testing.T) {
 	if _, err := prov.UpTo(ctx, historyMediaTrgmVersion-1); err != nil {
 		t.Fatalf("up to previous: %v", err)
 	}
-	// Pretend the baseline table was analysed as huge: the boot migration must
-	// not build its index (the history one, a new table, still is).
-	if _, err := sqlDB.ExecContext(ctx, `UPDATE pg_class SET reltuples = 5000000 WHERE oid = 'hatamoto_entity_versions'::regclass`); err != nil {
-		t.Fatalf("fake reltuples: %v", err)
+	// Make the baseline table exceed the 256 MB guard cheaply: uncompressed
+	// TOAST (EXTERNAL) holds two ~140 MB values. The boot migration must not
+	// build its index (the history one, a new table, still is).
+	if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE hatamoto_entity_versions ALTER COLUMN attributes SET STORAGE EXTERNAL`); err != nil {
+		t.Fatalf("set storage: %v", err)
+	}
+	// Skip the entity FK for the seed rows (needs superuser, like CREATEDB).
+	tx, err := sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.ExecContext(ctx, `SET LOCAL session_replication_role = replica`); err != nil {
+		t.Fatalf("skip FK: %v", err)
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO hatamoto_entity_versions (entity_id, version, attributes)
+		SELECT gen_random_uuid(), v, jsonb_build_object('k', repeat('x', 140000000)) FROM generate_series(1, 2) v`); err != nil {
+		t.Fatalf("seed large table: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := prov.UpByOne(ctx); err != nil {
 		t.Fatalf("up (large table): %v", err)
@@ -88,8 +104,8 @@ func TestHistoryMediaTrgm_Integration(t *testing.T) {
 	if _, err := prov.DownTo(ctx, historyMediaTrgmVersion-1); err != nil {
 		t.Fatalf("down: %v", err)
 	}
-	if _, err := sqlDB.ExecContext(ctx, `UPDATE pg_class SET reltuples = -1 WHERE oid = 'hatamoto_entity_versions'::regclass`); err != nil {
-		t.Fatalf("reset reltuples: %v", err)
+	if _, err := sqlDB.ExecContext(ctx, `TRUNCATE hatamoto_entity_versions`); err != nil {
+		t.Fatalf("empty table: %v", err)
 	}
 	if _, err := prov.Up(ctx); err != nil {
 		t.Fatalf("up (small table): %v", err)
