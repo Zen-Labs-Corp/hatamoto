@@ -216,6 +216,18 @@ func TestUnsubscribePageLocalized(t *testing.T) {
 	}
 }
 
+func TestCommentUnsubscribeErrorLocalized(t *testing.T) {
+	l := i18n.NewResolver(i18n.Public(), i18n.Overrides{"nl": {"core.error.method": "[nl] Method"}}).For("nl")
+	tok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeReplies, uuid.New())
+	text := func(context.Context) i18n.Localizer { return l }
+	if w := unsubscribeServeText(&fakeUnsubscriber{}, "Site", text, http.MethodPut, tok, ""); w.Code != http.StatusMethodNotAllowed || w.Body.String() != "[nl] Method\n" {
+		t.Errorf("localized: %d %q", w.Code, w.Body.String())
+	}
+	if w := unsubscribeServeText(&fakeUnsubscriber{}, "Site", nil, http.MethodPut, tok, ""); w.Code != http.StatusMethodNotAllowed || w.Body.String() != "Method not allowed\n" {
+		t.Errorf("English: %d %q", w.Code, w.Body.String())
+	}
+}
+
 func TestUnsubscribePageEnglishBytes(t *testing.T) {
 	const site = "A & B's"
 	noOverrides := i18n.NewResolver(i18n.Public(), nil).For("es-MX")

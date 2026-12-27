@@ -95,12 +95,15 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 		h.Set("X-Robots-Tag", "noindex")
 		h.Set("Referrer-Policy", "no-referrer")
 		name, _, _ := site(ctx)
+		loc := func() i18n.Localizer {
+			if text != nil {
+				return text(ctx)
+			}
+			return i18n.Localizer{}
+		}
 		page := func(code int, p unsubscribePage) {
 			p.SiteName = name
-			l := i18n.Localizer{}
-			if text != nil {
-				l = text(ctx)
-			}
+			l := loc()
 			p.Lang = "en"
 			if l.HasOverrides() {
 				p.Lang = l.Locale()
@@ -114,7 +117,7 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodPost {
 			h.Set("Allow", "GET, HEAD, POST")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			http.Error(w, loc().OrEnglish().T(idErrMethod), http.StatusMethodNotAllowed)
 			return
 		}
 		token := r.PathValue("token")
@@ -131,7 +134,7 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1024)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
+			http.Error(w, loc().OrEnglish().T(idErrTooLarge), http.StatusRequestEntityTooLarge)
 			return
 		}
 		var err error
@@ -145,7 +148,7 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 		if err != nil {
 			// The token is a bearer secret: it is never logged.
 			log.ErrorContext(ctx, "comment unsubscribe", "error", err)
-			http.Error(w, "Something went wrong", http.StatusInternalServerError)
+			http.Error(w, loc().OrEnglish().T(idErrInternal), http.StatusInternalServerError)
 			return
 		}
 		if resub {
