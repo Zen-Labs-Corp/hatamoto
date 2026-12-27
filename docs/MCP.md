@@ -14,6 +14,36 @@ Point the client at `https://your-site/mcp`. The first request gets a `401` whos
 
 The connection acts as that person and never beyond their current role: owner-only scopes are given to owners only. It stops when the account is removed, when access ends or on "Sign out everywhere". The access token lasts 1 hour. The refresh token lasts 30 days and rotates on every use.
 
+#### What each role may do
+
+The connection is limited by one question, asked as the person with their current role on every call: may this person decide reviews? Owners, Editors and Reviewers may, so their connections publish and change live content as they would in the admin. Authors, Contributors and Read-only people may not, so their connections cannot make content go live or come offline directly ([ADR 0021](adr/0021-role-scoped-mcp-connections.md)). If the check fails, the connection is limited.
+
+| Role | Publish or unpublish | Change live content | Drafts |
+|---|---|---|---|
+| Owner, Editor | Yes, as in the admin | Yes, as in the admin | Create and change any |
+| Reviewer | Yes, as in the admin | Yes, as in the admin | Change any; cannot create |
+| Author | No. A publish waits for review when a review rule holds it, otherwise it is refused. Unpublish is refused | Own entries only. The change waits for review when a review rule holds it, otherwise it is refused | Create; change own |
+| Contributor | No. A publish waits for review when a review rule holds it, otherwise it is refused. Unpublish is refused | Own entries only, as for an Author | Create; change own drafts |
+| Read-only | No | No | No |
+
+The limit covers every write path, not only `entities_publish` and `entities_unpublish`: `entities_update`, `entities_restore`, `builder_apply_ops` and a move under another parent with `entities_reorder`. Turning on a person's Public flag counts as publishing. A change to a reusable block or theme part counts as a change to live content, because pages show it at once. If an editor publishes a draft while a limited connection is saving it, the save is refused. Tools are not hidden: `tools/list` is the same for every role, and a tool the person cannot use is refused when it is called.
+
+A refusal names the role and the next step. Match on the `forbidden: ` prefix. Examples:
+
+```text
+forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.
+forbidden: your role (Author) cannot unpublish through an MCP client. Unpublish it in the admin, or ask an editor.
+forbidden: your role (Contributor) cannot change live content directly, and no review step holds this change. Ask an editor.
+forbidden: your role (Author) cannot change this entry. Ask an editor.
+forbidden: your role (Contributor) cannot publish. Ask an editor or reviewer to publish it.
+forbidden: your role (Editor) cannot change SEO settings. This needs an owner.
+forbidden: this connection was approved as Read only. Connect again and choose Read and edit.
+forbidden: connections made by signing in cannot read analytics. Use an API key created by an owner.
+forbidden: your role (Read-only) cannot create entries. Ask an editor.
+```
+
+A held change is not an error: it returns the `pending_review` result described under [Scopes](#scopes). API keys are not limited this way and keep their texts (`the API key lacks the <scope> scope` and the others).
+
 A person disconnects their own apps under Your profile > Connected apps. Owners can disconnect any connection under Settings > Integrations > Connected apps. Switching the setting off refuses new and existing connections without deleting them.
 
 ### API key (scripts and servers)

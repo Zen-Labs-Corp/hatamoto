@@ -586,6 +586,7 @@ func (s *Service) updateEntity(ctx context.Context, id uuid.UUID, userID *uuid.U
 	if err := refuseUnheld(ctx, existing, plan); err != nil {
 		return nil, err
 	}
+	input.RefuseLive = draftOnly(ctx, existing, plan)
 	if preview != nil { // dry run: stop before anything is staged or stored
 		if plan.Held && unsupported {
 			return nil, ErrReviewUnsupported
@@ -1159,6 +1160,7 @@ func (s *Service) RestoreVersionIf(ctx context.Context, entityID uuid.UUID, user
 		Status:          locked,
 		TakeOwnership:   structuralAttrsChanged(existing.Schema, ver.Attributes, existing.Attributes),
 		ExpectedVersion: &readVersion,
+		RefuseLive:      draftOnly(ctx, existing, plan),
 	})
 	if err != nil {
 		if errors.Is(err, ErrVersionConflict) {

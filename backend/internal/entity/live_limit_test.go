@@ -140,6 +140,42 @@ func TestLiveLimitUnheldLiveEdit(t *testing.T) {
 	sent(t, err, 42)
 }
 
+func TestLiveLimitRefuseLiveFlag(t *testing.T) {
+	g := newAuthzRig(t)
+	authztest.Use(t, &authztest.Recorder{})
+	me := uuid.New()
+	name := "Changed"
+	old := jsontext.Value(`{"title":"Old","body":"B"}`)
+	for _, tc := range []struct {
+		name string
+		ctx  context.Context
+		want bool
+	}{
+		{"limited author", limited("author", me), true},
+		{"limited contributor", limited("contributor", me), true},
+		{"author without the marker", asRole("author", me), false},
+		{"editor without the marker", asRole("editor", me), false},
+	} {
+		d := g.entity(t, &me, StatusDraft)
+		g.repo.last = nil
+		if _, err := g.svc.UpdateEntity(tc.ctx, d.ID, &me, &UpdateEntityInput{Name: &name}); err != nil {
+			t.Fatalf("%s update: %v", tc.name, err)
+		}
+		if g.repo.last == nil || g.repo.last.RefuseLive != tc.want {
+			t.Errorf("%s update: RefuseLive = %v, want %v", tc.name, g.repo.last != nil && g.repo.last.RefuseLive, tc.want)
+		}
+
+		g.repo.versions[d.ID] = []*EntityVersion{{ID: uuid.New(), EntityID: d.ID, Version: 1, Attributes: old}}
+		g.repo.last = nil
+		if _, err := g.svc.RestoreVersion(tc.ctx, d.ID, &me, 1); err != nil {
+			t.Fatalf("%s restore: %v", tc.name, err)
+		}
+		if g.repo.last == nil || g.repo.last.RefuseLive != tc.want {
+			t.Errorf("%s restore: RefuseLive = %v, want %v", tc.name, g.repo.last != nil && g.repo.last.RefuseLive, tc.want)
+		}
+	}
+}
+
 // orderRepo adds the OrderStore methods MoveEntity needs to the rig's repository.
 type orderRepo struct{ *scheduleRepo }
 

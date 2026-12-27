@@ -52,6 +52,14 @@ func limitLive(ctx context.Context, act authz.Action) error {
 // scheduled, or a block or theme part (pages show them by reference at once).
 func liveTarget(e *Entity) bool { return live(e.Status) || IsReuseSchema(e.Schema) }
 
+// draftOnly reports a limited caller's unheld write that was allowed because
+// the row was not live when read. The repository checks the status again under
+// its row lock (UpdateEntityInput.RefuseLive), so an entry published in between
+// is refused, not changed live (ADR 0021 decision 2).
+func draftOnly(ctx context.Context, e *Entity, plan ReviewPlan) bool {
+	return liveLimited(ctx) && !plan.Held && !liveTarget(e)
+}
+
 // refuseUnheld refuses a limited caller's write to live content that nothing
 // holds (ADR 0021 decision 1 point b). It runs after settleLockedPlan, for every
 // row: blocks and theme parts never get a plan. A person who could not even
