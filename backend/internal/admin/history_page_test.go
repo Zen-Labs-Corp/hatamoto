@@ -51,9 +51,17 @@ func TestHistoryPage(t *testing.T) {
 	t.Parallel()
 
 	h := &fakeHistory{earliest: time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)}
-	g := newHistoryRig(t, h, true)
+	ents := newFakeEntities()
+	sc := ents.addSchema(1, "Page", "page", `{"type":"object"}`, `{}`, false)
+	about := ents.addEntity(1, sc, "About us", "about", entity.StatusPublished, `{}`, t0)
+	g := newRig(t, func(d *Deps) {
+		d.History = h
+		d.AsOfLink = fakeAsOfLink
+		d.Content.Entities = ents
+		d.Content.PublicPath = func(context.Context, *entity.Entity) string { return "/about" }
+	})
 	h.page = history.TimelinePage{Changes: []history.Change{
-		{Kind: history.KindEntityPublished, Verb: history.VerbChanged, At: time.Date(2026, 3, 14, 9, 30, 0, 0, time.UTC), Label: "About us", Count: 1, Actor: &g.owner.ID},
+		{Kind: history.KindEntityPublished, Verb: history.VerbChanged, At: time.Date(2026, 3, 14, 9, 30, 0, 0, time.UTC), Label: "About us", ObjectID: about.ID.String(), Count: 1, Actor: &g.owner.ID},
 		{Kind: history.KindMenuItem, Verb: history.VerbAdded, At: time.Date(2026, 3, 13, 16, 0, 0, 0, time.UTC), Label: "Contact", Count: 3},
 		{Kind: history.KindRedirect, Verb: history.VerbRemoved, At: time.Date(2026, 3, 12, 7, 15, 0, 0, time.UTC), Label: "/old", Count: 1, Actor: ptr(uuid.New())},
 	}}
@@ -78,6 +86,12 @@ func TestHistoryPage(t *testing.T) {
 	}
 	if !strings.Contains(body, `aria-label="View site here, `) {
 		t.Error("row button's accessible name must start with its visible text (View site here)")
+	}
+	if n := strings.Count(body, `aria-label="View site here, `); n != 1 {
+		t.Errorf("View site here buttons = %d, want 1 (only the published entry has a page)", n)
+	}
+	if !strings.Contains(body, "next=%2Fabout") {
+		t.Error("the entry row must link its public path")
 	}
 	if _, wrap, ok := strings.Cut(body, `id="history-older"`); !ok || !strings.Contains(wrap[:strings.Index(wrap, "</div>")], "History starts on") {
 		t.Error("the starts-on note must sit inside #history-older, which filter swaps refresh out of band")
@@ -227,11 +241,41 @@ func TestHistoryRowLinksEntityPage(t *testing.T) {
 	if strings.Contains(body, "evil.example") {
 		t.Error("a non-local public path reached the link")
 	}
-	if n := strings.Count(body, "next=%2F"); n != 2+6 {
-		t.Errorf("links with a next = %d, want 8 (2 entity pages + 6 root)", n)
+	if n := strings.Count(body, "View site here, "); n != 2 {
+		t.Errorf("buttons = %d, want 2 (changed + added of the published entry)", n)
+	}
+	if strings.Contains(body, `next=%2F"`) || strings.Contains(body, "next=%2F&") {
+		t.Error("a row without a public page links the site root")
 	}
 	// pub (memoised), draft, odd, and the unknown UUID: one lookup each.
 	if counted.gets != 4 {
 		t.Errorf("GetEntity calls = %d, want 4", counted.gets)
+	}
+}
+
+// A change with no public page (settings, theme, media) has no "View site
+// here" button, and the table drops its actions column.
+func TestHistoryRowsWithoutPublicPageHaveNoButton(t *testing.T) {
+	t.Parallel()
+
+	h := &fakeHistory{}
+	g := newHistoryRig(t, h, true)
+	at := time.Date(2026, 3, 14, 9, 30, 0, 0, time.UTC)
+	var changes []history.Change
+	for _, k := range []history.Kind{history.KindSiteConfig, history.KindThemeSettings, history.KindThemeActive, history.KindMediaMeta} {
+		changes = append(changes, history.Change{Kind: k, Verb: history.VerbChanged, At: at, Label: "x", Count: 1})
+	}
+	h.page = history.TimelinePage{Changes: changes}
+
+	rec := g.do("GET", "/admin/history", "owner-token", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "View site here") {
+		t.Error("a row without a public page has a View site here button")
+	}
+	if strings.Contains(body, "hm-table__actions") {
+		t.Error("the actions column renders although no row has an action")
 	}
 }
