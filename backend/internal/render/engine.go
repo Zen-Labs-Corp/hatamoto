@@ -53,6 +53,10 @@ type Options struct {
 	// Preview marks an engine that previews a theme: its compiles never write
 	// the shared record of refused plugin templates the admin lists.
 	Preview bool
+	// Strict makes New (and later rebuilds) refuse a theme whose templates fail the smoke
+	// render, instead of serving the built-in default in its place. A caller that validates
+	// and builds in one step (the as-of view of an old theme version) sets it.
+	Strict bool
 }
 
 // requiredTemplates must be defined by the theme's partials.
@@ -402,6 +406,9 @@ func (e *Engine) compile(chain Chain) (*compiled, error) {
 	}
 	if len(chain) > 1 {
 		if err := e.smokeRender(chain); err != nil {
+			if e.opts.Strict {
+				return nil, err
+			}
 			e.log.Error("render: theme templates failed validation, falling back to the default theme", "error", err)
 			NoteBootFault("theme-fallback:" + e.faultTheme())
 			d, derr := e.compileChain(Chain{DefaultFS()}, e.opts.Data, !e.opts.Preview)
