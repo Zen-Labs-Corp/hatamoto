@@ -95,6 +95,8 @@ var literalRows = []literalRow{
 	{"form/service.go", "Thank you for your submission!", "content", "default saved with a new form; the owner edits it per form"},
 	{"form/templates.go", "", "content", "starter forms copied into the owner's forms"},
 	{"consent/settings.go", "Choose where the banner shows.", "owner", "consent settings validation, admin only"},
+	{"consent/settings.go", "=The title can be at most %d characters.", "owner", "consent settings validation, admin only"},
+	{"consent/settings.go", "=The text can be at most %d characters.", "owner", "consent settings validation, admin only"},
 	{"consent/settings.go", "Unknown category ", "owner", "consent settings validation, admin only"},
 	{"consent/settings.go", "Each category can be listed once.", "owner", "consent settings validation, admin only"},
 	{"consent/settings.go", "=Cookies on this site", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
@@ -286,8 +288,8 @@ var proseRE = regexp.MustCompile(`^[A-Z][a-z']*[a-z][^\n]*\s\S`)
 var proseSkipCalls = map[string]bool{
 	"Errorf": true, "New": true, "M": true, "P": true, "Debug": true, "Info": true, "Warn": true,
 	"Error": true, "DebugContext": true, "InfoContext": true, "WarnContext": true, "ErrorContext": true,
-	"Log": true, "LogAttrs": true, "writeError": true, "writeJSON": true, "Printf": true, "Println": true,
-	"Sprintf": true, "Fatalf": true, "Wrap": true, "Wrapf": true, "Exec": true, "Query": true,
+	"Log": true, "LogAttrs": true, "writeError": true, "writeJSON": true, "Println": true,
+	"Fatalf": true, "Wrap": true, "Wrapf": true, "Exec": true, "Query": true,
 	"QueryRow": true, "ExecContext": true, "QueryContext": true, "QueryRowContext": true,
 }
 
@@ -438,7 +440,7 @@ func inSpans(spans [][2]int, pos int) bool {
 }
 
 // templateHits reports the visible text of a page template that is not a
-// fallback: lettered text runs, and lettered attribute values with no action.
+// fallback: lettered text runs, and lettered attribute values (the text around an action counts).
 // A text equal to catalog text passes only in the {{else}} branch of an {{if}}
 // or {{with}} (the fallback of an optional string). line is the template's
 // first line in its file.
@@ -448,7 +450,7 @@ func templateHits(file string, line int, src string, cat map[string]bool) []lite
 	var out []literalHit
 	for _, m := range tmplAttrRE.FindAllStringSubmatchIndex(src, -1) {
 		v := normText(src[m[2]:m[3]])
-		if hasLetter(v) && !strings.Contains(v, "\x01") && !(inSpans(spans, m[0]) && inTemplateCatalog(cat, v)) {
+		if tmplLetters2.MatchString(strings.ReplaceAll(v, "\x01", "")) && !(inSpans(spans, m[0]) && inTemplateCatalog(cat, v)) {
 			out = append(out, literalHit{file, line, "templates", v})
 		}
 	}

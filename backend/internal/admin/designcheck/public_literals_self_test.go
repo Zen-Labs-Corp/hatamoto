@@ -52,6 +52,8 @@ func TestPublicLiteralsSelfGoProse(t *testing.T) {
 	for _, c := range []selfCase{
 		{"catalog text is a hit", `package p
 var _ = page{Error: "That password is not right. Try again."}`, []string{"That password is not right. Try again."}},
+		{"Sprintf is scanned", `package p
+func f() string { return fmt.Sprintf("Page %d of %d", 1, 2) }`, []string{"Page %d of %d"}},
 		{"log call is skipped", `package p
 func f() { log.Warn("Could not reach the server") }`, nil},
 	} {
@@ -63,6 +65,8 @@ func TestPublicLiteralsSelfTemplates(t *testing.T) {
 	for _, c := range []selfCase{
 		{"catalog text in plain markup is a hit", `<button>Close</button>`, []string{"Close"}},
 		{"catalog text in an attribute is a hit", `<a aria-label="Close">x</a>`, []string{"Close"}},
+		{"attribute with an action and text is a hit", `<a aria-label="Close {{.Name}}">x</a>`, []string{"Close \x01"}},
+		{"attribute with only an action passes", `<a aria-label="{{.Label}}" title="{{.A}} {{.B}}">x</a>`, nil},
 		{"else branch of with is a fallback", `<p>{{with .X.CantSee}}{{.}}{{else}}Can't see it?{{end}}</p>`, nil},
 		{"else branch of if is a fallback", `{{if .A}}{{.A}}{{else}}<b>Close</b>{{end}}`, nil},
 		{"non-catalog text in else is a hit", `{{with .A}}{{.}}{{else}}Nothing here{{end}}`, []string{"Nothing here"}},
@@ -79,6 +83,9 @@ func TestPublicLiteralsSelfJS(t *testing.T) {
 		{"catalog text after || is a fallback", `el.textContent = T.close || 'Close';`, nil},
 		{"catalog text in a sink is a hit", `el.textContent = 'Close';`, []string{"Close"}},
 		{"catalog prose elsewhere is a hit", `var m = 'That password is not right. Try again.';`, []string{"That password is not right. Try again."}},
+		{"template literal with text is a hit", "el.textContent = `Image ${i} of ${n}`;", []string{"Image \x01 of \x01"}},
+		{"template literal without text passes", "el.textContent = `${i}/${n}`;", nil},
+		{"template literal prose is a hit", "var m = `Hello ${name}, welcome back.`;", []string{"Hello \x01, welcome back."}},
 	} {
 		checkSelf(t, c, jsHits("x.js", c.src, selfCat))
 	}

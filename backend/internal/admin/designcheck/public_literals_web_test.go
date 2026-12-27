@@ -36,6 +36,7 @@ var (
 	jsQuoteEsc     = regexp.MustCompile(`\\(["'])`)
 	jsOrPrefix     = regexp.MustCompile(`\|\|\s*$|\bsay\(\s*'[^']*'\s*,\s*$`)
 	jsSinkPrefix   = regexp.MustCompile(`(?:textContent|innerText|ariaLabel|\.title|\.placeholder)\s*=\s*$|setAttribute\(\s*['"](?:aria-label|title|placeholder|alt)['"]\s*,\s*$|\b(?:alert|confirm|prompt)\(\s*$`)
+	jsInterpRE     = regexp.MustCompile(`\$\{[^}]*\}`)
 	jsProseEnd     = regexp.MustCompile(`[a-z][.!?]$`)
 )
 
@@ -52,10 +53,10 @@ func jsHits(file, src string, cat map[string]bool) []literalHit {
 				raw = src[m[2*g]:m[2*g+1]]
 			}
 		}
-		if m[6] >= 0 && strings.Contains(raw, "${") {
-			continue
-		}
 		s := jsQuoteEsc.ReplaceAllString(raw, "$1")
+		if m[6] >= 0 {
+			s = jsInterpRE.ReplaceAllString(s, "\x01")
+		}
 		before := src[:m[0]]
 		prose := proseRE.MatchString(s) || (strings.Contains(s, " ") && jsProseEnd.MatchString(s))
 		fallback := jsOrPrefix.MatchString(before)
