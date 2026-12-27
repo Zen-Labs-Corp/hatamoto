@@ -156,6 +156,7 @@ plans again once the row is locked (`settleLockedPlan`). So the refusal is
 decided there, after the locked plan, by point (b) of decision 1. A
 check in the MCP server before the call would race with an editor who
 publishes the draft in between, and the edit would land live directly.
+The repository then reads the status again under the row lock and refuses the write with the no-review text when the entry went live in between, for example because an editor published it.
 
 The no-review text is used only when the person could request review of that
 entry. Otherwise the normal role refusal applies: row 1 of decision 4, for
@@ -274,6 +275,7 @@ decision 7.
   decide reviews, so they cannot approve their own change by any path,
   including the `mcp-grant:` requester of ADR 0020 decision 7.
 - API keys are not affected.
+- A limited write that was planned on a draft is checked again under the row lock: if the entry went live in the meantime, it is refused and nothing is written. For people who are not limited, the review gate still plans on the row read before the write, as it did before this ADR; that window is not changed here.
 
 ## Not decided
 
