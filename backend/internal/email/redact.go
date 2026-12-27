@@ -10,9 +10,10 @@ import (
 const HiddenLink = "[hidden link]"
 
 // urlRun matches an http(s) URL in plain text or HTML. It stops at white
-// space, quotes, angle brackets and parentheses; an earlier marker is part
+// space, double quotes and angle brackets; parentheses and apostrophes are
+// part of it, a trailing one is dropped again. An earlier marker is part
 // of the match so a second pass sees it whole.
-var urlRun = regexp.MustCompile(`(?i)https?://(?:\[hidden link\]|[^\s<>"'()])+`)
+var urlRun = regexp.MustCompile(`(?i)https?://(?:\[hidden link\]|[^\s<>"])+`)
 
 // redactLinks keeps scheme and host of every http(s) URL and hides the rest
 // (a path beyond "/", any query, any fragment): a link in a mail is often a
@@ -21,22 +22,22 @@ var urlRun = regexp.MustCompile(`(?i)https?://(?:\[hidden link\]|[^\s<>"'()])+`)
 func redactLinks(s string) (string, bool) {
 	hidden := false
 	out := urlRun.ReplaceAllStringFunc(s, func(m string) string {
-		body := strings.TrimRight(m, ".,;:!?")
+		body := strings.TrimRight(m, ".,;:!?)'")
 		tail := m[len(body):]
 		schemeEnd := strings.Index(body, "://") + 3
 		rest := body[schemeEnd:]
-		hostEnd := strings.IndexAny(rest, "/?#")
-		if hostEnd < 0 {
-			return m
+		host, path := rest, ""
+		if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+			host, path = rest[:i], rest[i:]
 		}
-		host, path := rest[:hostEnd], rest[hostEnd:]
-		if path == "/" || path == "/"+HiddenLink {
+		stripped := false
+		if at := strings.LastIndex(host, "@"); at >= 0 {
+			host, stripped = host[at+1:], true
+		}
+		if !stripped && (path == "" || path == "/" || path == "/"+HiddenLink) {
 			return m
 		}
 		hidden = true
-		if at := strings.LastIndex(host, "@"); at >= 0 {
-			host = host[at+1:]
-		}
 		return body[:schemeEnd] + host + "/" + HiddenLink + tail
 	})
 	return out, hidden
