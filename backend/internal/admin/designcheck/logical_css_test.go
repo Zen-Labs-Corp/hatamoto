@@ -31,6 +31,7 @@ var logicalAllow = []logicalAllowEntry{
 	{"css/wp-compat.css", ".hm-entry .alignright", "WordPress class names a physical side"},
 	{"css/wp-compat.css", ".has-text-align-right", "WordPress class names a physical side"},
 	{"css/wp-compat.css", ".has-text-align-left", "WordPress class names a physical side"},
+	{"hm_consent.js", ".hm-consent-reopen{position:fixed", "stays bottom-left: contact-float.css stacks the bottom-left float above it, and the default bottom-right float would sit under it in RTL"},
 	{"css/contact-float.css", "--bottom-right", "the owner picks a physical corner"},
 	{"css/contact-float.css", "--bottom-left", "the owner picks a physical corner"},
 	{"css/docs.css", "summary::after", "chevron drawn by right/bottom borders and a rotation"},
