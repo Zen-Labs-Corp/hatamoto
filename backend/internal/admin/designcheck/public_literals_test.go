@@ -35,14 +35,15 @@ import (
 // The script and template walkers are in public_literals_web_test.go.
 
 // literalRow puts a location outside the public scope. A row matches a hit in
-// File whose text contains Needle; an empty Needle matches every hit in File.
+// File whose text contains Needle; an empty Needle matches every hit in File,
+// and a Needle starting with "=" matches only a hit whose whole text follows.
 type literalRow struct{ File, Needle, Class, Reason string }
 
 // literalClasses is the closed set of classes. There is no "public" class.
 var literalClasses = map[string]bool{
 	"owner": true, "builder": true, "api": true, "machine": true, "script": true,
 	"degraded": true, "token": true, "content": true, "email": true, "dev": true,
-	"unused": true, "marker": true,
+	"unused": true, "marker": true, "fallback": true,
 }
 
 // literalRows lists every hit that is not public text. A row that matches
@@ -96,6 +97,17 @@ var literalRows = []literalRow{
 	{"consent/settings.go", "Choose where the banner shows.", "owner", "consent settings validation, admin only"},
 	{"consent/settings.go", "Unknown category ", "owner", "consent settings validation, admin only"},
 	{"consent/settings.go", "Each category can be listed once.", "owner", "consent settings validation, admin only"},
+	{"consent/settings.go", "=Cookies on this site", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=We use cookies to measure how the site is used and to improve it. You can accept all, reject all or choose.", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Accept all", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Reject all", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Save choices", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Cookie preferences", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Needed for the site to work. Always on.", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Helps us understand how the site is used.", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Used to show relevant ads and measure them.", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Remembers your settings and preferences.", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
+	{"consent/settings.go", "=Cookie notice", "fallback", "consent.DefaultStrings: English fallback when the owner sets no text (served through the consent strings, translated in the language pack)"},
 	{"comment/identity/email.go", "", "unused", "MsgEmail* reach no response; the comment form shows theme strings email/email_domain (follow-up: delete)"},
 }
 
@@ -311,53 +323,59 @@ func visitorGoFiles(t *testing.T) []string {
 
 // goProseHits are the prose-shaped literals of the visitor Go scope that are
 // not catalog text. Go-embedded page templates go through templateHits.
-func goProseHits(t *testing.T, cat map[string]bool) []literalHit {
+func goProseHits(t *testing.T) []literalHit {
 	t.Helper()
+	cat := catalogTexts(t, false)
 	var out []literalHit
 	for _, p := range visitorGoFiles(t) {
 		fset, f := parseGo(t, p)
-		rel := internalRel(p)
-		ast.Inspect(f, func(n ast.Node) bool {
-			switch x := n.(type) {
-			case *ast.ImportSpec:
-				return false
-			case *ast.Field:
-				if x.Tag != nil {
-					return true
-				}
-			case *ast.CallExpr:
-				if proseSkipCalls[callName(x)] {
-					return false
-				}
-			case *ast.BasicLit:
-				if x.Kind != token.STRING {
-					return true
-				}
-				s, err := strconv.Unquote(x.Value)
-				if err != nil {
-					return true
-				}
-				line := fset.Position(x.Pos()).Line
-				if strings.Contains(s, "{{") && strings.Contains(s, "</") {
-					out = append(out, templateHits(rel, line, s, cat)...)
-				} else if !strings.Contains(s, "\n") && proseRE.MatchString(s) && !cat[normText(s)] {
-					out = append(out, literalHit{rel, line, "go-prose", s})
-				}
-			}
-			return true
-		})
+		out = append(out, goProseFile(fset, f, internalRel(p), cat)...)
 	}
 	return out
 }
 
+// goProseFile is the go-prose walk of one parsed file.
+func goProseFile(fset *token.FileSet, f *ast.File, rel string, cat map[string]bool) []literalHit {
+	var out []literalHit
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.ImportSpec:
+			return false
+		case *ast.Field:
+			if x.Tag != nil {
+				return true
+			}
+		case *ast.CallExpr:
+			if proseSkipCalls[callName(x)] {
+				return false
+			}
+		case *ast.BasicLit:
+			if x.Kind != token.STRING {
+				return true
+			}
+			s, err := strconv.Unquote(x.Value)
+			if err != nil {
+				return true
+			}
+			line := fset.Position(x.Pos()).Line
+			if strings.Contains(s, "{{") && strings.Contains(s, "</") {
+				out = append(out, templateHits(rel, line, s, cat)...)
+			} else if !strings.Contains(s, "\n") && proseRE.MatchString(s) {
+				out = append(out, literalHit{rel, line, "go-prose", s})
+			}
+		}
+		return true
+	})
+	return out
+}
+
 var (
-	tmplActionRE  = regexp.MustCompile(`(?s)\{\{.*?\}\}`)
-	tmplDropRE    = regexp.MustCompile(`(?is)<!--.*?-->|<script.*?</script>|<style.*?</style>`)
-	tmplTagRE     = regexp.MustCompile(`(?s)<[^>]*>`)
-	tmplAttrRE    = regexp.MustCompile(`(?is)\b(?:aria-label|title|placeholder|alt|aria-description)\s*=\s*"([^"]*)"`)
-	tmplEntityRE  = regexp.MustCompile(`&#?\w+;`)
-	tmplLetters2  = regexp.MustCompile(`[A-Za-z]{2}`)
-	tmplMarkerRun = "\x00"
+	tmplActionRE = regexp.MustCompile(`(?s)\{\{.*?\}\}`)
+	tmplDropRE   = regexp.MustCompile(`(?is)<!--.*?-->|<script.*?</script>|<style.*?</style>`)
+	tmplTagRE    = regexp.MustCompile(`(?s)<[^>]*>|\x02`)
+	tmplAttrRE   = regexp.MustCompile(`(?is)\b(?:aria-label|title|placeholder|alt|aria-description)\s*=\s*"([^"]*)"`)
+	tmplEntityRE = regexp.MustCompile(`&#?\w+;`)
+	tmplLetters2 = regexp.MustCompile(`[A-Za-z]{2}`)
 )
 
 // inTemplateCatalog reports whether a template text is catalog text. Actions
@@ -366,32 +384,104 @@ func inTemplateCatalog(cat map[string]bool, v string) bool {
 	return cat[v] || cat[strings.TrimSpace(strings.Trim(v, "\x01"))]
 }
 
-// templateHits reports the visible text of a page template that is not catalog
-// text: lettered text runs, and lettered attribute values with no action.
-// line is the template's first line in its file.
+var tmplBlockRE = regexp.MustCompile(`^\{\{-?\s*(if|with|range|define|block|else|end)\b`)
+
+// tmplFallbackSpans replaces the actions of src with \x01 (\x02 where a
+// branch starts or ends, which also splits text runs) and returns the result with the byte spans of every {{else}} branch of an {{if}} or {{with}}:
+// the only place a catalog text may be written out as a fallback.
+func tmplFallbackSpans(src string) (string, [][2]int) {
+	type open struct {
+		fallback bool
+		start    int
+	}
+	var (
+		sb    strings.Builder
+		stack []open
+		spans [][2]int
+		last  int
+	)
+	for _, m := range tmplActionRE.FindAllStringIndex(src, -1) {
+		sb.WriteString(src[last:m[0]])
+		last = m[1]
+		mark := "\x01"
+		switch kw := tmplBlockRE.FindStringSubmatch(src[m[0]:m[1]]); {
+		case kw == nil:
+		case kw[1] == "else":
+			mark = "\x02"
+			if n := len(stack); n > 0 && stack[n-1].fallback && stack[n-1].start < 0 {
+				stack[n-1].start = sb.Len()
+			}
+		case kw[1] == "end":
+			if n := len(stack); n > 0 {
+				if o := stack[n-1]; o.start >= 0 && o.fallback {
+					spans = append(spans, [2]int{o.start, sb.Len()})
+					mark = "\x02"
+				}
+				stack = stack[:n-1]
+			}
+		default:
+			stack = append(stack, open{fallback: kw[1] == "if" || kw[1] == "with", start: -1})
+		}
+		sb.WriteString(mark)
+	}
+	sb.WriteString(src[last:])
+	return sb.String(), spans
+}
+
+func inSpans(spans [][2]int, pos int) bool {
+	for _, s := range spans {
+		if pos >= s[0] && pos < s[1] {
+			return true
+		}
+	}
+	return false
+}
+
+// templateHits reports the visible text of a page template that is not a
+// fallback: lettered text runs, and lettered attribute values with no action.
+// A text equal to catalog text passes only in the {{else}} branch of an {{if}}
+// or {{with}} (the fallback of an optional string). line is the template's
+// first line in its file.
 func templateHits(file string, line int, src string, cat map[string]bool) []literalHit {
-	src = tmplActionRE.ReplaceAllString(src, "\x01")
-	src = tmplDropRE.ReplaceAllString(src, "")
+	src, spans := tmplFallbackSpans(src)
+	src = tmplDropRE.ReplaceAllStringFunc(src, func(m string) string { return strings.Repeat(" ", len(m)) })
 	var out []literalHit
-	for _, m := range tmplAttrRE.FindAllStringSubmatch(src, -1) {
-		v := normText(m[1])
-		if hasLetter(v) && !strings.Contains(v, "\x01") && !inTemplateCatalog(cat, v) {
+	for _, m := range tmplAttrRE.FindAllStringSubmatchIndex(src, -1) {
+		v := normText(src[m[2]:m[3]])
+		if hasLetter(v) && !strings.Contains(v, "\x01") && !(inSpans(spans, m[0]) && inTemplateCatalog(cat, v)) {
 			out = append(out, literalHit{file, line, "templates", v})
 		}
 	}
-	for _, run := range strings.Split(tmplTagRE.ReplaceAllString(src, tmplMarkerRun), tmplMarkerRun) {
-		v := normText(tmplEntityRE.ReplaceAllString(run, " "))
-		if tmplLetters2.MatchString(v) && !inTemplateCatalog(cat, v) {
+	runStart := 0
+	flush := func(end int) {
+		v := normText(tmplEntityRE.ReplaceAllString(src[runStart:end], " "))
+		if tmplLetters2.MatchString(v) && !(inSpans(spans, runStart) && inTemplateCatalog(cat, v)) {
 			out = append(out, literalHit{file, line, "templates", v})
 		}
 	}
+	for _, m := range tmplTagRE.FindAllStringIndex(src, -1) {
+		flush(m[0])
+		runStart = m[1]
+	}
+	flush(len(src))
 	return out
+}
+
+// rowMatches reports whether row r covers hit h.
+func rowMatches(r literalRow, h literalHit) bool {
+	if r.File != h.File {
+		return false
+	}
+	if exact, ok := strings.CutPrefix(r.Needle, "="); ok {
+		return h.Text == exact
+	}
+	return strings.Contains(h.Text, r.Needle)
 }
 
 // classify returns the row that puts h outside the public scope.
 func classify(h literalHit) (literalRow, bool) {
 	for _, r := range allRows() {
-		if r.File == h.File && strings.Contains(h.Text, r.Needle) {
+		if rowMatches(r, h) {
 			return r, true
 		}
 	}
@@ -401,8 +491,7 @@ func classify(h literalHit) (literalRow, bool) {
 // allLiteralHits is every hit of every walker (the input of the row check).
 func allLiteralHits(t *testing.T) []literalHit {
 	t.Helper()
-	cat := catalogTexts(t, false)
-	out := append(goSinkHits(t), goProseHits(t, cat)...)
+	out := append(goSinkHits(t), goProseHits(t)...)
 	out = append(out, scriptHits(t)...)
 	return append(out, templateFileHits(t)...)
 }
@@ -418,7 +507,7 @@ func reportUnclassified(t *testing.T, hits []literalHit) {
 
 func TestPublicLiterals(t *testing.T) {
 	t.Run("go-sinks", func(t *testing.T) { reportUnclassified(t, goSinkHits(t)) })
-	t.Run("go-prose", func(t *testing.T) { reportUnclassified(t, goProseHits(t, catalogTexts(t, false))) })
+	t.Run("go-prose", func(t *testing.T) { reportUnclassified(t, goProseHits(t)) })
 	t.Run("js", func(t *testing.T) { reportUnclassified(t, scriptHits(t)) })
 	t.Run("templates", func(t *testing.T) { reportUnclassified(t, templateFileHits(t)) })
 }
@@ -434,7 +523,7 @@ func TestPublicLiteralRowsValid(t *testing.T) {
 		}
 		matched := false
 		for _, h := range hits {
-			if h.File == r.File && strings.Contains(h.Text, r.Needle) {
+			if rowMatches(r, h) {
 				matched = true
 				break
 			}

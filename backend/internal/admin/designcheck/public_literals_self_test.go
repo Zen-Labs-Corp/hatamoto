@@ -1,0 +1,85 @@
+package designcheck
+
+import (
+	"go/parser"
+	"go/token"
+	"testing"
+)
+
+// Self-tests of the TestPublicLiterals walkers on small in-memory inputs: each
+// case names a shape the walker must report (or must let through).
+
+type selfCase struct {
+	name string
+	src  string
+	want []string // hit texts, in order
+}
+
+func hitTexts(hits []literalHit) []string {
+	var out []string
+	for _, h := range hits {
+		out = append(out, h.Text)
+	}
+	return out
+}
+
+func checkSelf(t *testing.T, c selfCase, got []literalHit) {
+	t.Helper()
+	g := hitTexts(got)
+	if len(g) != len(c.want) {
+		t.Fatalf("%s: hits %q, want %q", c.name, g, c.want)
+	}
+	for i := range g {
+		if g[i] != c.want[i] {
+			t.Fatalf("%s: hits %q, want %q", c.name, g, c.want)
+		}
+	}
+}
+
+var selfCat = map[string]bool{"Close": true, "Can't see it?": true, "That password is not right. Try again.": true}
+
+func goProseSelf(t *testing.T, src string) []literalHit {
+	t.Helper()
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "x.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return goProseFile(fset, f, "server/x.go", selfCat)
+}
+
+func TestPublicLiteralsSelfGoProse(t *testing.T) {
+	for _, c := range []selfCase{
+		{"catalog text is a hit", `package p
+var _ = page{Error: "That password is not right. Try again."}`, []string{"That password is not right. Try again."}},
+		{"log call is skipped", `package p
+func f() { log.Warn("Could not reach the server") }`, nil},
+	} {
+		checkSelf(t, c, goProseSelf(t, c.src))
+	}
+}
+
+func TestPublicLiteralsSelfTemplates(t *testing.T) {
+	for _, c := range []selfCase{
+		{"catalog text in plain markup is a hit", `<button>Close</button>`, []string{"Close"}},
+		{"catalog text in an attribute is a hit", `<a aria-label="Close">x</a>`, []string{"Close"}},
+		{"else branch of with is a fallback", `<p>{{with .X.CantSee}}{{.}}{{else}}Can't see it?{{end}}</p>`, nil},
+		{"else branch of if is a fallback", `{{if .A}}{{.A}}{{else}}<b>Close</b>{{end}}`, nil},
+		{"non-catalog text in else is a hit", `{{with .A}}{{.}}{{else}}Nothing here{{end}}`, []string{"Nothing here"}},
+		{"catalog text in the with body is a hit", `{{with .A}}Close{{else}}{{.B}}{{end}}`, []string{"\x01Close"}},
+		{"else of range is not a fallback", `{{range .A}}{{.}}{{else}}Close{{end}}`, []string{"Close\x01"}},
+		{"text after the end is a hit", `{{with .A}}{{.}}{{else}}Close{{end}} Close`, []string{"Close"}},
+	} {
+		checkSelf(t, c, templateHits("t.html", 1, c.src, selfCat))
+	}
+}
+
+func TestPublicLiteralsSelfJS(t *testing.T) {
+	for _, c := range []selfCase{
+		{"catalog text after || is a fallback", `el.textContent = T.close || 'Close';`, nil},
+		{"catalog text in a sink is a hit", `el.textContent = 'Close';`, []string{"Close"}},
+		{"catalog prose elsewhere is a hit", `var m = 'That password is not right. Try again.';`, []string{"That password is not right. Try again."}},
+	} {
+		checkSelf(t, c, jsHits("x.js", c.src, selfCat))
+	}
+}

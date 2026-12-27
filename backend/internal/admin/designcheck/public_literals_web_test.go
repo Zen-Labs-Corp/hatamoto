@@ -34,7 +34,7 @@ var (
 	jsLineComment  = regexp.MustCompile(`(?m)^[ \t]*//.*$`)
 	jsLiteral      = regexp.MustCompile("\"((?:\\\\.|[^\"\\\\\\n])*)\"|'((?:\\\\.|[^'\\\\\\n])*)'|`([^`]*)`")
 	jsQuoteEsc     = regexp.MustCompile(`\\(["'])`)
-	jsOrPrefix     = regexp.MustCompile(`\|\|\s*$`)
+	jsOrPrefix     = regexp.MustCompile(`\|\|\s*$|\bsay\(\s*'[^']*'\s*,\s*$`)
 	jsSinkPrefix   = regexp.MustCompile(`(?:textContent|innerText|ariaLabel|\.title|\.placeholder)\s*=\s*$|setAttribute\(\s*['"](?:aria-label|title|placeholder|alt)['"]\s*,\s*$|\b(?:alert|confirm|prompt)\(\s*$`)
 	jsProseEnd     = regexp.MustCompile(`[a-z][.!?]$`)
 )
@@ -58,8 +58,9 @@ func jsHits(file, src string, cat map[string]bool) []literalHit {
 		s := jsQuoteEsc.ReplaceAllString(raw, "$1")
 		before := src[:m[0]]
 		prose := proseRE.MatchString(s) || (strings.Contains(s, " ") && jsProseEnd.MatchString(s))
-		lettered := hasLetter(s) && (jsOrPrefix.MatchString(before) || jsSinkPrefix.MatchString(before))
-		if (prose || lettered) && !cat[normText(s)] {
+		fallback := jsOrPrefix.MatchString(before)
+		lettered := hasLetter(s) && (fallback || jsSinkPrefix.MatchString(before))
+		if (prose || lettered) && !(fallback && cat[normText(s)]) {
 			out = append(out, literalHit{file, strings.Count(before, "\n") + 1, "js", s})
 		}
 	}
