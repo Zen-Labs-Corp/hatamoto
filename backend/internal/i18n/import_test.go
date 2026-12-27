@@ -36,6 +36,8 @@ func TestImportRows(t *testing.T) {
 		{"plural few", []Entry{{ID: "core.test.items", Text: "[pl] {n} items", Plural: map[string]string{"one": "[pl] {n} item", "few": "[pl] {n} few"}}}, 3, 0, nil},
 		{"plural same as English", []Entry{{ID: "core.test.items", Text: "[pl] {n} items", Plural: map[string]string{"one": "{n} item"}}}, 1, 1, nil},
 		{"errors in entry order", []Entry{{ID: "core.test.zzz", Text: "x"}, {ID: "core.test.aaa", Text: "x"}}, 0, 0, []string{"zzz", "aaa"}},
+		{"plural other", []Entry{{ID: "core.test.items", Text: "[pl] {n} items", Plural: map[string]string{"other": "[pl] {n} overwritten"}}}, 1, 0, []string{`core.test.items: plural key "other"`}},
+		{"plural unknown key", []Entry{{ID: "core.test.items", Text: "[pl] {n} items", Plural: map[string]string{"several": "[pl] {n} x"}}}, 1, 0, []string{`core.test.items: plural key "several"`}},
 	}
 	for _, tc := range cases {
 		rows, skipped, errs := importCat.ImportRows(importFile(tc.entries...))

@@ -38,6 +38,10 @@ func (c *Catalog) ImportRows(f *File) (rows map[string]string, skipped int, errs
 		}
 		add("other", e.Text, src.Text)
 		for _, form := range slices.Sorted(maps.Keys(e.Plural)) {
+			if !slices.Contains(categories, form) {
+				errs = append(errs, fmt.Errorf("%s: plural key %q is not a plural category (the other form goes in text)", e.ID, form))
+				continue
+			}
 			add(form, e.Plural[form], src.Plural[form])
 		}
 	}
