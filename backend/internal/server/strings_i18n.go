@@ -31,6 +31,9 @@ var (
 	idErrForbidden  = i18n.M("core.error.forbidden", "Forbidden")
 	idErrBadRequest = i18n.M("core.error.bad_request", "Bad request")
 	idErrTooLarge   = i18n.M("core.error.too_large", "Request too large")
+	idErrTooMany    = i18n.M("core.error.too_many", "Too many attempts")
+
+	idAccessWrongPassword = i18n.M("core.access.wrong_password", "That password is not right. Try again.")
 
 	idCommentSiteTeam       = i18n.M("core.comment.site_team", "Site team")
 	idCommentSignInBadEmail = i18n.M("core.comment.signin_bad_email", "Please enter an email address we can send to.")
