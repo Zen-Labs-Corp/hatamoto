@@ -127,7 +127,7 @@ The list only matters when `http.fetch` or `packages.inspect` is granted. Entrie
 Each route has a `method` (GET, POST, PUT, PATCH or DELETE), a `path` that starts with `/` and uses `net/http` patterns (`/leads`, `/leads/{id}`, `/files/{rest...}`), an optional `public` flag and an optional `roles` list of `owner`, `editor` or `viewer`. `viewer` is accepted for forward compatibility, but no account has that role today, so such a route is reachable only by the other roles you list.
 
 - A non-public route is served at `/api/v1/p/<plugin>/<path>` behind admin authentication and CSRF protection. With no `roles` it is owner only. API keys cannot reach it.
-- A `public` route is served at `/p/<plugin>/<path>` for anonymous callers, rate limited per client address (10 requests per second, burst 30). A public route may not list `roles`.
+- A `public` route is served at `/p/<plugin>/<path>` for anonymous callers, rate limited per client address (10 requests/s, burst 30 by default; the operator sets them with `HATAMOTO_PLUGIN_PUBLIC_RATE` and `HATAMOTO_PLUGIN_PUBLIC_BURST`). A public route may not list `roles`.
 - Two routes that overlap, or a malformed pattern, make the manifest invalid.
 
 How a route is called and answered is on [Data, routes and cron](data-routes-cron.md#routes).

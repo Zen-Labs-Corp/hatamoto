@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Tunable limit for public plugin routes
+
+- **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number above 0 (rate) or a whole number of 1 or more (burst) stops the server at boot.
+- **Compatibility.** No change unless you set the variables.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: Plugin mail links hidden in the email log
 
 - **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. In the logged copy every http and https link keeps its host and the rest (path, query, fragment) is replaced by `[hidden link]`, for example `https://example.org/[hidden link]`. The mail itself is sent unchanged. An entry where something was hidden says so and has no Resend. Entries stored before the upgrade keep their bodies until the 30-day retention removes them, and plugins should send mail that carries a secret with `private`.
