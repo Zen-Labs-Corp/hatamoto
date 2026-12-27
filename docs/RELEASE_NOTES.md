@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: MCP sign-in connections act within the person's role
+
+- **What.** An MCP client connected by signing in now publishes, unpublishes or changes live content directly only for a person who may decide reviews: with the built-in roles, Owners, Editors and Reviewers. For Authors and Contributors a publish request or a change to live content waits for review when the site has a review rule, and is refused with the reason when nothing holds it. Every refusal names the role and the next step, for example `forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` The consent screen tells Authors, Contributors and Read-only people what the connection cannot do. `tools/list` is unchanged. The MCP guide has a table of what each role may do.
+- **Compatibility.** An Author connection that published directly now gets `pending_review` or a refusal. Owner, Editor and Reviewer connections, API keys and admin rights are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
 ## Next release: Shorter first pause for failing plugin hooks
 
 - **What.** A plugin hook that traps or times out three calls in a row is now skipped for 5 seconds instead of 30. If it fails again right after the pause, the pause doubles (10, 20, then 30 seconds at most), and one successful call resets it. A short burst of timeouts on a busy host therefore blanks builder data, JSON-LD or head output for seconds, not half a minute, while a hook that stays broken is still probed only every 30 seconds. Time spent waiting for a free instance is never counted against the hook timeout.
