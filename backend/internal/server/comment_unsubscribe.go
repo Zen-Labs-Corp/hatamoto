@@ -36,6 +36,7 @@ type unsubscribePage struct {
 	State     unsubscribeState
 	Moderator bool
 	Lang      string
+	Dir       string // "rtl" when Lang is written right to left
 	Text      unsubscribeText
 }
 
@@ -47,7 +48,7 @@ type unsubscribeText struct {
 // unsubscribeTmpl is a standalone, unthemed page like the comment confirm page:
 // no script and no external asset.
 var unsubscribeTmpl = template.Must(template.New("unsubscribe").Parse(`<!doctype html>
-<html lang="{{.Lang}}">
+<html lang="{{.Lang}}"{{with .Dir}} dir="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -107,6 +108,9 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 			p.Lang = "en"
 			if l.HasOverrides() {
 				p.Lang = l.Locale()
+				if i18n.IsRTL(p.Lang) {
+					p.Dir = "rtl"
+				}
 			}
 			p.Text = newUnsubscribeText(l.OrEnglish(), name)
 			h.Set("Content-Type", "text/html; charset=utf-8")
