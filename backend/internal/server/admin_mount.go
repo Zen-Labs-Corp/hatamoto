@@ -269,6 +269,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.WebhookDeliveryOn = s.webhookDeliveryOn
 		d.WebhooksPluginLeft = s.webhooksPluginLeftBehind
 	}
+	if s.i18n != nil {
+		d.I18n = s.i18n // the renderer's own store: a save invalidates the cache public pages read
+	}
 	if s.db != nil {
 		d.Owners = auth.NewBootstrap(s.db)
 		d.NeedsSetup = func(ctx context.Context) bool {

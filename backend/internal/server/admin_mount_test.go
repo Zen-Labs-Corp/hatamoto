@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18nstore"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -89,5 +91,30 @@ func TestAdminInvalidateResetsURLSnapshot(t *testing.T) {
 	d.Invalidate(ctx)
 	if _, err := reg.Snapshot(ctx); err != nil || lister.calls != 2 {
 		t.Fatalf("admin invalidate left the snapshot: %d loads, %v", lister.calls, err)
+	}
+}
+
+// The admin saves through the store the renderer reads, so a save reaches
+// public pages at once.
+func TestAdminDepsShareI18nStore(t *testing.T) {
+	s, err := routeShell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.i18n = nil
+	d, err := s.buildAdminDeps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.I18n != nil {
+		t.Fatal("a nil store leaked into the deps as a typed nil")
+	}
+	s.i18n = i18nstore.NewStatic(i18n.Public(), nil)
+	d, err = s.buildAdminDeps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := d.I18n.(*i18nstore.Store); got != s.i18n {
+		t.Fatal("the admin got another store")
 	}
 }
