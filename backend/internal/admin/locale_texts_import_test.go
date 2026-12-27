@@ -83,6 +83,7 @@ func TestLocaleTextsImportRefuses(t *testing.T) {
 		"bad placeholder":    {"fr", catalogFile(t, "fr", hello("[fr] Hello {nam}")...), "core.test.hello"},
 		"file for other tag": {"fr", catalogFile(t, "pl", hello("[pl] Hello {name}")...), "This file is for the locale pl."},
 		"locale not enabled": {"pl-XX", catalogFile(t, "", hello("[pl] Hello {name}")...), "not configured"},
+		"unused plural form": {"fr", catalogFile(t, "fr", i18n.Entry{ID: "core.test.items", Text: "[fr] {n} items", Plural: map[string]string{"few": "[fr] {n} few"}}), "plural form &#34;few&#34; is not used by French"},
 		"no file":            {"fr", "", "Choose a catalog file."},
 		"over 4 MiB":         {"fr", strings.Repeat(" ", 4<<20+1), "larger than 4 MiB"},
 		"25 problems capped": {"fr", catalogFile(t, "fr", many...), "And 5 more problems."},

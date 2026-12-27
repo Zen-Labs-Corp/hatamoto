@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -81,6 +82,15 @@ func (a *Admin) handleLocaleTextsImport(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	rows, skipped, errs := c.cat.ImportRows(f)
+	// Same rule as the texts page: a plural form the locale does not use has no row.
+	forms := i18n.PluralForms(tag)
+	for _, e := range f.Entries {
+		for form := range e.Plural {
+			if _, imported := rows[i18n.Key(e.ID, form)]; imported && !slices.Contains(forms, form) {
+				errs = append(errs, fmt.Errorf("%s: plural form %q is not used by %s", e.ID, form, localeDisplayName(tag)))
+			}
+		}
+	}
 	if len(errs) > 0 {
 		lines := make([]string, len(errs))
 		for i, e := range errs {
