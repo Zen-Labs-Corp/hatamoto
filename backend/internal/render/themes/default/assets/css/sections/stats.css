@@ -12,4 +12,4 @@
 .hm-stats__label { color: var(--hm-label); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 .hm-stats__description { color: var(--ht-fg-muted); font-size: 0.9rem; }
 .hm-stats--cards .hm-stats__item { border: 1px solid var(--ht-line); border-radius: var(--hm-radius-lg); padding: 1.5rem; background: var(--ht-surface-2); }
-.hm-stats--bordered .hm-stats__item { border-left: 1px solid var(--hm-text); padding-left: 1rem; }
+.hm-stats--bordered .hm-stats__item { border-inline-start: 1px solid var(--hm-text); padding-inline-start: 1rem; }

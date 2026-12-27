@@ -15,4 +15,4 @@
   .hm-entry-list--rows .hm-entry-list__item:has(.hm-entry-list__image) > :not(picture, .hm-entry-list__image) { grid-column: 2; }
   .hm-entry-list--rows .hm-entry-list__image { grid-column: 1; grid-row: 1 / span 3; margin-bottom: 0; }
 }
-.hm-entry-list__more { margin-top: 1.5rem; text-align: right; }
+.hm-entry-list__more { margin-top: 1.5rem; text-align: end; }
