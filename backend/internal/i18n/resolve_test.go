@@ -80,6 +80,9 @@ func TestCheckOverride(t *testing.T) {
 		{"core.count:few", "[fr] few items", true},
 		{"core.count", "[fr] items", false},
 		{"core.count:one", "[fr] {n} item", true},
+		{"core.count:other", "[fr] {n} items", false},
+		{"core.x:other", "[fr] x", false},
+		{"core.count", "[fr] {n} items", true},
 	}
 	for _, tc := range cases {
 		if err := c.CheckOverride(tc.key, tc.text); (err == nil) != tc.ok {

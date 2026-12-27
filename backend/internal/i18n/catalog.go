@@ -118,6 +118,9 @@ func (c *Catalog) CheckOverride(key, text string) error {
 	if !ok {
 		return fmt.Errorf("unknown string id %q", id)
 	}
+	if form == "other" && key != id {
+		return fmt.Errorf("%s: use the bare id for the other form", key)
+	}
 	if form != "other" {
 		if !slices.Contains(categories, form) {
 			return fmt.Errorf("%s: unknown plural category %q", id, form)
