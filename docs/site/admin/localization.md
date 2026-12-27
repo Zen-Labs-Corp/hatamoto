@@ -111,7 +111,33 @@ Some strings have one text per plural form, and the page lists the forms the loc
 
 The **Import catalog file** page takes a catalog file of up to 4 MiB for one of your locales. The import is all or nothing: if any row is refused, the page lists the problems (up to 20) and saves nothing. An import never deletes a saved text.
 
-A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Core text stays English until later releases move more strings to the catalog.
+A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Every word the core prints on public pages is in this list, except the texts under What stays English.
+
+The consent banner's saved title and text (Settings > Consent) count as the text for every locale that has no text of its own. The Language texts page shows the English default `Cookies on this site` for `core.consent.title`, while the site shows the saved title.
+
+### What stays English
+
+These texts are not in the list, because a visitor does not read them on a public page or because a program matches them.
+
+| Text | Why |
+|---|---|
+| Admin screens and their messages, including the consent settings checks | Admin text comes in a later phase |
+| The past view bar and its refusals | Only an owner sees them |
+| Draft previews, admin address pages and theme previews | Only an owner sees them |
+| Builder canvas placeholders such as "No items match" or "Form not found" | Only the builder shows them |
+| JSON error codes and messages of the form API and the consent record | Clients match the `code` and the status. Field messages and the form's 422 message are translated |
+| Plain status bodies on machine paths (feeds, sitemaps, `robots.txt`, AI files) and when no theme can draw the page | Crawlers, feed readers and monitors read them |
+| Refusals of private media, form file and preview share links | The same plain 404 every time, by design |
+| Emails: the form confirmation and comment emails | Email text is not part of the language packs yet |
+| A new form's default success message and the starter text of form templates | They are saved into your form. Edit them there |
+
+### Notes for translated sites
+
+- A reply from a staff account with no name is stored with the "Site team" text of the page's locale at the time of posting. Match staff replies by their role, not by their name.
+- Plain error bodies follow the locale of the page the request came from (the `Referer`). Scripts and monitors should match the status code, not the text. The "password is not right" sentence on the site access page is the exception: it follows the site's default language.
+- The consent script URL carries `?v=` and `l=` and sends no `Vary` header. A cache in front of the site must keep the query string in its key.
+- Your text for `core.form.required_mark` also becomes the `title` of the `abbr` after required labels, and `core.form.honeypot` becomes the hidden spam-trap label. A stylesheet that selects `abbr[title="required"]` stops matching once you change or translate `core.form.required_mark`. Until then it keeps matching.
+- The theme switch button takes its dark label from the theme string `theme_toggle_dark` (Theme > Strings) and its light label from `core.theme.mode_light` (Language texts). Translate both.
 
 ## Convert region page trees
 

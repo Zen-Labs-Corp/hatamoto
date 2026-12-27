@@ -54,13 +54,18 @@ type siteAccessGate struct {
 	text func(ctx context.Context, path string) i18n.Localizer
 }
 
-// errText is id's text for a plain error body, in the locale of the Referer's prefix.
-func (g *siteAccessGate) errText(r *http.Request, id string) string {
+// textAt is id's text in the locale of path (nil text: English).
+func (g *siteAccessGate) textAt(r *http.Request, path, id string) string {
 	l := i18n.Localizer{}
 	if g.text != nil {
-		l = g.text(r.Context(), pagePath(r.Referer()))
+		l = g.text(r.Context(), path)
 	}
 	return l.OrEnglish().T(id)
+}
+
+// errText is id's text for a plain error body, in the locale of the Referer's prefix.
+func (g *siteAccessGate) errText(r *http.Request, id string) string {
+	return g.textAt(r, pagePath(r.Referer()), id)
 }
 
 // siteAccessKey derives the cookie key from the server secret, so it never
@@ -263,12 +268,12 @@ func (g *siteAccessGate) refuse(w http.ResponseWriter, r *http.Request, set site
 // password is checked and a signed cookie is set.
 func (g *siteAccessGate) submit(w http.ResponseWriter, r *http.Request, set siteaccess.Settings) {
 	if g.limiter != nil && !g.limiter.Allow(middleware.IPBucket(middleware.GetClientIP(r))) {
-		writeGateText(w, r, http.StatusTooManyRequests, "Too many attempts\n", 5)
+		writeGateText(w, r, http.StatusTooManyRequests, g.errText(r, idErrTooMany)+"\n", 5)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, siteAccessMaxForm)
 	if err := r.ParseForm(); err != nil {
-		writeGateText(w, r, http.StatusBadRequest, "Bad request\n", 0)
+		writeGateText(w, r, http.StatusBadRequest, g.errText(r, idErrBadRequest)+"\n", 0)
 		return
 	}
 	next := siteaccess.SafeNext(r.PostForm.Get("next"))
@@ -276,7 +281,7 @@ func (g *siteAccessGate) submit(w http.ResponseWriter, r *http.Request, set site
 	if pw == "" || set.PasswordHash == "" || !g.verify(r.Context(), pw, set.PasswordHash) {
 		g.writePage(w, r, http.StatusUnauthorized, &render.AccessView{
 			Mode: string(siteaccess.ModePassword), Heading: set.Heading, Message: set.Message,
-			Action: siteaccess.SubmitPath, Next: next, Error: "That password is not right. Try again.", HasError: true,
+			Action: siteaccess.SubmitPath, Next: next, Error: g.textAt(r, r.URL.Path, idAccessWrongPassword), HasError: true,
 		}, 0)
 		return
 	}

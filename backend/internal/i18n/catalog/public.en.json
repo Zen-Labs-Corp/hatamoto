@@ -4,6 +4,10 @@
   "locale": "en",
   "entries": [
     {
+      "id": "core.access.wrong_password",
+      "text": "That password is not right. Try again."
+    },
+    {
       "id": "core.breadcrumbs.label",
       "text": "Breadcrumb"
     },
@@ -206,6 +210,10 @@
     {
       "id": "core.error.too_large",
       "text": "Request too large"
+    },
+    {
+      "id": "core.error.too_many",
+      "text": "Too many attempts"
     },
     {
       "id": "core.form.bad_format",
