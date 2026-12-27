@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -136,4 +137,18 @@ func (c *Catalog) CheckOverride(key, text string) error {
 		return fmt.Errorf("%s: %w", key, err)
 	}
 	return nil
+}
+
+// Entries returns the entries sorted by ID (Plural maps cloned).
+func (c *Catalog) Entries() []Entry {
+	if c == nil {
+		return []Entry{}
+	}
+	out := make([]Entry, 0, len(c.ids))
+	for _, id := range c.ids {
+		e := c.byID[id]
+		e.Plural = maps.Clone(e.Plural)
+		out = append(out, e)
+	}
+	return out
 }
