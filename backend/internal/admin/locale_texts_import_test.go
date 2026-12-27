@@ -37,6 +37,9 @@ func TestLocaleTextsImportPageGolden(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	if strings.Contains(body, " multiple") { // only the first file is imported
+		t.Error("the catalog file input takes several files")
+	}
 	a11yOK(t, body)
 	compareGolden(t, "pages/settings-locale-texts-import.html", normalizePage(body))
 }
