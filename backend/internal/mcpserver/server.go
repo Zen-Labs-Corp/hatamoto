@@ -355,7 +355,15 @@ func register[In any](s *Server, spec toolSpec, h func(ctx context.Context, key 
 		ctx = withGrant(ctx, g)
 		var out any
 		ok, aerr := authz.Can(ctx, authzsubject.ForKey(key), spec.action, authz.Object{})
+		if g != nil && !ok && aerr == nil && spec.proposeAction != "" {
+			ok, aerr = authz.Can(ctx, authzsubject.ForKey(key), spec.proposeAction, authz.Object{})
+		}
 		switch {
+		case (aerr != nil || !ok) && g != nil:
+			if aerr != nil && s.d.Logger != nil {
+				s.d.Logger.Warn("authz check failed", "tool", spec.name, "err", aerr)
+			}
+			err = grantGateRefusal(ctx, key, spec, aerr)
 		case aerr != nil:
 			if s.d.Logger != nil {
 				s.d.Logger.Warn("authz check failed", "tool", spec.name, "err", aerr)
@@ -370,6 +378,9 @@ func register[In any](s *Server, spec toolSpec, h func(ctx context.Context, key 
 		default:
 			// The entity service checks the object with the key's creator and scopes.
 			hctx := authzctx.With(ctx, authzsubject.ForKey(key))
+			if g != nil && spec.write && liveLimited(ctx, key) {
+				hctx = entity.WithLiveLimit(hctx)
+			}
 			if spec.write {
 				hctx = auditctx.With(hctx, callerActor(key, g))
 			}
@@ -377,6 +388,9 @@ func register[In any](s *Server, spec toolSpec, h func(ctx context.Context, key 
 		}
 		s.record(ctx, key, spec.name, auditArgs(in), err)
 		if err != nil {
+			if g != nil {
+				err = grantError(key, err)
+			}
 			return nil, nil, publicError(s.d.Logger, spec.name, err)
 		}
 		body, merr := jsonx.Marshal(out)
