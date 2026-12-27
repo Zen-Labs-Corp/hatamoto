@@ -90,7 +90,7 @@ func init() {
 			Items           []item
 		}{Location: loc, Label: str(w.P, "label")}
 		if x.Label == "" {
-			x.Label = "Menu"
+			x.Label = localizerOf(w.View).T(idMenuLabel)
 		}
 		if ds := w.E.opts.Data; ds != nil && loc != "" {
 			x.Items = conv(ds.Menu(loc))
@@ -114,7 +114,8 @@ func init() {
 		return struct {
 			Crumbs []crumb
 			Sep    string
-		}{cs, co.Sep}, nil
+			Label  string
+		}{cs, co.Sep, localizerOf(w.View).T(idBreadcrumbsLabel)}, nil
 	})
 }
 
