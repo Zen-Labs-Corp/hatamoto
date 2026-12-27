@@ -231,7 +231,9 @@ Pass the page data as the first argument, as with `t`: `.` in a layout, partial 
 <script src="{{.JSHref}}"{{with trData . "core.form.sent"}} data-hm-sent="{{.}}"{{end}} defer></script>
 ```
 
-`trData` is new after v1.5.10, like `tr`: a core that old fails to parse a template that calls it with `function "trData" not defined`. State the oldest core your theme supports, or leave `trData` out.
+`trData` needs a core release after v1.5.10, like `tr`: an older core fails to parse a template that calls it with `function "trData" not defined`. State the oldest core your theme supports, or leave `trData` out.
+
+The default `hm.js` reads four attributes from its own script tag: `data-hm-sent` (`core.form.sent`), `data-hm-not-accepted` (`core.form.not_accepted`), `data-hm-captcha-retry` (`core.form.captcha_retry`) and `data-hm-mode-light` (`core.theme.mode_light`). A theme that overrides `partials/scripts.html` without them keeps the English text in those messages.
 
 ### query
 
