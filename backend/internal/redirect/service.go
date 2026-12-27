@@ -562,7 +562,7 @@ func (s *Service) MoveEntityPaths(ctx context.Context, moves []PathMove) error {
 		return fmt.Errorf("failed to get connection: %w", err)
 	}
 	defer conn.Release()
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}
@@ -612,7 +612,7 @@ func (s *Service) KeepEntityPaths(ctx context.Context, moves []PathMove) (int, e
 		return 0, fmt.Errorf("failed to get connection: %w", err)
 	}
 	defer conn.Release()
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return 0, fmt.Errorf("failed to begin transaction: %w", err)
 	}
@@ -699,7 +699,7 @@ func (s *Service) RetireEntityMoves(ctx context.Context, paths []string) error {
 		return fmt.Errorf("failed to get connection: %w", err)
 	}
 	defer conn.Release()
-	tag, err := conn.Exec(ctx, `UPDATE hatamoto_redirects SET is_active = false, updated_at = now()
+	tag, err := database.ExecAs(ctx, conn, `UPDATE hatamoto_redirects SET is_active = false, updated_at = now()
 		WHERE source_path = ANY($1) AND source_tag = ANY($2) AND is_active`, paths, []string{entityMoveTag, ImportTag})
 	if err != nil {
 		return fmt.Errorf("failed to retire redirects: %w", err)
