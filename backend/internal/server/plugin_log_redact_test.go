@@ -135,7 +135,10 @@ func TestBuildHandlerShortUserAgentOnPluginRoute(t *testing.T) {
 		t.Fatalf("user agent not trimmed:\n%s", out)
 	}
 	out = get("/p/demo/")
-	if strings.Contains(out, `msg="http request"`) && !strings.Contains(out, ua) {
+	if !strings.Contains(out, `msg="http request"`) {
+		t.Fatalf("no request log line:\n%s", out)
+	}
+	if !strings.Contains(out, ua) {
 		t.Fatalf("user agent trimmed without a hidden value:\n%s", out)
 	}
 }

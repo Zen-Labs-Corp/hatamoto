@@ -44,8 +44,14 @@ func TestRequestLoggerShortUserAgent(t *testing.T) {
 	if got := logged(nil, "/s/abc", ua); got != ua {
 		t.Errorf("no option: user_agent %q", got)
 	}
-	got = logged(opt, "/s/abc", strings.Repeat("é", 30))
-	if !utf8.ValidString(got) || !strings.HasSuffix(got, "...") {
+	// "a" shifts the 2-byte runes so the byte cut lands inside one.
+	multi := "a" + strings.Repeat("é", 30)
+	if utf8.RuneStart(multi[ShortUserAgentLen]) {
+		t.Fatalf("test input does not cut inside a rune at %d", ShortUserAgentLen)
+	}
+	got = logged(opt, "/s/abc", multi)
+	body := strings.TrimSuffix(got, "...")
+	if !utf8.ValidString(got) || body == got || !strings.HasPrefix(multi, body) {
 		t.Errorf("multi-byte: user_agent %q", got)
 	}
 }
