@@ -12,6 +12,7 @@ import (
 
 	"hatamoto.dev/core/internal/cache"
 	"hatamoto.dev/core/internal/clientkey"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/pluginhost"
@@ -505,5 +506,39 @@ func TestPageQueryHelper(t *testing.T) {
 	}
 	if got := pageQuery(httptest.NewRequest(http.MethodGet, "/x?x=1", nil), []string{"p"}); len(got) != 0 {
 		t.Errorf("absent key: %v", got)
+	}
+}
+
+func TestPluginPublicLimiterFollowsConfig(t *testing.T) {
+	status := func(h http.Handler, addr string) int {
+		req := httptest.NewRequest("GET", "/p/capa/x", nil)
+		req.RemoteAddr = addr
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+
+	h := pluginPublicLimiter(config.PluginConfig{PublicRate: 0.001, PublicBurst: 5}).Middleware(ok)
+	for i := range 5 {
+		if got := status(h, "192.0.2.1:1234"); got != http.StatusOK {
+			t.Fatalf("request %d = %d, want 200", i+1, got)
+		}
+	}
+	if got := status(h, "192.0.2.1:1234"); got != http.StatusTooManyRequests {
+		t.Fatalf("request 6 = %d, want 429", got)
+	}
+	if got := status(h, "192.0.2.2:1234"); got != http.StatusOK {
+		t.Fatalf("another address = %d, want 200", got)
+	}
+
+	h = pluginPublicLimiter(config.PluginConfig{}).Middleware(ok)
+	for i := range config.DefaultPluginPublicBurst {
+		if got := status(h, "192.0.2.1:1234"); got != http.StatusOK {
+			t.Fatalf("default request %d = %d, want 200", i+1, got)
+		}
+	}
+	if got := status(h, "192.0.2.1:1234"); got != http.StatusTooManyRequests {
+		t.Fatalf("default request over burst = %d, want 429", got)
 	}
 }

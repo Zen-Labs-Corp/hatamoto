@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/clientkey"
+	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/middleware"
@@ -38,10 +39,27 @@ func (s *Server) mountPluginAdminRoutes(r *httpx.Group) {
 	}
 }
 
+// pluginPublicLimiter is the per-address limiter of public plugin routes:
+// HATAMOTO_PLUGIN_PUBLIC_RATE and _BURST, the defaults when unset (zero).
+func pluginPublicLimiter(c config.PluginConfig) *middleware.RateLimiter {
+	rps, burst := c.PublicRate, c.PublicBurst
+	if rps <= 0 {
+		rps = config.DefaultPluginPublicRate
+	}
+	if burst <= 0 {
+		burst = config.DefaultPluginPublicBurst
+	}
+	return middleware.NewRateLimiter(rps, burst)
+}
+
 // mountPluginPublicRoutes registers the fixed catch-all for public plugin
 // routes: anonymous, so limited per client address.
 func (s *Server) mountPluginPublicRoutes(r *httpx.Group) {
-	limiter := middleware.NewRateLimiter(10, 30)
+	limiter := pluginPublicLimiter(s.cfg.Plugins)
+	if c := s.cfg.Plugins; c.PublicRate > 0 && c.PublicBurst > 0 &&
+		(c.PublicRate != config.DefaultPluginPublicRate || c.PublicBurst != config.DefaultPluginPublicBurst) {
+		s.logger.Info("public plugin routes limited per client address", "rate", c.PublicRate, "burst", c.PublicBurst)
+	}
 	g := r.Group("", limiter.Middleware)
 	for _, m := range catchAllMethods {
 		g.HandleFunc(m+" "+pluginPublicMount, s.handlePluginPublicRoute)
