@@ -179,7 +179,7 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 			{Text: when, Nowrap: true}, {Text: text, Clip: true}, {Text: who(c)},
 		}}
 		if a.deps.AsOfLink != nil {
-			row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, a.historyNext(ctx, c, nextMemo)), Button: true, OpenNew: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
+			row.Actions = []ui.Action{{Label: "View site here", Href: a.deps.AsOfLink(c.At, a.historyNext(ctx, c, nextMemo)), Button: true, NewTab: true, AriaLabel: "View site here, " + when + " (opens in a new tab)"}}
 		}
 		t.Rows = append(t.Rows, row)
 	}
