@@ -4,10 +4,13 @@ package packages
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -66,6 +69,19 @@ func (r *rig) renderOn(eng *render.Engine) string {
 	return sb.String()
 }
 
+// engineOf builds what the server would: an engine from the as-of layers and settings.
+func (r *rig) engineOf(th AsOfTheme) *render.Engine {
+	r.t.Helper()
+	if !th.Usable {
+		r.t.Fatalf("not usable: %+v", th)
+	}
+	eng, err := r.mgr.NewPreview(th.Layers, th.Settings)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return eng
+}
+
 func (r *rig) saveAccent(v string) {
 	r.t.Helper()
 	if errs, err := r.mgr.SaveThemeSettings(context.Background(), "sunrise", map[string]any{"accent": v}); err != nil || len(errs) != 0 {
@@ -85,17 +101,17 @@ func TestAsOfThemeVersions(t *testing.T) {
 	t3 := r.dbNow()
 
 	old := r.mgr.AsOfTheme(ctx, t1)
-	if old.Engine == nil || old.Version != "1.0.0" || old.Name != "sunrise" || old.Fallback != "" {
+	if !old.Usable || old.Version != "1.0.0" || old.Name != "sunrise" || old.Fallback != "" {
 		t.Fatalf("as of t1: %+v", old)
 	}
-	if out := r.renderOn(old.Engine); !strings.Contains(out, "v=1.0.0") {
+	if out := r.renderOn(r.engineOf(old)); !strings.Contains(out, "v=1.0.0") {
 		t.Fatalf("as-of page is not the old version:\n%s", out)
 	}
 	cur := r.mgr.AsOfTheme(ctx, t3)
 	if cur.Version != "2.0.0" || cur.Fallback != "" {
 		t.Fatalf("as of t3: %+v", cur)
 	}
-	if cur.Engine != nil && !strings.Contains(r.renderOn(cur.Engine), "v=2.0.0") {
+	if cur.Usable && !strings.Contains(r.renderOn(r.engineOf(cur)), "v=2.0.0") {
 		t.Fatal("as-of page is not the new version")
 	}
 	if out := r.page(); !strings.Contains(out, "v=2.0.0") {
@@ -115,7 +131,7 @@ func TestAsOfThemeSettingsConcurrent(t *testing.T) {
 	r.saveAccent("blue")
 
 	asOf := r.mgr.AsOfTheme(ctx, t1)
-	if asOf.Engine == nil {
+	if !asOf.Usable {
 		t.Fatalf("as of t1: %+v", asOf)
 	}
 	var wg sync.WaitGroup
@@ -143,11 +159,11 @@ func TestAsOfThemeSettingsConcurrent(t *testing.T) {
 			for j := 0; j < 20; j++ {
 				if i%2 == 0 {
 					got := r.mgr.AsOfTheme(ctx, t1)
-					if got.Engine == nil {
-						t.Errorf("as-of engine lost: %+v", got)
+					if !got.Usable {
+						t.Errorf("as-of theme lost: %+v", got)
 						return
 					}
-					if out := r.renderOn(got.Engine); !strings.Contains(out, "accent=red") {
+					if out := r.renderOn(r.engineOf(got)); !strings.Contains(out, "accent=red") {
 						t.Errorf("as-of page shows the wrong accent:\n%s", out)
 						return
 					}
@@ -167,8 +183,8 @@ func TestAsOfThemeFallbacks(t *testing.T) {
 	ctx := context.Background()
 	check := func(t *testing.T, got AsOfTheme, want string) {
 		t.Helper()
-		if got.Engine != nil || got.Fallback != want {
-			t.Fatalf("fallback = %q (engine %v, err %v), want %q", got.Fallback, got.Engine != nil, got.Err, want)
+		if got.Usable || got.Fallback != want {
+			t.Fatalf("fallback = %q (usable %v, err %v), want %q", got.Fallback, got.Usable, got.Err, want)
 		}
 		if got.Name != "sunrise" || got.Version != "1.0.0" {
 			t.Fatalf("the recorded theme is %q %q", got.Name, got.Version)
@@ -195,6 +211,15 @@ func TestAsOfThemeFallbacks(t *testing.T) {
 		if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_package_versions SET data = $1, signature = NULL, signer_key_id = NULL WHERE name = 'sunrise' AND sha256 = $2`, raw, sha); err != nil {
 			t.Fatal(err)
 		}
+		// The server finds out when it builds the engine, and reports it.
+		got := r.mgr.AsOfTheme(ctx, t1)
+		if !got.Usable {
+			t.Fatalf("as of t1: %+v", got)
+		}
+		if _, err := r.mgr.NewPreview(got.Layers, got.Settings); err == nil {
+			t.Fatal("the broken footer must not compile")
+		}
+		r.mgr.NoteAsOfInvalid(got.Key, errors.New("did not compile"))
 		check(t, r.mgr.AsOfTheme(ctx, t1), FallbackInvalid)
 	})
 	t.Run("revoked", func(t *testing.T) {
@@ -237,29 +262,21 @@ func TestAsOfThemeEngineBound(t *testing.T) {
 	r.saveAccent("live")
 	for i, at := range times {
 		got := r.mgr.AsOfTheme(ctx, at)
-		if got.Engine == nil {
+		if !got.Usable {
 			t.Fatalf("t%d: %+v", i+1, got)
 		}
-		if want := "accent=" + string(rune('a'+i)); !strings.Contains(r.renderOn(got.Engine), want) {
+		if want := "accent=" + string(rune('a'+i)); !strings.Contains(r.renderOn(r.engineOf(got)), want) {
 			t.Fatalf("t%d does not show %s", i+1, want)
-		}
-		if got.Engine == r.eng {
-			t.Fatal("an as-of engine is the live engine")
 		}
 	}
 	if n := r.mgr.asOf.len(); n > asOfEngines {
-		t.Fatalf("cache holds %d engines, want <= %d", n, asOfEngines)
+		t.Fatalf("cache holds %d results, want <= %d", n, asOfEngines)
 	}
 	if liveBefore == r.page() {
 		t.Fatal("the live page did not follow the live setting")
 	}
 	if !strings.Contains(r.page(), "accent=live") {
 		t.Fatalf("live page changed by as-of rendering:\n%s", r.page())
-	}
-	for _, e := range r.mgr.asOf.entries {
-		if e.res.eng == r.eng {
-			t.Fatal("the cache holds the live engine")
-		}
 	}
 }
 
@@ -278,10 +295,10 @@ func TestAsOfThemeAfterUninstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := r.mgr.AsOfTheme(ctx, t1)
-	if got.Engine == nil || got.Fallback != "" {
+	if !got.Usable || got.Fallback != "" {
 		t.Fatalf("as of t1 after uninstall: %+v", got)
 	}
-	if out := r.renderOn(got.Engine); !strings.Contains(out, "v=1.0.0") {
+	if out := r.renderOn(r.engineOf(got)); !strings.Contains(out, "v=1.0.0") {
 		t.Fatalf("the uninstalled theme does not render:\n%s", out)
 	}
 }
@@ -308,7 +325,7 @@ func TestAsOfThemeBuildTimeoutIsTransient(t *testing.T) {
 	asOfBuildTimeout = 300 * time.Millisecond
 
 	got := r.mgr.AsOfTheme(ctx, t1)
-	if got.Engine != nil || got.Fallback != FallbackUntrusted || !got.Transient {
+	if got.Usable || got.Fallback != FallbackUntrusted || !got.Transient {
 		t.Fatalf("timed-out trust step: fallback=%q transient=%v err=%v", got.Fallback, got.Transient, got.Err)
 	}
 }
@@ -327,7 +344,33 @@ func TestAsOfThemeVersionReadErrorIsTransient(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := r.mgr.AsOfTheme(ctx, t1)
-	if got.Engine != nil || got.Fallback != FallbackInvalid || !got.Transient || got.Err == nil {
+	if got.Usable || got.Fallback != FallbackInvalid || !got.Transient || got.Err == nil {
 		t.Fatalf("version read error: fallback=%q transient=%v err=%v", got.Fallback, got.Transient, got.Err)
+	}
+}
+
+// A cold as-of lookup compiles nothing: the server builds the one engine (A1).
+func TestAsOfThemeBuildsNoEngine(t *testing.T) {
+	ctx := context.Background()
+	r := asOfRig(t)
+	r.installVersioned("1.0.0")
+	if err := r.mgr.Activate(ctx, "sunrise", false); err != nil {
+		t.Fatal(err)
+	}
+	t1 := r.dbNow()
+	r.installVersioned("2.0.0")
+
+	var previews atomic.Int32
+	prev := r.mgr.NewPreview
+	r.mgr.NewPreview = func(l []fs.FS, st map[string]any) (*render.Engine, error) {
+		previews.Add(1)
+		return prev(l, st)
+	}
+	got := r.mgr.AsOfTheme(ctx, t1)
+	if !got.Usable || got.Version != "1.0.0" {
+		t.Fatalf("as of t1: %+v", got)
+	}
+	if n := previews.Load(); n != 0 {
+		t.Fatalf("AsOfTheme built %d engines, want 0", n)
 	}
 }
