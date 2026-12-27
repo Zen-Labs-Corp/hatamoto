@@ -405,5 +405,6 @@ Each default below is the most reversible option, and the owner may change it.
 - Listing in the connector directories of hosted MCP clients, and live tests
   with hosted MCP clients. Both need accounts and sit outside core.
 - Client ID Metadata Documents, fetched through `safefetch`.
-- Role-scoped connections: [#419](https://github.com/Zen-Labs-Corp/hatamoto/issues/419).
+- Role-scoped connections: [#419](https://github.com/Zen-Labs-Corp/hatamoto/issues/419),
+  decided in [ADR 0021](0021-role-scoped-mcp-connections.md).
 - Implementation, steps 2 to 6 of #418.
