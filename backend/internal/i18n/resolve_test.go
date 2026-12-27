@@ -72,17 +72,17 @@ func TestCheckOverride(t *testing.T) {
 		ok        bool
 	}{
 		{"core.unknown", "[fr] {label}", false},
-		{"core.x:few", "[fr] {label}", false},
+		{"core.x:few", "[fr] x", false},
 		{"core.form.required", "[fr] required", false},
 		{"core.form.required", "[fr] {label} {other}", false},
 		{"core.x", "a&b", false},
-		{"core.count:several", "[fr] {label}", false},
+		{"core.count:several", "[fr] x", false},
 		{"core.form.required", "[fr] {label} is required", true},
 		{"core.count:few", "[fr] few items", true},
 		{"core.count", "[fr] items", false},
 		{"core.count:one", "[fr] {n} item", true},
 		{"core.count:other", "[fr] {n} items", false},
-		{"core.x:other", "[fr] {label}", false},
+		{"core.x:other", "[fr] x", false},
 		{"core.count", "[fr] {n} items", true},
 	}
 	for _, tc := range cases {
