@@ -100,7 +100,6 @@ func (m *Manager) AsOfTheme(ctx context.Context, at time.Time) AsOfTheme {
 	return out
 }
 
-// buildAsOf runs on a cache miss: archive read, trust, manifest.
 // NoteAsOfInvalid records that the engine of the theme version behind key (AsOfTheme.Key)
 // did not build: later dates of that version fall back without another build.
 func (m *Manager) NoteAsOfInvalid(key string, err error) {
@@ -110,6 +109,7 @@ func (m *Manager) NoteAsOfInvalid(key string, err error) {
 	m.asOf.put(key, asOfResult{fallback: FallbackInvalid, err: err})
 }
 
+// buildAsOf runs on a cache miss: archive read, trust, manifest.
 func (m *Manager) buildAsOf(ctx context.Context, name, sha string, stored jsontext.Value) asOfResult {
 	var layers []fs.FS
 	var schema jsontext.Value // the built-in theme has none and needs no trust check
