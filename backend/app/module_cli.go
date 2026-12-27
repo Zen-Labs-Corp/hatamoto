@@ -16,7 +16,7 @@ import (
 // coreWords are the first words handled by the switch in parseArgs. Keep in
 // sync with it: a module command never shadows one of them.
 var coreWords = []string{
-	"builder", "doctor", "locales", "serve", "supervise", "update", "migrate", "user",
+	"builder", "doctor", "locales", "i18n", "serve", "supervise", "update", "migrate", "user",
 	"admin-url", "media", "static", "gallery", "render", "routes", "plugins", "version", "healthcheck",
 	"help", "-h", "--help", "sanitize-html-sections",
 }
