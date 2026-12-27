@@ -327,6 +327,11 @@ type toolSpec struct {
 	// destructive marks writes that replace or remove existing content; MCP
 	// clients use it to ask the user first.
 	destructive bool
+	// proposeAction, when set, lets a sign-in connection whose person lacks action
+	// but holds this one reach the service, which stages the change when the
+	// review gate holds it and refuses it by the role model when not (ADR 0021
+	// decision 1, the propose path). API keys ignore it.
+	proposeAction authz.Action
 }
 
 // register adds a tool: scope check, rate limit, audit and error mapping wrap
