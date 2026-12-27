@@ -340,7 +340,10 @@ other plugins still run. An action failure is logged. The instance that failed
 is discarded, never reused. An empty output from a filter means "unchanged". A guest that only reports an
 ordinary error (error message plus non-zero status, no trap) keeps its
 instance. A hook that traps or times out 3 calls in a row is switched off for
-30 seconds (logged once; calls fail open at once), per plugin and hook.
+5 seconds; each time it fails again right after the pause, the pause doubles, up to
+30 seconds, and one successful call resets it (logged when it opens; calls fail open at
+once), per plugin and hook. Waiting for a free instance and starting one never count
+toward the timeout.
 
 **Exception:** `access.check` fails closed: any failure serves the teaser of a gated entry, never the body (see [Access provider](#access-provider-sdk-031)). `access.visitor` fails to public: any failure answers `{"level":"public","tiers":[]}`, as if the visitor held nothing (see [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032)). `access.gate` fails open: any failure leaves the gate section as it was (see [Access provider](#access-provider-sdk-031)).
 
@@ -353,7 +356,7 @@ The one deliberate exception is `entity.before_save`, which runs only while the 
 with `<reason>`). One failed call there still fails open. While the circuit breaker has this hook
 switched off (3 failed calls in a row, see above), the save is **refused**
 instead, with the message that the plugin hook is disabled after repeated
-failures; it works again when the 30 seconds are over. Filters of other hooks
+failures; it works again when the pause is over. Filters of other hooks
 stay fail open. The filter also runs for an update dry run (`dry_run`): it receives the normal `update` draft (after a merge patch is applied) and must not have side effects beyond returning the draft.
 
 `comment.check` is the second deliberate exception, and it fails closed in the other direction: it runs on a comment a visitor is submitting, and any error, trap, timeout, `hatamoto:reject:` answer, busy plugin or open circuit breaker **holds the comment for moderation** (it is not lost and not published). All plugins share one budget of 500 ms for the whole chain, and each call also has the plugin's own hook timeout (default 250 ms, `limits.hook_timeouts_ms["comment.check"]`). A cold plugin instance may not start within the budget, so the first comment after a restart can be held. The filter is registered only while the plugin holds `comments.read`.
@@ -1445,7 +1448,7 @@ copying:
   deals with column types.
 - **A queue in a table, drained by cron.** Action hooks must be fast and must not
   touch the network: a slow call there holds one of the plugin's instances, and a
-  few traps open the circuit breaker (30 s of dropped events). Core webhooks follow
+  few traps open the circuit breaker (up to 30 s of dropped events). Core webhooks follow
   the same rule: events only insert delivery rows. The cron job claims due rows one at a time atomically
   (`... FOR UPDATE SKIP LOCKED` in a `WITH ... UPDATE ... RETURNING`) and leases
   them for a minute, so two callers never send one delivery twice, sends within a
