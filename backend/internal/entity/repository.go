@@ -99,9 +99,11 @@ func (r *PostgresSchemaRepository) Create(ctx context.Context, input *CreateSche
 	}
 
 	var s EntitySchema
-	err = conn.QueryRow(ctx, query,
+	err = database.QueryRowAs(ctx, conn, func(row pgx.Row) error {
+		return row.Scan(&s.ID, &s.Name, &s.Slug, &s.Description, &s.Schema, &s.IsBuiltin, &s.CreatedAt, &s.UpdatedAt, &s.Settings)
+	}, query,
 		id, input.Name, input.Slug, input.Description, input.Schema, now, now, settings, input.OriginPlugin,
-	).Scan(&s.ID, &s.Name, &s.Slug, &s.Description, &s.Schema, &s.IsBuiltin, &s.CreatedAt, &s.UpdatedAt, &s.Settings)
+	)
 
 	if err != nil {
 		if isPgUniqueViolation(err) {
@@ -196,7 +198,13 @@ func (r *PostgresSchemaRepository) Update(ctx context.Context, id uuid.UUID, inp
 		return nil, err
 	}
 	defer conn.Release()
-	return r.update(ctx, conn, id, input)
+	var out *EntitySchema
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		var uerr error
+		out, uerr = r.update(ctx, tx, id, input)
+		return uerr
+	})
+	return out, err
 }
 
 // UpdateTx is Update inside tx.
@@ -271,7 +279,7 @@ func (r *PostgresSchemaRepository) Delete(ctx context.Context, id uuid.UUID) err
 	}
 	defer conn.Release()
 
-	result, err := conn.Exec(ctx, `DELETE FROM hatamoto_entity_schemas WHERE id = $1`, id)
+	result, err := database.ExecAs(ctx, conn, `DELETE FROM hatamoto_entity_schemas WHERE id = $1`, id)
 	if err != nil {
 		// Check for foreign key constraint (schema is in use)
 		if isPgForeignKeyViolation(err) {
