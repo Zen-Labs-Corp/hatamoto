@@ -1,0 +1,12 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/sectionheadact" dict "V" $ "Actions" .Actions}}
+{{template "hm/formerrors" dict "Errors" .Summary}}
+{{if .Multi}}{{template "hm/tabs" dict "Label" "Locale" "Items" .Tabs}}
+{{end}}{{template "hm/callout" dict "Kind" "info" "ID" "locale-texts-help" "Title" "Leave a text blank to show the English text" "Body" "A blank text, or one equal to the English text, resets the string to English. Keep placeholders in braces, such as {label}, as they are."}}
+<form method="post" action="{{.Action}}?locale={{.Tag}}" id="locale-texts">
+{{template "hm/csrf" $}}
+<input type="hidden" name="locale" value="{{.Tag}}">
+{{template "hm/table" .Table}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
+</form>
+{{end}}{{end}}
