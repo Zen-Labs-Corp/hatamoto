@@ -301,3 +301,37 @@ func TestLeafDeps(t *testing.T) {
 		}
 	}
 }
+
+func TestResolverDuplicateKeysDeterministic(t *testing.T) {
+	id := "core.consent.accept"
+	for i := 0; i < 50; i++ { // map order is random: unsorted iteration fails with p~1-2^-50
+		r := testResolver(Overrides{"FR_fr": {id: "a"}, "fr_FR": {id: "b"}})
+		if got := r.For("fr-FR").T(id); got != "b" {
+			t.Fatalf("run %d: got %q", i, got)
+		}
+	}
+}
+
+func TestHasOverridesAndIsZero(t *testing.T) {
+	id := "core.consent.accept"
+	var nilRes *Resolver
+	if nilRes.HasOverrides() || testResolver(nil).HasOverrides() {
+		t.Error("empty resolver reports overrides")
+	}
+	if testResolver(Overrides{"fr": {"core.zz": "x"}, "x y": {id: "x"}}).HasOverrides() {
+		t.Error("invalid overrides counted")
+	}
+	r := testResolver(Overrides{"fr": {id: "[fr] Accept"}})
+	if !r.HasOverrides() {
+		t.Error("valid override not counted")
+	}
+	if !(Localizer{}).IsZero() || r.For("en").IsZero() {
+		t.Error("IsZero wrong")
+	}
+}
+
+func TestPublicCatalogEmpty(t *testing.T) {
+	if Public().Len() != 0 {
+		t.Errorf("Public has %d entries", Public().Len())
+	}
+}

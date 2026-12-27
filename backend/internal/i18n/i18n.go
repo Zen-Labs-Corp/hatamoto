@@ -162,7 +162,7 @@ func formName(f plural.Form) string {
 // its script (explicit, or the CLDR likely script) is in this set.
 var rtlScripts = func() map[language.Script]bool {
 	m := map[language.Script]bool{}
-	for _, c := range strings.Fields("Adlm Arab Hebr Mand Mend Nkoo Rohg Samr Syrc Thaa Yezi") {
+	for _, c := range strings.Fields("Adlm Arab Aran Hebr Mand Mend Nkoo Rohg Samr Syrc Syre Syrj Syrn Thaa Yezi") {
 		m[language.MustParseScript(c)] = true
 	}
 	return m

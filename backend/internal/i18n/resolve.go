@@ -1,7 +1,9 @@
 package i18n
 
 import (
+	"maps"
 	"math"
+	"slices"
 
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
@@ -19,12 +21,14 @@ type Resolver struct {
 
 // NewResolver normalizes locale keys (invalid ones are dropped), copies the
 // maps and drops entries that fail cat.CheckOverride. When two raw keys
-// normalize to one tag, the raw key that is already canonical wins a conflict.
+// normalize to one tag, the raw key that is already canonical wins a conflict;
+// among non-canonical keys the last one in byte order wins.
 func NewResolver(cat *Catalog, ov Overrides) *Resolver {
 	r := &Resolver{cat: cat, ov: Overrides{}}
 	canonical := func(raw, norm string) bool { return raw == norm }
 	for pass := 0; pass < 2; pass++ { // non-canonical first, canonical last (wins)
-		for raw, texts := range ov {
+		for _, raw := range slices.Sorted(maps.Keys(ov)) {
+			texts := ov[raw]
 			norm, ok := NormalizeLocale(raw)
 			if !ok || canonical(raw, norm) != (pass == 1) {
 				continue
@@ -43,6 +47,9 @@ func NewResolver(cat *Catalog, ov Overrides) *Resolver {
 	return r
 }
 
+// HasOverrides reports whether r holds any valid override. It is nil-safe.
+func (r *Resolver) HasOverrides() bool { return r != nil && len(r.ov) > 0 }
+
 // Catalog returns the English catalog.
 func (r *Resolver) Catalog() *Catalog { return r.cat }
 
@@ -54,6 +61,9 @@ type Localizer struct {
 	layers [2]map[string]string // exact tag, then base language; nil skipped
 	tag    language.Tag         // set only when a layer exists
 }
+
+// IsZero reports whether l is the zero Localizer (no resolver).
+func (l Localizer) IsZero() bool { return l.r == nil }
 
 // For returns the localizer for locale. A resolver without overrides returns
 // before any parsing, so English costs no allocation.

@@ -126,7 +126,7 @@ func TestNormalizeLocale(t *testing.T) {
 }
 
 func TestDir(t *testing.T) {
-	for _, l := range strings.Fields("ar he iw dv syr nqo ff-Adlm ku-Arab ur") {
+	for _, l := range strings.Fields("ar he iw dv syr nqo ff-Adlm ku-Arab ur ur-Aran syr-Syre syr-Syrj syr-Syrn") {
 		if Dir(l) != "rtl" || !IsRTL(l) {
 			t.Errorf("%q not rtl", l)
 		}
@@ -141,9 +141,10 @@ func TestDir(t *testing.T) {
 // rtlUnicodeName maps each ISO 15924 code to its Unicode script table name
 // (x/text has no such mapping).
 var rtlUnicodeName = map[string]string{
-	"Adlm": "Adlam", "Arab": "Arabic", "Hebr": "Hebrew", "Mand": "Mandaic",
+	"Adlm": "Adlam", "Arab": "Arabic", "Aran": "Arabic", "Hebr": "Hebrew", "Mand": "Mandaic",
 	"Mend": "Mende_Kikakui", "Nkoo": "Nko", "Rohg": "Hanifi_Rohingya",
-	"Samr": "Samaritan", "Syrc": "Syriac", "Thaa": "Thaana", "Yezi": "Yezidi",
+	"Samr": "Samaritan", "Syrc": "Syriac", "Syre": "Syriac", "Syrj": "Syriac",
+	"Syrn": "Syriac", "Thaa": "Thaana", "Yezi": "Yezidi",
 }
 
 var ltrUnicodeName = map[string]string{
