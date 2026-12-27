@@ -31,6 +31,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/frameticket"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/session"
@@ -214,6 +215,14 @@ type Mailer interface {
 	SendTrackedWith(ctx context.Context, opts email.SendOptions, to []string, subject, htmlBody, textBody string) (string, error)
 }
 
+// I18nOverrides is the owner override store of public core strings
+// (i18nstore.Store). nil answers Settings > Locales > Language texts with 503.
+type I18nOverrides interface {
+	Catalog() *i18n.Catalog
+	List(ctx context.Context, locale string) (map[string]string, error)
+	Apply(ctx context.Context, locale string, set map[string]string, clear []string) error
+}
+
 // Deps is everything the admin needs. Interfaces are declared here (not in the
 // services) so handler tests run on fakes without a database.
 type Deps struct {
@@ -274,6 +283,9 @@ type Deps struct {
 	// answers that section with 404. Set it only when non-nil: a typed nil
 	// would defeat the check.
 	Webhooks WebhookStore
+	// I18n is the store of Settings > Locales > Language texts; it must be the
+	// one the renderer reads, so a save reaches public pages at once.
+	I18n I18nOverrides
 	// WebhookDeliveryOn is true when a job sends queued webhooks; false shows
 	// the "delivery is switched off" notice.
 	WebhookDeliveryOn bool

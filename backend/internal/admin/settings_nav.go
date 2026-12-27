@@ -64,7 +64,7 @@ var settingsLive = map[string]bool{
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
 	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
-	"review": true, "media-limits": true, "public-api": true, "connected-apps": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
+	"review": true, "media-limits": true, "public-api": true, "connected-apps": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "locale-texts": true, "search-replace": true,
 }
 
 // adminArea is a primary nav item with a secondary sidebar of sections and
@@ -88,6 +88,7 @@ var settingsRegistry = []settingsSectionDef{
 		{ID: "locales", Label: "Locales", Final: "/settings/locales", Cap: authz.ActionSettingsManage},
 		{ID: "locale-addresses", Label: "Addresses and search engines", Final: "/settings/locales/addresses", Cap: authz.ActionSettingsManage},
 		{ID: "locale-business", Label: "Business details", Final: "/settings/locales/business", Cap: authz.ActionSettingsManage},
+		{ID: "locale-texts", Label: "Language texts", Final: "/settings/locales/texts", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "users", Label: "Users", Icon: "users", Desc: "Who can sign in and what they can do.", Group: "Site", Tabs: []settingsTabDef{
 		{ID: "users", Label: "Users", Final: "/settings/users", Cap: authz.ActionUserManage},

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 
@@ -227,5 +228,31 @@ func TestSnapshotMemoCountMatchesEntries(t *testing.T) {
 	sn.memo.Range(func(any, any) bool { count++; return true })
 	if got := int(sn.n.Load()); got != count {
 		t.Errorf("counter %d != %d memo entries", got, count)
+	}
+}
+
+func TestApplyRefusesBeforeSQL(t *testing.T) {
+	s := NewStatic(testCat, nil)
+	ctx := context.Background()
+	hello := map[string]string{"core.test.hello": "[fr] Hello"}
+	for name, c := range map[string]struct {
+		set   map[string]string
+		clear []string
+	}{
+		"bad row":   {map[string]string{"core.test.greet": "[fr] Hi {other}"}, nil},
+		"both":      {hello, []string{"core.test.hello"}},
+		"empty key": {nil, []string{""}},
+		"long key":  {nil, []string{strings.Repeat("a", 141)}},
+	} {
+		err := s.Apply(ctx, "fr", c.set, c.clear)
+		if err == nil || errors.Is(err, errReadOnly) {
+			t.Errorf("%s: %v, want a validation error", name, err)
+		}
+	}
+	if err := s.Apply(ctx, "fr", nil, nil); err != nil {
+		t.Errorf("nothing to do: %v", err)
+	}
+	if err := s.Apply(ctx, "fr", nil, []string{"core.test.gone"}); !errors.Is(err, errReadOnly) {
+		t.Errorf("valid clear on a static store: %v", err)
 	}
 }

@@ -101,6 +101,18 @@ Themes print some words of their own, such as button labels. An owner translates
 
 Each locale can have its own business details, such as an address and phone number, under **Settings > Locales > Business details**. The site name, logo and tagline are not per locale. See [JSON-LD](../ai-seo/json-ld.md) for how the details reach search engines, and [Site language](../getting-started/site-language.md) for the API.
 
+## Language texts
+
+Public pages print a few words of their own, such as the consent banner buttons and the "required" note on forms. An owner translates them under **Settings > Locales > Language texts** (`<admin>/settings/locales/texts`), one tab per locale.
+
+Each row shows the string ID, the English text and a field for your text. Leave a field blank, or type the English text again, to go back to English. Some strings hold a placeholder such as `{label}`. Your text must keep the same placeholders as the English text. A text may not contain `<`, `>` or `&`.
+
+Some strings have one text per plural form, and the page lists the forms the locale uses. For `fr` that is `one` and `other`.
+
+The **Import catalog file** page takes a catalog file of up to 4 MiB for one of your locales. The import is all or nothing: if any row is refused, the page lists the problems (up to 20) and saves nothing. An import never deletes a saved text.
+
+A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Core text stays English until later releases move more strings to the catalog.
+
 ## Convert region page trees
 
 Some sites keep each region in its own page tree, such as `/fr/...` and `/it/...`, each with a region attribute on its pages. The converter turns those trees into real locales without changing any public address.

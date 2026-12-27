@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -202,6 +203,21 @@ func TestRTLScriptsMatchUnicodeBidi(t *testing.T) {
 		}
 		if r, l := bidiCounts(t, name); l <= r {
 			t.Errorf("%s (%s): L %d <= R/AL %d", code, name, l, r)
+		}
+	}
+}
+
+func TestPluralForms(t *testing.T) {
+	for locale, want := range map[string][]string{
+		"en": {"one", "other"},
+		"fr": {"one", "other"},
+		"pl": {"one", "few", "many", "other"},
+		"ar": {"zero", "one", "two", "few", "many", "other"},
+		"":   {"one", "other"},
+		"!!": {"one", "other"},
+	} {
+		if got := PluralForms(locale); !slices.Equal(got, want) {
+			t.Errorf("PluralForms(%q) = %v, want %v", locale, got, want)
 		}
 	}
 }
