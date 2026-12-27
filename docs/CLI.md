@@ -172,7 +172,7 @@ hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translate
 - Empty texts and texts equal to the English source are skipped. Every other text is checked against the catalog: the ID must exist, the placeholders must match the English text, and the text must pass the text rules. Rows are saved in one transaction, so a failure saves none of them.
 - `--dry-run` validates the file, prints how many strings it would save and opens no database.
 - Exit codes: 0 ok, 2 drift for `extract --check` or at least one refused row for `import` (every problem is printed and nothing is saved), 1 usage, IO or any other failure.
-- Import is an upsert: strings missing from the file keep their saved text. A running server picks up changes within 60 seconds.
+- Import is an upsert: strings missing from the file keep their saved text. A running server picks up changes within 60 seconds. To reset a string to English, clear it under Settings > Locales > Language texts; the same page imports a catalog file.
 
 ## static export
 

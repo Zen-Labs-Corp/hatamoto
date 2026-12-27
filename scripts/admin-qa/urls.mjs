@@ -94,6 +94,8 @@ export const screens = [
   { name: "settings-locale-addresses", path: "/admin/settings/locales/addresses", mock: "s1", roles: O },
   { name: "settings-locale-remove-confirm", path: "/admin/settings/locales/remove/fr", mock: null, roles: O, status: 404 }, // the default seed is single-locale, so the locale is unknown (404); with fr seeded through Add locale this is the confirm page (200)
   { name: "settings-locale-business", path: "/admin/settings/locales/business", mock: "s1", roles: O },
+  { name: "settings-locale-texts", path: "/admin/settings/locales/texts", mock: "s1", roles: O },
+  { name: "settings-locale-texts-import", path: "/admin/settings/locales/texts/import", mock: "s1", roles: O },
   { name: "settings-search-replace", path: "/admin/settings/search-replace", mock: null, roles: O },
   { name: "settings-embeds", path: "/admin/settings/embeds", mock: null, roles: O },
   { name: "settings-tracking", path: "/admin/settings/tracking", mock: null, roles: O },
