@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"math"
 	"os/exec"
 	"slices"
 	"strings"
@@ -157,9 +158,11 @@ func TestResolverBaseFallbackSameScriptOnly(t *testing.T) {
 
 func TestResolverCanonicalKeyWins(t *testing.T) {
 	id := "core.consent.accept"
-	r := testResolver(Overrides{"fr_FR": {id: "[raw]"}, "fr-FR": {id: "[canonical]"}})
-	if got := r.For("fr-FR").T(id); got != "[canonical]" {
-		t.Errorf("got %q", got)
+	for i := 0; i < 50; i++ { // map order is random: a missing two-pass fails with p~1-2^-50
+		r := testResolver(Overrides{"fr_FR": {id: "[raw]"}, "fr-FR": {id: "[canonical]"}})
+		if got := r.For("fr-FR").T(id); got != "[canonical]" {
+			t.Fatalf("run %d: got %q", i, got)
+		}
 	}
 }
 
@@ -200,6 +203,37 @@ func TestLocalizerNamedArgs(t *testing.T) {
 	}
 }
 
+func TestLocalizerPluralBaseLanguage(t *testing.T) {
+	id := "core.comment.count"
+	r := testResolver(Overrides{
+		"fr":    {id: "[fr] other {n}", Key(id, "one"): "[fr] one {n}"},
+		"fr-CA": {Key(id, "one"): "[fr-CA] one {n}"},
+	})
+	l := r.For("fr-CA")
+	if got := l.Plural(id, 1); got != "[fr-CA] one 1" {
+		t.Errorf("exact category: %q", got)
+	}
+	if got := l.Plural(id, 5); got != "[fr] other 5" {
+		t.Errorf("base other: %q", got)
+	}
+	baseOnly := testResolver(Overrides{"fr": {Key(id, "one"): "[fr] one {n}", id: "[fr] other {n}"}})
+	if got := baseOnly.For("fr-CA").Plural(id, 0); got != "[fr] one 0" {
+		t.Errorf("base category: %q", got)
+	}
+}
+
+func TestAbsIntMinInt(t *testing.T) {
+	if got := absInt(math.MinInt); got != math.MaxInt {
+		t.Errorf("absInt(MinInt) = %d", got)
+	}
+	if got := absInt(-3); got != 3 {
+		t.Errorf("absInt(-3) = %d", got)
+	}
+	if got := PluralForm("pl", math.MinInt); got == "" {
+		t.Error("empty form")
+	}
+}
+
 func TestLocalizerPlural(t *testing.T) {
 	id := "core.comment.count"
 	ar := testResolver(Overrides{"ar": {
@@ -215,12 +249,29 @@ func TestLocalizerPlural(t *testing.T) {
 	if got := l.Plural(id, 1); got != "[ar] other 1" {
 		t.Errorf("one falls to other: %q", got)
 	}
-	pl := testResolver(nil).For("pl")
-	if got := pl.Plural(id, 1); got != "1 comment" {
+	pl := testResolver(Overrides{"pl": {
+		id: "[pl] other {n}", Key(id, "one"): "[pl] one {n}",
+		Key(id, "few"): "[pl] few {n}", Key(id, "many"): "[pl] many {n}",
+	}}).For("pl")
+	for _, tc := range []struct {
+		n    int
+		want string
+	}{{1, "[pl] one 1"}, {2, "[pl] few 2"}, {5, "[pl] many 5"}, {22, "[pl] few 22"}} {
+		if got := pl.Plural(id, tc.n); got != tc.want {
+			t.Errorf("pl %d: %q, want %q", tc.n, got, tc.want)
+		}
+	}
+	// English fallback uses English rules, not the locale's: fr treats 0 as
+	// "one" ("0 comment"), English as "other".
+	fr := testResolver(Overrides{"fr": {"core.consent.accept": "[fr] Accept"}}).For("fr")
+	if got := fr.Plural(id, 0); got != "0 comments" {
+		t.Errorf("english rules on fallback: %q", got)
+	}
+	if got := fr.Plural(id, 1); got != "1 comment" {
 		t.Errorf("english one: %q", got)
 	}
-	if got := pl.Plural(id, 5); got != "5 comments" {
-		t.Errorf("english other: %q", got)
+	if got := fr.Plural(id, math.MinInt); !strings.HasSuffix(got, " comments") {
+		t.Errorf("MinInt: %q", got)
 	}
 	if got := pl.Plural("core.nope.id", 5); got != "core.nope.id" {
 		t.Errorf("unknown: %q", got)

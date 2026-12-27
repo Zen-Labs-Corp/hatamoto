@@ -1,6 +1,8 @@
 package i18n
 
 import (
+	"math"
+
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
 )
@@ -129,7 +131,7 @@ func (l Localizer) Plural(id string, n int, args ...Arg) string {
 	if !ok {
 		return id
 	}
-	if text, ok := e.Plural[PluralForm("en", n)]; ok {
+	if text, ok := e.Plural[pluralTag(language.English, n)]; ok {
 		return Format(text, args...)
 	}
 	return Format(e.Text, args...)
@@ -142,7 +144,12 @@ func (r *Resolver) catalog() *Catalog {
 	return r.cat
 }
 
+// absInt is |n|; math.MinInt has no positive counterpart and clamps to
+// math.MaxInt (the plural tables panic on a negative index).
 func absInt(n int) int {
+	if n == math.MinInt {
+		return math.MaxInt
+	}
 	if n < 0 {
 		return -n
 	}

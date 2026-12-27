@@ -138,10 +138,7 @@ func PluralForm(locale string, n int) string {
 }
 
 func pluralTag(tag language.Tag, n int) string {
-	if n < 0 {
-		n = -n
-	}
-	return formName(plural.Cardinal.MatchPlural(tag, n, 0, 0, 0, 0))
+	return formName(plural.Cardinal.MatchPlural(tag, absInt(n), 0, 0, 0, 0))
 }
 
 func formName(f plural.Form) string {
