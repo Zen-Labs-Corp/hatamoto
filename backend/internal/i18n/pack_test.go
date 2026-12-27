@@ -124,3 +124,23 @@ func TestLanguagePackReadBounded(t *testing.T) {
 		t.Fatalf("read %d bytes past the limit", 10-r.Len())
 	}
 }
+
+func TestLanguagePackErrorClipsValues(t *testing.T) {
+	long := strings.Repeat("é", 500)
+	head := `{"format":1,"scope":"public","locale":"fr","entries":`
+	for name, in := range map[string]string{
+		"scope":  `{"format":1,"scope":"` + long + `","locale":"fr","entries":[]}`,
+		"locale": `{"format":1,"scope":"public","locale":"` + long + `","entries":[]}`,
+		"id":     head + `[{"id":"` + long + `","text":"T"}]}`,
+		"source": head + `[{"id":"core.t.a","text":"T","source":"` + long + `"}]}`,
+		"plural": head + `[{"id":"core.t.a","text":"T","plural":{"` + long + `":"T"}}]}`,
+	} {
+		_, err := ParsePackFile([]byte(in))
+		if err == nil {
+			t.Fatalf("%s: want an error", name)
+		}
+		if !strings.Contains(err.Error(), "…") || strings.Contains(err.Error(), strings.Repeat("é", 100)) {
+			t.Errorf("%s: value not clipped: %.200s", name, err)
+		}
+	}
+}

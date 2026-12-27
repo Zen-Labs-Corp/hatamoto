@@ -68,6 +68,18 @@ func ValidPackText(s string) error {
 	return nil
 }
 
+// maxEchoRunes bounds a file-supplied value repeated in an error message.
+const maxEchoRunes = 64
+
+// clip shortens s to maxEchoRunes runes plus "…", so an error message cannot
+// carry a whole attacker-sized value.
+func clip(s string) string {
+	if utf8.RuneCountInString(s) <= maxEchoRunes {
+		return s
+	}
+	return string([]rune(s)[:maxEchoRunes]) + "…"
+}
+
 // ReadPackFile reads a pack catalog file from r, reading at most PackMaxBytes
 // plus one byte, and refuses a file over PackMaxBytes.
 func ReadPackFile(r io.Reader) ([]byte, error) {
@@ -124,11 +136,11 @@ func ParsePackFile(b []byte) (*PackFile, error) {
 		return nil, fmt.Errorf("catalog file: %w", err)
 	}
 	if f.Scope != ScopePublic && f.Scope != ScopeAdmin {
-		return nil, fmt.Errorf("catalog scope %q, want %q or %q", f.Scope, ScopePublic, ScopeAdmin)
+		return nil, fmt.Errorf("catalog scope %q, want %q or %q", clip(f.Scope), ScopePublic, ScopeAdmin)
 	}
 	loc, ok := NormalizeLocale(f.Locale)
 	if !ok {
-		return nil, fmt.Errorf("catalog locale %q is not a valid language tag", f.Locale)
+		return nil, fmt.Errorf("catalog locale %q is not a valid language tag", clip(f.Locale))
 	}
 	f.Locale = loc
 	if len(f.Entries) > PackMaxEntries {
@@ -137,27 +149,27 @@ func ParsePackFile(b []byte) (*PackFile, error) {
 	seen := make(map[string]bool, len(f.Entries))
 	for _, e := range f.Entries {
 		if !ValidID(e.ID) {
-			return nil, fmt.Errorf("invalid string id %q", e.ID)
+			return nil, fmt.Errorf("invalid string id %q", clip(e.ID))
 		}
 		if seen[e.ID] {
-			return nil, fmt.Errorf("%s: duplicate id", e.ID)
+			return nil, fmt.Errorf("%s: duplicate id", clip(e.ID))
 		}
 		seen[e.ID] = true
 		if e.Source != "" && !sourceRE.MatchString(e.Source) {
-			return nil, fmt.Errorf("%s: source %q is not 16 lower-case hex characters", e.ID, e.Source)
+			return nil, fmt.Errorf("%s: source %q is not 16 lower-case hex characters", clip(e.ID), clip(e.Source))
 		}
 		if e.Text != "" {
 			if err := ValidPackText(e.Text); err != nil {
-				return nil, fmt.Errorf("%s: %w", e.ID, err)
+				return nil, fmt.Errorf("%s: %w", clip(e.ID), err)
 			}
 		}
 		for _, form := range slices.Sorted(maps.Keys(e.Plural)) {
 			if !slices.Contains(categories, form) {
-				return nil, fmt.Errorf("%s: plural key %q is not a plural category (the other form goes in text)", e.ID, form)
+				return nil, fmt.Errorf("%s: plural key %q is not a plural category (the other form goes in text)", clip(e.ID), clip(form))
 			}
 			if text := e.Plural[form]; text != "" {
 				if err := ValidPackText(text); err != nil {
-					return nil, fmt.Errorf("%s:%s: %w", e.ID, form, err)
+					return nil, fmt.Errorf("%s:%s: %w", clip(e.ID), clip(form), err)
 				}
 			}
 		}
