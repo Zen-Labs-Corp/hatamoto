@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"hatamoto.dev/core/internal/consent"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18nstore"
 	"hatamoto.dev/core/internal/render"
 )
 
@@ -207,5 +209,43 @@ func TestConsentScriptServedWhenStoreFails(t *testing.T) {
 	e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, render.AssetPrefix+render.ConsentScriptName, nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", rec.Code)
+	}
+}
+
+func TestConsentScriptPerLocale(t *testing.T) {
+	get := func(t *testing.T, ov i18n.Overrides, query string) string {
+		t.Helper()
+		s, _, _ := consentServer(`{"enabled":true,"region":"eu_uk","categories":["analytics"],"title":"T","text":"X"}`)
+		s.i18n = i18nstore.NewStatic(i18n.Public(), ov)
+		s.installConsentRender()
+		t.Cleanup(func() { render.SetConsent(nil) })
+		e, err := render.New(render.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		e.AssetHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, render.AssetPrefix+render.ConsentScriptName+query, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status %d", query, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	ov := i18n.Overrides{"fr": {"core.consent.accept": "[fr] Accept all"}}
+	fr := get(t, ov, "?v=1&l=fr")
+	if !strings.Contains(fr, `"accept":"[fr] Accept all"`) || !strings.Contains(fr, `"title":"T"`) {
+		t.Errorf("fr body: %.300s", fr)
+	}
+	english := get(t, ov, "?v=1")
+	if !strings.Contains(english, `"accept":"Accept all"`) {
+		t.Errorf("english body: %.300s", english)
+	}
+	for _, q := range []string{"?v=1&l=en", "?v=1&l=%0Abad"} {
+		if got := get(t, ov, q); got != english {
+			t.Errorf("%s differs from the English body", q)
+		}
+	}
+	title := get(t, i18n.Overrides{"fr": {"core.consent.title": "[fr] T"}}, "?v=1&l=fr")
+	if !strings.Contains(title, `"title":"[fr] T"`) {
+		t.Errorf("title override lost: %.300s", title)
 	}
 }

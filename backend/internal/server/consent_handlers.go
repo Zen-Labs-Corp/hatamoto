@@ -8,6 +8,7 @@ import (
 
 	"hatamoto.dev/core/internal/agents"
 	"hatamoto.dev/core/internal/consent"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/render"
 )
@@ -20,7 +21,7 @@ const consentBodyMax = 256
 // is cached, it serves the default categories (all denied until chosen) rather
 // than letting the script 404 and every category read as granted.
 func (s *Server) installConsentRender() {
-	render.SetConsent(func(ctx context.Context) (render.ConsentConfig, bool) {
+	render.SetConsent(func(ctx context.Context, locale string) (render.ConsentConfig, bool) {
 		if s.consentStore == nil {
 			return render.ConsentConfig{}, false
 		}
@@ -33,18 +34,20 @@ func (s *Server) installConsentRender() {
 		if !set.Enabled {
 			return render.ConsentConfig{}, false
 		}
-		strs := make(map[string]string, len(consent.DefaultStrings))
-		for k, v := range consent.DefaultStrings {
-			strs[k] = v
-		}
-		return render.ConsentConfig{
+		l := s.consentLocalizer(ctx, locale)
+		strs, title, text, localized := consent.Localize(set, l)
+		cfg := render.ConsentConfig{
 			Version:    set.Version(),
 			Categories: set.Categories,
 			Region:     set.Region,
-			Title:      set.Title,
-			Text:       set.Text,
+			Title:      title,
+			Text:       text,
 			Strings:    strs,
-		}, true
+		}
+		if localized {
+			cfg.Locale = l.Locale()
+		}
+		return cfg, true
 	})
 }
 
@@ -105,4 +108,17 @@ func (p privacyAdmin) Save(ctx context.Context, s consent.Settings) error {
 }
 func (p privacyAdmin) Counts(ctx context.Context, days int) ([]consent.DayCounts, error) {
 	return p.counter.Last(ctx, days)
+}
+
+// consentLocalizer is the owner-text localizer of locale for the banner: the
+// zero Localizer (English) without a store, for "" or for an invalid tag.
+func (s *Server) consentLocalizer(ctx context.Context, locale string) i18n.Localizer {
+	if s.i18n == nil || locale == "" {
+		return i18n.Localizer{}
+	}
+	tag, ok := i18n.NormalizeLocale(locale)
+	if !ok {
+		return i18n.Localizer{}
+	}
+	return s.i18n.Get(ctx).For(tag)
 }
