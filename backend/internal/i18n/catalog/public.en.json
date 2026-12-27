@@ -76,20 +76,135 @@
       "text": "Cookies on this site"
     },
     {
+      "id": "core.contact.call",
+      "text": "Call us"
+    },
+    {
+      "id": "core.contact.email",
+      "text": "Send an email"
+    },
+    {
+      "id": "core.contact.sms",
+      "text": "Send a text"
+    },
+    {
+      "id": "core.contact.whatsapp",
+      "text": "Chat on WhatsApp"
+    },
+    {
+      "id": "core.form.bad_format",
+      "text": "{label} is not in the expected format"
+    },
+    {
+      "id": "core.form.captcha_required",
+      "text": "Please complete the spam check and try again."
+    },
+    {
       "id": "core.form.captcha_retry",
       "text": "The spam check could not be completed. Please try again."
+    },
+    {
+      "id": "core.form.choose_listed",
+      "text": "Choose only the listed options for {label}"
+    },
+    {
+      "id": "core.form.choose_one",
+      "text": "Choose one of the listed options for {label}"
+    },
+    {
+      "id": "core.form.failed",
+      "text": "Sorry, your message could not be sent. Please check the form and try again."
+    },
+    {
+      "id": "core.form.file_busy",
+      "text": "{label} can't be accepted right now. Try again later."
+    },
+    {
+      "id": "core.form.file_kind",
+      "text": "{label} does not look like a {kind} file."
+    },
+    {
+      "id": "core.form.file_size",
+      "text": "{label} must be smaller than {n} MB."
+    },
+    {
+      "id": "core.form.file_type",
+      "text": "{label} is not an accepted file type. Allowed: {types}."
+    },
+    {
+      "id": "core.form.honeypot",
+      "text": "Leave this empty"
     },
     {
       "id": "core.form.not_accepted",
       "text": "Your message could not be accepted."
     },
     {
+      "id": "core.form.not_date",
+      "text": "{label} must be a date like 2026-01-31"
+    },
+    {
+      "id": "core.form.not_email",
+      "text": "{label} must be a valid email address"
+    },
+    {
+      "id": "core.form.not_file",
+      "text": "{label} must be a file upload"
+    },
+    {
+      "id": "core.form.not_number",
+      "text": "{label} must be a number"
+    },
+    {
+      "id": "core.form.not_text",
+      "text": "{label} must be text"
+    },
+    {
+      "id": "core.form.not_url",
+      "text": "{label} must be a web address starting with http:// or https://"
+    },
+    {
+      "id": "core.form.not_yes_no",
+      "text": "{label} must be yes or no"
+    },
+    {
+      "id": "core.form.out_of_range",
+      "text": "{label} is out of range"
+    },
+    {
       "id": "core.form.required",
       "text": "{label} is required"
     },
     {
+      "id": "core.form.required_mark",
+      "text": "required"
+    },
+    {
+      "id": "core.form.select",
+      "text": "Select…"
+    },
+    {
+      "id": "core.form.send",
+      "text": "Send"
+    },
+    {
       "id": "core.form.sent",
       "text": "Thank you, your message has been sent."
+    },
+    {
+      "id": "core.form.too_long",
+      "text": "{label} is too long"
+    },
+    {
+      "id": "core.form.too_short",
+      "text": "{label} must be at least {n} characters",
+      "plural": {
+        "one": "{label} must be at least {n} characters"
+      }
+    },
+    {
+      "id": "core.form.work_email",
+      "text": "{label} must be a work email address"
     },
     {
       "id": "core.gallery.close",
@@ -112,8 +227,48 @@
       "text": "Image viewer"
     },
     {
+      "id": "core.page.not_found",
+      "text": "Page not found"
+    },
+    {
       "id": "core.theme.mode_light",
       "text": "Switch to light mode"
+    },
+    {
+      "id": "core.unsubscribe.ask_text",
+      "text": "{site} sends you comment emails. Confirm to stop them."
+    },
+    {
+      "id": "core.unsubscribe.ask_title",
+      "text": "Stop these emails?"
+    },
+    {
+      "id": "core.unsubscribe.done_text",
+      "text": "You will not get these emails from {site} any more."
+    },
+    {
+      "id": "core.unsubscribe.done_title",
+      "text": "You are unsubscribed"
+    },
+    {
+      "id": "core.unsubscribe.invalid_text",
+      "text": "This link is not valid."
+    },
+    {
+      "id": "core.unsubscribe.invalid_title",
+      "text": "Link not valid"
+    },
+    {
+      "id": "core.unsubscribe.resubscribe",
+      "text": "Turn them back on"
+    },
+    {
+      "id": "core.unsubscribe.stop",
+      "text": "Stop these emails"
+    },
+    {
+      "id": "core.unsubscribe.title",
+      "text": "Comment emails"
     }
   ]
 }
