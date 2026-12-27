@@ -23,6 +23,7 @@ import (
 	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/spam"
 	"hatamoto.dev/core/internal/user"
@@ -511,6 +512,7 @@ type submitMeta struct {
 	PageURL   string
 	// Host is the request host, used to tell own-site referrers from external ones.
 	Host string
+	Text i18n.Localizer // visitor's locale for messages
 }
 
 // submitResult is the outcome of a stored submission.
@@ -585,7 +587,7 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 	// The page and referrer go through the same admin-path redaction as the
 	// notification email, so a form sent from inside the admin does not store it.
 	data, fieldErrs := form.Validate(formObj.Fields, data, form.SubmitContext{
-		PageURL: s.redactPageURL(meta.PageURL), Referrer: s.redactPageURL(ctl.Ref)})
+		PageURL: s.redactPageURL(meta.PageURL), Referrer: s.redactPageURL(ctl.Ref), Localizer: meta.Text})
 	if len(fieldErrs) > 0 {
 		return nil, &submitError{status: http.StatusBadRequest, msg: "validation failed", fields: fieldErrs}
 	}
@@ -596,7 +598,7 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 			delete(files, name)
 		}
 	}
-	status, serr := s.checkSpam(ctx, formObj, data, ctl, meta.TrustedIP)
+	status, serr := s.checkSpam(ctx, formObj, data, ctl, meta.TrustedIP, meta.Text)
 	if serr != nil {
 		return nil, serr
 	}
@@ -746,7 +748,7 @@ func controlFromValues(post url.Values) spamControl {
 // checkSpam runs the spam pipeline on validated submission data. It returns the
 // status to store the submission with, or the error to answer with: a failed
 // captcha and a refused rule trip are both 422.
-func (s *Server) checkSpam(ctx context.Context, f *form.Form, data map[string]interface{}, ctl spamControl, ip string) (string, *submitError) {
+func (s *Server) checkSpam(ctx context.Context, f *form.Form, data map[string]interface{}, ctl spamControl, ip string, l i18n.Localizer) (string, *submitError) {
 	if s.spam != nil {
 		verdict, reason := s.spam.Check(ctx, spam.Input{
 			Slug: f.Slug, CaptchaRequired: f.Settings.EnableCaptcha, Data: data,
@@ -755,10 +757,10 @@ func (s *Server) checkSpam(ctx context.Context, f *form.Form, data map[string]in
 		switch verdict {
 		case spam.CaptchaFail:
 			s.logger.Info("form captcha failed", "form_id", f.ID.String(), "reason", reason)
-			return "", &submitError{status: http.StatusUnprocessableEntity, msg: "Please complete the spam check and try again.", code: "captcha_required"}
+			return "", &submitError{status: http.StatusUnprocessableEntity, msg: l.OrEnglish().T(idFormCaptchaRequired), code: "captcha_required"}
 		case spam.Refuse:
 			s.logger.Info("form submission refused", "form_id", f.ID.String(), "reason", reason)
-			return "", &submitError{status: http.StatusUnprocessableEntity, msg: "Your message could not be accepted.", code: "refused"}
+			return "", &submitError{status: http.StatusUnprocessableEntity, msg: l.OrEnglish().T(idFormNotAccepted), code: "refused"}
 		case spam.Spam:
 			s.logger.Info("form submission saved as spam", "form_id", f.ID.String(), "reason", reason)
 			return form.SubmissionStatusSpam, nil
@@ -841,7 +843,7 @@ func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) 
 	switch ct {
 	case "multipart/form-data":
 		var post url.Values
-		post, files, err = s.readMultipartSubmit(w, r, formObj)
+		post, files, err = s.readMultipartSubmit(w, r, formObj, s.visitorLocalizer(r.Context(), pagePath(r.Header.Get("X-Page-URL"), r.Referer())))
 		if err != nil {
 			writeSubmitError(w, err)
 			return
@@ -895,6 +897,7 @@ func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) 
 		Referrer:  r.Referer(),
 		PageURL:   cmp.Or(ctl.Page, r.Header.Get("X-Page-URL")),
 		Host:      r.Host,
+		Text:      s.visitorLocalizer(r.Context(), pagePath(cmp.Or(ctl.Page, r.Header.Get("X-Page-URL")), r.Referer())),
 	})
 	if err != nil {
 		writeSubmitError(w, err)
