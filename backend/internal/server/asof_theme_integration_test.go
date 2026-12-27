@@ -245,6 +245,12 @@ func TestAsOfThemeRender_Integration(t *testing.T) {
 		if cc := css.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
 			t.Errorf("Cache-Control = %q, want no-store", cc)
 		}
+		if ct := css.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/css") {
+			t.Errorf("Content-Type = %q, want text/css", ct)
+		}
+		if xc := css.Header().Get("X-Content-Type-Options"); xc != "nosniff" {
+			t.Errorf("X-Content-Type-Options = %q, want nosniff", xc)
+		}
 	})
 
 	t.Run("live", func(t *testing.T) {
