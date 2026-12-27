@@ -70,7 +70,22 @@ The owner's text is kept per theme and locale. Switching themes does not delete 
 
 Theme strings cover the words in your templates. They do not cover text that does not come from the theme: the page content, the consent banner and its buttons, the words a widget prints, form labels (set in the form) and the script `hm.js`. Each of those has its own setting or is part of the content.
 
-The core's own public words (the consent banner, script and validation messages) live in the core catalog. The owner translates that catalog with `hatamoto i18n import`, and a template can print an entry with [`tr`](template-funcs.md#tr).
+The core's public words (the consent banner, script texts, form messages, widget labels, comment pages and error bodies) are the core catalog. The owner translates them under Settings > Locales > Language texts or with `hatamoto i18n import`. A template prints one with [`tr`](template-funcs.md#tr). Do not read `.Localizer` in a template: it is internal and may change. Use `tr`.
+
+The theme switch button pairs the theme string `theme_toggle_dark` with the core text `core.theme.mode_light`. A theme that renames one should keep both.
+
+### Widget templates you override
+
+Core widgets fill their translated labels as fields. A theme that overrides a widget template must print these fields, or the labels stay English:
+
+- video: `.X.Play` and `.X.Title`.
+- PDF: `.X.Text`, `.X.Title` and `.X.CantSee`. `.X.CantSee` is empty unless the owner translated it, so keep the English text in the `else` branch.
+- breadcrumbs: `.X.Label`.
+- loop pager: `.X.Pager.Label`, `.X.Pager.PrevText` and `.X.Pager.NextText`. Each item in `.X.Pager.Links` has `.Label` beside `.URL`, `.N`, `.Gap` and `.Current`.
+
+### Right-to-left pages
+
+`<html>` gets `dir="rtl"` from `.Site.Dir` on right-to-left locales (see [Layout](layout.md#view-data)). Write CSS with logical properties, such as `margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `text-align: start` and `border-inline-start`, so the theme mirrors. The built-in theme's check does not catch `background-position`, `transform` with `translateX`, `transform-origin` or a 4-value `border-radius`, so check these by hand under `dir="rtl"`. Icons that point, such as arrows and chevrons, need a `[dir=rtl]` flip.
 
 ## Related pages
 
