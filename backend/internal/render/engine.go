@@ -1058,7 +1058,7 @@ func (e *Engine) RenderNotFound(w io.Writer, v *PageView) error {
 	nv.Site.ContactFloat = ContactFloat{}
 	nv.Page.NoIndex, nv.Page.RobotsRaw = true, ""
 	if nv.Page.Title == "" {
-		nv.Page.Title = "Page not found"
+		nv.Page.Title = localizerOf(&nv).T(idPageNotFound)
 	}
 	err := e.execute(w, []string{"404"}, &nv, http.StatusNotFound)
 	// A loop in a theme part caps the cache age on the copy; hand it back.

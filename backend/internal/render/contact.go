@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/contactlink"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // ContactView is the phone and email a contact link falls back to when its
@@ -88,19 +89,19 @@ func contactLink(channel, to, msg string, d contactDefaults) (template.URL, bool
 }
 
 // contactLabel is the owner's label, else a plain default for the channel.
-func contactLabel(channel, label string) string {
-	if l := strings.TrimSpace(label); l != "" {
-		return l
+func contactLabel(l i18n.Localizer, channel, label string) string {
+	if s := strings.TrimSpace(label); s != "" {
+		return s
 	}
 	switch channel {
 	case "call":
-		return "Call us"
+		return l.T(idContactCall)
 	case "sms":
-		return "Send a text"
+		return l.T(idContactSMS)
 	case "email":
-		return "Send an email"
+		return l.T(idContactEmail)
 	}
-	return "Chat on WhatsApp"
+	return l.T(idContactWhatsApp)
 }
 
 func queryBody(msg string) string {
@@ -143,5 +144,5 @@ func contactFloatLink(d *pageData) *floatLink {
 	if f.Position == "bottom-left" {
 		pos = "bottom-left"
 	}
-	return &floatLink{Href: href, Label: contactLabel(f.Channel, f.Label), Position: pos}
+	return &floatLink{Href: href, Label: contactLabel(localizerOf(d), f.Channel, f.Label), Position: pos}
 }

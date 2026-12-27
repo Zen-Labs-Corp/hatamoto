@@ -71,7 +71,7 @@ func TestCheckOverride(t *testing.T) {
 		key, text string
 		ok        bool
 	}{
-		{"core.unknown", "[fr] x", false},
+		{"core.unknown", "[fr] {label}", false},
 		{"core.x:few", "[fr] x", false},
 		{"core.form.required", "[fr] required", false},
 		{"core.form.required", "[fr] {label} {other}", false},
@@ -169,7 +169,7 @@ func TestResolverCanonicalKeyWins(t *testing.T) {
 func TestResolverDropsInvalidOverrides(t *testing.T) {
 	r := testResolver(Overrides{"fr": {
 		"core.consent.accept": "a<b",
-		"core.unknown.id":     "[fr] x",
+		"core.unknown.id":     "[fr] {label}",
 		"core.form.required":  "[fr] {other}",
 	}, "!!": {"core.consent.accept": "[x]"}})
 	l := r.For("fr")
@@ -356,5 +356,32 @@ func TestLocalizerOverride(t *testing.T) {
 	}
 	if n := testing.AllocsPerRun(100, func() { zero.Override(id) }); n != 0 {
 		t.Errorf("zero Override allocs = %v", n)
+	}
+}
+
+func TestEnglishHelpers(t *testing.T) {
+	en := English()
+	if en.IsZero() || en.HasOverrides() {
+		t.Fatal("English must be a plain non-zero localizer")
+	}
+	e, _ := Public().Lookup("core.form.required")
+	if got := en.T("core.form.required"); got != e.Text {
+		t.Errorf("English().T = %q, want %q", got, e.Text)
+	}
+	if l := (Localizer{}).OrEnglish(); l.IsZero() {
+		t.Error("OrEnglish of zero is zero")
+	}
+	r := testResolver(Overrides{"nl": {"core.form.required": "[nl] {label}"}, "fr": {"core.form.required": "[fr] {label}"}})
+	if l := r.For("nl"); l.OrEnglish().Locale() != "nl" || !l.HasOverrides() {
+		t.Error("nl: OrEnglish must keep l, HasOverrides true")
+	}
+	if r.For("es-MX").HasOverrides() {
+		t.Error("es-MX has no overrides")
+	}
+	if !r.For("fr-FR").HasOverrides() {
+		t.Error("fr-FR must see the fr base layer")
+	}
+	if a := testing.AllocsPerRun(100, func() { _ = Localizer{}.OrEnglish() }); a != 0 {
+		t.Errorf("OrEnglish allocs = %v", a)
 	}
 }

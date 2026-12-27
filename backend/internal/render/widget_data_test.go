@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 func renderWithData(t *testing.T, ds DataSource, v *PageView, canvas bool) string {
@@ -217,6 +218,33 @@ func TestFormIslandSubmitHandling(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("island lacks %q", want)
+		}
+	}
+}
+
+func TestFormWidgetLocalized(t *testing.T) {
+	v := minimalView()
+	v.Doc = dataDoc(t, "form")
+	v.Forms = map[string]FormView{"contact": {Slug: "contact", Name: "Contact", Fields: []FormField{
+		{Name: "email", Label: "Email", Type: "email", Required: true},
+		{Name: "topic", Label: "Topic", Type: "select", Options: []FormOption{{Value: "a", Label: "A"}}},
+	}}}
+	v.Localizer = i18n.NewResolver(i18n.Public(), i18n.Overrides{"nl": {
+		"core.form.send": "[nl] Send", "core.form.required_mark": "[nl] req", "core.form.select": "[nl] Pick",
+		"core.form.failed": "[nl] failed", "core.form.honeypot": "[nl] empty",
+	}}).For("nl")
+	v.FormError = true
+	out := renderWithData(t, nil, v, false)
+	for _, want := range []string{`>[nl] Send</button>`, `title="[nl] req"`, `>[nl] Pick</option>`, `>[nl] failed</p>`, `<label>[nl] empty<input`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+	v.Localizer = i18n.Localizer{}
+	out = renderWithData(t, nil, v, false)
+	for _, want := range []string{`>Send</button>`, `<abbr title="required">*</abbr>`, `>Select…</option>`, `Sorry, your message could not be sent.`, `<label>Leave this empty<input`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("english: missing %q in %s", want, out)
 		}
 	}
 }

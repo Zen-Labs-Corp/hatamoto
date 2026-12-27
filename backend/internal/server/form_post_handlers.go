@@ -42,7 +42,7 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, formPostRedirect("/", "form_error"), http.StatusSeeOther)
 			return
 		}
-		post, files, err = s.readMultipartSubmit(w, r, formObj)
+		post, files, err = s.readMultipartSubmit(w, r, formObj, s.visitorLocalizer(r.Context(), pagePath(r.Referer())))
 		if err != nil {
 			http.Redirect(w, r, formPostRedirect(safeLocalPath(post.Get("_redirect")), "form_error"), http.StatusSeeOther)
 			return
@@ -93,6 +93,7 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 		Referrer:  r.Referer(),
 		PageURL:   cmp.Or(ctl.Page, post.Get("page_url")),
 		Host:      r.Host,
+		Text:      s.visitorLocalizer(r.Context(), pagePath(cmp.Or(ctl.Page, post.Get("page_url")), r.Referer())),
 	})
 	if err != nil {
 		http.Redirect(w, r, formPostRedirect(back, "form_error"), http.StatusSeeOther)

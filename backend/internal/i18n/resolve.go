@@ -132,6 +132,18 @@ func (l Localizer) Override(id string) (string, bool) {
 	return "", false
 }
 
+// OrEnglish returns l, or English() for the zero Localizer.
+func (l Localizer) OrEnglish() Localizer {
+	if l.IsZero() {
+		return English()
+	}
+	return l
+}
+
+// HasOverrides reports whether l holds owner text for its locale (exact tag or
+// base language).
+func (l Localizer) HasOverrides() bool { return l.layers[0] != nil || l.layers[1] != nil }
+
 // Plural returns the text of id for count n. Each layer tries the locale's
 // category, then its "other"; the English fallback uses English rules. {n} is
 // filled from n unless args name it first.

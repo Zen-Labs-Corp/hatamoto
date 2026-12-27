@@ -44,8 +44,8 @@ func TestContactLink(t *testing.T) {
 }
 
 func TestContactLabel(t *testing.T) {
-	if contactLabel("call", "  Ring us ") != "Ring us" || contactLabel("call", "") != "Call us" ||
-		contactLabel("whatsapp", "") != "Chat on WhatsApp" {
+	if contactLabel(englishLocalizer, "call", "  Ring us ") != "Ring us" || contactLabel(englishLocalizer, "call", "") != "Call us" ||
+		contactLabel(englishLocalizer, "whatsapp", "") != "Chat on WhatsApp" {
 		t.Error("label fallback")
 	}
 }

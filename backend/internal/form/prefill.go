@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // reservedParams are query names the page handler reads itself.
@@ -54,7 +56,7 @@ func PrefillValue(f FormField, raw string) (string, bool) {
 	if f.Type == FieldTypeEmail && f.BlockFreeEmail && IsFreeEmail(raw) {
 		return "", false
 	}
-	v, msg := validateAnswer(&f, raw)
+	v, msg := validateAnswer(i18n.English(), &f, raw)
 	if msg != "" {
 		return "", false
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/comment"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // commentUnsubscribePrefix is the unsubscribe link of comment mail. The token
@@ -34,30 +35,37 @@ type unsubscribePage struct {
 	Action    string
 	State     unsubscribeState
 	Moderator bool
+	Lang      string
+	Text      unsubscribeText
+}
+
+// unsubscribeText is the page's visitor-facing text, resolved for one locale.
+type unsubscribeText struct {
+	Title, InvalidTitle, InvalidText, DoneTitle, DoneText, Resubscribe, AskTitle, AskText, Stop string
 }
 
 // unsubscribeTmpl is a standalone, unthemed page like the comment confirm page:
 // no script and no external asset.
 var unsubscribeTmpl = template.Must(template.New("unsubscribe").Parse(`<!doctype html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>{{if eq .State 2}}Link not valid{{else}}Comment emails{{end}}</title>
+<title>{{if eq .State 2}}{{.Text.InvalidTitle}}{{else}}{{.Text.Title}}{{end}}</title>
 <style>body{font:1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem}button{font:inherit;padding:.5rem 1.25rem}</style>
 </head>
 <body>
 <main>
-{{if eq .State 2}}<h1>Link not valid</h1>
-<p>This link is not valid.</p>
-{{else if eq .State 1}}<h1>You are unsubscribed</h1>
-<p>You will not get these emails from {{.SiteName}} any more.</p>
-{{if .Moderator}}<form method="post" action="{{.Action}}"><input type="hidden" name="action" value="resubscribe"><button type="submit">Turn them back on</button></form>{{end}}
-{{else}}<h1>Stop these emails?</h1>
-<p>{{.SiteName}} sends you comment emails. Confirm to stop them.</p>
-<form method="post" action="{{.Action}}"><button type="submit">Stop these emails</button></form>
+{{if eq .State 2}}<h1>{{.Text.InvalidTitle}}</h1>
+<p>{{.Text.InvalidText}}</p>
+{{else if eq .State 1}}<h1>{{.Text.DoneTitle}}</h1>
+<p>{{.Text.DoneText}}</p>
+{{if .Moderator}}<form method="post" action="{{.Action}}"><input type="hidden" name="action" value="resubscribe"><button type="submit">{{.Text.Resubscribe}}</button></form>{{end}}
+{{else}}<h1>{{.Text.AskTitle}}</h1>
+<p>{{.Text.AskText}}</p>
+<form method="post" action="{{.Action}}"><button type="submit">{{.Text.Stop}}</button></form>
 {{end}}</main>
 </body>
 </html>
@@ -70,14 +78,16 @@ func (s *Server) handleCommentUnsubscribe(w http.ResponseWriter, r *http.Request
 		http.NotFound(w, r)
 		return
 	}
-	commentUnsubscribeHandler(s.comments, comment.UnsubscribeKey(s.cfg.Secret), s.digestSite, s.logger)(w, r)
+	commentUnsubscribeHandler(s.comments, comment.UnsubscribeKey(s.cfg.Secret), s.digestSite, s.logger,
+		func(ctx context.Context) i18n.Localizer { return s.visitorLocalizer(ctx, "") })(w, r)
 }
 
 // commentUnsubscribeHandler serves GET/HEAD (a page that never changes anything,
 // so mail scanners that fetch links do not unsubscribe anyone) and POST (the
 // change; also the RFC 8058 one-click request). There is no same-origin check:
-// the token is the authority and carries no session.
-func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(context.Context) (string, string, string), log *slog.Logger) http.HandlerFunc {
+// the token is the authority and carries no session. text gives the page's
+// localizer (email links carry no locale); nil means English.
+func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(context.Context) (string, string, string), log *slog.Logger, text func(context.Context) i18n.Localizer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		h := w.Header()
@@ -87,6 +97,15 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 		name, _, _ := site(ctx)
 		page := func(code int, p unsubscribePage) {
 			p.SiteName = name
+			l := i18n.Localizer{}
+			if text != nil {
+				l = text(ctx)
+			}
+			p.Lang = "en"
+			if l.HasOverrides() {
+				p.Lang = l.Locale()
+			}
+			p.Text = newUnsubscribeText(l.OrEnglish(), name)
 			h.Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(code)
 			if r.Method != http.MethodHead {
@@ -134,5 +153,19 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 			return
 		}
 		page(http.StatusOK, unsubscribePage{State: unsubscribeDone, Action: action, Moderator: moderator})
+	}
+}
+
+func newUnsubscribeText(l i18n.Localizer, site string) unsubscribeText {
+	return unsubscribeText{
+		Title:        l.T(idUnsubTitle),
+		InvalidTitle: l.T(idUnsubInvalidTitle),
+		InvalidText:  l.T(idUnsubInvalidText),
+		DoneTitle:    l.T(idUnsubDoneTitle),
+		DoneText:     l.T(idUnsubDoneText, i18n.A("site", site)),
+		Resubscribe:  l.T(idUnsubResubscribe),
+		AskTitle:     l.T(idUnsubAskTitle),
+		AskText:      l.T(idUnsubAskText, i18n.A("site", site)),
+		Stop:         l.T(idUnsubStop),
 	}
 }

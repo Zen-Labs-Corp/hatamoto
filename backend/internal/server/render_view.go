@@ -59,7 +59,7 @@ func (s *Server) buildPageView(ctx context.Context, r *http.Request, rr *routeRe
 		// A 404 is built from an empty route: take the locale from the path.
 		// A hidden locale answers like any unknown path unless previewed.
 		set := s.urlSnapshot(ctx).Locales()
-		if tag, _, ok := set.Resolve(requestPath(r)); ok && (!set.IsHidden(tag) || hiddenLocalesServed(ctx)) {
+		if tag, ok := servedLocale(ctx, set, requestPath(r)); ok {
 			rr.Locale = tag
 		}
 	}

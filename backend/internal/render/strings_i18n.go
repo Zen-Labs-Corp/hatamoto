@@ -2,8 +2,9 @@ package render
 
 import "hatamoto.dev/core/internal/i18n"
 
-// Public core strings of the gallery lightbox, the form island and the default
-// theme's hm.js, declared for the catalog (hatamoto i18n extract). The lightbox,
+// Public core strings of the gallery lightbox, the form island, the form
+// widget, the contact labels, the 404 title and the default theme's hm.js,
+// declared for the catalog (hatamoto i18n extract). The lightbox,
 // the form island and hm.js read these through data-* attributes on their own
 // script tag, and keep the English text as their fallback.
 var (
@@ -13,6 +14,19 @@ var (
 	idGalleryPrevious = i18n.M("core.gallery.previous", "Previous")
 	idGalleryNext     = i18n.M("core.gallery.next", "Next")
 	idFormSent        = i18n.M("core.form.sent", "Thank you, your message has been sent.")
+
+	idFormSend         = i18n.M("core.form.send", "Send")
+	idFormFailed       = i18n.M("core.form.failed", "Sorry, your message could not be sent. Please check the form and try again.")
+	idFormHoneypot     = i18n.M("core.form.honeypot", "Leave this empty")
+	idFormSelect       = i18n.M("core.form.select", "Select…")
+	idFormRequiredMark = i18n.M("core.form.required_mark", "required")
+
+	idContactCall     = i18n.M("core.contact.call", "Call us")
+	idContactSMS      = i18n.M("core.contact.sms", "Send a text")
+	idContactEmail    = i18n.M("core.contact.email", "Send an email")
+	idContactWhatsApp = i18n.M("core.contact.whatsapp", "Chat on WhatsApp")
+
+	idPageNotFound = i18n.M("core.page.not_found", "Page not found")
 )
 
 // Read by the default theme's partials/scripts.html (trData).

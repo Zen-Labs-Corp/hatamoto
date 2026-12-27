@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 )
 
@@ -62,7 +62,7 @@ const pendingFileID = "00000000000000000000000000000000"
 //
 // The body is cut at the sum of the file limits plus a small slack (never
 // beyond the site ceiling), so an oversize upload is not read to the end.
-func (s *Server) readMultipartSubmit(w http.ResponseWriter, r *http.Request, f *form.Form) (url.Values, uploads, error) {
+func (s *Server) readMultipartSubmit(w http.ResponseWriter, r *http.Request, f *form.Form, l i18n.Localizer) (url.Values, uploads, error) {
 	fileFields := map[string]*form.FormField{}
 	budget := int64(0)
 	for i := range f.Fields {
@@ -145,7 +145,7 @@ func (s *Server) readMultipartSubmit(w http.ResponseWriter, r *http.Request, f *
 			}
 			continue
 		}
-		up, msg, err := s.stagePart(f, fld, part)
+		up, msg, err := s.stagePart(f, fld, part, l)
 		if err != nil {
 			return fail(err)
 		}
@@ -174,7 +174,7 @@ var (
 // stagePart stages one file part of fld. It returns the upload, or the
 // field's message when a file rule fails, or an error when the body breaks.
 // An empty file counts as no upload.
-func (s *Server) stagePart(f *form.Form, fld *form.FormField, part *multipart.Part) (*uploadedFile, string, error) {
+func (s *Server) stagePart(f *form.Form, fld *form.FormField, part *multipart.Part, l i18n.Localizer) (*uploadedFile, string, error) {
 	store := s.formService.FileStore()
 	if store == nil {
 		return nil, "", errors.New("file store is not configured")
@@ -182,15 +182,15 @@ func (s *Server) stagePart(f *form.Form, fld *form.FormField, part *multipart.Pa
 	name := form.SanitizeName(part.FileName())
 	ext := strings.TrimPrefix(strings.ToLower(path.Ext(name)), ".")
 	if fld.Validation == nil || !slices.Contains(fld.Validation.Accept, ext) {
-		return nil, fileMessage(fld, "is not an accepted file type. Allowed: "+fld.FileAccept()+"."), nil
+		return nil, fileMessage(l, fld, idFileType, i18n.A("types", fld.FileAccept())), nil
 	}
 	st, err := store.Stage(part, int64(fld.FileMaxMB())<<20)
 	switch {
 	case errors.Is(err, form.ErrFileTooLarge):
-		return nil, fileMessage(fld, "must be smaller than "+strconv.Itoa(fld.FileMaxMB())+" MB."), nil
+		return nil, fileMessage(l, fld, idFileSize, i18n.N(fld.FileMaxMB())), nil
 	case errors.Is(err, form.ErrStoreFull):
 		s.warnStoreFull()
-		return nil, fileMessage(fld, "can't be accepted right now. Try again later."), nil
+		return nil, fileMessage(l, fld, idFileBusy), nil
 	case err != nil:
 		return nil, "", err
 	}
@@ -202,7 +202,7 @@ func (s *Server) stagePart(f *form.Form, fld *form.FormField, part *multipart.Pa
 	if err != nil {
 		st.Discard()
 		if errors.Is(err, form.ErrFileType) {
-			return nil, fileMessage(fld, "does not look like a "+strings.ToUpper(ext)+" file."), nil
+			return nil, fileMessage(l, fld, idFileKind, i18n.A("kind", strings.ToUpper(ext))), nil
 		}
 		return nil, "", err
 	}
@@ -210,12 +210,12 @@ func (s *Server) stagePart(f *form.Form, fld *form.FormField, part *multipart.Pa
 }
 
 // fileMessage is the field's own message when the editor set one, else its
-// label followed by the default sentence.
-func fileMessage(fld *form.FormField, def string) string {
+// label in the visitor's locale's sentence for id.
+func fileMessage(l i18n.Localizer, fld *form.FormField, id string, args ...i18n.Arg) string {
 	if v := fld.Validation; v != nil && v.Message != nil && strings.TrimSpace(*v.Message) != "" {
 		return *v.Message
 	}
-	return fld.Label + " " + def
+	return l.OrEnglish().T(id, append([]i18n.Arg{i18n.A("label", fld.Label)}, args...)...)
 }
 
 // commitUploads moves the staged files to their final place and puts the

@@ -271,7 +271,7 @@ func TestCommentNotifyIntegration(t *testing.T) {
 	// The unsubscribe route: no Origin, no session, the one-click body.
 	post := func(path string) int {
 		t.Helper()
-		h := commentUnsubscribeHandler(svc, key, n.site, logger)
+		h := commentUnsubscribeHandler(svc, key, n.site, logger, nil)
 		r, err := http.NewRequest(http.MethodPost, path, strings.NewReader("List-Unsubscribe=One-Click"))
 		must(err)
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
