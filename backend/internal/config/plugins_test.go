@@ -51,6 +51,15 @@ func TestPluginPublicLimitEnv(t *testing.T) {
 	if c := LoadPluginConfig(); c.PublicRate != 40 || c.PublicBurst != 200 || c.Validate() != nil {
 		t.Fatalf("parsed = %v/%d, err %v", c.PublicRate, c.PublicBurst, c.Validate())
 	}
+	t.Setenv("HATAMOTO_PLUGIN_PUBLIC_RATE", "0.1")
+	t.Setenv("HATAMOTO_PLUGIN_PUBLIC_BURST", "1000")
+	if c := LoadPluginConfig(); c.PublicRate != 0.1 || c.PublicBurst != 1000 || c.Validate() != nil {
+		t.Fatalf("lower rate/upper burst = %v/%d, err %v", c.PublicRate, c.PublicBurst, c.Validate())
+	}
+	t.Setenv("HATAMOTO_PLUGIN_PUBLIC_RATE", "1000")
+	if c := LoadPluginConfig(); c.PublicRate != 1000 || c.Validate() != nil {
+		t.Fatalf("upper rate = %v, err %v", c.PublicRate, c.Validate())
+	}
 	t.Setenv("HATAMOTO_PLUGIN_PUBLIC_RATE", "0.5")
 	if c := LoadPluginConfig(); c.PublicRate != 0.5 || c.Validate() != nil {
 		t.Fatalf("fractional rate = %v, err %v", c.PublicRate, c.Validate())
@@ -65,6 +74,9 @@ func TestPluginPublicLimitRejectsBadValues(t *testing.T) {
 		{"HATAMOTO_PLUGIN_PUBLIC_RATE", "NaN"},
 		{"HATAMOTO_PLUGIN_PUBLIC_BURST", "1.5"},
 		{"HATAMOTO_PLUGIN_PUBLIC_BURST", "0"},
+		{"HATAMOTO_PLUGIN_PUBLIC_RATE", "1e-9"},
+		{"HATAMOTO_PLUGIN_PUBLIC_RATE", "1e6"},
+		{"HATAMOTO_PLUGIN_PUBLIC_BURST", "1001"},
 	} {
 		t.Setenv("HATAMOTO_PLUGIN_PUBLIC_RATE", "")
 		t.Setenv("HATAMOTO_PLUGIN_PUBLIC_BURST", "")

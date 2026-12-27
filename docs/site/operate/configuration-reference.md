@@ -154,8 +154,8 @@ What these settings do is described under [Email delivery](#email-delivery).
 | `HATAMOTO_PLUGIN_DIR` | empty | Development override: load unsigned plugins from `<dir>/<name>/plugin.json` and `plugin.wasm`, after installed packages and replacing a package of the same name. Leave it unset in production. |
 | `HATAMOTO_PLUGIN_CACHE_DIR` | `$HATAMOTO_DATA/cache/wasm` | Where compiled plugin code is cached across restarts. `off` keeps it in memory. The cache can be rebuilt and is created with mode 0700. |
 | `HATAMOTO_PLUGIN_FETCH_PER_MINUTE` | `600` | Outbound `http.fetch` requests one plugin may make per minute. A value that is not a positive integer uses the default. |
-| `HATAMOTO_PLUGIN_PUBLIC_RATE` | `10` | Requests per second one client address may send to public plugin routes (`/p/<plugin>/...`). A number above 0; anything else stops the server at boot. Many visitors behind one address (a school, venue Wi-Fi) share one allowance. Behind a proxy, set `HATAMOTO_TRUSTED_PROXIES`, or every visitor shares the proxy's address. |
-| `HATAMOTO_PLUGIN_PUBLIC_BURST` | `30` | The burst on top of that rate. A whole number of 1 or more; anything else stops the server at boot. |
+| `HATAMOTO_PLUGIN_PUBLIC_RATE` | `10` | Requests per second one client address may send to public plugin routes (`/p/<plugin>/...`). A number from 0.1 to 1000; anything else stops the server at boot. Many visitors behind one address (a school, venue Wi-Fi) share one allowance. Behind a proxy, set `HATAMOTO_TRUSTED_PROXIES`, or every visitor shares the proxy's address. |
+| `HATAMOTO_PLUGIN_PUBLIC_BURST` | `30` | The burst on top of that rate. A whole number from 1 to 1000; anything else stops the server at boot. |
 | `HATAMOTO_PLUGIN_DB_ALLOW_PUBLIC_OBJECTS` | unset | The exact value `1` grants plugin database access even when objects open to `PUBLIC` exist. See [Plugin database access](#plugin-database-access). |
 | `HATAMOTO_SIGNING_KEY` | unset | CLI only: default for `--key` of `theme pack`, `plugin pack` and `registry index`. |
 | `HATAMOTO_ADMIN_DIR` | unset | Development only: load admin templates, CSS and JS from this directory and rebuild them on every request. |

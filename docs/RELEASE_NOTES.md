@@ -2,7 +2,7 @@
 
 ## Next release: Tunable limit for public plugin routes
 
-- **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number above 0 (rate) or a whole number of 1 or more (burst) stops the server at boot.
+- **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number from 0.1 to 1000 (rate) or a whole number from 1 to 1000 (burst) stops the server at boot.
 - **Compatibility.** No change unless you set the variables.
 - **Plugins.** None.
 - **Migration.** None.

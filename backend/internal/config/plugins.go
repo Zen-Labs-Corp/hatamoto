@@ -14,6 +14,12 @@ import (
 const (
 	DefaultPluginPublicRate  = 10.0
 	DefaultPluginPublicBurst = 30
+
+	// Bounds for the public route limit. They keep burst/rate far below the
+	// limiter's idle-duration overflow and stop a huge value switching it off.
+	minPluginPublicRate  = 0.1
+	maxPluginPublicRate  = 1000.0
+	maxPluginPublicBurst = 1000
 )
 
 // PluginConfig controls the WASM plugin runtime.
@@ -99,16 +105,16 @@ func LoadPluginConfig() PluginConfig {
 	}
 	if raw := strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_PUBLIC_RATE")); raw != "" {
 		f, err := strconv.ParseFloat(raw, 64)
-		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f <= 0 {
-			c.rateErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_RATE: %q is not a number above 0", raw)
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f < minPluginPublicRate || f > maxPluginPublicRate {
+			c.rateErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_RATE: %q is not a number from 0.1 to 1000", raw)
 		} else {
 			c.PublicRate = f
 		}
 	}
 	if raw := strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_PUBLIC_BURST")); raw != "" {
 		n, err := strconv.Atoi(raw)
-		if err != nil || n < 1 {
-			c.burstErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_BURST: %q is not a whole number of 1 or more", raw)
+		if err != nil || n < 1 || n > maxPluginPublicBurst {
+			c.burstErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_BURST: %q is not a whole number from 1 to 1000", raw)
 		} else {
 			c.PublicBurst = n
 		}
