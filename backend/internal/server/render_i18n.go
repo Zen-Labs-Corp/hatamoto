@@ -51,16 +51,24 @@ func (s *Server) visitorLocalizer(ctx context.Context, path string) i18n.Localiz
 			def = defaultStringsTag(set, siteLanguage(cfg))
 		}
 	}
-	return snap.For(visitorLocale(set, path, def))
+	return snap.For(visitorLocale(ctx, set, path, def))
 }
 
 // visitorLocale is the locale of a response outside the page view: the locale
-// of path's prefix on a multi-locale site, else def.
-func visitorLocale(set *entity.LocaleSet, path, def string) string {
-	if tag, _, ok := set.Resolve(path); ok {
+// of path's prefix on a multi-locale site, else def. A hidden locale is not
+// selected: it falls back like the page renderer does.
+func visitorLocale(ctx context.Context, set *entity.LocaleSet, path, def string) string {
+	if tag, ok := servedLocale(ctx, set, path); ok {
 		return tag
 	}
 	return def
+}
+
+// servedLocale is the locale of path's prefix when the request may see it: a
+// hidden locale answers like any unknown path unless previewed.
+func servedLocale(ctx context.Context, set *entity.LocaleSet, path string) (string, bool) {
+	tag, _, ok := set.Resolve(path)
+	return tag, ok && (!set.IsHidden(tag) || hiddenLocalesServed(ctx))
 }
 
 // pagePath is the path of the first non-empty URL that parses with a path

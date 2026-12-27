@@ -61,17 +61,28 @@ func TestApplyLocalizerDefaultTagWithoutSiteConfig(t *testing.T) {
 
 func TestVisitorLocale(t *testing.T) {
 	t.Parallel()
-	set, err := entity.NewLocaleSet("es-MX", []entity.LocaleEntry{{Tag: "es-MX"}, {Tag: "nl", Segment: "nl"}}, false, "")
+	set, err := entity.NewLocaleSet("es-MX", []entity.LocaleEntry{{Tag: "es-MX"}, {Tag: "nl", Segment: "nl"}, {Tag: "fr-FR", Segment: "fr", Hidden: true}}, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for path, want := range map[string]string{"/nl/contact": "nl", "/contact": "es-MX", "/nlx": "es-MX", "": "es-MX"} {
-		if got := visitorLocale(set, path, "es-MX"); got != want {
+	for path, want := range map[string]string{"/nl/contact": "nl", "/contact": "es-MX", "/nlx": "es-MX", "": "es-MX", "/fr/contact": "es-MX"} {
+		if got := visitorLocale(context.Background(), set, path, "es-MX"); got != want {
 			t.Errorf("path %q: %q, want %q", path, got, want)
 		}
 	}
-	if got := visitorLocale(nil, "/nl/contact", "fr-FR"); got != "fr-FR" {
+	if got := visitorLocale(context.Background(), nil, "/nl/contact", "fr-FR"); got != "fr-FR" {
 		t.Errorf("nil set: %q", got)
+	}
+}
+
+func TestVisitorLocalePreviewServesHidden(t *testing.T) {
+	t.Parallel()
+	set, err := entity.NewLocaleSet("es-MX", []entity.LocaleEntry{{Tag: "es-MX"}, {Tag: "fr-FR", Segment: "fr", Hidden: true}}, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := visitorLocale(withHiddenLocalesServed(context.Background()), set, "/fr/contact", "es-MX"); got != "fr-FR" {
+		t.Errorf("preview: %q, want fr-FR", got)
 	}
 }
 
