@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Plugin mail links hidden in the email log
+
+- **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. Links that look like private tokens (a long random path part, or a `t`, `token`, `key`, `code` or `sig` value in the query) are replaced by `[hidden link]` in the logged copy. The mail itself is sent unchanged. The log entry says the links were hidden and has no Resend.
+- **Compatibility.** No API change. Entries written before the upgrade keep their links until the body period ends.
+- **Plugins.** None. The mail is unchanged; only the log copy differs.
+- **Migration.** None.
+
 ## Next release: Connected apps lists
 
 - **What.** A person sees the MCP clients connected as them under Your profile > Connected apps, and owners see every connection under Settings > Integrations > Connected apps. Each row has Disconnect, and both lists have an empty state. The consent screen warns that "Read and edit" lets the app change content as the person. The consent audit entry now says error when the server failed, instead of reporting a refusal.
