@@ -95,6 +95,9 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if uid, name, ok := s.commentAdminAuthor(r); ok {
+		if name == "" {
+			name = s.commentStaffName(ctx, path)
+		}
 		req.AdminUserID, req.AdminName = &uid, name
 	} else if cid, ok := s.commentDevice(r); ok {
 		req.DeviceCommenter = &cid
@@ -105,7 +108,7 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 		if s.logger != nil {
 			s.logger.ErrorContext(ctx, "comment submit failed", "error", err)
 		}
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 		return
 	}
 	if cid := out.Comment.CommenterID; cid != nil {
@@ -185,7 +188,8 @@ func commentCrossSite(r *http.Request, hs statichost.StaticHosting) bool {
 	return false
 }
 
-// commentAdminAuthor returns the signed-in owner or editor who posts as the site.
+// commentAdminAuthor returns the signed-in owner or editor who posts as the
+// site, and the account name ("" for none: the caller fills it).
 func (s *Server) commentAdminAuthor(r *http.Request) (uuid.UUID, string, bool) {
 	if f := s.commentPost.admin; f != nil {
 		return f(r)
@@ -207,10 +211,13 @@ func (s *Server) commentAdminAuthor(r *http.Request) (uuid.UUID, string, bool) {
 			name = *u.Name
 		}
 	}
-	if name == "" {
-		name = "Site team" // never the account's email
-	}
 	return claims.UserID, name, true
+}
+
+// commentStaffName is the author name of a staff reply from an account
+// without a name, in the locale of the page at path; never the account's email.
+func (s *Server) commentStaffName(ctx context.Context, path string) string {
+	return s.visitorLocalizer(ctx, path).OrEnglish().T(idCommentSiteTeam)
 }
 
 // commentStaff reports whether the session may reply as the site team. An

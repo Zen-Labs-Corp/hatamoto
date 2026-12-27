@@ -68,13 +68,13 @@ func (s *Server) serveOwnComment(w http.ResponseWriter, r *http.Request, ed comm
 	}
 	// Edit and delete stay same-origin only: they are per visitor and never appear on static pages.
 	if commentCrossSite(r, statichost.StaticHosting{}) {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		s.visitorError(w, r, http.StatusForbidden, idErrForbidden)
 		return
 	}
 	ctx := r.Context()
 	commenter, ok := s.commentDevice(r)
 	if !ok {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		s.visitorError(w, r, http.StatusForbidden, idErrForbidden)
 		return
 	}
 	c, err := ed.Get(ctx, id)
@@ -98,12 +98,12 @@ func (s *Server) serveOwnComment(w http.ResponseWriter, r *http.Request, ed comm
 	if c.CommenterID == nil || *c.CommenterID != commenter ||
 		now.Sub(c.CreatedAt) >= cfg.Policy.EditWindow() || c.Status == comment.StatusTrash ||
 		(c.Status == comment.StatusDead && !del) { // an own dead comment can be deleted, not edited
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		s.visitorError(w, r, http.StatusForbidden, idErrForbidden)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxCommentPostBody)
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		s.visitorError(w, r, http.StatusBadRequest, idErrBadRequest)
 		return
 	}
 	lookup := s.commentPost.entity
@@ -181,5 +181,5 @@ func (s *Server) commentFail(w http.ResponseWriter, r *http.Request, what string
 	if s.logger != nil {
 		s.logger.ErrorContext(r.Context(), what, "error", err)
 	}
-	http.Error(w, "Something went wrong", http.StatusInternalServerError)
+	s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 }
