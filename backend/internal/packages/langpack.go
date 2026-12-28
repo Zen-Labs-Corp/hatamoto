@@ -29,8 +29,9 @@ type LanguagePack struct {
 // langBaseRE keeps a tag to a 2-3 letter language, which refuses x-foo and und.
 var langBaseRE = regexp.MustCompile(`^[a-z]{2,3}(-|$)`)
 
-// privateUseRegion is a BCP 47 private-use region (AA, QM-QZ, XA-XZ, ZZ).
-var privateUseRegion = regexp.MustCompile(`^(AA|Q[M-Z]|X[A-Z]|ZZ)$`)
+// privateUseRegion is a BCP 47 private-use region (AA, QM-QZ, XA-XZ, ZZ),
+// minus XK (Kosovo) and QO (Outlying Oceania), which locale data uses as real regions.
+var privateUseRegion = regexp.MustCompile(`^(AA|Q[MNP-Z]|X[A-JL-Z]|ZZ)$`)
 
 // checkPackTag refuses what a language pack must not claim: extension and
 // private-use subtags (any single-character subtag), and core's own English

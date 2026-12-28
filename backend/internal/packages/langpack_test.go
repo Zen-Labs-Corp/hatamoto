@@ -155,6 +155,8 @@ func TestLanguagePackRefusals(t *testing.T) {
 		{"core english", withTag("en"), "English is not replaced"},
 		{"core english region", withTag("en-GB"), "English is not replaced"},
 		{"core english script", withTag("en-Latn"), "English is not replaced"},
+		{"core english in use region XK", withTag("en-XK"), "English is not replaced"},
+		{"core english in use region QO", withTag("en-QO"), "English is not replaced"},
 		{"short version", manifest(lpManifest("en-XA", "1.0", 1)), "not semver"},
 		{"second manifest", func(f map[string][]byte) { f[PluginManifest] = []byte(pluginJSON) }, "exactly one of"},
 		{"theme manifest", func(f map[string][]byte) { f[ThemeManifest] = []byte(themeJSON) }, "exactly one of"},
