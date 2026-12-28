@@ -42,8 +42,9 @@ hatamoto theme check <dir> | --archive F --sha256 H | --package F [--registry] [
 hatamoto plugin pack <dir> [--key F] [--out F]
 hatamoto plugin pack --list-dirs
 hatamoto theme dev <dir> [--no-activate]
-hatamoto package install <file|url|name> [--grant P,P|all] [--confirm]
+hatamoto package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
 hatamoto package list [--json]
+hatamoto package remove language-pack <tag>
 hatamoto kit check <dir|file> [--package F] [--expect-name N]
 hatamoto kit pack <dir> --key F [--out F] [--expect-name N]
 hatamoto kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--dry-run] [--dev]
@@ -90,7 +91,7 @@ Unattended installs (no admin session needed; each writes the database and a run
 - `apikey list` prints every key with id, name, prefix, scopes, state (`active`, `inactive` for a paused key that can be re-enabled, or `revoked`), last use and creation time; `--json` gives the same fields under `api_keys`; the key and its hash are never shown. `apikey revoke <id>` revokes the key as Admin > API keys does: a running server refuses it at once, the audit log records `api_key.revoked` with actor `cli`; revoking a revoked key changes nothing and exits 0; an unknown id exits 1. Logs of these commands go to stderr, so stdout holds only the data.
 - `plugin settings set` takes top-level `key=value` pairs. Values are read as the property's schema type (strings stay text; numbers, booleans, arrays and objects are JSON), merged over the stored settings (write-only values such as secrets are kept unless set), validated against the plugin's `settings_schema` as in the admin, saved and audited (key names only). Put a secret in a file or on stdin, not on the command line, where other local users can read it: `plugin settings set acme token=@/run/secrets/acme` or `... token=-`. The result is validated with the schema defaults applied, so a required property that has a default need not be set. Cached sitemaps that depend on a setting refresh with their TTL.
 - `theme check` validates a theme (theme.json, screenshot, package limits) from a directory, an author zip (`--archive F --sha256 H`) or a packed `.hmp` (`--package F`) without a key, refuses a malformed `menus` block (menu locations, see [THEMES.md](THEMES.md#menu-locations-menus)), refuses a malformed `csp.fontHosts` / `csp.styleHosts` list and prints a `warning:` line for font and stylesheet URLs the page policy would block (see [THEMES.md](THEMES.md#font-and-style-hosts-cspfonthosts-cspstylehosts)), and writes nothing except the screenshot when `--screenshot-out D` is given. `--registry` adds the rules of the theme directory: a valid screenshot is required and `default` is refused; `--expect-name N` refuses a theme with another name. `theme pack` takes the same source flags and options, for registry builders. See [THEMES_WRITE_AND_SUBMIT.md](THEMES_WRITE_AND_SUBMIT.md).
-- `package install <name>` (an argument that is not an existing file or an `http(s)` URL) installs the plugin, else the theme, with that name from the registry, or from the developer index when the registry lacks it. A developer package is refused while the owner's switch is off:
+- `package install <name>` (an argument that is not an existing file or an `http(s)` URL) installs the plugin, else the theme, with that name from the registry, or from the developer index when the registry lacks it. A name finds plugins and themes only, so install a language pack from a file or a URL, with the same trust and `--confirm` rules (the same or an older version, or another signer, needs `--confirm`; a higher version of an installed tag replaces it). A developer package is refused while the owner's switch is off:
 
   ```
   acme-seo is a developer package (signed by Acme, key 3f9a1c2b7d4e5f60, not reviewed by Hatamoto).
@@ -99,7 +100,8 @@ Unattended installs (no admin session needed; each writes the database and a run
   ```
 
   A package signed by another key than the index lists, or an update signed by another key than the installed version, is refused and `--confirm` does not change that. On success the line ends with `(developer: <author>, key <id>)`. `HATAMOTO_DEVELOPER_REGISTRY_URL=off` disables the developer index ([PACKAGES.md](PACKAGES.md#developer-packages)).
-- `package list` shows installed plugins and themes with version, source, signer and the active theme; `--json` also reports `allow_unsigned` and `allow_developer`.
+- `package remove language-pack <tag>` removes the installed pack of that tag and writes `package.uninstall` to the audit log. It prints `language-pack <name> is not installed` and exits 1 when there is none. A running server applies the change within seconds. Plugins and themes are removed in the admin.
+- `package list` shows installed plugins, themes and language packs with version, source, signer and the active theme; `--json` also reports `allow_unsigned` and `allow_developer`.
 
 - `kit check` and `kit pack` need no database and no network. `kit apply` sets a site up from a signed kit (plugins, theme, content types, pages, menus) and records it; it is audited as `kit.apply`. Comments go on only with `--accept-comment-warnings` and a site address; the community policy of a content type goes on only with the same flag (it accepts that warning too) and needs no address. Permissions the owner must tick (the "Handle with care" ones and `ui.allow:*`) are granted only when named in `--grant`, as `<plugin>:<permission>` (a bare name works when one plugin of the kit asks for it). Applying a second time changes nothing. `kit list` shows the applied kits and the registry's. `package install` refuses a kit. See [KITS.md](KITS.md).
 
@@ -157,13 +159,15 @@ hatamoto locales convert --revert 1 [--force]          # undo conversion 1
 - Apply and revert lock writes for up to 5 seconds: editors' saves wait, public pages keep serving. A running server picks the change up within the content poll interval (3 seconds, 1 second in development); no restart is needed. Like the other CLI writes it fires no plugin events.
 - Run the migrations first; a database on an older layout reports `trigger_guard_missing`.
 
-## i18n extract and import
+## i18n
 
 `hatamoto i18n` works with the catalog of public core strings. Each string has an ID that starts with `core.` and an English text, declared in the Go source next to the code that prints it.
 
 ```
 hatamoto i18n extract [--root DIR] [--out FILE|-] [--check]   # write the English catalog from the Go source
 hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translated catalog as owner overrides
+hatamoto i18n check FILE.hmp|DIR                              # list missing, stale and extra IDs of a language pack
+hatamoto i18n pack DIR [--key F] [--out F]                    # build a language pack .hmp from language-pack.json and catalog/
 ```
 
 - `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` only when the content changed. `--out FILE` writes elsewhere and `--out -` prints to stdout. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when the committed file is out of date. It needs no database.
@@ -173,6 +177,12 @@ hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translate
 - `--dry-run` validates the file, prints how many strings it would save and opens no database.
 - Exit codes: 0 ok, 2 drift for `extract --check` or at least one refused row for `import` (every problem is printed and nothing is saved), 1 usage, IO or any other failure.
 - Import is an upsert: strings missing from the file keep their saved text. A running server picks up changes within 60 seconds. To reset a string to English, clear it under Settings > Locales > Language texts; the same page imports a catalog file.
+
+`check` and `pack` work on language packs: the format, the text rules and the limits are in [PACKAGES.md](PACKAGES.md#language-packs).
+
+- `check` takes a `.hmp` file or a pack directory, packs the directory in memory and compares the pack to this core's English catalog. It needs no database or network and does not check the signature (install does). It has no flags. It prints `<tag> (version V, format F)`, then `public: T of N translated`, with `, K outdated` appended when some entries are stale. Under that come the lines `missing <id>`, `stale <id>` and `extra <id> (dropped at install)`. A missing line may end with a note: `placeholders`, `not plural` or `plural: <form>`. A pack with `theme.default.` entries gets a `built-in theme: T of N translated` block of the same kind; one without prints `built-in theme: not covered`. A pack without `catalog/public.json` prints `public: not in this pack` and no built-in theme line. A pack with admin text prints `admin: N entries, not measured`.
+- Exit codes for `check`: 0 when nothing is missing, stale or extra, 2 when any ID is, 1 for a refused pack (a format outside what this core reads names both numbers, for example `catalog format 3, this core reads 1`) or an IO error.
+- `pack` packs `language-pack.json`, `catalog/public.json` and `catalog/admin.json` and nothing else, refuses links, and signs with the key file `--key` (default `$HATAMOTO_SIGNING_KEY`). The output is `<name>-<version>.hmp` unless `--out` says otherwise, where the name is the lower-case tag. Without a key it prints an `UNSIGNED` warning. Install the result with `package install`.
 
 ## static export
 
