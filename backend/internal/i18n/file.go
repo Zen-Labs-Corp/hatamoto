@@ -48,7 +48,17 @@ type File struct {
 
 // ParseFile decodes a catalog file, refusing unknown members, trailing data,
 // another format number and any scope but public.
-func ParseFile(b []byte) (*File, error) {
+func ParseFile(b []byte) (*File, error) { return parseFile(b, ScopePublic) }
+
+// ParseScopeFile is ParseFile for an English catalog of scope, public or admin.
+func ParseScopeFile(b []byte, scope string) (*File, error) {
+	if scope != ScopePublic && scope != ScopeAdmin {
+		return nil, fmt.Errorf("catalog scope %q is not public or admin", scope)
+	}
+	return parseFile(b, scope)
+}
+
+func parseFile(b []byte, scope string) (*File, error) {
 	// The format is read first and leniently, so a newer file that adds members
 	// is reported as a format mismatch, not as an unknown member. Input that is
 	// not even an object falls through to the strict decode and its error.
@@ -64,8 +74,8 @@ func ParseFile(b []byte) (*File, error) {
 	if err := jsonx.Unmarshal(b, &f, jsonx.StrictNoUnknown); err != nil {
 		return nil, fmt.Errorf("catalog file: %w", err)
 	}
-	if f.Scope != ScopePublic {
-		return nil, fmt.Errorf("catalog scope %q, this core reads %q", f.Scope, ScopePublic)
+	if f.Scope != scope {
+		return nil, fmt.Errorf("catalog scope %q, this core reads %q", f.Scope, scope)
 	}
 	return &f, nil
 }
