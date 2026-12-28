@@ -16,6 +16,7 @@ var adminWriteAllow = map[string]string{
 	"POST /admin/oauth/consent": "any signed-in role answers a consent request for itself; the handler clamps scopes to the live role",
 	"POST /admin/logout":        "own account", "POST /admin/profile": "own account", "POST /admin/profile/density": "own account",
 	"POST /admin/profile/overview/restore":               "own Overview preference",
+	"POST /admin/profile/language":                       "own admin language",
 	"POST /admin/profile/connected-apps/{id}/disconnect": "own MCP connection; RevokeOwn matches the session user",
 	"POST /admin/profile/password":                       "own account", "POST /admin/profile/complete": "own account", "POST /admin/sudo": "own account",
 	"POST /admin/profile/security/codes": "own 2FA", "POST /admin/profile/security/passkeys/begin": "own passkey",
