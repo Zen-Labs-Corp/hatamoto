@@ -348,3 +348,52 @@ func TestLanguagePackRemoveUnknown(t *testing.T) {
 		t.Errorf("removed = %v", fake.removed)
 	}
 }
+
+// confirmStep uploads a downgrade for the installed nl pack (updating when
+// update is set) and returns the staged id of its confirmation step.
+func confirmStep(t *testing.T, g *ownerRig, fake *fakeLanguagePacks, update bool) string {
+	t.Helper()
+	fake.sum = LanguagePackSummary{Name: "nl", Tag: "nl", Version: "1.0.0", Updating: true, Confirm: &ConfirmInfo{Downgrade: true, OldVersion: "1.2.0", NewVersion: "1.0.0"}}
+	parts := []importPart{filePart("x")}
+	if update {
+		parts = append([]importPart{{"name", "", "nl"}}, parts...)
+	}
+	m := regexp.MustCompile(`name="staged" value="([^"]+)"`).FindStringSubmatch(postPack(g, parts...).Body.String())
+	if m == nil {
+		t.Fatal("no confirmation step")
+	}
+	return m[1]
+}
+
+func TestLanguagePackConfirmKeepsUpdateContext(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.2.0", Loaded: true})
+	confirmPath := "/admin/settings/locales/packs/confirm"
+	staged := confirmStep(t, g, fake, true)
+	// Unticked box: the confirmation card comes back with the pack name.
+	rec := g.do("POST", confirmPath, "owner-token", url.Values{"staged": {staged}, "name": {"nl"}}, nil)
+	body := rec.Body.String()
+	if rec.Code != 422 || !strings.Contains(body, `name="name" value="nl"`) {
+		t.Fatalf("unticked = %d, lacks the name: %s", rec.Code, body)
+	}
+	staged = regexp.MustCompile(`name="staged" value="([^"]+)"`).FindStringSubmatch(body)[1]
+	// A refused install re-renders the Update form: its title and the same-language field.
+	fake.installErr = &Refusal{Msg: "signer revoked"}
+	rec = g.do("POST", confirmPath, "owner-token", url.Values{"staged": {staged}, "name": {"nl"}, "confirm": {"1"}}, nil)
+	body = rec.Body.String()
+	if rec.Code != 422 || !strings.Contains(body, "Update the Dutch language pack") || !strings.Contains(body, `<input type="hidden" name="name" value="nl">`) {
+		t.Fatalf("refused install lost the update context = %d: %s", rec.Code, body)
+	}
+}
+
+func TestLanguagePackConfirmRefusalIsInline(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	staged := confirmStep(t, g, fake, false)
+	// The staged bytes are no longer a pack this route takes (a plugin's staged id, say).
+	fake.inspectErr = &Refusal{Msg: "this is a plugin, not a language pack"}
+	rec := g.do("POST", "/admin/settings/locales/packs/confirm", "owner-token", url.Values{"staged": {staged}, "confirm": {"1"}}, nil)
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "not a language pack") {
+		t.Fatalf("refused inspect = %d: %.300s", rec.Code, rec.Body.String())
+	}
+}

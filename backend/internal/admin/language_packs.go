@@ -293,7 +293,7 @@ func (a *Admin) handleLanguagePackInstall(w http.ResponseWriter, r *http.Request
 		}
 		a.renderLanguagePackInstall(w, r, http.StatusOK, languagePackInstallData{
 			Name: name, Title: "Replace the " + localeDisplayName(sum.Tag) + " language pack?",
-			Confirm: a.languagePackConfirm(id, sum),
+			Confirm: a.languagePackConfirm(id, name, sum),
 		})
 		return
 	}
@@ -314,11 +314,15 @@ func (a *Admin) packFailure(w http.ResponseWriter, r *http.Request, err error, f
 	a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be installed.")
 }
 
-func (a *Admin) languagePackConfirm(staged string, sum LanguagePackSummary) *languagePackConfirm {
+// languagePackConfirm builds the confirmation step; name is the pack an Update replaces ("" for a new one).
+func (a *Admin) languagePackConfirm(staged, name string, sum LanguagePackSummary) *languagePackConfirm {
 	c := &languagePackConfirm{
 		Post:   a.url("settings", "locales", "packs", "confirm"),
 		Title:  "This replaces the installed pack",
 		Hidden: []hiddenField{{Name: "staged", Value: staged}},
+	}
+	if name != "" {
+		c.Hidden = append(c.Hidden, hiddenField{Name: "name", Value: name})
 	}
 	info := sum.Confirm
 	if info.Downgrade {
@@ -362,17 +366,17 @@ func (a *Admin) handleLanguagePackConfirm(w http.ResponseWriter, r *http.Request
 		a.ErrorBack(w, r, http.StatusGone, "Install expired", "Upload the pack again.", a.url("settings", "locales"), "Back to locales")
 		return
 	}
-	sum, err := lp.InspectLanguagePack(r.Context(), st.data)
-	if err != nil {
-		a.logger().Error("language pack install", "err", logLine(err))
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be installed.")
-		return
-	}
+	name := r.PostForm.Get("name") // set when the install was an Update
 	fail := func(msg string) {
 		a.renderLanguagePackInstall(w, r, http.StatusUnprocessableEntity, languagePackInstallData{
-			Title:   languagePackTitle("", ""),
+			Name: name, Title: languagePackTitle(name, name), // the pack name is its lower-cased tag
 			Summary: []ui.FieldError{{ID: "language-pack-file", Label: "File", Message: msg}},
 		})
+	}
+	sum, err := lp.InspectLanguagePack(r.Context(), st.data)
+	if err != nil {
+		a.packFailure(w, r, err, fail)
+		return
 	}
 	if r.PostForm.Get("confirm") != "1" {
 		id, ok := a.staged.put(user, st.source, st.data)
@@ -380,7 +384,7 @@ func (a *Admin) handleLanguagePackConfirm(w http.ResponseWriter, r *http.Request
 			fail("Too many pending installs. Finish or cancel the ones you started, or wait a few minutes.")
 			return
 		}
-		c := a.languagePackConfirm(id, sum)
+		c := a.languagePackConfirm(id, name, sum)
 		if sum.Confirm == nil {
 			c.Lines = nil
 		}
