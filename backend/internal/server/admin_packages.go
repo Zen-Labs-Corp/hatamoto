@@ -378,7 +378,7 @@ func (p *packageAdmin) Inspect(ctx context.Context, data []byte) (admin.PackageS
 		if lp, err := pkg.LanguagePack(); err == nil {
 			sum.Description = "Language pack " + lp.Tag
 		}
-		sum.Problem = packages.ErrLanguagePackNotInstallable.Error()
+		sum.Problem = "A language pack is installed from Settings > Locales or with hatamoto package install, not here."
 	}
 	if pkg.Signature != nil {
 		sum.Signed, sum.Signer = true, pkg.Signature.Signer
