@@ -15,6 +15,8 @@ func FuzzParse(f *testing.F) {
 		}
 		f.Add(raw)
 	}
+	lp, _ := signedPack(f, "en-XA", newKey(f))
+	f.Add(lp)
 	f.Add(rawZip(f, hdr("../evil", "x")))
 	f.Add(rawZip(f, hdr(PluginManifest, "{")))
 	f.Add([]byte("PK\x03\x04"))
@@ -28,6 +30,7 @@ func FuzzParse(f *testing.F) {
 		_ = p.SHA256()
 		_, _ = p.PluginManifest()
 		_, _ = p.ThemeMeta()
+		_, _ = p.LanguagePack()
 	})
 }
 

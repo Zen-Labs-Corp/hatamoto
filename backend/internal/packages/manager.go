@@ -53,7 +53,9 @@ var (
 	ErrUninstalling         = errors.New("this package is being uninstalled; finish the uninstall first")
 	ErrKitNotInstallable    = errors.New("a kit is applied with `hatamoto kit apply` or Settings > Kits, not installed")
 	ErrNotAKit              = errors.New("not a kit package")
-	ErrSignerNotAllowed     = errors.New("only first-party packages can be installed here (public demo)")
+	// ErrLanguagePackNotInstallable refuses a language pack at every install site.
+	ErrLanguagePackNotInstallable = errors.New("this version of Hatamoto cannot install language packs")
+	ErrSignerNotAllowed           = errors.New("only first-party packages can be installed here (public demo)")
 )
 
 // ReservedPluginName is the name of the former first-party webhooks plugin.
@@ -387,6 +389,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}
 	if p.Kind == KindKit {
 		return nil, ErrKitNotInstallable
+	}
+	if p.Kind == KindLanguagePack {
+		return nil, ErrLanguagePackNotInstallable
 	}
 	grant, err := m.checkPolicy(ctx, p, req.Source)
 	if err != nil {

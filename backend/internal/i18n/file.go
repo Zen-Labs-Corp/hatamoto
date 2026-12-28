@@ -33,6 +33,10 @@ func checkFormat(got int) error {
 	return nil
 }
 
+// CheckFormat refuses a catalog format outside [FormatMin, FormatMax] with a
+// *FormatError.
+func CheckFormat(got int) error { return checkFormat(got) }
+
 // File is a catalog file: the English catalog (`hatamoto i18n extract`) or a
 // translation of it (`hatamoto i18n import`).
 type File struct {
