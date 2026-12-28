@@ -418,6 +418,7 @@ POST /admin/profile anon=303 editor=503 owner=503
 POST /admin/profile/complete anon=303 editor=503 owner=503
 POST /admin/profile/connected-apps/{id}/disconnect anon=303 editor=404 owner=404
 POST /admin/profile/density anon=303 editor=303 owner=303
+POST /admin/profile/language anon=303 editor=404 owner=404
 POST /admin/profile/overview/restore anon=303 editor=503 owner=503
 POST /admin/profile/password anon=303 editor=422 owner=422
 POST /admin/profile/security/codes anon=303 editor=303 owner=303
