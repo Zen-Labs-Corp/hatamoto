@@ -103,7 +103,7 @@ A catalog file is `{"format", "scope", "locale", "entries"}`. The scope is `publ
   "entries": [
     {"id": "core.breadcrumbs.label", "text": "[fr] Breadcrumb"},
     {"id": "core.form.too_short", "text": "[fr] {label} must be at least {n} characters",
-     "plural": {"one": "[fr] {label} must be at least {n} character"}, "source": "0123456789abcdef"}
+     "plural": {"one": "[fr] {label} must be at least {n} character"}, "source": "<16 hex characters, see below>"}
   ]
 }
 ```
@@ -122,7 +122,7 @@ Checking at install. Core compares the pack to its English catalog and keeps wha
 
 The source hash is the hex of the first 8 bytes of SHA-256 over the English `text`, followed, for each plural category the English entry has in the order `zero, one, two, few, many`, by `"\x1f"`, the category, `"\x1e"` and that form's text. No core command writes `source` yet, so a pack author who wants stale detection computes it.
 
-Entries named `theme.default.<key>` translate the strings of the built-in theme. They apply only while the built-in theme is the active theme; a custom theme, including one layered over the built-in theme, keeps its own strings. `i18n check` measures them apart from core text (`built-in theme: N of M translated`, or `built-in theme: not covered`). A `theme.default.` ID that the built-in theme of this core does not declare is `extra`: `i18n check` lists it and install drops it.
+Entries named `theme.default.<key>` (the keys are listed under Theme > Strings while the built-in theme is active) translate the strings of the built-in theme. They apply only while the built-in theme is the active theme; a custom theme, including one layered over the built-in theme, keeps its own strings. `i18n check` measures them apart from core text (`built-in theme: N of M translated`, or `built-in theme: not covered`). A `theme.default.` ID that the built-in theme of this core does not declare is `extra`: `i18n check` lists it and install drops it.
 
 `catalog/admin.json` is validated and stored. Core has no admin catalog yet, so nothing resolves from it: Settings shows "Kept for later" and `i18n check` prints `admin: N entries, not measured`.
 
@@ -131,7 +131,7 @@ Resolution for a page in locale `fr-CA`, first match wins:
 1. Core text: owner text for `fr-CA`, owner text for `fr`, the pack for `fr-CA`, the pack for `fr`, English.
 2. Built-in theme strings: owner text for `fr-CA`, the pack for `fr-CA`, the pack for `fr`, owner text for the default locale, the theme's own text.
 
-The base-language layer applies only when the script is the same (`fr-CA` falls back to `fr`, `zh-Hant-TW` does not fall back to `zh`). Owner text always wins over a pack, even owner text for the base language. `<html dir="rtl">` follows the script of the page's locale; admin pages stay left to right.
+The base-language layer applies only when the script is the same (`fr-CA` falls back to `fr`, `zh-Hant-TW` does not fall back to `zh`). For core text, owner text always wins over a pack, even owner text for the base language. For built-in theme strings it does not: the pack beats owner text for the default locale, as the list above shows. `<html dir="rtl">` follows the script of the page's locale; admin pages stay left to right.
 
 ## Safety rules for the archive
 
@@ -463,7 +463,7 @@ update (offered when the registry has a newer version), upload a `.hmp`.
   signer, new `allowed_hosts`, `http.fetch.any`, `site.scripts`,
   `builder.island`, an older version) is never installed without it. Each update
   is written to the audit log.
-- A **language pack** is installed in **Settings > Locales** (owner only, `<admin>/settings/locales`) and with `hatamoto package install <file|url>`. The Language packs card lists each pack with its version, signer and how much of the public text it covers; it offers Install a pack (an upload of up to 8 MiB), Update and Remove per row. There is one pack per tag. Installing a higher version of an installed tag replaces it, and an older version or another signer needs confirmation (`--confirm` on the CLI). Signing, trust and the unsigned opt-in work as for any package. `hatamoto package remove language-pack <tag>` removes a pack, and so does Remove on the card. A running server applies a change within seconds. See [Language packs](#language-packs) for the format.
+- A **language pack** is installed in **Settings > Locales** (owner only, `<admin>/settings/locales`) and with `hatamoto package install <file|url>`. The Language packs card lists each pack with its version, signer and how much of the public text it covers; it offers Install a pack (an upload of up to 8 MiB), Update and Remove per row. There is one pack per tag. Installing a higher version of an installed tag replaces it, and the same or an older version, or another signer, needs confirmation (`--confirm` on the CLI). The Plugins and Themes upload refuses a language pack, and the card takes a file only (a URL works with the CLI). Signing, trust and the unsigned opt-in work as for any package. `hatamoto package remove language-pack <tag>` removes a pack, and so does Remove on the card. A running server applies a change within seconds. See [Language packs](#language-packs) for the format.
 - **Turn off** unloads a plugin but keeps its package, grants and data.
 - A **theme** asks for no permissions and stays inactive until activated
   (see THEMES.md).

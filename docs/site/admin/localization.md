@@ -147,17 +147,17 @@ Owners manage packs on the **Language packs** card of **Settings > Locales** (`<
 
 | Column | Shows |
 |---|---|
-| Language | The language and its tag. A **Not loaded** badge means the site uses English instead, and a note under it says why. |
+| Language | The language and its tag. A **Not loaded** badge means the site uses English instead. The note under it says only that English is used (or that the pack could not be read just now); the reason is in the server log as `packages: language pack not loaded`, often a signer that is no longer trusted or unsigned packages that are no longer allowed. |
 | Version | The installed version. |
 | Signed by | The signer, or an **Unsigned** badge. |
 | Public text | The share of the public core text the pack translates, with an **N outdated** badge when some entries were translated from older English text. Their text still shows. |
 | Admin text | **Kept for later** when the pack carries admin text. The admin is in English for now, so nothing uses it yet. |
 
-To install a pack, press **Install a pack** and upload the file (up to 8 MiB). Each row has **Update**, which takes a new file for the same language, and **Remove**. There is one pack for each language tag. Installing a higher version replaces the installed one. An older version, or a file signed by someone else, asks you to confirm first. Removing a pack takes its text away: core text in that language falls back to English or to your own edits, and your pages do not change. A running server applies a change within seconds. The unsigned opt-in and the trusted signers are the same as for plugins and themes.
+To install a pack, press **Install a pack** and upload the file (up to 8 MiB). Each row has **Update**, which takes a new file for the same language, and **Remove**. There is one pack for each language tag. Installing a higher version replaces the installed one. The same version, an older one, or a file signed by someone else asks you to confirm first. Removing a pack takes its text away: core text in that language falls back to English or to your own edits, and your pages do not change. A running server applies a change within seconds. The unsigned opt-in and the trusted signers are the same as for plugins and themes.
 
-A pack never overrides your own text. For a page in `fr-CA` the core text is the first of these that exists: your text for `fr-CA`, your text for `fr`, the pack for `fr-CA`, the pack for `fr`, English. A pack for a base language is used only when the script matches. If the locale of a page is written right to left, the page gets `dir="rtl"`; the tag decides that, not the pack. Admin pages stay left to right.
+For core text, a pack never overrides your own text. For a page in `fr-CA` the core text is the first of these that exists: your text for `fr-CA`, your text for `fr`, the pack for `fr-CA`, the pack for `fr`, English. A pack for a base language is used only when the script matches. If the locale of a page is written right to left, the page gets `dir="rtl"`; the tag decides that, not the pack. Admin pages stay left to right.
 
-A pack for the built-in theme can also carry that theme's strings. They show only while the built-in theme is active. Packs do not translate emails, admin screens or custom themes. A pack is installed from a file or a URL: there is no install by name and no list of available packs in the admin. The full format is in [Packages](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/PACKAGES.md#language-packs).
+A pack for the built-in theme can also carry that theme's strings. They show only while the built-in theme is active. For them your text for the page's locale wins over the pack, and the pack wins over your text for the site's default locale (see [Translate theme strings](../themes/translate-theme-strings.md)). Packs do not translate emails, admin screens or custom themes. On this card a pack is uploaded as a file; `hatamoto package install` also takes a URL. There is no install by name and no list of available packs in the admin, and the upload under Plugins or Themes refuses a language pack. The full format is in [Packages](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/PACKAGES.md#language-packs).
 
 ## Convert region page trees
 
@@ -181,7 +181,7 @@ The converter is meant to run once, before the site has a locale list, and you c
 | Removing the default locale | Refused. Change the site language first. |
 | Removing the locale set as **Default for search engines** | Refused. Pick another one in **Addresses and search engines** first. |
 | Adding a locale twice | Refused with "That locale is already on your site." |
-| Installing a pack for a tag that is already installed | A higher version replaces it. An older version asks you to confirm. |
+| Installing a pack for a tag that is already installed | A higher version replaces it. The same or an older version asks you to confirm. |
 | A pack written for another catalog format | Refused. The message names both formats: "This pack is written for catalog format 3. This core reads format 1." |
 | Admin language | English only. |
 | Machine translation | Not provided. |
