@@ -105,11 +105,16 @@ type renderHandlers struct {
 	// zero means config.DefaultPageCacheTTL.
 	cacheTTL time.Duration
 	logger   *slog.Logger
-	// baseURLPinned reports that PUBLIC_BASE_URL is configured. Without it
-	// the rendered canonical/OG URLs come from the request Host, so a cached
-	// page would carry whatever Host the first requester sent: such pages are
-	// never cached.
+	// baseURLPinned reports that PUBLIC_BASE_URL is configured. Without a fixed
+	// address (this, or baseURL below) the rendered canonical/OG URLs come from
+	// the request Host, so a cached page would carry whatever Host the first
+	// requester sent: such pages are never cached.
 	baseURLPinned bool
+	// baseURL returns the site address set in the admin ("" = none). Read per
+	// request like the renderer reads it; it is part of the cache key, so a
+	// changed setting never serves pages rendered for the old address. Nil =
+	// only baseURLPinned counts (tests).
+	baseURL func(ctx context.Context) string
 	// searchLimit throttles /search?q= per client: it is uncached and runs a
 	// ranked full-text query. Nil disables it (tests).
 	searchLimit func(http.Handler) http.Handler
@@ -194,6 +199,24 @@ type renderHandlers struct {
 	crawler *crawlerServe
 }
 
+// pinnedBase says whether pages are rendered with a fixed public address
+// (PUBLIC_BASE_URL, else the address saved in Settings), and returns the
+// cache-key suffix for it: empty for the environment address (fixed for the
+// process), "|base=<url>" for a Settings address, so a changed setting never
+// serves pages rendered for the old one. Without either, URLs come from the
+// request Host and nothing may be cached.
+func (h *renderHandlers) pinnedBase(ctx context.Context) (suffix string, pinned bool) {
+	if h.baseURLPinned {
+		return "", true
+	}
+	if h.baseURL != nil {
+		if b := h.baseURL(ctx); b != "" {
+			return "|base=" + b, true
+		}
+	}
+	return "", false
+}
+
 // newRenderHandlers wires the handlers to the server's services. pageCache may
 // be nil to run uncached.
 func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) *renderHandlers {
@@ -212,6 +235,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		// Without PUBLIC_BASE_URL the canonical URLs come from the request
 		// Host, so such pages must never be cached (see renderHandlers).
 		baseURLPinned: s.cfg != nil && strings.TrimSpace(s.cfg.PublicSite.BaseURL) != "",
+		baseURL:       s.configuredBaseURLCtx,
 		loadHome:      func(r *http.Request) (*PublicPageResponse, pageOutcome, error) { return s.loadHomepage(r) },
 		snapshot:      s.urlSnapshotOrErr,
 		typeFeed:      s.serveTypeFeed,
@@ -575,7 +599,8 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// An AI crawler never gets the stored page of a switched post.
 	skipHit := cv.ai && crawlerVary(r.Context())
 	pageN := pagedQuery(q) // 0 unless the query is exactly the canonical ?page=N, N >= 2
-	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (q == "" || pageN > 0) && !filtered && !uncached
+	base, pinned := h.pinnedBase(r.Context())
+	cacheable := h.cache != nil && pinned && h.runtime.Enabled() && (q == "" || pageN > 0) && !filtered && !uncached
 	key := ""
 	var gen uint64
 	var hitGen uint64
@@ -583,7 +608,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		// Read before the page itself: a purge after this point rejects the
 		// variant store below, so no stale compressed copy outlives it.
 		hitGen = h.cache.Generation()
-		scope := h.engine.Version()
+		scope := h.engine.Version() + base
 		if ag != nil {
 			scope += "|age"
 		}
@@ -1077,7 +1102,11 @@ func (h *renderHandlers) writeNotFoundQuiet(w http.ResponseWriter, r *http.Reque
 // stored (the same rules as a page-cache read, and any query). The snapshot
 // state is checked by the caller, on a miss only.
 func (h *renderHandlers) notFoundKey(r *http.Request) (key string, gen uint64, ok bool) {
-	if h.notFound == nil || h.cache == nil || !h.baseURLPinned || !h.runtime.Enabled() {
+	if h.notFound == nil || h.cache == nil || !h.runtime.Enabled() {
+		return "", 0, false
+	}
+	base, pinned := h.pinnedBase(r.Context())
+	if !pinned {
 		return "", 0, false
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -1091,7 +1120,7 @@ func (h *renderHandlers) notFoundKey(r *http.Request) (key string, gen uint64, o
 		h.pageFilter.Applies(path) {
 		return "", 0, false
 	}
-	return h.engine.Version() + "\x00" + path, h.cache.Generation(), true
+	return h.engine.Version() + base + "\x00" + path, h.cache.Generation(), true
 }
 
 // writeFailure maps a loader error to a themed error page.

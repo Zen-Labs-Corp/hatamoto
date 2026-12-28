@@ -292,12 +292,13 @@ feed:
 	p.mu.Unlock()
 }
 
-// preloadBase is the pinned public base URL; empty when PUBLIC_BASE_URL is unset.
+// preloadBase is the fixed public base URL: PUBLIC_BASE_URL, else the address
+// saved in Settings; empty when neither is set.
 func (s *Server) preloadBase() string {
 	if s.cfg == nil {
 		return ""
 	}
-	return strings.TrimRight(strings.TrimSpace(s.cfg.PublicSite.BaseURL), "/")
+	return s.configuredBaseURLCtx(context.Background())
 }
 
 // preloadPaths lists the URL paths of the served sitemap set, kept to the
@@ -401,4 +402,17 @@ func (s *Server) preloadCached(path string) bool {
 	}
 	body, err := s.infra.Cache.Get(context.Background(), cache.RenderedPageKey(s.renderEngine.Version(), path))
 	return err == nil && len(body) > 0
+}
+
+// pageCacheBaseSuffix is the page-cache key suffix for the site address: empty
+// when PUBLIC_BASE_URL fixes it, "|base=<url>" for a Settings address (see
+// renderHandlers.pinnedBase).
+func (s *Server) pageCacheBaseSuffix(ctx context.Context) string {
+	if s.pinnedBaseURL() != "" {
+		return ""
+	}
+	if b := s.configuredBaseURLCtx(ctx); b != "" {
+		return "|base=" + b
+	}
+	return ""
 }

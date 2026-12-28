@@ -30,7 +30,7 @@ In this guide you put a reverse proxy in front of Hatamoto so visitors reach you
 
 2. Do not repeat Hatamoto's security headers in the proxy. It already sends them (see [Harden an instance](hardening.md)), and a different value set in the proxy replaces Hatamoto's. For example, public pages send `X-Frame-Options: SAMEORIGIN` so the admin preview can show them; a proxy that sets `DENY` breaks that preview. On Apache, look for a global `Header always set X-Frame-Options DENY`, and check `conf-enabled/security.conf` on Debian and Ubuntu, which may set headers for every site.
 
-3. Set the public address in Hatamoto's environment and restart it. It fixes the host used in canonical links, sitemaps, structured data, `llms.txt` and emailed links, because the host the server sees may be an internal address. Password reset and invitation emails are sent only when this or the Site address setting is set, and the page cache needs it.
+3. Set the public address in Hatamoto's environment and restart it. It fixes the host used in canonical links, sitemaps, structured data, `llms.txt` and emailed links, because the host the server sees may be an internal address. Password reset and invitation emails are sent only when this or the Site address setting is set, and the page cache needs one of them.
 
    ```bash
    PUBLIC_BASE_URL=https://example.com

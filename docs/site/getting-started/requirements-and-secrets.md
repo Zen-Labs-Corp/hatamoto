@@ -174,7 +174,7 @@ These are the ones most people set before opening a site to the world. Defaults 
 | `DATABASE_URL` | none (required) | Postgres connection string. |
 | `API_HOST` and `API_PORT` | `0.0.0.0` and `8090` | Listen address. |
 | `ENVIRONMENT` | `development` | `production` switches to JSON logs and sends `Strict-Transport-Security`. Only use it behind HTTPS. |
-| `PUBLIC_BASE_URL` | empty | Pins the public origin for canonical links, sitemaps and emailed links. The page cache only preloads pages when it is set. |
+| `PUBLIC_BASE_URL` | empty | Pins the public origin for canonical links, sitemaps and emailed links. The page cache also works from the Site address setting when this is empty. |
 | `HATAMOTO_SITE_NAME` | `My Hatamoto site` | Seeds the site name on first boot only. |
 | `HATAMOTO_SETUP_CODE` | random each boot | First-run wizard code, at least 12 characters. |
 | `HATAMOTO_SECRET` | generated | Server secret, at least 32 characters. `JWT_SECRET` is its old name. |

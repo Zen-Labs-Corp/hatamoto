@@ -249,6 +249,12 @@ func NewStore(db *database.DB, logger *slog.Logger) *Store {
 	return &Store{db: db, logger: logger}
 }
 
+// NewStoreWithLoader is a store with no database that reads its config from
+// load, for tests of callers that need a Store.
+func NewStoreWithLoader(logger *slog.Logger, load func(context.Context) (*Config, error)) *Store {
+	return &Store{logger: logger, loader: load}
+}
+
 // Get returns the singleton site config, refreshing from the DB if the
 // cached copy is older than cacheTTL. Runs under superadmin context — the
 // table has no RLS post-Migration-A but the GUC set is harmless.
