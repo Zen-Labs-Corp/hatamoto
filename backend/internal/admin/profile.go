@@ -192,6 +192,10 @@ func (a *Admin) profileLanguageCard(r *http.Request, v *View, invalid bool) *pro
 	for _, t := range offered {
 		opts = append(opts, ui.Option{Value: t, Label: localeDisplayName(t), Selected: u.Language == t})
 	}
+	if u.Language != "" && u.Language != "en" && !slices.Contains(offered, u.Language) {
+		// Keep the stored choice selected so a plain Save does not drop it.
+		opts = append(opts, ui.Option{Value: u.Language, Label: localeDisplayName(u.Language), Selected: true})
+	}
 	c := &profileLanguage{
 		Title: v.T(msgLangTitle), Label: v.T(msgLangLabel), Help: v.T(msgLangProfile), Save: v.T(msgLangSave),
 		Options: opts, Notice: a.adminLanguageGone(ctx, v, u.Language, languageName(v, v.Lang)),
@@ -211,6 +215,9 @@ func (a *Admin) handleProfileLanguage(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	tag, ok := a.adminLanguageChoice(ctx, r.PostFormValue("language"))
+	if cur := userFrom(ctx).Language; !ok && cur != "" && strings.TrimSpace(r.PostFormValue("language")) == cur {
+		tag, ok = cur, true // the unchanged stored choice, even if its pack is gone
+	}
 	if !ok {
 		d := profileData{LanguageInvalid: true}
 		if a.deps.People != nil {

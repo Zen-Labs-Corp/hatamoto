@@ -118,3 +118,21 @@ func TestProfileLanguageGoneNotice(t *testing.T) {
 		t.Error("page is not lang en")
 	}
 }
+
+// A stored tag whose pack is gone stays selected, and a plain Save keeps it.
+func TestProfileLanguageGoneKeepsChoice(t *testing.T) {
+	t.Parallel()
+
+	g, saver := profileLanguageRig(t)
+	g.owner.Language = ptr("fr")
+	if body := profileBody(t, g); !strings.Contains(body, `<option value="fr" selected`) {
+		t.Errorf("stored fr is not selected:\n%s", body)
+	}
+	rec := g.do("POST", "/admin/profile/language", "owner-token", url.Values{"language": {"fr"}}, nil)
+	if rec.Code != 303 {
+		t.Fatalf("POST unchanged fr = %d\n%s", rec.Code, rec.Body)
+	}
+	if got := saver.user[g.owner.ID]; got != "fr" {
+		t.Errorf("stored %q, want fr", got)
+	}
+}
