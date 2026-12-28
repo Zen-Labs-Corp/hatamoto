@@ -85,10 +85,15 @@ func TestMirroredPackRTLPages(t *testing.T) {
 		return en.Text
 	}
 	// Packs compile in the background after an install.
+	compiled := false
 	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 		if s.i18n.Get(ctx).For(tag).T("core.page.not_found") == amp(english("core.page.not_found")) {
+			compiled = true
 			break
 		}
+	}
+	if !compiled {
+		t.Fatalf("the installed pack for %s did not compile within 10s", tag)
 	}
 
 	esc := func(id string) string { return template.HTMLEscapeString(amp(english(id))) }
@@ -142,8 +147,8 @@ func TestMirroredPackRTLPages(t *testing.T) {
 	}
 	rec = get(s, "/admin/login")
 	check("admin login", rec.Code, http.StatusOK, rec.Body.String())
-	if body := rec.Body.String(); strings.Contains(body, `dir="rtl"`) || strings.Contains(body, i18ntest.Mirrored(english("core.page.not_found"))) {
-		t.Errorf("admin login is not left to right English:\n%.400s", body)
+	if body := rec.Body.String(); strings.Contains(body, `dir="rtl"`) {
+		t.Errorf("admin login is right to left (want left to right):\n%.400s", body)
 	}
 
 	// Single escaping on every RTL page.

@@ -33,6 +33,11 @@ func TestCommentUnsubscribeDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	tok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeReplies, uuid.New())
+	if themeOnly := pack(themeCat)(context.Background()); themeOnly.Localized() {
+		t.Fatal("theme-only pack localizes core text")
+	} else if exact, _ := themeOnly.ThemePack(); len(exact) == 0 {
+		t.Fatal("localizer does not hold the theme-only pack")
+	}
 	for _, tc := range []struct {
 		name string
 		text func(context.Context) i18n.Localizer
