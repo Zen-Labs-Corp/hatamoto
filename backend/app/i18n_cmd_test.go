@@ -134,3 +134,100 @@ func TestI18nUsageListed(t *testing.T) {
 		t.Error("i18nUsage has an en or em dash")
 	}
 }
+
+func TestI18nExtractWritesBothScopes(t *testing.T) {
+	root := i18nRoot(t, "var (\n\t_ = i18n.M(\"core.test.hello\", \"Hello\")\n\t_ = i18n.AM(\"admin.test.save\", \"Save & close\")\n)")
+	var out, errOut bytes.Buffer
+	if err := runI18nExtract([]string{"--root", root}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(i18nAdminPath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := i18n.ParseScopeFile(b, i18n.ScopeAdmin)
+	if err != nil || len(f.Entries) != 1 || f.Entries[0].ID != "admin.test.save" {
+		t.Fatalf("admin file: %+v, %v", f, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(i18nCatalogPath))); err != nil {
+		t.Fatalf("public file: %v", err)
+	}
+	if strings.Count(out.String(), "wrote ") != 2 {
+		t.Errorf("out = %q", out.String())
+	}
+}
+
+func TestI18nExtractCheckAdminDrift(t *testing.T) {
+	root := i18nRoot(t, `var _ = i18n.M("core.test.hello", "Hello")`)
+	var out, errOut bytes.Buffer
+	if err := runI18nExtract([]string{"--root", root}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(root, "x", "x.go")
+	b, _ := os.ReadFile(src)
+	if err := os.WriteFile(src, append(b, "var _ = i18n.AM(\"admin.test.added\", \"Added\")\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, filepath.FromSlash(i18nAdminPath))
+	snapshot, _ := os.ReadFile(path)
+	out.Reset()
+	err := runI18nExtract([]string{"--root", root, "--check"}, &out, &errOut)
+	var ee exitError
+	if !errors.As(err, &ee) || ee.code != 2 {
+		t.Fatalf("err = %v, want exit 2", err)
+	}
+	if !strings.Contains(out.String(), "+ admin.test.added") {
+		t.Errorf("out = %q", out.String())
+	}
+	if now, _ := os.ReadFile(path); !bytes.Equal(now, snapshot) {
+		t.Error("--check wrote the admin file")
+	}
+}
+
+func TestI18nExtractScopeAdminStdout(t *testing.T) {
+	root := i18nRoot(t, "var (\n\t_ = i18n.M(\"core.test.hello\", \"Hello\")\n\t_ = i18n.AM(\"admin.test.save\", \"Save\")\n)")
+	var out, errOut bytes.Buffer
+	if err := runI18nExtract([]string{"--root", root, "--scope", "admin", "--out", "-"}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	f, err := i18n.ParseScopeFile(out.Bytes(), i18n.ScopeAdmin)
+	if err != nil || len(f.Entries) != 1 {
+		t.Fatalf("stdout: %+v, %v", f, err)
+	}
+}
+
+func TestI18nExtractLiterals(t *testing.T) {
+	root := i18nRoot(t, `var _ = i18n.M("core.test.hello", "Hello")`)
+	page := filepath.Join(root, "web", "admin", "pages", "a.html")
+	if err := os.MkdirAll(filepath.Dir(page), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(page, []byte("<p>Hi</p>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if err := runI18nExtract([]string{"--root", root, "--literals"}, &out, &errOut); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"     1  web/admin/pages\n", "     1  total\n"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("out = %q, want %q", out.String(), want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(i18nCatalogPath))); err == nil {
+		t.Error("--literals wrote the public file")
+	}
+	for _, bad := range [][]string{{"--literals", "--check"}, {"--literals", "--out", "-"}} {
+		if err := runI18nExtract(append([]string{"--root", root}, bad...), &out, &errOut); err == nil {
+			t.Errorf("%v accepted", bad)
+		}
+	}
+}
+
+func TestI18nExtractBadScope(t *testing.T) {
+	root := i18nRoot(t, `var _ = i18n.M("core.test.hello", "Hello")`)
+	var out, errOut bytes.Buffer
+	if err := runI18nExtract([]string{"--root", root, "--scope", "bogus"}, &out, &errOut); err == nil {
+		t.Fatal("--scope bogus accepted")
+	}
+}

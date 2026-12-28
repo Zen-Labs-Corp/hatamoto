@@ -164,13 +164,13 @@ hatamoto locales convert --revert 1 [--force]          # undo conversion 1
 `hatamoto i18n` works with the catalog of public core strings. Each string has an ID that starts with `core.` and an English text, declared in the Go source next to the code that prints it.
 
 ```
-hatamoto i18n extract [--root DIR] [--out FILE|-] [--check]   # write the English catalog from the Go source
+hatamoto i18n extract [--root DIR] [--scope public|admin] [--out FILE|-] [--check] [--literals]   # write the English catalogs from the source
 hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translated catalog as owner overrides
 hatamoto i18n check FILE.hmp|DIR                              # list missing, stale and extra IDs of a language pack
 hatamoto i18n pack DIR [--key F] [--out F]                    # build a language pack .hmp from language-pack.json and catalog/
 ```
 
-- `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` only when the content changed. `--out FILE` writes elsewhere and `--out -` prints to stdout. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when the committed file is out of date. It needs no database.
+- `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` and `internal/i18n/catalog/admin.en.json` only when the content changed. `--scope public` or `--scope admin` writes one of them. `--out FILE` writes elsewhere and `--out -` prints to stdout; without `--scope` it means the public catalog. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when a committed file is out of date. `--literals` writes nothing and prints how many admin texts bypass the catalog, per directory, with a total. It needs no database.
 - `import` reads a catalog file of at most 4 MiB, from `FILE` or from stdin with `-`. The file is an object with `format` (1), `scope` (`public`), `locale` and `entries`, and each entry has `id`, `text` and, for plural strings, `plural` with a text per category. Start from the English file and translate the texts. Only format 1 is read; any other or missing `format` is refused and nothing is saved.
 - The `locale` in the file must be empty or match `--locale`, which keeps an English copy from being saved under the wrong tag.
 - Empty texts and texts equal to the English source are skipped. Every other text is checked against the catalog: the ID must exist, the placeholders must match the English text, and the text must pass the text rules. Rows are saved in one transaction, so a failure saves none of them.
