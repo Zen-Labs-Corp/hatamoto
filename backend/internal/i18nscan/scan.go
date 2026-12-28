@@ -231,6 +231,77 @@ func Scan(root string) ([]i18n.Entry, error) {
 	return Merge(decls)
 }
 
+// Result is everything the extractor reads from the core tree.
+type Result struct {
+	Public, Admin []i18n.Entry
+	Literals      []Literal // templates and Go carriers, sorted
+	Refs          []Ref
+}
+
+// LiteralRoots names what ScanLiterals covers.
+var LiteralRoots = []string{TemplateRoot, "internal/admin", ServerAdminGlob}
+
+// ScanLiterals returns the user-facing literals that bypass the catalog: the
+// admin templates plus the Go message carriers, sorted. It is what the static
+// literal check counts.
+func ScanLiterals(root string) ([]Literal, error) {
+	lits, _, err := ScanTemplates(root)
+	if err != nil {
+		return nil, err
+	}
+	golits, err := ScanGoLiterals(root)
+	if err != nil {
+		return nil, err
+	}
+	lits = append(lits, golits...)
+	sortLiterals(lits)
+	return lits, nil
+}
+
+// ScanAll reads the declarations, the literals and the template refs of the
+// tree under root. A tr ref must point to an admin declaration (AM, AP).
+func ScanAll(root string) (*Result, error) {
+	decls, err := ScanDir(root)
+	if err != nil {
+		return nil, err
+	}
+	res := &Result{}
+	var errs []error
+	if res.Public, err = Merge(decls); err != nil {
+		errs = append(errs, err)
+	}
+	if res.Admin, err = MergeAdmin(decls); err != nil {
+		errs = append(errs, err)
+	}
+	lits, refs, err := ScanTemplates(root)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	golits, err := ScanGoLiterals(root)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	declared := make(map[string]bool, len(res.Admin))
+	for _, e := range res.Admin {
+		declared[e.ID] = true
+	}
+	for _, r := range refs {
+		if !declared[r.ID] {
+			errs = append(errs, fmt.Errorf("%s:%d: tr id %q is not declared; declare it with i18n.AM", r.File, r.Line, r.ID))
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	res.Literals = append(lits, golits...)
+	sortLiterals(res.Literals)
+	res.Refs = refs
+	return res, nil
+}
+
 // Diff lists IDs added to, removed from and changed in next versus prev (sorted).
 func Diff(prev, next []i18n.Entry) (added, removed, changed []string) {
 	old := make(map[string]i18n.Entry, len(prev))
