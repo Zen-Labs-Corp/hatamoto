@@ -97,3 +97,13 @@ func TestParseFileFormatError(t *testing.T) {
 		t.Fatalf("range message %q, want %q", got, want)
 	}
 }
+
+func TestCheckFormat(t *testing.T) {
+	if err := CheckFormat(FormatMin); err != nil {
+		t.Fatalf("CheckFormat(%d) = %v", FormatMin, err)
+	}
+	var fe *FormatError
+	if err := CheckFormat(2); !errors.As(err, &fe) || fe.Got != 2 || fe.Min != FormatMin || fe.Max != FormatMax {
+		t.Fatalf("CheckFormat(2) = %v, %+v", err, fe)
+	}
+}
