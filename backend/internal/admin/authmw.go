@@ -26,6 +26,8 @@ type CurrentUser struct {
 	Name  string
 	Email string
 	Role  string
+	// Language is the user's own admin language tag; "" follows the site default.
+	Language string
 }
 
 func userFrom(ctx context.Context) *CurrentUser {
@@ -71,7 +73,11 @@ func (a *Admin) RequireSession(next http.Handler) http.Handler {
 		if u.Name != nil && *u.Name != "" {
 			name = *u.Name
 		}
-		ctx = context.WithValue(ctx, userKey, &CurrentUser{ID: u.ID.String(), Name: name, Email: u.Email, Role: string(u.Role)})
+		var lang string
+		if u.Language != nil {
+			lang = *u.Language
+		}
+		ctx = context.WithValue(ctx, userKey, &CurrentUser{ID: u.ID.String(), Name: name, Email: u.Email, Role: string(u.Role), Language: lang})
 		ctx = context.WithValue(ctx, sessionKey, sess)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

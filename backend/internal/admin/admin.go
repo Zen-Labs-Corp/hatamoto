@@ -223,6 +223,16 @@ type I18nOverrides interface {
 	Apply(ctx context.Context, locale string, set map[string]string, clear []string) error
 }
 
+// AdminLanguages resolves the admin language over the installed language packs
+// (i18nstore.Store). nil serves English.
+type AdminLanguages interface {
+	// AdminLocalizer returns the admin localizer of pref when a pack has admin
+	// text for it, else of def, else English.
+	AdminLocalizer(ctx context.Context, pref, def string) i18n.Localizer
+	// AdminLocales lists the locales with admin text, sorted; English is implicit.
+	AdminLocales(ctx context.Context) []string
+}
+
 // Deps is everything the admin needs. Interfaces are declared here (not in the
 // services) so handler tests run on fakes without a database.
 type Deps struct {
@@ -286,6 +296,9 @@ type Deps struct {
 	// I18n is the store of Settings > Locales > Language texts; it must be the
 	// one the renderer reads, so a save reaches public pages at once.
 	I18n I18nOverrides
+	// AdminLanguages resolves each request's admin language; nil serves
+	// English. Set it only when non-nil: a typed nil would defeat the check.
+	AdminLanguages AdminLanguages
 	// WebhookDeliveryOn is true when a job sends queued webhooks; false shows
 	// the "delivery is switched off" notice.
 	WebhookDeliveryOn bool
