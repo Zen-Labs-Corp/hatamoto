@@ -26,6 +26,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/jsonx/keynorm"
 	"hatamoto.dev/core/internal/menu"
@@ -38,11 +39,13 @@ import (
 // Kind is what a package holds.
 type Kind string
 
-// The package kinds, named by their manifest: plugin.json, theme.json or kit.json.
+// The package kinds, named by their manifest: plugin.json, theme.json, kit.json
+// or language-pack.json.
 const (
-	KindPlugin Kind = "plugin"
-	KindTheme  Kind = "theme"
-	KindKit    Kind = "kit"
+	KindPlugin       Kind = "plugin"
+	KindTheme        Kind = "theme"
+	KindKit          Kind = "kit"
+	KindLanguagePack Kind = "language-pack"
 )
 
 // Well-known entries of a package.
@@ -50,8 +53,10 @@ const (
 	PluginManifest = "plugin.json"
 	ThemeManifest  = "theme.json"
 	KitManifest    = "kit.json"
-	PluginWasm     = "plugin.wasm"
-	SignatureFile  = "signature.json"
+	// LanguagePackManifest is the manifest of a language pack.
+	LanguagePackManifest = "language-pack.json"
+	PluginWasm           = "plugin.wasm"
+	SignatureFile        = "signature.json"
 	// Extension is the file extension of a package.
 	Extension = ".hmp"
 )
@@ -97,7 +102,7 @@ func PackTopDirs() []string {
 
 // topFiles are the files allowed at the root next to the directories.
 var topFiles = map[string]bool{
-	PluginManifest: true, ThemeManifest: true, KitManifest: true, PluginWasm: true, SignatureFile: true,
+	PluginManifest: true, ThemeManifest: true, KitManifest: true, LanguagePackManifest: true, PluginWasm: true, SignatureFile: true,
 	"README.md": true, "LICENSE": true, "CHANGELOG.md": true,
 }
 
@@ -226,6 +231,20 @@ func (p *Package) ThemeMeta() (ThemeMeta, error) {
 	return m, err
 }
 
+// LanguagePack decodes language-pack.json and the catalogs of a language pack.
+func (p *Package) LanguagePack() (*LanguagePack, error) {
+	if p.Kind != KindLanguagePack {
+		return nil, errors.New("not a language pack")
+	}
+	catalogs := map[string][]byte{}
+	for _, name := range []string{catalogDir + "/" + i18n.ScopePublic + ".json", catalogDir + "/" + i18n.ScopeAdmin + ".json"} {
+		if b, err := p.ReadFile(name); err == nil {
+			catalogs[name] = b
+		}
+	}
+	return parseLanguagePack(p.Manifest, catalogs)
+}
+
 // Kit decodes kit.json of a kit package.
 func (p *Package) Kit() (*Kit, error) {
 	if p.Kind != KindKit {
@@ -245,9 +264,15 @@ func (f packageFS) Open(name string) (fs.File, error) {
 }
 
 // ParseError is a package that was refused; its message is safe to show.
-type ParseError struct{ Msg string }
+type ParseError struct {
+	Msg string
+	err error // the cause, when callers can act on its type
+}
 
 func (e *ParseError) Error() string { return "package: " + e.Msg }
+
+// Unwrap returns the cause, so errors.As can reach it (a *i18n.FormatError).
+func (e *ParseError) Unwrap() error { return e.err }
 
 // readEntry inflates one entry, at most limit+1 bytes, and reports how many
 // compressed bytes the stream consumed. The sizes and checksum in the header
@@ -350,6 +375,11 @@ func ParseNew(raw []byte, lim Limits) (*Package, error) {
 
 func refuse(format string, a ...any) error { return &ParseError{Msg: fmt.Sprintf(format, a...)} }
 
+// refuseWrap is refuse that keeps err reachable with errors.As.
+func refuseWrap(err error, format string, a ...any) error {
+	return &ParseError{Msg: fmt.Sprintf(format, a...), err: err}
+}
+
 // Parse validates raw as a .hmp: zip safety (no traversal, links, odd names,
 // oversized or highly compressed entries), the layout, and the manifest. It
 // does not check the signature; see TrustSet.Verify and Manager.Install.
@@ -366,6 +396,14 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 	}
 	if len(zr.File) > lim.Entries {
 		return nil, refuse("more than %d entries", lim.Entries)
+	}
+	// A language pack is capped at the pack size, so Parse never inflates more
+	// for it than that.
+	if slices.ContainsFunc(zr.File, func(f *zip.File) bool { return f.Name == LanguagePackManifest }) {
+		if int64(len(raw)) > i18n.PackMaxBytes {
+			return nil, refuse("a language pack is larger than %d bytes", i18n.PackMaxBytes)
+		}
+		lim.File, lim.Total = min(lim.File, i18n.PackMaxBytes), min(lim.Total, i18n.PackMaxBytes)
 	}
 	type entry struct {
 		name string
@@ -390,7 +428,12 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 		otherDir string
 		// firstDir: the first directory of any kind (a kit may hold none).
 		firstDir string
-		assets   = map[string][]byte{} // assets/ contents, for the screenshot check
+		// firstCatalog: the first catalog/ entry (only a language pack may hold
+		// any); nonCatalogDir: the first directory other than catalog/;
+		// catalogs: the catalog/ entries by name (nil for a directory).
+		firstCatalog, nonCatalogDir string
+		catalogs                    = map[string][]byte{}
+		assets                      = map[string][]byte{} // assets/ contents, for the screenshot check
 	)
 	for _, f := range zr.File {
 		name := f.Name
@@ -414,8 +457,17 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 			if !topFiles[clean] {
 				return nil, refuse("%s: not a file a package may hold at its root", name)
 			}
-		} else if !topDirs[strings.SplitN(clean, "/", 2)[0]] {
+		} else if top := strings.SplitN(clean, "/", 2)[0]; top == catalogDir {
+			if firstCatalog == "" {
+				firstCatalog = name
+			}
+			if clean != catalogDir {
+				catalogs[clean] = nil
+			}
+		} else if !topDirs[top] {
 			return nil, refuse("%s: not in a directory a package may hold", name)
+		} else if nonCatalogDir == "" {
+			nonCatalogDir = top + "/"
 		}
 		if clean == "widgets" || strings.HasPrefix(clean, "widgets/") {
 			if err := checkWidgetEntry(clean, isDir); err != nil {
@@ -476,16 +528,24 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 			manifest, kinds = b, append(kinds, KindTheme)
 		case KitManifest:
 			manifest, kinds = b, append(kinds, KindKit)
+		case LanguagePackManifest:
+			manifest, kinds = b, append(kinds, KindLanguagePack)
 		case SignatureFile:
 			sigRaw = b
 			continue // not part of the digest
 		case PluginWasm:
 			hasWasm = true
 		}
+		if _, ok := catalogs[clean]; ok {
+			catalogs[clean] = b
+		}
 		entries = append(entries, entry{clean, sha256.Sum256(b), len(b)})
 	}
 	if len(kinds) != 1 {
-		return nil, refuse("a package holds exactly one of %s, %s or %s", PluginManifest, ThemeManifest, KitManifest)
+		return nil, refuse("a package holds exactly one of %s, %s, %s or %s", PluginManifest, ThemeManifest, KitManifest, LanguagePackManifest)
+	}
+	if kinds[0] != KindLanguagePack && firstCatalog != "" {
+		return nil, refuse("%s: not in a directory a package may hold", firstCatalog)
 	}
 	p := &Package{Kind: kinds[0], Manifest: manifest, data: raw, zr: zr}
 	switch p.Kind {
@@ -553,6 +613,18 @@ func Parse(raw []byte, lim Limits) (*Package, error) {
 			return nil, refuse("%s: %v", KitManifest, err)
 		}
 		p.Name, p.Version = k.Name, k.Version
+	case KindLanguagePack:
+		if hasWasm {
+			return nil, refuse("a language pack cannot hold %s", PluginWasm)
+		}
+		if nonCatalogDir != "" {
+			return nil, refuse("a language pack holds only %s/ (found %s)", catalogDir, nonCatalogDir)
+		}
+		lp, err := parseLanguagePack(manifest, catalogs)
+		if err != nil {
+			return nil, err
+		}
+		p.Name, p.Version = strings.ToLower(lp.Tag), lp.Version
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].name < entries[j].name })
 	h := sha256.New()
