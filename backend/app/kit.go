@@ -62,7 +62,7 @@ func loadKitPackage(path string, key *packages.Key) (*packages.Package, []byte, 
 		return nil, nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if p.Kind != packages.KindKit {
-		return nil, nil, fmt.Errorf("%s holds a %s, not a kit: use `hatamoto %s pack`", path, p.Kind, p.Kind)
+		return nil, nil, fmt.Errorf("%s holds a %s, not a kit: use `%s`", path, p.Kind, packCommand(p.Kind))
 	}
 	return p, raw, nil
 }

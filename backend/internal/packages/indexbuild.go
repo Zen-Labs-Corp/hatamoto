@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -233,9 +234,6 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f, err)
 		}
-		if p.Kind == KindLanguagePack {
-			return nil, fmt.Errorf("%s: language packs cannot be listed in a registry index by this version", f)
-		}
 		id := ident{string(p.Kind), p.Name}
 		if prev, dup := seen[id]; dup {
 			return nil, fmt.Errorf("%s: package %q is already provided by %s", f, p.Name, prev)
@@ -268,6 +266,15 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 				return nil, fmt.Errorf("%s: %w", f, err)
 			}
 			e.Description = cmp.Or(k.Description, k.Title)
+		case KindLanguagePack:
+			lp, err := p.LanguagePack()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			e.Tag = lp.Tag
+			if lp.Public != nil {
+				e.Completeness = map[string]int{i18n.ScopePublic: i18n.Public().CheckPack(lp.Public).Percent()}
+			}
 		}
 		idx.Packages = append(idx.Packages, e)
 	}

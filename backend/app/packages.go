@@ -183,12 +183,22 @@ func loadKey(path string) (*packages.Key, error) {
 	return &k, nil
 }
 
+// packCommand is the CLI command that builds a package of kind k.
+func packCommand(k packages.Kind) string {
+	if k == packages.KindLanguagePack {
+		return "hatamoto i18n pack"
+	}
+	return "hatamoto " + string(k) + " pack"
+}
+
 func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	var keyFile, outFile string
 	var listDirs bool
 	var tc themeCheckOpts
-	pos, err := flagSet(string(kind)+" pack", args, func(fs *flag.FlagSet) {
-		fs.BoolVar(&listDirs, "list-dirs", false, "print the directories a package may hold, one per line, and exit")
+	pos, err := flagSet(strings.TrimPrefix(packCommand(kind), "hatamoto "), args, func(fs *flag.FlagSet) {
+		if kind != packages.KindLanguagePack {
+			fs.BoolVar(&listDirs, "list-dirs", false, "print the directories a package may hold, one per line, and exit")
+		}
 		if kind == packages.KindTheme {
 			tc.bind(fs)
 		}
@@ -200,7 +210,7 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	}
 	if listDirs {
 		if len(pos) != 0 {
-			return fmt.Errorf("usage: hatamoto %s pack --list-dirs (no directory)", kind)
+			return fmt.Errorf("usage: %s --list-dirs (no directory)", packCommand(kind))
 		}
 		for _, d := range packages.PackTopDirs() {
 			fmt.Fprintln(out, d)
@@ -209,11 +219,11 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	}
 	themeSrc := kind == packages.KindTheme && (tc.src.archive != "" || tc.src.pkg != "" || tc.registry || tc.expectName != "" || tc.screenshotOut != "")
 	if themeSrc {
-		if err := tc.resolve(pos, fmt.Sprintf("usage: hatamoto %s pack <dir> [--key F] [--out F]", kind)); err != nil {
+		if err := tc.resolve(pos, fmt.Sprintf("usage: %s <dir> [--key F] [--out F]", packCommand(kind))); err != nil {
 			return err
 		}
 	} else if len(pos) != 1 {
-		return fmt.Errorf("usage: hatamoto %s pack <dir> [--key F] [--out F]", kind)
+		return fmt.Errorf("usage: %s <dir> [--key F] [--out F]", packCommand(kind))
 	}
 	var key *packages.Key
 	if keyFile != "" {
@@ -242,7 +252,7 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 		return err
 	}
 	if p.Kind != kind {
-		return fmt.Errorf("%s holds a %s, not a %s: use `hatamoto %s pack`", pos[0], p.Kind, kind, p.Kind)
+		return fmt.Errorf("%s holds a %s, not a %s: use `%s`", pos[0], p.Kind, kind, packCommand(p.Kind))
 	}
 	tagLine, err := packages.TagSummaryLine(p)
 	if err != nil {

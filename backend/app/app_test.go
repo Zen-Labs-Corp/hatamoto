@@ -63,6 +63,8 @@ func TestParseArgs(t *testing.T) {
 		{[]string{"locales", "frob"}, cmdHelp, true},
 		{[]string{"i18n", "extract"}, cmdI18n, false},
 		{[]string{"i18n", "import", "--locale", "fr", "f.json"}, cmdI18n, false},
+		{[]string{"i18n", "check", "p.hmp"}, cmdI18n, false},
+		{[]string{"i18n", "pack", "d"}, cmdI18n, false},
 		{[]string{"i18n"}, cmdHelp, true},
 		{[]string{"i18n", "frob"}, cmdHelp, true},
 		{[]string{"builder"}, cmdHelp, true},
