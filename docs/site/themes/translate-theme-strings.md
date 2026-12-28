@@ -59,8 +59,11 @@ The owner opens **Theme > Strings** (`<admin>/theme/strings`, owners only). On a
 The text shown on a public page is the first of these that exists:
 
 1. the owner's text for the page's locale;
-2. the owner's text for the site's default locale;
-3. the theme's own text from `theme.json`.
+2. for the built-in theme only, the text of an installed [language pack](write-a-language-pack.md) for the page's locale, then for its base language (`fr` for `fr-CA`);
+3. the owner's text for the site's default locale;
+4. the theme's own text from `theme.json`.
+
+A custom theme never gets pack text, not even one that extends the built-in theme: it keeps its own strings and the owner's text.
 
 A theme that extends another theme inherits its strings: a layer's declaration wins over the same key in a layer below it, and the built-in theme is the last layer.
 
@@ -71,6 +74,8 @@ The owner's text is kept per theme and locale. Switching themes does not delete 
 Theme strings cover the words in your templates. They do not cover text that does not come from the theme: the page content, the consent banner and its buttons, the words a widget prints, form labels (set in the form) and the script `hm.js`. Each of those has its own setting or is part of the content.
 
 The core's public words (the consent banner, script texts, form messages, widget labels, comment pages and error bodies) are the core catalog. The owner translates them under Settings > Locales > Language texts or with `hatamoto i18n import`. A template prints one with [`tr`](template-funcs.md#tr). Do not read `.Localizer` in a template: it is internal and may change. Use `tr`.
+
+A language pack covers the core catalog and, for the built-in theme only, the theme's own strings, which the pack names `theme.default.<key>`. It does not cover your theme's strings, the page content, form labels and saved form text, the words a widget prints when your template drops its fields, emails, admin screens or the script `hm.js` beyond the texts in the core catalog. To ship pack text, see [Write a language pack](write-a-language-pack.md).
 
 The theme switch button pairs the theme string `theme_toggle_dark` with the core text `core.theme.mode_light`. A theme that renames one should keep both.
 
@@ -91,4 +96,5 @@ Core widgets fill their translated labels as fields. A theme that overrides a wi
 
 - [Template functions](template-funcs.md#t) for the `t` signature.
 - [Layout](layout.md#view-data) for `.Strings` in the view data.
+- [Write a language pack](write-a-language-pack.md) to translate the core text and the built-in theme's strings for one language.
 - [Package format](package-format.md#the-manifest) for the `strings` rules.
