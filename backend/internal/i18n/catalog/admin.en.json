@@ -2,5 +2,54 @@
   "format": 1,
   "scope": "admin",
   "locale": "en",
-  "entries": []
+  "entries": [
+    {
+      "id": "admin.language.english",
+      "text": "English"
+    },
+    {
+      "id": "admin.language.gone",
+      "text": "{name} has no admin text now, so {used} is used."
+    },
+    {
+      "id": "admin.language.install_hint",
+      "text": "No other language offers admin text yet? Install a language pack that includes admin text."
+    },
+    {
+      "id": "admin.language.invalid",
+      "text": "Choose one of the listed languages."
+    },
+    {
+      "id": "admin.language.label",
+      "text": "Language"
+    },
+    {
+      "id": "admin.language.packs",
+      "text": "Language packs"
+    },
+    {
+      "id": "admin.language.profile_help",
+      "text": "Applies to you only. Other users keep their own choice."
+    },
+    {
+      "id": "admin.language.save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.language.saved",
+      "text": "Admin language saved."
+    },
+    {
+      "id": "admin.language.site_default",
+      "text": "Site default ({name})"
+    },
+    {
+      "id": "admin.language.site_help",
+      "text": "Default for users who have not chosen their own."
+    },
+    {
+      "id": "admin.language.title",
+      "text": "Admin language"
+    }
+  ]
 }

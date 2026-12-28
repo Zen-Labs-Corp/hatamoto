@@ -233,6 +233,14 @@ type AdminLanguages interface {
 	AdminLocales(ctx context.Context) []string
 }
 
+// AdminLanguageSaver stores admin language choices: a user's own (user store)
+// and the site default (site config). Tags are already checked; "" clears.
+// nil hides the Admin language cards.
+type AdminLanguageSaver interface {
+	SetUserLanguage(ctx context.Context, id uuid.UUID, tag string) error
+	SetSiteAdminLanguage(ctx context.Context, tag string) error
+}
+
 // Deps is everything the admin needs. Interfaces are declared here (not in the
 // services) so handler tests run on fakes without a database.
 type Deps struct {
@@ -299,6 +307,9 @@ type Deps struct {
 	// AdminLanguages resolves each request's admin language; nil serves
 	// English. Set it only when non-nil: a typed nil would defeat the check.
 	AdminLanguages AdminLanguages
+	// AdminLanguageSaver stores the choices of the Admin language cards; nil
+	// hides them. Set it only when non-nil.
+	AdminLanguageSaver AdminLanguageSaver
 	// WebhookDeliveryOn is true when a job sends queued webhooks; false shows
 	// the "delivery is switched off" notice.
 	WebhookDeliveryOn bool

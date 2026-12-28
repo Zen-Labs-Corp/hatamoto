@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -38,7 +39,8 @@ func TestLanguagePackServedWithoutRestart(t *testing.T) {
 	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
 	th := i18ntest.PackFile(themeCat, i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
 	pub.Entries = append(pub.Entries, th.Entries...)
-	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
+	adm := i18ntest.PackFile(i18n.Admin(), i18n.ScopeAdmin, i18ntest.PseudoTag, i18ntest.Pseudo)
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub, &adm)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +54,8 @@ func TestLanguagePackServedWithoutRestart(t *testing.T) {
 	english, _ := i18n.Public().Lookup(id)
 	pseudo := i18ntest.Pseudo(english.Text)
 	pseudoHome := i18ntest.Pseudo("Home")
+	const admID = "admin.language.title"
+	admEnglish, _ := i18n.Admin().Lookup(admID)
 	check := func(step string, wantPack bool) {
 		t.Helper()
 		text := english.Text
@@ -75,6 +79,16 @@ func TestLanguagePackServedWithoutRestart(t *testing.T) {
 		}
 		if got := s.visitorLocalizer(ctx, "/xa/").T(id); got != text {
 			t.Errorf("%s: visitor text %q, want %q", step, got, text)
+		}
+		admText := admEnglish.Text
+		if wantPack {
+			admText = i18ntest.Pseudo(admEnglish.Text)
+		}
+		if got := slices.Contains(s.i18n.AdminLocales(ctx), i18ntest.PseudoTag); got != wantPack {
+			t.Errorf("%s: admin locales %v, want en-XA offered: %v", step, s.i18n.AdminLocales(ctx), wantPack)
+		}
+		if got := s.i18n.AdminLocalizer(ctx, i18ntest.PseudoTag, "").T(admID); got != admText {
+			t.Errorf("%s: admin text %q, want %q", step, got, admText)
 		}
 		en := &render.PageView{Locale: "en"}
 		s.applyStrings(ctx, en)

@@ -14,8 +14,12 @@ func TestAdminCatalogEmbedded(t *testing.T) {
 	if !bytes.Equal(adminJSON, want) {
 		t.Fatalf("admin.en.json is not canonical:\n%s\nwant:\n%s", adminJSON, want)
 	}
-	if n := Admin().Len(); n != 0 {
-		t.Fatalf("Admin().Len() = %d, want 0 at this step", n)
+	if Admin().Len() == 0 {
+		t.Fatal("shipped admin catalog is empty")
+	}
+	e, ok := Admin().Lookup("admin.language.title")
+	if !ok || e.Text != "Admin language" {
+		t.Fatalf("admin.language.title = %+v, %v", e, ok)
 	}
 }
 

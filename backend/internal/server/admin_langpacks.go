@@ -41,7 +41,7 @@ func (p *packageAdmin) LanguagePacks(ctx context.Context) ([]admin.LanguagePackI
 		if lp := by[r.Name]; lp != nil {
 			in.Tag, in.Loaded = lp.Tag, true
 			in.Public = packText(i18n.Public(), lp.Public)
-			in.Admin = packText(nil, lp.Admin)
+			in.Admin = packText(i18n.Admin(), lp.Admin)
 		} else {
 			var m packages.LanguagePackMeta
 			if jsonx.Unmarshal(r.Manifest, &m) == nil && m.Tag != "" {
@@ -57,7 +57,8 @@ func (p *packageAdmin) LanguagePacks(ctx context.Context) ([]admin.LanguagePackI
 	return out, nil
 }
 
-// packText measures f against cat; a nil cat only reports that the file exists.
+// packText measures f against cat and reports whether any of its text is
+// served; a nil cat only reports that the file exists.
 func packText(cat *i18n.Catalog, f *i18n.PackFile) admin.PackText {
 	if f == nil {
 		return admin.PackText{}
@@ -68,6 +69,7 @@ func packText(cat *i18n.Catalog, f *i18n.PackFile) admin.PackText {
 	}
 	rep := cat.CheckPack(f)
 	t.Available, t.Percent, t.Outdated = rep.Available(), rep.Percent(), len(rep.Outdated)
+	t.Used = len(rep.Texts) > 0
 	return t
 }
 

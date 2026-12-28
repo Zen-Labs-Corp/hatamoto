@@ -151,7 +151,7 @@ Owners manage packs on the **Language packs** card of **Settings > Locales** (`<
 | Version | The installed version. |
 | Signed by | The signer, or an **Unsigned** badge. |
 | Public text | The share of the public core text the pack translates, with an **N outdated** badge when some entries were translated from older English text. Their text still shows. |
-| Admin text | **Kept for later** when the pack carries admin text. The admin is in English for now, so nothing uses it yet. |
+| Admin text | **In use** when the pack carries admin text that matches this version, with the share it covers; **Not used** when none of it matches. Users pick their admin language on their profile, and the owner sets the default under **Settings > Locales**. |
 
 To install a pack, press **Install a pack** and upload the file (up to 8 MiB). Each row has **Update**, which takes a new file for the same language, and **Remove**. There is one pack for each language tag. Installing a higher version replaces the installed one. The same version, an older one, or a file signed by someone else asks you to confirm first. Removing a pack takes its text away: core text in that language falls back to English or to your own edits, and your pages do not change. A running server applies a change within seconds. The unsigned opt-in and the trusted signers are the same as for plugins and themes.
 

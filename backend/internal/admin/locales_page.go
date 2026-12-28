@@ -25,6 +25,7 @@ func (a *Admin) mountLocaleSettings(owner *httpx.Group) {
 	owner.HandleFunc("GET /settings/locales/new", a.handleLocaleNew)
 	owner.HandleFunc("POST /settings/locales/add", a.handleLocaleAdd)
 	owner.HandleFunc("POST /settings/locales/entry", a.handleVisitorEntrySave)
+	owner.HandleFunc("POST /settings/locales/admin-language", a.handleAdminLanguageDefault)
 	owner.HandleFunc("POST /settings/locales/order", a.handleLocaleOrder)
 	owner.HandleFunc("GET /settings/locales/business", a.handleBusiness)
 	owner.HandleFunc("POST /settings/locales/business/{tag}", a.handleBusinessSave)
@@ -134,6 +135,8 @@ type localesData struct {
 	Entry *visitorEntryForm
 	// Packs is the Language packs card; nil without a language pack admin.
 	Packs *languagePacksCard
+	// AdminLanguage is the Admin language default card; nil without the language deps.
+	AdminLanguage *adminLanguageCard
 }
 
 // localeRowActions are the row menu entries of the locale at index i of n.
@@ -242,6 +245,12 @@ func (a *Admin) handleLocales(w http.ResponseWriter, r *http.Request) {
 // renderLocalesEntry renders the Locales tab with entry as the Visitor entry
 // panel, which only a site with two or more locales shows.
 func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm) {
+	a.renderLocales(w, r, status, cfg, entry, false)
+}
+
+// renderLocales is renderLocalesEntry, with the Admin language card showing its
+// refusal when languageInvalid is set.
+func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm, languageInvalid bool) {
 	d := localesData{
 		Table:       a.localesTable(r, cfg),
 		Form:        a.newLocaleForm(r.Context(), false),
@@ -255,6 +264,7 @@ func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, statu
 	}
 	v := a.NewView(w, r, "Locales")
 	v.Section, v.Tab = "locales", "locales"
+	d.AdminLanguage = a.adminLanguageCard(r, v, cfg, languageInvalid)
 	v.Data = d
 	a.Render(w, r, status, "settings/locales", v)
 }

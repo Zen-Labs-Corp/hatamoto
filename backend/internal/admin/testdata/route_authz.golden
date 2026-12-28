@@ -418,6 +418,7 @@ POST /admin/profile anon=303 editor=503 owner=503
 POST /admin/profile/complete anon=303 editor=503 owner=503
 POST /admin/profile/connected-apps/{id}/disconnect anon=303 editor=404 owner=404
 POST /admin/profile/density anon=303 editor=303 owner=303
+POST /admin/profile/language anon=303 editor=404 owner=404
 POST /admin/profile/overview/restore anon=303 editor=503 owner=503
 POST /admin/profile/password anon=303 editor=422 owner=422
 POST /admin/profile/security/codes anon=303 editor=303 owner=303
@@ -506,6 +507,7 @@ POST /admin/settings/linking/rules/{id}/toggle anon=303 editor=503 owner=503
 POST /admin/settings/linking/suggestions/insert anon=303 editor=503 owner=503
 POST /admin/settings/locales/add anon=303 editor=403 owner=422
 POST /admin/settings/locales/addresses anon=303 editor=403 owner=422
+POST /admin/settings/locales/admin-language anon=303 editor=403 owner=404
 POST /admin/settings/locales/business/{tag} anon=303 editor=403 owner=404
 POST /admin/settings/locales/entry anon=303 editor=403 owner=422
 POST /admin/settings/locales/order anon=303 editor=403 owner=422

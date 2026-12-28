@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -240,12 +241,44 @@ func TestI18nCheckAdminScope(t *testing.T) {
 }
 
 func TestI18nCheckAdminScopeEmptyCatalogUnchanged(t *testing.T) {
+	empty, err := i18n.NewAdminCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
 	f := i18n.PackFile{Entries: []i18n.PackEntry{{ID: "a", Text: "x"}, {ID: "b", Text: "y"}}}
 	var out bytes.Buffer
-	if checkAdminScope(&out, i18n.Admin(), &f) {
+	if checkAdminScope(&out, empty, &f) {
 		t.Error("empty catalog reported as bad")
 	}
 	if want := "admin: 2 entries, not measured (core has no admin catalog yet)\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
+// An admin pack written against the empty core catalog is now measured against
+// the shipped one: its ids are extra and the shipped ones missing, so the check
+// fails (exit 2).
+func TestI18nCheckAdminScopeShippedCatalogMeasuresOldPack(t *testing.T) {
+	total := i18n.Admin().Len()
+	if total == 0 {
+		t.Skip("core ships no admin catalog")
+	}
+	f := i18n.PackFile{Entries: []i18n.PackEntry{{ID: "a", Text: "x"}, {ID: "b", Text: "y"}}}
+	var out bytes.Buffer
+	if !checkAdminScope(&out, i18n.Admin(), &f) {
+		t.Errorf("old-style admin pack reported as clean:\n%s", out.String())
+	}
+	for _, want := range []string{
+		fmt.Sprintf("admin: 0 of %d translated\n", total),
+		"  missing  admin.language.",
+		"  extra    a        (dropped at install)\n",
+		"  extra    b        (dropped at install)\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "not measured") {
+		t.Errorf("shipped catalog reported as not measured:\n%s", out.String())
 	}
 }

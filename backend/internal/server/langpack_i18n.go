@@ -11,17 +11,20 @@ import (
 )
 
 // languagePackSource adapts the package manager to the i18n store: the public
-// catalog of every installed pack that still loads.
+// and admin catalogs of every installed pack that still loads.
 func languagePackSource(m *packages.Manager) i18nstore.PackSource {
 	return func(ctx context.Context) ([]*i18n.PackFile, error) {
 		lps, err := m.LanguagePacks(ctx)
 		if err != nil {
 			return nil, err
 		}
-		out := make([]*i18n.PackFile, 0, len(lps))
+		out := make([]*i18n.PackFile, 0, 2*len(lps))
 		for _, lp := range lps {
 			if lp.Pack.Public != nil {
 				out = append(out, lp.Pack.Public)
+			}
+			if lp.Pack.Admin != nil {
+				out = append(out, lp.Pack.Admin)
 			}
 		}
 		return out, nil

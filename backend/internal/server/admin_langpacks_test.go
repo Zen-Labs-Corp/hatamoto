@@ -72,3 +72,20 @@ func TestInspectLanguagePackPolicy(t *testing.T) {
 		t.Errorf("Problem = %q, want %q", sum.Problem, packages.ErrSignerNotAllowed.Error())
 	}
 }
+
+func TestPackText(t *testing.T) {
+	full := i18ntest.PackFile(i18n.Admin(), i18n.ScopeAdmin, i18ntest.PseudoTag, i18ntest.Pseudo)
+	got := packText(i18n.Admin(), &full)
+	if !got.Present || !got.Available || !got.Used || got.Percent != 100 {
+		t.Errorf("pseudo pack of the shipped catalog = %+v, want present, available, used, 100%%", got)
+	}
+	unknown := i18n.PackFile{Format: i18n.FileFormat, Scope: i18n.ScopeAdmin, Locale: i18ntest.PseudoTag,
+		Entries: []i18n.PackEntry{{ID: "admin.unknown.id", Text: "x", Source: "0000"}}}
+	got = packText(i18n.Admin(), &unknown)
+	if !got.Present || got.Used {
+		t.Errorf("pack with unknown ids = %+v, want present and not used", got)
+	}
+	if got := packText(i18n.Admin(), nil); got != (admin.PackText{}) {
+		t.Errorf("nil file = %+v, want the zero value", got)
+	}
+}
