@@ -3,6 +3,7 @@ package i18nscan
 import (
 	"go/token"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +80,36 @@ func TestScanGoLiteralsTree(t *testing.T) {
 	}
 	if l, err := ScanGoLiterals(t.TempDir()); l != nil || err != nil {
 		t.Fatalf("missing dirs: %v %v", l, err)
+	}
+}
+
+func TestGoLitErrorMaps(t *testing.T) {
+	for body, want := range map[string]int{
+		`errs["name"] = "Enter a title."`:            1,
+		`f.Errs[k] = "Enter a whole number"`:         1,
+		`it.Err["label"] = "Enter a label"`:          1,
+		`errs[path] = append(errs[path], f.Message)`: 0,
+		`cache[k] = "Some text"`:                     0,
+	} {
+		l := goLits(t, "admin", body)
+		if len(l) != want {
+			t.Errorf("%s: %d literals, want %d (%+v)", body, len(l), want, l)
+		}
+		for _, x := range l {
+			if x.Kind != "go:errors" {
+				t.Errorf("%s: kind %q", body, x.Kind)
+			}
+		}
+	}
+}
+
+func TestGoLitSkipsMapKey(t *testing.T) {
+	l := goLits(t, "admin", `f.Errors["phrase"] = orDefault(f.Errors["phrase"], "Enter a phrase")`)
+	if len(l) != 1 || l[0].Text != "Enter a phrase" {
+		t.Fatalf("literals = %+v", l)
+	}
+	l = goLits(t, "admin", `errs["providers"] = append(errs["providers"], fmt.Sprintf("Keep at most %d providers.", n))`)
+	if len(l) != 1 || !strings.HasPrefix(l[0].Text, "Keep at most") {
+		t.Fatalf("literals = %+v", l)
 	}
 }
