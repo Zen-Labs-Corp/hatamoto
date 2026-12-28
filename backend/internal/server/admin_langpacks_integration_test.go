@@ -144,6 +144,14 @@ func TestAdminLangPacks(t *testing.T) {
 		t.Fatalf("second remove = %v", err)
 	}
 
+	// A policy check that fails on the store (here: a cancelled context, with the unsigned opt-in
+	// read from the store) is an error for the log, not a sentence for the owner.
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if sum, err := pa.InspectLanguagePack(gone, v1); err == nil || errors.As(err, &ref) {
+		t.Fatalf("inspect with a failing store = %+v, %v; want a plain error", sum, err)
+	}
+
 	// One row per Manager call: a duplicated audit write (say, in the admin layer) must fail here.
 	if n := audit("package.install"); n != 1 {
 		t.Errorf("install audit rows = %d, want 1", n)

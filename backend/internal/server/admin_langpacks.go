@@ -105,6 +105,11 @@ func (p *packageAdmin) InspectLanguagePack(ctx context.Context, data []byte) (ad
 		sum.Signed, sum.Signer = true, p.signerLabel(pkg.Signature.Signer)
 	}
 	if _, _, policyErr := p.mgr().PolicyOrigin(ctx, pkg, packages.SourceUpload); policyErr != nil {
+		// Only a refusal is the owner's to read; anything else (a store error) is logged and answers 500.
+		var ref *admin.Refusal
+		if !errors.As(refusal(policyErr), &ref) {
+			return admin.LanguagePackSummary{}, policyErr
+		}
 		sum.Problem = policyErr.Error()
 	}
 	if sum.Problem != "" {
