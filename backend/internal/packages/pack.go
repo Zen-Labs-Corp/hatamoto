@@ -3,6 +3,7 @@ package packages
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // PackDir builds a .hmp from a plugin or theme directory. Only the files a
@@ -18,6 +21,11 @@ import (
 // skipped, not refused). With a key the archive is signed. The result is
 // checked with Parse before it is returned, so what is built is installable.
 func PackDir(dir string, key *Key) ([]byte, error) {
+	// A directory whose only manifest is language-pack.json is a language pack:
+	// the manifest and catalog/public.json, catalog/admin.json are packed.
+	if isLanguagePackDir(dir) {
+		return packLanguageDir(dir, key)
+	}
 	root := os.DirFS(dir)
 	files := map[string][]byte{}
 	err := fs.WalkDir(root, ".", func(p string, d fs.DirEntry, err error) error {
@@ -42,7 +50,7 @@ func PackDir(dir string, key *Key) ([]byte, error) {
 		if !d.Type().IsRegular() {
 			return fmt.Errorf("%s: not a regular file (links are not packed)", p)
 		}
-		if !strings.Contains(p, "/") && (!topFiles[p] || p == SignatureFile) {
+		if !strings.Contains(p, "/") && (!topFiles[p] || p == SignatureFile || p == LanguagePackManifest) {
 			return nil
 		}
 		if rest, ok := strings.CutPrefix(p, widgetsDir+"/"); ok && !widgetFileSet[path.Base(rest)] {
@@ -60,6 +68,45 @@ func PackDir(dir string, key *Key) ([]byte, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("pack %s: %w", dir, err)
+	}
+	return PackFiles(files, key)
+}
+
+// isLanguagePackDir reports whether dir holds a language-pack.json and no
+// plugin, theme or kit manifest.
+func isLanguagePackDir(dir string) bool {
+	if fi, err := os.Lstat(filepath.Join(dir, LanguagePackManifest)); err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	for _, m := range []string{PluginManifest, ThemeManifest, KitManifest} {
+		if _, err := os.Lstat(filepath.Join(dir, m)); err == nil {
+			return false
+		}
+	}
+	return true
+}
+
+// packLanguageDir packs only the manifest and the catalog files of a language
+// pack directory. Links are refused, everything else is skipped.
+func packLanguageDir(dir string, key *Key) ([]byte, error) {
+	files := map[string][]byte{}
+	for _, name := range []string{LanguagePackManifest, catalogDir + "/" + i18n.ScopePublic + ".json", catalogDir + "/" + i18n.ScopeAdmin + ".json"} {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		fi, err := os.Lstat(p)
+		if errors.Is(err, fs.ErrNotExist) && name != LanguagePackManifest {
+			continue
+		}
+		if err == nil && !fi.Mode().IsRegular() {
+			err = fmt.Errorf("%s: not a regular file (links are not packed)", name)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("pack %s: %w", dir, err)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return nil, fmt.Errorf("pack %s: %w", dir, err)
+		}
+		files[name] = b
 	}
 	return PackFiles(files, key)
 }

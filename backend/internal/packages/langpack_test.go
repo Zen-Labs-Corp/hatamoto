@@ -2,10 +2,13 @@ package packages
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -260,5 +263,98 @@ func TestCatalogDirStillRefusedForOtherKinds(t *testing.T) {
 		if d == catalogDir {
 			t.Error("PackTopDirs lists catalog")
 		}
+	}
+}
+
+func writeLangDir(t *testing.T, extra map[string]string) string {
+	t.Helper()
+	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for name, b := range files {
+		writeTestFile(t, dir, name, string(b))
+	}
+	for name, b := range extra {
+		writeTestFile(t, dir, name, b)
+	}
+	return dir
+}
+
+func writeTestFile(t *testing.T, dir, name, body string) {
+	t.Helper()
+	p := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func zipNames(t *testing.T, raw []byte) []string {
+	t.Helper()
+	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range zr.File {
+		names = append(names, f.Name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+func TestPackDirLanguagePack(t *testing.T) {
+	dir := writeLangDir(t, map[string]string{"README.md": "x", ".git/x": "y"})
+	raw, err := PackDir(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ParseNew(raw, DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Kind != KindLanguagePack || p.Name != "en-xa" {
+		t.Errorf("kind %q name %q", p.Kind, p.Name)
+	}
+	if got := zipNames(t, raw); !slices.Equal(got, []string{"catalog/public.json", LanguagePackManifest}) {
+		t.Errorf("archive holds %v", got)
+	}
+}
+
+func TestPackDirLanguagePackRefusesLink(t *testing.T) {
+	dir := writeLangDir(t, nil)
+	if err := os.Remove(filepath.Join(dir, "catalog/public.json")); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "p.json")
+	writeTestFile(t, filepath.Dir(target), filepath.Base(target), "{}")
+	if err := os.Symlink(target, filepath.Join(dir, "catalog/public.json")); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	if _, err := PackDir(dir, nil); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Errorf("a linked catalog: %v", err)
+	}
+}
+
+func TestPackDirSkipsStrayLanguageManifest(t *testing.T) {
+	dir := t.TempDir()
+	writeTestFile(t, dir, "plugin.json", `{"name":"hello","version":"1.0.0","sdk":"^0.7"}`)
+	writeTestFile(t, dir, "plugin.wasm", "\x00asm")
+	writeTestFile(t, dir, LanguagePackManifest, lpManifest("en-XA", "1.0.0", 1))
+	raw, err := PackDir(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ParseNew(raw, DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Kind != KindPlugin || p.Has(LanguagePackManifest) {
+		t.Errorf("kind %q, stray manifest packed: %v", p.Kind, p.Has(LanguagePackManifest))
 	}
 }
