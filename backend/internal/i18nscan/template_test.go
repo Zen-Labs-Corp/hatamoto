@@ -150,6 +150,12 @@ func TestScanTemplateProseContext(t *testing.T) {
 		{`{{if or .A "Yes"}}{{end}}`, nil},
 		{`{{template "x" dict "Class" (or .C "Big Box")}}`, nil},
 		{`{{icon (or .Icon "Check")}}`, nil},
+		{`{{template "x" (or .A "Some text")}}`, []string{"template"}},
+		{`{{(cond .A "Enabled" "Disabled")}}`, []string{"action", "action"}},
+		{`{{with (or .Note "No note yet.")}}{{end}}`, []string{"action"}},
+		{`{{if (or .A "Yes")}}{{end}}`, nil},
+		{`{{.Vals.Get "Some key"}}`, nil},
+		{`{{(index .Cols 0).Label}}`, nil},
 	} {
 		l, _ := scanTpl(t, c.src)
 		if got := kinds(l); !reflect.DeepEqual(got, c.kinds) {
