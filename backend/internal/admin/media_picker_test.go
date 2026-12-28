@@ -69,7 +69,7 @@ func TestMediaPickerAudioListsOnlyAudio(t *testing.T) {
 	has(t, body, "No audio files match")
 }
 
-func TestMediaPickerImageTypeSkipsFormatsBrowsersCannotShow(t *testing.T) {
+func TestMediaPickerImageTypeListsAVIFSkipsHEIF(t *testing.T) {
 	t.Parallel()
 	c := newContentRig(t)
 	c.media.add(500, "IMG_0412.heic", "image/heic", "")
@@ -77,6 +77,6 @@ func TestMediaPickerImageTypeSkipsFormatsBrowsersCannotShow(t *testing.T) {
 	c.media.add(502, "old.avif", "image/avif", "")
 
 	body := c.do("GET", "/admin/media/picker?type=image", "owner-token", nil, pickerHeaders).Body.String()
-	has(t, body, "team.png")
-	lacks(t, body, "IMG_0412.heic", "scan.heif", "old.avif")
+	has(t, body, "team.png", "old.avif")
+	lacks(t, body, "IMG_0412.heic", "scan.heif")
 }

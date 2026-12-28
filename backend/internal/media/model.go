@@ -130,12 +130,12 @@ func (m *Media) UnmarshalVariants(data []byte) error {
 
 // NotEmbeddableImageMIMEs are stored image types most browsers cannot render
 // and IsImage refuses: an image picker must not offer them.
-var NotEmbeddableImageMIMEs = []string{"image/heic", "image/heif", "image/avif"}
+var NotEmbeddableImageMIMEs = []string{"image/heic", "image/heif"}
 
 // IsImage returns true if the media is an image based on mime type.
 func (m *Media) IsImage() bool {
 	switch m.MimeType {
-	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml":
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/svg+xml":
 		return true
 	default:
 		return false
@@ -145,7 +145,7 @@ func (m *Media) IsImage() bool {
 // SupportsVariants returns true if the image format supports creating variants.
 func (m *Media) SupportsVariants() bool {
 	switch m.MimeType {
-	case "image/jpeg", "image/png", "image/webp":
+	case "image/jpeg", "image/png", "image/webp", "image/avif":
 		return true
 	default:
 		return false

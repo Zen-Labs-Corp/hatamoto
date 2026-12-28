@@ -143,7 +143,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*Media,
 }
 
 // rebuildMimes are the image types that get resized copies.
-const rebuildMimes = `mime_type IN ('image/jpeg', 'image/png', 'image/webp') AND run_id IS NULL`
+const rebuildMimes = `mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif') AND run_id IS NULL`
 
 // ListImagesAfter implements Repository.
 func (r *PostgresRepository) ListImagesAfter(ctx context.Context, after uuid.UUID, limit int) ([]*Media, error) {

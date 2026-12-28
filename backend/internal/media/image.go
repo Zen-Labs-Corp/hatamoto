@@ -56,6 +56,8 @@ func encodeImage(ctx context.Context, w io.Writer, img image.Image, mimeType str
 		return png.Encode(w, img)
 	case "image/webp":
 		return modern.Encode(ctx, w, img, modern.WebP, 80)
+	case "image/avif":
+		return modern.Encode(ctx, w, img, modern.AVIF, avifQuality)
 	default:
 		return fmt.Errorf("unsupported image format: %s", mimeType)
 	}
