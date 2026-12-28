@@ -273,6 +273,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.I18n = s.i18n           // the renderer's own store: a save invalidates the cache public pages read
 		d.AdminLanguages = s.i18n // inside the guard: a nil store must not become a typed nil
 	}
+	if pg, ok := s.userRepo.(*user.PostgresRepository); ok && pg != nil && s.siteConfig != nil {
+		d.AdminLanguageSaver = adminLanguageSaver{users: pg, site: s.siteConfig}
+	}
 	if s.db != nil {
 		d.Owners = auth.NewBootstrap(s.db)
 		d.NeedsSetup = func(ctx context.Context) bool {

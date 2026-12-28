@@ -2,14 +2,18 @@ package server
 
 import (
 	"context"
-	"hatamoto.dev/core/internal/i18n"
-	"hatamoto.dev/core/internal/i18nstore"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18nstore"
+	"hatamoto.dev/core/internal/siteconfig"
+	"hatamoto.dev/core/internal/user"
 )
 
 // Through the real middleware stack the admin's strict CSP wins over the
@@ -122,5 +126,29 @@ func TestAdminDepsShareI18nStore(t *testing.T) {
 	}
 	if got, _ := d.AdminLanguages.(*i18nstore.Store); got != s.i18n {
 		t.Fatal("the admin languages came from another store")
+	}
+}
+
+// The saver is wired only with both stores, never as a typed nil.
+func TestAdminDepsLanguageSaver(t *testing.T) {
+	s, err := routeShell()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.userRepo, s.siteConfig = nil, nil
+	d, err := s.buildAdminDeps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.AdminLanguageSaver != nil {
+		t.Fatal("a saver was wired without stores")
+	}
+	s.userRepo = user.NewPostgresRepository(nil)
+	if d, err = s.buildAdminDeps(); err != nil || d.AdminLanguageSaver != nil {
+		t.Fatalf("a saver was wired without a site config: %v", err)
+	}
+	s.siteConfig = siteconfig.NewStore(nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if d, err = s.buildAdminDeps(); err != nil || d.AdminLanguageSaver == nil {
+		t.Fatalf("the saver is not wired with both stores: %v", err)
 	}
 }
