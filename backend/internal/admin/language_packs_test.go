@@ -288,3 +288,46 @@ func TestLanguagePackInstallFormUpdate(t *testing.T) {
 		t.Errorf("unknown pack = %d, want 404", rec.Code)
 	}
 }
+
+func TestLanguagePackRemoveConfirmPage(t *testing.T) {
+	t.Parallel()
+	g, _ := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
+	rec := g.do("GET", "/admin/settings/locales/packs/remove/nl", "owner-token", nil, nil)
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, removePackWarning("nl")) || !strings.Contains(body, `action="/admin/settings/locales/packs/remove/nl"`) {
+		t.Fatalf("confirm page = %d: %s", rec.Code, body)
+	}
+	a11yOK(t, body)
+}
+
+func TestLanguagePackRemove(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
+	rec := g.do("POST", "/admin/settings/locales/packs/remove/nl", "owner-token", url.Values{}, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/settings/locales#language-packs" {
+		t.Fatalf("remove = %d %s", rec.Code, rec.Header().Get("Location"))
+	}
+	if f := savedFlash(rec); !strings.Contains(f, "Language pack “Dutch” removed.") {
+		t.Errorf("flash = %s", f)
+	}
+	if len(fake.removed) != 1 || fake.removed[0] != "nl" {
+		t.Errorf("removed = %v", fake.removed)
+	}
+}
+
+func TestLanguagePackRemoveUnknown(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
+	for _, method := range []string{"GET", "POST"} {
+		var form url.Values
+		if method == "POST" {
+			form = url.Values{}
+		}
+		if rec := g.do(method, "/admin/settings/locales/packs/remove/zz", "owner-token", form, nil); rec.Code != 404 {
+			t.Errorf("%s unknown = %d, want 404", method, rec.Code)
+		}
+	}
+	if len(fake.removed) != 0 {
+		t.Errorf("removed = %v", fake.removed)
+	}
+}

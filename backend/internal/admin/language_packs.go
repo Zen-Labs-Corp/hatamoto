@@ -383,3 +383,48 @@ func (a *Admin) handleLanguagePackConfirm(w http.ResponseWriter, r *http.Request
 	}
 	a.languagePackInstalled(w, r, sum)
 }
+
+func (a *Admin) handleLanguagePackRemoveConfirm(w http.ResponseWriter, r *http.Request) {
+	lp, ok := a.languagePacks(w, r)
+	if !ok {
+		return
+	}
+	name := r.PathValue("name")
+	p, ok := a.installedPack(w, r, lp, name)
+	if !ok {
+		return
+	}
+	a.renderConfirm(w, r, confirmData{
+		Title: "Remove the " + localeDisplayName(p.Tag) + " language pack?", Label: "Remove pack", Danger: true, Message: removePackWarning(p.Tag),
+		Post: a.url("settings", "locales", "packs", "remove", name), Back: a.url("settings", "locales") + "#language-packs",
+	})
+}
+
+// handleLanguagePackRemove removes the pack. The Manager writes the audit row.
+func (a *Admin) handleLanguagePackRemove(w http.ResponseWriter, r *http.Request) {
+	lp, ok := a.languagePacks(w, r)
+	if !ok {
+		return
+	}
+	name := r.PathValue("name")
+	p, ok := a.installedPack(w, r, lp, name)
+	if !ok {
+		return
+	}
+	back := a.url("settings", "locales")
+	if err := lp.RemoveLanguagePack(r.Context(), name); err != nil {
+		var ref *Refusal
+		switch {
+		case errors.Is(err, ErrLanguagePackNotFound):
+			a.Error(w, r, http.StatusNotFound, "Not found", "No language pack of that name is installed.")
+		case errors.As(err, &ref):
+			a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Not removed", sentence(ref.Msg), back, "Back to locales")
+		default:
+			a.logger().Error("language pack remove", "err", logLine(err))
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be removed.")
+		}
+		return
+	}
+	a.SetFlash(w, r, "success", fmt.Sprintf("Language pack “%s” removed.", localeDisplayName(p.Tag)))
+	http.Redirect(w, r, back+"#language-packs", http.StatusSeeOther)
+}
