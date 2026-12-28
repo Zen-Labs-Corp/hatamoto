@@ -144,8 +144,12 @@ func TestAdminLangPacks(t *testing.T) {
 		t.Fatalf("second remove = %v", err)
 	}
 
-	if n := audit("package.install"); n < 1 {
-		t.Errorf("install audit rows = %d", n)
+	// One row per Manager call: a duplicated audit write (say, in the admin layer) must fail here.
+	if n := audit("package.install"); n != 1 {
+		t.Errorf("install audit rows = %d, want 1", n)
+	}
+	if n := audit("package.update"); n != 2 { // v1.1.0, then the confirmed downgrade
+		t.Errorf("update audit rows = %d, want 2", n)
 	}
 	if n := audit("package.uninstall"); n != 1 {
 		t.Errorf("uninstall audit rows = %d, want 1", n)
