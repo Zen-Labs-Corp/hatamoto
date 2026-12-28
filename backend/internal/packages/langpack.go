@@ -29,6 +29,25 @@ type LanguagePack struct {
 // langBaseRE keeps a tag to a 2-3 letter language, which refuses x-foo and und.
 var langBaseRE = regexp.MustCompile(`^[a-z]{2,3}(-|$)`)
 
+// privateUseRegion is a BCP 47 private-use region (AA, QM-QZ, XA-XZ, ZZ).
+var privateUseRegion = regexp.MustCompile(`^(AA|Q[M-Z]|X[A-Z]|ZZ)$`)
+
+// checkPackTag refuses what a language pack must not claim: extension and
+// private-use subtags (any single-character subtag), and core's own English
+// unless the region is private-use (the pseudo-locales tests and QA use).
+func checkPackTag(tag string) error {
+	sub := strings.Split(tag, "-")
+	for _, s := range sub[1:] {
+		if len(s) == 1 {
+			return refuse("%s: tag %q has an extension or private-use subtag; a pack tag holds only language, script, region and variants", LanguagePackManifest, tag)
+		}
+	}
+	if sub[0] == "en" && !slices.ContainsFunc(sub[1:], privateUseRegion.MatchString) {
+		return refuse("%s: tag %q: core's English is not replaced by a pack (only a private-use region such as en-XA is accepted)", LanguagePackManifest, tag)
+	}
+	return nil
+}
+
 // parseLanguagePack validates the manifest and the catalog entries of a
 // language pack: catalogs maps an entry name to its content (nil for a
 // directory).
@@ -47,9 +66,14 @@ func parseLanguagePack(manifest []byte, catalogs map[string][]byte) (*LanguagePa
 	case !langBaseRE.MatchString(m.Tag):
 		return nil, refuse("%s: tag %q does not start with a 2 or 3 letter language", LanguagePackManifest, m.Tag)
 	case !namePattern.MatchString(strings.ToLower(m.Tag)):
+		// Unreachable today: NormalizeLocale caps a tag at 35 characters and
+		// langBaseRE forces a leading letter; kept as a guard if either changes.
 		return nil, refuse("%s: tag %q gives an invalid package name (want %s)", LanguagePackManifest, m.Tag, namePattern)
 	case !semverPattern.MatchString(m.Version):
 		return nil, refuse("%s: version %q is not semver", LanguagePackManifest, m.Version)
+	}
+	if err := checkPackTag(m.Tag); err != nil {
+		return nil, err
 	}
 	if err := i18n.CheckFormat(m.Format); err != nil {
 		return nil, refuseWrap(err, "%s: %v", LanguagePackManifest, err)
