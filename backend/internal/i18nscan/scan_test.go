@@ -162,3 +162,87 @@ func TestScanDeterministic(t *testing.T) {
 		t.Fatalf("not sorted: %+v", first)
 	}
 }
+
+func scanDecls(t *testing.T, body string) []Decl {
+	t.Helper()
+	root := t.TempDir()
+	write(t, root, "x/x.go", goFile(std, body))
+	decls, err := ScanDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return decls
+}
+
+func TestScanFindsAdminDeclarations(t *testing.T) {
+	decls := scanDecls(t, `var (
+	_ = i18n.AM("admin.t.save", "Save")
+	_ = i18n.AP("admin.t.items", "{n} items", "one", "{n} item")
+	_ = i18n.M("core.t.hello", "Hello")
+)`)
+	if len(decls) != 3 {
+		t.Fatalf("decls = %+v", decls)
+	}
+	scopes := map[string]string{}
+	for _, d := range decls {
+		scopes[d.ID] = d.Scope
+	}
+	want := map[string]string{"admin.t.save": "admin", "admin.t.items": "admin", "core.t.hello": "public"}
+	if !reflect.DeepEqual(scopes, want) {
+		t.Fatalf("scopes = %v", scopes)
+	}
+	adm, err := MergeAdmin(decls)
+	if err != nil || len(adm) != 2 || adm[0].ID != "admin.t.items" || adm[0].Plural["one"] != "{n} item" {
+		t.Fatalf("MergeAdmin = %+v, %v", adm, err)
+	}
+	pub, err := Merge(decls)
+	if err != nil || len(pub) != 1 || pub[0].ID != "core.t.hello" {
+		t.Fatalf("Merge = %+v, %v", pub, err)
+	}
+}
+
+func TestMergeAdminPrefixErrors(t *testing.T) {
+	decls := scanDecls(t, `var _ = i18n.AM("core.t.x", "X")`)
+	if _, err := MergeAdmin(decls); err == nil || !strings.Contains(err.Error(), `x/x.go:5`) || !strings.Contains(err.Error(), `admin string ids must start with "admin."`) {
+		t.Fatalf("AM with core id: %v", err)
+	}
+	decls = scanDecls(t, `var _ = i18n.M("admin.t.x", "X")`)
+	if _, err := Merge(decls); err == nil || !strings.Contains(err.Error(), `public string ids must start with "core."`) {
+		t.Fatalf("M with admin id: %v", err)
+	}
+}
+
+func TestMergeAdminAllowsAmpersandAndRefusesConflicts(t *testing.T) {
+	decls := scanDecls(t, `var _ = i18n.AM("admin.t.a", "Privacy & tracking")`)
+	if _, err := MergeAdmin(decls); err != nil {
+		t.Fatalf("admin text with &: %v", err)
+	}
+	decls = scanDecls(t, `var (
+	_ = i18n.AM("admin.t.a", "One")
+	_ = i18n.AM("admin.t.a", "Two")
+)`)
+	_, err := MergeAdmin(decls)
+	if err == nil || !strings.Contains(err.Error(), "x/x.go:7") || !strings.Contains(err.Error(), "also at x/x.go:6") {
+		t.Fatalf("conflicting AM: %v", err)
+	}
+}
+
+func TestAMArityNamesFunction(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "x/x.go", goFile(std, `var _ = i18n.AM("admin.t.a")`))
+	if _, err := ScanDir(root); err == nil || !strings.Contains(err.Error(), "i18n.AM has the wrong number of arguments") {
+		t.Fatalf("AM arity: %v", err)
+	}
+}
+
+func TestScanReturnsOnlyPublic(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "x/x.go", goFile(std, `var (
+	_ = i18n.AM("admin.t.a", "A & B")
+	_ = i18n.M("core.t.b", "B")
+)`))
+	got, err := Scan(root)
+	if err != nil || len(got) != 1 || got[0].ID != "core.t.b" {
+		t.Fatalf("Scan = %+v, %v", got, err)
+	}
+}

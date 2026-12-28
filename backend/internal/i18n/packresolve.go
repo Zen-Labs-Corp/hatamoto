@@ -11,20 +11,35 @@ const ThemeNamespace = "theme.default."
 type Packs struct {
 	core  map[string]map[string]string // locale -> Key(id, form) -> text
 	theme map[string]map[string]string // locale -> built-in theme key -> text
+	admin map[string]map[string]string // locale -> Key(id, form) -> text, admin scope
 }
 
-// Len is the number of locales with any usable text. It is nil-safe.
+// Len is the number of locales with any usable text (public, theme or admin).
+// It is nil-safe.
 func (p *Packs) Len() int {
 	if p == nil {
 		return 0
 	}
-	n := len(p.core)
-	for loc := range p.theme {
-		if _, ok := p.core[loc]; !ok {
-			n++
+	locs := make(map[string]struct{}, len(p.core))
+	for _, m := range []map[string]map[string]string{p.core, p.theme, p.admin} {
+		for loc := range m {
+			locs[loc] = struct{}{}
 		}
 	}
-	return n
+	return len(locs)
+}
+
+// AdminTexts returns the compiled admin texts of locale, or nil when there are
+// none. It is nil-safe; the map is shared and must not be modified.
+func (p *Packs) AdminTexts(locale string) map[string]string {
+	if p == nil {
+		return nil
+	}
+	loc, ok := NormalizeLocale(locale)
+	if !ok {
+		return nil
+	}
+	return p.admin[loc]
 }
 
 // ThemeCatalog is the catalog of the built-in theme's strings under
@@ -38,15 +53,38 @@ func ThemeCatalog(decl map[string]string) (*Catalog, error) {
 }
 
 // CompilePacks checks each public pack file against cat (core strings) and,
-// when theme is non-nil, against theme (built-in theme strings), keeping the
-// usable texts only. Files of another scope are skipped; when two files share
-// a locale the first one wins. It returns nil when nothing is usable. Pack
+// when theme is non-nil, against theme (built-in theme strings), and each admin
+// pack file against the admin catalog, keeping the usable texts only. Files of
+// another scope are skipped; when two files of a scope share a locale the first
+// one wins. It returns nil when nothing is usable. Pack
 // text is not run through the owner-override rules: it may hold &.
 func CompilePacks(cat, theme *Catalog, files []*PackFile) *Packs {
-	p := &Packs{core: map[string]map[string]string{}, theme: map[string]map[string]string{}}
-	seen := map[string]bool{}
+	return compilePacks(cat, Admin(), theme, files)
+}
+
+func compilePacks(cat, adm, theme *Catalog, files []*PackFile) *Packs {
+	p := &Packs{
+		core:  map[string]map[string]string{},
+		theme: map[string]map[string]string{},
+		admin: map[string]map[string]string{},
+	}
+	seen, seenAdmin := map[string]bool{}, map[string]bool{}
 	for _, f := range files {
-		if f == nil || f.Scope != ScopePublic {
+		if f == nil {
+			continue
+		}
+		if f.Scope == ScopeAdmin {
+			r := adm.CheckPack(f)
+			if r.Locale == "" || seenAdmin[r.Locale] {
+				continue
+			}
+			seenAdmin[r.Locale] = true
+			if len(r.Texts) > 0 {
+				p.admin[r.Locale] = r.Texts
+			}
+			continue
+		}
+		if f.Scope != ScopePublic {
 			continue
 		}
 		r := cat.CheckPack(f)

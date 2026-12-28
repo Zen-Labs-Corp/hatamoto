@@ -25,7 +25,15 @@ type Catalog struct {
 var categories = []string{"zero", "one", "two", "few", "many"}
 
 // NewCatalog validates the entries and returns a catalog. Errors name the ID.
-func NewCatalog(entries ...Entry) (*Catalog, error) {
+func NewCatalog(entries ...Entry) (*Catalog, error) { return newCatalog(ValidText, entries...) }
+
+// NewAdminCatalog is NewCatalog with the pack text rules (& allowed): admin
+// English has "Privacy & tracking"; html/template escapes it where printed.
+func NewAdminCatalog(entries ...Entry) (*Catalog, error) {
+	return newCatalog(ValidPackText, entries...)
+}
+
+func newCatalog(valid func(string) error, entries ...Entry) (*Catalog, error) {
 	c := &Catalog{byID: make(map[string]Entry, len(entries))}
 	for _, e := range entries {
 		if !ValidID(e.ID) {
@@ -34,7 +42,7 @@ func NewCatalog(entries ...Entry) (*Catalog, error) {
 		if _, dup := c.byID[e.ID]; dup {
 			return nil, fmt.Errorf("%s: duplicate id", e.ID)
 		}
-		if err := ValidText(e.Text); err != nil {
+		if err := valid(e.Text); err != nil {
 			return nil, fmt.Errorf("%s: %w", e.ID, err)
 		}
 		var forms map[string]string
@@ -45,7 +53,7 @@ func NewCatalog(entries ...Entry) (*Catalog, error) {
 			if !slices.Contains(categories, form) {
 				return nil, fmt.Errorf("%s: unknown plural category %q", e.ID, form)
 			}
-			if err := ValidText(text); err != nil {
+			if err := valid(text); err != nil {
 				return nil, fmt.Errorf("%s:%s: %w", e.ID, form, err)
 			}
 			if err := CheckPlaceholders(e.Text, text, true); err != nil {

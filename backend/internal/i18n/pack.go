@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	// ScopeAdmin is accepted in packs; core has no admin catalog before phase 3.
+	// ScopeAdmin is accepted in packs; the admin catalog is catalog/admin.en.json.
 	ScopeAdmin = "admin"
 	// PackMaxBytes caps one pack catalog file.
 	PackMaxBytes = 8 << 20

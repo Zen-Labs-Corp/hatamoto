@@ -1,6 +1,6 @@
-// Package i18nscan reads the public string declarations (i18n.M, i18n.P) from
-// Go source. `hatamoto i18n extract` and the drift test use it; the static
-// literal check will share it.
+// Package i18nscan reads the public and admin string declarations (i18n.M, P,
+// AM, AP) from Go source. `hatamoto i18n extract` and the drift test use it;
+// the static literal check will share it.
 package i18nscan
 
 import (
@@ -27,6 +27,7 @@ const i18nPath = "hatamoto.dev/core/internal/i18n"
 type Decl struct {
 	ID, Text string
 	Plural   map[string]string
+	Scope    string // i18n.ScopePublic (M, P) or i18n.ScopeAdmin (AM, AP)
 	Pos      string // root-relative "path/file.go:line", forward slashes
 }
 
@@ -107,7 +108,7 @@ func ScanFile(fset *token.FileSet, name string, src []byte) ([]Decl, error) {
 			return true
 		}
 		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || (sel.Sel.Name != "M" && sel.Sel.Name != "P") {
+		if !ok || !isDeclFunc(sel.Sel.Name) {
 			return true
 		}
 		if x, ok := sel.X.(*ast.Ident); !ok || x.Name != local {
@@ -123,6 +124,10 @@ func ScanFile(fset *token.FileSet, name string, src []byte) ([]Decl, error) {
 		return true
 	})
 	return decls, errors.Join(errs...)
+}
+
+func isDeclFunc(name string) bool {
+	return name == "M" || name == "P" || name == "AM" || name == "AP"
 }
 
 func declFromCall(fn string, call *ast.CallExpr, pos string) (Decl, error) {
@@ -141,13 +146,16 @@ func declFromCall(fn string, call *ast.CallExpr, pos string) (Decl, error) {
 		}
 		args[i] = s
 	}
-	if len(args) < 2 || (fn == "M" && len(args) != 2) {
+	if len(args) < 2 || ((fn == "M" || fn == "AM") && len(args) != 2) {
 		return Decl{}, fmt.Errorf("%s: i18n.%s has the wrong number of arguments", pos, fn)
 	}
-	d := Decl{ID: args[0], Text: args[1], Pos: pos}
+	d := Decl{ID: args[0], Text: args[1], Scope: i18n.ScopePublic, Pos: pos}
+	if fn == "AM" || fn == "AP" {
+		d.Scope = i18n.ScopeAdmin
+	}
 	if forms := args[2:]; len(forms) > 0 {
 		if len(forms)%2 != 0 {
-			return Decl{}, fmt.Errorf("%s: i18n.P forms must be category, text pairs", pos)
+			return Decl{}, fmt.Errorf("%s: i18n.%s forms must be category, text pairs", pos, fn)
 		}
 		d.Plural = make(map[string]string, len(forms)/2)
 		for i := 0; i < len(forms); i += 2 {
@@ -160,14 +168,29 @@ func declFromCall(fn string, call *ast.CallExpr, pos string) (Decl, error) {
 	return d, nil
 }
 
-// Merge folds repeated IDs (same texts: fine; different: error naming both
-// positions), refuses IDs outside "core.", and validates through i18n.NewCatalog.
+// Merge folds the public declarations (M, P): repeated IDs (same texts: fine;
+// different: error naming both positions), IDs outside "core." are refused, and
+// the result is validated through i18n.NewCatalog. Admin declarations are
+// ignored; see MergeAdmin.
 func Merge(decls []Decl) ([]i18n.Entry, error) {
+	return merge(decls, i18n.ScopePublic, "core.", i18n.NewCatalog)
+}
+
+// MergeAdmin is Merge for the admin declarations (AM, AP): IDs start with
+// "admin." and the text may hold &, as in admin pack files.
+func MergeAdmin(decls []Decl) ([]i18n.Entry, error) {
+	return merge(decls, i18n.ScopeAdmin, "admin.", i18n.NewAdminCatalog)
+}
+
+func merge(decls []Decl, scope, prefix string, newCat func(...i18n.Entry) (*i18n.Catalog, error)) ([]i18n.Entry, error) {
 	var errs []error
 	first := map[string]Decl{}
 	for _, d := range decls {
-		if !strings.HasPrefix(d.ID, "core.") {
-			errs = append(errs, fmt.Errorf("%s: %s: public string ids must start with \"core.\"", d.Pos, d.ID))
+		if d.Scope != scope {
+			continue
+		}
+		if !strings.HasPrefix(d.ID, prefix) {
+			errs = append(errs, fmt.Errorf("%s: %s: %s string ids must start with %q", d.Pos, d.ID, scope, prefix))
 			continue
 		}
 		if prev, ok := first[d.ID]; ok {
@@ -177,7 +200,7 @@ func Merge(decls []Decl) ([]i18n.Entry, error) {
 			continue
 		}
 		e := i18n.Entry{ID: d.ID, Text: d.Text, Plural: d.Plural}
-		if _, err := i18n.NewCatalog(e); err != nil {
+		if _, err := newCat(e); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", d.Pos, err))
 			continue
 		}
@@ -192,7 +215,7 @@ func Merge(decls []Decl) ([]i18n.Entry, error) {
 		entries = append(entries, i18n.Entry{ID: d.ID, Text: d.Text, Plural: d.Plural})
 	}
 	slices.SortFunc(entries, func(a, b i18n.Entry) int { return strings.Compare(a.ID, b.ID) })
-	c, err := i18n.NewCatalog(entries...)
+	c, err := newCat(entries...)
 	if err != nil {
 		return nil, err
 	}
@@ -206,6 +229,77 @@ func Scan(root string) ([]i18n.Entry, error) {
 		return nil, err
 	}
 	return Merge(decls)
+}
+
+// Result is everything the extractor reads from the core tree.
+type Result struct {
+	Public, Admin []i18n.Entry
+	Literals      []Literal // templates and Go carriers, sorted
+	Refs          []Ref
+}
+
+// LiteralRoots names what ScanLiterals covers.
+var LiteralRoots = []string{TemplateRoot, "internal/admin", ServerAdminGlob}
+
+// ScanLiterals returns the user-facing literals that bypass the catalog: the
+// admin templates plus the Go message carriers, sorted. It is what the static
+// literal check counts.
+func ScanLiterals(root string) ([]Literal, error) {
+	lits, _, err := ScanTemplates(root)
+	if err != nil {
+		return nil, err
+	}
+	golits, err := ScanGoLiterals(root)
+	if err != nil {
+		return nil, err
+	}
+	lits = append(lits, golits...)
+	sortLiterals(lits)
+	return lits, nil
+}
+
+// ScanAll reads the declarations, the literals and the template refs of the
+// tree under root. A tr ref must point to an admin declaration (AM, AP).
+func ScanAll(root string) (*Result, error) {
+	decls, err := ScanDir(root)
+	if err != nil {
+		return nil, err
+	}
+	res := &Result{}
+	var errs []error
+	if res.Public, err = Merge(decls); err != nil {
+		errs = append(errs, err)
+	}
+	if res.Admin, err = MergeAdmin(decls); err != nil {
+		errs = append(errs, err)
+	}
+	lits, refs, err := ScanTemplates(root)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	golits, err := ScanGoLiterals(root)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	declared := make(map[string]bool, len(res.Admin))
+	for _, e := range res.Admin {
+		declared[e.ID] = true
+	}
+	for _, r := range refs {
+		if !declared[r.ID] {
+			errs = append(errs, fmt.Errorf("%s:%d: tr id %q is not declared; declare it with i18n.AM", r.File, r.Line, r.ID))
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	res.Literals = append(lits, golits...)
+	sortLiterals(res.Literals)
+	res.Refs = refs
+	return res, nil
 }
 
 // Diff lists IDs added to, removed from and changed in next versus prev (sorted).
