@@ -111,3 +111,57 @@ func TestThemeCatalogInvalidKey(t *testing.T) {
 		t.Error("invalid key accepted")
 	}
 }
+
+func adminFixture(t *testing.T) *Catalog {
+	t.Helper()
+	c, err := NewAdminCatalog(Entry{ID: "admin.t.save", Text: "Save"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestCompilePacksAdminScope(t *testing.T) {
+	adm := adminFixture(t)
+	f := markerPack("en-XA", adm)
+	f.Scope = ScopeAdmin
+	p := compilePacks(Public(), adm, nil, []*PackFile{&f})
+	if got := p.AdminTexts("en-XA")["admin.t.save"]; got != "[xa] Save" {
+		t.Fatalf("admin text = %q", got)
+	}
+	if p.Len() != 1 {
+		t.Fatalf("Len = %d", p.Len())
+	}
+	if len(p.core) != 0 {
+		t.Errorf("admin pack leaked into core texts: %v", p.core)
+	}
+	if p.AdminTexts("en-YY") != nil {
+		t.Error("unknown locale has admin texts")
+	}
+}
+
+func TestCompilePacksAdminKeepsPublicAndFirstWins(t *testing.T) {
+	adm := adminFixture(t)
+	a := markerPack("en-XA", adm)
+	a.Scope = ScopeAdmin
+	b := markerPack("en-XA", adm)
+	b.Scope = ScopeAdmin
+	b.Entries[0].Text = "other"
+	pub := markerPack("en-XA", Public())
+	p := compilePacks(Public(), adm, nil, []*PackFile{&a, &pub, &b})
+	if p.core["en-XA"]["core.page.not_found"] == "" {
+		t.Error("public texts lost after an admin file for the same locale")
+	}
+	if got := p.AdminTexts("en-XA")["admin.t.save"]; got != "[xa] Save" {
+		t.Errorf("first admin file did not win: %q", got)
+	}
+	if p.Len() != 1 {
+		t.Errorf("Len = %d, want 1 locale", p.Len())
+	}
+}
+
+func TestAdminTextsNilSafe(t *testing.T) {
+	if (*Packs)(nil).AdminTexts("x") != nil {
+		t.Error("nil Packs returned texts")
+	}
+}
