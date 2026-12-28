@@ -47,7 +47,8 @@ const packagesUsage = `  keys generate [--name N] [--dir D]       make an ed2551
   registry page <registry.json> [--out F] [--title T] [--intro T] [--write-url U] [--submit-url U] [--install-hint T] [--trusted-key K]
                                            render the plugins of a signed registry index as one static HTML page
   package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
-                                           install a package (docs/PACKAGES.md); a running server applies it within seconds
+                                           install a package (docs/PACKAGES.md); a running server applies a plugin or theme within seconds
+  package remove language-pack <tag>       remove an installed language pack (audited); the pack is stored data until language packs are served
 ` + kitUsage + "\n" + installOpsUsage
 
 // runPackages runs the key, pack and install commands. keys and the pack
@@ -74,6 +75,8 @@ func runPackages(ctx context.Context, args []string, logger *slog.Logger, out io
 		return runRegistryPage(args[2:], out)
 	case args[0] == "package" && len(args) > 1 && args[1] == "install":
 		return runPackageInstall(ctx, args[2:], logger, out)
+	case args[0] == "package" && len(args) > 1 && args[1] == "remove":
+		return runPackageRemove(ctx, args[2:], logger, out)
 	}
 	return fmt.Errorf("unknown command %q\n%s", strings.Join(args, " "), packagesUsage)
 }
@@ -428,9 +431,6 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 	if p.Kind == packages.KindKit {
 		return packages.ErrKitNotInstallable
 	}
-	if p.Kind == packages.KindLanguagePack {
-		return packages.ErrLanguagePackNotInstallable
-	}
 	if m == nil {
 		if m, db, _, why, err = packageManager(ctx, logger, devFlag); err != nil {
 			return err
@@ -442,6 +442,9 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 		return fmt.Errorf("%w: %s", packages.ErrDevDisabled, why)
 	}
 	req := packages.InstallRequest{Source: packages.Source(source), Confirm: confirm}
+	if p.Kind == packages.KindLanguagePack {
+		req.AllowLanguagePack = true
+	}
 	if p.Kind == packages.KindPlugin && grant != "" {
 		man, _ := p.PluginManifest()
 		req.Grant = []string{}
@@ -468,7 +471,38 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 	case packages.KindTheme:
 		fmt.Fprintln(out, "activate it in Admin > Themes")
 	}
+	if p.Kind == packages.KindLanguagePack {
+		fmt.Fprintln(out, "the language pack is stored; it takes effect once language packs are served")
+		return nil
+	}
 	fmt.Fprintln(out, "a running server applies it within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes); no restart is needed")
+	return nil
+}
+
+// runPackageRemove removes an installed language pack. Plugins and themes are
+// removed in the admin.
+func runPackageRemove(ctx context.Context, args []string, logger *slog.Logger, out io.Writer) error {
+	pos, err := flagSet("package remove", args, func(*flag.FlagSet) {})
+	if err != nil {
+		return err
+	}
+	if len(pos) != 2 || pos[0] != string(packages.KindLanguagePack) {
+		return errors.New("usage: hatamoto package remove language-pack <tag>")
+	}
+	name := strings.ToLower(pos[1])
+	m, db, _, _, err := packageManager(ctx, logger, false)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	ctx = packages.WithActor(ctx, packages.Actor{Email: "cli"})
+	if err := m.Uninstall(ctx, packages.KindLanguagePack, name, packages.UninstallOpts{}); err != nil {
+		if errors.Is(err, packages.ErrNotFound) {
+			return fmt.Errorf("language-pack %s is not installed", name)
+		}
+		return err
+	}
+	fmt.Fprintf(out, "removed language-pack %s\n", name)
 	return nil
 }
 

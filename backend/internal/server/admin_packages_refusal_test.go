@@ -153,9 +153,8 @@ func TestRefusalPageFallbackTaken(t *testing.T) {
 	}
 }
 
-// A language pack shows in the upload preview as a problem, without touching
-// the policy or the store (a zero packageAdmin has no server behind it).
-func TestInspectLanguagePackShowsProblem(t *testing.T) {
+func signedLanguagePack(t *testing.T) ([]byte, packages.Key) {
+	t.Helper()
 	key, err := packages.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
@@ -169,12 +168,51 @@ func TestInspectLanguagePackShowsProblem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sum, err := (&packageAdmin{}).Inspect(context.Background(), raw)
+	return raw, key
+}
+
+func trustedBy(t *testing.T, key packages.Key) packages.TrustSet {
+	t.Helper()
+	ts, err := packages.ParseTrustSet(key.Public)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sum.Kind != "language-pack" || sum.Name != "en-xa" || !sum.Signed || !strings.Contains(sum.Problem, "cannot install language packs") {
+	return ts
+}
+
+// A language pack shows in the upload preview as a problem, without a store
+// read (the Manager has no pool: reaching the store would panic).
+func TestInspectLanguagePackShowsProblem(t *testing.T) {
+	raw, key := signedLanguagePack(t)
+	sum, err := developerRegistryRig(t, packages.Options{Trust: trustedBy(t, key)}).Inspect(context.Background(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.Kind != "language-pack" || sum.Name != "en-xa" || !sum.Signed || !strings.Contains(sum.Problem, "hatamoto package install") || sum.Description != "Language pack en-XA" {
 		t.Fatalf("summary = %+v", sum)
+	}
+}
+
+// The signer and policy problem shows ahead of the language-pack problem.
+func TestInspectLanguagePackShowsPolicyFirst(t *testing.T) {
+	raw, key := signedLanguagePack(t)
+	sum, err := developerRegistryRig(t, packages.Options{Trust: trustedBy(t, key), OnlySigners: []string{"someone-else"}}).Inspect(context.Background(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.Problem != packages.ErrSignerNotAllowed.Error() {
+		t.Fatalf("Problem = %q, want %q", sum.Problem, packages.ErrSignerNotAllowed.Error())
+	}
+}
+
+// A posted install is refused before any policy or store access (a zero
+// Manager has neither).
+func TestInstallLanguagePackFromAdminIsRefusal(t *testing.T) {
+	raw, _ := signedLanguagePack(t)
+	err := (&packageAdmin{s: &Server{packages: &packages.Manager{}}}).Install(context.Background(), raw, "upload", nil, false)
+	var r *admin.Refusal
+	if !errors.As(err, &r) || !strings.Contains(r.Msg, "hatamoto package install") {
+		t.Fatalf("err = %T %v, want *admin.Refusal naming the command", err, err)
 	}
 }
 

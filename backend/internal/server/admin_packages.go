@@ -340,17 +340,6 @@ func (p *packageAdmin) Inspect(ctx context.Context, data []byte) (admin.PackageS
 		return admin.PackageSummary{}, refusal(err)
 	}
 	sum := admin.PackageSummary{Kind: string(pkg.Kind), Name: pkg.Name, Version: pkg.Version}
-	if pkg.Kind == packages.KindLanguagePack {
-		// Refused before any policy or store access.
-		if pkg.Signature != nil {
-			sum.Signed, sum.Signer = true, pkg.Signature.Signer
-		}
-		if lp, err := pkg.LanguagePack(); err == nil {
-			sum.Description = "Language pack " + lp.Tag
-		}
-		sum.Problem = packages.ErrLanguagePackNotInstallable.Error()
-		return sum, nil
-	}
 	origin, developerKey, policyErr := p.mgr().PolicyOrigin(ctx, pkg, packages.SourceUpload)
 	switch pkg.Kind {
 	case packages.KindPlugin:
@@ -385,12 +374,21 @@ func (p *packageAdmin) Inspect(ctx context.Context, data []byte) (admin.PackageS
 		k, _ := pkg.Kit()
 		sum.Description = k.Description
 		sum.Problem = "A kit is applied from Settings > Kits, not installed here."
+	case packages.KindLanguagePack:
+		if lp, err := pkg.LanguagePack(); err == nil {
+			sum.Description = "Language pack " + lp.Tag
+		}
+		sum.Problem = packages.ErrLanguagePackNotInstallable.Error()
 	}
 	if pkg.Signature != nil {
 		sum.Signed, sum.Signer = true, pkg.Signature.Signer
 	}
 	if policyErr != nil {
 		sum.Problem = policyErr.Error()
+	}
+	// A language pack is never installed from this prompt: no community, review or store checks.
+	if pkg.Kind == packages.KindLanguagePack {
+		return sum, nil
 	}
 	if sum.Problem == "" && pkg.Kind == packages.KindPlugin {
 		if err := packages.CheckCommunityCSP(origin, pkg); err != nil {

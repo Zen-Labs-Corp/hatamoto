@@ -24,6 +24,39 @@ func TestInstallRefusesALanguagePackBeforeAnyPolicyOrStore(t *testing.T) {
 	}
 }
 
+func TestInstallLanguagePackOptInReachesPolicy(t *testing.T) {
+	raw, _ := signedPack(t, i18ntest.PseudoTag, newKey(t))
+	// An empty trust set refuses the signer: the opt-in lifted the language
+	// pack refusal and the policy ran.
+	_, err := (&Manager{}).Install(context.Background(), raw, InstallRequest{Source: SourceUpload, AllowLanguagePack: true})
+	if !errors.Is(err, ErrUntrustedKey) {
+		t.Fatalf("err = %v, want ErrUntrustedKey", err)
+	}
+}
+
+func TestInstallLanguagePackOnlySigners(t *testing.T) {
+	k := newKey(t)
+	raw, _ := signedPack(t, i18ntest.PseudoTag, k)
+	m := &Manager{Options: Options{Trust: trust(t, k), OnlySigners: []string{"other"}}}
+	_, err := m.Install(context.Background(), raw, InstallRequest{Source: SourceUpload, AllowLanguagePack: true})
+	if !errors.Is(err, ErrSignerNotAllowed) {
+		t.Fatalf("err = %v, want ErrSignerNotAllowed", err)
+	}
+}
+
+func TestLanguagePackAuditDetail(t *testing.T) {
+	detail := map[string]any{}
+	addLanguagePackDetail(detail, []byte(lpManifest("en-XA", "1.0.0", 1)))
+	if detail["tag"] != "en-XA" || detail["format"] != 1 {
+		t.Fatalf("detail = %v", detail)
+	}
+	detail = map[string]any{}
+	addLanguagePackDetail(detail, []byte("{"))
+	if len(detail) != 0 {
+		t.Fatalf("an unreadable manifest added %v", detail)
+	}
+}
+
 func TestInspectLanguagePackIsAProblem(t *testing.T) {
 	k := newKey(t)
 	raw, _ := signedPack(t, i18ntest.PseudoTag, k)

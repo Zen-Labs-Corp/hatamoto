@@ -3,21 +3,18 @@ package app
 import (
 	"bytes"
 	"context"
-	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"hatamoto.dev/core/internal/i18n"
-	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/packages"
 )
 
 func TestParseArgsRoutesPackageCommands(t *testing.T) {
-	for _, args := range [][]string{{"keys", "generate"}, {"theme", "pack", "d"}, {"theme", "check", "d"}, {"plugin", "pack", "d"}, {"plugin", "pack", "--list-dirs"}, {"theme", "dev", "d"}, {"package", "install", "f"}, {"registry", "page", "f"}, {"registry", "index", "d"}} {
+	for _, args := range [][]string{{"keys", "generate"}, {"theme", "pack", "d"}, {"theme", "check", "d"}, {"plugin", "pack", "d"}, {"plugin", "pack", "--list-dirs"}, {"theme", "dev", "d"}, {"package", "install", "f"}, {"package", "remove", "language-pack", "fr"}, {"registry", "page", "f"}, {"registry", "index", "d"}} {
 		if cmd, err := parseArgs(args); err != nil || cmd != cmdPackages {
 			t.Errorf("%v: %v %v", args, cmd, err)
 		}
@@ -157,24 +154,12 @@ func TestPluginPackListDirs(t *testing.T) {
 	}
 }
 
-func TestPackageInstallRefusesALanguagePack(t *testing.T) {
-	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
-	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := packages.PackFiles(files, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(t.TempDir(), "en-xa.hmp")
-	if err := os.WriteFile(path, raw, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	// No database is configured: the refusal must come before the manager.
-	var out bytes.Buffer
-	err = runPackageInstall(context.Background(), []string{path}, slog.New(slog.DiscardHandler), &out)
-	if !errors.Is(err, packages.ErrLanguagePackNotInstallable) {
-		t.Fatalf("err = %v, want ErrLanguagePackNotInstallable", err)
+func TestPackageRemoveUsage(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	for _, args := range [][]string{nil, {"language-pack"}, {"plugin", "x"}, {"language-pack", "fr", "extra"}} {
+		err := runPackageRemove(context.Background(), args, slog.New(slog.DiscardHandler), &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "usage: hatamoto package remove language-pack <tag>") {
+			t.Errorf("%v: err = %v, want the usage error", args, err)
+		}
 	}
 }

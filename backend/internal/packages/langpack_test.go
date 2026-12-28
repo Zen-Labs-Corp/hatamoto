@@ -64,6 +64,14 @@ func signedPack(t testing.TB, tag string, k Key) ([]byte, i18n.PackFile) {
 	return raw, pub
 }
 
+// withTag gives a pack whose manifest tag and catalog locale are tag.
+func withTag(tag string) func(map[string][]byte) {
+	return func(f map[string][]byte) {
+		f[LanguagePackManifest] = []byte(lpManifest(tag, "1.0.0", 1))
+		f["catalog/public.json"] = []byte(lpCatalog("public", tag, 1, lpEntry("core.test.a", "A")))
+	}
+}
+
 func TestLanguagePackParses(t *testing.T) {
 	k := newKey(t)
 	raw, pub := signedPack(t, i18ntest.PseudoTag, k)
@@ -101,6 +109,10 @@ func TestLanguagePackParses(t *testing.T) {
 		"unknown id": func(f map[string][]byte) {
 			f["catalog/public.json"] = []byte(lpCatalog("public", "en-XA", 1, lpEntry("core.nothing.here", "A")))
 		},
+		"variant":                   withTag("de-CH-1996"),
+		"numeric area":              withTag("es-419"),
+		"region":                    withTag("fr-CA"),
+		"script and private region": withTag("en-Arab-XB"),
 		"three letter language": func(f map[string][]byte) {
 			f[LanguagePackManifest] = []byte(lpManifest("fil", "1.0.0", 1))
 			f["catalog/public.json"] = []byte(lpCatalog("public", "fil", 1, lpEntry("core.test.a", "A")))
@@ -113,7 +125,7 @@ func TestLanguagePackParses(t *testing.T) {
 }
 
 func TestLanguagePackRefusals(t *testing.T) {
-	longTag := "en-" + strings.Repeat("a", 38) // lower case is 41 characters
+	longTag := "en-" + strings.Repeat("a", 38) // over the 35 character cap of a language tag
 	textCatalog := func(text string) func(map[string][]byte) {
 		return func(f map[string][]byte) {
 			f["catalog/public.json"] = []byte(lpCatalog("public", "en-XA", 1, lpEntry("core.test.a", text)))
@@ -136,7 +148,15 @@ func TestLanguagePackRefusals(t *testing.T) {
 		{"lower region", manifest(lpManifest("en-xa", "1.0.0", 1)), "not canonical"},
 		{"private use tag", manifest(lpManifest("x-foo", "1.0.0", 1)), "language"},
 		{"undetermined tag", manifest(lpManifest("und", "1.0.0", 1)), "language"},
-		{"long tag", manifest(lpManifest(longTag, "1.0.0", 1)), "tag"},
+		{"long tag", manifest(lpManifest(longTag, "1.0.0", 1)), "is not a language tag"},
+		{"private use subtag", withTag("fr-x-foo"), "extension or private-use"},
+		{"unicode extension", withTag("fr-FR-u-nu-latn"), "extension or private-use"},
+		{"transform extension", withTag("fr-t-en"), "extension or private-use"},
+		{"core english", withTag("en"), "English is not replaced"},
+		{"core english region", withTag("en-GB"), "English is not replaced"},
+		{"core english script", withTag("en-Latn"), "English is not replaced"},
+		{"core english in use region XK", withTag("en-XK"), "English is not replaced"},
+		{"core english in use region QO", withTag("en-QO"), "English is not replaced"},
 		{"short version", manifest(lpManifest("en-XA", "1.0", 1)), "not semver"},
 		{"second manifest", func(f map[string][]byte) { f[PluginManifest] = []byte(pluginJSON) }, "exactly one of"},
 		{"theme manifest", func(f map[string][]byte) { f[ThemeManifest] = []byte(themeJSON) }, "exactly one of"},
