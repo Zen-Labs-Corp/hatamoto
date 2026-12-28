@@ -47,6 +47,15 @@ type Snapshot struct {
 	admEnglish i18n.Localizer            // built-in English admin text
 	admLoc     map[string]i18n.Localizer // locale with admin text -> localizer; nil when none
 	admLocales []string                  // sorted keys of admLoc
+	admRes     *i18n.Resolver            // admin resolver; nil when no admin packs
+	admMemo    sync.Map                  // tag -> adminHit, misses included
+	admN       atomic.Int32
+}
+
+// adminHit is a memoised AdminFor lookup for a tag without an exact admin pack.
+type adminHit struct {
+	l  i18n.Localizer
+	ok bool
 }
 
 func newSnapshot(cat, adm *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Snapshot {
@@ -59,13 +68,15 @@ func newSnapshot(cat, adm *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *
 			sn.admLoc[l] = ar.For(l)
 		}
 		sn.admLocales = locs
+		sn.admRes = ar
 	}
 	return sn
 }
 
 // AdminFor returns the admin localizer of pref when a pack has admin text for
-// it, else of def, else built-in English. An explicit "en" picks English
-// unless a pack has admin text for "en" itself. A tag with no admin text (its
+// it (or its base language in the same script), else of def, else built-in
+// English. An explicit "en" picks English unless a pack has admin text for
+// "en" itself. A tag with no admin text (its
 // pack was removed) is skipped without notice.
 func (sn *Snapshot) AdminFor(pref, def string) i18n.Localizer {
 	if sn.admLoc == nil {
@@ -80,8 +91,9 @@ func (sn *Snapshot) AdminFor(pref, def string) i18n.Localizer {
 	return sn.admEnglish
 }
 
-// adminTag looks tag up as stored; stored tags are already normalized, so the
-// parsing normalizer runs on a miss only.
+// adminTag looks tag up as stored; stored tags are already normalized, so
+// neither the exact hit nor "en" parses. Other tags are resolved once per
+// snapshot (bounded by maxMemo).
 func (sn *Snapshot) adminTag(tag string) (i18n.Localizer, bool) {
 	if tag == "" {
 		return i18n.Localizer{}, false
@@ -89,17 +101,39 @@ func (sn *Snapshot) adminTag(tag string) (i18n.Localizer, bool) {
 	if l, ok := sn.admLoc[tag]; ok {
 		return l, true
 	}
-	norm, ok := i18n.NormalizeLocale(tag)
-	if !ok {
-		return i18n.Localizer{}, false
-	}
-	if l, ok := sn.admLoc[norm]; ok {
-		return l, true
-	}
-	if norm == "en" {
+	if tag == "en" {
 		return sn.admEnglish, true
 	}
-	return i18n.Localizer{}, false
+	if h, ok := sn.admMemo.Load(tag); ok {
+		hh := h.(adminHit)
+		return hh.l, hh.ok
+	}
+	h := sn.adminMiss(tag)
+	if sn.admN.Load() < maxMemo {
+		if _, loaded := sn.admMemo.LoadOrStore(tag, h); !loaded {
+			sn.admN.Add(1)
+		}
+	}
+	return h.l, h.ok
+}
+
+// adminMiss resolves a tag with no exact admin pack: its normalized form, "en",
+// or the base language in the same script (fr-CA -> fr; sr-Latn never -> sr).
+func (sn *Snapshot) adminMiss(tag string) adminHit {
+	norm, ok := i18n.NormalizeLocale(tag)
+	if !ok {
+		return adminHit{}
+	}
+	if l, ok := sn.admLoc[norm]; ok {
+		return adminHit{l, true}
+	}
+	if norm == "en" {
+		return adminHit{sn.admEnglish, true}
+	}
+	if l := sn.admRes.For(norm); l.Localized() {
+		return adminHit{l, true}
+	}
+	return adminHit{}
 }
 
 // AdminLocales lists the locales with admin text, sorted (a copy). English is

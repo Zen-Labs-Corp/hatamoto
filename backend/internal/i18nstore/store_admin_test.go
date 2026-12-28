@@ -2,6 +2,7 @@ package i18nstore
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -110,5 +111,54 @@ func TestStoreAdminShippedCatalogIsEnglish(t *testing.T) {
 	}
 	if l := NewStatic(testCat, nil).AdminLocalizer(ctx, "", ""); l.Locale() != "en" {
 		t.Fatalf("NewStatic resolved %q", l.Locale())
+	}
+}
+
+func baseAdminSnapshot(t *testing.T) *Snapshot {
+	t.Helper()
+	return adminSnapshot(t,
+		i18ntest.PackFile(testAdm, i18n.ScopeAdmin, "fr", i18ntest.Pseudo),
+		i18ntest.PackFile(testAdm, i18n.ScopeAdmin, "sr", i18ntest.Pseudo),
+		i18ntest.PackFile(testAdm, i18n.ScopeAdmin, i18ntest.PseudoTag, i18ntest.Pseudo),
+	)
+}
+
+func TestSnapshotAdminForBaseLanguage(t *testing.T) {
+	sn := baseAdminSnapshot(t)
+	l := sn.AdminFor("fr-CA", "")
+	if l.Locale() != "fr-CA" {
+		t.Fatalf("fr-CA Locale() = %q, want fr-CA", l.Locale())
+	}
+	if got, want := l.T("admin.t.hello", i18n.A("name", "Ann")), i18n.Format(i18ntest.Pseudo("Hello {name}"), i18n.A("name", "Ann")); got != want {
+		t.Fatalf("fr-CA text = %q, want the fr pack text %q", got, want)
+	}
+	if l := sn.AdminFor("sr-Latn", ""); l.Locale() != "en" {
+		t.Fatalf("sr-Latn over an sr pack = %q, want en", l.Locale())
+	}
+	if l := sn.AdminFor("en", i18ntest.PseudoTag); l.Locale() != "en" {
+		t.Fatalf("explicit en = %q, want en", l.Locale())
+	}
+}
+
+func TestSnapshotAdminForBaseAllocs(t *testing.T) {
+	sn := baseAdminSnapshot(t)
+	if n := testing.AllocsPerRun(100, func() { sn.AdminFor("en", i18ntest.PseudoTag) }); n != 0 {
+		t.Fatalf("stored en: %v allocs, want 0", n)
+	}
+	for _, tag := range []string{"fr-CA", "xx"} {
+		sn.AdminFor(tag, "") // warm the memo
+		if n := testing.AllocsPerRun(100, func() { sn.AdminFor(tag, "") }); n != 0 {
+			t.Fatalf("warm %s: %v allocs, want 0", tag, n)
+		}
+	}
+}
+
+func TestSnapshotAdminMemoBounded(t *testing.T) {
+	sn := baseAdminSnapshot(t)
+	for i := range 70 {
+		sn.AdminFor(fmt.Sprintf("x%c%c", 'a'+i/26, 'a'+i%26), "")
+	}
+	if n := sn.admN.Load(); n > maxMemo {
+		t.Fatalf("admin memo holds %d entries, want <= %d", n, maxMemo)
 	}
 }
