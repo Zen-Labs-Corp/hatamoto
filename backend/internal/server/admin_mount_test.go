@@ -109,6 +109,9 @@ func TestAdminDepsShareI18nStore(t *testing.T) {
 	if d.I18n != nil {
 		t.Fatal("a nil store leaked into the deps as a typed nil")
 	}
+	if d.AdminLanguages != nil {
+		t.Fatal("a nil store leaked into AdminLanguages as a typed nil")
+	}
 	s.i18n = i18nstore.NewStatic(i18n.Public(), nil)
 	d, err = s.buildAdminDeps()
 	if err != nil {
@@ -116,5 +119,8 @@ func TestAdminDepsShareI18nStore(t *testing.T) {
 	}
 	if got, _ := d.I18n.(*i18nstore.Store); got != s.i18n {
 		t.Fatal("the admin got another store")
+	}
+	if got, _ := d.AdminLanguages.(*i18nstore.Store); got != s.i18n {
+		t.Fatal("the admin languages came from another store")
 	}
 }

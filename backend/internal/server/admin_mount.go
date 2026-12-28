@@ -270,7 +270,8 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.WebhooksPluginLeft = s.webhooksPluginLeftBehind
 	}
 	if s.i18n != nil {
-		d.I18n = s.i18n // the renderer's own store: a save invalidates the cache public pages read
+		d.I18n = s.i18n           // the renderer's own store: a save invalidates the cache public pages read
+		d.AdminLanguages = s.i18n // inside the guard: a nil store must not become a typed nil
 	}
 	if s.db != nil {
 		d.Owners = auth.NewBootstrap(s.db)
