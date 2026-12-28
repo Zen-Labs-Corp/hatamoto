@@ -26,6 +26,8 @@ const (
 	maxMemo = 64
 	// maxKeyLen is the string_id CHECK of the table.
 	maxKeyLen = 140
+	// reloadTimeout bounds one background pack load.
+	reloadTimeout = time.Minute
 )
 
 // ErrInvalidLocale is returned by writes for a locale that is not a valid tag.
@@ -90,10 +92,15 @@ type Store struct {
 
 	// Language packs: compiled on the first refresh after SetPacks or
 	// InvalidatePacks, not on every TTL.
-	packSrc    PackSource
-	themeCat   *i18n.Catalog
-	packs      *i18n.Packs // last compiled; guarded by mu
-	packsDirty atomic.Bool
+	packSrc  PackSource
+	themeCat *i18n.Catalog
+	packs    *i18n.Packs // last compiled; guarded by mu
+	// packsLoaded: packs holds a first load (guarded by mu). Until then a
+	// load compiles on the caller's flight; after, in the background.
+	packsLoaded bool
+	reloading   atomic.Bool
+	onReloaded  func() // guarded by mu
+	packsDirty  atomic.Bool
 	// packGen counts pack changes (SetPacks, InvalidatePacks). A load commits
 	// its packs only while the generation it started under is current.
 	packGen atomic.Uint64
@@ -125,7 +132,7 @@ func NewStaticPacks(cat *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *St
 // serving; the next Get loads them.
 func (s *Store) SetPacks(src PackSource, theme *i18n.Catalog) {
 	s.mu.Lock()
-	s.packSrc, s.themeCat = src, theme
+	s.packSrc, s.themeCat, s.packsLoaded = src, theme, false
 	s.mu.Unlock()
 	s.markPacksDirty()
 	s.Invalidate()
@@ -138,9 +145,27 @@ func (s *Store) markPacksDirty() {
 	s.packGen.Add(1)
 }
 
-// InvalidatePacks reloads the packs, and the overrides, on the next Get.
+// OnPacksReloaded sets fn to run each time a background reload put new packs
+// in effect (the first load, at boot, does not call it): the owner purges what
+// was rendered with the previous packs.
+func (s *Store) OnPacksReloaded(fn func()) {
+	s.mu.Lock()
+	s.onReloaded = fn
+	s.mu.Unlock()
+}
+
+// InvalidatePacks recompiles the packs in the background. Until they are in
+// effect, Get keeps serving the previous ones. Before the first load it only
+// marks them, and the first Get loads them.
 func (s *Store) InvalidatePacks() {
 	s.markPacksDirty()
+	s.mu.RLock()
+	loaded := s.packsLoaded
+	s.mu.RUnlock()
+	if loaded {
+		s.reloadPacksAsync()
+		return
+	}
 	s.Invalidate()
 }
 
@@ -188,16 +213,36 @@ func (s *Store) refresh(ctx context.Context) (*Snapshot, error) {
 	return newSnapshot(s.cat, ov, s.loadPacks(ctx)), nil
 }
 
-// loadPacks returns the compiled packs, recompiling them only when they are
-// dirty. A failed load, or one that a newer pack change overtook, keeps the
-// previous packs and stays dirty.
+// loadPacks returns the compiled packs for a snapshot. Only the first load,
+// the one at boot, compiles on the caller's flight. Later changes compile in
+// the background (reloadPacks), so a request never waits for them and keeps
+// the previous packs until the new ones are swapped in.
 func (s *Store) loadPacks(ctx context.Context) *i18n.Packs {
+	s.mu.RLock()
+	src, loaded, packs := s.packSrc, s.packsLoaded, s.packs
+	s.mu.RUnlock()
+	if src == nil || !s.packsDirty.Load() {
+		return packs
+	}
+	if loaded {
+		s.reloadPacksAsync() // a failed reload is retried by the next refresh
+		return packs
+	}
+	packs, _ = s.compilePacks(ctx)
+	return packs
+}
+
+// compilePacks reads and compiles the packs when they are dirty, and commits
+// them. It returns the packs now in effect and whether it committed. A failed
+// load, or one that a newer pack change overtook, keeps the previous packs and
+// leaves them dirty; stale reports the second case (worth another run at once).
+func (s *Store) compilePacks(ctx context.Context) (packs *i18n.Packs, outcome packOutcome) {
 	s.mu.RLock()
 	src, theme, packs := s.packSrc, s.themeCat, s.packs
 	s.mu.RUnlock()
 	gen := s.packGen.Load()
 	if src == nil || !s.packsDirty.CompareAndSwap(true, false) {
-		return packs
+		return packs, packKept
 	}
 	files, err := src(ctx)
 	if err != nil {
@@ -205,17 +250,71 @@ func (s *Store) loadPacks(ctx context.Context) *i18n.Packs {
 		if s.logger != nil {
 			s.logger.Warn("i18n language pack load failed, serving the previous packs", slog.String("error", err.Error()))
 		}
-		return packs
+		return packs, packFailed
 	}
 	compiled := i18n.CompilePacks(s.cat, theme, files)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.packGen.Load() != gen { // the files changed while this load ran: it is stale
 		s.packsDirty.Store(true)
-		return packs
+		return packs, packStale
 	}
-	s.packs = compiled
-	return compiled
+	s.packs, s.packsLoaded = compiled, true
+	return compiled, packCommitted
+}
+
+type packOutcome int
+
+const (
+	packKept      packOutcome = iota // nothing to load
+	packFailed                       // the source failed: retry on the next refresh
+	packStale                        // a newer change overtook the load: run again
+	packCommitted                    // the new packs are in effect
+)
+
+// reloadPacksAsync compiles changed packs off the request path, one worker at
+// a time. When they are in effect it expires the snapshot, so the next Get
+// builds one with them, and calls the OnPacksReloaded hook.
+func (s *Store) reloadPacksAsync() {
+	if !s.reloading.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		for {
+			again := s.reloadPacks()
+			s.reloading.Store(false)
+			// A change that arrived while the worker was finishing found it busy.
+			if !again || !s.packsDirty.Load() || !s.reloading.CompareAndSwap(false, true) {
+				return
+			}
+		}
+	}()
+}
+
+// reloadPacks runs compilePacks until it settles and reports whether another
+// pass may help (not after a source failure: that waits for the next refresh).
+func (s *Store) reloadPacks() (again bool) {
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), reloadTimeout)
+		_, outcome := s.compilePacks(ctx)
+		cancel()
+		switch outcome {
+		case packCommitted:
+			s.Invalidate()
+			s.mu.RLock()
+			hook := s.onReloaded
+			s.mu.RUnlock()
+			if hook != nil {
+				hook()
+			}
+			return true
+		case packStale:
+			continue
+		case packFailed:
+			return false
+		}
+		return true
+	}
 }
 
 // commit records a fresh load; the flight skips it when Invalidate ran meanwhile.

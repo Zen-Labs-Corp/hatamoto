@@ -50,4 +50,7 @@ func (s *Server) servePacks() {
 		theme = nil
 	}
 	s.i18n.SetPacks(languagePackSource(s.packages), theme)
+	// Packs compile in the background after a change: what was rendered
+	// meanwhile used the previous ones, so purge again once the new are in.
+	s.i18n.OnPacksReloaded(func() { s.onThemeChange(context.Background()) })
 }

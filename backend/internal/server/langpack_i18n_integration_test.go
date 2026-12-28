@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
@@ -56,6 +57,13 @@ func TestLanguagePackServedWithoutRestart(t *testing.T) {
 		text := english.Text
 		if wantPack {
 			text = pseudo
+		}
+		// Packs compile in the background after a change: requests keep the
+		// previous ones until the swap.
+		for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+			if s.i18n.Get(ctx).For(i18ntest.PseudoTag).T(id) == text {
+				break
+			}
 		}
 		v := &render.PageView{Locale: i18ntest.PseudoTag}
 		s.applyStrings(ctx, v)

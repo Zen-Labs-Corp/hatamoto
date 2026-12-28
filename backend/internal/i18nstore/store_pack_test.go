@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/i18n"
 )
@@ -43,15 +45,34 @@ func TestPacksLoadedOnceAcrossOverrideRefreshes(t *testing.T) {
 	}
 }
 
+// reloaded returns a channel that gets a value each time a background pack
+// reload takes effect.
+func reloaded(s *Store) chan struct{} {
+	ch := make(chan struct{}, 8)
+	s.OnPacksReloaded(func() { ch <- struct{}{} })
+	return ch
+}
+
+func waitReload(t *testing.T, ch chan struct{}) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the background pack reload did not finish")
+	}
+}
+
 func TestInvalidatePacksReloads(t *testing.T) {
 	text := "[v1] Hello"
 	s, calls := packStore(func() ([]*i18n.PackFile, error) {
 		return []*i18n.PackFile{packFile("fr", text)}, nil
 	})
+	done := reloaded(s)
 	ctx := context.Background()
 	s.Get(ctx)
 	text = "[v2] Hello"
 	s.InvalidatePacks()
+	waitReload(t, done)
 	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[v2] Hello" {
 		t.Errorf("got %q", got)
 	}
@@ -61,25 +82,70 @@ func TestInvalidatePacksReloads(t *testing.T) {
 }
 
 func TestPackLoadErrorKeepsPreviousAndRetries(t *testing.T) {
-	fail := false
+	var fail atomic.Bool
 	s, calls := packStore(func() ([]*i18n.PackFile, error) {
-		if fail {
+		if fail.Load() {
 			return nil, errors.New("boom")
 		}
 		return []*i18n.PackFile{packFile("fr", "[fr] Hello")}, nil
 	})
+	done := reloaded(s)
 	ctx := context.Background()
 	s.Get(ctx)
-	fail = true
+	fail.Store(true)
 	s.InvalidatePacks()
+	// The failed reload is not announced; wait for it by its pack load.
+	for i := 0; i < 5000 && s.reloading.Load(); i++ {
+		time.Sleep(time.Millisecond)
+	}
 	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[fr] Hello" {
 		t.Fatalf("previous packs lost: %q", got)
 	}
-	fail = false
-	s.Invalidate() // next refresh retries without another signal
+	fail.Store(false)
+	s.Invalidate() // the next refresh retries without another signal
 	s.Get(ctx)
-	if *calls != 3 {
-		t.Errorf("pack loads = %d, want 3 (load, failed reload, retry)", *calls)
+	waitReload(t, done)
+	if !s.packsLoaded || s.packsDirty.Load() {
+		t.Error("the retry did not clear the dirty flag")
+	}
+	if *calls < 3 {
+		t.Errorf("pack loads = %d, want at least 3 (load, failed reload, retry)", *calls)
+	}
+}
+
+// While a reload compiles in the background, Get serves the previous packs
+// without waiting for it.
+func TestGetDoesNotWaitForPackReload(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan struct{}, 1)
+	var n atomic.Int32
+	s, _ := packStore(func() ([]*i18n.PackFile, error) {
+		if n.Add(1) == 2 {
+			started <- struct{}{}
+			<-release
+			return []*i18n.PackFile{packFile("fr", "[new] Hello")}, nil
+		}
+		return []*i18n.PackFile{packFile("fr", "[old] Hello")}, nil
+	})
+	done := reloaded(s)
+	ctx := context.Background()
+	s.Get(ctx)
+	s.InvalidatePacks()
+	<-started
+	got := make(chan string, 1)
+	go func() { got <- s.Get(ctx).For("fr").T("core.test.hello") }()
+	select {
+	case v := <-got:
+		if v != "[old] Hello" {
+			t.Fatalf("during the reload: %q", v)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Get waited for the pack reload")
+	}
+	close(release)
+	waitReload(t, done)
+	if v := s.Get(ctx).For("fr").T("core.test.hello"); v != "[new] Hello" {
+		t.Fatalf("after the reload: %q", v)
 	}
 }
 
