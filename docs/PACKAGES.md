@@ -1,6 +1,6 @@
 # Packages: `.hmp` files, signing and the registry
 
-Plugins and themes are installed as **packages**: one `.hmp` file (a zip) that is
+Plugins, themes and language packs are installed as **packages**: one `.hmp` file (a zip) that is
 stored in Postgres (`hatamoto_packages`) and applied while the server runs. No
 restart, no directory to copy files into, nothing compiled.
 
@@ -17,7 +17,8 @@ restart, no directory to copy files into, nothing compiled.
 ## Format
 
 ```
-plugin.json | theme.json    exactly one: the manifest (it decides the kind)
+plugin.json | theme.json | kit.json | language-pack.json
+                            exactly one: the manifest (it decides the kind)
 plugin.wasm                 plugins only: the module
 sections/  schemas/  layouts/  partials/    templates (themes; plugins ship partials/ and sections/ too)
 widgets/                    plugins only: page-builder widgets, widgets/<name>/{schema.json,widget.html,widget.css,island.js} (see WIDGET_PACKS.md)
@@ -28,7 +29,7 @@ signature.json              written by `hatamoto theme|plugin pack --key`
 README.md  LICENSE  CHANGELOG.md   allowed at the root, ignored by the host
 ```
 
-`kit.json` (kind `kit`) is a kit, see [KITS.md](KITS.md). A kit is applied with `hatamoto kit apply` or in Settings > Kits and recorded; `package install` refuses it. A registry may list kits as entries of kind `kit`; clients that predate kits ignore them.
+`language-pack.json` (kind `language-pack`) is a language pack, see [Language packs](#language-packs). `kit.json` (kind `kit`) is a kit, see [KITS.md](KITS.md). A kit is applied with `hatamoto kit apply` or in Settings > Kits and recorded; `package install` refuses it. A registry may list kits as entries of kind `kit`; clients that predate kits ignore them.
 
 Anything else at the root, any other top-level directory, hidden files
 (`.git`, `.env`) and `node_modules` are refused (`pack` skips them). A plugin
@@ -66,6 +67,71 @@ category, optional websockets and noscript image) that appears in Settings > Pri
 plugin code and asks for no permissions; its manifest may hold only `name`, `version`, `sdk` and `description`. At most 4 tags
 per package. Install refuses a broken declaration with `tags/<name>.json: <rule>`; an update that adds a host or changes
 a category needs confirmation. Each tag adds a third-party script to the public pages, so a community or developer package that carries tags is refused at install and at update (an installed one keeps working); first-party and self-built packages may carry them. Registry entries carry a `tags` summary. Guide: [site/plugins/tag-packs.md](site/plugins/tag-packs.md).
+
+### Language packs
+
+A **language pack** holds the translated public text of one language tag: the core's public strings and, for the built-in theme, its theme strings. Once installed, public pages whose locale is that tag show the pack's text, and English fills any gap. Admin screens stay in English. Install, update and remove are described under [Installing, updating, removing](#installing-updating-removing); the command that checks and packs one is `hatamoto i18n check|pack`, see [CLI.md](CLI.md#i18n). A walk-through for authors: [site/themes/write-a-language-pack.md](site/themes/write-a-language-pack.md).
+
+```
+language-pack.json          the manifest
+catalog/public.json         public text (core strings and theme.default.<key> strings)
+catalog/admin.json          admin text (stored, not used yet)
+signature.json              written by `hatamoto i18n pack --key`
+README.md  LICENSE  CHANGELOG.md   allowed at the root, ignored by the host
+```
+
+At least one catalog file is needed. Any other directory is refused (`a language pack holds only catalog/`), and so is `plugin.wasm`. The archive and each catalog file are at most 8 MiB, and a pack holds at most 20,000 entries across both files. `plugin pack` and `theme pack` skip a stray root `language-pack.json`. `i18n pack` packs only the manifest and the two catalog files, skips everything else (the README, LICENSE and CHANGELOG too) and refuses links.
+
+The manifest holds `tag`, `version` and `format`, and no other key:
+
+```json
+{"tag": "fr", "version": "1.0.0", "format": 1}
+```
+
+- The tag is a canonical BCP 47 tag; a non-canonical one is refused with `want "<canonical>"`. It starts with a 2 or 3 letter language and holds no single-character (extension or private-use) subtag. `en` is refused unless the region is private-use, such as `en-XA`, which tests use.
+- The package name is the lower-case tag (`fr-CA` is `fr-ca`). There is one pack per tag.
+- The version is semver.
+- The format must be one this core reads. Today that is 1 only. A pack outside the range is refused with both numbers (`catalog format 3, this core reads 1`; Settings says "This pack is written for catalog format 3. This core reads format 1.").
+
+A catalog file is `{"format", "scope", "locale", "entries"}`. The scope is `public` or `admin` and must match the file name, `locale` must equal the tag, and `format` must equal the manifest's. The English file that `hatamoto i18n extract` writes is a valid start. An entry is `{"id", "text", "plural"?, "source"?}`:
+
+```json
+{
+  "format": 1,
+  "scope": "public",
+  "locale": "fr",
+  "entries": [
+    {"id": "core.breadcrumbs.label", "text": "[fr] Breadcrumb"},
+    {"id": "core.form.too_short", "text": "[fr] {label} must be at least {n} characters",
+     "plural": {"one": "[fr] {label} must be at least {n} character"}, "source": "0123456789abcdef"}
+  ]
+}
+```
+
+- `plural` keys are `zero`, `one`, `two`, `few` and `many`. The `other` form goes in `text`.
+- `source` is 16 lower-case hex characters, optional (see below).
+- A duplicate ID is refused. An empty `text` means untranslated.
+
+Text rules. Every non-empty text and plural form is 1 to 1,000 characters, holds no `<` or `>` and no control character. It also holds none of the characters that make shown text differ from its source: the bidirectional controls U+202A to U+202E, U+2066 to U+2069 and U+061C, the zero-width characters U+200B, U+2060 and U+FEFF, and the left-to-right and right-to-left marks U+200E and U+200F. The marks are refused like the other bidirectional controls; the page direction comes from the tag's script, not from marks in the text. `&` is allowed, and so are U+200C and U+200D (zero-width non-joiner and joiner), which some scripts need to spell words.
+
+Checking at install. Core compares the pack to its English catalog and keeps what it can use:
+
+- An ID core does not know is `extra` and is dropped.
+- An empty text, different placeholders, a plural form the language needs but the entry lacks, or plural forms on an entry that is not plural count as missing, and English shows for that string.
+- A `source` that differs from the hash of the current English entry marks the entry outdated (Settings shows "N outdated", `i18n check` prints `stale`). Its text still shows. An entry without `source` counts as current.
+
+The source hash is the hex of the first 8 bytes of SHA-256 over the English `text`, followed, for each plural category the English entry has in the order `zero, one, two, few, many`, by `"\x1f"`, the category, `"\x1e"` and that form's text. No core command writes `source` yet, so a pack author who wants stale detection computes it.
+
+Entries named `theme.default.<key>` translate the strings of the built-in theme. They apply only while the built-in theme is the active theme; a custom theme, including one layered over the built-in theme, keeps its own strings. `i18n check` measures them apart from core text (`built-in theme: N of M translated`, or `built-in theme: not covered`). A `theme.default.` ID that the built-in theme of this core does not declare is `extra`: `i18n check` lists it and install drops it.
+
+`catalog/admin.json` is validated and stored. Core has no admin catalog yet, so nothing resolves from it: Settings shows "Kept for later" and `i18n check` prints `admin: N entries, not measured`.
+
+Resolution for a page in locale `fr-CA`, first match wins:
+
+1. Core text: owner text for `fr-CA`, owner text for `fr`, the pack for `fr-CA`, the pack for `fr`, English.
+2. Built-in theme strings: owner text for `fr-CA`, the pack for `fr-CA`, the pack for `fr`, owner text for the default locale, the theme's own text.
+
+The base-language layer applies only when the script is the same (`fr-CA` falls back to `fr`, `zh-Hant-TW` does not fall back to `zh`). Owner text always wins over a pack, even owner text for the base language. `<html dir="rtl">` follows the script of the page's locale; admin pages stay left to right.
 
 ## Safety rules for the archive
 
@@ -267,7 +333,10 @@ index and an ed25519 signature over its compact JSON.
        "url": "kumo-1.0.0.hmp", "sha256": "<hex of the .hmp>", "size": 98765,
        "title": "Kumo", "author": "tanaka", "source": "https://github.com/tanaka/kumo",
        "about": "A calm, light theme for blogs.", "features": ["Dark mode"],
-       "commit": "<40 hex>", "tier": "community", "screenshot": "screenshots/kumo.webp"}
+       "commit": "<40 hex>", "tier": "community", "screenshot": "screenshots/kumo.webp"},
+      {"kind": "language-pack", "name": "fr-ca", "version": "1.0.0", "description": "...",
+       "url": "fr-ca-1.0.0.hmp", "sha256": "<hex of the .hmp>", "size": 54321,
+       "tag": "fr-CA", "completeness": {"public": 98}}
     ]
   },
   "signer": "3f9a1c2b7d4e5f60",
@@ -299,6 +368,8 @@ first fetch of a fresh install sets the mark. Operators should re-sign on a shor
 (`--valid-days`); re-signing with an earlier `issued_at` than one already published is refused
 until a newer-or-equal one is served.
 `HATAMOTO_REGISTRY_URL` must be `https://` (an explicit test override aside).
+
+An entry of kind `language-pack` carries `tag` (the canonical tag) and `completeness` (a map from `public` or `admin` to a whole percent from 0 to 100). A client drops the entry when `tag` is not canonical or its lower-case form is not the `name`, and drops any other `completeness` key or out-of-range value. `registry index` writes `tag` and `completeness.public`, measured against the English catalog of the core binary that builds the index, so rebuilding with another core release can change the number. Both keys are hints: core recomputes the figures after install. Clients that predate the kind drop the entry. `hatamoto.dev/sdk/registry` does not carry `tag` or `completeness`. `package install <name>` looks up plugins and themes only, and the admin browse pages do not list language packs, so a pack is installed from a file or a URL.
 
 `url` may be relative to the index. The server refuses an index that is unsigned,
 signed by an untrusted key or altered; it checks the downloaded file against
@@ -392,12 +463,15 @@ update (offered when the registry has a newer version), upload a `.hmp`.
   signer, new `allowed_hosts`, `http.fetch.any`, `site.scripts`,
   `builder.island`, an older version) is never installed without it. Each update
   is written to the audit log.
+- A **language pack** is installed in **Settings > Locales** (owner only, `<admin>/settings/locales`) and with `hatamoto package install <file|url>`. The Language packs card lists each pack with its version, signer and how much of the public text it covers; it offers Install a pack (an upload of up to 8 MiB), Update and Remove per row. There is one pack per tag. Installing a higher version of an installed tag replaces it, and an older version or another signer needs confirmation (`--confirm` on the CLI). Signing, trust and the unsigned opt-in work as for any package. `hatamoto package remove language-pack <tag>` removes a pack, and so does Remove on the card. A running server applies a change within seconds. See [Language packs](#language-packs) for the format.
 - **Turn off** unloads a plugin but keeps its package, grants and data.
 - A **theme** asks for no permissions and stays inactive until activated
   (see THEMES.md).
 - The REST routes `POST /api/v1/themes/upload` and `POST /api/v1/themes/install`
   (`write:themes`, owner-created keys only) apply the same install policy and
   accept themes only; plugins and kits are refused.
+
+Installing a language pack writes `package.install` (a new tag) or `package.update` (a replaced one) to the audit log, with the detail `version`, `sha256`, `signer`, `source`, `tag` and `format`; an update adds `from_version` and `from_signer`. Removing one writes `package.uninstall` for the target `language-pack:<name>`, with `version`, `signer`, `tag` and `format`.
 
 A package installed by the CLI (or by another replica) is picked up by running
 servers within about five seconds (one second outside production).
@@ -457,6 +531,9 @@ hatamoto plugin pack <dir> [--key F] [--out F]
 hatamoto plugin pack --list-dirs
 hatamoto theme dev <dir> --dev [--no-activate] [--confirm]
 hatamoto package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
+hatamoto package remove language-pack <tag>
+hatamoto i18n pack DIR [--key F] [--out F]
+hatamoto i18n check FILE.hmp|DIR
 hatamoto kit check <dir|file> | kit pack <dir> --key F | kit apply <name|file|url> | kit list   (see KITS.md)
 hatamoto registry index <dir> --key F [--meta F] [--out F] [--url-prefix P] [--valid-days N]
 hatamoto registry page <registry.json> [--out F] [--title T] [--intro T] [--write-url U] [--submit-url U] [--install-hint T] [--trusted-key K]
