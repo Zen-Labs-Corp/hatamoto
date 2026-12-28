@@ -72,10 +72,11 @@ func ValidPackText(s string) error {
 }
 
 // hiddenRune reports bidi controls and zero-width characters, which can make
-// shown text differ from its source.
+// shown text differ from its source. U+200C and U+200D (ZWNJ, ZWJ) are allowed:
+// Persian, Urdu, Indic scripts and emoji sequences need them to spell words.
 func hiddenRune(r rune) bool {
 	switch {
-	case r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0x200B && r <= 0x200F:
+	case r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r == 0x200B, r == 0x200E, r == 0x200F:
 		return true
 	}
 	return r == 0x061C || r == 0x2060 || r == 0xFEFF
