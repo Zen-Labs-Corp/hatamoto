@@ -14,7 +14,7 @@ import (
 // writes a new one. The gap between the two runs is the trigger's cost; the
 // numbers and the decision they support are in docs/adr/0022-entity-history-per-row.md.
 //
-//	DATABASE_URL=... go test -tags integration -run '^$' -bench BulkEntityUpdate ./migrations/
+//	DATABASE_URL=... go test -tags integration -run '^$' -bench BulkEntityUpdate -benchtime 20x -timeout 30m ./migrations/
 func BenchmarkBulkEntityUpdate(b *testing.B) {
 	ctx := context.Background()
 	db, _ := scratchDB(b)
