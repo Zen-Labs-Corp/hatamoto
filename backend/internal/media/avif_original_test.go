@@ -3,8 +3,11 @@ package media
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/color"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"hatamoto.dev/core/internal/media/modern"
@@ -43,5 +46,38 @@ func TestEncodeImageAVIF(t *testing.T) {
 	cfg, format, err := image.DecodeConfig(&b)
 	if err != nil || format != "avif" || cfg.Width != 32 || cfg.Height != 24 {
 		t.Fatalf("DecodeConfig = %+v %q %v", cfg, format, err)
+	}
+}
+
+func TestPixelCapRefusesUndecodableAVIF(t *testing.T) {
+	svc := newTestService(t, Config{MaxPixels: defaultMaxPixels})
+	dir := t.TempDir()
+	write := func(name string, data []byte) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	fake := write("fake.avif", append(avifHead(), make([]byte, 64)...))
+	truncated := write("cut.avif", avifBytes(t, 64, 64)[:200])
+	for _, p := range []string{fake, truncated} {
+		if err := svc.enforcePixelCap(p); !errors.Is(err, ErrInvalidFile) {
+			t.Errorf("%s: err = %v, want ErrInvalidFile", filepath.Base(p), err)
+		}
+	}
+	if err := svc.enforcePixelCap(write("head.png", []byte("\x89PNG\r\n\x1a\n"))); err != nil {
+		t.Errorf("a bare PNG header must still fail open, got %v", err)
+	}
+}
+
+func TestPixelCapAVIFOverLimit(t *testing.T) {
+	svc := newTestService(t, Config{MaxPixels: 100})
+	p := filepath.Join(t.TempDir(), "big.avif")
+	if err := os.WriteFile(p, avifBytes(t, 64, 64), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.enforcePixelCap(p); !errors.Is(err, ErrImageTooLarge) {
+		t.Fatalf("err = %v, want ErrImageTooLarge", err)
 	}
 }
