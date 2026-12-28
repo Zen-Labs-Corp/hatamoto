@@ -71,6 +71,36 @@ func TestChain(t *testing.T) {
 	}
 }
 
+func TestChainPackLayers(t *testing.T) {
+	extra := jsontext.Value(`{"themeStrings":{"th":{"de1":{"a":"DefA","b":"DefB","c":"DefC"},"fr":{"a":"FrA"}}}}`)
+	o := ParseOverrides(extra)
+	decl := Decl{"a": "A", "b": "B", "c": "C", "d": "D"}
+	exact := map[string]string{"a": "PackA", "b": "PackB & co", "d": "PackD"}
+	base := map[string]string{"a": "BaseA", "b": "BaseB", "c": "BaseC", "d": "BaseD", "gone": "x"}
+	exactBefore, baseBefore := maps.Clone(exact), maps.Clone(base)
+
+	want := map[string]string{"a": "FrA", "b": "PackB & co", "c": "BaseC", "d": "PackD"}
+	if got := Chain(o, "th", "fr", "de1", decl, exact, base); !maps.Equal(got, want) {
+		t.Errorf("locale: %v", got)
+	}
+	// The default locale's own overrides beat the pack.
+	want = map[string]string{"a": "DefA", "b": "DefB", "c": "DefC", "d": "PackD"}
+	if got := Chain(o, "th", "de1", "de1", decl, exact, base); !maps.Equal(got, want) {
+		t.Errorf("default locale: %v", got)
+	}
+	// A locale without overrides: pack beats the default locale's overrides.
+	want = map[string]string{"a": "PackA", "b": "PackB & co", "c": "BaseC", "d": "PackD"}
+	if got := Chain(o, "th", "es", "de1", decl, exact, base); !maps.Equal(got, want) {
+		t.Errorf("pack over default: %v", got)
+	}
+	if got := Chain(o, "th", "es", "de1", nil, nil, map[string]string{"gone": "x"}); got["gone"] != "x" {
+		t.Errorf("nil decl keeps keys: %v", got)
+	}
+	if !maps.Equal(exact, exactBefore) || !maps.Equal(base, baseBefore) {
+		t.Error("input maps mutated")
+	}
+}
+
 func TestInterpolate(t *testing.T) {
 	for _, c := range []struct {
 		in   string
