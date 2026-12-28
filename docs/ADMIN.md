@@ -68,6 +68,12 @@ page with no secondary sidebar.
 resized copies and no preview in the admin, and the image picker does not offer them. A public
 HEIC keeps its location tags (only JPEG, PNG and WebP are stripped). Use JPEG for images shown on pages.
 
+**AVIF originals.** The media library accepts still AVIF images (not AVIF sequences or animations)
+and keeps the file as uploaded. Resized copies are AVIF, with WebP copies when they are smaller, and
+the image picker offers them. An AVIF original has no fallback for browsers that cannot show AVIF;
+upload JPEG or PNG when older browsers matter. Location and other metadata are not removed from AVIF
+files, so strip them before upload.
+
 **Private folders.** A media folder has a settings page (`<admin>/media/folder?name=`, owners only)
 with a **Private** switch. Files of a private folder are stored outside what `/media` serves, have
 no public address and are hidden from the picker, the REST media reads, sitemaps and exports.

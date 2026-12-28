@@ -753,9 +753,13 @@ func (s *Service) enforcePixelCap(path string) error {
 	}
 	defer file.Close()
 
-	config, _, err := image.DecodeConfig(file)
+	config, format, err := image.DecodeConfig(file)
 	if err != nil {
-		// Not a decodable image header; leave it to the rest of the pipeline.
+		// An AVIF must decode: a bad one would otherwise be stored without
+		// copies. Other formats are left to the rest of the pipeline.
+		if format == "avif" {
+			return ErrInvalidFile
+		}
 		return nil
 	}
 	// Guard against int overflow on absurd dimensions.
