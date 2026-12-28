@@ -107,19 +107,31 @@ func ReadPackFile(r io.Reader) ([]byte, error) {
 	return b, nil
 }
 
-// checkEntryCount refuses more than PackMaxEntries entries while scanning the
-// token stream, before anything is decoded into entries. It counts the
-// objects at array depth, so it stops at the first excess (the error counts up to there). Malformed input is
-// left to the typed decode to report.
+// checkEntryCount refuses more than PackMaxEntries elements in the top-level
+// "entries" array while scanning the token stream, before anything is decoded
+// into entries. Every element counts, whatever its JSON type, and the scan
+// stops at the first excess. Malformed input is left to the typed decode to
+// report.
 func checkEntryCount(b []byte) error {
 	dec := jsontext.NewDecoder(bytes.NewReader(b))
+	inEntries := false
 	n := 0
 	for {
 		tok, err := dec.ReadToken()
 		if err != nil {
 			return nil
 		}
-		if tok.Kind() == '{' && dec.StackDepth() == 3 {
+		if !inEntries {
+			inEntries = tok.Kind() == '[' && dec.StackDepth() == 2 && dec.StackPointer() == "/entries"
+			continue
+		}
+		k := tok.Kind()
+		if k == ']' && dec.StackDepth() == 1 {
+			return nil
+		}
+		// An element is a scalar at depth 2 or a container opening at depth 3.
+		depth := dec.StackDepth()
+		if (k == '{' || k == '[') && depth == 3 || k != '{' && k != '[' && k != '}' && k != ']' && depth == 2 {
 			if n++; n > PackMaxEntries {
 				return fmt.Errorf("catalog has %d entries, the limit is %d", n, PackMaxEntries)
 			}

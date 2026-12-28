@@ -111,6 +111,22 @@ func TestLanguagePackEntryCapDuringDecode(t *testing.T) {
 	}
 }
 
+func TestLanguagePackEntryCapCountsEveryElement(t *testing.T) {
+	for name, elem := range map[string]string{"null": "null", "string": `"x"`, "number": "1", "array": "[1,[2]]", "bool": "true"} {
+		in := `{"format":1,"scope":"public","locale":"fr","entries":[` +
+			strings.Repeat(elem+",", PackMaxEntries+1) + ` !!!]}`
+		_, err := ParsePackFile([]byte(in))
+		if err == nil || !strings.Contains(err.Error(), "entries, the limit is") {
+			t.Errorf("%s: want the entry cap error, got %v", name, err)
+		}
+	}
+	// Other members do not count.
+	in := `{"format":1,"scope":"public","locale":"fr","meta":[` + strings.Repeat("null,", PackMaxEntries+1) + `null],"entries":[]}`
+	if _, err := ParsePackFile([]byte(in)); err == nil || strings.Contains(err.Error(), "entries, the limit is") {
+		t.Errorf("non-entries member counted: %v", err)
+	}
+}
+
 func TestLanguagePackReadBounded(t *testing.T) {
 	b, err := ReadPackFile(strings.NewReader(strings.Repeat("x", PackMaxBytes)))
 	if err != nil || len(b) != PackMaxBytes {
