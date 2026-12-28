@@ -320,7 +320,7 @@ func refusal(err error) error {
 		return nil
 	case errors.As(err, &need):
 		return &admin.Refusal{Msg: need.Error() + ". Start the install again and confirm it."}
-	case errors.As(err, &pe), errors.Is(err, packages.ErrUninstalling), errors.Is(err, packages.ErrIndexExpired), errors.Is(err, packages.ErrIndexNotFresh), errors.Is(err, packages.ErrInsecureURL),
+	case errors.As(err, &pe), errors.Is(err, packages.ErrUninstalling), errors.Is(err, packages.ErrLanguagePackNotInstallable), errors.Is(err, packages.ErrIndexExpired), errors.Is(err, packages.ErrIndexNotFresh), errors.Is(err, packages.ErrInsecureURL),
 		errors.Is(err, packages.ErrUnsigned), errors.Is(err, packages.ErrUntrustedKey), errors.Is(err, packages.ErrBadSignature),
 		errors.Is(err, packages.ErrUnsignedNotAllowed), errors.Is(err, packages.ErrSignerNotAllowed), errors.Is(err, packages.ErrDevDisabled),
 		errors.Is(err, packages.ErrReservedName), errors.Is(err, packages.ErrPermission), errors.Is(err, packages.ErrRegistryOff), errors.Is(err, packages.ErrCommunityScripts), errors.Is(err, packages.ErrCommunityTags), errors.Is(err, packages.ErrCommunityCSP),
@@ -340,6 +340,17 @@ func (p *packageAdmin) Inspect(ctx context.Context, data []byte) (admin.PackageS
 		return admin.PackageSummary{}, refusal(err)
 	}
 	sum := admin.PackageSummary{Kind: string(pkg.Kind), Name: pkg.Name, Version: pkg.Version}
+	if pkg.Kind == packages.KindLanguagePack {
+		// Refused before any policy or store access.
+		if pkg.Signature != nil {
+			sum.Signed, sum.Signer = true, pkg.Signature.Signer
+		}
+		if lp, err := pkg.LanguagePack(); err == nil {
+			sum.Description = "Language pack " + lp.Tag
+		}
+		sum.Problem = packages.ErrLanguagePackNotInstallable.Error()
+		return sum, nil
+	}
 	origin, developerKey, policyErr := p.mgr().PolicyOrigin(ctx, pkg, packages.SourceUpload)
 	switch pkg.Kind {
 	case packages.KindPlugin:

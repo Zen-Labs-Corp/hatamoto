@@ -1,12 +1,15 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/admin"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/packages"
 )
 
@@ -147,5 +150,38 @@ func TestRefusalPageFallbackTaken(t *testing.T) {
 		if strings.HasPrefix(r.Msg, "package:") {
 			t.Errorf("%s: message %q keeps the internal prefix", name, r.Msg)
 		}
+	}
+}
+
+// A language pack shows in the upload preview as a problem, without touching
+// the policy or the store (a zero packageAdmin has no server behind it).
+func TestInspectLanguagePackShowsProblem(t *testing.T) {
+	key, err := packages.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := packages.PackFiles(files, &key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum, err := (&packageAdmin{}).Inspect(context.Background(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.Kind != "language-pack" || sum.Name != "en-xa" || !sum.Signed || !strings.Contains(sum.Problem, "cannot install language packs") {
+		t.Fatalf("summary = %+v", sum)
+	}
+}
+
+func TestRefusalLanguagePack(t *testing.T) {
+	err := refusal(fmt.Errorf("install: %w", packages.ErrLanguagePackNotInstallable))
+	var r *admin.Refusal
+	if !errors.As(err, &r) || r.Msg == "" {
+		t.Fatalf("got %T %v, want *admin.Refusal", err, err)
 	}
 }
