@@ -414,6 +414,7 @@ POST /admin/profile -> admin.(*Admin).handleProfileSave-fm
 POST /admin/profile/complete -> admin.(*Admin).handleProfileCompleteSave-fm
 POST /admin/profile/connected-apps/{id}/disconnect -> admin.(*Admin).handleConnectedAppDisconnectOwn-fm
 POST /admin/profile/density -> admin.(*Admin).handleProfileDensity-fm
+POST /admin/profile/language -> admin.(*Admin).handleProfileLanguage-fm
 POST /admin/profile/overview/restore -> admin.(*Admin).handleProfileOverviewRestore-fm
 POST /admin/profile/password -> admin.(*Admin).handleProfilePassword-fm
 POST /admin/profile/security/codes -> admin.(*Admin).handleCodesRegenerate-fm
@@ -502,6 +503,7 @@ POST /admin/settings/linking/rules/{id}/toggle -> admin.(*Admin).handleRuleToggl
 POST /admin/settings/linking/suggestions/insert -> admin.(*Admin).handleSuggestionInsert-fm
 POST /admin/settings/locales/add -> admin.(*Admin).handleLocaleAdd-fm
 POST /admin/settings/locales/addresses -> admin.(*Admin).handleAddressesSave-fm
+POST /admin/settings/locales/admin-language -> admin.(*Admin).handleAdminLanguageDefault-fm
 POST /admin/settings/locales/business/{tag} -> admin.(*Admin).handleBusinessSave-fm
 POST /admin/settings/locales/entry -> admin.(*Admin).handleVisitorEntrySave-fm
 POST /admin/settings/locales/order -> admin.(*Admin).handleLocaleOrder-fm
