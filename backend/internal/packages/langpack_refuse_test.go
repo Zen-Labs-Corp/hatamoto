@@ -5,10 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 )
 
@@ -72,15 +72,50 @@ func TestInspectLanguagePackIsAProblem(t *testing.T) {
 	}
 }
 
-func TestBuildIndexRefusesALanguagePack(t *testing.T) {
-	k := newKey(t)
-	raw, _ := signedPack(t, i18ntest.PseudoTag, k)
+func buildLangIndex(t *testing.T, raw []byte, k Key) Entry {
+	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "en-xa-1.0.0"+Extension), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, err := BuildIndexWith(dir, "packages/", k, time.Now(), 24*time.Hour, BuildOptions{})
-	if err == nil || !strings.Contains(err.Error(), "language packs") {
-		t.Fatalf("err = %v, want a refusal naming language packs", err)
+	doc, err := BuildIndexWith(dir, "packages/", k, time.Now(), 24*time.Hour, BuildOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx, err := ParseIndex(doc, trust(t, k), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(idx.Packages) != 1 {
+		t.Fatalf("entries: %+v", idx.Packages)
+	}
+	return idx.Packages[0]
+}
+
+func TestBuildIndexListsALanguagePack(t *testing.T) {
+	k := newKey(t)
+	raw, _ := signedPack(t, i18ntest.PseudoTag, k)
+	e := buildLangIndex(t, raw, k)
+	if e.Kind != KindLanguagePack || e.Name != "en-xa" || e.Tag != "en-XA" || e.Completeness["public"] != 100 {
+		t.Fatalf("entry = %+v", e)
+	}
+}
+
+func TestBuildIndexLanguagePackPartialCompleteness(t *testing.T) {
+	k := newKey(t)
+	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
+	pub.Entries = pub.Entries[1:]
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := PackFiles(files, &k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := i18n.Public().CheckPack(&pub).Percent()
+	e := buildLangIndex(t, raw, k)
+	if got := e.Completeness["public"]; got != want || got >= 100 {
+		t.Fatalf("completeness = %d, want %d (< 100)", got, want)
 	}
 }
