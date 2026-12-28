@@ -189,6 +189,8 @@ GET /admin/settings/locales/addresses anon=303 editor=403 owner=200
 GET /admin/settings/locales/business anon=303 editor=403 owner=200
 GET /admin/settings/locales/edit/{tag} anon=303 editor=403 owner=404
 GET /admin/settings/locales/new anon=303 editor=403 owner=200
+GET /admin/settings/locales/packs/install anon=303 editor=403 owner=503
+GET /admin/settings/locales/packs/remove/{name} anon=303 editor=403 owner=503
 GET /admin/settings/locales/remove/{tag} anon=303 editor=403 owner=404
 GET /admin/settings/locales/texts anon=303 editor=403 owner=503
 GET /admin/settings/locales/texts/import anon=303 editor=403 owner=503
@@ -508,6 +510,9 @@ POST /admin/settings/locales/business/{tag} anon=303 editor=403 owner=404
 POST /admin/settings/locales/entry anon=303 editor=403 owner=422
 POST /admin/settings/locales/order anon=303 editor=403 owner=422
 POST /admin/settings/locales/organisation anon=303 editor=403 owner=303
+POST /admin/settings/locales/packs/confirm anon=303 editor=403 owner=503
+POST /admin/settings/locales/packs/install anon=303 editor=403 owner=503
+POST /admin/settings/locales/packs/remove/{name} anon=303 editor=403 owner=503
 POST /admin/settings/locales/remove/{tag} anon=303 editor=403 owner=404
 POST /admin/settings/locales/texts anon=303 editor=403 owner=503
 POST /admin/settings/locales/texts/import anon=303 editor=403 owner=503
