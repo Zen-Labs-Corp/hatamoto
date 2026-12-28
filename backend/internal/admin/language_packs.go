@@ -15,7 +15,8 @@ import (
 // PackText is how much of one catalog scope a pack covers.
 type PackText struct {
 	Present   bool // the pack has this catalog file
-	Available bool // core has an English catalog to measure against (public only before phase 3)
+	Available bool // core has an English catalog of this scope to measure against
+	Used      bool // at least one entry matches core text, so it is served
 	Percent   int
 	Outdated  int
 }
@@ -129,7 +130,11 @@ func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
 	}
 	adminText := ui.Cell{Text: "—"}
 	if p.Loaded && p.Admin.Present {
-		adminText = ui.Cell{Text: "Kept for later", Notes: []string{"The admin is in English for now."}}
+		if p.Admin.Used {
+			adminText = ui.Cell{Text: "In use", Notes: []string{fmt.Sprintf("%d%% of the admin text", p.Admin.Percent)}}
+		} else {
+			adminText = ui.Cell{Text: "Not used", Notes: []string{"None of its admin text matches this version."}}
+		}
 	}
 	remove := a.url("settings", "locales", "packs", "remove", p.Name)
 	return ui.Row{

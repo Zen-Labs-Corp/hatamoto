@@ -95,11 +95,19 @@ func localesBody(t *testing.T, g *ownerRig) string {
 func TestLocalesLanguagePacksCard(t *testing.T) {
 	t.Parallel()
 	g, _ := packsFixture(t,
-		LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.2.0", Signed: true, Signer: "Custom signer k1", Loaded: true, Public: PackText{Present: true, Available: true, Percent: 100, Outdated: 3}, Admin: PackText{Present: true}},
+		LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.2.0", Signed: true, Signer: "Custom signer k1", Loaded: true, Public: PackText{Present: true, Available: true, Percent: 100, Outdated: 3}, Admin: PackText{Present: true, Available: true, Used: true, Percent: 40}},
+		LanguagePackInfo{Name: "pt", Tag: "pt", Version: "1.0.0", Loaded: true, Admin: PackText{Present: true}},
 		LanguagePackInfo{Name: "es-mx", Tag: "es-MX", Version: "0.1.0", Loaded: false})
 	body := localesBody(t, g)
-	if !strings.Contains(body, "Kept for later") || !strings.Contains(body, "The admin is in English for now.") || strings.Contains(body, `title="The admin is in English`) {
-		t.Error("the admin-text explanation is not visible text")
+	for _, want := range []string{"In use", "40% of the admin text", "Not used", "None of its admin text matches this version."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("admin-text cell lacks %q", want)
+		}
+	}
+	for _, gone := range []string{"Kept for later", "The admin is in English for now."} {
+		if strings.Contains(body, gone) {
+			t.Errorf("body still has %q", gone)
+		}
 	}
 	for _, want := range []string{
 		"Language packs", "Dutch", "Custom signer k1", "100%", "3 outdated", "Unsigned", "Not loaded", "English is used instead.",
