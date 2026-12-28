@@ -80,3 +80,14 @@ func TestMediaPickerImageTypeListsAVIFSkipsHEIF(t *testing.T) {
 	has(t, body, "team.png", "old.avif")
 	lacks(t, body, "IMG_0412.heic", "scan.heif")
 }
+
+func TestMediaDropzonesAcceptAVIF(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+
+	picker := c.do("GET", "/admin/media/picker?type=image", "owner-token", nil, pickerHeaders).Body.String()
+	has(t, picker, "image/avif,.avif", "WebP, AVIF or SVG, up to")
+
+	library := c.do("GET", "/admin/media", "owner-token", nil, nil).Body.String()
+	has(t, library, "image/avif,.avif", "WebP, AVIF, HEIC, SVG, PDF")
+}
