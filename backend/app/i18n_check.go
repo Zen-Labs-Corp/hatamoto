@@ -85,12 +85,26 @@ func runI18nCheck(args []string, out io.Writer) error {
 		}
 	}
 	if lp.Admin != nil {
-		fmt.Fprintf(out, "admin: %d entries, not measured (core has no admin catalog yet)\n", len(lp.Admin.Entries))
+		bad = checkAdminScope(out, i18n.Admin(), lp.Admin) || bad
 	}
 	if bad {
 		return exitError{2}
 	}
 	return nil
+}
+
+// checkAdminScope prints the admin block of i18n check and reports whether
+// anything is missing, stale or extra. Against an empty catalog nothing is
+// measured, and the line is the one cores before the admin catalog printed.
+func checkAdminScope(out io.Writer, cat *i18n.Catalog, f *i18n.PackFile) bool {
+	if cat.Len() == 0 {
+		fmt.Fprintf(out, "admin: %d entries, not measured (core has no admin catalog yet)\n", len(f.Entries))
+		return false
+	}
+	r := cat.CheckPack(f)
+	fmt.Fprintf(out, "admin: %d of %d translated%s\n", r.Translated, r.Total, outdatedSuffix(r))
+	printCheckLines(out, r, r.Extra)
+	return len(r.Missing)+len(r.Outdated)+len(r.Extra) > 0
 }
 
 func outdatedSuffix(r *i18n.PackReport) string {
