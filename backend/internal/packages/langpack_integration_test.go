@@ -125,14 +125,50 @@ func TestLanguagePackRowIgnoredByPluginPaths(t *testing.T) {
 	if _, err := r.install(r.pack(r.plugin("1.0.0"), &r.key), InstallRequest{Source: SourceUpload, Grant: []string{"kv", "db", "log"}}); err != nil {
 		t.Fatal(err)
 	}
-	r.mgr.Reconcile(ctx)
-	if why := r.mgr.Blocked(KindPlugin, "en-xa"); why != "" {
-		t.Errorf("Blocked = %q", why)
+	if err := r.mgr.SetEnabled(ctx, "capa", true); err != nil {
+		t.Fatal(err)
 	}
-	if err := r.mgr.ApplyRevocations(ctx, &Index{}); err != nil {
+	r.mgr.Reconcile(ctx)
+
+	if why := r.mgr.Blocked(KindLanguagePack, "en-xa"); why != "" {
+		t.Errorf("the pack row is blocked: %q", why)
+	}
+	if why := r.mgr.LoadError("en-xa"); why != "" {
+		t.Errorf("the plugin loader took the pack row: %q", why)
+	}
+	loaded := r.rt.Statuses()
+	if len(loaded) != 1 || loaded[0].Name != "capa" {
+		t.Errorf("runtime statuses = %+v, want only the plugin", loaded)
+	}
+	if got, err := r.mgr.LanguagePacks(ctx); err != nil || len(got) != 1 {
+		t.Errorf("LanguagePacks = %d, %v; want the one pack", len(got), err)
+	}
+
+	// The plugin row is a developer package, so the revocations below have a
+	// row to act on: the plugin is the positive control for the pack row.
+	if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_packages SET developer = true WHERE kind = 'plugin' AND name = 'capa'`); err != nil {
+		t.Fatal(err)
+	}
+	pub, err := r.key.PublicKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx := &Index{Revoked: []Revocation{{Name: "en-xa", Reason: "by name"}, {SignerKey: developerKeyString(pub), Reason: "by signer"}}}
+	if err := r.mgr.ApplyRevocations(ctx, idx); err != nil {
 		t.Fatalf("ApplyRevocations: %v", err)
 	}
-	if r.packRows() != 1 {
-		t.Error("the pack row did not survive reconcile and revocations")
+	plug, err := r.mgr.Store().Get(ctx, KindPlugin, "capa")
+	if err != nil || plug.DisabledReason != "by signer" {
+		t.Fatalf("plugin after revocation = %+v, %v; want it disabled by the signer revocation", plug, err)
+	}
+	pk, err := r.mgr.Store().Get(ctx, KindLanguagePack, "en-xa")
+	if err != nil || pk.DisabledReason != "" || !pk.Enabled {
+		t.Errorf("pack after revocation = %+v, %v; want it untouched", pk, err)
+	}
+	if got, err := r.mgr.LanguagePacks(ctx); err != nil || len(got) != 1 {
+		t.Errorf("LanguagePacks after revocation = %d, %v; want the one pack", len(got), err)
+	}
+	if loaded := r.rt.Statuses(); len(loaded) != 0 {
+		t.Errorf("runtime statuses after revoking the plugin = %+v, want none", loaded)
 	}
 }
