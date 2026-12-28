@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 
+	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/i18n"
 )
 
@@ -69,4 +72,74 @@ func packError(err error) (string, bool) {
 		return sentence(ref.Msg), true
 	}
 	return "", false
+}
+
+// languagePacksCard is the Language packs card on the Locales tab.
+type languagePacksCard struct {
+	Table   ui.Table
+	Error   string // "" or why the list is not shown
+	Install string // the install page
+}
+
+// languagePacksCard builds the card; nil when the site has no language pack admin.
+func (a *Admin) languagePacksCard(r *http.Request) *languagePacksCard {
+	lp := a.deps.Growth.LanguagePacks
+	if lp == nil {
+		return nil
+	}
+	c := &languagePacksCard{Install: a.url("settings", "locales", "packs", "install")}
+	packs, err := lp.LanguagePacks(r.Context())
+	if err != nil {
+		a.logger().Error("language packs", "err", logLine(err))
+		c.Error = "The language packs could not be read. Reload the page to try again."
+	}
+	c.Table = ui.Table{
+		ID: "language-packs-table", Caption: "Installed language packs", BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "language", Label: "Language"}, {Key: "version", Label: "Version"}, {Key: "signer", Label: "Signed by"}, {Key: "public", Label: "Public text"}, {Key: "admin", Label: "Admin text"}},
+		Empty:   ui.Empty{Icon: "globe", Title: "No language packs", Body: "Install a pack to show core text of your public pages in another language."},
+	}
+	for _, p := range packs {
+		c.Table.Rows = append(c.Table.Rows, a.languagePackRow(p, c.Install))
+	}
+	return c
+}
+
+func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
+	name := localeDisplayName(p.Tag)
+	first := ui.Cell{Text: name, Sub: p.Tag}
+	if !p.Loaded {
+		first.Tag = &ui.Badge{Label: "Not loaded", Kind: "warning"}
+		first.Notes = []string{"English is used instead."}
+		if p.Unread {
+			first.Notes = []string{"Could not be read just now."}
+		}
+	}
+	signer := ui.Cell{Badge: &ui.Badge{Label: "Unsigned", Kind: "warning"}}
+	if p.Signed {
+		signer = ui.Cell{Text: p.Signer}
+	}
+	public := ui.Cell{Text: "—"}
+	if p.Loaded && p.Public.Present && p.Public.Available {
+		public = ui.Cell{Text: fmt.Sprintf("%d%%", p.Public.Percent)}
+		if n := p.Public.Outdated; n > 0 {
+			public.Tag = &ui.Badge{Label: fmt.Sprintf("%d outdated", n), Kind: "warning"}
+		}
+	}
+	adminText := ui.Cell{Text: "—"}
+	if p.Loaded && p.Admin.Present {
+		adminText = ui.Cell{Text: "Kept for later", Title: "The admin is in English for now."}
+	}
+	remove := a.url("settings", "locales", "packs", "remove", p.Name)
+	return ui.Row{
+		ID: p.Name, Label: name,
+		Cells: []ui.Cell{first, {Text: p.Version, Nowrap: true}, signer, public, adminText},
+		Actions: []ui.Action{
+			{Label: "Update", Href: install + "?name=" + url.QueryEscape(p.Name)},
+			{Label: "Remove", Href: remove, Post: remove, ConfirmLabel: "Remove pack", Danger: true, Confirm: removePackWarning(p.Tag)},
+		},
+	}
+}
+
+func removePackWarning(tag string) string {
+	return "Core text in " + localeDisplayName(tag) + " falls back to English or your own edits. Your pages are not changed."
 }

@@ -127,6 +127,8 @@ type localesData struct {
 	ConvertHref string
 	// Entry is the Visitor entry panel; nil on a site with one locale.
 	Entry *visitorEntryForm
+	// Packs is the Language packs card; nil without a language pack admin.
+	Packs *languagePacksCard
 }
 
 // localeRowActions are the row menu entries of the locale at index i of n.
@@ -241,6 +243,7 @@ func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, statu
 		Actions:     []ui.Button{{Label: "Add locale", Variant: "primary", Icon: "plus", Href: a.url("settings", "locales", "new"), Attrs: map[string]string{"data-hm-open": "add-locale"}}},
 		ShowConvert: a.convertCandidates(r, cfg),
 		ConvertHref: a.convertURL(),
+		Packs:       a.languagePacksCard(r),
 	}
 	if len(cfg.Locales) >= 2 {
 		d.Entry = &entry
