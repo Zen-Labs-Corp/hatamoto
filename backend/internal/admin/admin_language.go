@@ -65,10 +65,10 @@ func languageName(v *View, tag string) string {
 }
 
 // adminLanguageGone is the notice for a stored tag that is no longer offered
-// ("" = none).
-func (a *Admin) adminLanguageGone(ctx context.Context, v *View, stored string) string {
+// ("" = none). usedName is the language people actually get instead.
+func (a *Admin) adminLanguageGone(ctx context.Context, v *View, stored, usedName string) string {
 	if stored == "" || stored == "en" || slices.Contains(a.offeredAdminLanguages(ctx), stored) {
 		return ""
 	}
-	return v.T(msgLangGone, i18n.A("name", localeDisplayName(stored)), i18n.A("used", languageName(v, v.Lang)))
+	return v.T(msgLangGone, i18n.A("name", localeDisplayName(stored)), i18n.A("used", usedName))
 }

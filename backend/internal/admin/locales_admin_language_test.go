@@ -135,6 +135,20 @@ func TestAdminLanguageDefaultSignIn(t *testing.T) {
 	}
 }
 
+// The notice names what followers of the default get (English), not the
+// viewing owner's own language.
+func TestAdminLanguageDefaultGoneNoticeOwnLanguage(t *testing.T) {
+	t.Parallel()
+
+	g, site, _, _ := adminLanguageRig(t)
+	site.cfg.AdminLanguage = "fr"
+	g.owner.Language = ptr(i18ntest.PseudoTag)
+	// The owner reads the page in pseudo text, so the sentence is accented.
+	if body := localesBody(t, g); !strings.Contains(body, "šó "+i18ntest.Pseudo("English")+" íš úšéd.") {
+		t.Errorf("notice does not name English:\n%s", body)
+	}
+}
+
 // A refused choice ties the radio group to the error summary.
 func TestAdminLanguageDefaultRefusedDescribedBy(t *testing.T) {
 	t.Parallel()

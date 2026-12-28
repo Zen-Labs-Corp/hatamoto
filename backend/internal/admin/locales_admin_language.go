@@ -38,7 +38,7 @@ func (a *Admin) adminLanguageCard(r *http.Request, v *View, cfg *siteconfig.Conf
 	c := &adminLanguageCard{
 		Title: v.T(msgLangTitle), Help: v.T(msgLangSiteHelp), Legend: v.T(msgLangLabel), Hint: v.T(msgLangHint),
 		PacksLabel: v.T(msgLangPacks), PacksHref: a.url("settings", "locales") + "#language-packs", Save: v.T(msgLangSave),
-		Action: a.url("settings", "locales", "admin-language"), Notice: a.adminLanguageGone(ctx, v, cfg.AdminLanguage),
+		Action: a.url("settings", "locales", "admin-language"), Notice: a.adminLanguageGone(ctx, v, cfg.AdminLanguage, languageName(v, "en")),
 		Items: items, ShowHint: len(offered) == 0,
 	}
 	if invalid {

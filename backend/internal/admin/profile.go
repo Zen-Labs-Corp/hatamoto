@@ -194,7 +194,7 @@ func (a *Admin) profileLanguageCard(r *http.Request, v *View, invalid bool) *pro
 	}
 	c := &profileLanguage{
 		Title: v.T(msgLangTitle), Label: v.T(msgLangLabel), Help: v.T(msgLangProfile), Save: v.T(msgLangSave),
-		Options: opts, Notice: a.adminLanguageGone(ctx, v, u.Language),
+		Options: opts, Notice: a.adminLanguageGone(ctx, v, u.Language, languageName(v, v.Lang)),
 	}
 	if invalid {
 		c.Error = v.T(msgLangInvalid)
