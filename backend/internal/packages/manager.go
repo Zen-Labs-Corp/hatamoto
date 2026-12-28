@@ -258,6 +258,10 @@ type Options struct {
 	// OnChange runs after what the site shows changed (theme, settings,
 	// plugins): the server clears its page cache.
 	OnChange func(ctx context.Context)
+	// OnLanguagePacks runs after the set of installed language packs changed
+	// (install, update, removal, here or in another process): the server
+	// reloads its packs. nil does nothing.
+	OnLanguagePacks func(ctx context.Context)
 	// DropTagSettings removes the owner's saved state for the plugin's tag pack
 	// tags and returns the keys removed, so a reinstall starts off. Uninstall
 	// stops, unfinished, when it fails. nil clears nothing.
@@ -285,6 +289,8 @@ type Manager struct {
 	// blocked maps kind/name to why an installed package is not loaded (dev
 	// package in production, signer no longer trusted); rebuilt on reconcile.
 	blocked map[string]string
+	// langPackPrint fingerprints the language-pack rows the last reconcile saw.
+	langPackPrint string
 	// themeNote is why the active theme is not the one selected ("" when fine).
 	themeNote string
 	// origins maps plugin name to whose code it is; rebuilt on reconcile.
@@ -1848,6 +1854,12 @@ func (m *Manager) reconcile(ctx context.Context) {
 	changed = m.reconcileTagPacks(ctx, rows) || changed
 	if m.Engine != nil {
 		changed = m.reconcileTheme(ctx, rows) || changed
+	}
+	if m.reconcileLanguagePacks(rows) {
+		if m.OnLanguagePacks != nil {
+			m.OnLanguagePacks(ctx)
+		}
+		changed = true
 	}
 	if changed {
 		m.refreshTemplates()

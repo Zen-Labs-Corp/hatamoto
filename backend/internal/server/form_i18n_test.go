@@ -7,6 +7,7 @@ import (
 
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/spam"
 )
 
@@ -86,5 +87,22 @@ func TestFormSubmitMessagesEnglishUnchanged(t *testing.T) {
 		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
+	}
+}
+
+func TestFormSubmitMessagesFromPack(t *testing.T) {
+	t.Parallel()
+	f := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
+	packs := i18n.CompilePacks(i18n.Public(), nil, []*i18n.PackFile{&f})
+	l := i18n.NewPackResolver(i18n.Public(), nil, packs).For(i18ntest.PseudoTag)
+
+	field, refused := submitMessages(t, l)
+	wantField := l.T("core.form.required", i18n.A("label", "Name"))
+	wantRefused := i18ntest.Pseudo("Your message could not be accepted.")
+	if field != wantField || field == "Name is required" {
+		t.Errorf("field %q, want %q", field, wantField)
+	}
+	if refused != wantRefused {
+		t.Errorf("refused %q, want %q", refused, wantRefused)
 	}
 }

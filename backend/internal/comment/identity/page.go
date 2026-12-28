@@ -119,7 +119,7 @@ func RenderPage(w io.Writer, d PageData) error {
 		SignIn:            l.T(idPageSignIn),
 		SignInExpiredText: l.T(idPageSignInExpiredTxt),
 	}}
-	if d.Text.HasOverrides() {
+	if d.Text.Localized() {
 		v.Lang = d.Text.Locale()
 		if i18n.IsRTL(v.Lang) {
 			v.Dir = "rtl"
@@ -136,8 +136,8 @@ func RenderPage(w io.Writer, d PageData) error {
 		v.T.Title = l.T(idPageSignInTitle)
 	}
 	// The English sentence has literal quotes, kept in the template: data
-	// would print them escaped. Only an owner text is a field.
-	if s, ok := l.Override(idPageConfirming); ok {
+	// would print them escaped. Only an owner or pack text is a field.
+	if s, ok := l.Text(idPageConfirming); ok {
 		v.T.Confirming = i18n.Format(s, i18n.A("title", d.EntityTitle))
 	}
 	return pageTmpl.Execute(w, v)

@@ -62,12 +62,12 @@ var islandText = map[string][]islandString{
 	"form": {{"data-hm-sent", idFormSent}},
 }
 
-// islandStrings is the attribute markup of the owner texts of kind's island:
+// islandStrings is the attribute markup of the owner or pack texts of kind's island:
 // empty when no string is overridden, so English tags stay as they were.
 func islandStrings(kind string, l i18n.Localizer) string {
 	var attrs strings.Builder
 	for _, is := range islandText[kind] {
-		if text, ok := l.Override(is.id); ok {
+		if text, ok := l.Text(is.id); ok {
 			attrs.WriteString(" " + is.attr + `="` + html.EscapeString(text) + `"`)
 		}
 	}

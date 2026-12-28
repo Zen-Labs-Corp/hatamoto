@@ -100,7 +100,9 @@ func (s *Server) setupPackages() {
 	if s.db != nil {
 		opts.History = history.NewStore(s.db).WithRetention(s.historyCap)
 	}
+	s.wireLanguagePacks(&opts)
 	s.packages = packages.NewManager(opts)
+	s.servePacks()
 	if s.plugins != nil {
 		s.plugins.SetGrantPolicy(s.packages.CheckGrant)
 		s.plugins.SetScriptsDeny(s.packages.ScriptsRefused)

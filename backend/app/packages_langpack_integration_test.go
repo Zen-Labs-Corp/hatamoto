@@ -68,14 +68,14 @@ func TestPackageLanguagePack_Integration(t *testing.T) {
 		if want := "installed language-pack en-xa v" + v + "\n"; !strings.HasPrefix(out.String(), want) {
 			t.Fatalf("install output = %q, want prefix %q", out.String(), want)
 		}
-		if got := out.String(); !strings.Contains(got, "takes effect once language packs are served") || strings.Contains(got, "running server applies") {
+		if got := out.String(); !strings.Contains(got, "a running server applies it") || strings.Contains(got, "takes effect once language packs are served") {
 			t.Fatalf("install output makes a wrong claim about when a pack applies: %q", got)
 		}
 	}
 	if err := run(func() error { return runPackageList(ctx, nil, &out) }, &out); err != nil || !strings.Contains(out.String(), "language-pack\ten-xa\t1.1.0") {
 		t.Fatalf("list = %q, %v", out.String(), err)
 	}
-	if err := run(func() error { return runPackageRemove(ctx, []string{"language-pack", "en-XA"}, logger, &out) }, &out); err != nil || out.String() != "removed language-pack en-xa\n" {
+	if err := run(func() error { return runPackageRemove(ctx, []string{"language-pack", "en-XA"}, logger, &out) }, &out); err != nil || !strings.HasPrefix(out.String(), "removed language-pack en-xa\n") || !strings.Contains(out.String(), "a running server applies it") || strings.Contains(out.String(), "stored data") {
 		t.Fatalf("remove = %q, %v", out.String(), err)
 	}
 	if err := run(func() error { return runPackageRemove(ctx, []string{"language-pack", "en-XA"}, logger, &out) }, &out); err == nil || !strings.Contains(err.Error(), "is not installed") {

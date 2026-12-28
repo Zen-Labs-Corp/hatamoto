@@ -5,7 +5,11 @@ package packages
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
@@ -172,3 +176,146 @@ func TestLanguagePackRowIgnoredByPluginPaths(t *testing.T) {
 		t.Errorf("runtime statuses after revoking the plugin = %+v, want none", loaded)
 	}
 }
+
+func TestLanguagePackChangeSignal(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	var packSignals, changes int
+	r.mgr.OnLanguagePacks = func(context.Context) { packSignals++ }
+	r.mgr.OnChange = func(context.Context) { changes++ }
+	check := func(step string, wantSignals, wantChanges int) {
+		t.Helper()
+		if packSignals != wantSignals || changes != wantChanges {
+			t.Fatalf("%s: signals %d (want %d), changes %d (want %d)", step, packSignals, wantSignals, changes, wantChanges)
+		}
+	}
+
+	r.mgr.Reconcile(ctx)
+	check("no pack rows", 0, changes)
+	base := changes
+
+	if _, err := r.installLangPack("1.0.0", &r.key, false); err != nil {
+		t.Fatal(err)
+	}
+	check("install", 1, base+1)
+	r.mgr.Reconcile(ctx)
+	check("no-op reconcile", 1, base+1)
+	if _, err := r.installLangPack("1.1.0", &r.key, false); err != nil {
+		t.Fatal(err)
+	}
+	check("update", 2, base+2)
+
+	cli := NewManager(Options{Pool: r.pool, Trust: trust(t, r.key)})
+	if err := cli.Uninstall(ctx, KindLanguagePack, "en-xa", UninstallOpts{}); err != nil {
+		t.Fatal(err)
+	}
+	check("uninstall by another manager", 2, base+2)
+	r.mgr.Reconcile(ctx)
+	check("reconcile after the other manager", 3, base+3)
+}
+
+func TestLanguagePackBootRecheckRefusesCorruptArchive(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	if _, err := r.installLangPack("1.0.0", &r.key, false); err != nil {
+		t.Fatal(err)
+	}
+	var signed []byte
+	if err := r.pool.QueryRow(ctx, `SELECT data FROM hatamoto_packages WHERE kind = 'language-pack' AND name = 'en-xa'`).Scan(&signed); err != nil {
+		t.Fatal(err)
+	}
+	setData := func(b []byte) {
+		t.Helper()
+		if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_packages SET data = $1 WHERE kind = 'language-pack' AND name = 'en-xa'`, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(step string) int {
+		t.Helper()
+		fresh := NewManager(Options{Pool: r.pool, Trust: trust(t, r.key)})
+		got, err := fresh.LanguagePacks(ctx)
+		if err != nil {
+			t.Fatalf("%s: %v", step, err)
+		}
+		return len(got)
+	}
+	if count("control") != 1 {
+		t.Fatal("control: the signed pack must load")
+	}
+
+	// A changed catalog under the original signature.
+	sig := parse(t, signed).Signature
+	changed := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Mirrored)
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &changed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files[SignatureFile] = []byte(`{"signer":"` + sig.Signer + `","algorithm":"ed25519","signature":"` + sig.Signature + `"}`)
+	tampered, err := zipFiles(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setData(tampered)
+	if n := count("tampered"); n != 0 {
+		t.Errorf("tampered archive loaded %d packs", n)
+	}
+
+	// A byte flipped in the middle of the signed archive.
+	flipped := append([]byte(nil), signed...)
+	flipped[len(flipped)/2] ^= 0xff
+	setData(flipped)
+	if n := count("corrupted"); n != 0 {
+		t.Errorf("corrupted archive loaded %d packs", n)
+	}
+
+	setData(signed)
+	if count("restored") != 1 {
+		t.Error("the restored archive must load again")
+	}
+}
+
+// A pack whose archive cannot be read is an error, not a skipped pack: the
+// consumer keeps the packs it has and retries. A pack that is read and refused
+// stays a quiet skip.
+func TestLanguagePacksReadFailureIsAnError(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	if _, err := r.installLangPack("1.0.0", &r.key, false); err != nil {
+		t.Fatal(err)
+	}
+	// A pool whose archive read (and only that read) fails.
+	cfg := r.pool.Config().Copy()
+	cfg.ConnConfig.Tracer = failQuery{prefix: "SELECT data FROM"}
+	flaky, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer flaky.Close()
+	cut, cancel := context.WithCancel(ctx)
+	defer cancel()
+	got, err := NewManager(Options{Pool: flaky, Trust: r.mgr.Trust}).LanguagePacks(context.WithValue(cut, failQuery{}, cancel))
+	if !errors.Is(err, ErrLanguagePackRead) || len(got) != 0 {
+		t.Fatalf("unreadable archive: %+v, %v; want ErrLanguagePackRead", got, err)
+	}
+	if got, err = r.mgr.LanguagePacks(ctx); err != nil || len(got) != 1 {
+		t.Fatalf("with a working read: %+v, %v", got, err)
+	}
+
+	narrow := NewManager(Options{Pool: r.pool, Trust: trust(t, newKey(t))})
+	if got, err = narrow.LanguagePacks(ctx); err != nil || len(got) != 0 {
+		t.Fatalf("untrusted signer must stay a quiet skip: %+v, %v", got, err)
+	}
+}
+
+// failQuery cancels the context of every query whose SQL starts with prefix
+// (the context carries the cancel func), as a deadline would.
+type failQuery struct{ prefix string }
+
+func (f failQuery) TraceQueryStart(ctx context.Context, _ *pgx.Conn, d pgx.TraceQueryStartData) context.Context {
+	if strings.HasPrefix(d.SQL, f.prefix) {
+		ctx.Value(failQuery{}).(context.CancelFunc)()
+	}
+	return ctx
+}
+
+func (failQuery) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}

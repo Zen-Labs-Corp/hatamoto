@@ -50,3 +50,40 @@ func TestLocalizeSavedTitleIsFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalizePackOrder(t *testing.T) {
+	packFile := &i18n.PackFile{Format: i18n.FileFormat, Scope: i18n.ScopePublic, Locale: "en-XA"}
+	for k, english := range DefaultStrings {
+		packFile.Entries = append(packFile.Entries, i18n.PackEntry{ID: stringIDs[k], Text: "[xa] " + english})
+	}
+	packs := i18n.CompilePacks(i18n.Public(), nil, []*i18n.PackFile{packFile})
+	pack := i18n.NewPackResolver(i18n.Public(), nil, packs)
+	withOwner := i18n.NewPackResolver(i18n.Public(), i18n.Overrides{
+		"en-XA": {"core.consent.title": "[owner] Title"},
+	}, packs)
+
+	untouched := Settings{Title: DefaultStrings["title"], Text: DefaultStrings["text"]}
+	strs, title, text, localized := Localize(untouched, pack.For("en-XA"))
+	if strs["accept"] != "[xa] Accept all" || !localized {
+		t.Errorf("label: %q localized=%v", strs["accept"], localized)
+	}
+	if title != "[xa] "+DefaultStrings["title"] || text != "[xa] "+DefaultStrings["text"] {
+		t.Errorf("default saved copy must take the pack: %q %q", title, text)
+	}
+
+	changed := Settings{Title: "Saved title", Text: DefaultStrings["text"]}
+	_, title, text, _ = Localize(changed, pack.For("en-XA"))
+	if title != "Saved title" || text != "[xa] "+DefaultStrings["text"] {
+		t.Errorf("changed saved title must beat the pack: %q %q", title, text)
+	}
+
+	_, title, _, _ = Localize(changed, withOwner.For("en-XA"))
+	if title != "[owner] Title" {
+		t.Errorf("owner override must beat both: %q", title)
+	}
+
+	_, title, text, localized = Localize(untouched, pack.For("en"))
+	if title != DefaultStrings["title"] || text != DefaultStrings["text"] || localized {
+		t.Errorf("english: %q %q %v", title, text, localized)
+	}
+}
