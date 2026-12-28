@@ -47,8 +47,8 @@ const packagesUsage = `  keys generate [--name N] [--dir D]       make an ed2551
   registry page <registry.json> [--out F] [--title T] [--intro T] [--write-url U] [--submit-url U] [--install-hint T] [--trusted-key K]
                                            render the plugins of a signed registry index as one static HTML page
   package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
-                                           install a package (docs/PACKAGES.md); a running server applies it within seconds
-  package remove language-pack <tag>       remove an installed language pack (audited); a running server applies it within seconds
+                                           install a package (docs/PACKAGES.md); a running server applies a plugin or theme within seconds
+  package remove language-pack <tag>       remove an installed language pack (audited); the pack is stored data until language packs are served
 ` + kitUsage + "\n" + installOpsUsage
 
 // runPackages runs the key, pack and install commands. keys and the pack
@@ -470,6 +470,10 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 		}
 	case packages.KindTheme:
 		fmt.Fprintln(out, "activate it in Admin > Themes")
+	}
+	if p.Kind == packages.KindLanguagePack {
+		fmt.Fprintln(out, "the language pack is stored; it takes effect once language packs are served")
+		return nil
 	}
 	fmt.Fprintln(out, "a running server applies it within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes); no restart is needed")
 	return nil
