@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 
@@ -142,4 +143,243 @@ func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
 
 func removePackWarning(tag string) string {
 	return "Core text in " + localeDisplayName(tag) + " falls back to English or your own edits. Your pages are not changed."
+}
+
+// maxLanguagePackUpload is the general admin form cap (formcap.go): a pack is compressed text.
+const maxLanguagePackUpload = 8 << 20
+
+// languagePackInstallData is the install and update page: the upload form, or
+// (Confirm set) the confirmation step.
+type languagePackInstallData struct {
+	Summary []ui.FieldError
+	Action  string
+	Back    string
+	Name    string // the pack an Update replaces; "" for a new one
+	Title   string
+	Confirm *languagePackConfirm
+}
+
+type languagePackConfirm struct {
+	Post   string
+	Title  string
+	Hidden []hiddenField
+	Lines  []string
+}
+
+func (a *Admin) languagePacks(w http.ResponseWriter, r *http.Request) (LanguagePackAdmin, bool) {
+	lp := a.deps.Growth.LanguagePacks
+	if lp == nil {
+		a.unavailable(w, r, "Language packs")
+		return nil, false
+	}
+	return lp, true
+}
+
+func (a *Admin) renderLanguagePackInstall(w http.ResponseWriter, r *http.Request, status int, d languagePackInstallData) {
+	d.Back = a.url("settings", "locales") + "#language-packs"
+	d.Action = a.url("settings", "locales", "packs", "install")
+	v := a.NewView(w, r, d.Title)
+	v.Section, v.Tab = "locales", "locales"
+	v.Data = d
+	a.Render(w, r, status, "settings/language-pack-install", v)
+}
+
+func languagePackTitle(name, tag string) string {
+	if name == "" {
+		return "Install a language pack"
+	}
+	return "Update the " + localeDisplayName(tag) + " language pack"
+}
+
+// installedPack finds the installed pack called name; ok false = 404 sent (or 500 when the list failed).
+func (a *Admin) installedPack(w http.ResponseWriter, r *http.Request, lp LanguagePackAdmin, name string) (LanguagePackInfo, bool) {
+	packs, err := lp.LanguagePacks(r.Context())
+	if err != nil {
+		a.logger().Error("language packs", "err", logLine(err))
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language packs could not be read.")
+		return LanguagePackInfo{}, false
+	}
+	for _, p := range packs {
+		if p.Name == name {
+			return p, true
+		}
+	}
+	a.Error(w, r, http.StatusNotFound, "Not found", "No language pack of that name is installed.")
+	return LanguagePackInfo{}, false
+}
+
+func (a *Admin) handleLanguagePackInstallForm(w http.ResponseWriter, r *http.Request) {
+	lp, ok := a.languagePacks(w, r)
+	if !ok {
+		return
+	}
+	name := r.URL.Query().Get("name")
+	var tag string
+	if name != "" {
+		p, ok := a.installedPack(w, r, lp, name)
+		if !ok {
+			return
+		}
+		tag = p.Tag
+	}
+	a.renderLanguagePackInstall(w, r, http.StatusOK, languagePackInstallData{Name: name, Title: languagePackTitle(name, tag)})
+}
+
+func (a *Admin) handleLanguagePackInstall(w http.ResponseWriter, r *http.Request) {
+	lp, ok := a.languagePacks(w, r)
+	if !ok {
+		return
+	}
+	// The CSRF middleware may have parsed the form already.
+	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read. Nothing was installed.")
+		return
+	}
+	name := r.PostFormValue("name")
+	title := languagePackTitle(name, name) // the pack name is its lower-cased tag
+	fail := func(msg string) {
+		a.renderLanguagePackInstall(w, r, http.StatusUnprocessableEntity, languagePackInstallData{
+			Name: name, Title: title,
+			Summary: []ui.FieldError{{ID: "language-pack-file", Label: "File", Message: msg}},
+		})
+	}
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		fail("Choose a language pack file.")
+		return
+	}
+	defer func() { _ = file.Close() }()
+	data, err := io.ReadAll(io.LimitReader(file, maxLanguagePackUpload+1))
+	if err != nil {
+		fail("The file could not be read. Try again.")
+		return
+	}
+	if len(data) > maxLanguagePackUpload {
+		fail("The file is larger than 8 MiB. Install larger packs with hatamoto package install.")
+		return
+	}
+	sum, err := lp.InspectLanguagePack(r.Context(), data)
+	if err != nil {
+		a.packFailure(w, r, err, fail)
+		return
+	}
+	if name != "" && sum.Name != name {
+		fail(fmt.Sprintf("This file is a pack for %s (%s). Choose a pack for %s.", localeDisplayName(sum.Tag), sum.Tag, name))
+		return
+	}
+	if sum.Problem != "" {
+		fail(sentence(sum.Problem))
+		return
+	}
+	if sum.Confirm != nil {
+		id, ok := a.staged.put(userFrom(r.Context()).ID, "upload", data)
+		if !ok {
+			fail("Too many pending installs. Finish or cancel the ones you started, or wait a few minutes.")
+			return
+		}
+		a.renderLanguagePackInstall(w, r, http.StatusOK, languagePackInstallData{
+			Name: name, Title: "Replace the " + localeDisplayName(sum.Tag) + " language pack?",
+			Confirm: a.languagePackConfirm(id, sum),
+		})
+		return
+	}
+	if err := lp.InstallLanguagePack(r.Context(), data, false); err != nil {
+		a.packFailure(w, r, err, fail)
+		return
+	}
+	a.languagePackInstalled(w, r, sum)
+}
+
+// packFailure shows a refusal inline, or logs any other error and answers 500.
+func (a *Admin) packFailure(w http.ResponseWriter, r *http.Request, err error, fail func(string)) {
+	if msg, ok := packError(err); ok {
+		fail(msg)
+		return
+	}
+	a.logger().Error("language pack install", "err", logLine(err))
+	a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be installed.")
+}
+
+func (a *Admin) languagePackConfirm(staged string, sum LanguagePackSummary) *languagePackConfirm {
+	c := &languagePackConfirm{
+		Post:   a.url("settings", "locales", "packs", "confirm"),
+		Title:  "This replaces the installed pack",
+		Hidden: []hiddenField{{Name: "staged", Value: staged}},
+	}
+	info := sum.Confirm
+	if info.Downgrade {
+		c.Lines = append(c.Lines, fmt.Sprintf("Version %s is not newer than the installed %s.", info.NewVersion, info.OldVersion))
+	}
+	if info.SignerChange {
+		c.Lines = append(c.Lines, fmt.Sprintf("It is signed by %s, not by the signer of the installed pack (%s).", signerOr(info.NewSigner), signerOr(info.OldSigner)))
+	}
+	return c
+}
+
+func signerOr(s string) string {
+	if s == "" {
+		return "nobody (unsigned)"
+	}
+	return s
+}
+
+// languagePackInstalled flashes the result and goes back to the card.
+func (a *Admin) languagePackInstalled(w http.ResponseWriter, r *http.Request, sum LanguagePackSummary) {
+	msg := fmt.Sprintf("Language pack “%s” %s installed.", localeDisplayName(sum.Tag), sum.Version)
+	if sum.Updating {
+		msg = fmt.Sprintf("Language pack “%s” updated to %s.", localeDisplayName(sum.Tag), sum.Version)
+	}
+	a.SetFlash(w, r, "success", msg)
+	http.Redirect(w, r, a.url("settings", "locales")+"#language-packs", http.StatusSeeOther)
+}
+
+func (a *Admin) handleLanguagePackConfirm(w http.ResponseWriter, r *http.Request) {
+	lp, ok := a.languagePacks(w, r)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		return
+	}
+	user := userFrom(r.Context()).ID
+	st, found := a.staged.take(user, r.PostForm.Get("staged"))
+	if !found {
+		a.ErrorBack(w, r, http.StatusGone, "Install expired", "Upload the pack again.", a.url("settings", "locales"), "Back to locales")
+		return
+	}
+	sum, err := lp.InspectLanguagePack(r.Context(), st.data)
+	if err != nil {
+		a.logger().Error("language pack install", "err", logLine(err))
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be installed.")
+		return
+	}
+	fail := func(msg string) {
+		a.renderLanguagePackInstall(w, r, http.StatusUnprocessableEntity, languagePackInstallData{
+			Title:   languagePackTitle("", ""),
+			Summary: []ui.FieldError{{ID: "language-pack-file", Label: "File", Message: msg}},
+		})
+	}
+	if r.PostForm.Get("confirm") != "1" {
+		id, ok := a.staged.put(user, st.source, st.data)
+		if !ok {
+			fail("Too many pending installs. Finish or cancel the ones you started, or wait a few minutes.")
+			return
+		}
+		c := a.languagePackConfirm(id, sum)
+		if sum.Confirm == nil {
+			c.Lines = nil
+		}
+		a.renderLanguagePackInstall(w, r, http.StatusUnprocessableEntity, languagePackInstallData{
+			Title:   "Replace the " + localeDisplayName(sum.Tag) + " language pack?",
+			Summary: []ui.FieldError{{ID: "confirm", Label: "Confirm", Message: "Tick the box to replace the installed pack."}},
+			Confirm: c,
+		})
+		return
+	}
+	if err := lp.InstallLanguagePack(r.Context(), st.data, true); err != nil {
+		a.packFailure(w, r, err, fail)
+		return
+	}
+	a.languagePackInstalled(w, r, sum)
 }

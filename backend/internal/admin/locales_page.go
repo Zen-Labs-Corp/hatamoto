@@ -37,6 +37,9 @@ func (a *Admin) mountLocaleSettings(owner *httpx.Group) {
 	owner.HandleFunc("POST /settings/locales/addresses", a.handleAddressesSave)
 	owner.HandleFunc("GET /settings/locales/edit/{tag}", a.handleLocaleEdit)
 	owner.HandleFunc("POST /settings/locales/update/{tag}", a.handleLocaleUpdate)
+	owner.HandleFunc("GET /settings/locales/packs/install", a.handleLanguagePackInstallForm)
+	owner.HandleFunc("POST /settings/locales/packs/install", a.handleLanguagePackInstall)
+	owner.HandleFunc("POST /settings/locales/packs/confirm", a.handleLanguagePackConfirm)
 	owner.HandleFunc("GET /settings/locales/remove/{tag}", a.handleLocaleRemoveConfirm)
 	owner.HandleFunc("POST /settings/locales/remove/{tag}", a.handleLocaleRemove)
 }

@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -131,5 +134,157 @@ func TestLocalesLanguagePacksError(t *testing.T) {
 	body := localesBody(t, g)
 	if !strings.Contains(body, "The language packs could not be read.") || strings.Contains(body, "db down") {
 		t.Error("the card lacks the read error callout, or leaks the cause")
+	}
+}
+
+const packInstallPath = "/admin/settings/locales/packs/install"
+
+func postPack(g *ownerRig, parts ...importPart) *httptest.ResponseRecorder {
+	g.t.Helper()
+	return postImport(g.rig, packInstallPath, "owner-token", nil, append([]importPart{{"_csrf", "", csrfValue}}, parts...)...)
+}
+
+func filePart(body string) importPart { return importPart{"file", "pack.hmp", body} }
+
+func TestLanguagePackInstallOK(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.sum = LanguagePackSummary{Name: "nl", Tag: "nl", Version: "1.2.0"}
+	rec := postPack(g, filePart("x"))
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/settings/locales#language-packs" {
+		t.Fatalf("install = %d %s: %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
+	}
+	if f := savedFlash(rec); !strings.Contains(f, "Language pack “Dutch” 1.2.0 installed.") {
+		t.Errorf("flash = %s", f)
+	}
+	if len(fake.installs) != 1 || fake.installs[0] {
+		t.Errorf("installs = %v, want one without confirm", fake.installs)
+	}
+}
+
+func TestLanguagePackInstallFormatError(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.inspectErr = fmt.Errorf("package: %w", &i18n.FormatError{Got: 3, Min: 1, Max: 2})
+	rec := postPack(g, filePart("x"))
+	body := rec.Body.String()
+	if rec.Code != 422 || !strings.Contains(body, "This pack is written for catalog format 3. This core reads formats 1 to 2.") {
+		t.Fatalf("install = %d: %s", rec.Code, body)
+	}
+	if len(fake.installs) != 0 {
+		t.Errorf("a refused pack was installed: %v", fake.installs)
+	}
+	a11yOK(t, body)
+	compareGolden(t, "pages/settings-language-pack-install.html", normalizePage(body))
+}
+
+func TestLanguagePackInstallRefusal(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.sum = LanguagePackSummary{Name: "nl", Tag: "nl", Version: "1.0.0"}
+	fake.installErr = &Refusal{Msg: "unsigned packages are not allowed"}
+	rec := postPack(g, filePart("x"))
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Unsigned packages are not allowed.") {
+		t.Fatalf("install = %d: %s", rec.Code, rec.Body.String())
+	}
+	fake.installErr = nil
+	fake.sum.Problem = "signer not trusted"
+	if rec = postPack(g, filePart("x")); rec.Code != 422 || !strings.Contains(rec.Body.String(), "Signer not trusted.") {
+		t.Fatalf("problem = %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(fake.installs) != 1 {
+		t.Errorf("installs = %v, want only the first attempt", fake.installs)
+	}
+}
+
+func TestLanguagePackInstallNoFile(t *testing.T) {
+	t.Parallel()
+	g, _ := packsFixture(t)
+	if rec := postPack(g); rec.Code != 422 || !strings.Contains(rec.Body.String(), "Choose a language pack file.") {
+		t.Fatalf("no file = %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestLanguagePackInstallTooLarge(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	rec := postPack(g, filePart(strings.Repeat("a", maxLanguagePackUpload+1)))
+	// The form cap answers first when it is the lower limit; either way nothing is read as a pack.
+	if rec.Code != 422 && rec.Code != 413 {
+		t.Fatalf("too large = %d", rec.Code)
+	}
+	if rec.Code == 422 && !strings.Contains(rec.Body.String(), "hatamoto package install") {
+		t.Errorf("the refusal lacks the CLI hint: %s", rec.Body.String())
+	}
+	if len(fake.installs) != 0 {
+		t.Errorf("installs = %v", fake.installs)
+	}
+}
+
+func TestLanguagePackUpdateWrongTag(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
+	fake.sum = LanguagePackSummary{Name: "fr-fr", Tag: "fr-FR", Version: "1.0.0"}
+	rec := postPack(g, importPart{"name", "", "nl"}, filePart("x"))
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "This file is a pack for") {
+		t.Fatalf("wrong tag = %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(fake.installs) != 0 {
+		t.Errorf("installs = %v", fake.installs)
+	}
+}
+
+func TestLanguagePackInstallConfirm(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.sum = LanguagePackSummary{Name: "nl", Tag: "nl", Version: "1.0.0", Updating: true, Confirm: &ConfirmInfo{Downgrade: true, OldVersion: "1.2.0", NewVersion: "1.0.0"}}
+	rec := postPack(g, filePart("x"))
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, "Version 1.0.0 is not newer than the installed 1.2.0.") || len(fake.installs) != 0 {
+		t.Fatalf("confirm step = %d installs=%v: %s", rec.Code, fake.installs, body)
+	}
+	m := regexp.MustCompile(`name="staged" value="([^"]+)"`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("no staged id in %s", body)
+	}
+	confirmPath := "/admin/settings/locales/packs/confirm"
+	rec = g.do("POST", confirmPath, "owner-token", url.Values{"staged": {m[1]}}, nil)
+	if rec.Code != 422 || len(fake.installs) != 0 || !strings.Contains(rec.Body.String(), "Tick the box to replace the installed pack.") {
+		t.Fatalf("without the box = %d installs=%v: %s", rec.Code, fake.installs, rec.Body.String())
+	}
+	m = regexp.MustCompile(`name="staged" value="([^"]+)"`).FindStringSubmatch(rec.Body.String())
+	if m == nil {
+		t.Fatal("the pack was not kept for another try")
+	}
+	rec = g.do("POST", confirmPath, "owner-token", url.Values{"staged": {m[1]}, "confirm": {"1"}}, nil)
+	if rec.Code != 303 || len(fake.installs) != 1 || !fake.installs[0] {
+		t.Fatalf("confirmed = %d installs=%v", rec.Code, fake.installs)
+	}
+	if f := savedFlash(rec); !strings.Contains(f, "Language pack “Dutch” updated to 1.0.0.") {
+		t.Errorf("flash = %s", f)
+	}
+	if rec = g.do("POST", confirmPath, "owner-token", url.Values{"staged": {m[1]}, "confirm": {"1"}}, nil); rec.Code != 410 {
+		t.Errorf("a used id = %d, want 410", rec.Code)
+	}
+}
+
+func TestLanguagePackInstallServerError(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.inspectErr = errors.New("db down")
+	if rec := postPack(g, filePart("x")); rec.Code != 500 || strings.Contains(rec.Body.String(), "db down") {
+		t.Fatalf("server error = %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestLanguagePackInstallFormUpdate(t *testing.T) {
+	t.Parallel()
+	g, _ := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
+	rec := g.do("GET", packInstallPath+"?name=nl", "owner-token", nil, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Update the Dutch language pack") || !strings.Contains(rec.Body.String(), `name="name" value="nl"`) {
+		t.Fatalf("update form = %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec = g.do("GET", packInstallPath+"?name=zz", "owner-token", nil, nil); rec.Code != 404 {
+		t.Errorf("unknown pack = %d, want 404", rec.Code)
 	}
 }
