@@ -24,6 +24,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/render"
+	"hatamoto.dev/core/internal/siteconfig"
 	"hatamoto.dev/core/internal/spam"
 )
 
@@ -434,17 +435,58 @@ func TestRenderDegradedPageIsServedButNotCached(t *testing.T) {
 	}
 }
 
-// newRenderHandlers is what mountRenderRoutes calls: with PUBLIC_BASE_URL
-// unset the handlers must refuse to cache (Host-derived canonicals).
+// newRenderHandlers is what mountRenderRoutes calls: with no fixed site address
+// (neither PUBLIC_BASE_URL nor the Settings value) the handlers must refuse to
+// cache (Host-derived canonicals).
 func TestNewRenderHandlersPinsBaseURLFromConfig(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	for base, want := range map[string]bool{"": false, "  ": false, "https://x.io": true} {
+	cases := []struct {
+		name, env, db string
+		want          bool
+	}{
+		{"neither", "", "", false},
+		{"blank env", "  ", "", false},
+		{"env", "https://x.io", "", true},
+		{"db", "", "https://db.example/", true},
+		{"both", "https://x.io", "https://db.example", true},
+	}
+	for _, c := range cases {
 		cfg := &config.Config{}
-		cfg.PublicSite.BaseURL = base
-		s := &Server{cfg: cfg, logger: log}
-		if got := s.newRenderHandlers(nil, nil).baseURLPinned; got != want {
-			t.Errorf("PUBLIC_BASE_URL %q: baseURLPinned = %v, want %v", base, got, want)
+		cfg.PublicSite.BaseURL = c.env
+		sc := siteconfig.NewStoreWithLoader(log, func(context.Context) (*siteconfig.Config, error) {
+			return &siteconfig.Config{PublicBaseURL: c.db}, nil
+		})
+		s := &Server{cfg: cfg, logger: log, siteConfig: sc}
+		h := s.newRenderHandlers(nil, nil)
+		if _, got := h.pinnedBase(context.Background()); got != c.want {
+			t.Errorf("%s: pinned = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+// A DB address is part of the cache key: changing it at runtime must not serve
+// the page rendered for the old address.
+func TestRenderDBBaseURLKeyedAndChangeNotStale(t *testing.T) {
+	f := newRenderFixture(t)
+	f.h.baseURLPinned = false
+	base := "https://one.example"
+	f.h.baseURL = func(context.Context) string { return base }
+	f.next = okPage("About")
+	f.get("/about")
+	if len(f.cache.sets) != 1 {
+		t.Fatalf("DB-pinned page not cached: %v", f.cache.sets)
+	}
+	first := f.cache.sets[0]
+	base = "https://two.example"
+	f.get("/about")
+	if len(f.cache.sets) != 2 || f.cache.sets[1] == first {
+		t.Fatalf("changed address reused the old key: %v", f.cache.sets)
+	}
+	base = ""
+	n := len(f.cache.sets)
+	f.get("/about", func(r *http.Request) { r.Host = "evil.example" })
+	if len(f.cache.sets) != n {
+		t.Fatalf("address cleared but page still cached: %v", f.cache.sets)
 	}
 }
 

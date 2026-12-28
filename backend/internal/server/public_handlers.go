@@ -642,11 +642,16 @@ func (s *Server) pinnedBaseURL() string {
 // request-derived fallback. Anything that carries a secret to an inbox (reset
 // and invitation links) must use this, never publicBaseURL.
 func (s *Server) configuredBaseURL(r *http.Request) string {
+	return s.configuredBaseURLCtx(r.Context())
+}
+
+// configuredBaseURLCtx is configuredBaseURL for callers that have only a context.
+func (s *Server) configuredBaseURLCtx(ctx context.Context) string {
 	if b := s.pinnedBaseURL(); b != "" {
 		return b
 	}
 	if s.siteConfig != nil {
-		if cfg, err := s.siteConfig.Get(r.Context()); err == nil {
+		if cfg, err := s.siteConfig.Get(ctx); err == nil {
 			return strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/")
 		}
 	}
