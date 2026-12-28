@@ -165,3 +165,21 @@ func TestAdminTextsNilSafe(t *testing.T) {
 		t.Error("nil Packs returned texts")
 	}
 }
+
+func TestPackResolverIgnoresAdminOnlyPacks(t *testing.T) {
+	adm := adminFixture(t)
+	f := markerPack("en-XA", adm)
+	f.Scope = ScopeAdmin
+	p := compilePacks(Public(), adm, nil, []*PackFile{&f})
+	if p.Len() != 1 {
+		t.Fatalf("Len = %d, want 1", p.Len())
+	}
+	if NewPackResolver(Public(), nil, p).Localized() {
+		t.Error("admin-only pack made the public resolver localized")
+	}
+	pub := markerPack("en-XA", Public())
+	p = compilePacks(Public(), adm, nil, []*PackFile{&f, &pub})
+	if !NewPackResolver(Public(), nil, p).Localized() {
+		t.Error("public pack did not make the resolver localized")
+	}
+}

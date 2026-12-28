@@ -32,7 +32,7 @@ func NewResolver(cat *Catalog, ov Overrides) *Resolver { return NewPackResolver(
 // base language, English.
 func NewPackResolver(cat *Catalog, ov Overrides, packs *Packs) *Resolver {
 	r := &Resolver{cat: cat, ov: Overrides{}}
-	if packs.Len() > 0 {
+	if packs.publicLen() > 0 {
 		r.packs = packs
 	}
 	canonical := func(raw, norm string) bool { return raw == norm }
