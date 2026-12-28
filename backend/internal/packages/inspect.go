@@ -69,6 +69,10 @@ func (i Inspector) Inspect(data []byte, signerKey string) sdk.InspectResult {
 		res.Problems = append(res.Problems, msg)
 		return res
 	}
+	if p.Kind == KindLanguagePack {
+		res.Problems = append(res.Problems, "a language pack; packages.inspect reports plugins, themes and kits")
+		return res
+	}
 	res.Kind, res.Name, res.Version = string(p.Kind), p.Name, p.Version
 	if problem := describe(&res, p); problem != "" {
 		res.Problems = append(res.Problems, problem)

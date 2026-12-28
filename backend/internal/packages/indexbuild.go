@@ -233,6 +233,9 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f, err)
 		}
+		if p.Kind == KindLanguagePack {
+			return nil, fmt.Errorf("%s: language packs cannot be listed in a registry index by this version", f)
+		}
 		id := ident{string(p.Kind), p.Name}
 		if prev, dup := seen[id]; dup {
 			return nil, fmt.Errorf("%s: package %q is already provided by %s", f, p.Name, prev)
