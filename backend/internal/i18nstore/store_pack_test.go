@@ -3,6 +3,7 @@ package i18nstore
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	"hatamoto.dev/core/internal/i18n"
@@ -101,5 +102,43 @@ func TestStaticPacks(t *testing.T) {
 	sn := NewStaticPacks(testCat, nil, p).Get(context.Background())
 	if got := sn.For("fr").T("core.test.hello"); got != "[fr] Hello" {
 		t.Errorf("got %q", got)
+	}
+}
+
+// A load that a pack change overtook must not overwrite the packs of the newer
+// load, even when it finishes last.
+func TestStalePackLoadDoesNotOverwriteNewer(t *testing.T) {
+	var mu sync.Mutex
+	var calls int
+	release := make(chan struct{})
+	started := make(chan struct{})
+	s := seamStore(func(context.Context) (i18n.Overrides, error) { return nil, nil })
+	s.SetPacks(func(context.Context) ([]*i18n.PackFile, error) {
+		mu.Lock()
+		calls++
+		n := calls
+		mu.Unlock()
+		if n == 1 { // the slow load of the old file list
+			close(started)
+			<-release
+			return []*i18n.PackFile{packFile("fr", "[old] Hello")}, nil
+		}
+		return []*i18n.PackFile{packFile("fr", "[new] Hello")}, nil
+	}, nil)
+	ctx := context.Background()
+
+	done := make(chan struct{})
+	go func() { defer close(done); s.Get(ctx) }()
+	<-started
+	s.InvalidatePacks()
+	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[new] Hello" {
+		t.Fatalf("newer load: %q", got)
+	}
+	close(release)
+	<-done
+
+	s.Invalidate() // the next TTL refresh must keep the newer packs
+	if got := s.Get(ctx).For("fr").T("core.test.hello"); got != "[new] Hello" {
+		t.Fatalf("after the slow load finished: %q", got)
 	}
 }

@@ -94,6 +94,9 @@ type Store struct {
 	themeCat   *i18n.Catalog
 	packs      *i18n.Packs // last compiled; guarded by mu
 	packsDirty atomic.Bool
+	// packGen counts pack changes (SetPacks, InvalidatePacks). A load commits
+	// its packs only while the generation it started under is current.
+	packGen atomic.Uint64
 
 	flight database.Flight[*Snapshot]
 	// loader overrides load; nil means load. A test seam.
@@ -124,13 +127,20 @@ func (s *Store) SetPacks(src PackSource, theme *i18n.Catalog) {
 	s.mu.Lock()
 	s.packSrc, s.themeCat = src, theme
 	s.mu.Unlock()
-	s.packsDirty.Store(true)
+	s.markPacksDirty()
 	s.Invalidate()
+}
+
+// markPacksDirty records a pack change. The dirty flag is set before the
+// generation moves, so a load that sees the old generation also sees the flag.
+func (s *Store) markPacksDirty() {
+	s.packsDirty.Store(true)
+	s.packGen.Add(1)
 }
 
 // InvalidatePacks reloads the packs, and the overrides, on the next Get.
 func (s *Store) InvalidatePacks() {
-	s.packsDirty.Store(true)
+	s.markPacksDirty()
 	s.Invalidate()
 }
 
@@ -179,11 +189,13 @@ func (s *Store) refresh(ctx context.Context) (*Snapshot, error) {
 }
 
 // loadPacks returns the compiled packs, recompiling them only when they are
-// dirty. A failed load keeps the previous packs and stays dirty.
+// dirty. A failed load, or one that a newer pack change overtook, keeps the
+// previous packs and stays dirty.
 func (s *Store) loadPacks(ctx context.Context) *i18n.Packs {
 	s.mu.RLock()
 	src, theme, packs := s.packSrc, s.themeCat, s.packs
 	s.mu.RUnlock()
+	gen := s.packGen.Load()
 	if src == nil || !s.packsDirty.CompareAndSwap(true, false) {
 		return packs
 	}
@@ -195,11 +207,15 @@ func (s *Store) loadPacks(ctx context.Context) *i18n.Packs {
 		}
 		return packs
 	}
-	packs = i18n.CompilePacks(s.cat, theme, files)
+	compiled := i18n.CompilePacks(s.cat, theme, files)
 	s.mu.Lock()
-	s.packs = packs
-	s.mu.Unlock()
-	return packs
+	defer s.mu.Unlock()
+	if s.packGen.Load() != gen { // the files changed while this load ran: it is stale
+		s.packsDirty.Store(true)
+		return packs
+	}
+	s.packs = compiled
+	return compiled
 }
 
 // commit records a fresh load; the flight skips it when Invalidate ran meanwhile.
