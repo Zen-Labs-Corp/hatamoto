@@ -428,6 +428,9 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 	if p.Kind == packages.KindKit {
 		return packages.ErrKitNotInstallable
 	}
+	if p.Kind == packages.KindLanguagePack {
+		return packages.ErrLanguagePackNotInstallable
+	}
 	if m == nil {
 		if m, db, _, why, err = packageManager(ctx, logger, devFlag); err != nil {
 			return err

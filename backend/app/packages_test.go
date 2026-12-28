@@ -2,11 +2,16 @@ package app
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/packages"
 )
@@ -149,5 +154,27 @@ func TestPluginPackListDirs(t *testing.T) {
 	err := runPack(packages.KindPlugin, []string{"d", "--list-dirs"}, &out)
 	if err == nil || !strings.Contains(err.Error(), "--list-dirs") {
 		t.Errorf("positional with --list-dirs: %v", err)
+	}
+}
+
+func TestPackageInstallRefusesALanguagePack(t *testing.T) {
+	pub := i18ntest.PackFile(i18n.Public(), i18n.ScopePublic, i18ntest.PseudoTag, i18ntest.Pseudo)
+	files, err := i18ntest.Files(i18ntest.PseudoTag, "1.0.0", i18n.FormatMax, &pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := packages.PackFiles(files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "en-xa.hmp")
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// No database is configured: the refusal must come before the manager.
+	var out bytes.Buffer
+	err = runPackageInstall(context.Background(), []string{path}, slog.New(slog.DiscardHandler), &out)
+	if !errors.Is(err, packages.ErrLanguagePackNotInstallable) {
+		t.Fatalf("err = %v, want ErrLanguagePackNotInstallable", err)
 	}
 }
