@@ -5,7 +5,11 @@ package packages
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
@@ -269,3 +273,49 @@ func TestLanguagePackBootRecheckRefusesCorruptArchive(t *testing.T) {
 		t.Error("the restored archive must load again")
 	}
 }
+
+// A pack whose archive cannot be read is an error, not a skipped pack: the
+// consumer keeps the packs it has and retries. A pack that is read and refused
+// stays a quiet skip.
+func TestLanguagePacksReadFailureIsAnError(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	if _, err := r.installLangPack("1.0.0", &r.key, false); err != nil {
+		t.Fatal(err)
+	}
+	// A pool whose archive read (and only that read) fails.
+	cfg := r.pool.Config().Copy()
+	cfg.ConnConfig.Tracer = failQuery{prefix: "SELECT data FROM"}
+	flaky, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer flaky.Close()
+	cut, cancel := context.WithCancel(ctx)
+	defer cancel()
+	got, err := NewManager(Options{Pool: flaky, Trust: r.mgr.Trust}).LanguagePacks(context.WithValue(cut, failQuery{}, cancel))
+	if !errors.Is(err, ErrLanguagePackRead) || len(got) != 0 {
+		t.Fatalf("unreadable archive: %+v, %v; want ErrLanguagePackRead", got, err)
+	}
+	if got, err = r.mgr.LanguagePacks(ctx); err != nil || len(got) != 1 {
+		t.Fatalf("with a working read: %+v, %v", got, err)
+	}
+
+	narrow := NewManager(Options{Pool: r.pool, Trust: trust(t, newKey(t))})
+	if got, err = narrow.LanguagePacks(ctx); err != nil || len(got) != 0 {
+		t.Fatalf("untrusted signer must stay a quiet skip: %+v, %v", got, err)
+	}
+}
+
+// failQuery cancels the context of every query whose SQL starts with prefix
+// (the context carries the cancel func), as a deadline would.
+type failQuery struct{ prefix string }
+
+func (f failQuery) TraceQueryStart(ctx context.Context, _ *pgx.Conn, d pgx.TraceQueryStartData) context.Context {
+	if strings.HasPrefix(d.SQL, f.prefix) {
+		ctx.Value(failQuery{}).(context.CancelFunc)()
+	}
+	return ctx
+}
+
+func (failQuery) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}

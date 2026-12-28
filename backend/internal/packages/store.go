@@ -169,8 +169,18 @@ func (s *Store) Get(ctx context.Context, kind Kind, name string) (Row, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Row{}, ErrNotFound
 	}
+	if err != nil {
+		err = &readError{err}
+	}
 	return r, err
 }
+
+// readError marks a failed database read, as opposed to an archive that was
+// read and refused: the first may pass on a retry, the second never does.
+type readError struct{ err error }
+
+func (e *readError) Error() string { return e.err.Error() }
+func (e *readError) Unwrap() error { return e.err }
 
 // Load reads the archive of an installed package and parses it again (the
 // bytes are trusted: they were verified on the way in, but parsing keeps one
@@ -182,7 +192,7 @@ func (s *Store) Load(ctx context.Context, kind Kind, name string) (*Package, Row
 		return nil, row, err
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT data FROM hatamoto_packages WHERE kind = $1 AND name = $2`, string(kind), name).Scan(&data); err != nil {
-		return nil, row, err
+		return nil, row, &readError{err}
 	}
 	p, err := Parse(data, DefaultLimits)
 	return p, row, err

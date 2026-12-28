@@ -2,10 +2,15 @@ package packages
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 )
+
+// ErrLanguagePackRead is wrapped by the error of LanguagePacks when an installed
+// pack could not be read and may load on a retry.
+var ErrLanguagePackRead = errors.New("language pack not read")
 
 // InstalledLanguagePack is an installed language pack this instance's trust
 // policy still loads: its row and its parsed catalogs.
@@ -15,14 +20,18 @@ type InstalledLanguagePack struct {
 }
 
 // LanguagePacks loads every installed language pack whose row is usable and
-// whose signature still verifies (loadUsable), sorted by tag. A pack that does
-// not load is logged and skipped: its locale falls back to English.
+// whose signature still verifies (loadUsable), sorted by tag. A pack that is
+// refused for good (trust, signature, format) is logged and skipped: its locale
+// falls back to English. A pack that could not be read (database error, context
+// ended) may load on a retry, so the packs found so far come back with an error
+// wrapping ErrLanguagePackRead and the caller must not treat the list as final.
 func (m *Manager) LanguagePacks(ctx context.Context) ([]InstalledLanguagePack, error) {
 	rows, err := m.store.List(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out []InstalledLanguagePack
+	var unread []error
 	for _, r := range rows {
 		if r.Kind != KindLanguagePack || r.State != StateInstalled {
 			continue
@@ -35,9 +44,17 @@ func (m *Manager) LanguagePacks(ctx context.Context) ([]InstalledLanguagePack, e
 				continue
 			}
 		}
+		var re *readError
+		if errors.As(err, &re) || ctx.Err() != nil {
+			unread = append(unread, fmt.Errorf("%s: %w", r.Name, err))
+			continue
+		}
 		m.Logger.Warn("packages: language pack not loaded", "name", r.Name, "error", err)
 	}
 	slices.SortFunc(out, func(a, b InstalledLanguagePack) int { return strings.Compare(a.Pack.Tag, b.Pack.Tag) })
+	if len(unread) > 0 {
+		return out, fmt.Errorf("%w: %w", ErrLanguagePackRead, errors.Join(unread...))
+	}
 	return out, nil
 }
 
