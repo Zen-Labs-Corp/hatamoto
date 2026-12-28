@@ -17,7 +17,7 @@ const (
 
 const historyActor = "11111111-2222-3333-4444-555555555555"
 
-func mustExec(t *testing.T, db interface {
+func mustExec(t testing.TB, db interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }, q string, args ...any) {
 	t.Helper()
@@ -35,7 +35,7 @@ func tableCount(t *testing.T, db *sql.DB, table string) int {
 	return n
 }
 
-func histCount(t *testing.T, db *sql.DB, where string, args ...any) int {
+func histCount(t testing.TB, db *sql.DB, where string, args ...any) int {
 	t.Helper()
 	var n int
 	if err := db.QueryRowContext(context.Background(), `SELECT count(*) FROM hatamoto_history WHERE `+where, args...).Scan(&n); err != nil {

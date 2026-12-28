@@ -21,7 +21,7 @@ const killLocalesVersion = 202610151230
 
 // scratchDB creates an empty database next to DATABASE_URL and returns its
 // connection and DSN.
-func scratchDB(t *testing.T) (*sql.DB, string) {
+func scratchDB(t testing.TB) (*sql.DB, string) {
 	t.Helper()
 	return scratchDBWith(t, "")
 }
@@ -33,7 +33,7 @@ func scratchDBUTF8(t *testing.T) (*sql.DB, string) {
 	return scratchDBWith(t, " ENCODING 'UTF8' TEMPLATE template0")
 }
 
-func scratchDBWith(t *testing.T, createOpts string) (*sql.DB, string) {
+func scratchDBWith(t testing.TB, createOpts string) (*sql.DB, string) {
 	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -63,7 +63,7 @@ func scratchDBWith(t *testing.T, createOpts string) (*sql.DB, string) {
 	return db, u.String()
 }
 
-func provider(t *testing.T, db *sql.DB) *goose.Provider {
+func provider(t testing.TB, db *sql.DB) *goose.Provider {
 	t.Helper()
 	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS, goose.WithAllowOutofOrder(true))
 	if err != nil {
