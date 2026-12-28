@@ -135,6 +135,15 @@ func TestLocalesLanguagePacksError(t *testing.T) {
 	if !strings.Contains(body, "The language packs could not be read.") || strings.Contains(body, "db down") {
 		t.Error("the card lacks the read error callout, or leaks the cause")
 	}
+	if !strings.Contains(body, `href="/admin/settings/locales#language-packs"`) || !strings.Contains(body, ">Retry<") {
+		t.Error("the read error callout lacks its Retry link")
+	}
+	// A failed read is not an empty list: no table, no empty state, no install footer.
+	for _, bad := range []string{"No language packs", "language-packs-table", "Install a pack"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("the failed card still shows %q", bad)
+		}
+	}
 }
 
 const packInstallPath = "/admin/settings/locales/packs/install"

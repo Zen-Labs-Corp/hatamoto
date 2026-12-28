@@ -80,6 +80,7 @@ type languagePacksCard struct {
 	Table   ui.Table
 	Error   string // "" or why the list is not shown
 	Install string // the install page
+	Retry   string // reloads the card after a failed read
 }
 
 // languagePacksCard builds the card; nil when the site has no language pack admin.
@@ -88,11 +89,11 @@ func (a *Admin) languagePacksCard(r *http.Request) *languagePacksCard {
 	if lp == nil {
 		return nil
 	}
-	c := &languagePacksCard{Install: a.url("settings", "locales", "packs", "install")}
+	c := &languagePacksCard{Install: a.url("settings", "locales", "packs", "install"), Retry: a.url("settings", "locales") + "#language-packs"}
 	packs, err := lp.LanguagePacks(r.Context())
 	if err != nil {
 		a.logger().Error("language packs", "err", logLine(err))
-		c.Error = "The language packs could not be read. Reload the page to try again."
+		c.Error = "The language packs could not be read. Try again in a moment."
 	}
 	c.Table = ui.Table{
 		ID: "language-packs-table", Caption: "Installed language packs", BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
