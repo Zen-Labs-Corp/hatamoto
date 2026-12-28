@@ -58,7 +58,7 @@ const (
 	cmdPackages // keys, theme, plugin, package (packages.go)
 	cmdBuilder  // builder convert (builder_convert.go)
 	cmdLocales  // locales convert (locales_convert.go)
-	cmdI18n     // i18n extract, import (i18n_cmd.go)
+	cmdI18n     // i18n extract, import, check, pack (i18n_cmd.go)
 	cmdAdminURL // admin-url, admin-url set|random (admin_url.go)
 	cmdDoctor   // doctor json (doctor_json.go)
 	cmdMedia    // media migrate, sweep, adopt, strip-location (media_cmd.go)
@@ -147,7 +147,7 @@ func parseArgs(args []string) (command, error) {
 			return cmdLocales, nil
 		}
 	case "i18n":
-		if len(args) >= 2 && (args[1] == "extract" || args[1] == "import") {
+		if len(args) >= 2 && (args[1] == "extract" || args[1] == "import" || args[1] == "check" || args[1] == "pack") {
 			return cmdI18n, nil
 		}
 	case "serve":

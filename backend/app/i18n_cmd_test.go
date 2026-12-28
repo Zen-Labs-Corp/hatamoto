@@ -125,7 +125,7 @@ func TestI18nExtractWrongRoot(t *testing.T) {
 }
 
 func TestI18nUsageListed(t *testing.T) {
-	for _, want := range []string{"i18n extract", "i18n import"} {
+	for _, want := range []string{"i18n extract", "i18n import", "i18n check", "i18n pack"} {
 		if !strings.Contains(usage, want) {
 			t.Errorf("usage lacks %q", want)
 		}

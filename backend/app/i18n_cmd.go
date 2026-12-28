@@ -13,19 +13,23 @@ import (
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18nscan"
+	"hatamoto.dev/core/internal/packages"
 )
 
 const i18nUsage = `  i18n extract [--root DIR] [--out FILE|-] [--check]
                                    write the English catalog of public core strings from the Go source (run in backend/; --check exits 2 on drift)
   i18n import --locale TAG [--dry-run] FILE|-
-                                   save a translated catalog file as owner overrides for TAG (exit 2 and nothing saved when a row is refused)`
+                                   save a translated catalog file as owner overrides for TAG (exit 2 and nothing saved when a row is refused)
+  i18n check FILE.hmp|DIR          list missing, stale and extra IDs of a language pack against this core's English (exit 2 on any)
+  i18n pack DIR [--key F] [--out F]
+                                   build a language pack .hmp from language-pack.json and catalog/`
 
 const (
 	i18nCoreModule  = "hatamoto.dev/core"
 	i18nCatalogPath = "internal/i18n/catalog/public.en.json"
 )
 
-// runI18n dispatches `hatamoto i18n extract|import`.
+// runI18n dispatches `hatamoto i18n extract|import|check|pack`.
 func runI18n(ctx context.Context, databaseURL string, args []string, out, errOut io.Writer) error {
 	if len(args) > 0 {
 		switch args[0] {
@@ -33,9 +37,13 @@ func runI18n(ctx context.Context, databaseURL string, args []string, out, errOut
 			return runI18nExtract(args[1:], out, errOut)
 		case "import":
 			return runI18nImport(ctx, databaseURL, args[1:], out, errOut)
+		case "check":
+			return runI18nCheck(args[1:], out)
+		case "pack":
+			return runPack(packages.KindLanguagePack, args[1:], out)
 		}
 	}
-	return errors.New("usage: hatamoto i18n extract|import")
+	return errors.New("usage: hatamoto i18n extract|import|check|pack")
 }
 
 func runI18nExtract(args []string, out, errOut io.Writer) error {
