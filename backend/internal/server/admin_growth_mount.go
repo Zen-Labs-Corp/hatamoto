@@ -72,6 +72,7 @@ func (s *Server) adminGrowth() admin.GrowthDeps {
 	}
 	if s.packages != nil {
 		g.Packages = &packageAdmin{s: s}
+		g.LanguagePacks = g.Packages.(*packageAdmin)
 		g.Plugins = pluginAdmin{s: s, pkgs: g.Packages.(*packageAdmin)}
 	}
 	if s.sectionTemplateService != nil {

@@ -324,7 +324,9 @@ type GrowthDeps struct {
 	// RunLimits reports the step limits of a plugin's runs (nil = not shown).
 	RunLimits RunLimiter
 	Packages  PackageAdmin
-	FormMail  FormMailer
+	// LanguagePacks lists, installs and removes language packs (nil = no Language packs card).
+	LanguagePacks LanguagePackAdmin
+	FormMail      FormMailer
 	// AgentRegistry names the crawlers (agents.Default() when nil).
 	AgentRegistry *agents.Registry
 }
