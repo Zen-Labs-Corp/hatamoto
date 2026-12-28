@@ -400,7 +400,7 @@ func (s *Server) preloadCached(path string) bool {
 	if len(path) > 1 {
 		path = strings.TrimSuffix(path, "/")
 	}
-	body, err := s.infra.Cache.Get(context.Background(), cache.RenderedPageKey(s.renderEngine.Version(), path))
+	body, err := s.infra.Cache.Get(context.Background(), cache.RenderedPageKey(s.renderEngine.Version()+s.pageCacheBaseSuffix(context.Background()), path))
 	return err == nil && len(body) > 0
 }
 
