@@ -33,27 +33,33 @@ var ErrInvalidLocale = errors.New("i18n: invalid locale")
 
 var errReadOnly = errors.New("i18n: store has no database")
 
-// Snapshot is one immutable load of the override table.
+// PackSource returns the public catalogs of the installed language packs.
+type PackSource func(ctx context.Context) ([]*i18n.PackFile, error)
+
+// Snapshot is one immutable load of the override table and the language packs.
 type Snapshot struct {
 	res  *i18n.Resolver
 	memo sync.Map // locale string -> i18n.Localizer
 	n    atomic.Int32
 }
 
-func newSnapshot(cat *i18n.Catalog, ov i18n.Overrides) *Snapshot {
-	return &Snapshot{res: i18n.NewResolver(cat, ov)}
+func newSnapshot(cat *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Snapshot {
+	return &Snapshot{res: i18n.NewPackResolver(cat, ov, packs)}
 }
 
 // Resolver returns the resolver behind the snapshot.
 func (sn *Snapshot) Resolver() *i18n.Resolver { return sn.res }
 
-// HasOverrides reports whether any valid override was loaded.
+// HasOverrides reports whether any valid owner override was loaded.
 func (sn *Snapshot) HasOverrides() bool { return sn.res.HasOverrides() }
 
-// For returns the localizer of locale. With overrides the result is memoised
-// per locale string, so a warm call makes no allocation.
+// Localized reports whether the snapshot holds owner or pack text.
+func (sn *Snapshot) Localized() bool { return sn.res.Localized() }
+
+// For returns the localizer of locale. With owner or pack text the result is
+// memoised per locale string, so a warm call makes no allocation.
 func (sn *Snapshot) For(locale string) i18n.Localizer {
-	if !sn.res.HasOverrides() {
+	if !sn.res.Localized() {
 		return sn.res.For(locale)
 	}
 	if l, ok := sn.memo.Load(locale); ok {
@@ -82,6 +88,13 @@ type Store struct {
 	static   bool
 	english  *Snapshot // served when a load fails and no snapshot exists
 
+	// Language packs: compiled on the first refresh after SetPacks or
+	// InvalidatePacks, not on every TTL.
+	packSrc    PackSource
+	themeCat   *i18n.Catalog
+	packs      *i18n.Packs // last compiled; guarded by mu
+	packsDirty atomic.Bool
+
 	flight database.Flight[*Snapshot]
 	// loader overrides load; nil means load. A test seam.
 	loader func(context.Context) (i18n.Overrides, error)
@@ -89,14 +102,36 @@ type Store struct {
 
 // New returns a store over db. It touches the database on the first Get only.
 func New(db *database.DB, logger *slog.Logger, cat *i18n.Catalog) *Store {
-	return &Store{db: db, logger: logger, cat: cat, english: newSnapshot(cat, nil)}
+	return &Store{db: db, logger: logger, cat: cat, english: newSnapshot(cat, nil, nil)}
 }
 
 // NewStatic returns a store with a fixed snapshot and no database. Writes fail.
 func NewStatic(cat *i18n.Catalog, ov i18n.Overrides) *Store {
-	s := &Store{cat: cat, static: true, english: newSnapshot(cat, nil)}
-	s.snap = newSnapshot(cat, ov)
+	return NewStaticPacks(cat, ov, nil)
+}
+
+// NewStaticPacks is NewStatic with compiled language packs (tests).
+func NewStaticPacks(cat *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Store {
+	s := &Store{cat: cat, static: true, english: newSnapshot(cat, nil, nil)}
+	s.snap = newSnapshot(cat, ov, packs)
 	return s
+}
+
+// SetPacks makes the store serve language packs from src, checked against the
+// store's catalog and theme (nil: no theme.default strings). Call it before
+// serving; the next Get loads them.
+func (s *Store) SetPacks(src PackSource, theme *i18n.Catalog) {
+	s.mu.Lock()
+	s.packSrc, s.themeCat = src, theme
+	s.mu.Unlock()
+	s.packsDirty.Store(true)
+	s.Invalidate()
+}
+
+// InvalidatePacks reloads the packs, and the overrides, on the next Get.
+func (s *Store) InvalidatePacks() {
+	s.packsDirty.Store(true)
+	s.Invalidate()
 }
 
 // Catalog returns the English catalog the store validates against.
@@ -140,7 +175,31 @@ func (s *Store) refresh(ctx context.Context) (*Snapshot, error) {
 		}
 		return nil, err
 	}
-	return newSnapshot(s.cat, ov), nil
+	return newSnapshot(s.cat, ov, s.loadPacks(ctx)), nil
+}
+
+// loadPacks returns the compiled packs, recompiling them only when they are
+// dirty. A failed load keeps the previous packs and stays dirty.
+func (s *Store) loadPacks(ctx context.Context) *i18n.Packs {
+	s.mu.RLock()
+	src, theme, packs := s.packSrc, s.themeCat, s.packs
+	s.mu.RUnlock()
+	if src == nil || !s.packsDirty.CompareAndSwap(true, false) {
+		return packs
+	}
+	files, err := src(ctx)
+	if err != nil {
+		s.packsDirty.Store(true)
+		if s.logger != nil {
+			s.logger.Warn("i18n language pack load failed, serving the previous packs", slog.String("error", err.Error()))
+		}
+		return packs
+	}
+	packs = i18n.CompilePacks(s.cat, theme, files)
+	s.mu.Lock()
+	s.packs = packs
+	s.mu.Unlock()
+	return packs
 }
 
 // commit records a fresh load; the flight skips it when Invalidate ran meanwhile.
