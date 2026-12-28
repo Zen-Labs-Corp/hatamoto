@@ -26,24 +26,35 @@ var stringIDs = map[string]string{
 }
 
 // Localize returns the banner copy for l's locale. Labels: owner override, else
-// English. Title and text: owner override, else the saved copy (it counts as the
-// override of every locale that has none). localized: any override applied.
+// pack text, else English. Title and text: owner override for the locale, else
+// the saved copy when the owner changed it from the English default, else pack
+// text, else the saved copy. localized: any owner or pack text applied.
 func Localize(set Settings, l i18n.Localizer) (strs map[string]string, title, text string, localized bool) {
 	strs = make(map[string]string, len(DefaultStrings))
 	for k, english := range DefaultStrings {
-		if s, ok := l.Override(stringIDs[k]); ok {
+		if s, ok := l.Text(stringIDs[k]); ok {
 			strs[k] = s
 			localized = true
 		} else {
 			strs[k] = english
 		}
 	}
-	title, text = set.Title, set.Text
-	if s, ok := l.Override(stringIDs["title"]); ok {
-		title = s
+	return strs, pick(l, "title", set.Title), pick(l, "text", set.Text), localized
+}
+
+// pick resolves the banner title or text (key k of stringIDs) in owner-first
+// order. A saved copy equal to the English default counts as untouched, so a
+// pack can translate it.
+func pick(l i18n.Localizer, k, saved string) string {
+	id := stringIDs[k]
+	if s, ok := l.Override(id); ok {
+		return s
 	}
-	if s, ok := l.Override(stringIDs["text"]); ok {
-		text = s
+	if saved != DefaultStrings[k] {
+		return saved
 	}
-	return strs, title, text, localized
+	if s, ok := l.Text(id); ok {
+		return s
+	}
+	return saved
 }

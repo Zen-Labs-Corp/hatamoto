@@ -80,7 +80,7 @@ func init() {
 		if x.Title == "" {
 			x.Title = l.T(idPDFDocument)
 		}
-		if s, ok := l.Override(idPDFCantSee); ok {
+		if s, ok := l.Text(idPDFCantSee); ok {
 			x.CantSee = s // the template keeps the English literal: it holds a raw apostrophe
 		}
 		x.Height = min(max(intProp(w.P, "height", 600, -1<<30, 1<<30), 200), 2000)

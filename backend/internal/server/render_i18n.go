@@ -10,14 +10,14 @@ import (
 	"hatamoto.dev/core/internal/render"
 )
 
-// applyLocalizer sets v.Localizer for the page's locale. With no override in
+// applyLocalizer sets v.Localizer for the page's locale. With no owner or pack text in
 // the store it sets the English localizer without any locale work.
 func (s *Server) applyLocalizer(ctx context.Context, v *render.PageView) {
 	if s.i18n == nil {
 		return
 	}
 	snap := s.i18n.Get(ctx)
-	if !snap.HasOverrides() {
+	if !snap.Localized() {
 		v.Localizer = snap.For("")
 		return
 	}
@@ -32,14 +32,14 @@ func (s *Server) applyLocalizer(ctx context.Context, v *render.PageView) {
 
 // visitorLocalizer resolves public text outside the page view (form messages,
 // standalone pages). It is the zero Localizer without a store and the English
-// one, with no parsing or allocation, without overrides. Else it is the
+// one, with no parsing or allocation, without owner or pack text. Else it is the
 // locale of path's prefix on a multi-locale site, or the site default.
 func (s *Server) visitorLocalizer(ctx context.Context, path string) i18n.Localizer {
 	if s.i18n == nil {
 		return i18n.Localizer{}
 	}
 	snap := s.i18n.Get(ctx)
-	if !snap.HasOverrides() {
+	if !snap.Localized() {
 		return snap.For("")
 	}
 	var set *entity.LocaleSet

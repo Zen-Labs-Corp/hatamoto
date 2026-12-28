@@ -106,7 +106,7 @@ func commentUnsubscribeHandler(store commentUnsubscriber, key []byte, site func(
 			p.SiteName = name
 			l := loc()
 			p.Lang = "en"
-			if l.HasOverrides() {
+			if l.Localized() {
 				p.Lang = l.Locale()
 				if i18n.IsRTL(p.Lang) {
 					p.Dir = "rtl"
