@@ -173,6 +173,10 @@ const maxUploadBody = maxUploadBytes + 1<<20
 // reads it (the CSRF check reads the first field).
 func (a *Admin) limitUploadBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == a.url("settings", "locales", "packs", "install") {
+			// No Content-Length refusal: the handler answers an oversized pack inline.
+			r.Body = http.MaxBytesReader(w, r.Body, maxLanguagePackBody)
+		}
 		if r.Method == http.MethodPost && r.URL.Path == a.url(streamedUploadPath) {
 			if r.ContentLength > maxUploadBody {
 				http.Error(w, "A package can be at most 64 MB.", http.StatusRequestEntityTooLarge)

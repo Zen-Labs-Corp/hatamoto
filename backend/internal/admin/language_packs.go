@@ -145,8 +145,13 @@ func removePackWarning(tag string) string {
 	return "Core text in " + localeDisplayName(tag) + " falls back to English or your own edits. Your pages are not changed."
 }
 
-// maxLanguagePackUpload is the general admin form cap (formcap.go): a pack is compressed text.
-const maxLanguagePackUpload = 8 << 20
+// maxLanguagePackUpload is the largest pack the form takes (the catalog cap).
+const maxLanguagePackUpload = i18n.PackMaxBytes
+
+// maxLanguagePackBody bounds the whole upload form: the pack plus form overhead.
+const maxLanguagePackBody = maxLanguagePackUpload + 1<<20
+
+const packTooLarge = "The file is larger than 8 MiB. Install larger packs with hatamoto package install."
 
 // languagePackInstallData is the install and update page: the upload form, or
 // (Confirm set) the confirmation step.
@@ -232,6 +237,14 @@ func (a *Admin) handleLanguagePackInstall(w http.ResponseWriter, r *http.Request
 	}
 	// The CSRF middleware may have parsed the form already.
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			a.renderLanguagePackInstall(w, r, http.StatusUnprocessableEntity, languagePackInstallData{
+				Title:   languagePackTitle("", ""),
+				Summary: []ui.FieldError{{ID: "language-pack-file", Label: "File", Message: packTooLarge}},
+			})
+			return
+		}
 		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read. Nothing was installed.")
 		return
 	}
@@ -255,7 +268,7 @@ func (a *Admin) handleLanguagePackInstall(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if len(data) > maxLanguagePackUpload {
-		fail("The file is larger than 8 MiB. Install larger packs with hatamoto package install.")
+		fail(packTooLarge)
 		return
 	}
 	sum, err := lp.InspectLanguagePack(r.Context(), data)

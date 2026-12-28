@@ -208,16 +208,24 @@ func TestLanguagePackInstallNoFile(t *testing.T) {
 func TestLanguagePackInstallTooLarge(t *testing.T) {
 	t.Parallel()
 	g, fake := packsFixture(t)
-	rec := postPack(g, filePart(strings.Repeat("a", maxLanguagePackUpload+1)))
-	// The form cap answers first when it is the lower limit; either way nothing is read as a pack.
-	if rec.Code != 422 && rec.Code != 413 {
-		t.Fatalf("too large = %d", rec.Code)
-	}
-	if rec.Code == 422 && !strings.Contains(rec.Body.String(), "hatamoto package install") {
-		t.Errorf("the refusal lacks the CLI hint: %s", rec.Body.String())
+	// Just over the cap, and well over it (past the form overhead): both get the inline sentence.
+	for _, n := range []int{maxLanguagePackUpload + 1, maxLanguagePackBody + 1} {
+		rec := postPack(g, filePart(strings.Repeat("a", n)))
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), "hatamoto package install") {
+			t.Fatalf("%d bytes = %d: %.200s", n, rec.Code, rec.Body.String())
+		}
 	}
 	if len(fake.installs) != 0 {
 		t.Errorf("installs = %v", fake.installs)
+	}
+}
+
+func TestLanguagePackInstallAtCap(t *testing.T) {
+	t.Parallel()
+	g, fake := packsFixture(t)
+	fake.sum = LanguagePackSummary{Name: "nl", Tag: "nl", Version: "1.0.0"}
+	if rec := postPack(g, filePart(strings.Repeat("a", maxLanguagePackUpload))); rec.Code != 303 {
+		t.Fatalf("a pack of the allowed size = %d: %.200s", rec.Code, rec.Body.String())
 	}
 }
 

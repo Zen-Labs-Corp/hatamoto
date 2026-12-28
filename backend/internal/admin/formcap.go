@@ -14,6 +14,8 @@ func (a *Admin) ownBodyLimit(p string) bool {
 	switch {
 	case p == a.url("media")+"/upload", p == a.url(streamedUploadPath):
 		return true
+	case p == a.url("settings", "locales", "packs", "install"):
+		return true // capped by limitUploadBody
 	case strings.HasPrefix(p, a.url("media")+"/") && strings.HasSuffix(p, "/replace"):
 		return true
 	case strings.HasPrefix(p, a.adminPath+csvBase), strings.HasPrefix(p, a.adminPath+importBase):
