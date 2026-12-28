@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteaccess"
 )
@@ -114,6 +115,10 @@ type Config struct {
 	// Language is the BCP 47 site language ("en" by default): <html lang>,
 	// JSON-LD inLanguage and feed language.
 	Language string
+	// AdminLanguage is the admin language for users who have not chosen their
+	// own, a normalized BCP 47 tag; "" is English. Unlike Language it never
+	// affects public output.
+	AdminLanguage string
 	// Locales is the full list of public locales in display order, the
 	// default included (nil = a single-locale site). The default locale is
 	// Language.
@@ -214,6 +219,9 @@ const (
 // ErrInvalidSitemapNaming is returned by Update for a sitemap naming other
 // than group or legacy (the column has no CHECK, an expand-only migration).
 var ErrInvalidSitemapNaming = errors.New("invalid sitemap naming")
+
+// ErrInvalidAdminLanguage is returned by SetAdminLanguage for a tag that is not BCP 47.
+var ErrInvalidAdminLanguage = errors.New("siteconfig: invalid admin language")
 
 // ErrInvalidPageCache is returned by Update for out-of-range page cache values.
 var ErrInvalidPageCache = errors.New("invalid page cache setting")
@@ -854,6 +862,32 @@ func (s *Store) SetReviewEnabled(ctx context.Context, on bool) error {
 	return nil
 }
 
+// SetAdminLanguage stores the site's admin default language and drops the
+// cached settings. The tag is normalized; "" clears it (English).
+func (s *Store) SetAdminLanguage(ctx context.Context, tag string) error {
+	var val any // nil writes NULL
+	if tag != "" {
+		norm, ok := i18n.NormalizeLocale(tag)
+		if !ok {
+			return ErrInvalidAdminLanguage
+		}
+		val = norm
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := database.ExecAs(ctx, conn, `
+		UPDATE hatamoto_site_config SET admin_language = $1, updated_at = NOW()
+		WHERE id = TRUE`, val); err != nil {
+		return fmt.Errorf("set admin language: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
 // SetCSPEnforce stores the page protection choice and drops the cached settings.
 func (s *Store) SetCSPEnforce(ctx context.Context, on bool) error {
 	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
@@ -1078,7 +1112,8 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		       admin_brand_name, admin_logo_url, admin_accent,
 		       admin_managed_by_text, admin_managed_by_url,
 		       visitor_entry, favicon_url, review_enabled, csp_enforce,
-		       public_content_api, public_content_api_as_of, mcp_oauth_enabled, media_max_doc_mb, media_max_av_mb
+		       public_content_api, public_content_api_as_of, mcp_oauth_enabled, media_max_doc_mb, media_max_av_mb,
+		       COALESCE(admin_language, '')
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
@@ -1100,6 +1135,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		&cfg.AdminBrand.ManagedText, &cfg.AdminBrand.ManagedURL,
 		&visitorEntry, &cfg.FaviconURL, &cfg.ReviewEnabled, &cspEnforce,
 		&cfg.PublicContentAPI, &cfg.PublicContentAPIAsOf, &cfg.MCPOAuth, &mediaDocMB, &mediaAVMB,
+		&cfg.AdminLanguage,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotConfigured

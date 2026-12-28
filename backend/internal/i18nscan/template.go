@@ -238,7 +238,11 @@ func (s *stitcher) pipe(p *parse.PipeNode, ctx string) {
 		}
 		id, ok := cmd.Args[0].(*parse.IdentifierNode)
 		if !ok {
-			s.operands(cmd.Args, "")
+			if len(cmd.Args) == 1 { // a lone (pipe): its value is the shown value, {{(cond .A "x" "y")}}
+				s.operands(cmd.Args, ctx)
+				continue
+			}
+			s.operands(cmd.Args, "") // .Vals.Get "x": a method's arguments are operands
 			continue
 		}
 		args := cmd.Args[1:]

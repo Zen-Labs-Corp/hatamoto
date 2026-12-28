@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/config"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/runenv"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -146,13 +147,17 @@ type View struct {
 	// SiteURL is the public site the sidebar's "Open site" button opens.
 	SiteURL string
 	Lang    string
-	Theme   string
+	// Dir is "ltr" or "rtl", from Lang.
+	Dir   string
+	Theme string
 	// Density is "compact" or "comfortable"; only compact renders an attribute.
 	Density string
 	Path    string
 	// adminPath is the admin URL prefix of the instance that built the view;
 	// use prefix(), which falls back to the default for a hand-made View.
 	adminPath string
+	// loc is the admin text of Lang; the zero value means English.
+	loc i18n.Localizer
 	// speculation is the instance's prebuilt speculation rules JSON; empty for a hand-made View.
 	speculation template.HTML
 	// appVersion is the running build as the colophon shows it ("v1.4.2" or
@@ -370,6 +375,7 @@ func (a *Admin) funcMap() template.FuncMap {
 	return template.FuncMap{
 		// adminPath() is the prefix; adminPath "users" .ID joins parts under it.
 		"adminPath":   func(parts ...string) string { return a.url(parts...) },
+		"tr":          adminTr,
 		"fmtDate":     fmtDate,
 		"fmtDateTime": fmtDateTime,
 		"fmtTime":     fmtTime,
@@ -562,7 +568,7 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 	as, _ := a.state()
 	ctx := r.Context()
 	v := &View{
-		Title: title, SiteName: a.deps.SiteNameFallback, Lang: "en", Theme: themeOf(r), Density: densityOf(r), Path: r.URL.Path, adminPath: a.adminPath, speculation: a.speculation, appVersion: a.appVersion,
+		Title: title, SiteName: a.deps.SiteNameFallback, Theme: themeOf(r), Density: densityOf(r), Path: r.URL.Path, adminPath: a.adminPath, speculation: a.speculation, appVersion: a.appVersion,
 		Nonce: Nonce(ctx), CSRF: csrfToken(ctx), Assets: as, User: userFrom(ctx), vw: a.viewerOf(ctx),
 	}
 	v.SiteNotices = v.viewer().Can(authz.ActionSettingsManage)
@@ -596,6 +602,9 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 			v.NoSiteAddress = cfg.SetupCompletedAt != nil && a.deps.BaseURL != nil && a.siteAddress(r) == ""
 		}
 	}
+	v.loc = a.adminLocalizer(ctx, cfg, v.User)
+	v.Lang = v.loc.Locale()
+	v.Dir = viewDir(v.Lang)
 	if a.deps.AsOfLink != nil && v.viewer().Can(authz.ActionAuditRead) {
 		zone := "UTC"
 		if cfg != nil && cfg.Timezone != "" {
