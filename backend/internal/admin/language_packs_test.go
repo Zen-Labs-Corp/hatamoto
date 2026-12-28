@@ -95,9 +95,12 @@ func localesBody(t *testing.T, g *ownerRig) string {
 func TestLocalesLanguagePacksCard(t *testing.T) {
 	t.Parallel()
 	g, _ := packsFixture(t,
-		LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.2.0", Signed: true, Signer: "Custom signer k1", Loaded: true, Public: PackText{Present: true, Available: true, Percent: 100, Outdated: 3}},
+		LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.2.0", Signed: true, Signer: "Custom signer k1", Loaded: true, Public: PackText{Present: true, Available: true, Percent: 100, Outdated: 3}, Admin: PackText{Present: true}},
 		LanguagePackInfo{Name: "es-mx", Tag: "es-MX", Version: "0.1.0", Loaded: false})
 	body := localesBody(t, g)
+	if !strings.Contains(body, "Kept for later") || !strings.Contains(body, "The admin is in English for now.") || strings.Contains(body, `title="The admin is in English`) {
+		t.Error("the admin-text explanation is not visible text")
+	}
 	for _, want := range []string{
 		"Language packs", "Dutch", "Custom signer k1", "100%", "3 outdated", "Unsigned", "Not loaded", "English is used instead.",
 		"Owner texts you edited still win over a pack. Packs are plain text. English is used for anything a pack does not cover.",

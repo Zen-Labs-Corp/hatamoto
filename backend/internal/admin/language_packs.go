@@ -129,7 +129,7 @@ func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
 	}
 	adminText := ui.Cell{Text: "—"}
 	if p.Loaded && p.Admin.Present {
-		adminText = ui.Cell{Text: "Kept for later", Title: "The admin is in English for now."}
+		adminText = ui.Cell{Text: "Kept for later", Notes: []string{"The admin is in English for now."}}
 	}
 	remove := a.url("settings", "locales", "packs", "remove", p.Name)
 	return ui.Row{
