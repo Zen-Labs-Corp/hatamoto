@@ -5,10 +5,33 @@ import (
 	"strings"
 )
 
+// MissingReason says why an English entry counts as missing in a pack.
+type MissingReason string
+
+const (
+	MissingUntranslated MissingReason = "untranslated" // absent or empty text
+	MissingPlaceholders MissingReason = "placeholders" // placeholders differ from English
+	MissingPluralForm   MissingReason = "plural"       // a plural form the locale needs is absent; Form names it
+	MissingNotPlural    MissingReason = "not plural"   // plural forms on a non-plural entry
+)
+
 // Missing is an English entry a pack does not cover usably.
 type Missing struct {
 	ID     string
-	Detail string // "" untranslated, "placeholders", "plural: few", "not plural"
+	Reason MissingReason
+	Form   string // the plural category, MissingPluralForm only
+}
+
+// Note is the short display note: "" untranslated, "placeholders",
+// "not plural" or "plural: few".
+func (m Missing) Note() string {
+	switch m.Reason {
+	case MissingPlaceholders, MissingNotPlural:
+		return string(m.Reason)
+	case MissingPluralForm:
+		return "plural: " + m.Form
+	}
+	return ""
 }
 
 // PackReport is the result of checking one pack catalog file against the
@@ -68,12 +91,12 @@ func (c *Catalog) CheckPack(f *PackFile) *PackReport {
 		known[e.ID] = true
 		pe, ok := byID[e.ID]
 		if !ok || pe.Text == "" {
-			r.Missing = append(r.Missing, Missing{ID: e.ID})
+			r.Missing = append(r.Missing, Missing{ID: e.ID, Reason: MissingUntranslated})
 			continue
 		}
-		texts, detail := packTexts(e, pe, required)
-		if detail != "" {
-			r.Missing = append(r.Missing, Missing{ID: e.ID, Detail: detail})
+		texts, reason, form := packTexts(e, pe, required)
+		if reason != "" {
+			r.Missing = append(r.Missing, Missing{ID: e.ID, Reason: reason, Form: form})
 			continue
 		}
 		r.Translated++
@@ -95,29 +118,29 @@ func (c *Catalog) CheckPack(f *PackFile) *PackReport {
 	return r
 }
 
-// packTexts returns the compiled texts of one pack entry, or the Missing
-// detail ("placeholders", "plural: few", "not plural") when it is unusable.
-func packTexts(e Entry, pe PackEntry, required []string) (map[string]string, string) {
+// packTexts returns the compiled texts of one pack entry, or the reason (and
+// the plural form for MissingPluralForm) when it is unusable.
+func packTexts(e Entry, pe PackEntry, required []string) (map[string]string, MissingReason, string) {
 	isPlural := len(e.Plural) > 0
 	if !isPlural && len(pe.Plural) > 0 {
-		return nil, "not plural"
+		return nil, MissingNotPlural, ""
 	}
 	if CheckPlaceholders(e.Text, pe.Text, false) != nil {
-		return nil, "placeholders"
+		return nil, MissingPlaceholders, ""
 	}
 	texts := map[string]string{Key(e.ID, "other"): pe.Text}
 	if !isPlural {
-		return texts, ""
+		return texts, "", ""
 	}
 	for _, form := range required {
 		text := pe.Plural[form]
 		if text == "" {
-			return nil, "plural: " + form
+			return nil, MissingPluralForm, form
 		}
 		if CheckPlaceholders(e.Text, text, true) != nil {
-			return nil, "placeholders"
+			return nil, MissingPlaceholders, ""
 		}
 		texts[Key(e.ID, form)] = text
 	}
-	return texts, ""
+	return texts, "", ""
 }

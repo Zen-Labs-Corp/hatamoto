@@ -48,28 +48,28 @@ func TestLanguagePackCheck(t *testing.T) {
 		"wrong placeholder": {
 			f:        packOf("fr", PackEntry{ID: "core.t.plain", Text: "T {other}"}, frCount),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.plain", "placeholders"}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.plain", Reason: MissingPlaceholders}}, wantTr: 1, wantPct: 50,
 			notIn: []string{"core.t.plain"},
 		},
 		"plural form missing for pl": {
 			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
 				PackEntry{ID: "core.t.count", Text: "P {n}", Plural: map[string]string{"one": "P1 {n}", "many": "P5 {n}"}}),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.count", "plural: few"}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.count", Reason: MissingPluralForm, Form: "few"}}, wantTr: 1, wantPct: 50,
 			notIn: []string{"core.t.count", "core.t.count:one", "core.t.count:many"},
 		},
 		"pl wrong placeholder in few": {
 			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
 				PackEntry{ID: "core.t.count", Text: "P {n}", Plural: map[string]string{"one": "P1 {n}", "few": "P2 {x}", "many": "P5 {n}"}}),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.count", "placeholders"}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.count", Reason: MissingPlaceholders}}, wantTr: 1, wantPct: 50,
 			notIn: []string{"core.t.count", "core.t.count:one", "core.t.count:few", "core.t.count:many"},
 		},
 		"pl other omits n": {
 			f: packOf("pl", PackEntry{ID: "core.t.plain", Text: "T {site}"},
 				PackEntry{ID: "core.t.count", Text: "P", Plural: plPlural}),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.count", "placeholders"}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.count", Reason: MissingPlaceholders}}, wantTr: 1, wantPct: 50,
 			notIn: []string{"core.t.count", "core.t.count:few"},
 		},
 		"pl complete": {
@@ -87,12 +87,12 @@ func TestLanguagePackCheck(t *testing.T) {
 		"empty text": {
 			f:        packOf("fr", PackEntry{ID: "core.t.plain", Text: ""}, frCount),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.plain", ""}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.plain", Reason: MissingUntranslated}}, wantTr: 1, wantPct: 50,
 		},
 		"plural on plain": {
 			f:        packOf("fr", PackEntry{ID: "core.t.plain", Text: "T {site}", Plural: map[string]string{"one": "x"}}, frCount),
 			catalog:  c,
-			wantMiss: []Missing{{"core.t.plain", "not plural"}}, wantTr: 1, wantPct: 50,
+			wantMiss: []Missing{{ID: "core.t.plain", Reason: MissingNotPlural}}, wantTr: 1, wantPct: 50,
 		},
 		"stale source still compiled": {
 			f:       packOf("fr", PackEntry{ID: "core.t.plain", Text: "T {site}", Source: "0000000000000000"}, frCount),
@@ -175,4 +175,20 @@ func mustLookup(t *testing.T, c *Catalog, id string) Entry {
 		t.Fatalf("no entry %s", id)
 	}
 	return e
+}
+
+func TestMissingNote(t *testing.T) {
+	for _, tc := range []struct {
+		m    Missing
+		want string
+	}{
+		{Missing{Reason: MissingUntranslated}, ""},
+		{Missing{Reason: MissingPlaceholders}, "placeholders"},
+		{Missing{Reason: MissingNotPlural}, "not plural"},
+		{Missing{Reason: MissingPluralForm, Form: "few"}, "plural: few"},
+	} {
+		if got := tc.m.Note(); got != tc.want {
+			t.Errorf("%v.Note() = %q, want %q", tc.m, got, tc.want)
+		}
+	}
 }
