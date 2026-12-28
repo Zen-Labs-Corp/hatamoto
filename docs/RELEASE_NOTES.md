@@ -1,5 +1,12 @@
 # Release notes
 
+## Next release: Still AVIF originals in the media library
+
+- **What.** Upload, replace, plugin staging and the image picker accept still AVIF images. Copies are made with the existing encoder. AVIF sequences and HEIC/HEIF are unchanged. There is no fallback for browsers that cannot show AVIF, and metadata is not removed from AVIF files.
+- **Compatibility.** Sites with AVIF files in the library see them in the image picker and in the image count of the rebuild job.
+- **Plugins.** `StageBlob` and attach accept still AVIF. The signature is unchanged.
+- **Migration.** None.
+
 ## Next release: Site design tokens on section-only pages
 
 - **What.** Changes to design tokens now reach theme sections even on pages that use no native builder blocks.
