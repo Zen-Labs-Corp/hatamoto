@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -83,5 +84,16 @@ func TestMPReturnID(t *testing.T) {
 	}
 	if got := P("core.test.b", "{n} items", "one", "{n} item"); got != "core.test.b" {
 		t.Errorf("P = %q", got)
+	}
+}
+
+func TestParseFileFormatError(t *testing.T) {
+	_, err := ParseFile([]byte(`{"format":2,"scope":"public","locale":"en","entries":[]}`))
+	var fe *FormatError
+	if !errors.As(err, &fe) || fe.Got != 2 || fe.Min != 1 || fe.Max != 1 {
+		t.Fatalf("want *FormatError{2,1,1}, got %#v", err)
+	}
+	if got, want := (&FormatError{3, 1, 2}).Error(), "catalog format 3, this core reads formats 1 to 2"; got != want {
+		t.Fatalf("range message %q, want %q", got, want)
 	}
 }
