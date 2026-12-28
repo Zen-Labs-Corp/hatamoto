@@ -82,7 +82,7 @@ func TestAdminLangPacks(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("after install: %d rows", len(got))
 	}
-	want := admin.LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true, Public: admin.PackText{Present: true, Available: true, Percent: 100}}
+	want := admin.LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true, Public: admin.PackText{Present: true, Available: true, Used: true, Percent: 100}}
 	if got[0] != want {
 		t.Fatalf("row = %+v, want %+v", got[0], want)
 	}
