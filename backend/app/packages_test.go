@@ -163,3 +163,31 @@ func TestPackageRemoveUsage(t *testing.T) {
 		}
 	}
 }
+
+func TestPluginPackOfLanguagePackDirNamesI18nPack(t *testing.T) {
+	dir := checkPackDir(t, false, nil)
+	var out bytes.Buffer
+	err := runPack(packages.KindPlugin, []string{dir, "--out", filepath.Join(t.TempDir(), "x.hmp")}, &out)
+	if err == nil || !strings.Contains(err.Error(), "use `hatamoto i18n pack`") {
+		t.Errorf("a language pack dir through `plugin pack`: %v", err)
+	}
+}
+
+func TestPackCommand(t *testing.T) {
+	for k, want := range map[packages.Kind]string{
+		packages.KindLanguagePack: "hatamoto i18n pack",
+		packages.KindKit:          "hatamoto kit pack",
+		packages.KindPlugin:       "hatamoto plugin pack",
+	} {
+		if got := packCommand(k); got != want {
+			t.Errorf("packCommand(%s) = %q, want %q", k, got, want)
+		}
+	}
+}
+
+func TestI18nPackRefusesListDirs(t *testing.T) {
+	var out bytes.Buffer
+	if err := runPack(packages.KindLanguagePack, []string{"--list-dirs"}, &out); err == nil {
+		t.Error("--list-dirs must not be a flag of i18n pack")
+	}
+}
