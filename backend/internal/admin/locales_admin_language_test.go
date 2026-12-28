@@ -134,3 +134,20 @@ func TestAdminLanguageDefaultSignIn(t *testing.T) {
 		t.Error("sign-in page does not follow the site default")
 	}
 }
+
+// A refused choice ties the radio group to the error summary.
+func TestAdminLanguageDefaultRefusedDescribedBy(t *testing.T) {
+	t.Parallel()
+
+	g, _, _, _ := adminLanguageRig(t)
+	code, body := postAdminLanguage(g, "owner-token", "fr")
+	if code != 422 {
+		t.Fatalf("POST = %d, want 422", code)
+	}
+	if !strings.Contains(body, `id="admin-language-choice"`) || !strings.Contains(body, `aria-describedby="hm-form-errors"`) {
+		t.Errorf("fieldset is not described by the error summary:\n%s", body)
+	}
+	if strings.Contains(localesBody(t, g), `aria-describedby="hm-form-errors"`) {
+		t.Error("described by an error summary that is not shown")
+	}
+}
