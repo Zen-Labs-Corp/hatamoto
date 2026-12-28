@@ -30,13 +30,14 @@ func connectScratchAdmin(ctx context.Context, dsn string) (*pgx.Conn, error) {
 	defer cancel()
 	c, err := pgx.Connect(cctx, dsn)
 	if err != nil {
-		return nil, fmt.Errorf("DATABASE_URL is set but Postgres is unreachable (%w); start it or unset DATABASE_URL to skip", err)
+		return nil, fmt.Errorf("DATABASE_URL is set but connecting to Postgres failed (%w); fix it or unset DATABASE_URL to skip", err)
 	}
 	return c, nil
 }
 
 // createScratchDatabase creates database name, retrying only SQLSTATE 55006
-// (template1 in use by a concurrent create from another package's tests).
+// (object in use: another session is connected to the template database; the
+// server waits before raising it, so it is not the instant 0.00s failure).
 func createScratchDatabase(ctx context.Context, exec func(context.Context, string) error, name string, tries int, wait time.Duration) error {
 	var err error
 	for i := 1; i <= tries; i++ {

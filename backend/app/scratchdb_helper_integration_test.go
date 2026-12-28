@@ -60,3 +60,16 @@ func TestScratchDB_NoRetryOnOtherErrors(t *testing.T) {
 		t.Fatalf("err=%v calls=%d", err, calls)
 	}
 }
+
+func TestScratchDB_RetryIsBounded(t *testing.T) {
+	calls := 0
+	exec := func(context.Context, string) error {
+		calls++
+		return &pgconn.PgError{Code: "55006"}
+	}
+	err := createScratchDatabase(context.Background(), exec, "hm_t_x", 3, time.Millisecond)
+	var pgErr *pgconn.PgError
+	if calls != 3 || !errors.As(err, &pgErr) || pgErr.Code != "55006" || !strings.Contains(err.Error(), "DATABASE_URL") {
+		t.Fatalf("err=%v calls=%d", err, calls)
+	}
+}
