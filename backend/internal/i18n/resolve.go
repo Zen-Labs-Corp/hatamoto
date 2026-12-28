@@ -169,7 +169,10 @@ func (l Localizer) Text(id string) (string, bool) {
 	return "", false
 }
 
-// Localized reports whether l holds owner or pack text for its locale.
+// Localized reports whether l holds owner or pack text of core strings for its
+// locale. A pack that only carries theme.default text does not count (see
+// ThemePack), unlike Resolver.Localized, which is true for any pack: that one
+// decides the memoised path, this one whether core text can differ.
 func (l Localizer) Localized() bool {
 	return l.layers[0] != nil || l.layers[1] != nil || l.layers[2] != nil || l.layers[3] != nil
 }
