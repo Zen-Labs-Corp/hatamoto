@@ -64,6 +64,9 @@ func TestSniffUploadAVIF(t *testing.T) {
 		{"still", string(avifHead()), true},
 		{"sequence major", avis, false},
 		{"sequence compatible", "\x00\x00\x00\x18ftypavif\x00\x00\x00\x00avifavis", false},
+		{"size zero hides brands", "\x00\x00\x00\x00ftypavif\x00\x00\x00\x00avifavis", false},
+		{"size one hides brands", "\x00\x00\x00\x01ftypavif\x00\x00\x00\x00avifavis", false},
+		{"size past the head", "\x00\x00\xff\xffftypavif\x00\x00\x00\x00avifavis", false},
 		{"mif1 with avif", "\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1avif", false},
 	}
 	for _, c := range cases {

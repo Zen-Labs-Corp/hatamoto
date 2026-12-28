@@ -57,8 +57,13 @@ func sniffAVIF(head []byte) string {
 	if len(head) < 16 || string(head[4:8]) != "ftyp" || string(head[8:12]) != "avif" {
 		return ""
 	}
-	end := min(int(binary.BigEndian.Uint32(head[:4])), len(head))
-	for i := 16; i+4 <= end; i += 4 {
+	size := int(binary.BigEndian.Uint32(head[:4]))
+	// Size 0 (to end of file) and 1 (64-bit size) or a box past the head hide
+	// part of the brand list, so an avis brand could be missed: refuse.
+	if size < 16 || size > len(head) {
+		return ""
+	}
+	for i := 16; i+4 <= size; i += 4 {
 		if string(head[i:i+4]) == "avis" {
 			return ""
 		}
