@@ -72,6 +72,9 @@ func runI18nExtract(args []string, out, errOut io.Writer) error {
 	if literals && (check || outPath != "") {
 		return errors.New("i18n extract: --literals writes nothing; drop --check/--out")
 	}
+	if literals && scope == i18n.ScopePublic {
+		return errors.New("i18n extract: --literals counts admin literals; drop --scope public")
+	}
 	if check && outPath == "-" {
 		return errors.New("i18n extract: --check and --out - do not combine")
 	}
@@ -81,18 +84,14 @@ func runI18nExtract(args []string, out, errOut io.Writer) error {
 	if literals {
 		return printI18nLiterals(root, out)
 	}
-	res, err := i18nscan.ScanAll(root)
-	if err != nil {
-		return fmt.Errorf("i18n extract:\n%w", err)
-	}
 	type target struct {
 		scope   string
 		entries []i18n.Entry
 		path    string
 	}
 	all := []target{
-		{i18n.ScopePublic, res.Public, filepath.Join(root, filepath.FromSlash(i18nCatalogPath))},
-		{i18n.ScopeAdmin, res.Admin, filepath.Join(root, filepath.FromSlash(i18nAdminPath))},
+		{scope: i18n.ScopePublic, path: filepath.Join(root, filepath.FromSlash(i18nCatalogPath))},
+		{scope: i18n.ScopeAdmin, path: filepath.Join(root, filepath.FromSlash(i18nAdminPath))},
 	}
 	var targets []target
 	for _, t := range all {
@@ -101,6 +100,26 @@ func runI18nExtract(args []string, out, errOut io.Writer) error {
 		case scope == "" && outPath != "" && t.scope != i18n.ScopePublic:
 		default:
 			targets = append(targets, t)
+		}
+	}
+	// Without an admin target only the public declarations are scanned, so a
+	// broken admin template cannot block a public extract.
+	var res *i18nscan.Result
+	if slices.ContainsFunc(targets, func(t target) bool { return t.scope == i18n.ScopeAdmin }) {
+		res, err = i18nscan.ScanAll(root)
+	} else {
+		var pub []i18n.Entry
+		pub, err = i18nscan.Scan(root)
+		res = &i18nscan.Result{Public: pub}
+	}
+	if err != nil {
+		return fmt.Errorf("i18n extract:\n%w", err)
+	}
+	for i := range targets {
+		if targets[i].scope == i18n.ScopePublic {
+			targets[i].entries = res.Public
+		} else {
+			targets[i].entries = res.Admin
 		}
 	}
 	drift := false

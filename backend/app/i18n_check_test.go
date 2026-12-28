@@ -197,3 +197,55 @@ func TestI18nPackBuildsLanguagePack(t *testing.T) {
 		t.Errorf("output:\n%s", out.String())
 	}
 }
+
+func TestI18nCheckAdminScope(t *testing.T) {
+	cat, err := i18n.NewAdminCatalog(
+		i18n.Entry{ID: "admin.t.save", Text: "Save"},
+		i18n.Entry{ID: "admin.t.cancel", Text: "Cancel"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	full := i18ntest.PackFile(cat, i18n.ScopeAdmin, i18ntest.PseudoTag, i18ntest.Pseudo)
+
+	var out bytes.Buffer
+	if checkAdminScope(&out, cat, &full) {
+		t.Errorf("full pack reported as bad:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "admin: 2 of 2 translated\n") {
+		t.Errorf("full pack output:\n%s", out.String())
+	}
+
+	part := full
+	part.Entries = nil
+	for _, pe := range full.Entries {
+		if pe.ID != "admin.t.cancel" {
+			part.Entries = append(part.Entries, pe)
+		}
+	}
+	part.Entries = append(part.Entries, i18n.PackEntry{ID: "admin.t.gone", Text: "x"})
+	out.Reset()
+	if !checkAdminScope(&out, cat, &part) {
+		t.Errorf("partial pack reported as clean:\n%s", out.String())
+	}
+	for _, want := range []string{
+		"admin: 1 of 2 translated",
+		"  missing  admin.t.cancel\n",
+		"  extra    admin.t.gone        (dropped at install)\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestI18nCheckAdminScopeEmptyCatalogUnchanged(t *testing.T) {
+	f := i18n.PackFile{Entries: []i18n.PackEntry{{ID: "a", Text: "x"}, {ID: "b", Text: "y"}}}
+	var out bytes.Buffer
+	if checkAdminScope(&out, i18n.Admin(), &f) {
+		t.Error("empty catalog reported as bad")
+	}
+	if want := "admin: 2 entries, not measured (core has no admin catalog yet)\n"; out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}

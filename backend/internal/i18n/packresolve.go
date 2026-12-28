@@ -29,6 +29,22 @@ func (p *Packs) Len() int {
 	return len(locs)
 }
 
+// publicLen is the number of locales with public or theme text: what the
+// public resolver serves. Admin-only packs do not make it localized. It is
+// nil-safe.
+func (p *Packs) publicLen() int {
+	if p == nil {
+		return 0
+	}
+	locs := make(map[string]struct{}, len(p.core))
+	for _, m := range []map[string]map[string]string{p.core, p.theme} {
+		for loc := range m {
+			locs[loc] = struct{}{}
+		}
+	}
+	return len(locs)
+}
+
 // AdminTexts returns the compiled admin texts of locale, or nil when there are
 // none. It is nil-safe; the map is shared and must not be modified.
 func (p *Packs) AdminTexts(locale string) map[string]string {

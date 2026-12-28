@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -30,7 +31,9 @@ const ServerAdminGlob = "internal/server/admin_*.go"
 //	ui.FieldError{Label: L, Message: M}  "go:field.Label", "go:field.Message"
 //	                                     (also positional, and bare FieldError
 //	                                     inside package ui)
-//	<expr>.Errors[k] = MSG               "go:errors"
+//	<map>[k] = MSG                       "go:errors" (<map> is an identifier or
+//	                                     selector named Errors, Errs, Err,
+//	                                     errors or errs)
 //
 // A message expression counts when it holds a string literal with a letter,
 // outside i18n.M, P, AM and AP calls. The kind argument and the field ID never
@@ -148,16 +151,27 @@ func ScanGoFile(fset *token.FileSet, name string, src []byte) ([]Literal, error)
 			if n.Tok != token.ASSIGN || len(n.Lhs) != 1 || len(n.Rhs) != 1 {
 				break
 			}
-			if ix, ok := n.Lhs[0].(*ast.IndexExpr); ok {
-				if sel, ok := ix.X.(*ast.SelectorExpr); ok && sel.Sel.Name == "Errors" {
-					add("go:errors", n.Rhs[0])
-				}
+			if ix, ok := n.Lhs[0].(*ast.IndexExpr); ok && errMapName(ix.X) {
+				add("go:errors", n.Rhs[0])
 			}
 		}
 		return true
 	})
 	sortLiterals(out)
 	return out, nil
+}
+
+// errMapNames are the map names whose assigned values are field messages.
+var errMapNames = []string{"Errors", "Errs", "Err", "errors", "errs"}
+
+func errMapName(e ast.Expr) bool {
+	switch x := e.(type) {
+	case *ast.Ident:
+		return slices.Contains(errMapNames, x.Name)
+	case *ast.SelectorExpr:
+		return slices.Contains(errMapNames, x.Sel.Name)
+	}
+	return false
 }
 
 func isIdent(e ast.Expr, name string) bool {
@@ -181,11 +195,16 @@ func literalIn(e ast.Expr, local string) (string, token.Pos, bool) {
 	var text string
 	var pos token.Pos
 	found := false
-	ast.Inspect(e, func(n ast.Node) bool {
+	var visit func(n ast.Node) bool
+	visit = func(n ast.Node) bool {
 		if found {
 			return false
 		}
 		switch n := n.(type) {
+		case *ast.IndexExpr:
+			// A map key is never the message.
+			ast.Inspect(n.X, visit)
+			return false
 		case *ast.CallExpr:
 			if sel, ok := n.Fun.(*ast.SelectorExpr); ok && isIdent(sel.X, local) && isDeclFunc(sel.Sel.Name) {
 				return false
@@ -198,6 +217,7 @@ func literalIn(e ast.Expr, local string) (string, token.Pos, bool) {
 			}
 		}
 		return true
-	})
+	}
+	ast.Inspect(e, visit)
 	return text, pos, found
 }

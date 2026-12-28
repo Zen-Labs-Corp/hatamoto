@@ -13,6 +13,7 @@ docs/ADMIN_UI_RULES.md                                     backend  ./internal/a
 backend/web/admin/**                                       backend  ./internal/admin/designcheck
 docs/ADMIN_UI_RULES.md                                     backend  ./internal/admin/designcheck
 backend/internal/admin/*                                   backend  ./internal/admin/designcheck
+backend/testdata/i18n-literals.json                        backend  ./internal/admin/designcheck
 docs/CANVAS.md                                             backend  ./internal/admin
 scripts/admin-qa/**                                        backend  ./internal/admin
 backend/internal/admin/testdata/canvas_protocol_cases.json backend  ./internal/render

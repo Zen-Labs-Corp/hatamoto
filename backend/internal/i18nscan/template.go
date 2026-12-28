@@ -36,8 +36,8 @@ const maxLiteralText = 80
 type Literal struct {
 	File string // root-relative, forward slashes
 	Line int
-	// Kind is "text", "attr:<name>", "arg:<key>" or "printf" for templates,
-	// and "go:flash", "go:http.Error", "go:field.Label", "go:field.Message" or
+	// Kind is "text", "attr:<name>", "arg:<key>", "action", "template" or "printf"
+	// for templates, and "go:flash", "go:http.Error", "go:field.Label", "go:field.Message" or
 	// "go:errors" for Go carriers.
 	Kind string
 	Text string // whitespace-collapsed, actions shown as {{}}, at most 80 runes
@@ -200,23 +200,23 @@ func (s *stitcher) list(l *parse.ListNode) {
 			s.buf.Write(n.Text)
 		case *parse.ActionNode:
 			s.mark(n)
-			s.pipe(n.Pipe)
+			s.pipe(n.Pipe, "action")
 		case *parse.TemplateNode:
 			s.mark(n)
-			s.pipe(n.Pipe)
+			s.pipe(n.Pipe, "template")
 		case *parse.IfNode:
-			s.branch(&n.BranchNode)
+			s.branch(&n.BranchNode, "")
 		case *parse.RangeNode:
-			s.branch(&n.BranchNode)
+			s.branch(&n.BranchNode, "")
 		case *parse.WithNode:
-			s.branch(&n.BranchNode)
+			s.branch(&n.BranchNode, "action")
 		}
 	}
 }
 
-func (s *stitcher) branch(b *parse.BranchNode) {
+func (s *stitcher) branch(b *parse.BranchNode, ctx string) {
 	s.mark(b)
-	s.pipe(b.Pipe)
+	s.pipe(b.Pipe, ctx)
 	s.list(b.List)
 	s.mark(b)
 	s.list(b.ElseList)
@@ -224,43 +224,88 @@ func (s *stitcher) branch(b *parse.BranchNode) {
 }
 
 // pipe reads dict pairs, printf formats and tr refs from a pipeline and the
-// pipelines nested in it.
-func (s *stitcher) pipe(p *parse.PipeNode) {
+// pipelines nested in it. ctx is the literal kind of the pipeline's value when
+// it is shown ("action", "template", "arg:<key>") and "" when it is an operand:
+// only a shown value makes a string operand of or, and, print or cond prose.
+func (s *stitcher) pipe(p *parse.PipeNode, ctx string) {
 	if p == nil {
 		return
 	}
 	for _, cmd := range p.Cmds {
-		for _, a := range cmd.Args {
-			if sub, ok := a.(*parse.PipeNode); ok {
-				s.pipe(sub)
-			}
+		if str, ok := cmd.Args[0].(*parse.StringNode); ok && len(cmd.Args) == 1 {
+			s.prose(str, ctx) // {{template "x" "Text"}}, {{$t := "Text"}}
+			continue
 		}
 		id, ok := cmd.Args[0].(*parse.IdentifierNode)
 		if !ok {
+			s.operands(cmd.Args, "")
 			continue
 		}
+		args := cmd.Args[1:]
 		switch id.Ident {
 		case "dict":
-			for i := 1; i+1 < len(cmd.Args); i += 2 {
-				k, kok := cmd.Args[i].(*parse.StringNode)
-				v, vok := cmd.Args[i+1].(*parse.StringNode)
-				if kok && vok && !slices.Contains(TechKeys, k.Text) && isProse(v.Text) {
-					s.lit(v.Pos, "arg:"+k.Text, v.Text)
+			for i := 0; i < len(args); i += 2 {
+				k, kok := args[i].(*parse.StringNode)
+				if i+1 >= len(args) {
+					s.operands(args[i:], "")
+					break
 				}
+				s.operands(args[i:i+1], "")
+				vctx := ""
+				if kok && !slices.Contains(TechKeys, k.Text) {
+					vctx = "arg:" + k.Text
+				}
+				if v, ok := args[i+1].(*parse.StringNode); ok {
+					if vctx != "" {
+						s.prose(v, vctx)
+					}
+					continue
+				}
+				s.operands(args[i+1:i+2], vctx)
+			}
+		case "or", "and", "print":
+			s.operands(args, ctx)
+		case "cond":
+			if len(args) > 0 {
+				s.operands(args[:1], "")
+				s.operands(args[1:], ctx)
 			}
 		case "printf":
-			if len(cmd.Args) > 1 {
-				if f, ok := cmd.Args[1].(*parse.StringNode); ok && isProse(f.Text) {
+			if len(args) > 0 {
+				if f, ok := args[0].(*parse.StringNode); ok && isProse(f.Text) {
 					s.lit(f.Pos, "printf", f.Text)
 				}
+				s.operands(args[1:], ctx)
 			}
 		case "tr", "trData":
-			if len(cmd.Args) > 2 {
-				if f, ok := cmd.Args[2].(*parse.StringNode); ok {
+			if len(args) > 1 {
+				if f, ok := args[1].(*parse.StringNode); ok {
 					s.refs = append(s.refs, Ref{ID: f.Text, File: s.name, Line: s.line(int(f.Pos))})
 				}
 			}
+			s.operands(args, "")
+		default:
+			s.operands(args, "")
 		}
+	}
+}
+
+// operands reads the nested pipelines of args, and counts their strings when
+// ctx is set.
+func (s *stitcher) operands(args []parse.Node, ctx string) {
+	for _, a := range args {
+		switch a := a.(type) {
+		case *parse.StringNode:
+			s.prose(a, ctx)
+		case *parse.PipeNode:
+			s.pipe(a, ctx)
+		}
+	}
+}
+
+func (s *stitcher) prose(n *parse.StringNode, kind string) {
+	if kind != "" && isProse(n.Text) {
+		s.lit(n.Pos, kind, n.Text)
 	}
 }
 
