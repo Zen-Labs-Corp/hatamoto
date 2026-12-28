@@ -3,6 +3,10 @@ package media
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -50,11 +54,85 @@ func TestSniffContentTypeKnowsAVIF(t *testing.T) {
 	}
 }
 
-func TestUploadStillRefusesAVIFOriginals(t *testing.T) {
-	svc := newTestService(t, Config{})
-	body := append(avifHead(), make([]byte, 64)...)
-	if _, err := svc.Upload(context.Background(), nil, bytes.NewReader(body), "a.avif", "", int64(len(body))); err == nil {
-		t.Fatal("an AVIF upload must still be refused")
+func TestSniffUploadAVIF(t *testing.T) {
+	avis := "\x00\x00\x00\x1cftypavis\x00\x00\x00\x00avismif1miaf"
+	cases := []struct {
+		name string
+		head string
+		want bool
+	}{
+		{"still", string(avifHead()), true},
+		{"sequence major", avis, false},
+		{"sequence compatible", "\x00\x00\x00\x18ftypavif\x00\x00\x00\x00avifavis", false},
+		{"mif1 with avif", "\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1avif", false},
+	}
+	for _, c := range cases {
+		got := SniffUpload([]byte(c.head))
+		if (got == "image/avif") != c.want {
+			t.Errorf("%s: sniffed %q", c.name, got)
+		}
+		if !c.want && (got == "image/heic" || got == "image/heif") {
+			t.Errorf("%s: sniffed %q", c.name, got)
+		}
+	}
+	if got := SniffContentType([]byte(avis)); got != "image/avif" {
+		t.Errorf("serving an avis head sniffed %q", got)
+	}
+}
+
+func TestUploadStillAVIFOriginal(t *testing.T) {
+	svc := newTestService(t, Config{MaxPixels: defaultMaxPixels})
+	data := avifBytes(t, 1100, 700)
+	m := uploadTest(t, svc, "hero.avif", data)
+	if m.MimeType != "image/avif" || m.Width == nil || m.Height == nil || *m.Width != 1100 || *m.Height != 700 {
+		t.Fatalf("stored %q %v x %v", m.MimeType, m.Width, m.Height)
+	}
+	if !bytes.Equal(readStored(t, svc, m.StoragePath), data) {
+		t.Error("the stored bytes differ from the upload")
+	}
+	large := variantBy(m, "large", "")
+	if large == nil || !strings.HasSuffix(large.Path, ".avif") {
+		t.Fatalf("no original-format large copy: %+v", m.Variants)
+	}
+	if variantBy(m, "large", "image/webp") == nil {
+		t.Error("no WebP large copy")
+	}
+	for _, v := range m.Variants {
+		if v.Format == "image/avif" {
+			t.Errorf("unexpected AVIF modern copy %+v", v)
+		}
+	}
+}
+
+func TestUploadRefusesBadAVIF(t *testing.T) {
+	avis := append([]byte("\x00\x00\x00\x1cftypavis\x00\x00\x00\x00avismif1miaf"), make([]byte, 64)...)
+	cases := []struct {
+		name      string
+		file      string
+		data      []byte
+		maxPixels int
+		want      error
+	}{
+		{"fake head", "a.avif", append(avifHead(), make([]byte, 64)...), defaultMaxPixels, ErrInvalidFile},
+		{"truncated", "b.avif", avifBytes(t, 64, 64)[:200], defaultMaxPixels, ErrInvalidFile},
+		{"png bytes", "c.avif", pngBytes(t, 8, 8), defaultMaxPixels, ErrInvalidMimeType},
+		{"sequence", "d.avif", avis, defaultMaxPixels, ErrInvalidMimeType},
+		{"too many pixels", "e.avif", avifBytes(t, 64, 64), 100, ErrImageTooLarge},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			svc := newTestService(t, Config{MaxPixels: c.maxPixels})
+			_, err := svc.Upload(context.Background(), nil, bytes.NewReader(c.data), c.file, "", int64(len(c.data)))
+			if !errors.Is(err, c.want) {
+				t.Fatalf("err = %v, want %v", err, c.want)
+			}
+			_ = filepath.WalkDir(svc.config.UploadDir, func(p string, d fs.DirEntry, err error) error {
+				if err == nil && d.Type().IsRegular() {
+					t.Errorf("blob left behind: %s", p)
+				}
+				return nil
+			})
+		})
 	}
 }
 
