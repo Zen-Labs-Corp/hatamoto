@@ -135,3 +135,25 @@ func TestScanTemplateNoscript(t *testing.T) {
 		t.Fatalf("literals = %+v", l)
 	}
 }
+
+func TestScanTemplateProseContext(t *testing.T) {
+	for _, c := range []struct {
+		src   string
+		kinds []string
+	}{
+		{`{{template "hm/field" dict "Help" (or (and .Lost "Enter it again.") "Stays on the server.")}}`, []string{"arg:Help", "arg:Help"}},
+		{`{{template "x" dict "Label" (cond (eq .S "spam") "Not spam" "Mark as spam")}}`, []string{"arg:Label", "arg:Label"}},
+		{`{{$f := .F}}{{or $f.Title $f.Name "New field"}}`, []string{"action"}},
+		{`{{template "hm/secretgone" "This key was shown once."}}`, []string{"template"}},
+		{`{{$t := "Switch theme"}}`, []string{"action"}},
+		{`{{if eq .Kind "Draft"}}{{end}}`, nil},
+		{`{{if or .A "Yes"}}{{end}}`, nil},
+		{`{{template "x" dict "Class" (or .C "Big Box")}}`, nil},
+		{`{{icon (or .Icon "Check")}}`, nil},
+	} {
+		l, _ := scanTpl(t, c.src)
+		if got := kinds(l); !reflect.DeepEqual(got, c.kinds) {
+			t.Errorf("%s: kinds = %v, want %v", c.src, got, c.kinds)
+		}
+	}
+}
