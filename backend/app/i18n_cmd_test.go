@@ -231,3 +231,38 @@ func TestI18nExtractBadScope(t *testing.T) {
 		t.Fatal("--scope bogus accepted")
 	}
 }
+
+func TestI18nExtractPublicIgnoresBrokenAdminTemplate(t *testing.T) {
+	root := i18nRoot(t, `var _ = i18n.M("core.test.hello", "Hello")`)
+	broken := filepath.Join(root, "web", "admin", "broken.html")
+	if err := os.MkdirAll(filepath.Dir(broken), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(broken, []byte("{{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"--root", root, "--scope", "public"},
+		{"--root", root, "--out", "-"},
+		{"--root", root, "--out", filepath.Join(t.TempDir(), "p.json")},
+	} {
+		var out, errOut bytes.Buffer
+		if err := runI18nExtract(args, &out, &errOut); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	var out, errOut bytes.Buffer
+	err := runI18nExtract([]string{"--root", root}, &out, &errOut)
+	if err == nil || !strings.Contains(err.Error(), "broken.html") {
+		t.Fatalf("plain extract err = %v, want one naming broken.html", err)
+	}
+}
+
+func TestI18nExtractLiteralsRefusesPublicScope(t *testing.T) {
+	root := i18nRoot(t, `var _ = i18n.M("core.test.hello", "Hello")`)
+	var out, errOut bytes.Buffer
+	err := runI18nExtract([]string{"--root", root, "--literals", "--scope", "public"}, &out, &errOut)
+	if err == nil || !strings.Contains(err.Error(), "--scope public") {
+		t.Fatalf("err = %v", err)
+	}
+}
