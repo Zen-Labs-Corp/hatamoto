@@ -53,8 +53,9 @@ var (
 	ErrUninstalling         = errors.New("this package is being uninstalled; finish the uninstall first")
 	ErrKitNotInstallable    = errors.New("a kit is applied with `hatamoto kit apply` or Settings > Kits, not installed")
 	ErrNotAKit              = errors.New("not a kit package")
-	// ErrLanguagePackNotInstallable refuses a language pack at every install site.
-	ErrLanguagePackNotInstallable = errors.New("this version of Hatamoto cannot install language packs")
+	// ErrLanguagePackNotInstallable refuses a language pack at every install
+	// site that did not opt in (InstallRequest.AllowLanguagePack).
+	ErrLanguagePackNotInstallable = errors.New("language packs are installed with the hatamoto package install command")
 	ErrSignerNotAllowed           = errors.New("only first-party packages can be installed here (public demo)")
 )
 
@@ -358,6 +359,10 @@ type InstallRequest struct {
 	// Confirm is the owner's answer to a ConfirmationRequired: replace the
 	// installed package anyway.
 	Confirm bool
+	// AllowLanguagePack lets Install store a language pack. Without it a
+	// language pack is refused (ErrLanguagePackNotInstallable) before any
+	// policy or store access, so paths built for plugins and themes stay closed.
+	AllowLanguagePack bool
 }
 
 // Installed is the outcome of an install.
@@ -390,7 +395,7 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	if p.Kind == KindKit {
 		return nil, ErrKitNotInstallable
 	}
-	if p.Kind == KindLanguagePack {
+	if p.Kind == KindLanguagePack && !req.AllowLanguagePack {
 		return nil, ErrLanguagePackNotInstallable
 	}
 	grant, err := m.checkPolicy(ctx, p, req.Source)
@@ -609,6 +614,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}
 	sum := p.SHA256()
 	detail := map[string]any{"version": p.Version, "sha256": hex.EncodeToString(sum[:]), "signer": signerOf(p), "source": string(req.Source)}
+	if p.Kind == KindLanguagePack {
+		addLanguagePackDetail(detail, p.Manifest)
+	}
 	action := "package.install"
 	if updating {
 		action = "package.update"
@@ -654,6 +662,15 @@ func changedRelease(prev Row, p *Package) bool {
 	a, errA := standing.ManifestHash(prev.Manifest)
 	b, errB := standing.ManifestHash(p.Manifest)
 	return errA != nil || errB != nil || a != b
+}
+
+// addLanguagePackDetail records the tag and catalog format of a language pack
+// manifest in an audit detail; an unreadable manifest adds nothing.
+func addLanguagePackDetail(detail map[string]any, manifest []byte) {
+	var meta LanguagePackMeta
+	if jsonx.Unmarshal(manifest, &meta, jsonx.StoredLoose) == nil {
+		detail["tag"], detail["format"] = meta.Tag, meta.Format
+	}
 }
 
 func signerOf(p *Package) string {
@@ -1075,6 +1092,16 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		delete(m.preview, name)
 		m.reconcile(ctx)
 		m.Audit(ctx, "package.uninstall", "theme:"+name, map[string]any{"version": row.Version, "signer": row.SignerKeyID})
+		return nil
+	}
+	if kind == KindLanguagePack {
+		if err := m.store.Delete(ctx, kind, name); err != nil {
+			return err
+		}
+		m.reconcile(ctx)
+		detail := map[string]any{"version": row.Version, "signer": row.SignerKeyID}
+		addLanguagePackDetail(detail, row.Manifest)
+		m.Audit(ctx, "package.uninstall", string(KindLanguagePack)+":"+name, detail)
 		return nil
 	}
 	nwidgets, ntags := m.widgetCount(name), tagPackCount(name)
