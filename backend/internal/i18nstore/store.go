@@ -43,11 +43,68 @@ type Snapshot struct {
 	res  *i18n.Resolver
 	memo sync.Map // locale string -> i18n.Localizer
 	n    atomic.Int32
+
+	admEnglish i18n.Localizer            // built-in English admin text
+	admLoc     map[string]i18n.Localizer // locale with admin text -> localizer; nil when none
+	admLocales []string                  // sorted keys of admLoc
 }
 
-func newSnapshot(cat *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Snapshot {
-	return &Snapshot{res: i18n.NewPackResolver(cat, ov, packs)}
+func newSnapshot(cat, adm *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Snapshot {
+	sn := &Snapshot{res: i18n.NewPackResolver(cat, ov, packs)}
+	sn.admEnglish = i18n.NewResolver(adm, nil).For("en")
+	if locs := packs.AdminLocales(); len(locs) > 0 {
+		ar := i18n.NewAdminResolver(adm, packs)
+		sn.admLoc = make(map[string]i18n.Localizer, len(locs))
+		for _, l := range locs {
+			sn.admLoc[l] = ar.For(l)
+		}
+		sn.admLocales = locs
+	}
+	return sn
 }
+
+// AdminFor returns the admin localizer of pref when a pack has admin text for
+// it, else of def, else built-in English. An explicit "en" picks English
+// unless a pack has admin text for "en" itself. A tag with no admin text (its
+// pack was removed) is skipped without notice.
+func (sn *Snapshot) AdminFor(pref, def string) i18n.Localizer {
+	if sn.admLoc == nil {
+		return sn.admEnglish // no admin packs: no lookup, no allocation
+	}
+	if l, ok := sn.adminTag(pref); ok {
+		return l
+	}
+	if l, ok := sn.adminTag(def); ok {
+		return l
+	}
+	return sn.admEnglish
+}
+
+// adminTag looks tag up as stored; stored tags are already normalized, so the
+// parsing normalizer runs on a miss only.
+func (sn *Snapshot) adminTag(tag string) (i18n.Localizer, bool) {
+	if tag == "" {
+		return i18n.Localizer{}, false
+	}
+	if l, ok := sn.admLoc[tag]; ok {
+		return l, true
+	}
+	norm, ok := i18n.NormalizeLocale(tag)
+	if !ok {
+		return i18n.Localizer{}, false
+	}
+	if l, ok := sn.admLoc[norm]; ok {
+		return l, true
+	}
+	if norm == "en" {
+		return sn.admEnglish, true
+	}
+	return i18n.Localizer{}, false
+}
+
+// AdminLocales lists the locales with admin text, sorted (a copy). English is
+// implicit.
+func (sn *Snapshot) AdminLocales() []string { return slices.Clone(sn.admLocales) }
 
 // Resolver returns the resolver behind the snapshot.
 func (sn *Snapshot) Resolver() *i18n.Resolver { return sn.res }
@@ -83,6 +140,7 @@ type Store struct {
 	db     *database.DB
 	logger *slog.Logger
 	cat    *i18n.Catalog
+	adm    *i18n.Catalog // admin catalog; admin pack files are checked against it
 
 	mu       sync.RWMutex
 	snap     *Snapshot
@@ -112,7 +170,8 @@ type Store struct {
 
 // New returns a store over db. It touches the database on the first Get only.
 func New(db *database.DB, logger *slog.Logger, cat *i18n.Catalog) *Store {
-	return &Store{db: db, logger: logger, cat: cat, english: newSnapshot(cat, nil, nil)}
+	adm := i18n.Admin()
+	return &Store{db: db, logger: logger, cat: cat, adm: adm, english: newSnapshot(cat, adm, nil, nil)}
 }
 
 // NewStatic returns a store with a fixed snapshot and no database. Writes fail.
@@ -122,10 +181,30 @@ func NewStatic(cat *i18n.Catalog, ov i18n.Overrides) *Store {
 
 // NewStaticPacks is NewStatic with compiled language packs (tests).
 func NewStaticPacks(cat *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Store {
-	s := &Store{cat: cat, static: true, english: newSnapshot(cat, nil, nil)}
-	s.snap = newSnapshot(cat, ov, packs)
+	return newStatic(cat, i18n.Admin(), ov, packs)
+}
+
+// NewStaticAdmin is NewStaticPacks with an admin catalog of the caller's
+// choosing and no overrides (tests; the shipped catalog is empty until the
+// admin strings land).
+func NewStaticAdmin(cat, adm *i18n.Catalog, packs *i18n.Packs) *Store {
+	return newStatic(cat, adm, nil, packs)
+}
+
+func newStatic(cat, adm *i18n.Catalog, ov i18n.Overrides, packs *i18n.Packs) *Store {
+	s := &Store{cat: cat, adm: adm, static: true, english: newSnapshot(cat, adm, nil, nil)}
+	s.snap = newSnapshot(cat, adm, ov, packs)
 	return s
 }
+
+// AdminLocalizer returns the admin localizer of pref, else of def, else
+// English (see Snapshot.AdminFor).
+func (s *Store) AdminLocalizer(ctx context.Context, pref, def string) i18n.Localizer {
+	return s.Get(ctx).AdminFor(pref, def)
+}
+
+// AdminLocales lists the locales with admin text, sorted; English is implicit.
+func (s *Store) AdminLocales(ctx context.Context) []string { return s.Get(ctx).AdminLocales() }
 
 // SetPacks makes the store serve language packs from src, checked against the
 // store's catalog and theme (nil: no theme.default strings). Call it before
@@ -210,7 +289,7 @@ func (s *Store) refresh(ctx context.Context) (*Snapshot, error) {
 		}
 		return nil, err
 	}
-	return newSnapshot(s.cat, ov, s.loadPacks(ctx)), nil
+	return newSnapshot(s.cat, s.adm, ov, s.loadPacks(ctx)), nil
 }
 
 // loadPacks returns the compiled packs for a snapshot. Only the first load,
@@ -252,7 +331,7 @@ func (s *Store) compilePacks(ctx context.Context) (packs *i18n.Packs, outcome pa
 		}
 		return packs, packFailed
 	}
-	compiled := i18n.CompilePacks(s.cat, theme, files)
+	compiled := i18n.CompilePacksWith(s.cat, s.adm, theme, files)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.packGen.Load() != gen { // the files changed while this load ran: it is stale
