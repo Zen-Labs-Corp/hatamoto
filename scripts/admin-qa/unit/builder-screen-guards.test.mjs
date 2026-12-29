@@ -74,7 +74,7 @@ test('"/" opens the section popover with a selection and falls back to the Inser
 test("inserting says Insert in history labels and announcements (the Add section line, pill and footer keep their name)", () => {
   assert.doesNotMatch(src, /label: "Add"|label: `Add |announce\(`Added |use Add after/);
   assert.match(src, /label: "Insert"/);
-  assert.match(src, /label: `Insert \$\{item\.name\}`/);
+  assert.match(src, /label: tx\(bsT\(\), "admin\.js\.bs_hl_insert", "Insert \{name\}", \{ name: item\.name \}\)/);
 });
 
 test("a section insert opens its Content tab before select(): insertItem (component, not keepOpen) and drop (component)", () => {

@@ -786,6 +786,121 @@
       "text": "Choose a ready-made section to insert at position {n}"
     },
     {
+      "id": "admin.js.bs_ck_commands",
+      "text": "Commands"
+    },
+    {
+      "id": "admin.js.bs_ck_components",
+      "text": "Components"
+    },
+    {
+      "id": "admin.js.bs_ck_desktop",
+      "text": "Desktop"
+    },
+    {
+      "id": "admin.js.bs_ck_desktop_hint",
+      "text": "Edit and preview at desktop width"
+    },
+    {
+      "id": "admin.js.bs_ck_elements",
+      "text": "Elements"
+    },
+    {
+      "id": "admin.js.bs_ck_history",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_ck_n_results",
+      "text": "{n} results",
+      "plural": {
+        "one": "{n} result"
+      }
+    },
+    {
+      "id": "admin.js.bs_ck_none",
+      "text": "Nothing matches."
+    },
+    {
+      "id": "admin.js.bs_ck_patterns",
+      "text": "Patterns"
+    },
+    {
+      "id": "admin.js.bs_ck_phone",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.js.bs_ck_phone_hint",
+      "text": "Edit and preview at phone width"
+    },
+    {
+      "id": "admin.js.bs_ck_preview",
+      "text": "Preview"
+    },
+    {
+      "id": "admin.js.bs_ck_preview_hint",
+      "text": "Open the page in a new tab"
+    },
+    {
+      "id": "admin.js.bs_ck_recent",
+      "text": "Recent"
+    },
+    {
+      "id": "admin.js.bs_ck_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.bs_ck_results",
+      "text": "Results"
+    },
+    {
+      "id": "admin.js.bs_ck_search",
+      "text": "Search elements, patterns and commands"
+    },
+    {
+      "id": "admin.js.bs_ck_search_ph",
+      "text": "Search elements, patterns and commands…"
+    },
+    {
+      "id": "admin.js.bs_ck_sheet",
+      "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.js.bs_ck_site_styles",
+      "text": "Site styles"
+    },
+    {
+      "id": "admin.js.bs_ck_site_styles_hint",
+      "text": "Colours and corners for the whole site"
+    },
+    {
+      "id": "admin.js.bs_ck_tablet",
+      "text": "Tablet"
+    },
+    {
+      "id": "admin.js.bs_ck_tablet_hint",
+      "text": "Edit and preview at tablet width"
+    },
+    {
+      "id": "admin.js.bs_ck_tip",
+      "text": "Enter runs. Shift+Enter adds and keeps this open. Esc closes."
+    },
+    {
+      "id": "admin.js.bs_ck_title",
+      "text": "Command palette"
+    },
+    {
+      "id": "admin.js.bs_ck_toggle_inspector",
+      "text": "Show or hide Inspector"
+    },
+    {
+      "id": "admin.js.bs_ck_toggle_nav",
+      "text": "Show or hide Navigator"
+    },
+    {
+      "id": "admin.js.bs_ck_undo",
+      "text": "Undo"
+    },
+    {
       "id": "admin.js.bs_clip_failed",
       "text": "Copy, paste and multi-select actions did not load. Reload the page."
     },
@@ -822,6 +937,20 @@
       "text": "Changed elsewhere"
     },
     {
+      "id": "admin.js.bs_copied_local_n",
+      "text": "Copied {n} elements; the system clipboard is not available, so only this page can paste them",
+      "plural": {
+        "one": "Copied {n} element; the system clipboard is not available, so only this page can paste them"
+      }
+    },
+    {
+      "id": "admin.js.bs_copied_n",
+      "text": "Copied {n} elements",
+      "plural": {
+        "one": "Copied {n} element"
+      }
+    },
+    {
       "id": "admin.js.bs_copied_style",
       "text": "Copied the style of {name}"
     },
@@ -830,8 +959,22 @@
       "text": "Copy a style first"
     },
     {
+      "id": "admin.js.bs_cut_n",
+      "text": "Cut {n} elements.",
+      "plural": {
+        "one": "Cut {n} element."
+      }
+    },
+    {
       "id": "admin.js.bs_deleted",
       "text": "Deleted {name}."
+    },
+    {
+      "id": "admin.js.bs_deleted_n",
+      "text": "Deleted {n} elements.",
+      "plural": {
+        "one": "Deleted {n} element."
+      }
     },
     {
       "id": "admin.js.bs_dismiss_hints",
@@ -856,6 +999,13 @@
     {
       "id": "admin.js.bs_duplicated",
       "text": "Duplicated {name}"
+    },
+    {
+      "id": "admin.js.bs_duplicated_n",
+      "text": "Duplicated {n} elements",
+      "plural": {
+        "one": "Duplicated {n} element"
+      }
     },
     {
       "id": "admin.js.bs_editing_styles",
@@ -898,8 +1048,208 @@
       "text": "Double-click text to type"
     },
     {
+      "id": "admin.js.bs_hist_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.js.bs_hist_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_hist_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.bs_hist_h_ago",
+      "text": "{n} h ago",
+      "plural": {
+        "one": "{n} h ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_hist_just_now",
+      "text": "just now"
+    },
+    {
+      "id": "admin.js.bs_hist_list",
+      "text": "Changes, oldest first"
+    },
+    {
+      "id": "admin.js.bs_hist_min_ago",
+      "text": "{n} min ago",
+      "plural": {
+        "one": "{n} min ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_move",
+      "text": "Move"
+    },
+    {
+      "id": "admin.js.bs_hist_now",
+      "text": "now"
+    },
+    {
+      "id": "admin.js.bs_hist_original",
+      "text": "Original"
+    },
+    {
+      "id": "admin.js.bs_hist_s_ago",
+      "text": "{n} s ago",
+      "plural": {
+        "one": "{n} s ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_style",
+      "text": "Style"
+    },
+    {
+      "id": "admin.js.bs_hist_tip",
+      "text": "Pick a step to go back or forward to it."
+    },
+    {
+      "id": "admin.js.bs_hist_title",
+      "text": "History"
+    },
+    {
       "id": "admin.js.bs_history_failed",
       "text": "The history did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hl_bind",
+      "text": "Bind {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change",
+      "text": "Change {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change_at",
+      "text": "Change {prop} ({device})"
+    },
+    {
+      "id": "admin.js.bs_hl_change_style",
+      "text": "Change style"
+    },
+    {
+      "id": "admin.js.bs_hl_change_text",
+      "text": "Change Text"
+    },
+    {
+      "id": "admin.js.bs_hl_cut_n",
+      "text": "Cut {n} elements",
+      "plural": {
+        "one": "Cut {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_delete",
+      "text": "Delete {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_delete_n",
+      "text": "Delete {n} elements",
+      "plural": {
+        "one": "Delete {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate",
+      "text": "Duplicate {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate_n",
+      "text": "Duplicate {n} elements",
+      "plural": {
+        "one": "Duplicate {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_element",
+      "text": "element"
+    },
+    {
+      "id": "admin.js.bs_hl_hide",
+      "text": "Hide {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_hide_n",
+      "text": "Hide {n} elements on {device}",
+      "plural": {
+        "one": "Hide {n} element on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_insert",
+      "text": "Insert {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_insert_n",
+      "text": "Insert {n} elements",
+      "plural": {
+        "one": "Insert {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_move",
+      "text": "Move {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_move_n",
+      "text": "Move {n} elements",
+      "plural": {
+        "one": "Move {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_n",
+      "text": "Paste {n} elements",
+      "plural": {
+        "one": "Paste {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_n_inside",
+      "text": "Paste {n} elements inside",
+      "plural": {
+        "one": "Paste {n} element inside"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_style",
+      "text": "Paste style"
+    },
+    {
+      "id": "admin.js.bs_hl_rename",
+      "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_hl_restore",
+      "text": "Restore {name} from version {version}"
+    },
+    {
+      "id": "admin.js.bs_hl_show",
+      "text": "Show {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_show_n",
+      "text": "Show {n} elements on {device}",
+      "plural": {
+        "one": "Show {n} element on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_unwrap",
+      "text": "Unwrap Container"
+    },
+    {
+      "id": "admin.js.bs_hl_wrap",
+      "text": "Wrap in Container"
     },
     {
       "id": "admin.js.bs_insert_tab_failed",
@@ -922,6 +1272,182 @@
       "text": "Keep my version"
     },
     {
+      "id": "admin.js.bs_key_backspace",
+      "text": "Delete the element (on the page or in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_clipboard",
+      "text": "Copy, cut and paste elements (paste goes after the selected one)"
+    },
+    {
+      "id": "admin.js.bs_key_collapse",
+      "text": "Collapse / expand, or go to the parent / first child"
+    },
+    {
+      "id": "admin.js.bs_key_copy_style",
+      "text": "Copy the element's style"
+    },
+    {
+      "id": "admin.js.bs_key_delete",
+      "text": "Delete the element"
+    },
+    {
+      "id": "admin.js.bs_key_duplicate",
+      "text": "Duplicate the element"
+    },
+    {
+      "id": "admin.js.bs_key_edit",
+      "text": "Edit the selected element in the inspector (Navigator); on the page, edit its text (a click on selected text does too) or select its first child"
+    },
+    {
+      "id": "admin.js.bs_key_enter_search",
+      "text": "Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_enter_typing",
+      "text": "Enter while typing"
+    },
+    {
+      "id": "admin.js.bs_key_first_last",
+      "text": "Select the first / last element"
+    },
+    {
+      "id": "admin.js.bs_key_format",
+      "text": "Bold, italic, underline, link"
+    },
+    {
+      "id": "admin.js.bs_key_format_typing",
+      "text": "Ctrl/Cmd + B / I / U / K while typing"
+    },
+    {
+      "id": "admin.js.bs_key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.js.bs_key_hide",
+      "text": "Hide or show the element at the current screen width (in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_history",
+      "text": "Open the change history"
+    },
+    {
+      "id": "admin.js.bs_key_indent",
+      "text": "Indent: move it into the previous container"
+    },
+    {
+      "id": "admin.js.bs_key_insert_first",
+      "text": "Insert the first result shown"
+    },
+    {
+      "id": "admin.js.bs_key_insert_keep",
+      "text": "Insert it and keep the search open for the next one"
+    },
+    {
+      "id": "admin.js.bs_key_insert_section",
+      "text": "Insert a section after the selection (/); open the Insert tab (A)"
+    },
+    {
+      "id": "admin.js.bs_key_menu",
+      "text": "Open the element's actions menu"
+    },
+    {
+      "id": "admin.js.bs_key_move",
+      "text": "Move the element among its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_outdent",
+      "text": "Outdent: move it out, after its parent"
+    },
+    {
+      "id": "admin.js.bs_key_pane_edge",
+      "text": "Left / Right on a pane edge"
+    },
+    {
+      "id": "admin.js.bs_key_panes",
+      "text": "Show or hide the Navigator / Inspector pane"
+    },
+    {
+      "id": "admin.js.bs_key_paragraph",
+      "text": "New paragraph; in a Heading, ends the edit (Shift + Enter in a Text: a line break)"
+    },
+    {
+      "id": "admin.js.bs_key_parent",
+      "text": "Select the parent of the selected element"
+    },
+    {
+      "id": "admin.js.bs_key_paste_style",
+      "text": "Paste the copied style onto the element"
+    },
+    {
+      "id": "admin.js.bs_key_prev_next",
+      "text": "Select the previous / next element in the Navigator; on the page, the previous / next section"
+    },
+    {
+      "id": "admin.js.bs_key_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.bs_key_rename",
+      "text": "Rename the element in the Navigator"
+    },
+    {
+      "id": "admin.js.bs_key_resize",
+      "text": "Resize the pane (Shift for bigger steps, Home / End for the limits, Enter to reset)"
+    },
+    {
+      "id": "admin.js.bs_key_save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.bs_key_search",
+      "text": "Search elements, patterns and commands"
+    },
+    {
+      "id": "admin.js.bs_key_shift_enter_search",
+      "text": "Shift + Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_siblings",
+      "text": "Select the element and its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.bs_key_unwrap",
+      "text": "Unwrap a container: its elements take its place"
+    },
+    {
+      "id": "admin.js.bs_key_widths",
+      "text": "Desktop / Tablet / Phone width"
+    },
+    {
+      "id": "admin.js.bs_key_wrap",
+      "text": "Wrap the selected elements in a container"
+    },
+    {
+      "id": "admin.js.bs_keys_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.bs_keys_history",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_keys_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_keys_select",
+      "text": "Select and move"
+    },
+    {
+      "id": "admin.js.bs_keys_view",
+      "text": "View and device"
+    },
+    {
       "id": "admin.js.bs_layout_failed",
       "text": "The layout picker did not load. Reload the page."
     },
@@ -930,8 +1456,87 @@
       "text": "Load their version"
     },
     {
+      "id": "admin.js.bs_make_component",
+      "text": "Make component…"
+    },
+    {
+      "id": "admin.js.bs_menu_aria",
+      "text": "Element actions"
+    },
+    {
+      "id": "admin.js.bs_menu_copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.js.bs_menu_copy_style",
+      "text": "Copy style"
+    },
+    {
+      "id": "admin.js.bs_menu_cut",
+      "text": "Cut"
+    },
+    {
+      "id": "admin.js.bs_menu_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_menu_delete_n",
+      "text": "Delete {n} elements",
+      "plural": {
+        "one": "Delete {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_menu_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.bs_menu_edit",
+      "text": "Edit"
+    },
+    {
       "id": "admin.js.bs_menu_failed",
       "text": "The menu did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_menu_hide",
+      "text": "Hide on this device"
+    },
+    {
+      "id": "admin.js.bs_menu_insert_after",
+      "text": "Insert after"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_after",
+      "text": "Paste after"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_inside",
+      "text": "Paste inside"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_style",
+      "text": "Paste style"
+    },
+    {
+      "id": "admin.js.bs_menu_rename",
+      "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_menu_restore",
+      "text": "Restore from an earlier version…"
+    },
+    {
+      "id": "admin.js.bs_menu_show",
+      "text": "Show on this device"
+    },
+    {
+      "id": "admin.js.bs_menu_unwrap",
+      "text": "Unwrap"
+    },
+    {
+      "id": "admin.js.bs_menu_wrap",
+      "text": "Wrap in container"
     },
     {
       "id": "admin.js.bs_moved_into",
@@ -940,6 +1545,13 @@
     {
       "id": "admin.js.bs_moved_to",
       "text": "Moved {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_n_elements",
+      "text": "{n} elements",
+      "plural": {
+        "one": "{n} element"
+      }
     },
     {
       "id": "admin.js.bs_n_hidden_on",
@@ -974,6 +1586,32 @@
     {
       "id": "admin.js.bs_pages_tab_failed",
       "text": "The Pages tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_paste_cannot_hold",
+      "text": "This element cannot hold others"
+    },
+    {
+      "id": "admin.js.bs_paste_empty",
+      "text": "Nothing to paste. Copy an element first"
+    },
+    {
+      "id": "admin.js.bs_paste_failed",
+      "text": "That did not work. Try again."
+    },
+    {
+      "id": "admin.js.bs_pasted_missing",
+      "text": "Pasted {elements}; {n} synced blocks do not exist on this site",
+      "plural": {
+        "one": "Pasted {elements}; a synced block does not exist on this site"
+      }
+    },
+    {
+      "id": "admin.js.bs_pasted_n",
+      "text": "Pasted {n} elements",
+      "plural": {
+        "one": "Pasted {n} element"
+      }
     },
     {
       "id": "admin.js.bs_pasted_style",
@@ -1104,6 +1742,10 @@
       "text": "The page could not be saved."
     },
     {
+      "id": "admin.js.bs_save_template",
+      "text": "Save as template…"
+    },
+    {
       "id": "admin.js.bs_saved",
       "text": "Saved"
     },
@@ -1124,6 +1766,10 @@
       "text": "The SEO panel did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_server_unreachable",
+      "text": "The server could not be reached. Try again."
+    },
+    {
       "id": "admin.js.bs_session_ended",
       "text": "Your session has ended. Reload the page to sign in again."
     },
@@ -1132,8 +1778,39 @@
       "text": "Your session ended: sign in again in another tab."
     },
     {
+      "id": "admin.js.bs_sheet_close",
+      "text": "Close"
+    },
+    {
       "id": "admin.js.bs_sheet_failed",
       "text": "The shortcut list did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_sheet_list",
+      "text": "Shortcut list"
+    },
+    {
+      "id": "admin.js.bs_sheet_n",
+      "text": "{n} shortcuts",
+      "plural": {
+        "one": "{n} shortcut"
+      }
+    },
+    {
+      "id": "admin.js.bs_sheet_none",
+      "text": "No shortcuts match."
+    },
+    {
+      "id": "admin.js.bs_sheet_search",
+      "text": "Search shortcuts"
+    },
+    {
+      "id": "admin.js.bs_sheet_search_ph",
+      "text": "Search shortcuts…"
+    },
+    {
+      "id": "admin.js.bs_sheet_title",
+      "text": "Keyboard shortcuts"
     },
     {
       "id": "admin.js.bs_showhide_failed",
@@ -1204,6 +1881,10 @@
       "text": "Undone"
     },
     {
+      "id": "admin.js.bs_unwrap_refused",
+      "text": "Select a container with elements in it to unwrap it"
+    },
+    {
       "id": "admin.js.bs_update_unpublished",
       "text": "{name}, unpublished changes"
     },
@@ -1218,6 +1899,10 @@
     {
       "id": "admin.js.bs_where_hint",
       "text": "{name}: {hint}. Click or Enter to insert, or drag onto the page."
+    },
+    {
+      "id": "admin.js.bs_wrap_refused",
+      "text": "Select elements side by side in the same container to wrap them"
     },
     {
       "id": "admin.js.bs_zoom_aria",

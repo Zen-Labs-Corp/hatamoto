@@ -256,5 +256,5 @@ test("the sheet's scrolling list is a named region with a Tab stop (axe scrollab
   const body = src.match(/h\("div", \{[^}]*id: "hm-bs-sheet-body"[^}]*\}/)?.[0] ?? "";
   assert.match(body, /tabindex: "0"/);
   assert.match(body, /role: "region"/);
-  assert.match(body, /"aria-label": "[^"]+"/);
+  assert.match(body, /"aria-label": (tx\(ownerT\(\), "admin\.js\.bs_sheet_list", )?"[^"]+"/);
 });

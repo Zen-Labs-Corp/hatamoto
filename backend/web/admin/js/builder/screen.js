@@ -125,7 +125,7 @@ function start(root, boot) {
   setChildKinds(boot.kinds);
   const design = boot.design ?? { tokens: false, presets: [], canCreate: false };
 
-  const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: "Rename" }) && announce(value ? tx(bsT(), "admin.js.bs_renamed", "Renamed to {name}", { name: value }) : tx(bsT(), "admin.js.bs_name_removed", "Name removed"));
+  const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: tx(bsT(), "admin.js.bs_hl_rename", "Rename") }) && announce(value ? tx(bsT(), "admin.js.bs_renamed", "Renamed to {name}", { name: value }) : tx(bsT(), "admin.js.bs_name_removed", "Name removed"));
 
   // Templates and blocks: only when the site can use them (boot.reuse.available).
   const reuse = boot.reuse?.available ? boot.reuse : null;
@@ -232,7 +232,7 @@ function start(root, boot) {
   // A theme section's text typed on the canvas goes into the node's content where it was typed (fieldjump.js typingTo);
   // what cannot be applied that way still goes to the inspector (edited).
   let typing = null;
-  const typer = () => fieldJump().then((m) => (typing ??= m.typingTo({ node: (id) => find(st.doc, id), url: boot.urls?.component, csrf, edited, commit: (id, value, coalesce) => run([{ op: "setProp", id, key: "content", value }], { coalesce, label: "Change Text" }, { inline: true }) })));
+  const typer = () => fieldJump().then((m) => (typing ??= m.typingTo({ node: (id) => find(st.doc, id), url: boot.urls?.component, csrf, edited, commit: (id, value, coalesce) => run([{ op: "setProp", id, key: "content", value }], { coalesce, label: tx(bsT(), "admin.js.bs_hl_change_text", "Change Text") }, { inline: true }) })));
   const typedField = (id, path, value) => typer().then((t) => t.field(id, path, value)).catch(() => edited(id, path));
   const typedText = (id, path, index, value, expect) => typer().then((t) => t.text(id, path, index, value, expect)).catch(() => edited(id, path));
   // The bar needs the page list only for its link row: that chunk failing leaves the bar working with no list.
@@ -727,7 +727,7 @@ function start(root, boot) {
       return announce(err.message), false;
     }
     const wasEmpty = !st.doc.nodes.length;
-    if (!run(pos ? insertAll(pos.parent, pos.index, nodes) : insertOps(st.doc, selected, nodes, boot.kinds), { label: `Insert ${item.name}` })) return false;
+    if (!run(pos ? insertAll(pos.parent, pos.index, nodes) : insertOps(st.doc, selected, nodes, boot.kinds), { label: tx(bsT(), "admin.js.bs_hl_insert", "Insert {name}", { name: item.name }) })) return false;
     select(nodes[0].id);
     settle(keepOpen, wasEmpty);
     announce(tx(bsT(), "admin.js.bs_inserted", "Inserted {name}", { name: item.name }));
@@ -874,7 +874,7 @@ function start(root, boot) {
     const parentHover = takesParentHover(parent);
     const ops = D.pasteOps(n, st.doc, { parentHover });
     if (!ops.length) return announce(tx(bsT(), "admin.js.bs_nothing_to_paste", "Nothing to paste here"));
-    if (!run(ops, { label: "Paste style" })) return;
+    if (!run(ops, { label: tx(bsT(), "admin.js.bs_hl_paste_style", "Paste style") })) return;
     announce(!parentHover && clipboard.hasParentHover() ? tx(bsT(), "admin.js.bs_pasted_style_no_hover", "Pasted the style onto {name}, minus Parent hover", { name: label(id) }) : tx(bsT(), "admin.js.bs_pasted_style", "Pasted the style onto {name}", { name: label(id) }));
   }
 
@@ -898,8 +898,16 @@ function start(root, boot) {
     const on = !hiddenAt(n, device);
     const ids = selection.size > 1 && (selection.has(id) || selection.has(picked)) ? flat(st.doc).filter((x) => selection.has(x.id)) : [n];
     const ops = ids.flatMap((x) => M.showOnWrites(x, device, !on, boot.kinds.find((k) => k.kind === x.t)?.display).map(({ bp, key, value }) => ({ op: "setStyle", id: x.id, bp, key, value })));
-    const what = ids.length > 1 ? ids.length + " elements" : kindName(n.t);
-    if (run(ops, { label: `${on ? "Hide" : "Show"} ${what} on ${BP_NAME[device]}` })) {
+    const dev = { device: BP_NAME[device] };
+    const label =
+      ids.length > 1
+        ? on
+          ? txn(bsT(), "admin.js.bs_hl_hide_n", ids.length, "Hide {n} elements on {device}", "Hide {n} element on {device}", dev)
+          : txn(bsT(), "admin.js.bs_hl_show_n", ids.length, "Show {n} elements on {device}", "Show {n} element on {device}", dev)
+        : on
+          ? tx(bsT(), "admin.js.bs_hl_hide", "Hide {name} on {device}", { name: kindName(n.t), ...dev })
+          : tx(bsT(), "admin.js.bs_hl_show", "Show {name} on {device}", { name: kindName(n.t), ...dev });
+    if (run(ops, { label })) {
       const where = BP_NAME[device];
       announce(
         ids.length > 1
