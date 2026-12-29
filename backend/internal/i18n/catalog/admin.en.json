@@ -532,6 +532,18 @@
       "text": "Theme"
     },
     {
+      "id": "admin.profile.complete_intro",
+      "text": "This is how you appear as an author on the site."
+    },
+    {
+      "id": "admin.profile.complete_title",
+      "text": "Complete your profile"
+    },
+    {
+      "id": "admin.profile.save_continue",
+      "text": "Save and continue"
+    },
+    {
       "id": "admin.security.add_passkey",
       "text": "Add a passkey"
     },

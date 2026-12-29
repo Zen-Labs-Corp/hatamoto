@@ -323,9 +323,8 @@
       }
     },
     "web/admin/pages/profile": {
-      "total": 31,
+      "total": 28,
       "files": {
-        "complete.html": 3,
         "index.html": 27,
         "security-passkey.html": 1
       }
