@@ -38,3 +38,18 @@ func TestBareLayoutFollowsSiteDefault(t *testing.T) {
 		t.Error("bare layout skip link is not the pack text")
 	}
 }
+
+// A core section page whose title is still English shows one section crumb in a pack.
+func TestBreadcrumbSingleSectionCrumbInPack(t *testing.T) {
+	g := newContentRigWith(t, func(d *Deps) { d.AdminLanguages = shippedLanguages(t) })
+	g.owner.Language = ptr(i18ntest.PseudoTag)
+	body := g.do("GET", "/admin/media", "owner-token", nil, nil).Body.String()
+	i := strings.Index(body, `class="hm-topbar__crumbs"`)
+	if i < 0 {
+		t.Fatal("no breadcrumb")
+	}
+	crumbs := body[i : i+strings.Index(body[i:], "</nav>")]
+	if strings.Contains(crumbs, i18ntest.Pseudo("Media")) || strings.Count(crumbs, "Media") != 1 {
+		t.Errorf("want only the page title as the Media crumb:\n%s", crumbs)
+	}
+}

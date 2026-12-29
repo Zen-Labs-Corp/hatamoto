@@ -45,10 +45,13 @@ type NavItem struct {
 // aria-current value: "page" on the link of the page, "" otherwise.
 type NavEntry struct {
 	Label, Href, Icon, Badge string
-	BadgeLabel               string
-	Current                  string
-	Group                    string
-	labelID, groupID         string
+	// SourceLabel is Label as registered, before localizeNav translates it;
+	// the breadcrumb compares it with the (English) page title.
+	SourceLabel      string
+	BadgeLabel       string
+	Current          string
+	Group            string
+	labelID, groupID string
 }
 
 // NavGroup is a run of consecutive entries under one title ("" for none).
@@ -176,7 +179,7 @@ func (n *Nav) For(v viewer, path string) []NavEntry {
 		if !it.allows(v) {
 			continue
 		}
-		e := NavEntry{Label: it.Label, Href: it.Href, Icon: it.Icon, Group: it.Group, labelID: it.LabelID, groupID: it.GroupID}
+		e := NavEntry{Label: it.Label, SourceLabel: it.Label, Href: it.Href, Icon: it.Icon, Group: it.Group, labelID: it.LabelID, groupID: it.GroupID}
 		if it.HrefFor != nil {
 			e.Href = it.HrefFor(v)
 		}
