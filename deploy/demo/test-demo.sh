@@ -5,123 +5,21 @@
 #   second run, refusals), isolation of the demo roles from a stand-in main database, the unit
 #   files, and the Caddy block (validate + live headers).
 # Needs PG_BIN (initdb, pg_ctl, psql), Go (or HATAMOTO_BIN), caddy (REAL_CADDY) and python3.
-# Before that, without PG_BIN, it also checks the demos' data files (JSON, pitch limits, the hotel photos' credits and size,
-# the publisher seed's licensed photos and their CREDITS.md rows) and the publisher site sync check (same, drift, unknown commit, skip).
+# Before that, without PG_BIN, it also checks the demos' data files (JSON, pitch limits).
 # Without PG_BIN it prints a note and exits 0. Env: PG_BIN, HATAMOTO_BIN, REAL_CADDY, PGPORT_T (55951), APP_PORT (18192).
 set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 here=deploy/demo
-for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh $here/hotel/seed.sh $here/publisher/seed.sh $here/publisher/check-site-sync.sh $here/retail/seed.sh $here/studio/seed.sh $here/restaurant/seed.sh $here/realty/seed.sh $here/charity/seed.sh $here/directory/seed.sh $here/realty/check-site-sync.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
+for f in $here/reset.sh $here/rebuild.sh $here/test-demo.sh $here/hn/seed.sh scripts/demo-seed.sh scripts/demo-seed-kit.sh; do bash -n "$f"; done
 python3 - "$here" <<'PY' || { echo "FAIL demo data files"; exit 1; }
 import json, os, sys
 here = sys.argv[1]
-for f in ("hn/pitch.json", "hn/stories.json", "hotel/pitch.json", "hotel/pages.json", "publisher/pitch.json", "publisher/site/seed.json", "retail/pitch.json", "retail/content.json", "studio/pitch.json", "studio/content.json", "restaurant/pitch.json", "restaurant/content.json", "realty/pitch.json", "realty/content.json", "realty/site/seed.json", "charity/pitch.json", "directory/pitch.json", "charity/content.json"):
+for f in ("hn/pitch.json", "hn/stories.json"):
     json.load(open(os.path.join(here, f), encoding="utf-8"))
-for f in ("hn/pitch.json", "hotel/pitch.json", "publisher/pitch.json", "retail/pitch.json", "studio/pitch.json", "restaurant/pitch.json", "realty/pitch.json", "charity/pitch.json", "directory/pitch.json"):
-    for k, v in json.load(open(os.path.join(here, f), encoding="utf-8")).items():
-        assert len(v["body"]) <= 400 and len(v.get("title", "")) <= 80, (f, k)
-m = os.path.join(here, "hotel/media")
-notice = open(os.path.join(m, "NOTICE.md"), encoding="utf-8").read()
-jpgs = sorted(x for x in os.listdir(m) if x.endswith(".jpg"))
-assert jpgs and all("| %s |" % x in notice for x in jpgs), "a photo has no NOTICE.md row"
-assert all(os.path.getsize(os.path.join(m, x)) <= 200_000 for x in jpgs), "a photo is over 200 KB"
-assert sum(os.path.getsize(os.path.join(m, x)) for x in jpgs) < 2_000_000, "the photos exceed 2 MB"
-import py_compile, tempfile
-for f in ("publisher/seed.py", "retail/seed.py", "studio/seed.py", "restaurant/seed.py", "realty/seed.py", "charity/seed.py"):
-    py_compile.compile(os.path.join(here, f), cfile=os.path.join(tempfile.mkdtemp(), "seed.pyc"), doraise=True)
-ps = os.path.join(here, "publisher/site"); pc = json.load(open(os.path.join(ps, "seed.json"), encoding="utf-8"))
-gated = [p for p in pc["posts"] if (p.get("attributes") or {}).get("access")]
-assert len(pc["posts"]) == 12 and len(gated) == 5 and all(p["content"].count("hm-cut") == 1 for p in gated), "publisher posts or their cuts"
-# Licensed photos are allowed for the publisher only in site/media, each with a CREDITS.md row that names its licence.
-pm = os.path.join(ps, "media"); IMG = (".png", ".jpg", ".jpeg", ".webp")
-head, rows = None, {}
-for line in open(os.path.join(pm, "CREDITS.md"), encoding="utf-8"):
-    if line.startswith("|") and set(line.strip()) - set("|-: "):
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if head is None: head = [c.lower() for c in cells]
-        else: rows[cells[0]] = dict(zip(head, cells))
-imgs = sorted(x for x in os.listdir(pm) if x.lower().endswith(IMG))
-assert imgs and all(rows.get(x, {}).get("licence") for x in imgs), "a publisher photo has no CREDITS.md row with a licence"
-assert all(os.path.getsize(os.path.join(pm, x)) <= 512_000 for x in imgs), "a publisher photo is over 512 KB"
-assert sum(os.path.getsize(os.path.join(pm, x)) for x in imgs) <= 3_000_000, "the publisher photos exceed 3 MB"
-assert sorted(os.path.basename(m["file"]) for m in pc["media"]) == imgs, "publisher seed media and committed photos differ"
-stray = [os.path.join(d, x) for d, _, fs in os.walk(os.path.join(here, "publisher")) for x in fs if x.lower().endswith(IMG) and d != pm]
-assert not stray, "publisher images belong in publisher/site/media with a CREDITS.md row: %s" % stray
-rc = json.load(open(os.path.join(here, "retail/content.json"), encoding="utf-8"))
-assert len(rc["products"]) == 16 and len(rc["categories"]) == 4, "retail products or categories"
-for p in rc["products"]:
-    keys = [v["key"] for v in p["attributes"].get("variants") or []] or [""]
-    assert sorted(keys) == sorted(p["stock"]), "retail stock does not match the variants of " + p["slug"]
-assert any(p["attributes"].get("pickup_only") for p in rc["products"]) and len(rc["zones"]) == 2 and len(rc["pickups"]) == 1, "retail delivery setup"
-assert not [x for x in os.listdir(os.path.join(here, "retail")) if x.endswith((".png", ".jpg"))], "the retail images are drawn at seed time, not committed"
-sc = json.load(open(os.path.join(here, "studio/content.json"), encoding="utf-8"))
-assert len(sc["entries"]["class"]) == 7 and len(sc["entries"]["instructor"]) == 4 and 12 <= len(sc["rules"]) <= 16 and len(sc["products"]) == 4, "studio content"
-assert not [x for x in os.listdir(os.path.join(here, "studio")) if x.endswith((".png", ".jpg"))], "the studio images are drawn at seed time, not committed"
-rc = json.load(open(os.path.join(here, "restaurant/content.json"), encoding="utf-8"))
-assert len(rc["menus"]) == 3 and len(rc["experiences"]) == 2 and len(rc["spaces"]) == 2 and len(rc["tables"]) == 14 and len(rc["services"]) == 2, "restaurant content"
-assert not [x for x in os.listdir(os.path.join(here, "restaurant")) if x.endswith((".png", ".jpg"))], "the restaurant images are drawn at seed time, not committed"
-rs = os.path.join(here, "realty/site"); rc = json.load(open(os.path.join(rs, "seed.json"), encoding="utf-8"))
-assert len(rc["entries"]["listing"]) == 14 and len(rc["entries"]["agent"]) == 3 and len(rc["entries"]["area"]) == 3, "realty seed entries"
-rm = os.path.join(rs, "media"); rnotice = open(os.path.join(rm, "CREDITS.md"), encoding="utf-8").read()
-assert all(m["file"].startswith("media/") and os.path.isfile(os.path.join(rs, m["file"])) and ("| %s |" % os.path.basename(m["file"])) in rnotice for m in rc["media"]), "a realty photo is missing or has no CREDITS.md row"
-rk = json.load(open(os.path.join(here, "realty/content.json"), encoding="utf-8"))
-assert not [s for pg in rk["pages"].values() for p in pg for s in [json.dumps(p)] if "Replace this text" in s or "Add your own details" in s], "realty page text still has placeholders"
-assert all(path == "/" or path.lstrip("/") in rk["pages"] for path in rk["check"]), "a realty check path is not a page"
-print("ok   demo data files: JSON, pitch limits, hotel photos credited and within budget, publisher content and licensed photos credited, retail and studio content and realty content and seed.py")
+for k, v in json.load(open(os.path.join(here, "hn/pitch.json"), encoding="utf-8")).items():
+    assert len(v["body"]) <= 400 and len(v.get("title", "")) <= 80, ("hn/pitch.json", k)
+print("ok   demo data files: JSON, pitch limits")
 PY
-# pub_check must stop on the gated-post check itself when `seed.py check` fails or prints nothing (a process
-# substitution would hide its exit status). The stub fakes only `check`; every other subcommand is the real seed.py.
-pc=$(mktemp -d)
-for stub in fail empty; do
-  printf 'import os, sys\nif sys.argv[1] == "check":\n    sys.exit(%s)\nos.execvp("python3", ["python3", "%s/publisher/seed.py"] + sys.argv[1:])\n' "$([ $stub = fail ] && echo 1 || echo 0)" "$here" >"$pc/$stub.py"
-done
-for stub in fail empty; do
-  want="cannot derive the gated-post checks"; [ $stub = empty ] && want="no gated post to check"
-  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/$stub.py; pub_check ) 2>&1 >/dev/null || true)
-  case $out in *"$want"*) ;; *) rm -rf "$pc"; echo "FAIL publisher pub_check does not stop on '$want' when seed.py check $stub (got: $out)"; exit 1 ;; esac
-done
-# The /about credit check compares unescaped text: a name with an apostrophe passes however the page escapes it.
-mkdir -p "$pc/s/media"; : >"$pc/s/seed.json"
-printf '| File | Title | Creator | Licence |\n|---|---|---|---|\n| a.jpg | A | Seán O'"'"'Brien | CC BY 4.0 |\n' >"$pc/s/media/CREDITS.md"
-printf 'import sys\nif sys.argv[1] == "check":\n    print("/p\\tB\\tA")\nelse:\n    exec(open("%s/publisher/seed.py").read())\n' "$here" >"$pc/cred.py"
-for about in 'Photo credits Seán O&#39;Brien' 'Photo credits Seán O&#x27;Brien' 'Photo credits Seán O&#34;Brien'; do
-  want=0; [[ $about == *'#34'* ]] && want=2
-  out=$( ( die() { echo "$*" >&2; exit 2; }; curl() { case "$*" in *http_code*) echo 200 ;; */p) echo B ;; */about) echo "$about" ;; *) echo 'Payments are not set up' ;; esac; }; PSQL=true; BASE=http://x; . $here/publisher/seed.sh; PUB_PY=$pc/cred.py; PUB_SEED=$pc/s/seed.json; pub_check ) 2>&1 >/dev/null; echo "rc=$?")
-  case "$want:$out" in 0:rc=0|2:*"does not credit"*) ;; *) rm -rf "$pc"; echo "FAIL publisher /about credit check with an apostrophe in '$about' ($out)"; exit 1 ;; esac
-done
-rm -rf "$pc"; echo "ok   publisher pub_check stops when the gated-post check fails or is empty; credits compare unescaped"
-# ---- realty: the vendored site seed is the one the pin names, and `seed.py plan` links every home to its agent and area ----
-rp=$(mktemp -d); mkdir -p "$rp/th/site-types"; cp -r $here/realty/site "$rp/th/site-types/realty"
-git -C "$rp/th" init -q && git -C "$rp/th" add -A && git -C "$rp/th" -c user.name=t -c user.email=t@example.test commit -qm seed
-HATAMOTO_THEMES_DIR="$rp/th" HATAMOTO_THEMES_REF=HEAD bash $here/realty/check-site-sync.sh >/dev/null 2>&1 || { echo "FAIL realty site sync: an identical copy is reported as drift"; exit 1; }
-HATAMOTO_THEMES_DIR= bash $here/realty/check-site-sync.sh | grep -q '^skip:' || { echo "FAIL realty site sync: no skip without a checkout"; exit 1; }
-python3 - "$here/realty" "$rp" <<'PY' || { echo "FAIL realty seed.py plan"; exit 1; }
-import json, os, subprocess, sys
-d, tmp = sys.argv[1], sys.argv[2]
-seed = os.path.join(d, "site/seed.json"); S = json.load(open(seed))
-mp = os.path.join(tmp, "media.tsv"); ents = os.path.join(tmp, "ents.tsv")
-open(mp, "w").write("".join("%s\t/media/x/%s\n" % (m["name"], m["name"]) for m in S["media"]))
-open(ents, "w").write("".join("id-%s\tpublished\t%s\t%s\t%s\n" % (e["slug"], s, e["slug"], e["name"]) for s in ("agent", "area") for e in S["entries"][s]))
-def run(*a): return subprocess.run(["python3", os.path.join(d, "seed.py"), *a], capture_output=True, text=True, check=True).stdout.splitlines()
-assert len(run("plan", seed, mp, "agent,area", ents)) == 6
-rows = [l.split("\t") for l in run("plan", seed, mp, "listing", ents)]
-assert len(rows) == 14 and all("{{" not in r[4] for r in rows), "an unresolved reference"
-a = {r[2]: json.loads(r[4]) for r in rows}
-assert a["harbour-view-terrace"]["contact"] == ["id-sarah-hale"] and a["harbour-view-terrace"]["area"] == ["id-kingsbridge"]
-assert "listing-enquiry" in a["harbour-view-terrace"]["content"] and "listing-enquiry" not in a["ropewalk-terrace"]["content"], "the enquiry form goes on open homes only"
-paths = run("paths", seed); assert paths[0] == "/" and "/property/harbour-view-terrace" in paths
-PY
-rm -rf "$rp"; echo "ok   realty: site sync (same, skip), seed.py plan resolves agents, areas and the enquiry form"
-# ---- the publisher site sync check, against a throwaway themes repository (no PG, no network) ------------
-st=$(mktemp -d); mkdir -p "$st/th/site-types"; cp -r $here/publisher/site "$st/th/site-types/publisher"
-git -C "$st/th" init -q && git -C "$st/th" add -A && git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qm seed
-sync() { HATAMOTO_THEMES_DIR=$1 HATAMOTO_THEMES_REF=${2:-HEAD} bash $here/publisher/check-site-sync.sh >/dev/null 2>&1; }
-sync "$st/th" || { echo "FAIL site sync: an identical copy is reported as drift"; exit 1; }
-HATAMOTO_THEMES_DIR= bash $here/publisher/check-site-sync.sh | grep -q '^skip:' || { echo "FAIL site sync: no skip without a checkout"; exit 1; }
-printf ' ' >>"$st/th/site-types/publisher/seed.json"; git -C "$st/th" -c user.name=t -c user.email=t@example.test commit -qam drift
-rc=0; sync "$st/th" || rc=$?; [ "$rc" = 1 ] || { echo "FAIL site sync: drift not caught ($rc)"; exit 1; }
-rc=0; sync "$st/th" 0000000000000000000000000000000000000000 || rc=$?; [ "$rc" = 2 ] || { echo "FAIL site sync: unknown commit ($rc)"; exit 1; }
-rm -rf "$st"; echo "ok   publisher site sync check: same, drift, unknown commit, skip"
 PG_BIN=${PG_BIN:-$(dirname "$(command -v initdb 2>/dev/null || echo /nonexistent/x)")}
 if [ ! -x "$PG_BIN/initdb" ]; then echo "test-demo: no PostgreSQL (set PG_BIN); only the syntax was checked"; exit 0; fi
 CADDY=${REAL_CADDY:-$(command -v caddy || true)}
@@ -148,6 +46,18 @@ PGDEMO=$D/var-lib/pg
 cp $here/postgresql.demo.conf "$PGDEMO/postgresql.demo.conf"; echo "include 'postgresql.demo.conf'" >> "$PGDEMO/postgresql.conf"
 cp $here/pg_hba.demo.conf "$PGDEMO/pg_hba.conf"
 HBA=$PGDEMO/pg_hba.conf
+# a second, made-up demo ("two") for the side-by-side tests: the shipped file lists hn only, so copy its lines for it
+python3 - "$here/pg_hba.demo.conf" "$HBA" <<'PY'
+import sys
+src, dst = sys.argv[1:3]
+two = [l.replace("hatamoto_demo_hn", "hatamoto_demo_two") for l in open(src) if l.startswith("host") and "hatamoto_demo_hn" in l]
+out = []
+for l in open(dst):
+    if l.startswith("host  all  all") and two:
+        out += two; two = []
+    out.append(l)
+open(dst, "w").write("".join(out))
+PY
 # seeding only (runbook step 6): the demo role may reach the template database; removed again after the seed
 sed -i '1i host  hatamoto_demo_template  hatamoto_demo  127.0.0.1/32  scram-sha-256' "$HBA"
 # the unit passes the port and the socket directory on the command line; so does this test
@@ -365,7 +275,7 @@ refused "DEMO_DB is the main database" DEMO_DB=hatamoto_core_fake
 refused "DEMO_DB not a demo name" DEMO_DB=postgres
 refused "DEMO_DB differs from the service's DATABASE_URL" DEMO_DB=hatamoto_demo_other
 refused "template equals the database" DEMO_TEMPLATE_DB=hatamoto_demo
-DEMO_ALLOW_USER_MISMATCH= refused "DEMO_USER of another demo" DEMO_USER=hatamoto-demo-hotel
+DEMO_ALLOW_USER_MISMATCH= refused "DEMO_USER of another demo" DEMO_USER=hatamoto-demo-two
 refused "DEMO_UNIT of another demo" DEMO_UNIT=hatamoto-demo@hn.service
 refused "the blog demo with another demo's login role" DEMO_OWNER_ROLE=hatamoto_demo_hn
 refused "the blog demo with another demo's service env" DEMO_APP_ENV=/etc/hatamoto-demo/hn/demo.env
@@ -448,11 +358,11 @@ SU -v ON_ERROR_STOP=1 -q -v ids=nothex -f $here/drop-stale-roles.sql >/dev/null 
 PGPASSWORD=pw "$PG_BIN/psql" -h 127.0.0.1 -p "$MPORT" -U postgres -X -At -f $here/drop-stale-roles.sql 2>&1 | grep -q "not the hatamoto-demo cluster\|cluster_name" || fail "drop-stale-roles.sql did not refuse the main cluster"
 ok "an upgrade leaves no stale roles: drop-stale-roles.sql lists without ids, drops the named ids' role admin and plugin roles, keeps the logins, rejects bad ids and refuses another cluster"
 
-# ---- two demos side by side (hn, hotel): one reset never touches the other ------------------------------
+# ---- two demos side by side (hn, two): one reset never touches the other ------------------------------
 # Each demo: setup.sql -v demo=<name>, its own data dirs, env files, pgpass and reset config, a template migrated
 # as its own role. The demo servers are not started: the systemctl stub only records, and the resets run CURL=true.
-for n in hn hotel; do
-  case $n in hn) AP=$((APP+10)) ;; hotel) AP=$((APP+11)) ;; esac
+for n in hn two; do
+  case $n in hn) AP=$((APP+10)) ;; two) AP=$((APP+11)) ;; esac
   "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -v demo=$n -f $here/setup.sql >/dev/null 2>&1 || fail "setup.sql -v demo=$n"
   mkdir -p "$D/$n" "$R/$n/data" "$R/$n/template-data"; touch "$R/$n/data/.hatamoto-demo"
   SU -d hatamoto_demo_${n}_template -q -v app_role=hatamoto_demo_$n -f deploy/sql/role-admin-bootstrap.sql >/dev/null 2>&1 || fail "plugin role bootstrap on the $n template"
@@ -501,13 +411,13 @@ ENV
   sed -i "/^host  hatamoto_demo_${n}_template  hatamoto_demo_$n  127/d" "$HBA"; "$PG_BIN/pg_ctl" -D "$PGDEMO" reload >/dev/null
 done
 reset2() { local n=$1; shift; DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=true DEMO_LOCK="$D/lock-$n" bash $here/reset.sh --config "${CFG:-$D/$n/reset.env}" "$@"; }
-attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconnlimit from pg_roles where rolname ~ '^hatamoto_demo_(hn|hotel)' order by 1")
-[ "$attrs" = $'hatamoto_demo_hn|f|f|f|f|f|8\nhatamoto_demo_hn_reset|f|f|t|f|f|2\nhatamoto_demo_hotel|f|f|f|f|f|8\nhatamoto_demo_hotel_reset|f|f|t|f|f|2' ] || fail "role attributes of the further demos: $attrs"
-[ "$(SU -c "select pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hn','member'), pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hotel','member'), pg_has_role('hatamoto_demo_hotel_reset','hatamoto_demo_hn','member')")" = "t|f|f" ] || fail "a reset role is a member of another demo's login"
+attrs=$(SU -c "select rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconnlimit from pg_roles where rolname ~ '^hatamoto_demo_(hn|two)' order by 1")
+[ "$attrs" = $'hatamoto_demo_hn|f|f|f|f|f|8\nhatamoto_demo_hn_reset|f|f|t|f|f|2\nhatamoto_demo_two|f|f|f|f|f|8\nhatamoto_demo_two_reset|f|f|t|f|f|2' ] || fail "role attributes of the further demos: $attrs"
+[ "$(SU -c "select pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_hn','member'), pg_has_role('hatamoto_demo_hn_reset','hatamoto_demo_two','member'), pg_has_role('hatamoto_demo_two_reset','hatamoto_demo_hn','member')")" = "t|f|f" ] || fail "a reset role is a member of another demo's login"
 # per-demo defaults: a dry run without DEMO_LOCK and DEMO_BALLAST names its own lock and ballast (and writes nothing to /run)
 DEMO_ALLOW_USER_MISMATCH=1 SYSTEMCTL=$D/systemctl PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/dry-hn.out" 2>&1 || { cat "$D/dry-hn.out"; fail "dry run of hn"; }
 grep -q "lock /run/hatamoto-demo-reset-hn.lock, ballast $R/.ballast-hn" "$D/dry-hn.out" || { cat "$D/dry-hn.out"; fail "per-demo lock and ballast defaults"; }
-reset2 hn >"$D/run-hn.out" 2>&1 && reset2 hotel >"$D/run-hotel.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-hotel.out"; fail "the first resets of hn and hotel"; }
+reset2 hn >"$D/run-hn.out" 2>&1 && reset2 two >"$D/run-two.out" 2>&1 || { cat "$D/run-hn.out" "$D/run-two.out"; fail "the first resets of hn and two"; }
 ok "two demos: setup.sql -v demo, templates migrated, per-demo role attributes and defaults, both first resets"
 SU -c "create role nopriv nologin" >/dev/null
 for db in hatamoto_demo_hn hatamoto_demo_hn_template; do [ "$(can_connect nopriv $db)" = f ] || fail "PUBLIC can connect to $db"; done
@@ -526,12 +436,12 @@ hn_refused() { # hn_refused LABEL MESSAGE-OR-EMPTY CONFIGLINE [ENV...]
   ok "refused (hn): $label"
 }
 export -f reset2; export D PG_BIN here
-hn_refused "DEMO_USER of another demo" "DEMO_USER hatamoto-demo-hotel is not this demo's user (hatamoto-demo-hn)" DEMO_USER=hatamoto-demo-hotel DEMO_ALLOW_USER_MISMATCH=
-hn_refused "DEMO_UNIT of another demo" "is not this demo's unit" DEMO_UNIT=hatamoto-demo@hotel.service
-hn_refused "DEMO_OWNER_ROLE of another demo" "DEMO_OWNER_ROLE hatamoto_demo_hotel is not this demo's login" DEMO_OWNER_ROLE=hatamoto_demo_hotel
-hn_refused "DEMO_TEMPLATE_DB of another demo" "is not this demo's template" DEMO_TEMPLATE_DB=hatamoto_demo_hotel_template
-hn_refused "DEMO_DATA_TEMPLATE of another demo" "is not this demo's template data dir" DEMO_DATA_TEMPLATE=$R/hotel/template-data
-hn_refused "DEMO_APP_ENV of another demo" "is not in this demo's directory" DEMO_APP_ENV=$D/hotel/demo.env
+hn_refused "DEMO_USER of another demo" "DEMO_USER hatamoto-demo-two is not this demo's user (hatamoto-demo-hn)" DEMO_USER=hatamoto-demo-two DEMO_ALLOW_USER_MISMATCH=
+hn_refused "DEMO_UNIT of another demo" "is not this demo's unit" DEMO_UNIT=hatamoto-demo@two.service
+hn_refused "DEMO_OWNER_ROLE of another demo" "DEMO_OWNER_ROLE hatamoto_demo_two is not this demo's login" DEMO_OWNER_ROLE=hatamoto_demo_two
+hn_refused "DEMO_TEMPLATE_DB of another demo" "is not this demo's template" DEMO_TEMPLATE_DB=hatamoto_demo_two_template
+hn_refused "DEMO_DATA_TEMPLATE of another demo" "is not this demo's template data dir" DEMO_DATA_TEMPLATE=$R/two/template-data
+hn_refused "DEMO_APP_ENV of another demo" "is not in this demo's directory" DEMO_APP_ENV=$D/two/demo.env
 cp "$D/hn/reset.env" "$D/hn/bad.env"
 env -u SYSTEMCTL DEMO_ALLOW_USER_MISMATCH=1 PSQL=$PG_BIN/psql CURL=true bash $here/reset.sh --dry-run --config "$D/hn/reset.env" >"$D/hn-refuse.out" 2>&1 && fail "the user override without test mode was accepted"
 grep -q "REFUSED: DEMO_USER" "$D/hn-refuse.out" || { cat "$D/hn-refuse.out"; fail "override without SYSTEMCTL: message"; }
@@ -544,46 +454,46 @@ cp "$D/hn/reset.env" "$D/hn/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hn/template-
 CFG=$D/hn/slash.env DEMO_ALLOW_USER_MISMATCH=1 reset2 hn --dry-run >"$D/hn-slash.out" 2>&1 && grep -q "copy $R/hn/template-data into" "$D/hn-slash.out" || { cat "$D/hn-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE was not normalised"; }
 ok "hn: trailing slashes on DEMO_DATA_TEMPLATE are stripped"
 
-# sentinels in hotel: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
-hotel8=$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
-[[ $hotel8 =~ ^[0-9a-f]{8}$ && $hn8 =~ ^[0-9a-f]{8}$ && $hotel8 != "$hn8" ]] || fail "the demos' instance ids: $hn8 $hotel8"
+# sentinels in two: a row, a data-dir file, its ballast (another size than a reset makes), a plugin role of its own
+two8=$(SU -d hatamoto_demo_two -c "select left(id,8) from hatamoto_instance"); hn8=$(SU -d hatamoto_demo_hn -c "select left(id,8) from hatamoto_instance")
+[[ $two8 =~ ^[0-9a-f]{8}$ && $hn8 =~ ^[0-9a-f]{8}$ && $two8 != "$hn8" ]] || fail "the demos' instance ids: $hn8 $two8"
 SU -c "create role vtmp login password 'x'" >/dev/null; verifier=$(SU -c "select rolpassword from pg_authid where rolname='vtmp'"); SU -c "drop role vtmp" >/dev/null
-for n in hn hotel; do
-  id8=$hn8; p=orphan; [ $n = hotel ] && { id8=$hotel8; p=keep; }
+for n in hn two; do
+  id8=$hn8; p=orphan; [ $n = two ] && { id8=$two8; p=keep; }
   AS hatamoto_demo_$n "$DEMO_APP_PASSWORD" hatamoto_demo_$n -v ON_ERROR_STOP=1 -c "select hatamoto_admin.provision_plugin_role('$p', '$verifier')" \
     -c "grant connect on database hatamoto_demo_$n to hm_p_${id8}_$p" >/dev/null 2>"$D/prov.err" || { cat "$D/prov.err"; fail "plugin role of $n"; }
 done
-AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "create table sentinel(x int); insert into sentinel values (7)" >/dev/null || fail "hotel sentinel row"
-echo sentinel > "$R/hotel/data/sentinel"; fallocate -l 5M "$R/.ballast-hotel"
-hotel_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
+AS hatamoto_demo_two "$DEMO_APP_PASSWORD" hatamoto_demo_two -c "create table sentinel(x int); insert into sentinel values (7)" >/dev/null || fail "two sentinel row"
+echo sentinel > "$R/two/data/sentinel"; fallocate -l 5M "$R/.ballast-two"
+two_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_two'")
 [ -f "$R/.ballast-hn" ] && [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not at its own default path"
 # a template made before setup.sql revoked PUBLIC's CONNECT: the next reset takes it away again
 SU -c "grant connect on database hatamoto_demo_hn_template to public" >/dev/null; SU -c "create role nopriv3 nologin" >/dev/null
 [ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = t ] || fail "the test could not give PUBLIC CONNECT on the hn template"
 : > "$D/systemctl.log"
 reset2 hn >"$D/run-hn2.out" 2>&1 || { cat "$D/run-hn2.out"; fail "second reset of hn"; }
-[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$hotel_oid" ] \
-  && [ "$(AS hatamoto_demo_hotel "$DEMO_APP_PASSWORD" hatamoto_demo_hotel -c "select x from sentinel")" = 7 ] || fail "the reset of hn touched hotel's database"
-[ "$(cat "$R/hotel/data/sentinel")" = sentinel ] && [ "$(stat -c %s "$R/.ballast-hotel")" = 5242880 ] || fail "the reset of hn touched hotel's data dir or ballast"
-[ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hotel8}_keep'")" = 1 ] || fail "the reset of hn dropped hotel's plugin role"
+[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_two'")" = "$two_oid" ] \
+  && [ "$(AS hatamoto_demo_two "$DEMO_APP_PASSWORD" hatamoto_demo_two -c "select x from sentinel")" = 7 ] || fail "the reset of hn touched two's database"
+[ "$(cat "$R/two/data/sentinel")" = sentinel ] && [ "$(stat -c %s "$R/.ballast-two")" = 5242880 ] || fail "the reset of hn touched two's data dir or ballast"
+[ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${two8}_keep'")" = 1 ] || fail "the reset of hn dropped two's plugin role"
 [ "$(SU -c "select count(*) from pg_roles where rolname='hm_p_${hn8}_orphan'")" = 0 ] || fail "the reset of hn kept its orphaned plugin role"
 [ "$(stat -c %s "$R/.ballast-hn")" = 4194304 ] || fail "hn ballast not recreated"
 [ -s "$D/systemctl.log" ] && ! grep -qv '^systemctl \(stop\|start\) hatamoto-demo@hn.service$' "$D/systemctl.log" || { cat "$D/systemctl.log"; fail "the reset of hn called systemctl for something else than hatamoto-demo@hn.service"; }
 [ "$(can_connect nopriv3 hatamoto_demo_hn_template)" = f ] && [ "$(can_connect hatamoto_demo_hn_reset hatamoto_demo_hn_template)" = t ] || fail "the reset did not revoke PUBLIC's CONNECT on the template (or took it from the reset role)"; SU -c "drop role nopriv3" >/dev/null
-ok "a reset of hn leaves hotel's database (same oid, sentinel row), data dir, ballast and plugin role alone; systemctl saw only hatamoto-demo@hn.service"
+ok "a reset of hn leaves two's database (same oid, sentinel row), data dir, ballast and plugin role alone; systemctl saw only hatamoto-demo@hn.service"
 
 # one demo's running reset does not block another demo's
-flock "$D/lock-hotel" sleep 20 & holder=$!
-for _ in $(seq 1 20); do flock -n "$D/lock-hotel" true 2>/dev/null || break; sleep 0.2; done
-reset2 hotel >"$D/locked.out" 2>&1 && { kill "$holder" 2>/dev/null; fail "a second reset of hotel ran under its lock"; }
+flock "$D/lock-two" sleep 20 & holder=$!
+for _ in $(seq 1 20); do flock -n "$D/lock-two" true 2>/dev/null || break; sleep 0.2; done
+reset2 two >"$D/locked.out" 2>&1 && { kill "$holder" 2>/dev/null; fail "a second reset of two ran under its lock"; }
 grep -q "another reset is running" "$D/locked.out" || { kill "$holder" 2>/dev/null; cat "$D/locked.out"; fail "no lock refusal"; }
-reset2 hn >"$D/run-hn3.out" 2>&1 || { kill "$holder" 2>/dev/null; cat "$D/run-hn3.out"; fail "hn reset while hotel's lock is held"; }
+reset2 hn >"$D/run-hn3.out" 2>&1 || { kill "$holder" 2>/dev/null; cat "$D/run-hn3.out"; fail "hn reset while two's lock is held"; }
 kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
-ok "locks are per demo: hotel's held lock refuses a second hotel reset and does not stop hn's"
+ok "locks are per demo: two's held lock refuses a second two reset and does not stop hn's"
 
 # the roles of one demo reach nothing of another
 for r in hatamoto_demo_hn hatamoto_demo_hn_reset; do
-  for db in hatamoto_demo_hotel hatamoto_demo_hotel_template; do
+  for db in hatamoto_demo_two hatamoto_demo_two_template; do
     AS $r "$DEMO_APP_PASSWORD" $db -c "select 1" >/dev/null 2>&1 && fail "$r connects to $db"
     AS $r "$DEMO_RESET_PASSWORD" $db -c "select 1" >/dev/null 2>&1 && fail "$r connects to $db"
   done
@@ -592,10 +502,10 @@ AS hatamoto_demo_hn_reset "$DEMO_RESET_PASSWORD" hatamoto_demo_hn -c "select 1" 
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn -c "select 1" >/dev/null || fail "the hn login cannot use the hn database"
 AS hatamoto_demo_hn "$DEMO_APP_PASSWORD" hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "the hn login reaches the hn template"
 # a plugin role passes pg_hba's per-name pattern of another demo, but CONNECT keeps it in its own database
-AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role connects to hn's database"
-AS hm_p_${hotel8}_keep x hatamoto_demo_hotel -c "select 1" >/dev/null || fail "hotel's plugin role cannot reach hotel"
-AS hm_p_${hotel8}_keep x hatamoto_demo_hn -c "select count(*) from hatamoto_instance" >/dev/null 2>&1 && fail "a hotel plugin role reads hn's data"
-AS hm_p_${hotel8}_keep x hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "a hotel plugin role reaches the hn template"
+AS hm_p_${two8}_keep x hatamoto_demo_hn -c "select 1" >/dev/null 2>&1 && fail "a two plugin role connects to hn's database"
+AS hm_p_${two8}_keep x hatamoto_demo_two -c "select 1" >/dev/null || fail "two's plugin role cannot reach two"
+AS hm_p_${two8}_keep x hatamoto_demo_hn -c "select count(*) from hatamoto_instance" >/dev/null 2>&1 && fail "a two plugin role reads hn's data"
+AS hm_p_${two8}_keep x hatamoto_demo_hn_template -c "select 1" >/dev/null 2>&1 && fail "a two plugin role reaches the hn template"
 ok "per-demo roles: each login and reset role reaches its own databases only"
 
 # setup.sql refuses names it must not take, and creates nothing
@@ -608,23 +518,23 @@ done
 ok "setup.sql -v demo=reset|template|pg|data|Bad|hn_x|too long: refused, nothing created"
 
 # upgrade of one demo: its ids are dropped, the other demo's roles stay; a live id is refused
-live_roles="select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$hotel8' or rolname like 'hm\\_p\\_${hotel8}\\_%'"
-SU -v ON_ERROR_STOP=1 -q -v ids=$hotel8 -f $here/drop-stale-roles.sql >/dev/null 2>&1 && fail "drop-stale-roles.sql dropped a live id"
-[ "$(SU -c "$live_roles")" = 2 ] || fail "a refused drop-stale-roles.sql changed hotel's roles"
-SU -v ON_ERROR_STOP=1 -f $here/drop-stale-roles.sql 2>&1 | grep -q "$hotel8.*live" || fail "list mode does not show hotel's id as live"
+live_roles="select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$two8' or rolname like 'hm\\_p\\_${two8}\\_%'"
+SU -v ON_ERROR_STOP=1 -q -v ids=$two8 -f $here/drop-stale-roles.sql >/dev/null 2>&1 && fail "drop-stale-roles.sql dropped a live id"
+[ "$(SU -c "$live_roles")" = 2 ] || fail "a refused drop-stale-roles.sql changed two's roles"
+SU -v ON_ERROR_STOP=1 -f $here/drop-stale-roles.sql 2>&1 | grep -q "$two8.*live" || fail "list mode does not show two's id as live"
 "$PG_BIN/psql" -h "$SOCK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1 -c "drop database hatamoto_demo_hn with (force)" -c "drop database hatamoto_demo_hn_template with (force)" >/dev/null
 SU -v ON_ERROR_STOP=1 -q -v ids=$hn8 -f $here/drop-stale-roles.sql >/dev/null 2>"$D/stale.err" || { cat "$D/stale.err"; fail "drop-stale-roles.sql ids=$hn8"; }
 [ "$(SU -c "select count(*) from pg_roles where rolname like 'hatamoto\\_role\\_admin\\_$hn8' or rolname like 'hm\\_p\\_${hn8}\\_%'")" = 0 ] || fail "hn's stale roles survived"
-[ "$(SU -c "$live_roles")" = 2 ] || fail "dropping hn's ids touched hotel's roles"
-[ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo_hn','hatamoto_demo_hn_reset','hatamoto_demo_hotel','hatamoto_demo_hotel_reset')")" = 4 ] || fail "drop-stale-roles.sql dropped a demo login"
-ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, hotel's roles and the logins stay"
+[ "$(SU -c "$live_roles")" = 2 ] || fail "dropping hn's ids touched two's roles"
+[ "$(SU -c "select count(*) from pg_roles where rolname in ('hatamoto_demo_hn','hatamoto_demo_hn_reset','hatamoto_demo_two','hatamoto_demo_two_reset')")" = 4 ] || fail "drop-stale-roles.sql dropped a demo login"
+ok "drop-stale-roles.sql: a live id is refused, hn's ids are dropped, two's roles and the logins stay"
 
-# ---- weekly rebuild of hotel's template: a failed seed changes nothing; a good one swaps, resets, drops the old roles ----
-# (hn's databases are gone here; hotel's live database, template, $hotel8 and its hand-made plugin role are intact.)
+# ---- weekly rebuild of two's template: a failed seed changes nothing; a good one swaps, resets, drops the old roles ----
+# (hn's databases are gone here; two's live database, template, $two8 and its hand-made plugin role are intact.)
 SEEDP=$((APP+21))
-printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/hotel/reset.env"
-rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=${RB_CURL:-true} DEMO_LOCK="$D/lock-hotel" DEMO_REBUILD_LOCK="$D/rlock-hotel" \
-  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="${RB_BIN:-$BIN}" bash $here/rebuild.sh --config "${CFG:-$D/hotel/reset.env}" ${KITARGS---kit hotel} "$@"; }
+printf 'DEMO_SEED_PORT=%s\nDEMO_PG_SOCKET=%s\n' "$SEEDP" "$SOCK" >> "$D/two/reset.env"
+rebuild() { DEMO_ALLOW_USER_MISMATCH=${DEMO_ALLOW_USER_MISMATCH-1} SYSTEMCTL="$D/systemctl" PSQL=$PG_BIN/psql CURL=${RB_CURL:-true} DEMO_LOCK="$D/lock-two" DEMO_REBUILD_LOCK="$D/rlock-two" \
+  DEMO_REBUILD_RETRY_SLEEP=1 SU_PSQL="$PG_BIN/psql" HATAMOTO_BIN="${RB_BIN:-$BIN}" bash $here/rebuild.sh --config "${CFG:-$D/two/reset.env}" ${KITARGS---kit two} "$@"; }
 # the stand-ins use what rebuild.sh gives the seed (BASE, HATAMOTO_DATA); CURL=true skips rebuild.sh's own wait, so they wait themselves
 cat > "$D/seed-fail" <<'S'
 #!/usr/bin/env bash
@@ -646,17 +556,17 @@ touch "$HATAMOTO_DATA/rebuilt"; echo "seed stand-in: ok"
 S
 chmod +x "$D/seed-fail" "$D/seed-ok"
 SU -c "create role vtmp2 login password 'x'" >/dev/null; export PLUG_VERIFIER=$(SU -c "select rolpassword from pg_authid where rolname='vtmp2'") PG_BIN PORT; SU -c "drop role vtmp2" >/dev/null
-tpl_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'"); live_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")
-tpl_names="select count(*) from pg_database where datname in ('hatamoto_demo_hotel_template_new','hatamoto_demo_hotel_template_prev')"
-nothing_left() { ! curl -fs -o /dev/null --max-time 2 "http://127.0.0.1:$SEEDP/health" && ! grep -q 'hatamoto_demo_hotel_template_new' "$HBA" && [ ! -e "$R/hotel/template-data.new" ] && [ "$(SU -c "$tpl_names")" = 0 ]; }
+tpl_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_two_template'"); live_oid=$(SU -c "select oid from pg_database where datname='hatamoto_demo_two'")
+tpl_names="select count(*) from pg_database where datname in ('hatamoto_demo_two_template_new','hatamoto_demo_two_template_prev')"
+nothing_left() { ! curl -fs -o /dev/null --max-time 2 "http://127.0.0.1:$SEEDP/health" && ! grep -q 'hatamoto_demo_two_template_new' "$HBA" && [ ! -e "$R/two/template-data.new" ] && [ "$(SU -c "$tpl_names")" = 0 ]; }
 
 # a failed seed
 DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-fail.out" 2>&1 && { cat "$D/rb-fail.out"; fail "a failed seed did not fail the rebuild"; }
 grep -q "seed stand-in: failing on purpose" "$D/rb-fail.out" || { cat "$D/rb-fail.out"; fail "the failing seed stand-in did not run"; }
-[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] \
-  && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel'")" = "$live_oid" ] \
-  && [ "$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")" != "" ] \
-  && [ ! -e "$R/hotel/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
+[ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_two_template'")" = "$tpl_oid" ] \
+  && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_two'")" = "$live_oid" ] \
+  && [ "$(SU -d hatamoto_demo_two_template -c "select left(id,8) from hatamoto_instance")" != "" ] \
+  && [ ! -e "$R/two/template-data/rebuilt" ] && nothing_left || { cat "$D/rb-fail.out"; fail "a failed rebuild left changes"; }
 ok "rebuild: a failed seed fails the run and keeps the old template and live database; no _new database, hba line, data dir or seed server is left"
 
 # the seed server and the seed run as DEMO_USER, not as root: a stand-in setpriv records how it is called (REBUILD_EUID=0
@@ -677,14 +587,14 @@ REBUILD_EUID=0 DEMO_SEED_CMD="$D/seed-fail" rebuild >"$D/rb-euid.out" 2>&1 && fa
 grep -q "seed stand-in: failing on purpose" "$D/rb-euid.out" && [ ! -s "$D/setpriv.log" ] || { cat "$D/rb-euid.out"; fail "REBUILD_EUID without SETPRIV changed how the seed is started"; }
 nothing_left || fail "the REBUILD_EUID run left something behind"
 # a trailing slash on DEMO_DATA_TEMPLATE: the new data dir is template-data.new, not template-data/.new
-cp "$D/hotel/reset.env" "$D/hotel/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/hotel/template-data/" >> "$D/hotel/slash.env"
+cp "$D/two/reset.env" "$D/two/slash.env"; echo "DEMO_DATA_TEMPLATE=$R/two/template-data/" >> "$D/two/slash.env"
 cat > "$D/seed-where" <<S
 #!/usr/bin/env bash
 echo "seed data: \$HATAMOTO_DATA"; exit 1
 S
 chmod +x "$D/seed-where"
-CFG=$D/hotel/slash.env DEMO_SEED_CMD="$D/seed-where" rebuild >"$D/rb-slash.out" 2>&1 && fail "the slash run did not fail"
-grep -q "seed data: $R/hotel/template-data.new\$" "$D/rb-slash.out" || { cat "$D/rb-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE changed the new data dir"; }
+CFG=$D/two/slash.env DEMO_SEED_CMD="$D/seed-where" rebuild >"$D/rb-slash.out" 2>&1 && fail "the slash run did not fail"
+grep -q "seed data: $R/two/template-data.new\$" "$D/rb-slash.out" || { cat "$D/rb-slash.out"; fail "a trailing slash on DEMO_DATA_TEMPLATE changed the new data dir"; }
 nothing_left || fail "the slash run left something behind"
 ok "rebuild (as root): the seed server and the seed are both started through setpriv as DEMO_USER, with no new privileges"
 
@@ -693,7 +603,7 @@ ok "rebuild (as root): the seed server and the seed are both started through set
 sec1=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec2=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n'); sec3=$(head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n')
 cat > "$D/serve-dies" <<S
 #!/usr/bin/env bash
-echo "level=ERROR msg=\\"cannot connect\\" dsn=postgresql://hatamoto_demo_hotel:$sec1@127.0.0.1:5442/x?sslmode=disable"
+echo "level=ERROR msg=\\"cannot connect\\" dsn=postgresql://hatamoto_demo_two:$sec1@127.0.0.1:5442/x?sslmode=disable"
 echo "SESSION_SECRET=$sec2 api_key: $sec3"
 exit 1
 S
@@ -704,48 +614,48 @@ nothing_left || fail "a dead seed server left something behind"
 ok "rebuild: a seed server that dies at start fails the run; the log tail shows no password or secret"
 
 # a config reset.sh refuses is refused by rebuild.sh too, and nothing is created
-cp "$D/hotel/reset.env" "$D/hotel/bad.env"; echo "DEMO_UNIT=hatamoto-demo@hn.service" >> "$D/hotel/bad.env"
-rc=0; CFG=$D/hotel/bad.env DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-bad.out" 2>&1 || rc=$?
-{ [ "$rc" = 2 ] && grep -q REFUSED "$D/rb-bad.out" && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_hotel_template'")" = "$tpl_oid" ] && nothing_left; } || { cat "$D/rb-bad.out"; fail "rebuild did not refuse a wrong DEMO_UNIT (exit $rc)"; }
+cp "$D/two/reset.env" "$D/two/bad.env"; echo "DEMO_UNIT=hatamoto-demo@hn.service" >> "$D/two/bad.env"
+rc=0; CFG=$D/two/bad.env DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-bad.out" 2>&1 || rc=$?
+{ [ "$rc" = 2 ] && grep -q REFUSED "$D/rb-bad.out" && [ "$(SU -c "select oid from pg_database where datname='hatamoto_demo_two_template'")" = "$tpl_oid" ] && nothing_left; } || { cat "$D/rb-bad.out"; fail "rebuild did not refuse a wrong DEMO_UNIT (exit $rc)"; }
 rc=0; DEMO_ALLOW_USER_MISMATCH= DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-user.out" 2>&1 || rc=$?
 { [ "$rc" = 2 ] && grep -q "REFUSED" "$D/rb-user.out" && nothing_left; } || { cat "$D/rb-user.out"; fail "rebuild did not refuse the user mismatch that reset.sh refuses (exit $rc)"; }
 rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild --blog >"$D/rb-args.out" 2>&1 || rc=$?
 [ "$rc" = 64 ] || { cat "$D/rb-args.out"; fail "--kit with --blog was not a usage error (exit $rc)"; }
 rc=0; KITARGS="--kit hn" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-kit.out" 2>&1 || rc=$?
-{ [ "$rc" = 2 ] && grep -q "REFUSED: --kit hn does not match" "$D/rb-kit.out" && nothing_left; } || { cat "$D/rb-kit.out"; fail "rebuild --kit hn on hotel's config was not refused (exit $rc)"; }
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --kit hn does not match" "$D/rb-kit.out" && nothing_left; } || { cat "$D/rb-kit.out"; fail "rebuild --kit hn on two's config was not refused (exit $rc)"; }
 rc=0; KITARGS="--blog" DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-blog.out" 2>&1 || rc=$?
-{ [ "$rc" = 2 ] && grep -q "REFUSED: --blog is for the blog demo" "$D/rb-blog.out" && nothing_left; } || { cat "$D/rb-blog.out"; fail "rebuild --blog on hotel's config was not refused (exit $rc)"; }
+{ [ "$rc" = 2 ] && grep -q "REFUSED: --blog is for the blog demo" "$D/rb-blog.out" && nothing_left; } || { cat "$D/rb-blog.out"; fail "rebuild --blog on two's config was not refused (exit $rc)"; }
 ok "rebuild: refuses what reset.sh refuses (wrong unit, wrong user), a kit that is not the config's demo, --blog on a kit demo, and bad arguments; nothing was created"
 
 # a good seed: swapped, one reset, the old instance's roles dropped
 # (a killed run left a temporary hba line, of another login than rebuild.sh writes: only its marker identifies it)
-sed -i "1i host  hatamoto_demo_hotel_template_new  gone_role  127.0.0.1/32  scram-sha-256  # demo-rebuild:hatamoto_demo_hotel_template_new" "$HBA"
-echo old > "$R/hotel/template-data/old-marker"; : > "$D/systemctl.log"
+sed -i "1i host  hatamoto_demo_two_template_new  gone_role  127.0.0.1/32  scram-sha-256  # demo-rebuild:hatamoto_demo_two_template_new" "$HBA"
+echo old > "$R/two/template-data/old-marker"; : > "$D/systemctl.log"
 # (cwd is /, as under the rebuild unit: the seed server's secret must not be written relative to it)
 rootsrc=$(cd "$here" && pwd)
 (cd / && here=$rootsrc DEMO_SEED_CMD="$D/seed-ok" rebuild) >"$D/rb-ok.out" 2>&1 || { cat "$D/rb-ok.out"; fail "rebuild from a non-writable cwd"; }
-[ -n "$(ls -A "$R/hotel/template-data/secrets" 2>/dev/null)" ] || fail "the seed server's secret is not in the template data dir"
-new8=$(SU -d hatamoto_demo_hotel_template -c "select left(id,8) from hatamoto_instance")
-[[ $new8 =~ ^[0-9a-f]{8}$ && $new8 != "$hotel8" ]] || fail "the rebuilt template has no new instance id"
-[ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo_hotel_template'")" = hatamoto-demo-template ] || fail "rebuilt template comment"
-[ "$(SU -d hatamoto_demo_hotel -c "select left(id,8) from hatamoto_instance")" = "$new8" ] || fail "the live hotel database was not reset from the new template"
+[ -n "$(ls -A "$R/two/template-data/secrets" 2>/dev/null)" ] || fail "the seed server's secret is not in the template data dir"
+new8=$(SU -d hatamoto_demo_two_template -c "select left(id,8) from hatamoto_instance")
+[[ $new8 =~ ^[0-9a-f]{8}$ && $new8 != "$two8" ]] || fail "the rebuilt template has no new instance id"
+[ "$(SU -c "select shobj_description(oid,'pg_database') from pg_database where datname='hatamoto_demo_two_template'")" = hatamoto-demo-template ] || fail "rebuilt template comment"
+[ "$(SU -d hatamoto_demo_two -c "select left(id,8) from hatamoto_instance")" = "$new8" ] || fail "the live two database was not reset from the new template"
 [ "$(SU -c "$tpl_names")" = 0 ] || fail "temporary databases left"
-[ -f "$R/hotel/template-data/rebuilt" ] && [ ! -e "$R/hotel/template-data/old-marker" ] && [ -f "$R/hotel/data/rebuilt" ] && [ ! -e "$R/hotel/template-data.prev" ] || fail "data dirs not swapped/reset"
-[ "$(SU -c "select count(*) from pg_roles where rolname like 'hm\\_p\\_${hotel8}\\_%' or rolname = 'hatamoto_role_admin_$hotel8'")" = 0 ] || fail "the old instance's roles survived the rebuild"
-grep -q 'systemctl stop hatamoto-demo@hotel.service' "$D/systemctl.log" && grep -q 'systemctl start hatamoto-demo@hotel.service' "$D/systemctl.log" || fail "the rebuild did not run one reset"
+[ -f "$R/two/template-data/rebuilt" ] && [ ! -e "$R/two/template-data/old-marker" ] && [ -f "$R/two/data/rebuilt" ] && [ ! -e "$R/two/template-data.prev" ] || fail "data dirs not swapped/reset"
+[ "$(SU -c "select count(*) from pg_roles where rolname like 'hm\\_p\\_${two8}\\_%' or rolname = 'hatamoto_role_admin_$two8'")" = 0 ] || fail "the old instance's roles survived the rebuild"
+grep -q 'systemctl stop hatamoto-demo@two.service' "$D/systemctl.log" && grep -q 'systemctl start hatamoto-demo@two.service' "$D/systemctl.log" || fail "the rebuild did not run one reset"
 nothing_left || fail "something temporary is left after the rebuild"
-SU -c "create role nopriv2 nologin" >/dev/null; [ "$(can_connect nopriv2 hatamoto_demo_hotel_template)" = f ] && [ "$(can_connect nopriv2 hatamoto_demo_hotel)" = f ] || fail "PUBLIC CONNECT on the rebuilt template or the live database"; SU -c "drop role nopriv2" >/dev/null
+SU -c "create role nopriv2 nologin" >/dev/null; [ "$(can_connect nopriv2 hatamoto_demo_two_template)" = f ] && [ "$(can_connect nopriv2 hatamoto_demo_two)" = f ] || fail "PUBLIC CONNECT on the rebuilt template or the live database"; SU -c "drop role nopriv2" >/dev/null
 ok "rebuild: the seeded template is swapped in (new instance $new8), the demo reset from it, the old instance's roles dropped, nothing temporary left (a leftover hba line of a killed run is removed at the start)"
 
 # a leftover _prev is refused, and so is a leftover .prev dir; nothing is changed
-SU -c "create database hatamoto_demo_hotel_template_prev" >/dev/null
+SU -c "create database hatamoto_demo_two_template_prev" >/dev/null
 rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev.out" 2>&1 || rc=$?
 { [ "$rc" = 2 ] && grep -q "_prev exists" "$D/rb-prev.out"; } || { cat "$D/rb-prev.out"; fail "a leftover _prev database was not refused (exit $rc)"; }
-SU -c "drop database hatamoto_demo_hotel_template_prev" >/dev/null
-mkdir "$R/hotel/template-data.prev"
+SU -c "drop database hatamoto_demo_two_template_prev" >/dev/null
+mkdir "$R/two/template-data.prev"
 rc=0; DEMO_SEED_CMD="$D/seed-ok" rebuild >"$D/rb-prev2.out" 2>&1 || rc=$?
 { [ "$rc" = 2 ] && grep -q "template-data.prev exists" "$D/rb-prev2.out"; } || { cat "$D/rb-prev2.out"; fail "a leftover .prev dir was not refused (exit $rc)"; }
-rmdir "$R/hotel/template-data.prev"; nothing_left || fail "a refused rebuild created something"
+rmdir "$R/two/template-data.prev"; nothing_left || fail "a refused rebuild created something"
 ok "rebuild: a leftover _prev database or .prev data dir is refused (exit 2) and nothing is created"
 
 # ---- a mistyped HATAMOTO_DEMO must stop the server, not start a normal instance ----------------------
@@ -794,14 +704,6 @@ grep -q 'hatamoto-demo-pg.service' $t && grep -q 'hatamoto-demo-pg.service' $her
 grep -q '^ExecStart=/opt/hatamoto-demo/reset.sh --config /etc/hatamoto-demo/%i/reset.env$' $here/hatamoto-demo-reset@.service || fail "reset@ ExecStart"
 grep -q '^OnCalendar=hourly' $here/hatamoto-demo-reset@.timer && grep -q '^Unit=hatamoto-demo-reset@%i.service' $here/hatamoto-demo-reset@.timer || fail "reset@ timer"
 [ "$(grep -c '^OnCalendar=' $here/hn/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hn/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:20:00$' $here/hn/reset-timer.conf || fail "hn timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/hotel/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/hotel/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:40:00$' $here/hotel/reset-timer.conf || fail "hotel timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/publisher/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/publisher/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:10:00$' $here/publisher/reset-timer.conf || fail "publisher timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/retail/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/retail/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:30:00$' $here/retail/reset-timer.conf || fail "retail timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/restaurant/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/restaurant/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:05:00$' $here/restaurant/reset-timer.conf || fail "restaurant timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/realty/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/realty/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:15:00$' $here/realty/reset-timer.conf || fail "realty timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/charity/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/charity/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:25:00$' $here/charity/reset-timer.conf || fail "charity timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/directory/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/directory/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:35:00$' $here/directory/reset-timer.conf || fail "directory timer drop-in"
-[ "$(grep -c '^OnCalendar=' $here/studio/reset-timer.conf)" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' $here/studio/reset-timer.conf | head -1)" = "" ] && grep -q '^OnCalendar=\*-\*-\* \*:50:00$' $here/studio/reset-timer.conf || fail "studio timer drop-in"
 # the weekly rebuild units and drop-ins
 rs=$here/hatamoto-demo-rebuild@.service; rt=$here/hatamoto-demo-rebuild@.timer
 grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/%i/reset.env --kit %i$' $rs || fail "rebuild@ ExecStart"
@@ -812,21 +714,13 @@ done
 grep -q '^OnCalendar=Sun \*-\*-\* 04:00:00 UTC$' $rt && grep -q '^Unit=hatamoto-demo-rebuild@%i.service$' $rt && grep -q '^Persistent=false$' $rt || fail "rebuild@ timer"
 dropin() { # dropin FILE TIME: two OnCalendar lines, the first empty, then the Sunday slot
   [ "$(grep -c '^OnCalendar=' "$1")" = 2 ] && [ "$(sed -n 's/^OnCalendar=//p' "$1" | head -1)" = "" ] && grep -q "^OnCalendar=Sun \*-\*-\* $2 UTC\$" "$1"; }
-dropin $here/hotel/rebuild-timer.conf 04:30:00 || fail "hotel rebuild timer drop-in"
-dropin $here/publisher/rebuild-timer.conf 05:30:00 || fail "publisher rebuild timer drop-in"
-dropin $here/retail/rebuild-timer.conf 06:00:00 || fail "retail rebuild timer drop-in"
-dropin $here/studio/rebuild-timer.conf 06:30:00 || fail "studio rebuild timer drop-in"
-dropin $here/restaurant/rebuild-timer.conf 07:00:00 || fail "restaurant rebuild timer drop-in"
-dropin $here/realty/rebuild-timer.conf 07:30:00 || fail "realty rebuild timer drop-in"
-dropin $here/charity/rebuild-timer.conf 08:00:00 || fail "charity rebuild timer drop-in"
-dropin $here/directory/rebuild-timer.conf 08:30:00 || fail "directory rebuild timer drop-in"
 dropin $here/rebuild-timer-blog.conf 05:00:00 || fail "blog rebuild timer drop-in"
 [ "$(grep -c '^ExecStart=' $here/rebuild-blog.conf)" = 2 ] && [ "$(sed -n 's/^ExecStart=//p' $here/rebuild-blog.conf | head -1)" = "" ] \
   && grep -q '^ExecStart=/opt/hatamoto-demo/src/deploy/demo/rebuild.sh --config /etc/hatamoto-demo/reset.env --blog$' $here/rebuild-blog.conf || fail "blog rebuild service drop-in"
-for f in reset.env.example hn/reset.env.example hotel/reset.env.example publisher/reset.env.example retail/reset.env.example studio/reset.env.example restaurant/reset.env.example realty/reset.env.example charity/reset.env.example directory/reset.env.example; do
+for f in reset.env.example hn/reset.env.example; do
   grep -q '^DEMO_SEED_PORT=' $here/$f && ! grep -q '5432' $here/$f || fail "$f lacks DEMO_SEED_PORT"
 done
-for n in hn:8092 hotel:8093 publisher:8094 retail:8095 studio:8096 restaurant:8097 realty:8098 charity:8099 directory:8100; do
+for n in hn:8092; do
   name=${n%:*}; port=${n#*:}
   for f in demo.env.example reset.env.example; do
     grep -q '5442' $here/$name/$f && ! grep -q '5432' $here/$name/$f || fail "$name/$f is not on the demo cluster's port"
@@ -849,7 +743,7 @@ if command -v systemd-analyze >/dev/null; then
   out=$(cd "$D" && systemd-analyze verify ./hatamoto-demo@t.service ./hatamoto-demo-reset@t.service ./hatamoto-demo-reset@t.timer ./hatamoto-demo-pg.service ./hatamoto-demo-rebuild@t.service ./hatamoto-demo-rebuild@t.timer 2>&1 | grep -v "is not executable: No such file" || true)
   [ -z "$out" ] || fail "systemd-analyze verify (template units): $out"
 fi
-ok "template units, timer drop-ins (:05, :10, :15, :20, :30, :40, :50), rebuild units and drop-ins (Sun 04:00/04:30/05:00/05:30/06:00/06:30/07:00/07:30), hn/hotel/publisher/retail/studio/restaurant/realty examples and pitch files; systemd-analyze verify clean"
+ok "template units, timer drop-in (:20), rebuild units and drop-ins (Sun 04:00/05:00), hn example and pitch files; systemd-analyze verify clean"
 
 # ---- hn stories.json: the fixture the hn seed hook reads (offline checks; the full seed needs the registry) ----
 st=$(python3 - "$here/hn/stories.json" <<'PY' || fail "hn/stories.json"
@@ -896,7 +790,7 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(("127.0.0.1", $UP), H).serve_forever()
 PY
   python3 "$D/up.py" >/dev/null 2>&1 & echo $! > "$D/up.pid"
-  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy hotel.demo.hatamoto.dev.caddy publisher.demo.hatamoto.dev.caddy retail.demo.hatamoto.dev.caddy studio.demo.hatamoto.dev.caddy restaurant.demo.hatamoto.dev.caddy realty.demo.hatamoto.dev.caddy charity.demo.hatamoto.dev.caddy directory.demo.hatamoto.dev.caddy; do
+  for cf in demo.hatamoto.dev.caddy hn.demo.hatamoto.dev.caddy; do
     "$CADDY" validate --config $here/$cf --adapter caddyfile >/dev/null 2>&1 || fail "caddy validate $cf"
     ok "caddy validate: $here/$cf"
     # the same block, served on a local port instead of the public name and the demo port replaced by the stand-in
