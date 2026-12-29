@@ -1194,6 +1194,37 @@
       "text": "The formatting bar did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_hdr_apply_class",
+      "text": "Apply class…"
+    },
+    {
+      "id": "admin.js.bs_hdr_block_in",
+      "text": "Block in"
+    },
+    {
+      "id": "admin.js.bs_hdr_field_in",
+      "text": "Field in"
+    },
+    {
+      "id": "admin.js.bs_hdr_options",
+      "text": "Element options"
+    },
+    {
+      "id": "admin.js.bs_hdr_paste_first",
+      "text": "Paste style (copy a style first)"
+    },
+    {
+      "id": "admin.js.bs_hdr_save_class",
+      "text": "Save as class…"
+    },
+    {
+      "id": "admin.js.bs_hdr_section_n",
+      "text": "Section · {n} blocks",
+      "plural": {
+        "one": "Section · {n} block"
+      }
+    },
+    {
       "id": "admin.js.bs_hidden_on",
       "text": "{name} hidden on {device}"
     },
@@ -1488,6 +1519,49 @@
     {
       "id": "admin.js.bs_inserted_to",
       "text": "Inserted {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_insp_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.js.bs_insp_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.bs_insp_loading",
+      "text": "Loading…"
+    },
+    {
+      "id": "admin.js.bs_insp_make",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.bs_insp_make_text",
+      "text": "Save this element, pick what can change, reuse it anywhere."
+    },
+    {
+      "id": "admin.js.bs_insp_n_selected",
+      "text": "{n} elements selected. Editing the last one picked.",
+      "plural": {
+        "one": "{n} element selected. Editing the last one picked."
+      }
+    },
+    {
+      "id": "admin.js.bs_insp_panel_failed",
+      "text": "This panel could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.bs_insp_select_hint",
+      "text": "Select an element on the page or in the structure to edit it."
+    },
+    {
+      "id": "admin.js.bs_insp_style_failed",
+      "text": "Style options could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.bs_insp_style_loading",
+      "text": "Loading style options…"
     },
     {
       "id": "admin.js.bs_keep_mine",
@@ -2069,6 +2143,30 @@
     {
       "id": "admin.js.bs_pick_title",
       "text": "Add a section"
+    },
+    {
+      "id": "admin.js.bs_pm_applies",
+      "text": "Applies to"
+    },
+    {
+      "id": "admin.js.bs_pm_aria",
+      "text": "{name}: sizes and data"
+    },
+    {
+      "id": "admin.js.bs_pm_data",
+      "text": "Data"
+    },
+    {
+      "id": "admin.js.bs_pm_scope_set",
+      "text": "{scope} · set"
+    },
+    {
+      "id": "admin.js.bs_pm_title",
+      "text": "Sizes and data"
+    },
+    {
+      "id": "admin.js.bs_pm_use_data",
+      "text": "Use data…"
     },
     {
       "id": "admin.js.bs_popup_blocked",

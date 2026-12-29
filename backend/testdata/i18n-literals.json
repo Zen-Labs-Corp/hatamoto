@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 364,
+      "total": 341,
       "files": {
         "boxmodel.js": 12,
         "bp.js": 18,
@@ -170,15 +170,12 @@
         "elementsettings.js": 28,
         "inspcontent.js": 77,
         "inspctx.js": 5,
-        "inspector.js": 8,
         "inspgroups.js": 5,
-        "inspheader.js": 12,
         "items.js": 26,
         "keys.js": 20,
         "loopparams.js": 1,
         "palette.js": 2,
         "presetpanel.js": 17,
-        "propmenu.js": 3,
         "seodrawer.js": 1,
         "sitestyles.js": 9,
         "store.js": 1,

@@ -8,6 +8,9 @@ import { ICON_FOR, label } from "@hm/builder/navigator";
 import { isCollapsed, parentOf } from "@hm/builder/selinfo";
 import { plainLabel } from "@hm/builder/inspector";
 import { fieldIcon } from "@hm/builder/navigator";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 let uid = 0;
 
@@ -24,8 +27,6 @@ export function headerModel({ node, doc, blocks }) {
   };
 }
 
-const pluralBlocks = (n) => `${n} block${n === 1 ? "" : "s"}`;
-
 /** The type icon, cloned from the server-rendered template; a bare marker span when the template is missing. */
 const typeIcon = (name) => document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector(`[data-ico="${name}"]`)?.cloneNode(true) ?? h("span", { "data-ico": name });
 
@@ -35,7 +36,7 @@ export const fieldHeaderModel = (field) => ({ icon: fieldIcon(field), title: pla
 /** The header of a content field: its icon, its label (read only: renaming belongs to the section) and a link to its section. No menu: copy/paste style and restore act on the section. */
 function fieldHeader({ field, api }) {
   const model = fieldHeaderModel(field);
-  const sub = h("small", { class: "hm-bs-sub" }, h("span", { text: "Field in " }), h("button", { type: "button", class: "hm-bs-sublink", text: model.section.name, onclick: () => api.select(model.section.id) }));
+  const sub = h("small", { class: "hm-bs-sub" }, h("span", { text: tx(bsT(), "admin.js.bs_hdr_field_in", "Field in") + " " }), h("button", { type: "button", class: "hm-bs-sublink", text: model.section.name, onclick: () => api.select(model.section.id) }));
   return h("div", { class: "hm-bs-header" }, h("span", { class: "hm-bs-ico", "aria-hidden": "true" }, typeIcon(model.icon)), h("div", { class: "hm-bs-heading" }, h("h3", { class: "hm-bs-name", text: model.title }), sub));
 }
 
@@ -48,7 +49,7 @@ export function header({ node, api, name, field: picked = null, classes = null }
   if (picked) return fieldHeader({ field: picked, api });
   const id = `hm-bs-hm${++uid}`;
   const model = headerModel({ node, doc: api.getDoc(), blocks: api.reuse?.blocks });
-  const field = h("input", { class: "hm-bs-nameinput", type: "text", maxlength: "80", "aria-label": "Name" });
+  const field = h("input", { class: "hm-bs-nameinput", type: "text", maxlength: "80", "aria-label": tx(bsT(), "admin.common.name", "Name") });
   field.value = name;
   // Enter and blur save, Escape puts the old name back; an unchanged name writes nothing.
   const save = () => {
@@ -64,24 +65,24 @@ export function header({ node, api, name, field: picked = null, classes = null }
   });
   field.addEventListener("blur", save);
   const sub = model.parent
-    ? h("small", { class: "hm-bs-sub" }, h("span", { text: "Block in " }), h("button", { type: "button", class: "hm-bs-sublink", text: model.parent.name, onclick: () => api.select(model.parent.id) }))
-    : h("small", { class: "hm-bs-sub", text: model.count ? `Section · ${pluralBlocks(model.count)}` : "Section" });
+    ? h("small", { class: "hm-bs-sub" }, h("span", { text: tx(bsT(), "admin.js.bs_hdr_block_in", "Block in") + " " }), h("button", { type: "button", class: "hm-bs-sublink", text: model.parent.name, onclick: () => api.select(model.parent.id) }))
+    : h("small", { class: "hm-bs-sub", text: model.count ? txn(bsT(), "admin.js.bs_hdr_section_n", model.count, "Section · {n} blocks", "Section · {n} block") : tx(bsT(), "admin.js.bs_kind_section", "Section") });
   const classRows = [];
-  if (classes) classRows.push([h("button", { type: "button", role: "menuitem", text: "Apply class…" }), classes.apply]);
-  if (classes?.save) classRows.push([h("button", { type: "button", role: "menuitem", text: "Save as class…" }), classes.save]);
-  const copy = h("button", { type: "button", role: "menuitem", text: "Copy style" });
-  const paste = h("button", { type: "button", role: "menuitem", text: "Paste style" });
+  if (classes) classRows.push([h("button", { type: "button", role: "menuitem", text: tx(bsT(), "admin.js.bs_hdr_apply_class", "Apply class…") }), classes.apply]);
+  if (classes?.save) classRows.push([h("button", { type: "button", role: "menuitem", text: tx(bsT(), "admin.js.bs_hdr_save_class", "Save as class…") }), classes.save]);
+  const copy = h("button", { type: "button", role: "menuitem", text: tx(bsT(), "admin.js.bs_menu_copy_style", "Copy style") });
+  const paste = h("button", { type: "button", role: "menuitem", text: tx(bsT(), "admin.js.bs_menu_paste_style", "Paste style") });
   const rows = [...classRows.map(([b]) => b), ...(classRows.length ? [h("div", { role: "separator" })] : []), copy, paste];
-  const restore = api.restore ? h("button", { type: "button", role: "menuitem", text: "Restore from an earlier version…" }) : null;
+  const restore = api.restore ? h("button", { type: "button", role: "menuitem", text: tx(bsT(), "admin.js.bs_menu_restore", "Restore from an earlier version…") }) : null;
   if (restore) rows.push(h("div", { role: "separator" }), restore);
-  const menu = h("div", { class: "hm-menu", id, popover: "auto", role: "menu", "aria-label": "Element options" }, ...rows);
-  const opener = actButton("…", { "aria-label": "Element options", "aria-haspopup": "menu", "aria-expanded": "false", popovertarget: id, class: "hm-bs-more" });
+  const menu = h("div", { class: "hm-menu", id, popover: "auto", role: "menu", "aria-label": tx(bsT(), "admin.js.bs_hdr_options", "Element options") }, ...rows);
+  const opener = actButton("…", { "aria-label": tx(bsT(), "admin.js.bs_hdr_options", "Element options"), "aria-haspopup": "menu", "aria-expanded": "false", popovertarget: id, class: "hm-bs-more" });
   const moreIcon = document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="more"]')?.cloneNode(true);
   if (moreIcon) opener.replaceChildren(moreIcon); // the ellipsis icon, not a text glyph; the aria-label stays the name
   // Until something was copied the row says so in its own text and stays reachable by keyboard (a disabled item is skipped
   // by the menu's arrow keys, and a title is not read); choosing it announces the same reason.
   const syncPaste = () => {
-    paste.textContent = clipboard.has() ? "Paste style" : "Paste style (copy a style first)";
+    paste.textContent = clipboard.has() ? tx(bsT(), "admin.js.bs_menu_paste_style", "Paste style") : tx(bsT(), "admin.js.bs_hdr_paste_first", "Paste style (copy a style first)");
   };
   syncPaste();
   menu.addEventListener("beforetoggle", (e) => e.newState === "open" && syncPaste());
