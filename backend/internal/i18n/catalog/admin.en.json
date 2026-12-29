@@ -1302,12 +1302,20 @@
       "text": "Item {n}"
     },
     {
+      "id": "admin.js.ed_fl_items",
+      "text": "Items"
+    },
+    {
       "id": "admin.js.ed_fl_label",
       "text": "Label"
     },
     {
       "id": "admin.js.ed_fl_links",
       "text": "Links"
+    },
+    {
+      "id": "admin.js.ed_fl_list",
+      "text": "List"
     },
     {
       "id": "admin.js.ed_fl_list_item",

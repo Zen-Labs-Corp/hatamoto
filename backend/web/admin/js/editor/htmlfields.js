@@ -300,8 +300,8 @@ export function deriveHtmlFields(html, opts) {
     });
     const flat = items.every((it) => it.fields.length === 1 && ['text', 'prose', 'attr', 'elementText'].includes(it.fields[0].kind));
     if (flat)
-      items.forEach((it, n) => (it.fields = [{ ...it.fields[0], label: `${it.fields[0].label} ${n + 1}` }]));
-    const fallback = /^(ul|ol)$/.test(tagOf(parent)) ? 'List' : 'Items';
+      items.forEach((it, n) => (it.fields = [{ ...it.fields[0], label: tx(editorT(), "admin.js.ed_fl_numbered", "{label} {n}", { label: it.fields[0].label, n: n + 1 }) }]));
+    const fallback = /^(ul|ol)$/.test(tagOf(parent)) ? tx(editorT(), "admin.js.ed_fl_list", "List") : tx(editorT(), "admin.js.ed_fl_items", "Items");
     return {
       kind: 'group',
       key: `g${[...path, idx[0]].join('.')}`,
