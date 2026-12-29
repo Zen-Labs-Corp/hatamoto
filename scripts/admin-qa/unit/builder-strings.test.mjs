@@ -63,6 +63,8 @@ const pack = {
   "admin.js.bs_pn_count": "[p] cols",
   "admin.js.bs_ord_newest": "[p] new",
   "admin.js.bs_ic_filters_n": "[p] filters {n}",
+  "admin.js.bs_kind_loopempty": "[p] empty",
+  "admin.js.bs_op_lt": "[p] lt",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -193,6 +195,7 @@ test("the columns refusal and the inline text history label read the pack", asyn
 test("kind names, component row names and container names read the pack", async () => {
   const { makeKindNames } = await import(new URL("../../../backend/web/admin/js/builder/kindnames.js", import.meta.url));
   assert.equal(makeKindNames()("accorditem"), "[p] acc");
+  assert.equal(makeKindNames()("loopempty"), "[p] empty");
   const { refLabel } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
   assert.equal(refLabel({ p: { block: "zz" } }, []), "[p] comp [p] gone");
   const { label } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
@@ -237,7 +240,12 @@ test("the loop filters label reads the pack", async () => {
   assert.equal(filtersLabel(0), "Filters");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams"];
+test("the loop filter operators read the pack and keep their codes", async () => {
+  const { opsFor } = await import(new URL("../../../backend/web/admin/js/builder/loopattrs.js", import.meta.url));
+  assert.deepEqual(opsFor("number").slice(0, 3), [["eq", "is"], ["lt", "[p] lt"], ["lte", "is at most"]]);
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

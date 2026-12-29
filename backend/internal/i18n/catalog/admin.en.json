@@ -1652,6 +1652,42 @@
       }
     },
     {
+      "id": "admin.js.bs_op_from_today",
+      "text": "is today or later"
+    },
+    {
+      "id": "admin.js.bs_op_before_today",
+      "text": "is before today"
+    },
+    {
+      "id": "admin.js.bs_op_next_days",
+      "text": "is within the next days"
+    },
+    {
+      "id": "admin.js.bs_op_eq",
+      "text": "is"
+    },
+    {
+      "id": "admin.js.bs_op_ne",
+      "text": "is not"
+    },
+    {
+      "id": "admin.js.bs_op_lt",
+      "text": "is less than"
+    },
+    {
+      "id": "admin.js.bs_op_lte",
+      "text": "is at most"
+    },
+    {
+      "id": "admin.js.bs_op_gt",
+      "text": "is more than"
+    },
+    {
+      "id": "admin.js.bs_op_gte",
+      "text": "is at least"
+    },
+    {
       "id": "admin.js.bs_ic_form_failed",
       "text": "The section form did not load. Reload the page. {error}"
     },

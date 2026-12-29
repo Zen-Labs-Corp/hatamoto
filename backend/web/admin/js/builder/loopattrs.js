@@ -1,6 +1,10 @@
 // A query loop's own-attribute sorting and filters (pure, no DOM): the attributes a schema offers, the operators
 // per attribute type and the filters a loop stores in p.filters. inspcontent.js draws them.
 
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
+
 /** The most filters a query loop takes. */
 export const MAX_FILTERS = 3;
 /** The longest days value (about ten years). */
@@ -8,12 +12,27 @@ export const MAX_DAYS = 3650;
 /** The longest text value, in characters. */
 export const MAX_VALUE = 200;
 
-/** The operators per attribute type: [stored op, label]. */
+/** The operators per attribute type: the stored operator codes. */
 export const OPS = {
-  date: [["from_today", "is today or later"], ["before_today", "is before today"], ["next_days", "is within the next days"]],
-  number: [["eq", "is"], ["lt", "is less than"], ["lte", "is at most"], ["gt", "is more than"], ["gte", "is at least"]],
-  enum: [["eq", "is"], ["ne", "is not"]],
-  text: [["eq", "is"], ["ne", "is not"]],
+  date: ["from_today", "before_today", "next_days"],
+  number: ["eq", "lt", "lte", "gt", "gte"],
+  enum: ["eq", "ne"],
+  text: ["eq", "ne"],
+};
+
+/** The label of a stored operator, read when asked so the pack owner is found when it is needed. */
+const opLabel = (op) => {
+  switch (op) {
+    case "from_today": return tx(bsT(), "admin.js.bs_op_from_today", "is today or later");
+    case "before_today": return tx(bsT(), "admin.js.bs_op_before_today", "is before today");
+    case "next_days": return tx(bsT(), "admin.js.bs_op_next_days", "is within the next days");
+    case "eq": return tx(bsT(), "admin.js.bs_op_eq", "is");
+    case "ne": return tx(bsT(), "admin.js.bs_op_ne", "is not");
+    case "lt": return tx(bsT(), "admin.js.bs_op_lt", "is less than");
+    case "lte": return tx(bsT(), "admin.js.bs_op_lte", "is at most");
+    case "gt": return tx(bsT(), "admin.js.bs_op_gt", "is more than");
+    default: return tx(bsT(), "admin.js.bs_op_gte", "is at least");
+  }
 };
 
 /** The attributes of a schema; [] for an unknown one. */
@@ -22,8 +41,8 @@ export const attrsFor = (schemaAttrs, schema) => (Array.isArray(schemaAttrs?.[sc
 /** The attributes a loop can sort by: date, number, text and enum ones. */
 export const sortable = (attrs) => (attrs ?? []).filter((a) => a && OPS[a.type]);
 
-/** The operators of an attribute type; [] for an unknown type. */
-export const opsFor = (type) => OPS[type] ?? [];
+/** The operators of an attribute type as [stored op, label]; [] for an unknown type. */
+export const opsFor = (type) => (OPS[type] ?? []).map((op) => [op, opLabel(op)]);
 
 /** The value control an operator needs: "none", "days", "number", "select" or "text". */
 export function valueKind(type, op) {

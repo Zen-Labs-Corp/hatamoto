@@ -2,7 +2,14 @@
 // Run: node --test scripts/admin-qa/unit/builder-loopattrs.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_FILTERS, attrsFor, cleanFilters, opsFor, sortable, staleAfterSchemaChange, valueKind } from "../../../backend/web/admin/js/builder/loopattrs.js";
+import { register } from "node:module";
+
+const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  if (s.startsWith("@hm/")) return { url: ${JSON.stringify(root)} + s.slice(4) + ".js", shortCircuit: true };
+  return next(s, c);
+}`));
+const { MAX_FILTERS, attrsFor, cleanFilters, opsFor, sortable, staleAfterSchemaChange, valueKind } = await import("../../../backend/web/admin/js/builder/loopattrs.js");
 
 const attrs = [
   { key: "start_date", label: "Start date", type: "date" },
