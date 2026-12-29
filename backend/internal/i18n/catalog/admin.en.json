@@ -770,6 +770,86 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.bs_conflict",
+      "text": "Changed somewhere else"
+    },
+    {
+      "id": "admin.js.bs_conflict_reply",
+      "text": "This page was changed somewhere else."
+    },
+    {
+      "id": "admin.js.bs_conflict_short",
+      "text": "Changed elsewhere"
+    },
+    {
+      "id": "admin.js.bs_draft_saved",
+      "text": "Draft saved · not live yet"
+    },
+    {
+      "id": "admin.js.bs_field_guard",
+      "text": "Select the section to remove it: press Esc."
+    },
+    {
+      "id": "admin.js.bs_not_saved",
+      "text": "Not saved"
+    },
+    {
+      "id": "admin.js.bs_offline_not_saved",
+      "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.bs_preview_behind",
+      "text": "The page preview fell behind and is reloading."
+    },
+    {
+      "id": "admin.js.bs_preview_failed",
+      "text": "The page preview could not be loaded."
+    },
+    {
+      "id": "admin.js.bs_refused",
+      "text": "Unsaved changes, not kept. Update the page to save them."
+    },
+    {
+      "id": "admin.js.bs_retrying",
+      "text": "{message} Retrying…"
+    },
+    {
+      "id": "admin.js.bs_save_failed",
+      "text": "The page could not be saved."
+    },
+    {
+      "id": "admin.js.bs_saved",
+      "text": "Saved"
+    },
+    {
+      "id": "admin.js.bs_saved_at",
+      "text": "Saved at {at}"
+    },
+    {
+      "id": "admin.js.bs_saving_stopped",
+      "text": "Saving stopped"
+    },
+    {
+      "id": "admin.js.bs_session_ended",
+      "text": "Your session has ended. Reload the page to sign in again."
+    },
+    {
+      "id": "admin.js.bs_session_ended_tab",
+      "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.bs_status_saved",
+      "text": "{status} · Saved"
+    },
+    {
+      "id": "admin.js.bs_where",
+      "text": "{name}. Click or Enter to insert, or drag onto the page."
+    },
+    {
+      "id": "admin.js.bs_where_hint",
+      "text": "{name}: {hint}. Click or Enter to insert, or drag onto the page."
+    },
+    {
       "id": "admin.js.camera_denied",
       "text": "Camera access was blocked. Allow it in the browser to use it here."
     },
