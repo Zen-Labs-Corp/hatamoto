@@ -409,7 +409,7 @@ func wireFillValue(v reflect.Value, m wireFill, depth int) {
 
 func wireTypes() map[string]reflect.Type {
 	m := map[string]reflect.Type{}
-	for _, v := range []any{sdk.EntityRef{}, sdk.EntityEvent{}, sdk.ImportEvent{}, sdk.HeadContext{}, sdk.SiteGraph{}, sdk.HeadTag{}, sdk.AgentHitEvent{}, sdk.AgentFirstCrawlEvent{}, sdk.JSONLDDoc{}, sdk.Alternate{}, sdk.SitemapURL{}, sdk.SitemapURLs{}, sdk.EntityDraft{}, sdk.FormSubmittedEvent{}, sdk.FormTouch{}, sdk.FormAttribution{}, sdk.PageContext{}, sdk.EntitySummary{}, sdk.Block{}, sdk.SetCookie{}, sdk.RedirectContext{}, sdk.Redirect{}, sdk.CommentEvent{}, sdk.CommentCheck{}, sdk.CommentItem{}, sdk.CommentThread{}, sdk.CommentCounts{}, sdk.BuilderDataRequest{}, sdk.BuilderDataQuery{}, sdk.BuilderDataResult{}, sdk.BuilderDataItem{},
+	for _, v := range []any{sdk.EntityRef{}, sdk.EntityEvent{}, sdk.ImportEvent{}, sdk.HeadContext{}, sdk.SiteGraph{}, sdk.HeadTag{}, sdk.AgentHitEvent{}, sdk.AgentFirstCrawlEvent{}, sdk.JSONLDDoc{}, sdk.Alternate{}, sdk.SitemapURL{}, sdk.SitemapURLs{}, sdk.EntityDraft{}, sdk.FormSubmittedEvent{}, sdk.FormSubmissionPurgedEvent{}, sdk.FormSubmitBeforeEvent{}, sdk.FormTouch{}, sdk.FormAttribution{}, sdk.PageContext{}, sdk.EntitySummary{}, sdk.Block{}, sdk.SetCookie{}, sdk.RedirectContext{}, sdk.Redirect{}, sdk.CommentEvent{}, sdk.CommentCheck{}, sdk.CommentItem{}, sdk.CommentThread{}, sdk.CommentCounts{}, sdk.BuilderDataRequest{}, sdk.BuilderDataQuery{}, sdk.BuilderDataResult{}, sdk.BuilderDataItem{},
 		sdk.CallRequest{}, sdk.CallResponse{}, sdk.HostError{}, sdk.HTTPRequest{}, sdk.HTTPUser{}, sdk.HTTPResponse{}, sdk.CronEvent{},
 		sdk.Limits{}, sdk.Manifest{}, sdk.CSP{}, sdk.BuilderSource{}, sdk.BuilderParam{}, sdk.BuilderOption{}, sdk.PageOptions{}, sdk.Route{}, sdk.AdminUI{}, sdk.CronJob{},
 		sdk.Run{}, sdk.StandingApproval{}, sdk.RunInput{}, sdk.RunStep{}, sdk.RunStepResult{}, sdk.RunInfo{}, sdk.RunCheckpointArgs{}, sdk.RunProgressArgs{}, sdk.RunFinishArgs{}, sdk.RunFailArgs{}, sdk.UploadReadArgs{}, sdk.UploadChunk{}, sdk.BufferPutArgs{}, sdk.BufferGetArgs{}, sdk.BufferValue{}, sdk.BufferListArgs{}, sdk.BufferKeys{}, sdk.MediaImportURLArgs{}, sdk.MediaHandle{}, sdk.SiteInfo{}, sdk.SlugTakenArgs{}, sdk.SlugTaken{}, sdk.SEO{}, sdk.EntityUpsert{}, sdk.TermUpsert{}, sdk.PersonUpsert{}, sdk.MediaAttach{}, sdk.MediaAlt{}, sdk.MenuUpsert{}, sdk.MenuItem{}, sdk.RedirectUpsert{}, sdk.ChangesetDeleteArgs{}, sdk.UpsertResult{}, sdk.Proposal{},
@@ -469,6 +469,12 @@ var wireCases = []struct{ typ, state, want string }{
 	{"FormSubmittedEvent", "zero", `{"form_id":"","form_slug":"","submission_id":"","fields":null,"submitted_at":"0001-01-01T00:00:00Z"}`},
 	{"FormSubmittedEvent", "full", `{"form_id":"s\u003c","form_slug":"s\u003c","submission_id":"s\u003c","fields":{"k":"i"},"source_path":"s\u003c","submitted_at":"2024-01-02T03:04:05Z","attribution":{"first":{"channel":"s\u003c","source":"s\u003c","medium":"s\u003c","campaign":"s\u003c","landing":"s\u003c"},"last":{"channel":"s\u003c","source":"s\u003c","medium":"s\u003c","campaign":"s\u003c","landing":"s\u003c"}}}`},
 	{"FormSubmittedEvent", "edge", `{"form_id":"","form_slug":"","submission_id":"","fields":{},"submitted_at":"2024-01-02T03:04:05Z","attribution":{"first":{},"last":{}}}`},
+	{"FormSubmissionPurgedEvent", "zero", `{"form_id":"","form_slug":"","submission_ids":null,"reason":""}`},
+	{"FormSubmissionPurgedEvent", "full", `{"form_id":"s\u003c","form_slug":"s\u003c","submission_ids":["s\u003c"],"reason":"s\u003c"}`},
+	{"FormSubmissionPurgedEvent", "edge", `{"form_id":"","form_slug":"","submission_ids":[],"reason":""}`},
+	{"FormSubmitBeforeEvent", "zero", `{"form_id":"","form_slug":"","fields":null}`},
+	{"FormSubmitBeforeEvent", "full", `{"form_id":"s\u003c","form_slug":"s\u003c","fields":{"k":"i"},"source_path":"s\u003c"}`},
+	{"FormSubmitBeforeEvent", "edge", `{"form_id":"","form_slug":"","fields":{}}`},
 	{"FormTouch", "zero", `{}`},
 	{"FormTouch", "full", `{"channel":"s\u003c","source":"s\u003c","medium":"s\u003c","campaign":"s\u003c","landing":"s\u003c"}`},
 	{"FormTouch", "edge", `{}`},

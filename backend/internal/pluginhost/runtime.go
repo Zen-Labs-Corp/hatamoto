@@ -444,6 +444,8 @@ func filterGrant(hook string) sdk.Permission {
 		return sdk.PermCommentsRead
 	case sdk.AnswersRewriteF.Name:
 		return sdk.PermAnswersRewrite
+	case sdk.FormSubmitBefore.Name:
+		return sdk.PermFormsRead
 	}
 	return ""
 }
@@ -459,7 +461,7 @@ func (r *Runtime) offersBuilderData(m sdk.Manifest) bool {
 func (r *Runtime) action(m sdk.Manifest, hook, export string) func(context.Context, any) {
 	name := m.Name
 	return func(ctx context.Context, payload any) {
-		if hook == sdk.FormSubmitted.Name && !r.caps.grants.Has(name, sdk.PermFormsRead) {
+		if (hook == sdk.FormSubmitted.Name || hook == sdk.FormSubmissionPurged.Name) && !r.caps.grants.Has(name, sdk.PermFormsRead) {
 			return // the payload carries submitted data: only plugins granted forms.read see it
 		}
 		if isCommentEvent(hook) && !r.caps.grants.Has(name, sdk.PermCommentsRead) {

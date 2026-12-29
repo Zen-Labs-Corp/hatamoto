@@ -119,6 +119,18 @@ func init() {
 		return guest.Call(sdk.FnKVSet, map[string]any{"key": "form:" + ev.FormSlug, "value": ev.Fields}, nil)
 	})
 
+	guest.OnAction(sdk.FormSubmissionPurged, func(ev sdk.FormSubmissionPurgedEvent) error {
+		return guest.Call(sdk.FnKVSet, map[string]any{"key": "purged:" + ev.FormSlug, "value": ev.SubmissionIDs}, nil)
+	})
+
+	// form.submit.before: refuse a submission whose "email" field is "spam@x.test".
+	guest.OnFilter(sdk.FormSubmitBefore, func(ev sdk.FormSubmitBeforeEvent) (sdk.FormSubmitBeforeEvent, error) {
+		if ev.Fields["email"] == "spam@x.test" {
+			return ev, guest.Reject("no spam here")
+		}
+		return ev, nil
+	})
+
 	// render.page: hide the block "secret" unless the cookie "unlock" is "1";
 	// always ask for the cookie "visited". Config "evil" sets an undeclared cookie.
 	guest.OnFilter(sdk.RenderPage, func(p sdk.PageContext) (sdk.PageContext, error) {
@@ -217,6 +229,12 @@ func funcShout() int32 { return guest.Run(guest.FuncExport("shout")) }
 
 //go:wasmexport on_form_submitted
 func onFormSubmitted() int32 { return guest.Run(sdk.FormSubmitted.Export()) }
+
+//go:wasmexport on_form_submission_purged
+func onFormSubmissionPurged() int32 { return guest.Run(sdk.FormSubmissionPurged.Export()) }
+
+//go:wasmexport filter_form_submit_before
+func filterFormSubmitBefore() int32 { return guest.Run(sdk.FormSubmitBefore.Export()) }
 
 //go:wasmexport filter_render_page
 func filterRenderPage() int32 { return guest.Run(sdk.RenderPage.Export()) }

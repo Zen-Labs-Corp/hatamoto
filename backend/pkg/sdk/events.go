@@ -223,6 +223,34 @@ type FormSubmittedEvent struct {
 	Attribution *FormAttribution `json:"attribution,omitzero"`
 }
 
+// Reasons a form submission was removed (FormSubmissionPurgedEvent.Reason).
+const (
+	FormPurgeDeleted     = "deleted"      // one submission deleted by an administrator or through the API
+	FormPurgePurged      = "purged"       // removed at the end of the form's retention period
+	FormPurgeFormDeleted = "form_deleted" // removed together with its form
+)
+
+// FormSubmissionPurgedEvent is the payload of form.submission.purged (SDK
+// 0.39). It holds ids only: no answers, address or user agent. Reason is
+// "deleted", "purged" or "form_deleted". One event can name many submissions
+// of one form.
+type FormSubmissionPurgedEvent struct {
+	FormID        string   `json:"form_id"`
+	FormSlug      string   `json:"form_slug"`
+	SubmissionIDs []string `json:"submission_ids"`
+	Reason        string   `json:"reason"`
+}
+
+// FormSubmitBeforeEvent is the value of the form.submit.before filter (SDK
+// 0.39): the validated fields of a submission that is about to be stored. No
+// address or user agent is included.
+type FormSubmitBeforeEvent struct {
+	FormID     string         `json:"form_id"`
+	FormSlug   string         `json:"form_slug"`
+	Fields     map[string]any `json:"fields"`
+	SourcePath string         `json:"source_path,omitempty"`
+}
+
 // FormTouch is one classified visit source of a submission: channel, source,
 // medium, campaign and landing path. It never holds a URL, address or identifier.
 type FormTouch struct {
