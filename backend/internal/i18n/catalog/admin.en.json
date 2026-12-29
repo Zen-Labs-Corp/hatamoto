@@ -770,8 +770,40 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.bs_cannot_move",
+      "text": "It cannot move further that way"
+    },
+    {
+      "id": "admin.js.bs_cannot_split",
+      "text": "This text cannot be split here."
+    },
+    {
+      "id": "admin.js.bs_choose_element_at",
+      "text": "Choose an element to insert at position {n}"
+    },
+    {
+      "id": "admin.js.bs_choose_section_at",
+      "text": "Choose a ready-made section to insert at position {n}"
+    },
+    {
+      "id": "admin.js.bs_clip_failed",
+      "text": "Copy, paste and multi-select actions did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_cmdk_failed",
+      "text": "The command palette did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_components_tab_failed",
+      "text": "The Components tab did not load. Reload the page."
+    },
+    {
       "id": "admin.js.bs_conflict",
       "text": "Changed somewhere else"
+    },
+    {
+      "id": "admin.js.bs_conflict_reload",
+      "text": "This page was changed somewhere else. Reload the page."
     },
     {
       "id": "admin.js.bs_conflict_reply",
@@ -782,20 +814,134 @@
       "text": "Changed elsewhere"
     },
     {
+      "id": "admin.js.bs_copied_style",
+      "text": "Copied the style of {name}"
+    },
+    {
+      "id": "admin.js.bs_copy_style_first",
+      "text": "Copy a style first"
+    },
+    {
+      "id": "admin.js.bs_deleted",
+      "text": "Deleted {name}."
+    },
+    {
       "id": "admin.js.bs_draft_saved",
       "text": "Draft saved · not live yet"
+    },
+    {
+      "id": "admin.js.bs_drag_failed",
+      "text": "Dragging did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_drag_one",
+      "text": "Drag one element at a time"
+    },
+    {
+      "id": "admin.js.bs_duplicated",
+      "text": "Duplicated {name}"
+    },
+    {
+      "id": "admin.js.bs_editing_styles",
+      "text": "Editing {device} styles."
     },
     {
       "id": "admin.js.bs_field_guard",
       "text": "Select the section to remove it: press Esc."
     },
     {
+      "id": "admin.js.bs_fmtbar_failed",
+      "text": "The formatting bar did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hidden_on",
+      "text": "{name} hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_history_failed",
+      "text": "The history did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_insert_tab_failed",
+      "text": "The Insert tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_inserted",
+      "text": "Inserted {name}"
+    },
+    {
+      "id": "admin.js.bs_inserted_at",
+      "text": "Inserted {name} at position {n}"
+    },
+    {
+      "id": "admin.js.bs_inserted_to",
+      "text": "Inserted {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_layout_failed",
+      "text": "The layout picker did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_menu_failed",
+      "text": "The menu did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_moved_into",
+      "text": "Moved {name} into {parent} to {position}"
+    },
+    {
+      "id": "admin.js.bs_moved_to",
+      "text": "Moved {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_n_hidden_on",
+      "text": "{n} elements hidden on {device}",
+      "plural": {
+        "one": "{n} element hidden on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_n_shown_on",
+      "text": "{n} elements shown on {device}",
+      "plural": {
+        "one": "{n} element shown on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_name_removed",
+      "text": "Name removed"
+    },
+    {
       "id": "admin.js.bs_not_saved",
       "text": "Not saved"
     },
     {
+      "id": "admin.js.bs_nothing_to_paste",
+      "text": "Nothing to paste here"
+    },
+    {
       "id": "admin.js.bs_offline_not_saved",
       "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.bs_pages_tab_failed",
+      "text": "The Pages tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_pasted_style",
+      "text": "Pasted the style onto {name}"
+    },
+    {
+      "id": "admin.js.bs_pasted_style_no_hover",
+      "text": "Pasted the style onto {name}, minus Parent hover"
+    },
+    {
+      "id": "admin.js.bs_popup_blocked",
+      "text": "The browser blocked the preview tab. Allow pop-ups for this site."
+    },
+    {
+      "id": "admin.js.bs_position",
+      "text": "position {n} of {total}"
     },
     {
       "id": "admin.js.bs_preview_behind",
@@ -806,12 +952,40 @@
       "text": "The page preview could not be loaded."
     },
     {
+      "id": "admin.js.bs_preview_open_failed",
+      "text": "The preview could not be opened."
+    },
+    {
+      "id": "admin.js.bs_preview_save_first",
+      "text": "Save the draft first: the preview shows the saved draft."
+    },
+    {
+      "id": "admin.js.bs_problem",
+      "text": "Problem"
+    },
+    {
+      "id": "admin.js.bs_redone",
+      "text": "Redone"
+    },
+    {
       "id": "admin.js.bs_refused",
       "text": "Unsaved changes, not kept. Update the page to save them."
     },
     {
+      "id": "admin.js.bs_renamed",
+      "text": "Renamed to {name}"
+    },
+    {
+      "id": "admin.js.bs_restore_failed",
+      "text": "The restore dialog did not load. Reload the page."
+    },
+    {
       "id": "admin.js.bs_retrying",
       "text": "{message} Retrying…"
+    },
+    {
+      "id": "admin.js.bs_reuse_failed",
+      "text": "Templates and components did not load. Reload the page."
     },
     {
       "id": "admin.js.bs_save_failed",
@@ -830,6 +1004,14 @@
       "text": "Saving stopped"
     },
     {
+      "id": "admin.js.bs_sections_failed",
+      "text": "The section list did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_seo_failed",
+      "text": "The SEO panel did not load. Reload the page."
+    },
+    {
       "id": "admin.js.bs_session_ended",
       "text": "Your session has ended. Reload the page to sign in again."
     },
@@ -838,8 +1020,64 @@
       "text": "Your session ended: sign in again in another tab."
     },
     {
+      "id": "admin.js.bs_sheet_failed",
+      "text": "The shortcut list did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_showhide_failed",
+      "text": "Show and hide did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_shown_on",
+      "text": "{name} shown on {device}"
+    },
+    {
+      "id": "admin.js.bs_site_styles_failed",
+      "text": "Site styles did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_site_styles_saved",
+      "text": "Site styles saved."
+    },
+    {
+      "id": "admin.js.bs_spot_moved",
+      "text": "That spot has moved. Select the element and use Insert after in the More menu."
+    },
+    {
       "id": "admin.js.bs_status_saved",
       "text": "{status} · Saved"
+    },
+    {
+      "id": "admin.js.bs_style_clip_failed",
+      "text": "Copy and paste style did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_text_limit",
+      "text": "This text is at the 20,000-character limit. Nothing more can be added."
+    },
+    {
+      "id": "admin.js.bs_translations_failed",
+      "text": "The translations did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_typing_failed",
+      "text": "Text editing did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_typing_plain",
+      "text": "Text editing did not load. Typing is kept as plain text; reload to format it."
+    },
+    {
+      "id": "admin.js.bs_undone",
+      "text": "Undone"
+    },
+    {
+      "id": "admin.js.bs_update_unpublished",
+      "text": "{name}, unpublished changes"
+    },
+    {
+      "id": "admin.js.bs_update_unsaved",
+      "text": "{name}, unsaved changes"
     },
     {
       "id": "admin.js.bs_where",
@@ -848,6 +1086,22 @@
     {
       "id": "admin.js.bs_where_hint",
       "text": "{name}: {hint}. Click or Enter to insert, or drag onto the page."
+    },
+    {
+      "id": "admin.js.bs_zoom_aria",
+      "text": "Zoom: {zoom}"
+    },
+    {
+      "id": "admin.js.bs_zoom_fit",
+      "text": "Fit"
+    },
+    {
+      "id": "admin.js.bs_zoom_fit_said",
+      "text": "Zoom: fit to the pane."
+    },
+    {
+      "id": "admin.js.bs_zoom_said",
+      "text": "Zoom: {n}%."
     },
     {
       "id": "admin.js.camera_denied",

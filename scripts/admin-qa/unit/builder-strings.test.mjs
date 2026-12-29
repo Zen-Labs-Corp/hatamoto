@@ -51,7 +51,7 @@ test("the field guard and the card tooltip read the pack", () => {
   assert.equal(card.whereText({ name: "Hero" }), "[p] Hero");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard"];
+const FILES = ["sync", "selinfo", "sectioncard", "screen"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

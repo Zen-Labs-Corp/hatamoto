@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 677,
+      "total": 620,
       "files": {
         "addtab.js": 6,
         "banners.js": 9,
@@ -204,7 +204,7 @@
         "reuse.js": 37,
         "reuseops.js": 1,
         "savedialog.js": 1,
-        "screen.js": 60,
+        "screen.js": 3,
         "seodrawer.js": 1,
         "sitestyles.js": 9,
         "slashpop.js": 2,
