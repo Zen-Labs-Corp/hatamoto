@@ -323,14 +323,11 @@
       }
     },
     "web/admin/pages/profile": {
-      "total": 72,
+      "total": 31,
       "files": {
         "complete.html": 3,
         "index.html": 27,
-        "security-codes.html": 7,
-        "security-passkey.html": 9,
-        "security-totp.html": 8,
-        "security.html": 18
+        "security-passkey.html": 1
       }
     },
     "web/admin/pages/redirects": {
