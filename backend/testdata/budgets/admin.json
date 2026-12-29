@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 114767,
+      "value": 115984,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 114907
+      "cap": 116124
     },
     "editor_js_total_gzip": {
-      "value": 332378,
+      "value": 334407,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 333402
+      "cap": 335431
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "slash-menu keywords for the stock embed providers Apple Music and Bandcamp (embed.js is not in this figure; editor_js_total_gzip 307588 -> 307602, cap 307596 -> 307610, 8 B headroom kept, measured)",
-      "date": "2026-12-10"
-    },
     {
       "reason": "editor link address as a popover next to the selected words: editor_js_total_gzip 307602 -> 309071 (+1469 B), cap 307610 -> 309079 (8 B headroom kept), measured",
       "date": "2026-12-11"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7c2): canvas and remaining editor strings read through tx; editor_js_first_gzip 114645 -> 114767, cap -> 114907; editor_js_total_gzip 330861 -> 332378, cap -> 333402, measured",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7c4): builder save line, screen announcements and banners read through tx; editor_js_first_gzip 114767 -> 115984, cap -> 116124; editor_js_total_gzip 332378 -> 334407, cap -> 335431, measured",
       "date": "2026-12-29"
     }
   ]
