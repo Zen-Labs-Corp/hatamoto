@@ -9,6 +9,9 @@ import { BLANK } from "@hm/editor/htmltext";
 import { deriveHtmlFields, refreshHtmlFields, replaceElementInner, replaceTextAt, setAttr, setElementText } from "@hm/editor/htmlfields";
 import { canRoundTripProse } from "@hm/editor/prose";
 import { mountProseRegion } from "@hm/editor/kit";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 let uid = 0;
 
@@ -49,7 +52,7 @@ export function mountFieldsView(container, textarea) {
   const commit = (r) => {
     if (!r.ok) {
       if (r.reason !== "blank") {
-        say("That part of the page changed, so the fields were reloaded.");
+        say(tx(editorT(), "admin.js.ed_fields_reloaded", "That part of the page changed, so the fields were reloaded."));
         render();
       }
       return false;
@@ -70,7 +73,7 @@ export function mountFieldsView(container, textarea) {
     input.addEventListener("input", () => {
       const live = leaves.get(f.key) ?? f;
       if (f.kind !== "attr" && BLANK.test(input.value)) {
-        say("Can't be empty.");
+        say(tx(editorT(), "admin.js.ed_cannot_be_empty", "Can't be empty."));
         return;
       }
       commit(write(live, input.value));
@@ -108,13 +111,13 @@ export function mountFieldsView(container, textarea) {
         break;
       }
       case "links": {
-        const set = h("fieldset", { class: "hm-sf-object" }, h("legend", { class: "hm-field__label", text: `${f.label} (${f.items.length})` }));
+        const set = h("fieldset", { class: "hm-sf-object" }, h("legend", { class: "hm-field__label", text: tx(editorT(), "admin.js.ed_label_count", "{label} ({n})", { label: f.label, n: f.items.length }) }));
         f.items.forEach((it) => renderField(it, set));
         parent.append(set);
         break;
       }
       case "group": {
-        const wrapper = h("fieldset", { class: "hm-sf-object" }, h("legend", { class: "hm-field__label", text: `${f.label} (${f.count})` }));
+        const wrapper = h("fieldset", { class: "hm-sf-object" }, h("legend", { class: "hm-field__label", text: tx(editorT(), "admin.js.ed_label_count", "{label} ({n})", { label: f.label, n: f.count }) }));
         for (const it of f.items) {
           if (f.flat) {
             it.fields.forEach((x) => renderField(x, wrapper));
@@ -137,7 +140,7 @@ export function mountFieldsView(container, textarea) {
     model = deriveHtmlFields(textarea.value, { canRoundTrip: canRoundTripProse });
     leaves = flattenFields(model);
     const root = h("div", { class: "hm-ed__fields" }, notice);
-    if (model.length === 0) root.append(h("p", { class: "hm-muted", text: "There is no editable text here. Use the Code tab to change the markup." }));
+    if (model.length === 0) root.append(h("p", { class: "hm-muted", text: tx(editorT(), "admin.js.ed_no_editable_text", "There is no editable text here. Use the Code tab to change the markup.") }));
     // Top-level fields sharing a group label go under one heading.
     for (const f of model) renderField(f, root);
     container.replaceChildren(root);

@@ -219,14 +219,11 @@
       }
     },
     "web/admin/js/editor": {
-      "total": 44,
+      "total": 27,
       "files": {
         "blocks.js": 2,
         "embed.js": 8,
-        "fieldsview.js": 3,
         "footnotes.js": 2,
-        "htmlblocks.js": 5,
-        "htmlfields.js": 9,
         "longform.js": 1,
         "mediablocks.js": 9,
         "upload.js": 5

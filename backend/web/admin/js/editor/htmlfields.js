@@ -7,6 +7,10 @@
 // A field is one of {kind: text|attr|links|prose|elementText|group, key, label, ...}
 // (see deriveHtmlFields); writers return {ok:true, html} or {ok:false, reason}.
 import { BLANK, SKIP, collect, fragment, replaceTextNode } from "@hm/editor/htmltext";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
+const bodyLabel = () => tx(editorT(), "admin.js.ed_fl_body", "Body");
 const PROSE_BLOCKS = new Set(['p', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'blockquote', 'hr']);
 const PROSE_DESCENDANTS = new Set([...Array.from(PROSE_BLOCKS), 'li', 'a', 'strong', 'em', 'b', 'i', 's', 'br']);
 const MIN_LINK_RUN = 3;
@@ -25,34 +29,51 @@ function classLabel(el) {
   const label = token ? humanise(token) : '';
   return label.replace(/[^a-z]/gi, '').length >= 3 && label.toLowerCase() !== tagOf(el) ? label : '';
 }
-const TAG_LABELS = {
-  span: 'Text',
-  div: 'Text',
-  li: 'List item',
-  td: 'Cell',
-  th: 'Column heading',
-  summary: 'Question',
-  dt: 'Term',
-  dd: 'Description',
-  figcaption: 'Caption',
-  blockquote: 'Quote',
-  cite: 'Source',
-  button: 'Button',
-  label: 'Label',
-  a: 'Link text',
-};
+function tagLabel(tag) {
+  switch (tag) {
+    case 'span':
+    case 'div':
+      return tx(editorT(), "admin.js.ed_fl_text", "Text");
+    case 'li':
+      return tx(editorT(), "admin.js.ed_fl_list_item", "List item");
+    case 'td':
+      return tx(editorT(), "admin.js.ed_fl_cell", "Cell");
+    case 'th':
+      return tx(editorT(), "admin.js.ed_fl_column_heading", "Column heading");
+    case 'summary':
+      return tx(editorT(), "admin.js.ed_fl_question", "Question");
+    case 'dt':
+      return tx(editorT(), "admin.js.ed_fl_term", "Term");
+    case 'dd':
+      return tx(editorT(), "admin.js.ed_fl_description", "Description");
+    case 'figcaption':
+      return tx(editorT(), "admin.js.ed_caption", "Caption");
+    case 'blockquote':
+      return tx(editorT(), "admin.js.ed_fl_quote", "Quote");
+    case 'cite':
+      return tx(editorT(), "admin.js.ed_fl_source", "Source");
+    case 'button':
+      return tx(editorT(), "admin.js.ed_fl_button", "Button");
+    case 'label':
+      return tx(editorT(), "admin.js.ed_fl_label", "Label");
+    case 'a':
+      return tx(editorT(), "admin.js.ed_link_text", "Link text");
+    default:
+      return undefined;
+  }
+}
 function elementLabel(el, inItem) {
   const tag = tagOf(el);
   const fromClass = classLabel(el);
   if (fromClass && classTokens(el).some((t) => /^x-.+/.test(t)))
     return fromClass;
   if (tag === 'h1')
-    return 'Heading';
+    return tx(editorT(), "admin.js.ed_fl_heading", "Heading");
   if (/^h[2-6]$/.test(tag))
-    return inItem && tag !== 'h2' ? 'Title' : 'Subheading';
+    return inItem && tag !== 'h2' ? tx(editorT(), "admin.js.ed_fl_title", "Title") : tx(editorT(), "admin.js.ed_fl_subheading", "Subheading");
   if (tag === 'p')
-    return 'Text';
-  return fromClass || TAG_LABELS[tag] || humanise(tag);
+    return tx(editorT(), "admin.js.ed_fl_text", "Text");
+  return fromClass || tagLabel(tag) || humanise(tag);
 }
 const INLINE = new Set(['strong', 'em', 'b', 'i', 's', 'u', 'span', 'small', 'mark', 'sub', 'sup', 'code']);
 /** Label for a text node in `parent`: inline wrappers defer to the nearest block ancestor. */
@@ -63,7 +84,7 @@ function textLabel(parent, inItem) {
   return elementLabel(el, inItem);
 }
 function runLabel(parent) {
-  return parent.getAttribute('aria-label')?.trim() || classLabel(parent) || 'Links';
+  return parent.getAttribute('aria-label')?.trim() || classLabel(parent) || tx(editorT(), "admin.js.ed_fl_links", "Links");
 }
 function isProseRegion(el, minBlocks = 2) {
   let blocks = 0;
@@ -119,7 +140,7 @@ function itemTitle(el, n) {
   const head = el.matches(ITEM_TITLE) ? el : tagOf(el) === 'details' ? el.querySelector(':scope > summary') : el.querySelector(ITEM_TITLE);
   const text = clean(head?.textContent ?? '') || clean(collect(el)[0]?.data ?? '');
   if (!text)
-    return `Item ${n}`;
+    return tx(editorT(), "admin.js.ed_fl_item_n", "Item {n}", { n });
   return text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE - 1)}…` : text;
 }
 /** Siblings sharing a label inside one item get numbered: 'Text 1', 'Text 2'. */
@@ -135,7 +156,7 @@ function numberLabels(fields) {
       return f;
     const n = (seen.get(f.label) ?? 0) + 1;
     seen.set(f.label, n);
-    return { ...f, label: `${f.label} ${n}` };
+    return { ...f, label: tx(editorT(), "admin.js.ed_fl_numbered", "{label} {n}", { label: f.label, n }) };
   });
 }
 /**
@@ -185,11 +206,11 @@ export function deriveHtmlFields(html, opts) {
   const textFields = (el, label, group) => Array.from(el.childNodes).flatMap((c) => textField(c, label, group));
   /** A link with element children (card link) offers its URL, then everything inside it. */
   const linkFields = (a, path, group, inItem = false) => a.children.length
-    ? [attrField(a, path, 'href', 'URL', group), ...walkChildren(a, path, group, inItem)]
-    : [...textFields(a, 'Link text', group), attrField(a, path, 'href', 'URL', group)];
+    ? [attrField(a, path, 'href', tx(editorT(), "admin.js.ed_fl_url", "URL"), group), ...walkChildren(a, path, group, inItem)]
+    : [...textFields(a, tx(editorT(), "admin.js.ed_link_text", "Link text"), group), attrField(a, path, 'href', tx(editorT(), "admin.js.ed_fl_url", "URL"), group)];
   const imageFields = (img, path, group) => [
-    attrField(img, path, 'src', 'Image URL', group),
-    attrField(img, path, 'alt', 'Alt text', group),
+    attrField(img, path, 'src', tx(editorT(), "admin.js.ed_fl_image_url", "Image URL"), group),
+    attrField(img, path, 'alt', tx(editorT(), "admin.js.ed_alt_text", "Alt text"), group),
   ];
   const isRegion = (el) => isProseRegion(el) && opts.canRoundTrip(el.innerHTML);
   const walk = (el, path, group, inItem) => {
@@ -204,7 +225,7 @@ export function deriveHtmlFields(html, opts) {
       return [{ kind: 'elementText', key: `e${path.join('.')}`, label: elementLabel(el, inItem), path, innerHtml: el.innerHTML, value: '', group }];
     }
     if (isRegion(el)) {
-      return [{ kind: 'prose', key: `p${path.join('.')}`, label: classLabel(el) || 'Body', path, innerHtml: el.innerHTML, group }];
+      return [{ kind: 'prose', key: `p${path.join('.')}`, label: classLabel(el) || bodyLabel(), path, innerHtml: el.innerHTML, group }];
     }
     // An inline region is edited as one `<p>`; the editor's verdict on that shape decides.
     if (isInlineRich(el) && opts.canRoundTrip(inlineProbe(el))) {
@@ -350,7 +371,7 @@ export function deriveHtmlFields(html, opts) {
     return out;
   };
   if (isRegion(root)) {
-    return [{ kind: 'prose', key: 'p', label: 'Body', path: [], innerHtml: root.innerHTML }];
+    return [{ kind: 'prose', key: 'p', label: bodyLabel(), path: [], innerHtml: root.innerHTML }];
   }
   return walkChildren(root, [], undefined, false);
 }
