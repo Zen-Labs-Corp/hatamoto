@@ -19,9 +19,10 @@ register(
 
 globalThis.document = {
   querySelector: (s) =>
-    s === "[data-hm-editor-t]" ? { dataset: { hmT: JSON.stringify({ "admin.js.ed_link_empty": "[p] Enter an address.", "admin.js.ed_bold": "[p] Bold" }) } } : null,
+    s === "[data-hm-editor-t]" ? { dataset: { hmT: JSON.stringify({ "admin.js.ed_link_empty": "[p] Enter an address.", "admin.js.ed_bold": "[p] Bold", "admin.js.ed_cmd_text": "[p] Zorp", "admin.js.ed_group_basic": "[p] Basic" }) } } : null,
 };
 const { BUBBLE_ITEMS } = await import(new URL("editor/bubble.js", js));
+const { SLASH_COMMANDS, filterCommands, groupTitle } = await import(new URL("editor/slash.js", js));
 const { validateLinkURL } = await import(new URL("editor/links.js", js));
 
 test("link validation reads the pack text, else English", () => {
@@ -32,4 +33,11 @@ test("link validation reads the pack text, else English", () => {
 test("the selection bubble reads the pack title, else English", () => {
   assert.equal(BUBBLE_ITEMS[0].title, "[p] Bold");
   assert.equal(BUBBLE_ITEMS[1].title, "Italic");
+});
+
+test("the slash menu reads pack labels and groups, and searches the translated label", () => {
+  assert.equal(SLASH_COMMANDS[0].label, "[p] Zorp");
+  assert.equal(groupTitle("basic"), "[p] Basic");
+  assert.equal(groupTitle("media"), "Media and blocks");
+  assert.equal(filterCommands("[p] zo")[0].id, "text");
 });

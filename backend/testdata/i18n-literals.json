@@ -230,7 +230,7 @@
       }
     },
     "web/admin/js/editor": {
-      "total": 83,
+      "total": 44,
       "files": {
         "blocks.js": 2,
         "embed.js": 8,
@@ -240,7 +240,6 @@
         "htmlfields.js": 9,
         "longform.js": 1,
         "mediablocks.js": 9,
-        "slash.js": 39,
         "upload.js": 5
       }
     },

@@ -16,7 +16,7 @@ register(
       return next(s, c);
     }`),
 );
-const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands } = await import(new URL("slash.js", root));
+const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands, groupTitle } = await import(new URL("slash.js", root));
 const { BUBBLE_ITEMS } = await import(new URL("bubble.js", root));
 
 test("every slash command has a group, icon and label", () => {
@@ -42,6 +42,14 @@ test("groupCommands keeps each group contiguous", () => {
   const seen = [];
   for (const c of groupCommands(SLASH_COMMANDS)) if (seen.at(-1) !== c.group) seen.push(c.group);
   assert.deepEqual(seen, SLASH_GROUPS);
+});
+
+test("slash groups are keys and English titles, labels and search are unchanged", () => {
+  assert.deepEqual(SLASH_GROUPS, ["basic", "media"]);
+  assert.equal(groupTitle("basic"), "Basic");
+  assert.equal(groupTitle("media"), "Media and blocks");
+  assert.equal(SLASH_COMMANDS.find((c) => c.id === "h3").label, "Heading 3");
+  assert.equal(filterCommands("bul")[0].id, "bullets");
 });
 
 test("bubble order and labels", () => {

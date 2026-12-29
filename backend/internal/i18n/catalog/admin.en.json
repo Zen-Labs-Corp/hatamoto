@@ -846,6 +846,62 @@
       "text": "Choose image"
     },
     {
+      "id": "admin.js.ed_cmd_audio",
+      "text": "Audio"
+    },
+    {
+      "id": "admin.js.ed_cmd_callout",
+      "text": "Callout"
+    },
+    {
+      "id": "admin.js.ed_cmd_cut",
+      "text": "Cut: readers without access stop here"
+    },
+    {
+      "id": "admin.js.ed_cmd_divider",
+      "text": "Divider"
+    },
+    {
+      "id": "admin.js.ed_cmd_embed",
+      "text": "Embed"
+    },
+    {
+      "id": "admin.js.ed_cmd_faq",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.js.ed_cmd_file",
+      "text": "File"
+    },
+    {
+      "id": "admin.js.ed_cmd_footnote",
+      "text": "Footnote"
+    },
+    {
+      "id": "admin.js.ed_cmd_gallery",
+      "text": "Gallery"
+    },
+    {
+      "id": "admin.js.ed_cmd_heading",
+      "text": "Heading {level}"
+    },
+    {
+      "id": "admin.js.ed_cmd_html",
+      "text": "HTML block"
+    },
+    {
+      "id": "admin.js.ed_cmd_pullquote",
+      "text": "Pull quote"
+    },
+    {
+      "id": "admin.js.ed_cmd_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.ed_cmd_upload",
+      "text": "Upload image"
+    },
+    {
       "id": "admin.js.ed_code_block",
       "text": "Code block"
     },
@@ -856,6 +912,90 @@
     {
       "id": "admin.js.ed_content",
       "text": "Content"
+    },
+    {
+      "id": "admin.js.ed_desc_bullets",
+      "text": "A simple list"
+    },
+    {
+      "id": "admin.js.ed_desc_callout",
+      "text": "Make a note stand out"
+    },
+    {
+      "id": "admin.js.ed_desc_code",
+      "text": "A snippet of code"
+    },
+    {
+      "id": "admin.js.ed_desc_cut",
+      "text": "The public part ends here"
+    },
+    {
+      "id": "admin.js.ed_desc_divider",
+      "text": "A horizontal line"
+    },
+    {
+      "id": "admin.js.ed_desc_embed",
+      "text": "From an embed provider"
+    },
+    {
+      "id": "admin.js.ed_desc_faq",
+      "text": "Questions and answers, published as FAQPage data"
+    },
+    {
+      "id": "admin.js.ed_desc_footnote",
+      "text": "A numbered note"
+    },
+    {
+      "id": "admin.js.ed_desc_gallery",
+      "text": "2 to 4 images"
+    },
+    {
+      "id": "admin.js.ed_desc_h2",
+      "text": "Section heading"
+    },
+    {
+      "id": "admin.js.ed_desc_h3",
+      "text": "Sub-section heading"
+    },
+    {
+      "id": "admin.js.ed_desc_h4",
+      "text": "Small heading"
+    },
+    {
+      "id": "admin.js.ed_desc_html",
+      "text": "Raw HTML, cleaned to the allowed tags"
+    },
+    {
+      "id": "admin.js.ed_desc_image",
+      "text": "From the media library"
+    },
+    {
+      "id": "admin.js.ed_desc_library",
+      "text": "From the library"
+    },
+    {
+      "id": "admin.js.ed_desc_numbers",
+      "text": "A list with numbers"
+    },
+    {
+      "id": "admin.js.ed_desc_pullquote",
+      "text": "Lift a line"
+    },
+    {
+      "id": "admin.js.ed_desc_quote",
+      "text": "Capture a quotation"
+    },
+    {
+      "id": "admin.js.ed_desc_table",
+      "text": "Rows and columns"
+    },
+    {
+      "id": "admin.js.ed_desc_text",
+      "text": "Plain paragraph"
+    },
+    {
+      "id": "admin.js.ed_desc_upload",
+      "text": "Choose a file from your computer"
     },
     {
       "id": "admin.js.ed_describe_image",
@@ -890,6 +1030,14 @@
       "text": "{label} formatting"
     },
     {
+      "id": "admin.js.ed_group_basic",
+      "text": "Basic"
+    },
+    {
+      "id": "admin.js.ed_group_media",
+      "text": "Media and blocks"
+    },
+    {
       "id": "admin.js.ed_heading_n",
       "text": "H{level} heading"
     },
@@ -904,6 +1052,10 @@
     {
       "id": "admin.js.ed_inline_code",
       "text": "Inline code"
+    },
+    {
+      "id": "admin.js.ed_insert_block",
+      "text": "Insert block"
     },
     {
       "id": "admin.js.ed_insert_image",
@@ -1004,6 +1156,18 @@
     {
       "id": "admin.js.ed_selection_formatting",
       "text": "Selection formatting"
+    },
+    {
+      "id": "admin.js.ed_slash_choose",
+      "text": "choose"
+    },
+    {
+      "id": "admin.js.ed_slash_close",
+      "text": "close"
+    },
+    {
+      "id": "admin.js.ed_slash_insert",
+      "text": "insert"
     },
     {
       "id": "admin.js.ed_start_typing",
