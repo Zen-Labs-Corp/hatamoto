@@ -166,3 +166,18 @@ func TestFormSubmitBeforeEmptyReasonUsesGenericMessage(t *testing.T) {
 		t.Fatalf("got %d %s subs=%d", rec.Code, rec.Body, len(repo.subs))
 	}
 }
+
+func TestFormSubmitBeforeNotCalledForSpam(t *testing.T) {
+	t.Parallel()
+	srv, repo := settingsServer(t, form.FormSettings{BlockedWords: []string{"casino"}})
+	seen := refuseSlug(t, srv, "contact", &sdk.Reject{Reason: "no"})
+	if code := sendJSON(srv, "203.0.113.1", `{"name":"Ada","message":"casino"}`); code != http.StatusCreated {
+		t.Fatalf("spam status = %d, want it stored quietly", code)
+	}
+	if len(*seen) != 0 || len(repo.subs) != 1 || repo.subs[0].Status != form.SubmissionStatusSpam {
+		t.Fatalf("filter saw %d, stored %+v", len(*seen), repo.subs)
+	}
+	if code := sendJSON(srv, "203.0.113.1", `{"name":"Ada","message":"hello"}`); code != http.StatusUnprocessableEntity || len(*seen) != 1 {
+		t.Fatalf("clean submit = %d, filter saw %d", code, len(*seen))
+	}
+}

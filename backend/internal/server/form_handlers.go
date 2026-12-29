@@ -603,8 +603,11 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 		return nil, serr
 	}
 	// A plugin may refuse the submission before anything is stored or sent.
-	if serr := s.applyFormSubmitBefore(ctx, formObj, data, meta); serr != nil {
-		return nil, serr
+	// Spam is kept quietly for review and shown to no plugin.
+	if status != form.SubmissionStatusSpam {
+		if serr := s.applyFormSubmitBefore(ctx, formObj, data, meta); serr != nil {
+			return nil, serr
+		}
 	}
 	// With storage off the row still exists (mail and hooks need its id, the
 	// admin sees that a send arrived) but holds no answers and nothing about
