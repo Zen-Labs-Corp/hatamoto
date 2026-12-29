@@ -570,23 +570,28 @@ export class BlogEditor {
     }
     for (const k of ["category", "tag"]) if (!found.has(k)) found.set(k, []);
     const kinds = ["category", "tag", ...[...found.keys()].filter((k) => k !== "category" && k !== "tag")];
-    const plural = (k) => (k === "category" ? "Categories" : `${k[0].toUpperCase()}${k.slice(1)}s`);
+    const texts = (k) => {
+      if (k === "category") return { label: tx(this.form, "admin.js.be_categories", "Categories"), add: tx(this.form, "admin.js.be_add_categories", "Add categories") };
+      if (k === "tag") return { label: tx(this.form, "admin.js.be_tags", "Tags"), add: tx(this.form, "admin.js.be_add_tags", "Add tags") };
+      const label = `${k[0].toUpperCase()}${k.slice(1)}s`;
+      return { label, add: tx(this.form, "admin.js.be_add_terms", "Add {name}", { name: label.toLowerCase() }) };
+    };
     root.querySelector("[data-hm-terms-new]")?.setAttribute("hidden", "");
     root.querySelector("p.hm-muted")?.setAttribute("hidden", "");
     const anchor = root.querySelector("input[name=_terms]");
-    for (const kind of kinds.reverse()) anchor.after(this.tokenInput(kind, plural(kind), found.get(kind), canCreate));
+    for (const kind of kinds.reverse()) anchor.after(this.tokenInput(kind, texts(kind), found.get(kind), canCreate));
   }
 
-  tokenInput(kind, label, options, canCreate) {
+  tokenInput(kind, texts, options, canCreate) {
     const el = (tag, cls, attrs = {}) => Object.assign(document.createElement(tag), { className: cls }, attrs);
     const id = `be-tok-${kind}`;
     const wrap = el("div", "hm-tokens");
-    const lab = el("label", "hm-field__label", { htmlFor: id, textContent: label });
+    const lab = el("label", "hm-field__label", { htmlFor: id, textContent: texts.label });
     const box = el("div", "hm-tokens__box");
     const chips = el("ul", "hm-tokens__chips", { role: "list" });
-    const input = el("input", "hm-tokens__input", { type: "text", id, autocomplete: "off", placeholder: `Add ${label.toLowerCase()}` });
+    const input = el("input", "hm-tokens__input", { type: "text", id, autocomplete: "off", placeholder: texts.add });
     const list = el("ul", "hm-tokens__list", { id: `${id}-list`, role: "listbox", hidden: true });
-    list.setAttribute("aria-label", `${label} suggestions`);
+    list.setAttribute("aria-label", tx(this.form, "admin.js.be_term_suggestions", "{name} suggestions", { name: texts.label }));
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
@@ -604,12 +609,12 @@ export class BlogEditor {
     const addChip = (name, onRemove) => {
       const li = el("li", "hm-chip");
       const x = el("button", "hm-chip__x", { type: "button", textContent: "×" });
-      x.setAttribute("aria-label", `Remove ${name}`);
+      x.setAttribute("aria-label", tx(this.form, "admin.js.remove_name", "Remove {name}", { name }));
       li.append(el("span", "", { textContent: name }), x);
       x.addEventListener("click", () => {
         li.remove();
         onRemove();
-        announce(`Removed ${name}.`);
+        announce(tx(this.form, "admin.js.be_removed", "Removed {name}.", { name }));
         input.focus();
         changed();
       });
@@ -651,7 +656,7 @@ export class BlogEditor {
       shown = termSuggestions(options, chosen, input.value, canCreate).filter((o) => !o.create || !news.has(o.name.toLowerCase()));
       list.textContent = "";
       shown.forEach((o, n) => {
-        const li = el("li", "hm-tokens__opt", { id: `${id}-opt-${n}`, role: "option", textContent: o.create ? `Create "${o.name}"` : o.name });
+        const li = el("li", "hm-tokens__opt", { id: `${id}-opt-${n}`, role: "option", textContent: o.create ? tx(this.form, "admin.js.be_create", "Create \"{name}\"", { name: o.name }) : o.name });
         li.setAttribute("aria-selected", "false");
         li.addEventListener("mousedown", (e) => {
           e.preventDefault();
@@ -663,12 +668,12 @@ export class BlogEditor {
       input.setAttribute("aria-expanded", String(!list.hidden));
       setActive(shown.length ? 0 : -1);
       if (shown.length) list.scrollIntoView({ block: "nearest" });
-      if (shown.length) announce(`${shown.length} suggestion${shown.length === 1 ? "" : "s"}`);
+      if (shown.length) announce(txn(this.form, "admin.js.be_suggestions_n", shown.length, "{n} suggestions", "{n} suggestion"));
     };
     const pick = (o) => {
       if (o.create) addNew(o.name);
       else addExisting(o);
-      announce(`Added ${o.name}`);
+      announce(tx(this.form, "admin.js.be_added", "Added {name}", { name: o.name }));
       input.value = "";
       close();
       changed();
@@ -723,7 +728,7 @@ export class BlogEditor {
     } catch {
       /* storage full or blocked: the choice lasts for this page only */
     }
-    this.notify(on ? "Formatting toolbar shown." : "Formatting toolbar hidden.");
+    this.notify(on ? tx(this.form, "admin.js.be_toolbar_shown", "Formatting toolbar shown.") : tx(this.form, "admin.js.be_toolbar_hidden", "Formatting toolbar hidden."));
   }
 
   toolbarWanted() {
@@ -923,7 +928,7 @@ export class BlogEditor {
   focusMode(on) {
     this.form.toggleAttribute("data-hm-focus", on);
     $(this.form, "[data-hm-be-focus]")?.setAttribute("aria-pressed", String(on));
-    this.notify(on ? "Focus mode on. Press Escape to leave." : "Focus mode off.");
+    this.notify(on ? tx(this.form, "admin.js.be_focus_on", "Focus mode on. Press Escape to leave.") : tx(this.form, "admin.js.be_focus_off", "Focus mode off."));
   }
 
   async mount() {

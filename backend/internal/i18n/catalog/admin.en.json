@@ -444,6 +444,26 @@
       "text": "Save the private key first. It is shown only once."
     },
     {
+      "id": "admin.js.be_add_categories",
+      "text": "Add categories"
+    },
+    {
+      "id": "admin.js.be_add_tags",
+      "text": "Add tags"
+    },
+    {
+      "id": "admin.js.be_add_terms",
+      "text": "Add {name}"
+    },
+    {
+      "id": "admin.js.be_added",
+      "text": "Added {name}"
+    },
+    {
+      "id": "admin.js.be_categories",
+      "text": "Categories"
+    },
+    {
       "id": "admin.js.be_conflict",
       "text": "This draft was saved by someone else."
     },
@@ -452,8 +472,20 @@
       "text": "This copy could not be kept. Update the post to save your changes."
     },
     {
+      "id": "admin.js.be_create",
+      "text": "Create \"{name}\""
+    },
+    {
       "id": "admin.js.be_draft_failed",
       "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.js.be_focus_off",
+      "text": "Focus mode off."
+    },
+    {
+      "id": "admin.js.be_focus_on",
+      "text": "Focus mode on. Press Escape to leave."
     },
     {
       "id": "admin.js.be_linked_draft",
@@ -523,6 +555,10 @@
       "text": "Reload their version"
     },
     {
+      "id": "admin.js.be_removed",
+      "text": "Removed {name}."
+    },
+    {
       "id": "admin.js.be_retrying",
       "text": "{message} Retrying."
     },
@@ -533,6 +569,29 @@
     {
       "id": "admin.js.be_session_ended",
       "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.be_suggestions_n",
+      "text": "{n} suggestions",
+      "plural": {
+        "one": "{n} suggestion"
+      }
+    },
+    {
+      "id": "admin.js.be_tags",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.js.be_term_suggestions",
+      "text": "{name} suggestions"
+    },
+    {
+      "id": "admin.js.be_toolbar_hidden",
+      "text": "Formatting toolbar hidden."
+    },
+    {
+      "id": "admin.js.be_toolbar_shown",
+      "text": "Formatting toolbar shown."
     },
     {
       "id": "admin.js.be_words",
