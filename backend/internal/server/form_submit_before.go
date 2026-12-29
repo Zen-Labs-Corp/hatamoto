@@ -33,14 +33,18 @@ func (s *Server) applyFormSubmitBefore(ctx context.Context, formObj *form.Form, 
 	})
 	var rej *sdk.Reject
 	if errors.As(err, &rej) {
-		return &submitError{status: http.StatusUnprocessableEntity, msg: cleanSubmitReject(rej.Reason), code: "rejected"}
+		msg := cleanSubmitReject(rej.Reason)
+		if msg == "" {
+			msg = meta.Text.OrEnglish().T(idFormNotAccepted)
+		}
+		return &submitError{status: http.StatusUnprocessableEntity, msg: msg, code: "rejected"}
 	}
 	return nil
 }
 
 // cleanSubmitReject makes a plugin's reason fit to show: valid UTF-8, no
-// control characters, trimmed, at most maxSubmitRejectBytes. An empty reason
-// becomes a generic sentence.
+// control characters, trimmed, at most maxSubmitRejectBytes. It returns "" when
+// nothing is left.
 func cleanSubmitReject(s string) string {
 	s = strings.ToValidUTF8(s, "")
 	s = strings.Map(func(r rune) rune {
@@ -56,9 +60,6 @@ func cleanSubmitReject(s string) string {
 			s = s[:len(s)-1]
 		}
 		s = strings.TrimSpace(s)
-	}
-	if s == "" {
-		return "Submission refused"
 	}
 	return s
 }

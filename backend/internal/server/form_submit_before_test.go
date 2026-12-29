@@ -125,8 +125,8 @@ func TestCleanSubmitReject(t *testing.T) {
 	t.Parallel()
 	long := strings.Repeat("é", 150) // 300 bytes
 	for in, want := range map[string]string{
-		"":              "Submission refused",
-		" \n\t ":        "Submission refused",
+		"":              "",
+		" \n\t ":        "",
 		" a\x00b\x1b c": "ab c",
 		"bad\xffbyte":   "badbyte",
 		long:            strings.Repeat("é", 100),
@@ -134,5 +134,16 @@ func TestCleanSubmitReject(t *testing.T) {
 		if got := cleanSubmitReject(in); got != want {
 			t.Errorf("cleanSubmitReject(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestFormSubmitBeforeEmptyReasonUsesGenericMessage(t *testing.T) {
+	t.Parallel()
+	srv, repo, _ := newUploadServer(t)
+	refuseSlug(t, srv, "t", &sdk.Reject{})
+	body, ct := multipartBody(t, map[string]string{"name": "Ada"}, uploadPart{"cv", "cv.pdf", testPDF})
+	rec := postMultipart(srv, body, ct)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "could not be accepted") || len(repo.subs) != 0 {
+		t.Fatalf("got %d %s subs=%d", rec.Code, rec.Body, len(repo.subs))
 	}
 }
