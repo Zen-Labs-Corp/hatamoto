@@ -622,6 +622,9 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 	v.Section, v.Tab = areaLocateAmong(a.areaSet(), a.adminPath, r.URL.Path)
 	if v.User != nil {
 		v.Nav = a.nav.For(v.viewer(), r.URL.Path)
+		if v.Lang != "en" {
+			localizeNav(v.Nav, v.loc)
+		}
 		if v.Section == "" && isPluginsPath(a.adminPath, r.URL.Path) {
 			v.pluginNav = a.pluginsNavFor(v.viewer(), r.URL.Path)
 		}
@@ -646,7 +649,7 @@ var errRender = errors.New("admin: render failed")
 // block. A template error becomes a 500 page, never a half-written response.
 func (a *Admin) Render(w http.ResponseWriter, r *http.Request, status int, page string, v *View) {
 	if a.render(w, r, status, page, v) != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		a.httpErrorT(w, r, http.StatusInternalServerError, msgErrInternal)
 	}
 }
 

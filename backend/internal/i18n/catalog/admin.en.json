@@ -4,6 +4,374 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.auth.ask_new_link",
+      "text": "Ask for a new link"
+    },
+    {
+      "id": "admin.auth.back_to_sign_in",
+      "text": "Back to sign in"
+    },
+    {
+      "id": "admin.auth.code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.auth.code_failed",
+      "text": "That code did not work. Check it and try again."
+    },
+    {
+      "id": "admin.auth.code_intro",
+      "text": "Enter the 6-digit code from your authenticator app."
+    },
+    {
+      "id": "admin.auth.command",
+      "text": "Command"
+    },
+    {
+      "id": "admin.auth.continue_intro",
+      "text": "Taking you on. If nothing happens, use the button."
+    },
+    {
+      "id": "admin.auth.continue_with",
+      "text": "Continue with {name}"
+    },
+    {
+      "id": "admin.auth.demo_login",
+      "text": "Public demo login"
+    },
+    {
+      "id": "admin.auth.forgot_help",
+      "text": "We fill it into the command below."
+    },
+    {
+      "id": "admin.auth.forgot_intro",
+      "text": "Enter the email address of your account and we will send you a link."
+    },
+    {
+      "id": "admin.auth.forgot_link",
+      "text": "Forgot your password?"
+    },
+    {
+      "id": "admin.auth.forgot_no_mail",
+      "text": "Email is not set up on this site, so we cannot send a reset link. Ask an owner to run this command:"
+    },
+    {
+      "id": "admin.auth.forgot_sent_body",
+      "text": "If that address has an account, we sent a link to choose a new password. It works once and expires in an hour."
+    },
+    {
+      "id": "admin.auth.forgot_sent_title",
+      "text": "Check your email"
+    },
+    {
+      "id": "admin.auth.link_dead_body",
+      "text": "Reset links work once and expire after an hour."
+    },
+    {
+      "id": "admin.auth.link_dead_title",
+      "text": "This link no longer works"
+    },
+    {
+      "id": "admin.auth.login_failed",
+      "text": "Invalid email or password."
+    },
+    {
+      "id": "admin.auth.new_password",
+      "text": "New password"
+    },
+    {
+      "id": "admin.auth.not_ready",
+      "text": "The server is not ready."
+    },
+    {
+      "id": "admin.auth.passwords_differ",
+      "text": "The passwords do not match."
+    },
+    {
+      "id": "admin.auth.provider_failed",
+      "text": "We could not sign you in with that provider. Try again."
+    },
+    {
+      "id": "admin.auth.recovery_code",
+      "text": "Recovery code"
+    },
+    {
+      "id": "admin.auth.recovery_intro",
+      "text": "Enter one of your recovery codes. Each one works once."
+    },
+    {
+      "id": "admin.auth.repeat_password",
+      "text": "Repeat the new password"
+    },
+    {
+      "id": "admin.auth.reset_failed",
+      "text": "We could not change the password. Try again."
+    },
+    {
+      "id": "admin.auth.reset_intro",
+      "text": "Use at least 12 characters. Signing in again is required on other devices."
+    },
+    {
+      "id": "admin.auth.reset_new_title",
+      "text": "Choose a new password"
+    },
+    {
+      "id": "admin.auth.reset_sign_in",
+      "text": "Password updated. Sign in with your new password."
+    },
+    {
+      "id": "admin.auth.reset_signed_in",
+      "text": "Password updated. You are signed in."
+    },
+    {
+      "id": "admin.auth.reset_title",
+      "text": "Reset your password"
+    },
+    {
+      "id": "admin.auth.save_password",
+      "text": "Save password"
+    },
+    {
+      "id": "admin.auth.send_link",
+      "text": "Send reset link"
+    },
+    {
+      "id": "admin.auth.session_expired",
+      "text": "Your session expired. Sign in again."
+    },
+    {
+      "id": "admin.auth.show_command",
+      "text": "Show the command"
+    },
+    {
+      "id": "admin.auth.sign_in_passkey",
+      "text": "Sign in with a passkey"
+    },
+    {
+      "id": "admin.auth.signed_in",
+      "text": "Signed in"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp",
+      "text": "Signed out, but MCP clients are still connected"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp_body",
+      "text": "Every session ended, but connected MCP clients could not be disconnected. Sign in and try again, or ask an owner."
+    },
+    {
+      "id": "admin.auth.start_over",
+      "text": "Start over"
+    },
+    {
+      "id": "admin.auth.try_later",
+      "text": "We could not sign you in. Try again in a moment."
+    },
+    {
+      "id": "admin.auth.two_step_title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.auth.unavailable",
+      "text": "Sign-in unavailable"
+    },
+    {
+      "id": "admin.auth.use_app",
+      "text": "Use your authenticator app"
+    },
+    {
+      "id": "admin.auth.use_passkey",
+      "text": "Use a passkey instead"
+    },
+    {
+      "id": "admin.auth.use_recovery",
+      "text": "Use a recovery code"
+    },
+    {
+      "id": "admin.auth.verify",
+      "text": "Verify"
+    },
+    {
+      "id": "admin.auth.welcome",
+      "text": "Welcome. Your account is ready."
+    },
+    {
+      "id": "admin.auth.your_email",
+      "text": "Your email"
+    },
+    {
+      "id": "admin.chrome.access_mode",
+      "text": "Your site is in {mode} mode. Visitors cannot see it."
+    },
+    {
+      "id": "admin.chrome.address_choose",
+      "text": "Choose a private address"
+    },
+    {
+      "id": "admin.chrome.address_weak",
+      "text": "Your admin is at {path}, the first address bots try."
+    },
+    {
+      "id": "admin.chrome.breadcrumb",
+      "text": "Breadcrumb"
+    },
+    {
+      "id": "admin.chrome.confirm_title",
+      "text": "Are you sure?"
+    },
+    {
+      "id": "admin.chrome.dismiss",
+      "text": "Dismiss notification"
+    },
+    {
+      "id": "admin.chrome.home",
+      "text": "Home"
+    },
+    {
+      "id": "admin.chrome.hosting_link",
+      "text": "Hosting ›"
+    },
+    {
+      "id": "admin.chrome.logo_alt",
+      "text": "{name} logo"
+    },
+    {
+      "id": "admin.chrome.more_actions",
+      "text": "More actions"
+    },
+    {
+      "id": "admin.chrome.nav_label",
+      "text": "Admin"
+    },
+    {
+      "id": "admin.chrome.no_address",
+      "text": "Set your site address so password-reset and invitation emails can be sent."
+    },
+    {
+      "id": "admin.chrome.open_site",
+      "text": "Open site"
+    },
+    {
+      "id": "admin.chrome.open_site_new",
+      "text": "Open site in a new window"
+    },
+    {
+      "id": "admin.chrome.open_site_settings",
+      "text": "Open site settings"
+    },
+    {
+      "id": "admin.chrome.profile",
+      "text": "Your profile"
+    },
+    {
+      "id": "admin.chrome.profile_named",
+      "text": "{name}, your profile"
+    },
+    {
+      "id": "admin.chrome.setup_continue",
+      "text": "Continue setting up your site"
+    },
+    {
+      "id": "admin.chrome.setup_pending",
+      "text": "Setup is not finished."
+    },
+    {
+      "id": "admin.chrome.sign_out",
+      "text": "Sign out"
+    },
+    {
+      "id": "admin.chrome.site_access",
+      "text": "Site access"
+    },
+    {
+      "id": "admin.chrome.skip",
+      "text": "Skip to content"
+    },
+    {
+      "id": "admin.chrome.tagline",
+      "text": "Stand close. Serve well."
+    },
+    {
+      "id": "admin.chrome.theme_dark",
+      "text": "Dark theme"
+    },
+    {
+      "id": "admin.chrome.theme_light",
+      "text": "Light theme"
+    },
+    {
+      "id": "admin.chrome.theme_switch",
+      "text": "Switch theme"
+    },
+    {
+      "id": "admin.chrome.toggle_sidebar",
+      "text": "Toggle sidebar"
+    },
+    {
+      "id": "admin.common.cancel",
+      "text": "Cancel"
+    },
+    {
+      "id": "admin.common.confirm",
+      "text": "Confirm"
+    },
+    {
+      "id": "admin.common.continue",
+      "text": "Continue"
+    },
+    {
+      "id": "admin.common.copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.common.email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.common.password",
+      "text": "Password"
+    },
+    {
+      "id": "admin.common.sign_in",
+      "text": "Sign in"
+    },
+    {
+      "id": "admin.error.back_admin",
+      "text": "Back to the admin"
+    },
+    {
+      "id": "admin.error.go_sign_in",
+      "text": "Go to sign in"
+    },
+    {
+      "id": "admin.error.internal",
+      "text": "internal error"
+    },
+    {
+      "id": "admin.error.no_address",
+      "text": "That address does not exist in the admin."
+    },
+    {
+      "id": "admin.error.not_allowed",
+      "text": "Not allowed"
+    },
+    {
+      "id": "admin.error.not_found",
+      "text": "Page not found"
+    },
+    {
+      "id": "admin.error.role_denied",
+      "text": "Your role does not have access to this page."
+    },
+    {
+      "id": "admin.error.something_wrong",
+      "text": "Something went wrong"
+    },
+    {
+      "id": "admin.error.try_again",
+      "text": "Try again"
+    },
+    {
       "id": "admin.language.english",
       "text": "English"
     },
@@ -50,6 +418,58 @@
     {
       "id": "admin.language.title",
       "text": "Admin language"
+    },
+    {
+      "id": "admin.nav.analytics",
+      "text": "Analytics"
+    },
+    {
+      "id": "admin.nav.comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.nav.content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.nav.forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.nav.group_customize",
+      "text": "Customize"
+    },
+    {
+      "id": "admin.nav.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.nav.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.nav.media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.nav.overview",
+      "text": "Overview"
+    },
+    {
+      "id": "admin.nav.plugins",
+      "text": "Plugins"
+    },
+    {
+      "id": "admin.nav.review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.nav.settings",
+      "text": "Settings"
+    },
+    {
+      "id": "admin.nav.theme",
+      "text": "Theme"
     }
   ]
 }

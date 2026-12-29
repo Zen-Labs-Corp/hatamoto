@@ -29,9 +29,6 @@ const providerCookie = "hm_prov"
 // providerStateTTL is how long a started provider sign-in may take.
 const providerStateTTL = 10 * time.Minute
 
-// providerMessage is the only thing a failed provider sign-in says.
-const providerMessage = "We could not sign you in with that provider. Try again."
-
 // providerState is the sealed cookie payload.
 type providerState struct {
 	P string    `json:"p"` // provider id
@@ -90,7 +87,7 @@ func (a *Admin) handleProviderStart(w http.ResponseWriter, r *http.Request) {
 	next := a.nextParam(r)
 	if len(a.deps.ProviderKey) == 0 {
 		a.logger().Error("provider sign-in has no state key")
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not sign you in. Try again in a moment.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAuthTryLater)
 		return
 	}
 	callback := a.providerCallbackURL(r, id)
@@ -258,7 +255,7 @@ func (a *Admin) continueSignIn(w http.ResponseWriter, r *http.Request, token, ne
 	if next == "" {
 		next = a.landing()
 	}
-	v := a.NewView(w, r, "Signed in")
+	v := a.newViewT(w, r, msgAuthSignedIn)
 	v.ContinueTo = next
 	v.Data = struct{ Next string }{next}
 	a.Render(w, r, http.StatusOK, "auth/continue", v)
@@ -272,9 +269,10 @@ func (a *Admin) providerFailed(w http.ResponseWriter, r *http.Request, next stri
 		lvl = a.logger().Warn
 	}
 	lvl("provider sign-in refused", "ip", middleware.GetClientIP(r), "reason", err.Error())
-	v := a.NewView(w, r, "Sign in")
+	// The only thing a failed provider sign-in says, whatever the cause.
+	v := a.newViewT(w, r, msgCommonSignIn)
 	v.Data = loginData{Next: next, DemoLogin: a.demoLoginData(), Passkeys: a.passkeysOn(), Providers: a.providerButtons(r.Context(), next),
-		Status: &Flash{Kind: "error", Message: providerMessage}}
+		Status: &Flash{Kind: "error", Message: v.T(msgAuthProviderFailed)}}
 	a.Render(w, r, http.StatusUnprocessableEntity, "auth/login", v)
 }
 

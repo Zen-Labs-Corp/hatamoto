@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -31,6 +32,12 @@ func (a *Admin) flashSig(payload string) string {
 // cannot be forged into the page).
 func (a *Admin) SetFlash(w http.ResponseWriter, r *http.Request, kind, message string) {
 	a.setFlashAt(w, r, a.adminPath, kind, message)
+}
+
+// flashT is SetFlash with a catalog id, resolved in r's admin language when
+// the flash is set.
+func (a *Admin) flashT(w http.ResponseWriter, r *http.Request, kind, id string, args ...i18n.Arg) {
+	a.SetFlash(w, r, kind, a.T(r, id, args...))
 }
 
 // setFlashAt is SetFlash for a redirect to another admin address: the cookie

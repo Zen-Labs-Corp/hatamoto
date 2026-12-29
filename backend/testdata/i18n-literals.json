@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 586,
+      "total": 584,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -82,9 +82,7 @@
         "profile_overview.go": 2,
         "profile_security.go": 4,
         "public_api_settings.go": 2,
-        "recover.go": 1,
         "redirects.go": 13,
-        "render.go": 1,
         "review_actions.go": 3,
         "review_queue.go": 2,
         "review_settings.go": 2,
@@ -145,12 +143,10 @@
       }
     },
     "web/admin/layouts": {
-      "total": 25,
+      "total": 3,
       "files": {
-        "bare.html": 2,
-        "base.html": 5,
-        "editor.html": 2,
-        "shell.html": 16
+        "base.html": 1,
+        "shell.html": 2
       }
     },
     "web/admin/pages": {
@@ -183,15 +179,12 @@
       }
     },
     "web/admin/pages/auth": {
-      "total": 65,
+      "total": 23,
       "files": {
         "accept.html": 14,
-        "continue.html": 3,
-        "forgot.html": 12,
-        "login.html": 11,
-        "reset.html": 8,
+        "login.html": 1,
         "sudo.html": 7,
-        "two-step.html": 10
+        "two-step.html": 1
       }
     },
     "web/admin/pages/comments": {
@@ -507,7 +500,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 657,
+      "total": 645,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -526,7 +519,6 @@
         "dropzone.html": 4,
         "emailfields.html": 20,
         "entitiesnav.html": 3,
-        "errorpage.html": 2,
         "field.html": 3,
         "filterbar.html": 10,
         "form-apikey.html": 5,
@@ -551,7 +543,6 @@
         "mediatile.html": 14,
         "offsitefields.html": 24,
         "ownership.html": 5,
-        "pageheader.html": 1,
         "pagination.html": 7,
         "pkgconfirm.html": 82,
         "plugincamera.html": 4,
@@ -563,7 +554,6 @@
         "secretbanner.html": 3,
         "sectionhead.html": 1,
         "seopanel.html": 76,
-        "sidebar.html": 9,
         "stat.html": 4,
         "steps.html": 3,
         "table.html": 12,

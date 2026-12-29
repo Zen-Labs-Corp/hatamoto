@@ -787,7 +787,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 // fallback serves unowned /admin paths: a session-gated 404 page.
 func (a *Admin) fallback() http.Handler {
 	return secureHeaders(legacyRedirectFor(a.legacy, a.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a.Error(w, r, http.StatusNotFound, "Page not found", "That address does not exist in the admin.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFound, msgErrNoAddress)
 	}))))
 }
 

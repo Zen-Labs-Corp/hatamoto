@@ -4,9 +4,9 @@
 {{template "layouts/head" .}}
 </head>
 <body class="hm-editor-page">
-<a class="hm-skip" href="#hm-main">Skip to content</a>
+<a class="hm-skip" href="#hm-main">{{tr . "admin.chrome.skip"}}</a>
 <header class="hm-editor-bar">
-{{block "editorbar" .}}<a class="hm-editor-bar__back" href="{{adminPath}}/entities">{{icon "chevron-left"}}<span>Content</span></a>
+{{block "editorbar" .}}<a class="hm-editor-bar__back" href="{{adminPath}}/entities">{{icon "chevron-left"}}<span>{{tr . "admin.nav.content"}}</span></a>
 <span class="hm-editor-bar__site">{{.SiteName}}</span>{{end}}
 </header>
 <main id="hm-main" class="hm-content">

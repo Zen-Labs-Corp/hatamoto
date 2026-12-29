@@ -82,7 +82,7 @@ func (a *Admin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.auditUserEvent(r, u, AuditUserInviteAccepted, map[string]any{"role": string(u.Role)})
-	a.signInAfter(w, r, u, SignInInvite, "Welcome. Your account is ready.")
+	a.signInAfter(w, r, u, SignInInvite, msgAuthWelcome)
 }
 
 // auditUserEvent records an action on the user's own account from a public

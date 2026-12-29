@@ -17,13 +17,20 @@ var adminEnglish = i18n.NewResolver(i18n.Admin(), nil).For("en")
 // user's own choice, then the site's admin default, then English. Sign-in
 // pages have no user and use the default.
 func (a *Admin) adminLocalizer(ctx context.Context, cfg *siteconfig.Config, u *CurrentUser) i18n.Localizer {
-	if a.deps.AdminLanguages == nil {
-		return adminEnglish
-	}
-	var pref, def string
+	var pref string
 	if u != nil {
 		pref = u.Language
 	}
+	return a.adminLocalizerFor(ctx, cfg, pref)
+}
+
+// adminLocalizerFor is adminLocalizer for a known preference ("" follows the
+// site default).
+func (a *Admin) adminLocalizerFor(ctx context.Context, cfg *siteconfig.Config, pref string) i18n.Localizer {
+	if a.deps.AdminLanguages == nil {
+		return adminEnglish
+	}
+	var def string
 	if cfg != nil {
 		def = cfg.AdminLanguage
 	}
@@ -31,6 +38,44 @@ func (a *Admin) adminLocalizer(ctx context.Context, cfg *siteconfig.Config, u *C
 		return l
 	}
 	return adminEnglish
+}
+
+// localizerWith resolves pref, then the site default, then English, for r.
+func (a *Admin) localizerWith(r *http.Request, pref string) i18n.Localizer {
+	if a.deps.AdminLanguages == nil {
+		return adminEnglish
+	}
+	var cfg *siteconfig.Config
+	if a.deps.Site != nil {
+		if c, err := a.deps.Site.Get(r.Context()); err == nil {
+			cfg = c
+		}
+	}
+	return a.adminLocalizerFor(r.Context(), cfg, pref)
+}
+
+// requestLocalizer is the admin language of r: the signed-in user's, the site
+// default, English.
+func (a *Admin) requestLocalizer(r *http.Request) i18n.Localizer {
+	var pref string
+	if u := userFrom(r.Context()); u != nil {
+		pref = u.Language
+	}
+	return a.localizerWith(r, pref)
+}
+
+// T returns the admin text of id in r's admin language (for handlers without
+// a View).
+func (a *Admin) T(r *http.Request, id string, args ...i18n.Arg) string {
+	return a.requestLocalizer(r).T(id, args...)
+}
+
+// newViewT is NewView with a catalog id as the title, read in the view's own
+// admin language.
+func (a *Admin) newViewT(w http.ResponseWriter, r *http.Request, titleID string, args ...i18n.Arg) *View {
+	v := a.NewView(w, r, "")
+	v.Title = v.T(titleID, args...)
+	return v
 }
 
 // viewDir is the text direction of lang. English short-circuits so the common
@@ -52,13 +97,7 @@ func (a *Admin) contentDir(r *http.Request, locale string) string {
 	d := viewDir(locale)
 	admin := "ltr"
 	if a.deps.AdminLanguages != nil {
-		var cfg *siteconfig.Config
-		if a.deps.Site != nil {
-			if c, err := a.deps.Site.Get(r.Context()); err == nil {
-				cfg = c
-			}
-		}
-		admin = viewDir(a.adminLocalizer(r.Context(), cfg, userFrom(r.Context())).Locale())
+		admin = viewDir(a.requestLocalizer(r).Locale())
 	}
 	if d == admin {
 		return ""

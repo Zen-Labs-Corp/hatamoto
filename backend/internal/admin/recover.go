@@ -9,10 +9,41 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/user"
+)
+
+var (
+	msgAuthResetTitle    = i18n.AM("admin.auth.reset_title", "Reset your password")
+	msgAuthCheckEmail    = i18n.AM("admin.auth.forgot_sent_title", "Check your email")
+	msgAuthNewPassword   = i18n.AM("admin.auth.reset_new_title", "Choose a new password")
+	msgAuthNoMatch       = i18n.AM("admin.auth.passwords_differ", "The passwords do not match.")
+	msgAuthResetFailed   = i18n.AM("admin.auth.reset_failed", "We could not change the password. Try again.")
+	msgAuthResetSignedIn = i18n.AM("admin.auth.reset_signed_in", "Password updated. You are signed in.")
+	msgAuthResetSignIn   = i18n.AM("admin.auth.reset_sign_in", "Password updated. Sign in with your new password.")
+	msgAuthWelcome       = i18n.AM("admin.auth.welcome", "Welcome. Your account is ready.")
+
+	// Text read only by the forgot and reset templates.
+	_ = i18n.AM("admin.auth.forgot_sent_body", "If that address has an account, we sent a link to choose a new password. It works once and expires in an hour.")
+	_ = i18n.AM("admin.auth.forgot_no_mail", "Email is not set up on this site, so we cannot send a reset link. Ask an owner to run this command:")
+	_ = i18n.AM("admin.auth.your_email", "Your email")
+	_ = i18n.AM("admin.auth.forgot_help", "We fill it into the command below.")
+	_ = i18n.AM("admin.auth.show_command", "Show the command")
+	_ = i18n.AM("admin.auth.command", "Command")
+	_ = i18n.AM("admin.auth.forgot_intro", "Enter the email address of your account and we will send you a link.")
+	_ = i18n.AM("admin.auth.send_link", "Send reset link")
+	_ = i18n.AM("admin.auth.back_to_sign_in", "Back to sign in")
+	_ = i18n.AM("admin.auth.reset_intro", "Use at least 12 characters. Signing in again is required on other devices.")
+	_ = i18n.AM("admin.auth.new_password", "New password")
+	_ = i18n.AM("admin.auth.repeat_password", "Repeat the new password")
+	_ = i18n.AM("admin.auth.save_password", "Save password")
+	_ = i18n.AM("admin.auth.link_dead_title", "This link no longer works")
+	_ = i18n.AM("admin.auth.link_dead_body", "Reset links work once and expire after an hour.")
+	_ = i18n.AM("admin.auth.ask_new_link", "Ask for a new link")
 )
 
 type forgotData struct {
@@ -55,7 +86,7 @@ func (a *Admin) mailConfigured() bool { return a.deps.Mailer != nil && a.deps.Ma
 func noReferrer(w http.ResponseWriter) { w.Header().Set("Referrer-Policy", "no-referrer") }
 
 func (a *Admin) handleForgotForm(w http.ResponseWriter, r *http.Request) {
-	v := a.NewView(w, r, "Reset your password")
+	v := a.newViewT(w, r, msgAuthResetTitle)
 	addr := strings.TrimSpace(r.URL.Query().Get("email"))
 	v.Data = forgotData{Configured: a.mailConfigured(), Email: addr, Command: resetCommand(addr)}
 	a.Render(w, r, http.StatusOK, "auth/forgot", v)
@@ -77,7 +108,7 @@ func (a *Admin) handleForgot(w http.ResponseWriter, r *http.Request) {
 			a.logger().Warn("password reset not emailed: no site address configured (set PUBLIC_BASE_URL or Settings > Site)")
 		}
 	}
-	v := a.NewView(w, r, "Check your email")
+	v := a.newViewT(w, r, msgAuthCheckEmail)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "auth/forgot", v)
 }
@@ -146,7 +177,7 @@ func (a *Admin) requestOrigin(r *http.Request) string {
 func (a *Admin) handleResetForm(w http.ResponseWriter, r *http.Request) {
 	noReferrer(w)
 	token := r.URL.Query().Get("token")
-	v := a.NewView(w, r, "Choose a new password")
+	v := a.newViewT(w, r, msgAuthNewPassword)
 	v.Data = resetData{Token: token, Valid: a.deps.Tokens != nil && a.deps.Tokens.ResetValid(r.Context(), token)}
 	a.Render(w, r, http.StatusOK, "auth/reset", v)
 }
@@ -156,7 +187,7 @@ func (a *Admin) handleReset(w http.ResponseWriter, r *http.Request) {
 	token := r.PostFormValue("token")
 	pw, confirm := r.PostFormValue("password"), r.PostFormValue("confirm")
 	render := func(status int, d resetData) {
-		v := a.NewView(w, r, "Choose a new password")
+		v := a.newViewT(w, r, msgAuthNewPassword)
 		v.Data = d
 		a.Render(w, r, status, "auth/reset", v)
 	}
@@ -165,7 +196,7 @@ func (a *Admin) handleReset(w http.ResponseWriter, r *http.Request) {
 		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Error: sentence(auth.ErrPasswordShort.Error())})
 		return
 	case pw != confirm:
-		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Match: "The passwords do not match."})
+		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Match: a.T(r, msgAuthNoMatch)})
 		return
 	}
 	if a.deps.Tokens == nil {
@@ -179,20 +210,23 @@ func (a *Admin) handleReset(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Error("reset failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not change the password. Try again.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAuthResetFailed)
 		return
 	}
 	a.auditUserEvent(r, u, AuditUserPasswordReset, map[string]any{"via": "admin"})
-	a.signInAfter(w, r, u, SignInReset, "Password updated. You are signed in.")
+	a.signInAfter(w, r, u, SignInReset, msgAuthResetSignedIn)
 }
 
 // signInAfter starts a session for u (after reset or invite acceptance) and
 // lands on the admin home with a flash message.
-func (a *Admin) signInAfter(w http.ResponseWriter, r *http.Request, u *user.User, method, message string) {
+func (a *Admin) signInAfter(w http.ResponseWriter, r *http.Request, u *user.User, method, messageID string) {
+	// The user just signed in: their own language, then the site default.
+	// ConsumeReset does not return the language, so read it from the user store.
+	pref := a.userLanguage(r.Context(), u)
 	token, err := a.deps.Auth.IssueSession(r.Context(), u.ID, r.UserAgent(), middleware.GetClientIP(r))
 	if errors.Is(err, auth.ErrSecondFactorRequired) {
 		// The password is saved; this user still owes the second step.
-		a.SetFlash(w, r, "success", "Password updated. Sign in with your new password.")
+		a.SetFlash(w, r, "success", a.localizerWith(r, pref).T(msgAuthResetSignIn))
 		http.Redirect(w, r, a.adminPath+"/login", http.StatusSeeOther)
 		return
 	}
@@ -203,6 +237,22 @@ func (a *Admin) signInAfter(w http.ResponseWriter, r *http.Request, u *user.User
 	}
 	a.auditSignIn(r, u.ID.String(), u.Email, method, nil)
 	a.setSession(w, r, token)
-	a.SetFlash(w, r, "success", message)
+	a.SetFlash(w, r, "success", a.localizerWith(r, pref).T(messageID))
 	http.Redirect(w, r, a.landing(), http.StatusSeeOther)
+}
+
+// userLanguage is u's own admin language ("" for none). The user a token
+// service returns carries no Language, so the stored user is read by id.
+func (a *Admin) userLanguage(ctx context.Context, u *user.User) string {
+	if u.Language != nil {
+		return *u.Language
+	}
+	if a.deps.Users == nil {
+		return ""
+	}
+	full, err := a.deps.Users.GetByID(database.WithSuperadmin(ctx), u.ID)
+	if err != nil || full.Language == nil {
+		return ""
+	}
+	return *full.Language
 }
