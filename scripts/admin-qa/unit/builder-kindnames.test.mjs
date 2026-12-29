@@ -1,7 +1,17 @@
 // The one label map: boot labels win, fixes cover compound kinds, the rest is title-cased.
 // Run: node --test scripts/admin-qa/unit/builder-kindnames.test.mjs
+import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+
+const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+      if (s.startsWith("@hm/")) return { url: ${JSON.stringify(root)} + s.slice(4) + ".js", shortCircuit: true };
+      return next(s, c);
+    }`),
+);
 
 const { makeKindNames, refName, SEP } = await import(new URL("../../../backend/web/admin/js/builder/kindnames.js", import.meta.url));
 

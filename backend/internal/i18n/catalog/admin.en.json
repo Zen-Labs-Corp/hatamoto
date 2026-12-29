@@ -1670,6 +1670,42 @@
       "text": "View and device"
     },
     {
+      "id": "admin.js.bs_kind_accorditem",
+      "text": "Accordion item"
+    },
+    {
+      "id": "admin.js.bs_kind_component",
+      "text": "Theme section"
+    },
+    {
+      "id": "admin.js.bs_kind_container",
+      "text": "Container"
+    },
+    {
+      "id": "admin.js.bs_kind_grid",
+      "text": "Grid"
+    },
+    {
+      "id": "admin.js.bs_kind_loopempty",
+      "text": "Empty state"
+    },
+    {
+      "id": "admin.js.bs_kind_ref",
+      "text": "Component"
+    },
+    {
+      "id": "admin.js.bs_kind_richtext",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.js.bs_kind_section",
+      "text": "Section"
+    },
+    {
+      "id": "admin.js.bs_kind_tabpanel",
+      "text": "Tab panel"
+    },
+    {
       "id": "admin.js.bs_layout_failed",
       "text": "The layout picker did not load. Reload the page."
     },
@@ -2133,6 +2169,14 @@
     {
       "id": "admin.js.bs_ref_missing",
       "text": "Missing component. It was deleted, or it is not a component. Remove this element or add another component."
+    },
+    {
+      "id": "admin.js.bs_ref_missing_name",
+      "text": "(missing)"
+    },
+    {
+      "id": "admin.js.bs_ref_name",
+      "text": "Component: {name}"
     },
     {
       "id": "admin.js.bs_ref_no_props",

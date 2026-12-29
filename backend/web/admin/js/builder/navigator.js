@@ -20,7 +20,7 @@ export function useLabels({ kindName = plain, sections = [] } = {}) {
 }
 
 /** A theme section's type as a plain name: "card_columns" is "Card columns". */
-const typeName = (type) => (type ? type.charAt(0).toUpperCase() + type.slice(1).replace(/[_-]+/g, " ").trim() : "Section");
+const typeName = (type) => (type ? type.charAt(0).toUpperCase() + type.slice(1).replace(/[_-]+/g, " ").trim() : tx(bsT(), "admin.js.bs_kind_section", "Section"));
 
 /** The row text: the name given to it (navlabel), else the kind's plain name (kindName), plus the first words of its text when it has some ("Heading · Build pages"). A ref reads "Block: <name>" (blocks: [{id,name}]); a component its section's title (sections: [{type,title}]). */
 export function label(n, blocks, kindName = shared.kindName, sections = shared.sections) {
@@ -29,7 +29,7 @@ export function label(n, blocks, kindName = shared.kindName, sections = shared.s
   if (n.t === "ref") return refLabel(n, blocks);
   const p = n.p ?? {};
   if (n.t === "component") return sections.find((x) => x.type === p.type)?.title || typeName(String(p.type ?? ""));
-  if (n.t === "container") return p.layout === "grid" ? "Grid" : p.tag === "section" ? "Section" : "Container";
+  if (n.t === "container") return p.layout === "grid" ? tx(bsT(), "admin.js.bs_kind_grid", "Grid") : p.tag === "section" ? tx(bsT(), "admin.js.bs_kind_section", "Section") : tx(bsT(), "admin.js.bs_kind_container", "Container");
   const named = [p.text, p.title, p.label, p.alt, p.caption].find((v) => typeof v === "string" && v.trim());
   const text = named ? named.trim().slice(0, 40) : "";
   // "Heading", not "Heading · Heading"

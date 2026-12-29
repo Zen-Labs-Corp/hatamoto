@@ -53,6 +53,10 @@ const pack = {
   "admin.js.bs_cols_refuse": "[p] refuse",
   "admin.js.bs_hl_split_text": "[p] split",
   "admin.js.bs_hl_change_text": "[p] Change text",
+  "admin.js.bs_kind_accorditem": "[p] acc",
+  "admin.js.bs_ref_name": "[p] comp {name}",
+  "admin.js.bs_ref_missing_name": "[p] gone",
+  "admin.js.bs_kind_grid": "[p] grid",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -180,7 +184,16 @@ test("the columns refusal and the inline text history label read the pack", asyn
   assert.equal(seen, "[p] Change text");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops"];
+test("kind names, component row names and container names read the pack", async () => {
+  const { makeKindNames } = await import(new URL("../../../backend/web/admin/js/builder/kindnames.js", import.meta.url));
+  assert.equal(makeKindNames()("accorditem"), "[p] acc");
+  const { refLabel } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
+  assert.equal(refLabel({ p: { block: "zz" } }, []), "[p] comp [p] gone");
+  const { label } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  assert.equal(label({ id: "g", t: "container", p: { layout: "grid" } }), "[p] grid");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
