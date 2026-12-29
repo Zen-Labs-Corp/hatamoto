@@ -25,6 +25,10 @@ const pack = {
   "admin.js.bs_keys_insert": "[p] Insert",
   "admin.js.bs_key_undo": "[p] Undo",
   "admin.js.bs_sheet_title": "[p] Shortcuts",
+  "admin.js.bs_ck_undo": "[p] Undo",
+  "admin.js.bs_menu_delete_n": "[p] {n} del",
+  "admin.js.bs_menu_edit": "[p] Edit",
+  "admin.js.bs_copied_n": "[p] copied {n}",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -66,7 +70,25 @@ test("the shortcut sheet groups and descriptions read the pack", async () => {
   assert.equal(GROUPS.at(-1)[1][0][1], "[p] Undo");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys"];
+test("the command palette, the element menu and the clipboard announcements read the pack", async () => {
+  const { commandsFor } = await import(new URL("../../../backend/web/admin/js/builder/commandk.js", import.meta.url));
+  assert.equal(commandsFor({})[0].name, "[p] Undo");
+  const { menuItems } = await import(new URL("../../../backend/web/admin/js/builder/ctxmenu.js", import.meta.url));
+  const leaf = (id) => ({ id, t: "text", p: { text: id } });
+  const doc = { v: 2, nodes: [{ id: "a", t: "container", c: [leaf("a1"), leaf("a2")] }] };
+  const kinds = [{ kind: "container", children: true }, { kind: "text", children: false }];
+  const rows = menuItems({ doc, selection: ["a1", "a2"], selected: "a2", kinds, reuse: false }).filter((r) => !r.sep);
+  assert.equal(rows[0].label, "[p] Edit");
+  assert.equal(rows.at(-1).label, "[p] 2 del");
+  const clip = await import(new URL("../../../backend/web/admin/js/builder/clipops.js", import.meta.url));
+  Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async () => {} } }, configurable: true });
+  globalThis.location = { origin: "https://x.test" };
+  const said = [];
+  await clip.copy({ doc, announce: (m) => said.push(m) }, ["a1"]);
+  assert.equal(said.at(-1), "[p] copied 1");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

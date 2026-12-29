@@ -4,6 +4,9 @@
 import { h } from "@hm/builder/dom";
 import { filterItems, rank } from "@hm/builder/search";
 import * as recent from "@hm/builder/recent";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "");
 
@@ -13,25 +16,43 @@ export const keyHint = (keys, mac) => (mac ? keys.replace(/\bCtrl\b/g, "⌘").re
 /** The commands, in the order they are listed; Site styles only for owners, Preview only when the page has a public address. */
 export function commandsFor({ canStyle = false, preview = false, mac = MAC } = {}) {
   return [
-    { id: "undo", name: "Undo", key: "Ctrl Z" },
-    { id: "redo", name: "Redo", key: "Ctrl Shift Z" },
-    { id: "device-base", name: "Desktop", hint: "Edit and preview at desktop width" },
-    { id: "device-md", name: "Tablet", hint: "Edit and preview at tablet width" },
-    { id: "device-sm", name: "Phone", hint: "Edit and preview at phone width" },
-    { id: "togglenav", name: "Show or hide Navigator", key: "Ctrl Alt [" },
-    { id: "toggleinspector", name: "Show or hide Inspector", key: "Ctrl Alt ]" },
-    { id: "history", name: "History", key: "Ctrl H" },
-    { id: "sheet", name: "Keyboard shortcuts", key: "?" },
-    { id: "mkblock", name: "Make component…" },
-    { id: "savetpl", name: "Save as template…" },
-    ...(canStyle ? [{ id: "sitestyles", name: "Site styles", hint: "Colours and corners for the whole site" }] : []),
-    ...(preview ? [{ id: "preview", name: "Preview", hint: "Open the page in a new tab" }] : []),
+    { id: "undo", name: tx(bsT(), "admin.js.bs_ck_undo", "Undo"), key: "Ctrl Z" },
+    { id: "redo", name: tx(bsT(), "admin.js.bs_ck_redo", "Redo"), key: "Ctrl Shift Z" },
+    { id: "device-base", name: tx(bsT(), "admin.js.bs_ck_desktop", "Desktop"), hint: tx(bsT(), "admin.js.bs_ck_desktop_hint", "Edit and preview at desktop width") },
+    { id: "device-md", name: tx(bsT(), "admin.js.bs_ck_tablet", "Tablet"), hint: tx(bsT(), "admin.js.bs_ck_tablet_hint", "Edit and preview at tablet width") },
+    { id: "device-sm", name: tx(bsT(), "admin.js.bs_ck_phone", "Phone"), hint: tx(bsT(), "admin.js.bs_ck_phone_hint", "Edit and preview at phone width") },
+    { id: "togglenav", name: tx(bsT(), "admin.js.bs_ck_toggle_nav", "Show or hide Navigator"), key: "Ctrl Alt [" },
+    { id: "toggleinspector", name: tx(bsT(), "admin.js.bs_ck_toggle_inspector", "Show or hide Inspector"), key: "Ctrl Alt ]" },
+    { id: "history", name: tx(bsT(), "admin.js.bs_ck_history", "History"), key: "Ctrl H" },
+    { id: "sheet", name: tx(bsT(), "admin.js.bs_ck_sheet", "Keyboard shortcuts"), key: "?" },
+    { id: "mkblock", name: tx(bsT(), "admin.js.bs_make_component", "Make component…") },
+    { id: "savetpl", name: tx(bsT(), "admin.js.bs_save_template", "Save as template…") },
+    ...(canStyle ? [{ id: "sitestyles", name: tx(bsT(), "admin.js.bs_ck_site_styles", "Site styles"), hint: tx(bsT(), "admin.js.bs_ck_site_styles_hint", "Colours and corners for the whole site") }] : []),
+    ...(preview ? [{ id: "preview", name: tx(bsT(), "admin.js.bs_ck_preview", "Preview"), hint: tx(bsT(), "admin.js.bs_ck_preview_hint", "Open the page in a new tab") }] : []),
   ].map((c) => ({ ...c, key: undefined, shortcut: c.key && keyHint(c.key, mac), hint: c.hint ?? "", kind: "command", group: "Commands", cmd: c.id }));
 }
 
 const SECTION = { Patterns: "Patterns", Components: "Components" };
 const ORDER = ["Recent", "Patterns", "Elements", "Components", "Commands"];
 export const SHORT = 8;
+
+/** A section's display title; sectionsFor keeps returning the English keys. */
+const sectionTitle = (name) => {
+  switch (name) {
+    case "Recent":
+      return tx(bsT(), "admin.js.bs_ck_recent", "Recent");
+    case "Patterns":
+      return tx(bsT(), "admin.js.bs_ck_patterns", "Patterns");
+    case "Elements":
+      return tx(bsT(), "admin.js.bs_ck_elements", "Elements");
+    case "Components":
+      return tx(bsT(), "admin.js.bs_ck_components", "Components");
+    case "Commands":
+      return tx(bsT(), "admin.js.bs_ck_commands", "Commands");
+    default:
+      return name;
+  }
+};
 
 /**
  * [{name, rows}] sections for a query. items are palette items, commands from commandsFor, recents the stored keys.
@@ -59,12 +80,12 @@ export function createCommandK({ getItems, canStyle = false, preview = false, us
   let recents = [];
   let rows = []; // the flat list of what is shown, in order
   let active = 0;
-  const input = h("input", { type: "text", class: "hm-field__control", id: "hm-bs-ck-q", role: "combobox", "aria-expanded": "true", "aria-controls": "hm-bs-ck-list", "aria-autocomplete": "list", "aria-label": "Search elements, patterns and commands", placeholder: "Search elements, patterns and commands…", autocomplete: "off" });
-  const list = h("ul", { class: "hm-bs-cmdk__list", id: "hm-bs-ck-list", role: "listbox", "aria-label": "Results" });
+  const input = h("input", { type: "text", class: "hm-field__control", id: "hm-bs-ck-q", role: "combobox", "aria-expanded": "true", "aria-controls": "hm-bs-ck-list", "aria-autocomplete": "list", "aria-label": tx(bsT(), "admin.js.bs_ck_search", "Search elements, patterns and commands"), placeholder: tx(bsT(), "admin.js.bs_ck_search_ph", "Search elements, patterns and commands…"), autocomplete: "off" });
+  const list = h("ul", { class: "hm-bs-cmdk__list", id: "hm-bs-ck-list", role: "listbox", "aria-label": tx(bsT(), "admin.js.bs_ck_results", "Results") });
   const dlg = h(
     "dialog",
     { class: "hm-dialog hm-bs-cmdk", id: "hm-bs-cmdk", "aria-labelledby": "hm-bs-ck-t" },
-    h("div", { class: "hm-dialog__panel" }, h("h2", { class: "hm-visually-hidden", id: "hm-bs-ck-t", text: "Command palette" }), input, list, h("p", { class: "hm-muted hm-bs-cmdk__tip", text: "Enter runs. Shift+Enter adds and keeps this open. Esc closes." })),
+    h("div", { class: "hm-dialog__panel" }, h("h2", { class: "hm-visually-hidden", id: "hm-bs-ck-t", text: tx(bsT(), "admin.js.bs_ck_title", "Command palette") }), input, list, h("p", { class: "hm-muted hm-bs-cmdk__tip", text: tx(bsT(), "admin.js.bs_ck_tip", "Enter runs. Shift+Enter adds and keeps this open. Esc closes.") })),
   );
 
   function paint(say = false) {
@@ -74,16 +95,16 @@ export function createCommandK({ getItems, canStyle = false, preview = false, us
     let n = 0;
     list.replaceChildren(
       ...sections.flatMap((s) => [
-        h("li", { role: "presentation", class: "hm-bs-cmdk__g", text: s.name }),
+        h("li", { role: "presentation", class: "hm-bs-cmdk__g", text: sectionTitle(s.name) }),
         ...s.rows.map((r) => {
           const i = n++;
           return h("li", { role: "option", id: `hm-bs-ck-${i}`, class: "hm-bs-cmdk__o", "aria-selected": String(i === active), "data-i": String(i), onclick: () => run(i, false) }, h("span", { text: r.name }), (r.shortcut || r.hint) && h("span", { class: "hm-muted hm-bs-cmdk__h", text: r.shortcut || r.hint }));
         }),
       ]),
     );
-    if (!rows.length) list.append(h("li", { role: "presentation", class: "hm-muted", text: "Nothing matches." }));
+    if (!rows.length) list.append(h("li", { role: "presentation", class: "hm-muted", text: tx(bsT(), "admin.js.bs_ck_none", "Nothing matches.") }));
     mark();
-    if (say) announce(`${rows.length} ${rows.length === 1 ? "result" : "results"}`);
+    if (say) announce(txn(bsT(), "admin.js.bs_ck_n_results", rows.length, "{n} results", "{n} result"));
   }
 
   function mark() {

@@ -160,20 +160,18 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 546,
+      "total": 503,
       "files": {
         "addtab.js": 6,
         "boxmodel.js": 12,
         "bp.js": 18,
-        "clipops.js": 14,
         "columnsops.js": 1,
-        "commandk.js": 21,
+        "commandk.js": 5,
         "componentdialog.js": 17,
         "componentops.js": 1,
         "componentstab.js": 5,
         "controls.js": 6,
         "controlsui.js": 12,
-        "ctxmenu.js": 13,
         "elementsettings.js": 28,
         "fieldjump.js": 2,
         "fields.js": 3,
