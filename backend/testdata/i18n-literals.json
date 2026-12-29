@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 297,
+      "total": 264,
       "files": {
         "boxmodel.js": 12,
         "bp.js": 18,
@@ -168,12 +168,11 @@
         "controls.js": 6,
         "controlsui.js": 12,
         "elementsettings.js": 28,
-        "inspcontent.js": 33,
+        "inspcontent.js": 1,
         "inspctx.js": 5,
         "inspgroups.js": 5,
         "items.js": 26,
         "keys.js": 20,
-        "loopparams.js": 1,
         "palette.js": 2,
         "presetpanel.js": 17,
         "seodrawer.js": 1,

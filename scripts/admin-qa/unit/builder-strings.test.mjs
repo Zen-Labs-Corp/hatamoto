@@ -62,6 +62,7 @@ const pack = {
   "admin.js.bs_hdr_section_n": "[p] sec {n}",
   "admin.js.bs_pn_count": "[p] cols",
   "admin.js.bs_ord_newest": "[p] new",
+  "admin.js.bs_ic_filters_n": "[p] filters {n}",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -230,7 +231,13 @@ test("the Content tab prop names read the pack", async () => {
   assert.equal(PROP_NAMES.count, "[p] cols");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent"];
+test("the loop filters label reads the pack", async () => {
+  const { filtersLabel } = await import(new URL("../../../backend/web/admin/js/builder/loopparams.js", import.meta.url));
+  assert.equal(filtersLabel(2), "[p] filters 2");
+  assert.equal(filtersLabel(0), "Filters");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

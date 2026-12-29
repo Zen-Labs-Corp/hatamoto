@@ -1390,6 +1390,10 @@
       "text": "The history did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_hl_add_empty",
+      "text": "Add empty state"
+    },
+    {
       "id": "admin.js.bs_hl_bind",
       "text": "Bind {prop}"
     },
@@ -1518,6 +1522,10 @@
       "text": "Restore {name} from version {version}"
     },
     {
+      "id": "admin.js.bs_hl_section_content",
+      "text": "Change section content"
+    },
+    {
       "id": "admin.js.bs_hl_show",
       "text": "Show {name} on {device}"
     },
@@ -1545,6 +1553,26 @@
       "text": "Wrap in Container"
     },
     {
+      "id": "admin.js.bs_ic_add_empty",
+      "text": "Add empty state"
+    },
+    {
+      "id": "admin.js.bs_ic_add_filter",
+      "text": "Add filter"
+    },
+    {
+      "id": "admin.js.bs_ic_alt_warn",
+      "text": "Add alt text, or mark the image as decorative."
+    },
+    {
+      "id": "admin.js.bs_ic_anchor_attrs",
+      "text": "Anchor & attributes"
+    },
+    {
+      "id": "admin.js.bs_ic_asc",
+      "text": "Ascending"
+    },
+    {
       "id": "admin.js.bs_ic_bind_to",
       "text": "Bind to"
     },
@@ -1565,12 +1593,75 @@
       "text": "Choose PDF"
     },
     {
+      "id": "admin.js.bs_ic_comp_failed",
+      "text": "The component panel did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_ic_desc",
+      "text": "Descending"
+    },
+    {
+      "id": "admin.js.bs_ic_direction",
+      "text": "Direction"
+    },
+    {
       "id": "admin.js.bs_ic_document",
       "text": "Document"
     },
     {
+      "id": "admin.js.bs_ic_element_id",
+      "text": "Element ID (read only)"
+    },
+    {
+      "id": "admin.js.bs_ic_empty_added",
+      "text": "Empty state added"
+    },
+    {
+      "id": "admin.js.bs_ic_f_attr",
+      "text": "Filter {n} attribute"
+    },
+    {
+      "id": "admin.js.bs_ic_f_days",
+      "text": "Filter {n} days"
+    },
+    {
+      "id": "admin.js.bs_ic_f_op",
+      "text": "Filter {n} operator"
+    },
+    {
+      "id": "admin.js.bs_ic_f_remove",
+      "text": "Remove filter {n}"
+    },
+    {
+      "id": "admin.js.bs_ic_f_removed",
+      "text": "Filter {n} removed"
+    },
+    {
+      "id": "admin.js.bs_ic_f_value",
+      "text": "Filter {n} value"
+    },
+    {
+      "id": "admin.js.bs_ic_filters",
+      "text": "Filters"
+    },
+    {
+      "id": "admin.js.bs_ic_filters_n",
+      "text": "Filters ({n} set)",
+      "plural": {
+        "one": "Filters ({n} set)"
+      }
+    },
+    {
+      "id": "admin.js.bs_ic_form_failed",
+      "text": "The section form did not load. Reload the page. {error}"
+    },
+    {
       "id": "admin.js.bs_ic_literal",
       "text": "Literal value"
+    },
+    {
+      "id": "admin.js.bs_ic_max_bytes",
+      "text": "At most {n} bytes (some characters take more than one)."
     },
     {
       "id": "admin.js.bs_ic_n_columns",
@@ -1578,6 +1669,14 @@
       "plural": {
         "one": "{n} column"
       }
+    },
+    {
+      "id": "admin.js.bs_ic_no_content",
+      "text": "This element has no content settings."
+    },
+    {
+      "id": "admin.js.bs_ic_none",
+      "text": "None"
     },
     {
       "id": "admin.js.bs_ic_not_set",
@@ -1596,12 +1695,32 @@
       "text": "Download PDF: title (size)"
     },
     {
+      "id": "admin.js.bs_ic_pick_schema",
+      "text": "Pick a schema to sort or filter by its fields"
+    },
+    {
+      "id": "admin.js.bs_ic_pick_value",
+      "text": "Pick a value"
+    },
+    {
       "id": "admin.js.bs_ic_prop_chip",
       "text": "Prop: {name}"
     },
     {
+      "id": "admin.js.bs_ic_remove",
+      "text": "Remove"
+    },
+    {
       "id": "admin.js.bs_ic_required",
       "text": "A value is required."
+    },
+    {
+      "id": "admin.js.bs_ic_sort_attr",
+      "text": "Sort by attribute"
+    },
+    {
+      "id": "admin.js.bs_ic_sort_attr_opt",
+      "text": "Sort by attribute (optional)"
     },
     {
       "id": "admin.js.bs_ic_unbind",
@@ -1614,6 +1733,10 @@
     {
       "id": "admin.js.bs_ic_unbound",
       "text": "{prop} unbound"
+    },
+    {
+      "id": "admin.js.bs_ic_unknown_section",
+      "text": "The section type “{type}” is not in this theme. Its content is kept as it is; you can still move, style or remove it."
     },
     {
       "id": "admin.js.bs_ic_use_data",
