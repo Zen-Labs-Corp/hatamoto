@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/refindex"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -245,8 +246,10 @@ func (s *Store) Delete(ctx context.Context, kind Kind, name string) error {
 			if _, err := tx.Exec(ctx, `UPDATE hatamoto_package_config SET active_theme = NULL, updated_at = now() WHERE active_theme = $1`, name); err != nil {
 				return err
 			}
-			_, err = tx.Exec(ctx, `DELETE FROM hatamoto_theme_settings WHERE theme = $1`, name)
-			return err
+			if _, err = tx.Exec(ctx, `DELETE FROM hatamoto_theme_settings WHERE theme = $1`, name); err != nil {
+				return err
+			}
+			return refindex.DeleteUserTx(ctx, tx, refindex.KindThemeSetting, name)
 		}
 		return nil
 	})
@@ -349,8 +352,12 @@ func (s *Store) ThemeSettings(ctx context.Context, theme string) (jsontext.Value
 
 // PutThemeSettings stores a theme's settings object.
 func (s *Store) PutThemeSettings(ctx context.Context, theme string, v jsontext.Value) error {
-	_, err := database.ExecAs(ctx, s.pool, `
-		INSERT INTO hatamoto_theme_settings (theme, settings) VALUES ($1, $2::jsonb)
-		ON CONFLICT (theme) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`, theme, []byte(v))
-	return err
+	return database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO hatamoto_theme_settings (theme, settings) VALUES ($1, $2::jsonb)
+			ON CONFLICT (theme) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`, theme, []byte(v)); err != nil {
+			return err
+		}
+		return refindex.SyncThemeTx(ctx, tx, theme)
+	})
 }
