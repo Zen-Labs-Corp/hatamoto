@@ -70,6 +70,9 @@ const pack = {
   "admin.js.bs_cx_note_base": "[p] base",
   "admin.js.bs_it_item_n": "[p] item {n}",
   "admin.js.bs_it_move_tab_up": "[p] up tab {name}",
+  "admin.js.bs_es_anchor_taken": "[p] taken {anchor}",
+  "admin.js.bs_es_gallery_unnamed_n": "[p] {n} unnamed",
+  "admin.js.bs_es_link_interactive": "[p] inside {name}",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -265,7 +268,15 @@ test("the Items panel reads the pack", async () => {
   assert.equal(itemWords("image").add(), "Add image");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items"];
+test("element settings errors and warnings read the pack", async () => {
+  const { anchorProblem, lightboxWarning, linkProblem } = await import(new URL("../../../backend/web/admin/js/builder/elementsettings.js", import.meta.url));
+  assert.equal(anchorProblem("buy", { id: "x" }, { nodes: [{ id: "a", t: "button", p: { anchor: "buy" } }] }), "[p] taken buy");
+  const img = { t: "image", p: {} };
+  assert.equal(lightboxWarning({ t: "gallery", p: { lightbox: true }, c: [img, img] }, null), "[p] 2 unnamed");
+  assert.match(linkProblem({ t: "container", p: {}, c: [{ id: "b", t: "button", p: {} }] }, { button: { ia: true } }), /^\[p\] inside /);
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
