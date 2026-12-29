@@ -465,6 +465,7 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-history__row { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm); cursor: pointer; }
 .hm-bs-history__row:hover { background: var(--color-kasumi); }
 .hm-bs-history__row[aria-selected="true"] { font-weight: var(--weight-semibold); box-shadow: inset 3px 0 0 var(--color-sumi); }
+.hm-bs-history__row[aria-selected="true"]:dir(rtl) { box-shadow: inset -3px 0 0 var(--color-sumi); }
 .hm-bs-history__row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; background: var(--color-kasumi); }
 
 /* Command palette (Ctrl/Cmd+K): a .hm-dialog; the list scrolls inside it. */

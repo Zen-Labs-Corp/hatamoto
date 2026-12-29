@@ -44,6 +44,8 @@
 .hm-tracker__block { flex: 1; border-radius: 1px; background: var(--viz); } /* 1px/4px blocks: shape-mix, no token */
 .hm-tracker__item:first-child .hm-tracker__block { border-radius: var(--radius-xs) 1px 1px var(--radius-xs); }
 .hm-tracker__item:last-child .hm-tracker__block { border-radius: 1px var(--radius-xs) var(--radius-xs) 1px; }
+.hm-tracker__item:first-child .hm-tracker__block:dir(rtl) { border-radius: 1px var(--radius-xs) var(--radius-xs) 1px; }
+.hm-tracker__item:last-child .hm-tracker__block:dir(rtl) { border-radius: var(--radius-xs) 1px 1px var(--radius-xs); }
 .hm-tracker__block:hover { opacity: 0.8; }
 .hm-tracker__range { display: flex; justify-content: space-between; margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--color-hai); }
 .hm-tracker__legend { margin-top: var(--space-3); }
