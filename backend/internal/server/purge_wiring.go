@@ -2,8 +2,10 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -20,12 +22,45 @@ const (
 	pgKindImport      = "import"      // Item.IDs are the stored entities
 )
 
-// purgeSink turns entity events into purge items. Emit never blocks.
-type purgeSink struct{ r *cdnpurge.Runner }
+// purgeNotifier is what the sink needs from the purge runner.
+type purgeNotifier interface{ Notify(cdnpurge.Item) }
 
-func (k purgeSink) Emit(_ context.Context, ev entity.Event) {
-	if it, ok := purgeItem(ev); ok {
-		k.r.Notify(it)
+// entryUsersFunc returns the entities that reference any of targets and
+// whether a non-entity user (a menu or theme setting) makes every page stale.
+type entryUsersFunc func(ctx context.Context, targets []uuid.UUID) (entityIDs []uuid.UUID, everyPage bool, err error)
+
+// purgeSink turns entity events into purge items. Emit never blocks on the
+// network: the runner queues, and the users lookup is bounded.
+type purgeSink struct {
+	r      purgeNotifier
+	users  entryUsersFunc // nil: no usage lookup
+	logger *slog.Logger
+}
+
+func (k purgeSink) Emit(ctx context.Context, ev entity.Event) {
+	it, ok := purgeItem(ev)
+	if !ok {
+		return
+	}
+	k.r.Notify(it)
+	if k.users == nil {
+		return
+	}
+	targets := []uuid.UUID{ev.ID}
+	if ev.Kind == entity.EventImportCompleted {
+		targets = ev.Import.IDs
+	}
+	// Usage rows outlive a deleted target, so the lookup is valid for every kind.
+	lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	ids, every, err := k.users(lctx, targets)
+	switch {
+	case err != nil:
+		k.logger.Warn("cdnpurge: entry users", "error", err)
+	case every:
+		k.r.Notify(cdnpurge.Item{All: true})
+	case len(ids) > 0:
+		k.r.Notify(cdnpurge.Item{Kind: pgKindImport, IDs: ids})
 	}
 }
 

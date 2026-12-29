@@ -68,6 +68,7 @@ import (
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/previewlink"
 	"hatamoto.dev/core/internal/redirect"
+	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/reviewflow"
 	"hatamoto.dev/core/internal/runenv"
@@ -684,7 +685,11 @@ func (s *Server) setupDependencies() {
 		s.indexNow = indexnow.New(s.newIndexNowResolver(), s.logger, indexnow.Options{})
 		sinks = append(sinks, indexNowSink{r: s.indexNow})
 		if s.purge = s.newPurgeRunner(); s.purge != nil {
-			sinks = append(sinks, purgeSink{r: s.purge})
+			sink := purgeSink{r: s.purge, logger: s.logger}
+			if s.db != nil {
+				sink.users = refindex.NewStore(s.db).UsersOf
+			}
+			sinks = append(sinks, sink)
 		}
 	}
 	s.entityService.SetEvents(sinks)

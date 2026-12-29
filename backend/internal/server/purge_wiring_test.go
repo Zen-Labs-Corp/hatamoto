@@ -1,9 +1,14 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/jsontext"
+	"errors"
+	"log/slog"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -150,5 +155,68 @@ func TestPageCacheClearNotifiesPurge(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("cleared called %d times, want 1", n)
+	}
+}
+
+type fakeNotifier struct{ items []cdnpurge.Item }
+
+func (f *fakeNotifier) Notify(it cdnpurge.Item) { f.items = append(f.items, it) }
+
+func TestPurgeSinkEntryUsers(t *testing.T) {
+	id := uuid.New()
+	u1, u2 := uuid.New(), uuid.New()
+	live := &entity.Entity{ID: id, Status: entity.StatusPublished}
+	updated := entity.Event{Kind: entity.EventUpdated, ID: id, Status: "published", PrevStatus: "published"}
+	type res struct {
+		ids   []uuid.UUID
+		every bool
+		err   error
+	}
+	for name, c := range map[string]struct {
+		ev        entity.Event
+		res       res
+		wantItems []cdnpurge.Item
+		wantCalls [][]uuid.UUID
+		wantWarn  bool
+	}{
+		"two users": {updated, res{ids: []uuid.UUID{u1, u2}},
+			[]cdnpurge.Item{{Kind: pgKindPublished, ID: id}, {Kind: pgKindImport, IDs: []uuid.UUID{u1, u2}}},
+			[][]uuid.UUID{{id}}, false},
+		"menu user": {updated, res{every: true},
+			[]cdnpurge.Item{{Kind: pgKindPublished, ID: id}, {All: true}},
+			[][]uuid.UUID{{id}}, false},
+		"draft edit": {entity.Event{Kind: entity.EventUpdated, ID: id, Status: "draft", PrevStatus: "draft"}, res{ids: []uuid.UUID{u1}},
+			nil, nil, false},
+		"delete live": {entity.Event{Kind: entity.EventDeleted, ID: id, Entity: live}, res{ids: []uuid.UUID{u1}},
+			[]cdnpurge.Item{{Kind: pgKindDeleted, ID: id, Entity: live}, {Kind: pgKindImport, IDs: []uuid.UUID{u1}}},
+			[][]uuid.UUID{{id}}, false},
+		"import": {entity.Event{Kind: entity.EventImportCompleted, Import: &entity.ImportSummary{IDs: []uuid.UUID{id, u2}}}, res{ids: []uuid.UUID{u1}},
+			[]cdnpurge.Item{{Kind: pgKindImport, IDs: []uuid.UUID{id, u2}}, {Kind: pgKindImport, IDs: []uuid.UUID{u1}}},
+			[][]uuid.UUID{{id, u2}}, false},
+		"lookup error": {updated, res{err: errors.New("boom")},
+			[]cdnpurge.Item{{Kind: pgKindPublished, ID: id}},
+			[][]uuid.UUID{{id}}, true},
+	} {
+		var calls [][]uuid.UUID
+		var logs bytes.Buffer
+		n := &fakeNotifier{}
+		sink := purgeSink{
+			r: n,
+			users: func(_ context.Context, targets []uuid.UUID) ([]uuid.UUID, bool, error) {
+				calls = append(calls, targets)
+				return c.res.ids, c.res.every, c.res.err
+			},
+			logger: slog.New(slog.NewTextHandler(&logs, nil)),
+		}
+		sink.Emit(context.Background(), c.ev)
+		if !reflect.DeepEqual(n.items, c.wantItems) {
+			t.Errorf("%s: items = %+v, want %+v", name, n.items, c.wantItems)
+		}
+		if !reflect.DeepEqual(calls, c.wantCalls) {
+			t.Errorf("%s: lookups = %v, want %v", name, calls, c.wantCalls)
+		}
+		if got := strings.Count(logs.String(), "level=WARN"); got != map[bool]int{true: 1, false: 0}[c.wantWarn] {
+			t.Errorf("%s: %d warnings: %s", name, got, logs.String())
+		}
 	}
 }
