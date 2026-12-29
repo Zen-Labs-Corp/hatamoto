@@ -4,6 +4,106 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.auth.code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.auth.code_failed",
+      "text": "That code did not work. Check it and try again."
+    },
+    {
+      "id": "admin.auth.code_intro",
+      "text": "Enter the 6-digit code from your authenticator app."
+    },
+    {
+      "id": "admin.auth.continue_intro",
+      "text": "Taking you on. If nothing happens, use the button."
+    },
+    {
+      "id": "admin.auth.continue_with",
+      "text": "Continue with {name}"
+    },
+    {
+      "id": "admin.auth.demo_login",
+      "text": "Public demo login"
+    },
+    {
+      "id": "admin.auth.forgot_link",
+      "text": "Forgot your password?"
+    },
+    {
+      "id": "admin.auth.login_failed",
+      "text": "Invalid email or password."
+    },
+    {
+      "id": "admin.auth.not_ready",
+      "text": "The server is not ready."
+    },
+    {
+      "id": "admin.auth.provider_failed",
+      "text": "We could not sign you in with that provider. Try again."
+    },
+    {
+      "id": "admin.auth.recovery_code",
+      "text": "Recovery code"
+    },
+    {
+      "id": "admin.auth.recovery_intro",
+      "text": "Enter one of your recovery codes. Each one works once."
+    },
+    {
+      "id": "admin.auth.session_expired",
+      "text": "Your session expired. Sign in again."
+    },
+    {
+      "id": "admin.auth.sign_in_passkey",
+      "text": "Sign in with a passkey"
+    },
+    {
+      "id": "admin.auth.signed_in",
+      "text": "Signed in"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp",
+      "text": "Signed out, but MCP clients are still connected"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp_body",
+      "text": "Every session ended, but connected MCP clients could not be disconnected. Sign in and try again, or ask an owner."
+    },
+    {
+      "id": "admin.auth.start_over",
+      "text": "Start over"
+    },
+    {
+      "id": "admin.auth.try_later",
+      "text": "We could not sign you in. Try again in a moment."
+    },
+    {
+      "id": "admin.auth.two_step_title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.auth.unavailable",
+      "text": "Sign-in unavailable"
+    },
+    {
+      "id": "admin.auth.use_app",
+      "text": "Use your authenticator app"
+    },
+    {
+      "id": "admin.auth.use_passkey",
+      "text": "Use a passkey instead"
+    },
+    {
+      "id": "admin.auth.use_recovery",
+      "text": "Use a recovery code"
+    },
+    {
+      "id": "admin.auth.verify",
+      "text": "Verify"
+    },
+    {
       "id": "admin.chrome.access_mode",
       "text": "Your site is in {mode} mode. Visitors cannot see it."
     },

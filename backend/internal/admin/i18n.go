@@ -70,6 +70,14 @@ func (a *Admin) T(r *http.Request, id string, args ...i18n.Arg) string {
 	return a.requestLocalizer(r).T(id, args...)
 }
 
+// newViewT is NewView with a catalog id as the title, read in the view's own
+// admin language.
+func (a *Admin) newViewT(w http.ResponseWriter, r *http.Request, titleID string, args ...i18n.Arg) *View {
+	v := a.NewView(w, r, "")
+	v.Title = v.T(titleID, args...)
+	return v
+}
+
 // viewDir is the text direction of lang. English short-circuits so the common
 // path parses no tag.
 func viewDir(lang string) string {

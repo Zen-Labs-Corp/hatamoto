@@ -1,7 +1,7 @@
 {{template "layouts/bare" .}}
-{{define "main"}}{{with .Data}}<h1>Signed in</h1>
-<p>Taking you on. If nothing happens, use the button.</p>
+{{define "main"}}{{with .Data}}<h1>{{tr $ "admin.auth.signed_in"}}</h1>
+<p>{{tr $ "admin.auth.continue_intro"}}</p>
 <div class="hm-stack">
-{{template "hm/button" dict "Label" "Continue" "Variant" "primary" "Href" .Next}}
+{{template "hm/button" dict "Label" (tr $ "admin.common.continue") "Variant" "primary" "Href" .Next}}
 </div>
 {{end}}{{end}}

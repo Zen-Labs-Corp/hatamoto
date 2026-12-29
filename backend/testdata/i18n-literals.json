@@ -180,15 +180,14 @@
       }
     },
     "web/admin/pages/auth": {
-      "total": 65,
+      "total": 43,
       "files": {
         "accept.html": 14,
-        "continue.html": 3,
         "forgot.html": 12,
-        "login.html": 11,
+        "login.html": 1,
         "reset.html": 8,
         "sudo.html": 7,
-        "two-step.html": 10
+        "two-step.html": 1
       }
     },
     "web/admin/pages/comments": {

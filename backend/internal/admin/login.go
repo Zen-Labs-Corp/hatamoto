@@ -12,10 +12,6 @@ import (
 	"hatamoto.dev/core/internal/middleware"
 )
 
-// loginMessage is the only thing a failed sign-in says: bad password, unknown
-// address and locked account are indistinguishable.
-const loginMessage = "Invalid email or password."
-
 type loginData struct {
 	Email, Next string
 	// Status is the one message above the fields: a failed sign-in or an expired session.
@@ -98,10 +94,10 @@ func (a *Admin) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := loginData{Next: next, DemoLogin: a.demoLoginData(), Passkeys: a.passkeysOn(), Providers: a.providerButtons(r.Context(), next)}
+	v := a.newViewT(w, r, msgCommonSignIn)
 	if r.URL.Query().Get("expired") == "1" {
-		d.Status = &Flash{Kind: "info", Message: "Your session expired. Sign in again."}
+		d.Status = &Flash{Kind: "info", Message: v.T(msgAuthExpired)}
 	}
-	v := a.NewView(w, r, "Sign in")
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "auth/login", v)
 }
@@ -111,7 +107,7 @@ func (a *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
 	password := r.PostFormValue("password")
 	next := a.nextParam(r)
 	if a.deps.Auth == nil {
-		a.Error(w, r, http.StatusServiceUnavailable, "Sign-in unavailable", "The server is not ready.")
+		a.errorT(w, r, http.StatusServiceUnavailable, msgAuthUnavailable, msgAuthNotReady)
 		return
 	}
 	if ps, ok := a.deps.Auth.(PasswordStep); ok && a.deps.TwoFactor != nil {
@@ -162,15 +158,17 @@ func (a *Admin) loginFailed(w http.ResponseWriter, r *http.Request, err error, e
 			// Same row for a known and an unknown address: the actor is a keyed hash.
 			a.auditSignInFailed(r, "", a.failedActor(email), reason, nil)
 		}
-		v := a.NewView(w, r, "Sign in")
-		v.Data = loginData{Email: email, Next: next, DemoLogin: a.demoLoginData(), Passkeys: a.passkeysOn(), Providers: a.providerButtons(r.Context(), next), Status: &Flash{Kind: "error", Message: loginMessage}}
+		// One message for every refusal: bad password, unknown address and
+		// locked account are indistinguishable, in any language.
+		v := a.newViewT(w, r, msgCommonSignIn)
+		v.Data = loginData{Email: email, Next: next, DemoLogin: a.demoLoginData(), Passkeys: a.passkeysOn(), Providers: a.providerButtons(r.Context(), next), Status: &Flash{Kind: "error", Message: v.T(msgAuthLoginFailed)}}
 		a.Render(w, r, http.StatusUnprocessableEntity, "auth/login", v)
 	case errors.Is(err, context.Canceled):
 		// The client left (or was dropped while queued for a hash): nothing to answer.
 		a.logger().Debug("sign-in abandoned", "err", err)
 	default:
 		a.logger().Error("login failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not sign you in. Try again in a moment.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAuthTryLater)
 	}
 }
 
@@ -199,7 +197,7 @@ func (a *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Clear-Site-Data", `"cache", "storage"`)
 	a.clearSession(w, r)
 	if grantErr != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Signed out, but MCP clients are still connected", "Every session ended, but connected MCP clients could not be disconnected. Sign in and try again, or ask an owner.")
+		a.errorT(w, r, http.StatusInternalServerError, msgAuthSignedOutMCP, msgAuthSignedOutMCPBody)
 		return
 	}
 	http.Redirect(w, r, a.adminPath+"/login", http.StatusSeeOther)
