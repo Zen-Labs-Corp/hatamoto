@@ -160,8 +160,13 @@ const previewName = "hm_theme_preview"
 // The view is cookie-only on pages; /-/as-of?when= is under the proxied /-/ prefix.
 const asOfName = "hm_as_of"
 
+// previewSiteName is the cookie of a shared preview of the whole site
+// (server/preview_site_gate.go previewSiteCookie). Cookie-only; /preview/ is
+// already proxied.
+const previewSiteName = "hm_preview"
+
 // bypassCookies are the cookies that send any page to Hatamoto instead of the folder.
-var bypassCookies = []string{previewName, asOfName}
+var bypassCookies = []string{previewName, asOfName, previewSiteName}
 
 // BypassCookies returns the cookie names the generated configs pass to Hatamoto.
 func BypassCookies() []string { return slices.Clone(bypassCookies) }
