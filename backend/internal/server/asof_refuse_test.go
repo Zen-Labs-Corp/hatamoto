@@ -83,3 +83,45 @@ func TestAsOfRefuse(t *testing.T) {
 		t.Error("a server without a gate refused")
 	}
 }
+
+func TestPreviewSiteRefuse(t *testing.T) {
+	g := newTestPreviewSiteGate(nil)
+	s := &Server{previewSiteGate: g}
+	good := &http.Cookie{Name: previewSiteCookie, Value: g.sign(uuid.New(), previewSiteTestNow.Add(time.Hour))}
+	expired := &http.Cookie{Name: previewSiteCookie, Value: g.sign(uuid.New(), previewSiteTestNow.Add(-time.Second))}
+	tampered := &http.Cookie{Name: previewSiteCookie, Value: good.Value + "x"}
+
+	do := func(c *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/-/x", nil)
+		if c != nil {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		if s.refuseAsOf(w, r) {
+			return w
+		}
+		return nil
+	}
+	w := do(good)
+	if w == nil || w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "preview") || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("valid preview cookie not refused: %+v", w)
+	}
+	for name, c := range map[string]*http.Cookie{"none": nil, "expired": expired, "tampered": tampered} {
+		if do(c) != nil {
+			t.Errorf("%s: refused", name)
+		}
+	}
+	plain := httptest.NewRequest(http.MethodPost, "/-/x", nil)
+	plain.AddCookie(&http.Cookie{Name: "a", Value: "b"})
+	if n := testing.AllocsPerRun(100, func() { s.previewVisit(plain) }); n != 0 {
+		t.Errorf("allocs without the cookie = %v", n)
+	}
+
+	lr := httptest.NewRequest(http.MethodPost, "/api/login", nil)
+	lr.AddCookie(good)
+	lw := httptest.NewRecorder()
+	s.handleLogin(lw, lr)
+	if lw.Code != http.StatusConflict || !strings.HasPrefix(lw.Header().Get("Content-Type"), "application/json") {
+		t.Errorf("login = %d %q", lw.Code, lw.Header().Get("Content-Type"))
+	}
+}
