@@ -35,3 +35,9 @@ description = "Fake licence and API keys in SEO plugin export fixtures: tests ch
 paths = ['''^backend/internal/wpimport/testdata/seo/(aioseo|seopress)-settings\.json$''']
 condition = "AND"
 regexes = ['''^(aioseo|seopress)-licence-secret-1234$''', '''^0123456789abcdef0123456789abcdef$''']
+
+[[rules.allowlists]]
+description = "Google's published reCAPTCHA test site key (public by design) in a Contact Form 7 page fixture"
+paths = ['''^backend/internal/wpimport/forms_captcha_test\.go$''']
+condition = "AND"
+regexes = ['''^6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI$''']
