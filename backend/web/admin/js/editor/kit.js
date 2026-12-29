@@ -6,6 +6,7 @@
 // Every editor is an enhancement of a <textarea>: the textarea keeps the value
 // the form posts, is hidden while the editor is mounted and is shown again on
 // destroy(). Without JavaScript the textarea is simply the editor.
+import { tx } from "@hm/shelllogic";
 import { Editor, getSchema, getMarkRange } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -17,6 +18,7 @@ import {
   RawContainerWithView, RawHtmlWithView, RawContainer, RawHtml, createHtmlBlockSchemaExtensions, createConvertContext,
   docToHtml, htmlToDoc, normalizeHtml, getHtmlBlocks,
 } from "@hm/editor/htmlblocks";
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
@@ -72,7 +74,7 @@ function toolbar(label, specs) {
       if (s.can) buttons[i].disabled = !s.can(editor);
     });
   };
-  return { bar, refresh };
+  return { bar, refresh, button: (key) => buttons[specs.findIndex((s) => s.key === key)] ?? null };
 }
 
 const CLOSE_ICON = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
@@ -437,23 +439,23 @@ export function mediaBridge(root, onPick, { type } = {}) {
 
 function richSpecs(editor, { askLink, askImage, withImage }) {
   const chain = () => editor.chain().focus();
-  const s = (title, label, run, active, can) => ({ title, label, run, active, can });
+  const s = (key, title, label, run, active, can) => ({ key, title, label, run, active, can });
   return [
-    s("Bold", "B", () => chain().toggleBold().run(), (e) => e.isActive("bold")),
-    s("Italic", "I", () => chain().toggleItalic().run(), (e) => e.isActive("italic")),
-    s("Strikethrough", "S", () => chain().toggleStrike().run(), (e) => e.isActive("strike")),
-    s("Inline code", "</>", () => chain().toggleCode().run(), (e) => e.isActive("code")),
-    ...[2, 3, 4].map((level) => s(`H${level} heading`, `H${level}`, () => chain().toggleHeading({ level }).run(), (e) => e.isActive("heading", { level }))),
-    s("Bulleted list", "• List", () => chain().toggleBulletList().run(), (e) => e.isActive("bulletList")),
-    s("Numbered list", "Numbered", () => chain().toggleOrderedList().run(), (e) => e.isActive("orderedList")),
-    s("Quote", "Quote", () => chain().toggleBlockquote().run(), (e) => e.isActive("blockquote")),
-    s("Code block", "Code", () => chain().toggleCodeBlock().run(), (e) => e.isActive("codeBlock")),
-    s("Link", "Link", askLink, (e) => e.isActive("link")),
-    ...(withImage ? [s("Insert image from the library", "Image", askImage)] : []),
-    s("Insert table", "Table", () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
-    s("Horizontal rule", "Rule", () => chain().setHorizontalRule().run()),
-    s("Undo", "Undo", () => chain().undo().run(), null, (e) => e.can().undo()),
-    s("Redo", "Redo", () => chain().redo().run(), null, (e) => e.can().redo()),
+    s("bold", tx(editorT(), "admin.js.ed_bold", "Bold"), "B", () => chain().toggleBold().run(), (e) => e.isActive("bold")),
+    s("italic", tx(editorT(), "admin.js.ed_italic", "Italic"), "I", () => chain().toggleItalic().run(), (e) => e.isActive("italic")),
+    s("strike", tx(editorT(), "admin.js.ed_strike", "Strikethrough"), "S", () => chain().toggleStrike().run(), (e) => e.isActive("strike")),
+    s("code", tx(editorT(), "admin.js.ed_inline_code", "Inline code"), "</>", () => chain().toggleCode().run(), (e) => e.isActive("code")),
+    ...[2, 3, 4].map((level) => s(`h${level}`, tx(editorT(), "admin.js.ed_heading_n", "H{level} heading", { level }), `H${level}`, () => chain().toggleHeading({ level }).run(), (e) => e.isActive("heading", { level }))),
+    s("bullets", tx(editorT(), "admin.js.ed_bullets", "Bulleted list"), tx(editorT(), "admin.js.ed_lbl_list", "• List"), () => chain().toggleBulletList().run(), (e) => e.isActive("bulletList")),
+    s("numbers", tx(editorT(), "admin.js.ed_numbers", "Numbered list"), tx(editorT(), "admin.js.ed_lbl_numbered", "Numbered"), () => chain().toggleOrderedList().run(), (e) => e.isActive("orderedList")),
+    s("quote", tx(editorT(), "admin.js.ed_quote", "Quote"), tx(editorT(), "admin.js.ed_quote", "Quote"), () => chain().toggleBlockquote().run(), (e) => e.isActive("blockquote")),
+    s("codeblock", tx(editorT(), "admin.js.ed_code_block", "Code block"), tx(editorT(), "admin.js.ed_lbl_code", "Code"), () => chain().toggleCodeBlock().run(), (e) => e.isActive("codeBlock")),
+    s("link", tx(editorT(), "admin.js.ed_link", "Link"), tx(editorT(), "admin.js.ed_link", "Link"), askLink, (e) => e.isActive("link")),
+    ...(withImage ? [s("image", tx(editorT(), "admin.js.ed_insert_image", "Insert image from the library"), tx(editorT(), "admin.js.ed_lbl_image", "Image"), askImage)] : []),
+    s("table", tx(editorT(), "admin.js.ed_insert_table", "Insert table"), tx(editorT(), "admin.js.ed_lbl_table", "Table"), () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
+    s("rule", tx(editorT(), "admin.js.ed_rule", "Horizontal rule"), tx(editorT(), "admin.js.ed_lbl_rule", "Rule"), () => chain().setHorizontalRule().run()),
+    s("undo", tx(editorT(), "admin.js.ed_undo", "Undo"), tx(editorT(), "admin.js.ed_undo", "Undo"), () => chain().undo().run(), null, (e) => e.can().undo()),
+    s("redo", tx(editorT(), "admin.js.ed_redo", "Redo"), tx(editorT(), "admin.js.ed_redo", "Redo"), () => chain().redo().run(), null, (e) => e.can().redo()),
   ];
 }
 
@@ -473,7 +475,7 @@ export function mountRichText(textarea, opts = {}) {
   if (opts.bar === "hidden") wrap.dataset.hmBar = "hidden";
   const content = h("div", { class: "hm-ed__content" });
   if (textarea.dir) content.dir = textarea.dir; // the entry's text direction (the toolbar keeps the admin's)
-  const label = opts.label || textarea.labels?.[0]?.textContent?.trim() || "Rich text";
+  const label = opts.label || textarea.labels?.[0]?.textContent?.trim() || tx(editorT(), "admin.js.ed_rich_text", "Rich text");
   let lastEmitted = normalizeEmpty(textarea.value);
   let editor;
   let link;
@@ -507,7 +509,7 @@ export function mountRichText(textarea, opts = {}) {
     askImage: () => pick?.(),
     withImage: opts.media !== false,
   });
-  bar.current = toolbar(`${label} formatting`, opts.toolbar ? opts.toolbar(specs) : specs);
+  bar.current = toolbar(tx(editorT(), "admin.js.ed_formatting", "{label} formatting", { label }), opts.toolbar ? opts.toolbar(specs) : specs);
   wrap.append(bar.current.bar, content);
   if (opts.container) opts.container.append(wrap);
   else textarea.after(wrap);
@@ -528,6 +530,8 @@ export function mountRichText(textarea, opts = {}) {
       editor.chain().setMeta("addToHistory", false).setContent(html ?? "", { emitUpdate: false }).run();
     },
     focus: () => editor.commands.focus(),
+    /** The toolbar button of a spec key (bold, link, image, table, ...), or null. */
+    button: (key) => bar.current.button(key),
     /** Inserts an image at the caret (alt text from the library). */
     insertImage,
     /** Shows or hides a toolbar mounted with bar: "hidden". */
@@ -683,7 +687,7 @@ export function mountHtmlSection(textarea, opts = {}) {
  * An inline region may also keep marks: ["underline", "code"] (with their buttons), and take no
  * line break (hardBreak: false: a heading is one line).
  */
-export function mountProseRegion(container, innerHtml, { inline = false, marks = [], hardBreak = true, onChange, label = "Rich text" }) {
+export function mountProseRegion(container, innerHtml, { inline = false, marks = [], hardBreak = true, onChange, label = tx(editorT(), "admin.js.ed_rich_text", "Rich text") }) {
   const ta = h("textarea");
   ta.value = innerHtml;
   const content = h("div", { class: "hm-ed__content" });
@@ -713,26 +717,26 @@ export function mountProseRegion(container, innerHtml, { inline = false, marks =
   });
   const chain = () => editor.chain().focus();
   const specs = [
-    { title: "Bold", label: "B", run: () => chain().toggleBold().run(), active: (e) => e.isActive("bold") },
-    { title: "Italic", label: "I", run: () => chain().toggleItalic().run(), active: (e) => e.isActive("italic") },
-    ...(marks.includes("underline") ? [{ title: "Underline", label: "U", run: () => chain().toggleUnderline().run(), active: (e) => e.isActive("underline") }] : []),
-    { title: "Strikethrough", label: "S", run: () => chain().toggleStrike().run(), active: (e) => e.isActive("strike") },
-    ...(marks.includes("code") ? [{ title: "Code", label: "</>", run: () => chain().toggleCode().run(), active: (e) => e.isActive("code") }] : []),
+    { key: "bold", title: tx(editorT(), "admin.js.ed_bold", "Bold"), label: "B", run: () => chain().toggleBold().run(), active: (e) => e.isActive("bold") },
+    { key: "italic", title: tx(editorT(), "admin.js.ed_italic", "Italic"), label: "I", run: () => chain().toggleItalic().run(), active: (e) => e.isActive("italic") },
+    ...(marks.includes("underline") ? [{ key: "underline", title: tx(editorT(), "admin.js.ed_underline", "Underline"), label: "U", run: () => chain().toggleUnderline().run(), active: (e) => e.isActive("underline") }] : []),
+    { key: "strike", title: tx(editorT(), "admin.js.ed_strike", "Strikethrough"), label: "S", run: () => chain().toggleStrike().run(), active: (e) => e.isActive("strike") },
+    ...(marks.includes("code") ? [{ key: "code", title: tx(editorT(), "admin.js.ed_code_mark", "Code"), label: "</>", run: () => chain().toggleCode().run(), active: (e) => e.isActive("code") }] : []),
     ...(inline
       ? []
-      : [2, 3, 4].map((level) => ({ title: `H${level} heading`, label: `H${level}`, run: () => chain().toggleHeading({ level }).run(), active: (e) => e.isActive("heading", { level }) }))),
+      : [2, 3, 4].map((level) => ({ key: `h${level}`, title: tx(editorT(), "admin.js.ed_heading_n", "H{level} heading", { level }), label: `H${level}`, run: () => chain().toggleHeading({ level }).run(), active: (e) => e.isActive("heading", { level }) }))),
     ...(inline
       ? []
       : [
-          { title: "Bulleted list", label: "• List", run: () => chain().toggleBulletList().run(), active: (e) => e.isActive("bulletList") },
-          { title: "Numbered list", label: "Numbered", run: () => chain().toggleOrderedList().run(), active: (e) => e.isActive("orderedList") },
-          { title: "Quote", label: "Quote", run: () => chain().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
-          { title: "Horizontal rule", label: "Rule", run: () => chain().setHorizontalRule().run() },
+          { key: "bullets", title: tx(editorT(), "admin.js.ed_bullets", "Bulleted list"), label: tx(editorT(), "admin.js.ed_lbl_list", "• List"), run: () => chain().toggleBulletList().run(), active: (e) => e.isActive("bulletList") },
+          { key: "numbers", title: tx(editorT(), "admin.js.ed_numbers", "Numbered list"), label: tx(editorT(), "admin.js.ed_lbl_numbered", "Numbered"), run: () => chain().toggleOrderedList().run(), active: (e) => e.isActive("orderedList") },
+          { key: "quote", title: tx(editorT(), "admin.js.ed_quote", "Quote"), label: tx(editorT(), "admin.js.ed_quote", "Quote"), run: () => chain().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
+          { key: "rule", title: tx(editorT(), "admin.js.ed_rule", "Horizontal rule"), label: tx(editorT(), "admin.js.ed_lbl_rule", "Rule"), run: () => chain().setHorizontalRule().run() },
         ]),
-    { title: "Link", label: "Link", run: () => link.open(), active: (e) => e.isActive("link") },
+    { key: "link", title: tx(editorT(), "admin.js.ed_link", "Link"), label: tx(editorT(), "admin.js.ed_link", "Link"), run: () => link.open(), active: (e) => e.isActive("link") },
   ];
   const link = linkPopover(editor);
-  const tb = toolbar(`${label} formatting`, specs);
+  const tb = toolbar(tx(editorT(), "admin.js.ed_formatting", "{label} formatting", { label }), specs);
   editor.on("transaction", () => tb.refresh(editor));
   // inline regions (one field of a form): the editable comes first in the tab order, the toolbar right after it
   if (inline) wrap.append(content, tb.bar, link.form);

@@ -810,6 +810,74 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.ed_bold",
+      "text": "Bold"
+    },
+    {
+      "id": "admin.js.ed_bullets",
+      "text": "Bulleted list"
+    },
+    {
+      "id": "admin.js.ed_code_block",
+      "text": "Code block"
+    },
+    {
+      "id": "admin.js.ed_code_mark",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_formatting",
+      "text": "{label} formatting"
+    },
+    {
+      "id": "admin.js.ed_heading_n",
+      "text": "H{level} heading"
+    },
+    {
+      "id": "admin.js.ed_inline_code",
+      "text": "Inline code"
+    },
+    {
+      "id": "admin.js.ed_insert_image",
+      "text": "Insert image from the library"
+    },
+    {
+      "id": "admin.js.ed_insert_table",
+      "text": "Insert table"
+    },
+    {
+      "id": "admin.js.ed_italic",
+      "text": "Italic"
+    },
+    {
+      "id": "admin.js.ed_lbl_code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_lbl_image",
+      "text": "Image"
+    },
+    {
+      "id": "admin.js.ed_lbl_list",
+      "text": "• List"
+    },
+    {
+      "id": "admin.js.ed_lbl_numbered",
+      "text": "Numbered"
+    },
+    {
+      "id": "admin.js.ed_lbl_rule",
+      "text": "Rule"
+    },
+    {
+      "id": "admin.js.ed_lbl_table",
+      "text": "Table"
+    },
+    {
+      "id": "admin.js.ed_link",
+      "text": "Link"
+    },
+    {
       "id": "admin.js.ed_link_bare",
       "text": "Start with https:// for another site, or with / for a page on this site."
     },
@@ -830,8 +898,44 @@
       "text": "The address cannot contain spaces."
     },
     {
+      "id": "admin.js.ed_numbers",
+      "text": "Numbered list"
+    },
+    {
+      "id": "admin.js.ed_quote",
+      "text": "Quote"
+    },
+    {
+      "id": "admin.js.ed_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.ed_rich_text",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.js.ed_rule",
+      "text": "Horizontal rule"
+    },
+    {
+      "id": "admin.js.ed_selection_formatting",
+      "text": "Selection formatting"
+    },
+    {
       "id": "admin.js.ed_start_typing",
       "text": "Start typing..."
+    },
+    {
+      "id": "admin.js.ed_strike",
+      "text": "Strikethrough"
+    },
+    {
+      "id": "admin.js.ed_underline",
+      "text": "Underline"
+    },
+    {
+      "id": "admin.js.ed_undo",
+      "text": "Undo"
     },
     {
       "id": "admin.js.file_too_large",

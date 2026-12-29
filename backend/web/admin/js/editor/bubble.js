@@ -5,15 +5,18 @@
 import { Extension } from "@tiptap/core";
 import TiptapBubbleMenu from "@tiptap/extension-bubble-menu";
 import { glyph } from "@hm/editor/slash";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 /** The buttons, in order: {title, icon, separatorBefore?, run(editor, ctx), active(editor)}. Bold, italic and code, then link. */
 export const BUBBLE_ITEMS = [
-  { title: "Bold", icon: "bold", run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold") },
-  { title: "Italic", icon: "italic", run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive("italic") },
-  { title: "Inline code", icon: "code", run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive("code") },
+  { title: tx(editorT(), "admin.js.ed_bold", "Bold"), icon: "bold", run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold") },
+  { title: tx(editorT(), "admin.js.ed_italic", "Italic"), icon: "italic", run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive("italic") },
+  { title: tx(editorT(), "admin.js.ed_inline_code", "Inline code"), icon: "code", run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive("code") },
   // The link popover opens under the words, where the bubble sits: hide the bubble first (a click on it
   // stops the plugin's own hide-on-blur, so it would stay on top of the popover).
-  { title: "Link", icon: "link", separatorBefore: true, run: (e, ctx) => { hideBubble(e); ctx.askLink?.(); }, active: (e) => e.isActive("link") },
+  { title: tx(editorT(), "admin.js.ed_link", "Link"), icon: "link", separatorBefore: true, run: (e, ctx) => { hideBubble(e); ctx.askLink?.(); }, active: (e) => e.isActive("link") },
 ];
 
 const BUBBLE_KEY = "hmBubble";
@@ -34,7 +37,7 @@ function createToolbar(ctx) {
   const bar = document.createElement("div");
   bar.className = "hm-bubble";
   bar.setAttribute("role", "toolbar");
-  bar.setAttribute("aria-label", "Selection formatting");
+  bar.setAttribute("aria-label", tx(editorT(), "admin.js.ed_selection_formatting", "Selection formatting"));
   const buttons = BUBBLE_ITEMS.map((it) => {
     const b = document.createElement("button");
     b.type = "button";

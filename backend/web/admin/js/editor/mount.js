@@ -22,8 +22,8 @@ const SLASH_SKIP = new Set(["upload", "embed", "callout", "faq", "html", "cut"])
  */
 function mountQuietRichText(kit, ta, opts) {
   let ctl;
-  const click = (label) => ctl?.element.querySelector(`[aria-label="${label}"]`)?.click();
-  const ctx = { askLink: () => click("Link"), pickImage: () => click("Insert image from the library") };
+  const click = (key) => ctl?.button(key)?.click();
+  const ctx = { askLink: () => click("link"), pickImage: () => click("image") };
   ctl = kit.mountRichText(ta, {
     ...opts,
     bar: "hidden",

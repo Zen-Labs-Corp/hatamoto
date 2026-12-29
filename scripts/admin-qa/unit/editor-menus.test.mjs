@@ -11,6 +11,7 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s.startsWith("@tiptap/")) return { url: ${JSON.stringify(stub)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../shelllogic.js", root).href)}, shortCircuit: true };
       if (s === "@hm/editor/slash") return { url: ${JSON.stringify(new URL("slash.js", root).href)}, shortCircuit: true };
       return next(s, c);
     }`),
@@ -55,6 +56,9 @@ test("the blog editor mounts a hidden toolbar and the kit can show it", async ()
   assert.match(blog, /bar: "hidden"/);
   assert.match(blog, /altKey && e\.shiftKey && !mod && \(e\.code === "KeyT" \|\| e\.key\?\.toLowerCase\(\) === "t"\)/); // Ctrl+Shift+T is the browsers' own
   assert.match(kit, /setBar\(on\)/);
+  assert.match(kit, /button: \(key\) =>/);
+  assert.doesNotMatch(readFileSync(new URL("mount.js", root), "utf8"), /aria-label="\$\{/);
+  assert.doesNotMatch(blog, /aria-label="Link"|Insert image from the library"\]|title === "Insert table"/);
 });
 
 test("sidebar tabs move with the arrow keys and wrap", async () => {

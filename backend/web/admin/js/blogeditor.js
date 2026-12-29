@@ -512,7 +512,7 @@ export class BlogEditor {
       this.toolbarMode(this.ed.element.dataset.hmBar === "hidden");
     } else if (mod && !e.shiftKey && e.key.toLowerCase() === "k" && this.ed) {
       e.preventDefault();
-      this.ed.element.querySelector('[aria-label="Link"]')?.click();
+      this.ed.button("link")?.click();
     } else if (e.key === "Escape" && this.form.hasAttribute("data-hm-focus")) {
       this.focusMode(false);
     }
@@ -958,8 +958,8 @@ export class BlogEditor {
       embed.setEmbedProviders(null); // unreadable: the stock providers
     }
     const ctx = {
-      askLink: () => this.ed?.element.querySelector('[aria-label="Link"]')?.click(),
-      pickImage: () => this.ed?.element.querySelector('[aria-label="Insert image from the library"]')?.click(),
+      askLink: () => this.ed?.button("link")?.click(),
+      pickImage: () => this.ed?.button("image")?.click(),
       uploadImage: () => files.click(),
       askEmbed: () => ask.open("", () => this.ed.focus(), caretRect),
       refuseCut: () => {
@@ -1041,7 +1041,7 @@ export class BlogEditor {
         ],
         toolbar: (specs) => {
           const add = (title, label2, run) => ({ title, label: label2, run, active: null });
-          const at = specs.findIndex((s) => s.title === "Insert table");
+          const at = specs.findIndex((s) => s.key === "table");
           const extra = [
             ...[
               [tx(f, "admin.js.be_callout", "Callout"), tx(f, "admin.js.be_callout", "Callout"), "callout"],

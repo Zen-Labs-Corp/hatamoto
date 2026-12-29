@@ -14,6 +14,7 @@ var editorDataHMT = regexp.MustCompile(`data-hm-editor-t data-hm-t="([^"]*)"`)
 var editorScriptIDs = []string{
 	"admin.js.ed_link_empty", "admin.js.ed_link_spaces", "admin.js.ed_link_scheme_relative", "admin.js.ed_link_scheme", "admin.js.ed_link_bare",
 	"admin.js.ed_start_typing", "admin.js.be_draft_failed",
+	"admin.js.ed_bold", "admin.js.ed_italic", "admin.js.ed_strike", "admin.js.ed_inline_code", "admin.js.ed_heading_n", "admin.js.ed_bullets", "admin.js.ed_lbl_list", "admin.js.ed_numbers", "admin.js.ed_lbl_numbered", "admin.js.ed_quote", "admin.js.ed_code_block", "admin.js.ed_lbl_code", "admin.js.ed_link", "admin.js.ed_insert_image", "admin.js.ed_lbl_image", "admin.js.ed_insert_table", "admin.js.ed_lbl_table", "admin.js.ed_rule", "admin.js.ed_lbl_rule", "admin.js.ed_undo", "admin.js.ed_redo", "admin.js.ed_rich_text", "admin.js.ed_formatting", "admin.js.ed_underline", "admin.js.ed_code_mark", "admin.js.ed_selection_formatting",
 }
 
 func TestViewEditorPage(t *testing.T) {
