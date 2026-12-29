@@ -140,3 +140,41 @@ func TestEntryRefs_SavePaths(t *testing.T) {
 	}
 	f.expect(u.ID)
 }
+
+// An import indexes the uses it writes (create and re-run); a dry run leaves nothing.
+func TestEntryRefs_Import(t *testing.T) {
+	f := newRefsFixture(t)
+	a, b := f.create("target-a"), f.create("target-b")
+	key := "refs-import-" + uuid.NewString()[:8]
+	t.Cleanup(func() {
+		_, _ = f.db.Pool().Exec(f.ctx, `DELETE FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, key)
+	})
+	item := func(targets ...uuid.UUID) ImportItem {
+		return ImportItem{Key: key, SchemaSlug: f.slug, Name: "imported", Slug: key, Attributes: f.attrs(targets...)}
+	}
+	userID := func() uuid.UUID {
+		var id uuid.UUID
+		if err := f.db.Pool().QueryRow(f.ctx, `SELECT id FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, key).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+
+	res, err := f.svc.Import(f.ctx, nil, ImportBatch{Source: "test", Items: []ImportItem{item(a.ID)}})
+	if err != nil || res.Items[0].Err != nil {
+		t.Fatalf("import: %v %+v", err, res)
+	}
+	u := userID()
+	f.expect(u, a.ID)
+
+	res, err = f.svc.Import(f.ctx, nil, ImportBatch{Source: "test", Items: []ImportItem{item(b.ID)}})
+	if err != nil || res.Items[0].Err != nil {
+		t.Fatalf("re-import: %v %+v", err, res)
+	}
+	f.expect(u, b.ID)
+
+	if _, err = f.svc.Import(f.ctx, nil, ImportBatch{Source: "test", DryRun: true, Items: []ImportItem{item(a.ID)}}); err != nil {
+		t.Fatal(err)
+	}
+	f.expect(u, b.ID)
+}
