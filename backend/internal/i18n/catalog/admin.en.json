@@ -1630,6 +1630,10 @@
       "text": "Visual editor"
     },
     {
+      "id": "admin.js.fd_added",
+      "text": "Added {type}"
+    },
+    {
       "id": "admin.js.fd_allowed_files",
       "text": "Allowed files"
     },
@@ -1638,12 +1642,24 @@
       "text": "File types, separated by commas: pdf, png, docx."
     },
     {
+      "id": "admin.js.fd_already_first",
+      "text": "Already first"
+    },
+    {
+      "id": "admin.js.fd_already_last",
+      "text": "Already last"
+    },
+    {
       "id": "admin.js.fd_always",
       "text": "Always"
     },
     {
       "id": "admin.js.fd_another_field",
       "text": "another field"
+    },
+    {
+      "id": "admin.js.fd_archive",
+      "text": "Archive"
     },
     {
       "id": "admin.js.fd_check_consent",
@@ -1714,6 +1730,13 @@
       "text": "I agree"
     },
     {
+      "id": "admin.js.fd_days_ago",
+      "text": "{n} days ago",
+      "plural": {
+        "one": "{n} day ago"
+      }
+    },
+    {
       "id": "admin.js.fd_delete",
       "text": "Delete"
     },
@@ -1732,6 +1755,10 @@
     {
       "id": "admin.js.fd_empty_title",
       "text": "Drag your first field here"
+    },
+    {
+      "id": "admin.js.fd_field_deleted",
+      "text": "Field deleted. Press Ctrl/Cmd+Z to undo."
     },
     {
       "id": "admin.js.fd_field_type",
@@ -1776,6 +1803,13 @@
     {
       "id": "admin.js.fd_group_layout",
       "text": "Layout"
+    },
+    {
+      "id": "admin.js.fd_h_ago",
+      "text": "{n} h ago",
+      "plural": {
+        "one": "{n} h ago"
+      }
     },
     {
       "id": "admin.js.fd_heading",
@@ -1858,8 +1892,32 @@
       "text": "A link starting with http"
     },
     {
+      "id": "admin.js.fd_hook_delivered",
+      "text": "Delivered · {ago}"
+    },
+    {
+      "id": "admin.js.fd_hook_failed",
+      "text": "Failed · {ago}"
+    },
+    {
+      "id": "admin.js.fd_hook_none",
+      "text": "No deliveries yet"
+    },
+    {
+      "id": "admin.js.fd_hook_off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.js.fd_hook_pending",
+      "text": "Pending · {ago}"
+    },
+    {
       "id": "admin.js.fd_in_email",
       "text": "Include in the notification email"
+    },
+    {
+      "id": "admin.js.fd_just_now",
+      "text": "just now"
     },
     {
       "id": "admin.js.fd_key_delete",
@@ -1930,8 +1988,16 @@
       "text": "Label of {type} field"
     },
     {
+      "id": "admin.js.fd_leave_unsaved",
+      "text": "This form could not be saved. Leave without saving your changes?"
+    },
+    {
       "id": "admin.js.fd_loading",
       "text": "Loading…"
+    },
+    {
+      "id": "admin.js.fd_looks_like",
+      "text": "Looks like: {subject}"
     },
     {
       "id": "admin.js.fd_max_length",
@@ -1950,6 +2016,13 @@
       "text": "Largest number"
     },
     {
+      "id": "admin.js.fd_min_ago",
+      "text": "{n} min ago",
+      "plural": {
+        "one": "{n} min ago"
+      }
+    },
+    {
       "id": "admin.js.fd_min_length",
       "text": "Shortest answer"
     },
@@ -1966,10 +2039,35 @@
       "text": "Move up"
     },
     {
+      "id": "admin.js.fd_moved_to",
+      "text": "Moved to position {n} of {total}"
+    },
+    {
+      "id": "admin.js.fd_n_conditional",
+      "text": "{n} conditional",
+      "plural": {
+        "one": "{n} conditional"
+      }
+    },
+    {
+      "id": "admin.js.fd_n_fields",
+      "text": "{n} fields",
+      "plural": {
+        "one": "{n} field"
+      }
+    },
+    {
       "id": "admin.js.fd_n_problems",
       "text": "{n} problems: {message}",
       "plural": {
         "one": "{n} problem: {message}"
+      }
+    },
+    {
+      "id": "admin.js.fd_n_required",
+      "text": "{n} required",
+      "plural": {
+        "one": "{n} required"
       }
     },
     {
@@ -1995,6 +2093,14 @@
     {
       "id": "admin.js.fd_no_match",
       "text": "No field matches."
+    },
+    {
+      "id": "admin.js.fd_not_saved",
+      "text": "Not saved"
+    },
+    {
+      "id": "admin.js.fd_not_saved_reason",
+      "text": "Not saved. {reason}"
     },
     {
       "id": "admin.js.fd_nothing_selected",
@@ -2113,8 +2219,20 @@
       "text": "For example, /enquire?date=2027-05-01 uses the parameter date."
     },
     {
+      "id": "admin.js.fd_preview_failed",
+      "text": "The preview could not be loaded. Reload the page to try again."
+    },
+    {
       "id": "admin.js.fd_preview_ok",
       "text": "Looks good. Nothing was sent: this is only a preview."
+    },
+    {
+      "id": "admin.js.fd_rate_invalid",
+      "text": "Enter a number from 0 to 1000"
+    },
+    {
+      "id": "admin.js.fd_reload",
+      "text": "Reload"
     },
     {
       "id": "admin.js.fd_removed_field",
@@ -2127,6 +2245,10 @@
     {
       "id": "admin.js.fd_required_tag",
       "text": "required"
+    },
+    {
+      "id": "admin.js.fd_restore",
+      "text": "Restore"
     },
     {
       "id": "admin.js.fd_row_aria",
@@ -2155,6 +2277,26 @@
     {
       "id": "admin.js.fd_rule_other",
       "text": "Shows when {name} {op} \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_save_attention",
+      "text": "Some things need attention."
+    },
+    {
+      "id": "admin.js.fd_save_conflict",
+      "text": "This form was changed in another tab. Reload to see the latest."
+    },
+    {
+      "id": "admin.js.fd_save_failed",
+      "text": "The form could not be saved. Check your connection and try again."
+    },
+    {
+      "id": "admin.js.fd_saved_ago",
+      "text": "Saved {ago}"
+    },
+    {
+      "id": "admin.js.fd_saving_off",
+      "text": "Saving is off: {reason}"
     },
     {
       "id": "admin.js.fd_sec_advanced",
@@ -2295,6 +2437,10 @@
     {
       "id": "admin.js.fd_value_from",
       "text": "Value comes from"
+    },
+    {
+      "id": "admin.js.fd_value_invalid",
+      "text": "That value is not valid."
     },
     {
       "id": "admin.js.fd_width",

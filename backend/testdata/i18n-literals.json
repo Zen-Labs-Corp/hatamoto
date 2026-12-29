@@ -226,15 +226,14 @@
       }
     },
     "web/admin/js/forms": {
-      "total": 58,
+      "total": 34,
       "files": {
         "inspector.js": 1,
         "inspsections.js": 3,
         "ops.js": 2,
-        "save.js": 3,
-        "screen.js": 23,
+        "screen.js": 8,
         "settingslogic.js": 3,
-        "settingspanel.js": 9,
+        "settingspanel.js": 3,
         "shortcuts.js": 6,
         "types.js": 6,
         "validate.js": 2
