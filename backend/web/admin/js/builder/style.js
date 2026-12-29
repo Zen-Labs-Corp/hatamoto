@@ -20,43 +20,105 @@ const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 // Labels of the keys added by StyleSpec v2. They live here, in the lazy chunk, so first paint does not carry them;
 // the first-paint inspector reads NAMES[key] ?? key and runs after this chunk has loaded.
 const NEW_NAMES = {
-  ml: "Margin left", mr: "Margin right", h: "Height", maxh: "Max height", minw: "Min width", aspect: "Aspect ratio", fit: "Image fit", objpos: "Image position", overflow: "Overflow",
-  pos: "Position", top: "Offset top", right: "Offset right", bottom: "Offset bottom", left: "Offset left", z: "Stack order", scrollmt: "Scroll margin top",
-  ff: "Font", fw: "Font weight", lh: "Line height", ls: "Letter spacing", tt: "Text case", td: "Text decoration", fst: "Font style",
-  bw: "Border width", bwt: "Border width top", bwr: "Border width right", bwb: "Border width bottom", bwl: "Border width left", bs: "Border style", bc: "Border colour",
-  rtl: "Corner top left", rtr: "Corner top right", rbr: "Corner bottom right", rbl: "Corner bottom left",
-  bgimg: "Background image", bgpos: "Background position", bgsize: "Background size", bgrep: "Background repeat", bgatt: "Background attachment", grad: "Gradient",
-  tx: "Move X", ty: "Move Y", sc: "Scale", rot: "Rotate", skx: "Skew X", sky: "Skew Y", torigin: "Transform origin",
-  blur: "Blur", bright: "Brightness", contrast: "Contrast", sat: "Saturation", gray: "Grayscale", hue: "Hue rotate", bblur: "Backdrop blur", blend: "Blend mode",
-  trans: "Transition", tdur: "Transition duration", tease: "Transition easing", tdelay: "Transition delay",
-  op: "Opacity", display: "Display", order: "Order", rgap: "Row gap", cgap: "Column gap", gtc: "Column tracks", cs: "Column start", rs: "Row span", js: "Justify self", ac: "Align content", shadow: "Shadow",
+  ml: tx(bsT(), "admin.js.bs_sn_ml", "Margin left"),
+  mr: tx(bsT(), "admin.js.bs_sn_mr", "Margin right"),
+  h: tx(bsT(), "admin.js.bs_sn_h", "Height"),
+  maxh: tx(bsT(), "admin.js.bs_sn_maxh", "Max height"),
+  minw: tx(bsT(), "admin.js.bs_sn_minw", "Min width"),
+  aspect: tx(bsT(), "admin.js.bs_sn_aspect", "Aspect ratio"),
+  fit: tx(bsT(), "admin.js.bs_sn_fit", "Image fit"),
+  objpos: tx(bsT(), "admin.js.bs_sn_objpos", "Image position"),
+  overflow: tx(bsT(), "admin.js.bs_sn_overflow", "Overflow"),
+  pos: tx(bsT(), "admin.js.bs_sn_pos", "Position"),
+  top: tx(bsT(), "admin.js.bs_sn_top", "Offset top"),
+  right: tx(bsT(), "admin.js.bs_sn_right", "Offset right"),
+  bottom: tx(bsT(), "admin.js.bs_sn_bottom", "Offset bottom"),
+  left: tx(bsT(), "admin.js.bs_sn_left", "Offset left"),
+  z: tx(bsT(), "admin.js.bs_sn_z", "Stack order"),
+  scrollmt: tx(bsT(), "admin.js.bs_sn_scrollmt", "Scroll margin top"),
+  ff: tx(bsT(), "admin.js.bs_sn_ff", "Font"),
+  fw: tx(bsT(), "admin.js.bs_sn_fw", "Font weight"),
+  lh: tx(bsT(), "admin.js.bs_sn_lh", "Line height"),
+  ls: tx(bsT(), "admin.js.bs_sn_ls", "Letter spacing"),
+  tt: tx(bsT(), "admin.js.bs_sn_tt", "Text case"),
+  td: tx(bsT(), "admin.js.bs_sn_td", "Text decoration"),
+  fst: tx(bsT(), "admin.js.bs_sn_fst", "Font style"),
+  bw: tx(bsT(), "admin.js.bs_sn_bw", "Border width"),
+  bwt: tx(bsT(), "admin.js.bs_sn_bwt", "Border width top"),
+  bwr: tx(bsT(), "admin.js.bs_sn_bwr", "Border width right"),
+  bwb: tx(bsT(), "admin.js.bs_sn_bwb", "Border width bottom"),
+  bwl: tx(bsT(), "admin.js.bs_sn_bwl", "Border width left"),
+  bs: tx(bsT(), "admin.js.bs_sn_bs", "Border style"),
+  bc: tx(bsT(), "admin.js.bs_sn_bc", "Border colour"),
+  rtl: tx(bsT(), "admin.js.bs_sn_rtl", "Corner top left"),
+  rtr: tx(bsT(), "admin.js.bs_sn_rtr", "Corner top right"),
+  rbr: tx(bsT(), "admin.js.bs_sn_rbr", "Corner bottom right"),
+  rbl: tx(bsT(), "admin.js.bs_sn_rbl", "Corner bottom left"),
+  bgimg: tx(bsT(), "admin.js.bs_sn_bgimg", "Background image"),
+  bgpos: tx(bsT(), "admin.js.bs_sn_bgpos", "Background position"),
+  bgsize: tx(bsT(), "admin.js.bs_sn_bgsize", "Background size"),
+  bgrep: tx(bsT(), "admin.js.bs_sn_bgrep", "Background repeat"),
+  bgatt: tx(bsT(), "admin.js.bs_sn_bgatt", "Background attachment"),
+  grad: tx(bsT(), "admin.js.bs_sn_grad", "Gradient"),
+  tx: tx(bsT(), "admin.js.bs_sn_tx", "Move X"),
+  ty: tx(bsT(), "admin.js.bs_sn_ty", "Move Y"),
+  sc: tx(bsT(), "admin.js.bs_sn_sc", "Scale"),
+  rot: tx(bsT(), "admin.js.bs_sn_rot", "Rotate"),
+  skx: tx(bsT(), "admin.js.bs_sn_skx", "Skew X"),
+  sky: tx(bsT(), "admin.js.bs_sn_sky", "Skew Y"),
+  torigin: tx(bsT(), "admin.js.bs_sn_torigin", "Transform origin"),
+  blur: tx(bsT(), "admin.js.bs_sn_blur", "Blur"),
+  bright: tx(bsT(), "admin.js.bs_sn_bright", "Brightness"),
+  contrast: tx(bsT(), "admin.js.bs_sn_contrast", "Contrast"),
+  sat: tx(bsT(), "admin.js.bs_sn_sat", "Saturation"),
+  gray: tx(bsT(), "admin.js.bs_sn_gray", "Grayscale"),
+  hue: tx(bsT(), "admin.js.bs_sn_hue", "Hue rotate"),
+  bblur: tx(bsT(), "admin.js.bs_sn_bblur", "Backdrop blur"),
+  blend: tx(bsT(), "admin.js.bs_sn_blend", "Blend mode"),
+  trans: tx(bsT(), "admin.js.bs_sn_trans", "Transition"),
+  tdur: tx(bsT(), "admin.js.bs_sn_tdur", "Transition duration"),
+  tease: tx(bsT(), "admin.js.bs_sn_tease", "Transition easing"),
+  tdelay: tx(bsT(), "admin.js.bs_sn_tdelay", "Transition delay"),
+  op: tx(bsT(), "admin.js.bs_sn_op", "Opacity"),
+  display: tx(bsT(), "admin.js.bs_sn_display", "Display"),
+  order: tx(bsT(), "admin.js.bs_sn_order", "Order"),
+  rgap: tx(bsT(), "admin.js.bs_sn_rgap", "Row gap"),
+  cgap: tx(bsT(), "admin.js.bs_sn_cgap", "Column gap"),
+  gtc: tx(bsT(), "admin.js.bs_sn_gtc", "Column tracks"),
+  cs: tx(bsT(), "admin.js.bs_sn_cs", "Column start"),
+  rs: tx(bsT(), "admin.js.bs_sn_rs", "Row span"),
+  js: tx(bsT(), "admin.js.bs_sn_js", "Justify self"),
+  ac: tx(bsT(), "admin.js.bs_sn_ac", "Align content"),
+  shadow: tx(bsT(), "admin.js.bs_sn_shadow", "Shadow"),
 };
 Object.assign(NAMES, NEW_NAMES);
 
 // What a refused value should have been, by kind; a hint is shown as the placeholder of free-text keys.
 const ERRORS = {
-  enum: "Pick one of the listed values.",
-  media: "Use an image path from the media library, like /media/photo.jpg.",
-  grad: "Use linear-180-000-accent or radial-fff-000: an angle, then colours (tokens or hex without #).",
-  gtc: "Use up to six tracks, like 1fr 2fr.",
-  lit: "Use a suggestion or a valid number or length.",
-  color: "Use a palette colour or a hex value like #1e293b.",
+  enum: tx(bsT(), "admin.js.bs_st_err_enum", "Pick one of the listed values."),
+  media: tx(bsT(), "admin.js.bs_st_err_media", "Use an image path from the media library, like /media/photo.jpg."),
+  grad: tx(bsT(), "admin.js.bs_st_err_grad", "Use linear-180-000-accent or radial-fff-000: an angle, then colours (tokens or hex without #)."),
+  gtc: tx(bsT(), "admin.js.bs_st_err_gtc", "Use up to six tracks, like 1fr 2fr."),
+  lit: tx(bsT(), "admin.js.bs_st_err_lit", "Use a suggestion or a valid number or length."),
+  color: tx(bsT(), "admin.js.bs_st_err_color", "Use a palette colour or a hex value like #1e293b."),
 };
 /** The hint for a refused value of entry: the count range and the scroll-margin length are named in the message. */
 function errorHint(entry) {
-  if (entry.kind === "count") return `Use a whole number from ${entry.min ?? 1} to ${entry.max ?? 12}.`;
-  if (entry.key === "scrollmt") return "Use a length like 80px or 5rem.";
-  return ERRORS[entry.kind] ?? "Use a suggestion or a valid length.";
+  if (entry.kind === "count") return tx(bsT(), "admin.js.bs_st_err_count", "Use a whole number from {min} to {max}.", { min: entry.min ?? 1, max: entry.max ?? 12 });
+  if (entry.key === "scrollmt") return tx(bsT(), "admin.js.bs_st_err_scrollmt", "Use a length like 80px or 5rem.");
+  return ERRORS[entry.kind] ?? tx(bsT(), "admin.js.bs_st_err_length", "Use a suggestion or a valid length.");
 }
 const HINTS = { grad: "linear-180-000-accent", bgimg: "/media/photo.jpg", gtc: "1fr 2fr" };
 const GROUP_HINTS = { Corners: tx(bsT(), "admin.js.bs_st_hint_border", "A width shows only once a border style is set.") };
 // Labels of the options whose value is not readable as it is (the docs name these).
+/** "75 ms" per duration, keyed by the value (object keys stay numeric). */
+const msNames = (list) => Object.fromEntries(list.map((n) => [n, tx(bsT(), "admin.js.bs_st_ms", "{n} ms", { n })]));
 const OPTION_NAMES = {
-  shadow: { none: "None", sm: "Small", md: "Medium", lg: "Large" },
-  trans: { none: "None", colors: "Colors", opacity: "Opacity", shadow: "Shadow", transform: "Transform", "transform-shadow": "Transform and shadow", all: "All" },
-  tdur: { 75: "75 ms", 100: "100 ms", 150: "150 ms", 200: "200 ms", 300: "300 ms", 500: "500 ms", 700: "700 ms", 1000: "1000 ms" },
-  tdelay: { 0: "0 ms", 75: "75 ms", 100: "100 ms", 150: "150 ms", 200: "200 ms", 300: "300 ms", 500: "500 ms" },
-  tease: { linear: "Linear", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", "ease-in-out": "Ease in and out" },
+  shadow: { none: tx(bsT(), "admin.js.bs_st_none", "None"), sm: tx(bsT(), "admin.js.bs_st_small", "Small"), md: tx(bsT(), "admin.js.bs_st_medium", "Medium"), lg: tx(bsT(), "admin.js.bs_st_large", "Large") },
+  trans: { none: tx(bsT(), "admin.js.bs_st_none", "None"), colors: tx(bsT(), "admin.js.bs_st_tr_colors", "Colors"), opacity: tx(bsT(), "admin.js.bs_st_tr_opacity", "Opacity"), shadow: tx(bsT(), "admin.js.bs_st_tr_shadow", "Shadow"), transform: tx(bsT(), "admin.js.bs_st_tr_transform", "Transform"), "transform-shadow": tx(bsT(), "admin.js.bs_st_tr_transform_shadow", "Transform and shadow"), all: tx(bsT(), "admin.js.bs_st_tr_all", "All") },
+  tdur: msNames([75, 100, 150, 200, 300, 500, 700, 1000]),
+  tdelay: msNames([0, 75, 100, 150, 200, 300, 500]),
+  tease: { linear: tx(bsT(), "admin.js.bs_st_ease_linear", "Linear"), ease: tx(bsT(), "admin.js.bs_st_ease", "Ease"), "ease-in": tx(bsT(), "admin.js.bs_st_ease_in", "Ease in"), "ease-out": tx(bsT(), "admin.js.bs_st_ease_out", "Ease out"), "ease-in-out": tx(bsT(), "admin.js.bs_st_ease_in_out", "Ease in and out") },
 };
 // Enum keys edited as a row of toggle buttons (the others stay selects).
 const BUTTON_KEYS = new Set(["dir", "ai", "jc", "wrap", "as"]);
@@ -65,9 +127,9 @@ const PRESETS = 4;
 // Enum keys edited as a short row of buttons: [value, visible text, accessible name, icon]. An empty value is "Auto": pressing it unsets. A button with an icon shows the glyph and no text.
 // The rest of ai (baseline, stretch) and ta (justify) stay reachable in the group's More, through the full row.
 const BUTTON_ROWS = {
-  shadow: [["none", "None", "None"], ["sm", "S", "Small"], ["md", "M", "Medium"], ["lg", "L", "Large"]],
-  ta: [["", "Auto", "Auto"], ["left", "", "Left", "align-left"], ["center", "", "Center", "align-center"], ["right", "", "Right", "align-right"]],
-  ai: [["start", "", "Align start", "align-left"], ["center", "", "Align center", "align-center"], ["end", "", "Align end", "align-right"]],
+  shadow: [["none", tx(bsT(), "admin.js.bs_st_none", "None"), tx(bsT(), "admin.js.bs_st_none", "None")], ["sm", tx(bsT(), "admin.js.bs_st_shadow_s", "S"), tx(bsT(), "admin.js.bs_st_small", "Small")], ["md", tx(bsT(), "admin.js.bs_st_shadow_m", "M"), tx(bsT(), "admin.js.bs_st_medium", "Medium")], ["lg", tx(bsT(), "admin.js.bs_st_shadow_l", "L"), tx(bsT(), "admin.js.bs_st_large", "Large")]],
+  ta: [["", tx(bsT(), "admin.js.bs_st_auto", "Auto"), tx(bsT(), "admin.js.bs_st_auto", "Auto")], ["left", "", tx(bsT(), "admin.js.bs_st_left", "Left"), "align-left"], ["center", "", tx(bsT(), "admin.js.bs_st_center", "Center"), "align-center"], ["right", "", tx(bsT(), "admin.js.bs_st_right", "Right"), "align-right"]],
+  ai: [["start", "", tx(bsT(), "admin.js.bs_st_align_start", "Align start"), "align-left"], ["center", "", tx(bsT(), "admin.js.bs_st_align_center", "Align center"), "align-center"], ["end", "", tx(bsT(), "admin.js.bs_st_align_end", "Align end"), "align-right"]],
 };
 const ALSO_IN_MORE = new Set(["ai", "ta"]); // keys whose primary row is the icon row above: the full control is in More too
 // Parents whose children are laid out by the container controls (span, align self).

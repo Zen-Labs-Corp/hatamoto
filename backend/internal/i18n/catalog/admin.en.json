@@ -3289,12 +3289,432 @@
       "text": "Place the Content slot once: it marks where the page content goes."
     },
     {
+      "id": "admin.js.bs_sn_ac",
+      "text": "Align content"
+    },
+    {
+      "id": "admin.js.bs_sn_aspect",
+      "text": "Aspect ratio"
+    },
+    {
+      "id": "admin.js.bs_sn_bblur",
+      "text": "Backdrop blur"
+    },
+    {
+      "id": "admin.js.bs_sn_bc",
+      "text": "Border colour"
+    },
+    {
+      "id": "admin.js.bs_sn_bgatt",
+      "text": "Background attachment"
+    },
+    {
+      "id": "admin.js.bs_sn_bgimg",
+      "text": "Background image"
+    },
+    {
+      "id": "admin.js.bs_sn_bgpos",
+      "text": "Background position"
+    },
+    {
+      "id": "admin.js.bs_sn_bgrep",
+      "text": "Background repeat"
+    },
+    {
+      "id": "admin.js.bs_sn_bgsize",
+      "text": "Background size"
+    },
+    {
+      "id": "admin.js.bs_sn_blend",
+      "text": "Blend mode"
+    },
+    {
+      "id": "admin.js.bs_sn_blur",
+      "text": "Blur"
+    },
+    {
+      "id": "admin.js.bs_sn_bottom",
+      "text": "Offset bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_bright",
+      "text": "Brightness"
+    },
+    {
+      "id": "admin.js.bs_sn_bs",
+      "text": "Border style"
+    },
+    {
+      "id": "admin.js.bs_sn_bw",
+      "text": "Border width"
+    },
+    {
+      "id": "admin.js.bs_sn_bwb",
+      "text": "Border width bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_bwl",
+      "text": "Border width left"
+    },
+    {
+      "id": "admin.js.bs_sn_bwr",
+      "text": "Border width right"
+    },
+    {
+      "id": "admin.js.bs_sn_bwt",
+      "text": "Border width top"
+    },
+    {
+      "id": "admin.js.bs_sn_cgap",
+      "text": "Column gap"
+    },
+    {
+      "id": "admin.js.bs_sn_contrast",
+      "text": "Contrast"
+    },
+    {
+      "id": "admin.js.bs_sn_cs",
+      "text": "Column start"
+    },
+    {
+      "id": "admin.js.bs_sn_display",
+      "text": "Display"
+    },
+    {
+      "id": "admin.js.bs_sn_ff",
+      "text": "Font"
+    },
+    {
+      "id": "admin.js.bs_sn_fit",
+      "text": "Image fit"
+    },
+    {
+      "id": "admin.js.bs_sn_fst",
+      "text": "Font style"
+    },
+    {
+      "id": "admin.js.bs_sn_fw",
+      "text": "Font weight"
+    },
+    {
+      "id": "admin.js.bs_sn_grad",
+      "text": "Gradient"
+    },
+    {
+      "id": "admin.js.bs_sn_gray",
+      "text": "Grayscale"
+    },
+    {
+      "id": "admin.js.bs_sn_gtc",
+      "text": "Column tracks"
+    },
+    {
+      "id": "admin.js.bs_sn_h",
+      "text": "Height"
+    },
+    {
+      "id": "admin.js.bs_sn_hue",
+      "text": "Hue rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_js",
+      "text": "Justify self"
+    },
+    {
+      "id": "admin.js.bs_sn_left",
+      "text": "Offset left"
+    },
+    {
+      "id": "admin.js.bs_sn_lh",
+      "text": "Line height"
+    },
+    {
+      "id": "admin.js.bs_sn_ls",
+      "text": "Letter spacing"
+    },
+    {
+      "id": "admin.js.bs_sn_maxh",
+      "text": "Max height"
+    },
+    {
+      "id": "admin.js.bs_sn_minw",
+      "text": "Min width"
+    },
+    {
+      "id": "admin.js.bs_sn_ml",
+      "text": "Margin left"
+    },
+    {
+      "id": "admin.js.bs_sn_mr",
+      "text": "Margin right"
+    },
+    {
+      "id": "admin.js.bs_sn_objpos",
+      "text": "Image position"
+    },
+    {
+      "id": "admin.js.bs_sn_op",
+      "text": "Opacity"
+    },
+    {
+      "id": "admin.js.bs_sn_order",
+      "text": "Order"
+    },
+    {
+      "id": "admin.js.bs_sn_overflow",
+      "text": "Overflow"
+    },
+    {
+      "id": "admin.js.bs_sn_pos",
+      "text": "Position"
+    },
+    {
+      "id": "admin.js.bs_sn_rbl",
+      "text": "Corner bottom left"
+    },
+    {
+      "id": "admin.js.bs_sn_rbr",
+      "text": "Corner bottom right"
+    },
+    {
+      "id": "admin.js.bs_sn_rgap",
+      "text": "Row gap"
+    },
+    {
+      "id": "admin.js.bs_sn_right",
+      "text": "Offset right"
+    },
+    {
+      "id": "admin.js.bs_sn_rot",
+      "text": "Rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_rs",
+      "text": "Row span"
+    },
+    {
+      "id": "admin.js.bs_sn_rtl",
+      "text": "Corner top left"
+    },
+    {
+      "id": "admin.js.bs_sn_rtr",
+      "text": "Corner top right"
+    },
+    {
+      "id": "admin.js.bs_sn_sat",
+      "text": "Saturation"
+    },
+    {
+      "id": "admin.js.bs_sn_sc",
+      "text": "Scale"
+    },
+    {
+      "id": "admin.js.bs_sn_scrollmt",
+      "text": "Scroll margin top"
+    },
+    {
+      "id": "admin.js.bs_sn_shadow",
+      "text": "Shadow"
+    },
+    {
+      "id": "admin.js.bs_sn_skx",
+      "text": "Skew X"
+    },
+    {
+      "id": "admin.js.bs_sn_sky",
+      "text": "Skew Y"
+    },
+    {
+      "id": "admin.js.bs_sn_td",
+      "text": "Text decoration"
+    },
+    {
+      "id": "admin.js.bs_sn_tdelay",
+      "text": "Transition delay"
+    },
+    {
+      "id": "admin.js.bs_sn_tdur",
+      "text": "Transition duration"
+    },
+    {
+      "id": "admin.js.bs_sn_tease",
+      "text": "Transition easing"
+    },
+    {
+      "id": "admin.js.bs_sn_top",
+      "text": "Offset top"
+    },
+    {
+      "id": "admin.js.bs_sn_torigin",
+      "text": "Transform origin"
+    },
+    {
+      "id": "admin.js.bs_sn_trans",
+      "text": "Transition"
+    },
+    {
+      "id": "admin.js.bs_sn_tt",
+      "text": "Text case"
+    },
+    {
+      "id": "admin.js.bs_sn_tx",
+      "text": "Move X"
+    },
+    {
+      "id": "admin.js.bs_sn_ty",
+      "text": "Move Y"
+    },
+    {
+      "id": "admin.js.bs_sn_z",
+      "text": "Stack order"
+    },
+    {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
     {
+      "id": "admin.js.bs_st_align_center",
+      "text": "Align center"
+    },
+    {
+      "id": "admin.js.bs_st_align_end",
+      "text": "Align end"
+    },
+    {
+      "id": "admin.js.bs_st_align_start",
+      "text": "Align start"
+    },
+    {
+      "id": "admin.js.bs_st_auto",
+      "text": "Auto"
+    },
+    {
+      "id": "admin.js.bs_st_center",
+      "text": "Center"
+    },
+    {
+      "id": "admin.js.bs_st_ease",
+      "text": "Ease"
+    },
+    {
+      "id": "admin.js.bs_st_ease_in",
+      "text": "Ease in"
+    },
+    {
+      "id": "admin.js.bs_st_ease_in_out",
+      "text": "Ease in and out"
+    },
+    {
+      "id": "admin.js.bs_st_ease_linear",
+      "text": "Linear"
+    },
+    {
+      "id": "admin.js.bs_st_ease_out",
+      "text": "Ease out"
+    },
+    {
+      "id": "admin.js.bs_st_err_color",
+      "text": "Use a palette colour or a hex value like #1e293b."
+    },
+    {
+      "id": "admin.js.bs_st_err_count",
+      "text": "Use a whole number from {min} to {max}."
+    },
+    {
+      "id": "admin.js.bs_st_err_enum",
+      "text": "Pick one of the listed values."
+    },
+    {
+      "id": "admin.js.bs_st_err_grad",
+      "text": "Use linear-180-000-accent or radial-fff-000: an angle, then colours (tokens or hex without #)."
+    },
+    {
+      "id": "admin.js.bs_st_err_gtc",
+      "text": "Use up to six tracks, like 1fr 2fr."
+    },
+    {
+      "id": "admin.js.bs_st_err_length",
+      "text": "Use a suggestion or a valid length."
+    },
+    {
+      "id": "admin.js.bs_st_err_lit",
+      "text": "Use a suggestion or a valid number or length."
+    },
+    {
+      "id": "admin.js.bs_st_err_media",
+      "text": "Use an image path from the media library, like /media/photo.jpg."
+    },
+    {
+      "id": "admin.js.bs_st_err_scrollmt",
+      "text": "Use a length like 80px or 5rem."
+    },
+    {
       "id": "admin.js.bs_st_hint_border",
       "text": "A width shows only once a border style is set."
+    },
+    {
+      "id": "admin.js.bs_st_large",
+      "text": "Large"
+    },
+    {
+      "id": "admin.js.bs_st_left",
+      "text": "Left"
+    },
+    {
+      "id": "admin.js.bs_st_medium",
+      "text": "Medium"
+    },
+    {
+      "id": "admin.js.bs_st_ms",
+      "text": "{n} ms"
+    },
+    {
+      "id": "admin.js.bs_st_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.js.bs_st_right",
+      "text": "Right"
+    },
+    {
+      "id": "admin.js.bs_st_shadow_l",
+      "text": "L"
+    },
+    {
+      "id": "admin.js.bs_st_shadow_m",
+      "text": "M"
+    },
+    {
+      "id": "admin.js.bs_st_shadow_s",
+      "text": "S"
+    },
+    {
+      "id": "admin.js.bs_st_small",
+      "text": "Small"
+    },
+    {
+      "id": "admin.js.bs_st_tr_all",
+      "text": "All"
+    },
+    {
+      "id": "admin.js.bs_st_tr_colors",
+      "text": "Colors"
+    },
+    {
+      "id": "admin.js.bs_st_tr_opacity",
+      "text": "Opacity"
+    },
+    {
+      "id": "admin.js.bs_st_tr_shadow",
+      "text": "Shadow"
+    },
+    {
+      "id": "admin.js.bs_st_tr_transform",
+      "text": "Transform"
+    },
+    {
+      "id": "admin.js.bs_st_tr_transform_shadow",
+      "text": "Transform and shadow"
     },
     {
       "id": "admin.js.bs_start_blank",

@@ -62,6 +62,10 @@ const pack = {
   "admin.js.bs_fg_corners": "[p] corners",
   "admin.js.bs_fg_more_layout": "[p] more layout",
   "admin.js.bs_short_gap": "[p] gap",
+  "admin.js.bs_sn_ml": "[p] ml",
+  "admin.js.bs_st_ease_in": "[p] ease in",
+  "admin.js.bs_st_ms": "[p] {n}ms",
+  "admin.js.bs_st_small": "[p] small",
   "admin.js.bs_pm_scope_set": "[p] {scope} set",
   "admin.js.bs_hdr_section_n": "[p] sec {n}",
   "admin.js.bs_pn_count": "[p] cols",
@@ -305,6 +309,18 @@ test("the Style tab groups read the pack and keep their ids", async () => {
   assert.ok(figmaGroups(groups, { t: "text" }).find((g) => g.id === "Layout").sub.some((s) => s.id === "Parent"));
   assert.equal(SHORT.gap, "[p] gap");
   assert.equal(SHORT.mt, "↑");
+});
+
+test("the Style tab tables read the pack", async () => {
+  const { control } = await import(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url));
+  const { NAMES } = await import(new URL("../../../backend/web/admin/js/builder/bp.js", import.meta.url));
+  assert.equal(NAMES.ml, "[p] ml");
+  assert.equal(NAMES.mr, "Margin right");
+  const ease = control({ key: "tease", kind: "enum", enum: { "ease-in": 1, linear: 1 } }).options;
+  assert.ok(ease.some(([v, n]) => v === "ease-in" && n === "[p] ease in"));
+  assert.ok(ease.some(([v, n]) => v === "linear" && n === "Linear"));
+  assert.deepEqual(control({ key: "tdur", kind: "enum", enum: { 75: 1 } }).options, [["75", "[p] 75ms"]]);
+  assert.deepEqual(control({ key: "shadow", kind: "enum", enum: { sm: 1 } }).options, [["sm", "[p] small"]]);
 });
 
 const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];

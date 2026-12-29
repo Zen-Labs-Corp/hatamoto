@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 195,
+      "total": 126,
       "files": {
         "boxmodel.js": 12,
         "bp.js": 18,
@@ -174,7 +174,7 @@
         "seodrawer.js": 1,
         "sitestyles.js": 9,
         "store.js": 1,
-        "style.js": 90,
+        "style.js": 21,
         "translationsdrawer.js": 1
       }
     },
