@@ -24,10 +24,10 @@ func (s *Server) servePreviewSite(w http.ResponseWriter, r *http.Request, token 
 	}
 	site, st, err := g.store.Resolve(r.Context(), token)
 	if err != nil {
+		// Not a 503: the token may be a per-entry link, which does not need this
+		// store. A site token then answers the same 404 as an unknown one.
 		s.logger.Warn("preview: resolve", "error", err)
-		privatePageHeaders(w.Header())
-		http.Error(w, "preview unavailable", http.StatusServiceUnavailable)
-		return true
+		return false
 	}
 	switch st {
 	case previewsite.Ended:

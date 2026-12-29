@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/previewsite"
 )
 
@@ -57,5 +58,23 @@ func TestPreviewSiteTypeFeedStaysLive(t *testing.T) {
 	}
 	if cc := pub.Header().Get("Cache-Control"); !strings.Contains(cc, "s-maxage=300") {
 		t.Errorf("visitor Cache-Control = %q", cc)
+	}
+}
+
+// A failing preview-site lookup must not take per-entry preview links down with it.
+func TestPreviewSiteLookupErrorKeepsEntryLinks(t *testing.T) {
+	r := newShareRig(t)
+	slug := "draft-" + r.sfx
+	tok, _ := r.link(r.entity(slug, "draft"))
+
+	broken, err := database.New(r.ctx, r.srv.cfg.Database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken.Close()
+	r.srv.previewSiteGate.store = previewsite.New(broken)
+
+	if rec := r.previewReq("GET", "/preview/"+tok, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Draft "+slug) {
+		t.Fatalf("entry link with a failing site lookup: %d %.200s\n%s", rec.Code, rec.Body, r.logs)
 	}
 }
