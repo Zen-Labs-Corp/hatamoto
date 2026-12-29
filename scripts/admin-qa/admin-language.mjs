@@ -65,9 +65,15 @@ function zip(files) {
 
 // The admin entries of the shipped catalog, marked; "source" is the hash the core keeps of the English text.
 const adminEnglish = JSON.parse(fs.readFileSync(new URL("../../backend/internal/i18n/catalog/admin.en.json", import.meta.url), "utf8"));
-const sourceOf = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+// SourceHash framing (internal/i18n/pack.go): Text, then "\x1f"+cat+"\x1e"+text per plural category present, in this order.
+const CATS = ["zero", "one", "two", "few", "many"];
+const sourceOf = (e) => {
+  const h = crypto.createHash("sha256").update(e.text);
+  for (const c of CATS) if (e.plural?.[c] !== undefined) h.update("\x1f" + c + "\x1e" + e.plural[c]);
+  return h.digest("hex").slice(0, 16);
+};
 function pack() {
-  const entries = adminEnglish.entries.filter((e) => !e.plural).map((e) => ({ id: e.id, text: "[nl] " + e.text, source: sourceOf(e.text) }));
+  const entries = adminEnglish.entries.map((e) => ({ id: e.id, text: "[nl] " + e.text, ...(e.plural ? { plural: Object.fromEntries(Object.entries(e.plural).map(([c, t]) => [c, "[nl] " + t])) } : {}), source: sourceOf(e) }));
   const files = {
     "language-pack.json": JSON.stringify({ tag: "nl", version: "1.0.0", format: 1 }),
     "catalog/public.json": JSON.stringify({ format: 1, scope: "public", locale: "nl", entries: [] }),
@@ -145,6 +151,7 @@ try {
   // Script strings ride along as data-hm-t on the element each script owns.
   const scriptT = (page, sel) => page.locator(sel).first().evaluate((el) => JSON.parse(el.dataset.hmT || "{}"));
   check(((await scriptT(p, ".hm-toasts"))["admin.js.copied"] || "").startsWith("[nl] "), "site default Dutch: shell script strings on an owner page");
+  check(((await scriptT(p, ".hm-toasts"))["admin.js.n_selected:one"] || "").startsWith("[nl] "), "site default Dutch: plural script strings reach the shell");
   const anon = await newSession(b, { theme: "light", width: 1440, signedIn: false });
   await anon.goto(`${base}/admin/login`);
   check((await anon.locator("h1").innerText()).startsWith("[nl] "), "site default Dutch: the sign-in heading carries the pack text");
