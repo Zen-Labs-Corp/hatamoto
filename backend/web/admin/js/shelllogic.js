@@ -91,3 +91,15 @@ export function installCsrfFetch(g, base, token) {
     return f.call(g, i, o);
   }).c = 1;
 }
+
+// tx is the text of catalog id for a script: the pack text the server put in el's data-hm-t
+// JSON ({{trScript . "id" ...}} on the element the script owns), else en, the English
+// text. {name} placeholders take args.name. Pack text goes to textContent, never to HTML.
+export function tx(el, id, en, args) {
+  let s = en;
+  try {
+    const v = JSON.parse(el?.dataset?.hmT || "{}")[id];
+    if (typeof v === "string") s = v;
+  } catch { /* bad JSON: English */ }
+  return args ? s.replace(/\{([a-z][a-z0-9_]{0,31})\}/g, (m, k) => (Object.hasOwn(args, k) ? String(args[k]) : m)) : s;
+}
