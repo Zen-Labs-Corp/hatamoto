@@ -19,7 +19,7 @@
 {{else}}{{template "hm/empty" dict "Icon" "palette" "Title" "The registry has no themes yet" "Body" "Check back later, or upload a theme from the Themes page."}}{{end}}
 </div>
 {{end}}
-{{template "hm/dialog-start" dict "ID" "plugin-panel" "Title" "Theme details" "Side" "end" "Width" "wide"}}<div id="plugin-panel-body"><p class="hm-muted">Loading...</p></div>{{template "hm/dialog-end" dict "CloseLabel" "Close"}}{{end}}{{end}}
+{{template "hm/dialog-start" dict "ID" "plugin-panel" "Title" "Theme details" "Side" "end" "Width" "wide"}}<div id="plugin-panel-body"{{with trScript $ "admin.js.loading_dots"}} data-hm-t="{{.}}"{{end}}><p class="hm-muted">Loading...</p></div>{{template "hm/dialog-end" dict "CloseLabel" "Close"}}{{end}}{{end}}
 {{define "modules"}}@hm/pluginpanel{{end}}
 {{define "browse-theme-total"}}{{if .Total}}{{.Total}} {{if eq .Total 1}}theme{{else}}themes{{end}}{{else}}No themes{{end}}{{end}}
 {{define "browse-theme-card"}}<li class="hm-themecards__item"><a class="hm-themecard" aria-labelledby="tc-{{.P}}-{{.C.Name}}-name" aria-describedby="tc-{{.P}}-{{.C.Name}}-action" href="{{.C.Href}}" data-hm-open="plugin-panel" hx-get="{{.C.Href}}" hx-target="#plugin-panel-body" hx-swap="innerHTML" hx-sync="#plugin-panel-body:replace" hx-indicator="#plugin-panel-body">

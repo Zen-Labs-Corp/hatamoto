@@ -12,6 +12,7 @@
 // the document.
 import { hmTime, hmDateTime } from "@hm/dates";
 import { createAutosave, createRecovery, recoveryAction } from "@hm/editor/autosave";
+import { tx, txn } from "@hm/shelllogic";
 
 /**
  * The HTML as the browser would re-serialise it. The server's sanitiser writes
@@ -30,6 +31,10 @@ const adminBase = () => (globalThis.document?.querySelector?.('meta[name="admin-
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 // Browser-storage key for the formatting toolbar choice ("off" hides it); a UI preference only.
 const TOOLBAR_KEY = "hm.blogeditor.toolbar";
+// The link suggestions dialog's markup holds no text: its title and buttons are set with textContent.
+const LINKS_HTML = `<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-links-t"></h2></div>
+<div class="hm-be__links-body"><p class="hm-muted hm-be__links-note" role="status" aria-live="polite" data-hm-links-note></p><ul class="hm-be__links-list" data-hm-links-list></ul></div>
+<div class="hm-dialog__foot"><button type="button" class="hm-btn hm-btn--ghost" data-hm-links-refresh></button><button type="button" class="hm-btn hm-btn--primary" command="close" commandfor="be-links" data-hm-links-close></button></div>`;
 // The top bar sits outside the form (in the shared editor layout), so a form lookup falls back to the document.
 const $ = (root, sel) => root.querySelector(sel) ?? (root.matches?.("form") ? document.querySelector(sel) : null);
 
@@ -135,9 +140,19 @@ export function deliveredCopy(doc = document) {
   }
 }
 
+/** "{n} words · {n} min read": two whole noun phrases; English one is deliberately equal to other. */
+const countText = (el, s) => `${txn(el, "admin.js.be_words", s.words, "{n} words", "{n} words")} · ${txn(el, "admin.js.be_min_read", s.minutes, "{n} min read", "{n} min read")}`;
+
 /** The status line and whether it is an error the writer must not miss (it also goes to the toast region). */
-export function stateLine(q, at) {
-  const text = { pending: "Unsaved changes", saving: "Saving…", saved: `Saved at ${at}`, error: `${q.message} Retrying.`, conflict: "", stopped: q.message }[q.state];
+export function stateLine(q, at, el) {
+  const text = {
+    pending: tx(el, "admin.js.unsaved", "Unsaved changes"),
+    saving: tx(el, "admin.js.saving", "Saving…"),
+    saved: tx(el, "admin.js.be_saved_at", "Saved at {at}", { at }),
+    error: tx(el, "admin.js.be_retrying", "{message} Retrying.", { message: q.message }),
+    conflict: "",
+    stopped: q.message,
+  }[q.state];
   return { text, alert: q.state === "error" || q.state === "stopped" };
 }
 
@@ -160,8 +175,8 @@ export function schedulePresets(now = new Date()) {
 }
 
 /** The picker's button text for a datetime-local value. */
-export function scheduleLabel(value, zone) {
-  return value ? `${value.replace("T", " ")} ${zone}`.trim() : "Not scheduled";
+export function scheduleLabel(value, zone, el) {
+  return value ? `${value.replace("T", " ")} ${zone}`.trim() : tx(el, "admin.js.be_not_scheduled", "Not scheduled");
 }
 
 /** The suggestions for what was typed: terms not yet chosen that contain it, then "create" when it is new. */
@@ -178,7 +193,7 @@ export class BlogEditor {
     this.fetch = f;
     this.id = form.dataset.hmEntity;
     this.status = form.dataset.hmStatus;
-    this.update = form.dataset.hmReview ? "Send for review" : "Update";
+    this.review = Boolean(form.dataset.hmReview);
     this.version = Number(form.elements.namedItem("version").value);
     this.title = form.elements.namedItem("name");
     this.body = form.elements.namedItem("content");
@@ -220,7 +235,7 @@ export class BlogEditor {
 
   paintState(q) {
     const at = hmTime(new Date());
-    const { text, alert } = stateLine(q, at);
+    const { text, alert } = stateLine(q, at, this.form);
     if (text !== undefined) this.say(text, { pending: "unsaved", saving: "saving", saved: "saved", error: "error", stopped: "error", conflict: "error" }[q.state]);
     // One toast per outage: retries pass through "saving" and repeat the error, so
     // the last toasted error is forgotten only when a save succeeds.
@@ -250,7 +265,7 @@ export class BlogEditor {
         body: autosaveBody(this.form, version),
       });
     } catch {
-      return { ok: false, message: "Not saved. You appear to be offline." };
+      return { ok: false, message: tx(this.form, "admin.js.be_offline_not_saved", "Not saved. You appear to be offline.") };
     }
     let body = {};
     try {
@@ -261,7 +276,12 @@ export class BlogEditor {
     if (res.status === 409 && body.conflict) return { conflict: true, version: body.version, message: body.error };
     if (res.status === 409) {
       // Published or scheduled elsewhere: nothing was saved, and nothing will be until the writer acts.
-      return { stop: true, message: `This post was published in another tab; your changes are not saved. ${this.update} to apply them.` };
+      return {
+        stop: true,
+        message: this.review
+          ? tx(this.form, "admin.js.be_published_review", "This post was published in another tab; your changes are not saved. Send for review to apply them.")
+          : tx(this.form, "admin.js.be_published_update", "This post was published in another tab; your changes are not saved. Update to apply them."),
+      };
     }
     if (res.ok && body.ok) {
       // Saved: the kept copy is redundant unless the writer has typed since.
@@ -269,7 +289,7 @@ export class BlogEditor {
       if (Object.keys(sent).every((k) => sent[k] === now[k])) this.recovery.clear();
       return { ok: true, version: body.version };
     }
-    return { ok: false, message: body.error || (res.status === 401 || res.status === 403 ? "Your session ended: sign in again in another tab." : "The draft could not be saved.") };
+    return { ok: false, message: body.error || (res.status === 401 || res.status === 403 ? tx(this.form, "admin.js.be_session_ended", "Your session ended: sign in again in another tab.") : tx(this.form, "admin.js.be_draft_failed", "The draft could not be saved.")) };
   }
 
   showConflict(c) {
@@ -283,7 +303,7 @@ export class BlogEditor {
       const over = document.createElement("button");
       over.type = "button";
       over.className = "hm-btn hm-btn--sm";
-      over.textContent = "Overwrite with my version";
+      over.textContent = tx(this.form, "admin.js.be_overwrite", "Overwrite with my version");
       over.addEventListener("click", () => {
         box.remove();
         this.autosave.resolve("overwrite");
@@ -291,12 +311,12 @@ export class BlogEditor {
       const reload = document.createElement("button");
       reload.type = "button";
       reload.className = "hm-btn hm-btn--sm hm-btn--ghost";
-      reload.textContent = "Reload their version";
+      reload.textContent = tx(this.form, "admin.js.be_reload_theirs", "Reload their version");
       reload.addEventListener("click", () => location.reload());
       box.append(text, " ", over, " ", reload);
       $(this.form, ".hm-be__meta").after(box);
     }
-    box.firstChild.textContent = `${c?.message || "This draft was saved by someone else."} `;
+    box.firstChild.textContent = `${c?.message || tx(this.form, "admin.js.be_conflict", "This draft was saved by someone else.")} `;
   }
 
   // ---- recovery ---------------------------------------------------------------------
@@ -304,10 +324,10 @@ export class BlogEditor {
   /** What the status line says about the server copy: a failure is shown until a retry gets through. */
   recoveryState(s) {
     if (this.autosave) return; // a draft has its autosave and its own status line
-    if (s === "failed") this.say("Not saved. You appear to be offline.", "unsaved");
-    else if (s === "expired") this.say("Your session ended: sign in again in another tab.", "error");
-    else if (s === "refused") this.say("This copy could not be kept. Update the post to save your changes.", "error");
-    else if (s === "kept" && this.unsaved) this.say("Unsaved changes", "unsaved");
+    if (s === "failed") this.say(tx(this.form, "admin.js.be_offline_not_saved", "Not saved. You appear to be offline."), "unsaved");
+    else if (s === "expired") this.say(tx(this.form, "admin.js.be_session_ended", "Your session ended: sign in again in another tab."), "error");
+    else if (s === "refused") this.say(tx(this.form, "admin.js.be_copy_refused", "This copy could not be kept. Update the post to save your changes."), "error");
+    else if (s === "kept" && this.unsaved) this.say(tx(this.form, "admin.js.unsaved", "Unsaved changes"), "unsaved");
   }
 
   checkRecovery() {
@@ -319,11 +339,18 @@ export class BlogEditor {
     }
     const box = $(this.form, "[data-hm-be-recover]");
     if (!box) return;
-    const when = copy.at ? hmDateTime(new Date(copy.at)) : "earlier";
-    $(box, "[data-hm-be-recover-text]").textContent =
-      action === "stale"
-        ? `A copy of this post from ${when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.`
-        : `Unsaved changes from ${when} were kept for you.`;
+    const when = copy.at ? hmDateTime(new Date(copy.at)) : "";
+    let text;
+    if (action === "stale") {
+      text = when
+        ? tx(this.form, "admin.js.be_recover_stale", "A copy of this post from {when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.", { when })
+        : tx(this.form, "admin.js.be_recover_stale_undated", "A copy of this post from earlier was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.");
+    } else {
+      text = when
+        ? tx(this.form, "admin.js.be_recover_kept", "Unsaved changes from {when} were kept for you.", { when })
+        : tx(this.form, "admin.js.be_recover_kept_undated", "Unsaved changes from earlier were kept for you.");
+    }
+    $(box, "[data-hm-be-recover-text]").textContent = text;
     box.hidden = false;
     $(box, "[data-hm-be-recover-use]").addEventListener("click", () => {
       this.title.value = copy.name ?? this.title.value;
@@ -356,10 +383,10 @@ export class BlogEditor {
     if (this.countEl) {
       const text = this.ed ? this.ed.editor.getText() : this.body.value.replace(/<[^>]*>/g, " ");
       const s = readingStats(text);
-      this.countEl.textContent = `${s.words} words · ${s.minutes} min read`;
+      this.countEl.textContent = countText(this.form, s);
     }
     if (this.autosave && !same) this.autosave.change();
-    else if (!this.autosave && !same) this.say("Unsaved changes", "unsaved");
+    else if (!this.autosave && !same) this.say(tx(this.form, "admin.js.unsaved", "Unsaved changes"), "unsaved");
   }
 
   sizeTitle() {
@@ -476,7 +503,7 @@ export class BlogEditor {
     if (mod && !e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
       if (this.autosave) this.autosave.flush();
-      else this.notify(`Press ${this.update} to save changes to a published post.`);
+      else this.notify(this.review ? tx(this.form, "admin.js.be_press_review", "Press Send for review to save changes to a published post.") : tx(this.form, "admin.js.be_press_update", "Press Update to save changes to a published post."));
     } else if (mod && e.shiftKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       this.focusMode(!this.form.hasAttribute("data-hm-focus"));
@@ -506,7 +533,7 @@ export class BlogEditor {
     const time = $(root, "[data-hm-be-sched-time]");
     const pop = $(root, "[data-hm-be-sched-pop]");
     const fill = (v) => ([date.value, time.value] = v ? v.split("T") : ["", ""]);
-    const paint = () => (text.textContent = scheduleLabel(native.value, zone));
+    const paint = () => (text.textContent = scheduleLabel(native.value, zone, this.form));
     root.hidden = false;
     fallback.hidden = true;
     paint();
@@ -547,23 +574,28 @@ export class BlogEditor {
     }
     for (const k of ["category", "tag"]) if (!found.has(k)) found.set(k, []);
     const kinds = ["category", "tag", ...[...found.keys()].filter((k) => k !== "category" && k !== "tag")];
-    const plural = (k) => (k === "category" ? "Categories" : `${k[0].toUpperCase()}${k.slice(1)}s`);
+    const texts = (k) => {
+      if (k === "category") return { label: tx(this.form, "admin.js.be_categories", "Categories"), add: tx(this.form, "admin.js.be_add_categories", "Add categories") };
+      if (k === "tag") return { label: tx(this.form, "admin.js.be_tags", "Tags"), add: tx(this.form, "admin.js.be_add_tags", "Add tags") };
+      const label = `${k[0].toUpperCase()}${k.slice(1)}s`;
+      return { label, add: tx(this.form, "admin.js.be_add_terms", "Add {name}", { name: label.toLowerCase() }) };
+    };
     root.querySelector("[data-hm-terms-new]")?.setAttribute("hidden", "");
     root.querySelector("p.hm-muted")?.setAttribute("hidden", "");
     const anchor = root.querySelector("input[name=_terms]");
-    for (const kind of kinds.reverse()) anchor.after(this.tokenInput(kind, plural(kind), found.get(kind), canCreate));
+    for (const kind of kinds.reverse()) anchor.after(this.tokenInput(kind, texts(kind), found.get(kind), canCreate));
   }
 
-  tokenInput(kind, label, options, canCreate) {
+  tokenInput(kind, texts, options, canCreate) {
     const el = (tag, cls, attrs = {}) => Object.assign(document.createElement(tag), { className: cls }, attrs);
     const id = `be-tok-${kind}`;
     const wrap = el("div", "hm-tokens");
-    const lab = el("label", "hm-field__label", { htmlFor: id, textContent: label });
+    const lab = el("label", "hm-field__label", { htmlFor: id, textContent: texts.label });
     const box = el("div", "hm-tokens__box");
     const chips = el("ul", "hm-tokens__chips", { role: "list" });
-    const input = el("input", "hm-tokens__input", { type: "text", id, autocomplete: "off", placeholder: `Add ${label.toLowerCase()}` });
+    const input = el("input", "hm-tokens__input", { type: "text", id, autocomplete: "off", placeholder: texts.add });
     const list = el("ul", "hm-tokens__list", { id: `${id}-list`, role: "listbox", hidden: true });
-    list.setAttribute("aria-label", `${label} suggestions`);
+    list.setAttribute("aria-label", tx(this.form, "admin.js.be_term_suggestions", "{name} suggestions", { name: texts.label }));
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
@@ -581,12 +613,12 @@ export class BlogEditor {
     const addChip = (name, onRemove) => {
       const li = el("li", "hm-chip");
       const x = el("button", "hm-chip__x", { type: "button", textContent: "×" });
-      x.setAttribute("aria-label", `Remove ${name}`);
+      x.setAttribute("aria-label", tx(this.form, "admin.js.remove_name", "Remove {name}", { name }));
       li.append(el("span", "", { textContent: name }), x);
       x.addEventListener("click", () => {
         li.remove();
         onRemove();
-        announce(`Removed ${name}.`);
+        announce(tx(this.form, "admin.js.be_removed", "Removed {name}.", { name }));
         input.focus();
         changed();
       });
@@ -628,7 +660,7 @@ export class BlogEditor {
       shown = termSuggestions(options, chosen, input.value, canCreate).filter((o) => !o.create || !news.has(o.name.toLowerCase()));
       list.textContent = "";
       shown.forEach((o, n) => {
-        const li = el("li", "hm-tokens__opt", { id: `${id}-opt-${n}`, role: "option", textContent: o.create ? `Create "${o.name}"` : o.name });
+        const li = el("li", "hm-tokens__opt", { id: `${id}-opt-${n}`, role: "option", textContent: o.create ? tx(this.form, "admin.js.be_create", "Create \"{name}\"", { name: o.name }) : o.name });
         li.setAttribute("aria-selected", "false");
         li.addEventListener("mousedown", (e) => {
           e.preventDefault();
@@ -640,12 +672,12 @@ export class BlogEditor {
       input.setAttribute("aria-expanded", String(!list.hidden));
       setActive(shown.length ? 0 : -1);
       if (shown.length) list.scrollIntoView({ block: "nearest" });
-      if (shown.length) announce(`${shown.length} suggestion${shown.length === 1 ? "" : "s"}`);
+      if (shown.length) announce(txn(this.form, "admin.js.be_suggestions_n", shown.length, "{n} suggestions", "{n} suggestion"));
     };
     const pick = (o) => {
       if (o.create) addNew(o.name);
       else addExisting(o);
-      announce(`Added ${o.name}`);
+      announce(tx(this.form, "admin.js.be_added", "Added {name}", { name: o.name }));
       input.value = "";
       close();
       changed();
@@ -700,7 +732,7 @@ export class BlogEditor {
     } catch {
       /* storage full or blocked: the choice lasts for this page only */
     }
-    this.notify(on ? "Formatting toolbar shown." : "Formatting toolbar hidden.");
+    this.notify(on ? tx(this.form, "admin.js.be_toolbar_shown", "Formatting toolbar shown.") : tx(this.form, "admin.js.be_toolbar_hidden", "Formatting toolbar hidden."));
   }
 
   toolbarWanted() {
@@ -727,10 +759,10 @@ export class BlogEditor {
         body,
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { error: json.error || "Link suggestions are not available right now." };
+      if (!res.ok) return { error: json.error || tx(this.form, "admin.js.be_links_unavailable", "Link suggestions are not available right now.") };
       return json;
     } catch {
-      return { error: "You appear to be offline." };
+      return { error: tx(this.form, "admin.js.be_offline", "You appear to be offline.") };
     }
   }
 
@@ -745,7 +777,7 @@ export class BlogEditor {
     const list = dlg.querySelector("[data-hm-links-list]");
     const note = dlg.querySelector("[data-hm-links-note]");
     list.replaceChildren();
-    note.textContent = "Looking for matches in this post…";
+    note.textContent = tx(this.form, "admin.js.be_links_looking", "Looking for matches in this post…");
     if (!dlg.open) dlg.showModal();
     const res = await this.linkCall("suggest", {});
     if (res.error) {
@@ -755,8 +787,8 @@ export class BlogEditor {
     const rows = res.suggestions ?? [];
     const ready = rows.filter((r) => r.insertable).length;
     note.textContent = rows.length === 0
-      ? "No link rule matches this post yet. Rules live under Settings, Internal linking."
-      : `${ready} of ${rows.length} matching ${rows.length === 1 ? "rule" : "rules"} can be linked here.`;
+      ? tx(this.form, "admin.js.be_links_none", "No link rule matches this post yet. Rules live under Settings, Internal linking.")
+      : txn(this.form, "admin.js.be_links_ready", rows.length, "{ready} of {n} matching rules can be linked here.", "{ready} of {n} matching rule can be linked here.", { ready });
     for (const r of rows) list.append(this.linkRow(r, note));
     list.querySelector("button")?.focus();
   }
@@ -778,23 +810,27 @@ export class BlogEditor {
     if (!r.insertable) {
       const why = document.createElement("span");
       why.className = "hm-be__link-why";
-      why.textContent = r.reason || "Cannot be linked";
+      why.textContent = r.reason || tx(this.form, "admin.js.be_link_blocked", "Cannot be linked");
       li.append(why);
       return li;
     }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "hm-btn hm-btn--sm";
-    btn.textContent = "Insert";
-    btn.setAttribute("aria-label", `Insert a link on “${r.anchor}” to ${r.target_name}`);
+    btn.textContent = tx(this.form, "admin.js.be_insert", "Insert");
+    btn.setAttribute("aria-label", tx(this.form, "admin.js.be_insert_link", "Insert a link on “{anchor}” to {target}", { anchor: r.anchor, target: r.target_name }));
     btn.addEventListener("click", async () => {
       btn.disabled = true;
-      btn.textContent = "Inserting…";
+      btn.textContent = tx(this.form, "admin.js.be_inserting", "Inserting…");
       const res = await this.linkCall("insert", { target: r.target, anchor: r.anchor });
       if (res.error || !res.inserted) {
-        btn.textContent = "Insert";
+        btn.textContent = tx(this.form, "admin.js.be_insert", "Insert");
         btn.disabled = false;
-        note.textContent = res.error || `Not inserted: ${res.reason || "the phrase is no longer linkable"}.`;
+        note.textContent =
+          res.error ||
+          (res.reason
+            ? tx(this.form, "admin.js.be_not_inserted", "Not inserted: {reason}.", { reason: res.reason })
+            : tx(this.form, "admin.js.be_not_linkable", "Not inserted: the phrase is no longer linkable."));
         return;
       }
       // One undoable step; onUpdate writes the textarea and marks the post changed.
@@ -805,8 +841,15 @@ export class BlogEditor {
       ed.commands.setTextSelection(Math.min(at, ed.state.doc.content.size - 1));
       if (document.scrollingElement) document.scrollingElement.scrollTop = top;
       li.dataset.done = "";
-      btn.replaceWith(Object.assign(document.createElement("span"), { className: "hm-be__link-why", textContent: "Linked" }));
-      this.notify(`Linked “${r.anchor}” to ${r.target_name}. ${this.status === "draft" ? "It saves with the draft." : `Press ${this.update} to save it.`}`);
+      btn.replaceWith(Object.assign(document.createElement("span"), { className: "hm-be__link-why", textContent: tx(this.form, "admin.js.be_linked", "Linked") }));
+      const args = { anchor: r.anchor, target: r.target_name };
+      this.notify(
+        this.status === "draft"
+          ? tx(this.form, "admin.js.be_linked_draft", "Linked “{anchor}” to {target}. It saves with the draft.", args)
+          : this.review
+            ? tx(this.form, "admin.js.be_linked_review", "Linked “{anchor}” to {target}. Press Send for review to save it.", args)
+            : tx(this.form, "admin.js.be_linked_update", "Linked “{anchor}” to {target}. Press Update to save it.", args),
+      );
       li.parentElement?.querySelector("button")?.focus();
     });
     li.append(btn);
@@ -819,9 +862,10 @@ export class BlogEditor {
     dlg.id = "be-links";
     dlg.className = "hm-dialog hm-be__links";
     dlg.setAttribute("aria-labelledby", "be-links-t");
-    dlg.innerHTML = `<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-links-t">Link suggestions</h2></div>
-<div class="hm-be__links-body"><p class="hm-muted hm-be__links-note" role="status" aria-live="polite" data-hm-links-note></p><ul class="hm-be__links-list" data-hm-links-list></ul></div>
-<div class="hm-dialog__foot"><button type="button" class="hm-btn hm-btn--ghost" data-hm-links-refresh>Refresh</button><button type="button" class="hm-btn hm-btn--primary" command="close" commandfor="be-links" data-hm-links-close>Close</button></div>`;
+    dlg.innerHTML = LINKS_HTML;
+    dlg.querySelector("#be-links-t").textContent = tx(this.form, "admin.js.be_links_title", "Link suggestions");
+    dlg.querySelector("[data-hm-links-refresh]").textContent = tx(this.form, "admin.js.be_refresh", "Refresh");
+    dlg.querySelector("[data-hm-links-close]").textContent = tx(this.form, "admin.js.close", "Close");
     dlg.querySelector("[data-hm-links-refresh]").addEventListener("click", () => this.openLinks());
     dlg.addEventListener("close", () => this.ed?.focus());
     document.body.append(dlg);
@@ -893,10 +937,11 @@ export class BlogEditor {
   focusMode(on) {
     this.form.toggleAttribute("data-hm-focus", on);
     $(this.form, "[data-hm-be-focus]")?.setAttribute("aria-pressed", String(on));
-    this.notify(on ? "Focus mode on. Press Escape to leave." : "Focus mode off.");
+    this.notify(on ? tx(this.form, "admin.js.be_focus_on", "Focus mode on. Press Escape to leave.") : tx(this.form, "admin.js.be_focus_off", "Focus mode off."));
   }
 
   async mount() {
+    const f = this.form;
     let mods;
     try {
       mods = await Promise.all([import("@hm/editor/kit"), import("@hm/editor/blocks"), import("@hm/editor/slash"), import("@hm/editor/bubble"), import("@hm/editor/upload"), import("@hm/editor/paste"), import("@hm/editor/embed"), import("@hm/editor/longform"), import("@hm/editor/footnotes"), import("@hm/editor/mediablocks")]);
@@ -918,7 +963,7 @@ export class BlogEditor {
       uploadImage: () => files.click(),
       askEmbed: () => ask.open("", () => this.ed.focus(), caretRect),
       refuseCut: () => {
-        const m = "This entry already has a cut";
+        const m = tx(f, "admin.js.be_has_cut", "This entry already has a cut");
         this.notify(m);
         alertToast(m);
       },
@@ -959,22 +1004,23 @@ export class BlogEditor {
       upload.uploadFilesAt(this.ed.editor, files.files);
       files.value = "";
     });
-    const askNote = kit.askRow("Footnote text", {
-      applyLabel: "Add footnote",
-      validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: "Write the note." }),
+    const askNote = kit.askRow(tx(f, "admin.js.be_footnote_text", "Footnote text"), {
+      applyLabel: tx(f, "admin.js.be_add_footnote", "Add footnote"),
+      validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: tx(f, "admin.js.be_write_note", "Write the note.") }),
       onApply: (note) => footnotes.insertFootnote(this.ed.editor, note),
     });
-    const ask = kit.askRow("Embed address", {
-      applyLabel: "Embed",
+    const ask = kit.askRow(tx(f, "admin.js.be_embed_address", "Embed address"), {
+      applyLabel: tx(f, "admin.js.be_embed", "Embed"),
       validate: embed.validateEmbedURL,
       onApply: (src) => this.ed.editor.chain().focus().insertContent([{ type: "embed", attrs: { src, title: embed.parseEmbedURL(src).title } }, { type: "paragraph" }]).run(),
     });
-    const label = this.body.labels?.[0]?.textContent?.trim() || "Body";
+    const label = this.body.labels?.[0]?.textContent?.trim() || tx(f, "admin.js.be_body", "Body");
+    const suggestTitle = tx(f, "admin.js.be_suggest_title", "Suggest links from your link rules");
     try {
       this.ed = kit.mountRichText(this.body, {
         label,
         bar: "hidden",
-        placeholder: "Start writing. Type / for blocks.",
+        placeholder: tx(f, "admin.js.be_placeholder", "Start writing. Type / for blocks."),
         siteHosts: (this.body.dataset.hmSiteHosts ?? "").split(",").filter(Boolean),
         image: blocks.CaptionedImage,
         extensions: [
@@ -990,20 +1036,24 @@ export class BlogEditor {
               this.notify(m);
               alertToast(m);
             },
-            onBusy: (n) => this.notify(n > 0 ? `Uploading ${n} image${n === 1 ? "" : "s"}…` : "Upload finished."),
+            onBusy: (n) => this.notify(n > 0 ? txn(f, "admin.js.be_uploading_images", n, "Uploading {n} images…", "Uploading {n} image…") : tx(f, "admin.js.be_upload_finished", "Upload finished.")),
           }),
         ],
         toolbar: (specs) => {
           const add = (title, label2, run) => ({ title, label: label2, run, active: null });
           const at = specs.findIndex((s) => s.title === "Insert table");
           const extra = [
-            ...[["Callout", "Callout", "callout"], ["FAQ block", "FAQ", "faq"], ["Cut: readers without access stop here", "Cut", "cut"]].map(([title, label2, id]) =>
+            ...[
+              [tx(f, "admin.js.be_callout", "Callout"), tx(f, "admin.js.be_callout", "Callout"), "callout"],
+              [tx(f, "admin.js.be_faq_block", "FAQ block"), tx(f, "admin.js.be_faq", "FAQ"), "faq"],
+              [tx(f, "admin.js.be_cut_title", "Cut: readers without access stop here"), tx(f, "admin.js.be_cut", "Cut"), "cut"],
+            ].map(([title, label2, id]) =>
               add(title, label2, () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === id), selectionRange(this.ed.editor), ctx)),
             ),
-            add("Embed", "Embed", () => ctx.askEmbed()),
-            add("Upload image", "Upload", () => ctx.uploadImage()),
+            add(tx(f, "admin.js.be_embed", "Embed"), tx(f, "admin.js.be_embed", "Embed"), () => ctx.askEmbed()),
+            add(tx(f, "admin.js.be_upload_image", "Upload image"), tx(f, "admin.js.be_upload", "Upload"), () => ctx.uploadImage()),
           ];
-          return [...specs.slice(0, at + 1), ...extra, ...specs.slice(at + 1), add("Suggest links from your link rules", "Suggest links", () => this.openLinks())];
+          return [...specs.slice(0, at + 1), ...extra, ...specs.slice(at + 1), add(suggestTitle, tx(f, "admin.js.be_suggest", "Suggest links"), () => this.openLinks())];
         },
         onChange: () => this.changed(),
       });
@@ -1022,7 +1072,7 @@ export class BlogEditor {
       { type: "document" },
     );
     this.ed.element.classList.add("hm-ed--blog");
-    this.ed.element.querySelector('[aria-label="Suggest links from your link rules"]')?.setAttribute("data-hm-suggest", "");
+    [...this.ed.element.querySelectorAll(".hm-ed__btn")].find((b) => b.getAttribute("aria-label") === suggestTitle)?.setAttribute("data-hm-suggest", "");
     this.toolbarMode(this.toolbarWanted(), { quiet: true });
     this.changed();
     this.countOnly();
@@ -1030,7 +1080,7 @@ export class BlogEditor {
 
   countOnly() {
     const s = readingStats(this.ed.editor.getText());
-    if (this.countEl) this.countEl.textContent = `${s.words} words · ${s.minutes} min read`;
+    if (this.countEl) this.countEl.textContent = countText(this.form, s);
   }
 
   // ---- preview ------------------------------------------------------------------------------------
@@ -1057,7 +1107,7 @@ export class BlogEditor {
     const stage = $(this.form, "[data-hm-be-stage]");
     const url = this.form.dataset.hmPreview;
     if (!stage || !url) return;
-    stage.textContent = "Loading the preview…";
+    stage.textContent = tx(this.form, "admin.js.be_preview_loading", "Loading the preview…");
     try {
       const body = new URLSearchParams();
       for (const [k, v] of new FormData(this.form)) if (typeof v === "string" && k !== "_op") body.append(k, v);
@@ -1066,7 +1116,7 @@ export class BlogEditor {
       const { url: frameURL } = await res.json();
       const frame = document.createElement("iframe");
       frame.className = "hm-be__frame";
-      frame.title = "Preview of the post in your theme";
+      frame.title = tx(this.form, "admin.js.be_preview_title", "Preview of the post in your theme");
       // Scripts for the theme, never the admin's origin: no cookies, no access to this page.
       frame.setAttribute("sandbox", "allow-scripts");
       frame.src = frameURL;
@@ -1074,7 +1124,7 @@ export class BlogEditor {
       stage.append(frame);
       this.sizeFrame();
     } catch {
-      stage.textContent = "The preview could not be built. Save the draft and try again.";
+      stage.textContent = tx(this.form, "admin.js.be_preview_failed", "The preview could not be built. Save the draft and try again.");
     }
   }
 }

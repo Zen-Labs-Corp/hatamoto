@@ -17,10 +17,13 @@
 // See timechart.js for the legend, Show data and live region parts of the contract.
 import { drawTimeChart } from "@hm/aia/timechart";
 import { fetchJSON, forget } from "@hm/aia/load";
+import { tx } from "@hm/shelllogic";
 import { ratioSpec, sparkSummary, sparkValues, sumSpec } from "@hm/aia/model";
 import { heightFor } from "@hm/aia/scale";
 import { sparkPoints } from "@hm/aia/paths";
 import { enhanceTracker } from "@hm/aia/tracker";
+
+const shell = () => globalThis.document?.querySelector?.(".hm-toasts");
 
 const handles = new WeakMap(); // figure -> drawn chart
 const started = new WeakSet();
@@ -56,7 +59,7 @@ function specsFrom(d, jsons, keys) {
     if (!spec) throw new Error("no chart " + keys[i]);
     return spec;
   };
-  if (d.ratio) return ratioSpec(pick(0), pick(1), d.ratioLabel || "AI share");
+  if (d.ratio) return ratioSpec(pick(0), pick(1), d.ratioLabel || tx(shell(), "admin.js.aia_ai_share", "AI share"));
   const sums = list(d.sum, "|");
   const specs = keys.map((_, i) => (sums[i] ? sumSpec(pick(i), sums[i]) : pick(i)));
   return specs.length > 1 ? specs : specs[0];
@@ -109,7 +112,7 @@ async function mount(fig) {
   const skeleton = document.createElement("div");
   skeleton.className = "hm-aia-skeleton";
   skeleton.setAttribute("role", "status");
-  skeleton.setAttribute("aria-label", "Loading");
+  skeleton.setAttribute("aria-label", tx(shell(), "admin.js.aia_loading", "Loading"));
   plot.replaceChildren(skeleton);
 
   const retry = () => {

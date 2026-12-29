@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const { fit, errorCode, capture, MAX_SIDE, CLICK_GUARD_MS, COOLDOWN_MS } = await import(new URL("../../../backend/web/admin/js/plugincamera.js", import.meta.url));
+const texts = { denied: "Camera access was blocked. Allow it in the browser to use it here.", unavailable: "No camera is available." };
 const frame = readFileSync(new URL("../../../backend/web/admin/js/pluginframe.js", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
 
 test("fit caps the longest side and keeps the ratio", () => {
@@ -69,7 +70,7 @@ function double({ gum }) {
 test("an error keeps the dialog open with the message until it is closed", async () => {
   const d = double({ gum: () => async () => { throw { name: "NotAllowedError" }; } });
   let settled = false;
-  const p = capture(d.dlg).then((r) => ((settled = true), r));
+  const p = capture(d.dlg, texts).then((r) => ((settled = true), r));
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(settled, false, "still waiting for the person");
   assert.equal(d.dlg.open, true);
@@ -86,15 +87,15 @@ test("after a capture ends without a photo, new calls are refused until the cool
   try {
     t += COOLDOWN_MS + 1; // clear any cooldown left by the tests above
     const d = double({ gum: (stop) => async () => ({ getTracks: () => [{ stop }] }) });
-    const p = capture(d.dlg);
+    const p = capture(d.dlg, texts);
     await new Promise((r) => setTimeout(r, 5));
     d.dlg.close(); // the person cancels
     assert.deepEqual(await p, { ok: false, error: "cancelled" });
     assert.equal(d.dlg.opens, 1);
-    assert.deepEqual(await capture(d.dlg), { ok: false, error: "cancelled" });
+    assert.deepEqual(await capture(d.dlg, texts), { ok: false, error: "cancelled" });
     assert.equal(d.dlg.opens, 1, "the immediate retry opens no dialog");
     t += COOLDOWN_MS + 1;
-    const p2 = capture(d.dlg);
+    const p2 = capture(d.dlg, texts);
     await new Promise((r) => setTimeout(r, 5));
     assert.equal(d.dlg.opens, 2, "after the cooldown the dialog opens again");
     d.dlg.close();
@@ -108,10 +109,10 @@ test("only one capture at a time; a second call is refused and cannot close the 
   const realNow = Date.now;
   Date.now = () => realNow() + 3 * COOLDOWN_MS; // past the cooldowns the tests above left
   const d = double({ gum: (stop) => () => new Promise(() => {}) });
-  capture(d.dlg);
+  capture(d.dlg, texts);
   await new Promise((r) => setTimeout(r, 5));
   d.dlg.open = false; // the person pressed Esc while the browser prompt was pending
-  assert.deepEqual(await capture(d.dlg), { ok: false, error: "cancelled" });
+  assert.deepEqual(await capture(d.dlg, texts), { ok: false, error: "cancelled" });
   assert.equal(d.dlg.opens, 1, "no second dialog");
   assert.ok(CLICK_GUARD_MS >= 500);
   Date.now = realNow;

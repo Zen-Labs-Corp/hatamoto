@@ -1,5 +1,5 @@
 // Robots policy pending bar, the DOM-free part. Node cannot resolve the @hm
-// import map, so a resolver hook maps @hm/aia/* onto the source files.
+// import map, so a resolver hook maps @hm/aia/* (and @hm/shelllogic) onto the source files.
 // Run: node --test scripts/admin-qa/unit/aia-policy.test.mjs
 import { register } from "node:module";
 import { test } from "node:test";
@@ -10,6 +10,7 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s.startsWith("@hm/aia/")) return { url: ${JSON.stringify(root)} + s.slice(4) + ".js", shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(root)} + "shelllogic.js", shortCircuit: true };
       return next(s, c);
     }`),
 );

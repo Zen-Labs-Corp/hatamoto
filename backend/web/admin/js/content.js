@@ -391,6 +391,8 @@ function initUpload(root) {
         } else {
           keep.items.add(f);
           const remove = tpl("[data-hm-remove]");
+          const rl = remove.querySelector("span");
+          if (rl) rl.textContent = tx(shell(), "admin.js.dz_remove", "Remove");
           remove.setAttribute("aria-label", tx(shell(), "admin.js.remove_name", "Remove {name}", { name: f.name }));
           const at = keep.files.length - 1;
           remove.addEventListener("click", () => render([...keep.files].filter((_, i) => i !== at), at));
@@ -424,7 +426,7 @@ function initUpload(root) {
 
     const names = () => {
       const f = [...(input.files ?? [])];
-      return f.length === 1 ? f[0].name : `${f.length} files`;
+      return f.length === 1 ? f[0].name : txn(shell(), "admin.js.n_files", f.length, "{n} files", "{n} file");
     };
     const status = (msg) => rows.forEach((li) => {
       let s = li.querySelector("[data-hm-file-status]");
@@ -462,6 +464,8 @@ function initUpload(root) {
       msg.className = "hm-field__error";
       msg.textContent = tx(shell(), "admin.js.upload_failed", "The upload failed.");
       const retry = tpl("[data-hm-retry]");
+      const tl = retry.querySelector("span");
+      if (tl) tl.textContent = tx(shell(), "admin.js.dz_try_again", "Try again");
       retry.addEventListener("click", () => form.requestSubmit());
       li.append(msg, retry);
       list?.append(li);

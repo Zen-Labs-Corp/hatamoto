@@ -141,25 +141,21 @@
       }
     },
     "web/admin/js": {
-      "total": 79,
+      "total": 11,
       "files": {
         "adminpath.js": 1,
-        "blogeditor.js": 64,
+        "blogeditor.js": 4,
         "content.js": 2,
         "menutree.js": 1,
-        "plugincamera.js": 2,
-        "pluginframe.js": 6,
-        "pluginpanel.js": 1,
+        "pluginframe.js": 1,
         "select.js": 2
       }
     },
     "web/admin/js/aia": {
-      "total": 12,
+      "total": 7,
       "files": {
         "fmt.js": 1,
         "model.js": 3,
-        "page.js": 2,
-        "policy.js": 3,
         "timechart.js": 3
       }
     },

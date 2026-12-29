@@ -59,7 +59,7 @@ test("the blog editor mounts a hidden toolbar and the kit can show it", async ()
 
 test("sidebar tabs move with the arrow keys and wrap", async () => {
   const stub2 = "data:text/javascript,export const createAutosave=()=>{};export const createRecovery=()=>{};export const recoveryAction=()=>{};";
-  register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) { if (s === "@hm/dates") return { url: ${JSON.stringify(new URL("../dates.js", root).href)}, shortCircuit: true }; if (s === "@hm/editor/autosave") return { url: ${JSON.stringify(stub2)}, shortCircuit: true }; return next(s, c); }`));
+  register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) { if (s === "@hm/dates") return { url: ${JSON.stringify(new URL("../dates.js", root).href)}, shortCircuit: true }; if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../shelllogic.js", root).href)}, shortCircuit: true }; if (s === "@hm/editor/autosave") return { url: ${JSON.stringify(stub2)}, shortCircuit: true }; return next(s, c); }`));
   const { tabTarget } = await import(new URL("../blogeditor.js", root));
   assert.equal(tabTarget(0, "ArrowRight", 2), 1);
   assert.equal(tabTarget(1, "ArrowRight", 2), 0);

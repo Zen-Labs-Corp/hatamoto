@@ -97,7 +97,7 @@ func TestPluginFrameGatesCameraOnTheGrant(t *testing.T) {
 		`navigator.userActivation?.isActive`,
 		`await import("@hm/plugincamera")`,
 		`camera, nonce })`,
-		`capture(document.getElementById("plugin-camera"))`,
+		`capture(document.getElementById("plugin-camera"), {`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("pluginframe.js lost %q", want)

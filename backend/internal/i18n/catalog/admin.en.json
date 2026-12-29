@@ -432,6 +432,25 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.aia_ai_share",
+      "text": "AI share"
+    },
+    {
+      "id": "admin.js.aia_loading",
+      "text": "Loading"
+    },
+    {
+      "id": "admin.js.aia_pending",
+      "text": "{n} policy changes are not saved yet.",
+      "plural": {
+        "one": "{n} policy change is not saved yet."
+      }
+    },
+    {
+      "id": "admin.js.aia_policy_idle",
+      "text": "Save applies every choice here to robots.txt."
+    },
+    {
       "id": "admin.js.backupkey_generated",
       "text": "Save the private key in your password manager, then press I saved the private key."
     },
@@ -444,8 +463,327 @@
       "text": "Save the private key first. It is shown only once."
     },
     {
+      "id": "admin.js.be_add_categories",
+      "text": "Add categories"
+    },
+    {
+      "id": "admin.js.be_add_footnote",
+      "text": "Add footnote"
+    },
+    {
+      "id": "admin.js.be_add_tags",
+      "text": "Add tags"
+    },
+    {
+      "id": "admin.js.be_add_terms",
+      "text": "Add {name}"
+    },
+    {
+      "id": "admin.js.be_added",
+      "text": "Added {name}"
+    },
+    {
+      "id": "admin.js.be_body",
+      "text": "Body"
+    },
+    {
+      "id": "admin.js.be_callout",
+      "text": "Callout"
+    },
+    {
+      "id": "admin.js.be_categories",
+      "text": "Categories"
+    },
+    {
+      "id": "admin.js.be_conflict",
+      "text": "This draft was saved by someone else."
+    },
+    {
+      "id": "admin.js.be_copy_refused",
+      "text": "This copy could not be kept. Update the post to save your changes."
+    },
+    {
+      "id": "admin.js.be_create",
+      "text": "Create \"{name}\""
+    },
+    {
+      "id": "admin.js.be_cut",
+      "text": "Cut"
+    },
+    {
+      "id": "admin.js.be_cut_title",
+      "text": "Cut: readers without access stop here"
+    },
+    {
+      "id": "admin.js.be_draft_failed",
+      "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.js.be_embed",
+      "text": "Embed"
+    },
+    {
+      "id": "admin.js.be_embed_address",
+      "text": "Embed address"
+    },
+    {
+      "id": "admin.js.be_faq",
+      "text": "FAQ"
+    },
+    {
+      "id": "admin.js.be_faq_block",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.js.be_focus_off",
+      "text": "Focus mode off."
+    },
+    {
+      "id": "admin.js.be_focus_on",
+      "text": "Focus mode on. Press Escape to leave."
+    },
+    {
+      "id": "admin.js.be_footnote_text",
+      "text": "Footnote text"
+    },
+    {
+      "id": "admin.js.be_has_cut",
+      "text": "This entry already has a cut"
+    },
+    {
+      "id": "admin.js.be_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.be_insert_link",
+      "text": "Insert a link on “{anchor}” to {target}"
+    },
+    {
+      "id": "admin.js.be_inserting",
+      "text": "Inserting…"
+    },
+    {
+      "id": "admin.js.be_link_blocked",
+      "text": "Cannot be linked"
+    },
+    {
+      "id": "admin.js.be_linked",
+      "text": "Linked"
+    },
+    {
+      "id": "admin.js.be_linked_draft",
+      "text": "Linked “{anchor}” to {target}. It saves with the draft."
+    },
+    {
+      "id": "admin.js.be_linked_review",
+      "text": "Linked “{anchor}” to {target}. Press Send for review to save it."
+    },
+    {
+      "id": "admin.js.be_linked_update",
+      "text": "Linked “{anchor}” to {target}. Press Update to save it."
+    },
+    {
+      "id": "admin.js.be_links_looking",
+      "text": "Looking for matches in this post…"
+    },
+    {
+      "id": "admin.js.be_links_none",
+      "text": "No link rule matches this post yet. Rules live under Settings, Internal linking."
+    },
+    {
+      "id": "admin.js.be_links_ready",
+      "text": "{ready} of {n} matching rules can be linked here.",
+      "plural": {
+        "one": "{ready} of {n} matching rule can be linked here."
+      }
+    },
+    {
+      "id": "admin.js.be_links_title",
+      "text": "Link suggestions"
+    },
+    {
+      "id": "admin.js.be_links_unavailable",
+      "text": "Link suggestions are not available right now."
+    },
+    {
+      "id": "admin.js.be_min_read",
+      "text": "{n} min read",
+      "plural": {
+        "one": "{n} min read"
+      }
+    },
+    {
+      "id": "admin.js.be_not_inserted",
+      "text": "Not inserted: {reason}."
+    },
+    {
+      "id": "admin.js.be_not_linkable",
+      "text": "Not inserted: the phrase is no longer linkable."
+    },
+    {
+      "id": "admin.js.be_not_scheduled",
+      "text": "Not scheduled"
+    },
+    {
+      "id": "admin.js.be_offline",
+      "text": "You appear to be offline."
+    },
+    {
+      "id": "admin.js.be_offline_not_saved",
+      "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.be_overwrite",
+      "text": "Overwrite with my version"
+    },
+    {
+      "id": "admin.js.be_placeholder",
+      "text": "Start writing. Type / for blocks."
+    },
+    {
+      "id": "admin.js.be_press_review",
+      "text": "Press Send for review to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_press_update",
+      "text": "Press Update to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_preview_failed",
+      "text": "The preview could not be built. Save the draft and try again."
+    },
+    {
+      "id": "admin.js.be_preview_loading",
+      "text": "Loading the preview…"
+    },
+    {
+      "id": "admin.js.be_preview_title",
+      "text": "Preview of the post in your theme"
+    },
+    {
+      "id": "admin.js.be_published_review",
+      "text": "This post was published in another tab; your changes are not saved. Send for review to apply them."
+    },
+    {
+      "id": "admin.js.be_published_update",
+      "text": "This post was published in another tab; your changes are not saved. Update to apply them."
+    },
+    {
+      "id": "admin.js.be_recover_kept",
+      "text": "Unsaved changes from {when} were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_kept_undated",
+      "text": "Unsaved changes from earlier were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_stale",
+      "text": "A copy of this post from {when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_recover_stale_undated",
+      "text": "A copy of this post from earlier was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_refresh",
+      "text": "Refresh"
+    },
+    {
+      "id": "admin.js.be_reload_theirs",
+      "text": "Reload their version"
+    },
+    {
+      "id": "admin.js.be_removed",
+      "text": "Removed {name}."
+    },
+    {
+      "id": "admin.js.be_retrying",
+      "text": "{message} Retrying."
+    },
+    {
+      "id": "admin.js.be_saved_at",
+      "text": "Saved at {at}"
+    },
+    {
+      "id": "admin.js.be_session_ended",
+      "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.be_suggest",
+      "text": "Suggest links"
+    },
+    {
+      "id": "admin.js.be_suggest_title",
+      "text": "Suggest links from your link rules"
+    },
+    {
+      "id": "admin.js.be_suggestions_n",
+      "text": "{n} suggestions",
+      "plural": {
+        "one": "{n} suggestion"
+      }
+    },
+    {
+      "id": "admin.js.be_tags",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.js.be_term_suggestions",
+      "text": "{name} suggestions"
+    },
+    {
+      "id": "admin.js.be_toolbar_hidden",
+      "text": "Formatting toolbar hidden."
+    },
+    {
+      "id": "admin.js.be_toolbar_shown",
+      "text": "Formatting toolbar shown."
+    },
+    {
+      "id": "admin.js.be_upload",
+      "text": "Upload"
+    },
+    {
+      "id": "admin.js.be_upload_finished",
+      "text": "Upload finished."
+    },
+    {
+      "id": "admin.js.be_upload_image",
+      "text": "Upload image"
+    },
+    {
+      "id": "admin.js.be_uploading_images",
+      "text": "Uploading {n} images…",
+      "plural": {
+        "one": "Uploading {n} image…"
+      }
+    },
+    {
+      "id": "admin.js.be_words",
+      "text": "{n} words",
+      "plural": {
+        "one": "{n} words"
+      }
+    },
+    {
+      "id": "admin.js.be_write_note",
+      "text": "Write the note."
+    },
+    {
+      "id": "admin.js.camera_denied",
+      "text": "Camera access was blocked. Allow it in the browser to use it here."
+    },
+    {
+      "id": "admin.js.camera_unavailable",
+      "text": "No camera is available."
+    },
+    {
       "id": "admin.js.clear_all",
       "text": "Clear all"
+    },
+    {
+      "id": "admin.js.close",
+      "text": "Close"
     },
     {
       "id": "admin.js.confirm_action",
@@ -462,6 +800,14 @@
     {
       "id": "admin.js.copy_mac",
       "text": "Press ⌘C to copy."
+    },
+    {
+      "id": "admin.js.dz_remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.js.dz_try_again",
+      "text": "Try again"
     },
     {
       "id": "admin.js.file_too_large",
@@ -482,6 +828,10 @@
     {
       "id": "admin.js.loading_documents",
       "text": "Loading documents…"
+    },
+    {
+      "id": "admin.js.loading_dots",
+      "text": "Loading..."
     },
     {
       "id": "admin.js.loading_images",
@@ -658,6 +1008,13 @@
       "text": "Select {name}"
     },
     {
+      "id": "admin.js.n_files",
+      "text": "{n} files",
+      "plural": {
+        "one": "{n} file"
+      }
+    },
+    {
       "id": "admin.js.n_selected",
       "text": "{n} selected",
       "plural": {
@@ -735,6 +1092,34 @@
     {
       "id": "admin.js.retry",
       "text": "Retry"
+    },
+    {
+      "id": "admin.js.run_reach",
+      "text": "It may reach {host}."
+    },
+    {
+      "id": "admin.js.run_reach_none",
+      "text": "It may reach no other site."
+    },
+    {
+      "id": "admin.js.run_start",
+      "text": "Start run {name}"
+    },
+    {
+      "id": "admin.js.run_start_ok",
+      "text": "Start"
+    },
+    {
+      "id": "admin.js.run_start_title",
+      "text": "Start run?"
+    },
+    {
+      "id": "admin.js.run_start_with",
+      "text": "Start run {name} with:"
+    },
+    {
+      "id": "admin.js.run_started",
+      "text": "Started the {name} run."
     },
     {
       "id": "admin.js.save",
