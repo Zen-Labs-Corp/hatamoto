@@ -1,5 +1,13 @@
 # Release notes
 
+## Next release: see where an entry is used before you save it
+
+- **What.** An entry that other pages use now has a **Used in** card in the editor. It lists the pages, menus and theme settings that point at it, with drafts marked. Saving an entry that live pages show asks for confirmation and names the pages. Deleting or unpublishing it warns with the same list.
+- **What.** Saving an entry purges at the CDN the published pages that use it, and everything when a menu or a theme setting uses it. A `refs` value whose entry no longer exists renders nothing and logs one warning, `render: refs: missing entry`.
+- **What.** `hatamoto refs rebuild` and a daily job (`entry_refs_rebuild`) rebuild the index.
+- **Compatibility.** The card and the confirmation appear in the Details form and the blog editor, not yet in the visual builder.
+- **Migration.** A new table, `hatamoto_entry_refs` (expand-only). The job fills it a few minutes after start, or run `hatamoto refs rebuild`. **Rollback floor:** unchanged; the old binary ignores the table and the next rebuild repairs it.
+
 ## Next release: a WordPress import says plainly what is missing
 
 - **What.** When the old site stops answering during an import, the report and the list of earlier imports now say **Incomplete** instead of **Completed**, with the number of missing files, the reason in words and what to do. Before, there was a green badge above a list of network errors.

@@ -159,6 +159,18 @@ hatamoto locales convert --revert 1 [--force]          # undo conversion 1
 - Apply and revert lock writes for up to 5 seconds: editors' saves wait, public pages keep serving. A running server picks the change up within the content poll interval (3 seconds, 1 second in development); no restart is needed. Like the other CLI writes it fires no plugin events.
 - Run the migrations first; a database on an older layout reports `trigger_guard_missing`.
 
+## refs rebuild
+
+`hatamoto refs rebuild` rebuilds the index of where each entry is used: reference fields of entries, menu items that link to an entry, and theme settings fields declared with `x-entity-schema`.
+
+```
+hatamoto refs rebuild
+```
+
+- It reads the stored content and rewrites the index table `hatamoto_entry_refs`. Running it twice gives the same result, and it is safe while the site runs.
+- A daily worker job does the same (`entry_refs_rebuild`; the first run comes a few minutes after start, and `WORKER_DISABLE_JOBS` can switch it off).
+- Saves keep the index current as they happen. Run the command after a bulk SQL change or an import, which write around the save path.
+
 ## i18n
 
 `hatamoto i18n` works with the two catalogs of core strings: public strings (IDs start with `core.`) and admin strings (IDs start with `admin.`). Each has an English text declared in the Go source next to the code that prints it.
