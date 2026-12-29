@@ -336,7 +336,7 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 	} else if ok {
 		return sdk.UpsertResult{SourceKey: in.SourceKey}, nil
 	}
-	p := map[string]string{"filename": path.Base(in.Handle)}
+	p := map[string]any{"filename": path.Base(in.Handle)}
 	if in.Alt != "" {
 		p["alt_text"] = in.Alt
 	}
@@ -347,7 +347,7 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 		p["credit"] = in.Credit
 	}
 	if in.Private {
-		p["private"] = "true"
+		p["private"] = true
 	}
 	pl, err := payload(p)
 	if err != nil {
