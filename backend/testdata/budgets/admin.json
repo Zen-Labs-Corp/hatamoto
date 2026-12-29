@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 116843,
+      "value": 117245,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 116983
+      "cap": 117385
     },
     "editor_js_total_gzip": {
-      "value": 346256,
+      "value": 347878,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 347280
+      "cap": 348902
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (admin_css_gzip 72699 -> 75095, measured)",
-      "date": "2026-12-16"
-    },
     {
       "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (editor_js_total_gzip 309242 -> 311839, cap 309250 -> 311847; editor_js_first_gzip 111523 -> 111923, cap 111647 -> 112063, measured)",
       "date": "2026-12-16"
@@ -130,6 +126,10 @@
     },
     {
       "reason": "WordPress import fixes: the rich text editor keeps imported layout markup (editor/keephtml, in the lazy Tiptap kit) and the editor's first click no longer scrolls the page; editor_js_first_gzip 116601 -> 116843, cap 116741 -> 116983 (140 B headroom kept); editor_js_total_gzip 338651 -> 346256, cap 339675 -> 347280 (1 KiB headroom kept), measured",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7c7): builder inspector shell, header, property menu, Content tab, loop filters, loop filter operators and element kind names read through tx; editor_js_first_gzip 116843 -> 117245, cap 116983 -> 117385 (140 B headroom kept); editor_js_total_gzip 346256 -> 347878, cap 347280 -> 348902 (1 KiB headroom kept), measured after rebasing onto the WordPress import fixes",
       "date": "2026-12-29"
     }
   ]

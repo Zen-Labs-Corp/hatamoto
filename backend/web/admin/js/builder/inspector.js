@@ -6,6 +6,9 @@ import { h } from "@hm/builder/dom";
 import { find, locate, takesParentHover } from "@hm/builder/store";
 import { label } from "@hm/builder/navigator";
 import { lazy } from "@hm/builder/lazy";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** Theme schema names can carry a trailing "(variant)" ("Intro (essay)"); the panel shows the plain name. */
 export const plainLabel = (s) => s.replace(/\s*\([a-z]+\)$/i, "");
@@ -66,7 +69,7 @@ export function mountInspector(root, api) {
     const slot = h("div", { class: cls });
     const mine = gen;
     const busy = setTimeout(() => {
-      if (!slot.firstChild) slot.append(h("p", { class: "hm-muted", role: "status", text: "Loading…" }));
+      if (!slot.firstChild) slot.append(h("p", { class: "hm-muted", role: "status", text: tx(bsT(), "admin.js.bs_insp_loading", "Loading…") }));
     }, 150);
     mounted = contentChunk()
       .then((m) => {
@@ -78,7 +81,7 @@ export function mountInspector(root, api) {
       .catch((err) => {
         clearTimeout(busy);
         console.error("hatamoto builder: inspector panel", err);
-        if (mine === gen) slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: "This panel could not be loaded. Reload the page to try again." }));
+        if (mine === gen) slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: tx(bsT(), "admin.js.bs_insp_panel_failed", "This panel could not be loaded. Reload the page to try again.") }));
       });
     return slot;
   }
@@ -145,7 +148,7 @@ export function mountInspector(root, api) {
     const mine = gen;
     // Busy text only when the chunk is slow (usually it was prefetched when idle).
     const busy = setTimeout(() => {
-      if (!slot.firstChild) slot.append(h("p", { class: "hm-muted", role: "status", text: "Loading style options…" }));
+      if (!slot.firstChild) slot.append(h("p", { class: "hm-muted", role: "status", text: tx(bsT(), "admin.js.bs_insp_style_loading", "Loading style options…") }));
     }, 150);
     mounted = styleChunk()
       .then(({ mountStyle }) => {
@@ -160,7 +163,7 @@ export function mountInspector(root, api) {
       .catch((err) => {
         clearTimeout(busy);
         console.error("hatamoto builder: style panel", err);
-        if (mine === gen) slot.replaceChildren(h("p", { class: "hm-muted", text: "Style options could not be loaded. Reload the page to try again." }));
+        if (mine === gen) slot.replaceChildren(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_insp_style_failed", "Style options could not be loaded. Reload the page to try again.") }));
       });
     return slot;
   }
@@ -191,12 +194,12 @@ export function mountInspector(root, api) {
     info = null;
     noteHost = h("div", { class: "hm-bs-classhost" });
     if (!node) {
-      root.replaceChildren(h("p", { class: "hm-muted", text: "Select an element on the page or in the structure to edit it." }), slot);
+      root.replaceChildren(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_insp_select_hint", "Select an element on the page or in the structure to edit it.") }), slot);
       return;
     }
     if (def) return drawField(node, def);
     const picked = api.getSelectionCount?.() ?? 1;
-    const note = picked > 1 ? [h("p", { class: "hm-muted hm-bs-multi", role: "status", text: `${picked} elements selected. Editing the last one picked.` })] : [];
+    const note = picked > 1 ? [h("p", { class: "hm-muted hm-bs-multi", role: "status", text: txn(bsT(), "admin.js.bs_insp_n_selected", picked, "{n} elements selected. Editing the last one picked.", "{n} element selected. Editing the last one picked.") })] : [];
     const name = plainLabel(label(node, api.reuse?.blocks));
     const head = h("div", { class: "hm-bs-header" }, h("h3", { class: "hm-bs-name", text: name })); // the lazy header replaces it, name first
     const classEditor = h("div", { class: "hm-bs-classhost" }); // the class editor, revealed by the header menu
@@ -216,8 +219,9 @@ export function mountInspector(root, api) {
         head.replaceWith(m.header({ node, api, name, classes }));
       })
       .catch(console.error);
-    const ctxHost = h("div", { class: "hm-bs-ctxhost" }); // "Editing for <device>" and the drift note, over the groups
-    const contentChap = chapter("content", "Content", null);
+    // "Editing for <device>" and the drift note, over the groups
+    const ctxHost = h("div", { class: "hm-bs-ctxhost" });
+    const contentChap = chapter("content", tx(bsT(), "admin.js.bs_insp_content", "Content"), null);
     const contentSlot = contentPanel(node, undefined, contentChap);
     contentChap.querySelector(".hm-bs-grp__b").append(contentSlot);
     const contentDone = mounted;
@@ -225,8 +229,8 @@ export function mountInspector(root, api) {
     const styleDone = mounted;
     const advancedSlot = advancedPanel(node);
     mounted = Promise.all([contentDone, styleDone, mounted]);
-    const panel = h("div", { class: "hm-bs-panel" }, contentChap, styleSlot, chapter("advanced", "Advanced", advancedSlot));
-    const mk = api.makeComponent && api.canMake?.(node.id) ? h("button", { type: "button", class: "hm-bs-mkcta", onclick: () => api.makeComponent() }, document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="component"]')?.cloneNode(true) ?? null, h("b", { text: "Make component" }), h("span", { class: "hm-muted", text: "Save this element, pick what can change, reuse it anywhere." })) : null;
+    const panel = h("div", { class: "hm-bs-panel" }, contentChap, styleSlot, chapter("advanced", tx(bsT(), "admin.js.bs_insp_advanced", "Advanced"), advancedSlot));
+    const mk = api.makeComponent && api.canMake?.(node.id) ? h("button", { type: "button", class: "hm-bs-mkcta", onclick: () => api.makeComponent() }, document.querySelector("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="component"]')?.cloneNode(true) ?? null, h("b", { text: tx(bsT(), "admin.js.bs_insp_make", "Make component") }), h("span", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_insp_make_text", "Save this element, pick what can change, reuse it anywhere.") })) : null;
     root.replaceChildren(head, slot, ...note, ctxHost, classEditor, ...(mk ? [mk] : []), panel);
   }
 

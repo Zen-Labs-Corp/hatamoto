@@ -1109,6 +1109,42 @@
       "text": "Shown"
     },
     {
+      "id": "admin.js.bs_ct_call",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.js.bs_ct_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.js.bs_ct_label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.js.bs_ct_label_ph",
+      "text": "Chat on WhatsApp"
+    },
+    {
+      "id": "admin.js.bs_ct_message",
+      "text": "Prefilled message"
+    },
+    {
+      "id": "admin.js.bs_ct_message_ph",
+      "text": "Hello, I have a question"
+    },
+    {
+      "id": "admin.js.bs_ct_to",
+      "text": "Number / address"
+    },
+    {
+      "id": "admin.js.bs_ct_to_help",
+      "text": "A phone number or an email address. Leave it blank to use the business profile."
+    },
+    {
+      "id": "admin.js.bs_ct_to_ph",
+      "text": "Blank = business profile"
+    },
+    {
       "id": "admin.js.bs_cut_n",
       "text": "Cut {n} elements.",
       "plural": {
@@ -1192,6 +1228,37 @@
     {
       "id": "admin.js.bs_fmtbar_failed",
       "text": "The formatting bar did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hdr_apply_class",
+      "text": "Apply class…"
+    },
+    {
+      "id": "admin.js.bs_hdr_block_in",
+      "text": "Block in"
+    },
+    {
+      "id": "admin.js.bs_hdr_field_in",
+      "text": "Field in"
+    },
+    {
+      "id": "admin.js.bs_hdr_options",
+      "text": "Element options"
+    },
+    {
+      "id": "admin.js.bs_hdr_paste_first",
+      "text": "Paste style (copy a style first)"
+    },
+    {
+      "id": "admin.js.bs_hdr_save_class",
+      "text": "Save as class…"
+    },
+    {
+      "id": "admin.js.bs_hdr_section_n",
+      "text": "Section · {n} blocks",
+      "plural": {
+        "one": "Section · {n} block"
+      }
     },
     {
       "id": "admin.js.bs_hidden_on",
@@ -1323,6 +1390,10 @@
       "text": "The history did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_hl_add_empty",
+      "text": "Add empty state"
+    },
+    {
       "id": "admin.js.bs_hl_bind",
       "text": "Bind {prop}"
     },
@@ -1451,6 +1522,10 @@
       "text": "Restore {name} from version {version}"
     },
     {
+      "id": "admin.js.bs_hl_section_content",
+      "text": "Change section content"
+    },
+    {
       "id": "admin.js.bs_hl_show",
       "text": "Show {name} on {device}"
     },
@@ -1466,12 +1541,210 @@
       "text": "Split text"
     },
     {
+      "id": "admin.js.bs_hl_unbind",
+      "text": "Unbind {prop}"
+    },
+    {
       "id": "admin.js.bs_hl_unwrap",
       "text": "Unwrap Container"
     },
     {
       "id": "admin.js.bs_hl_wrap",
       "text": "Wrap in Container"
+    },
+    {
+      "id": "admin.js.bs_ic_add_empty",
+      "text": "Add empty state"
+    },
+    {
+      "id": "admin.js.bs_ic_add_filter",
+      "text": "Add filter"
+    },
+    {
+      "id": "admin.js.bs_ic_alt_warn",
+      "text": "Add alt text, or mark the image as decorative."
+    },
+    {
+      "id": "admin.js.bs_ic_anchor_attrs",
+      "text": "Anchor & attributes"
+    },
+    {
+      "id": "admin.js.bs_ic_asc",
+      "text": "Ascending"
+    },
+    {
+      "id": "admin.js.bs_ic_bind_to",
+      "text": "Bind to"
+    },
+    {
+      "id": "admin.js.bs_ic_bound",
+      "text": "{prop} bound to {source}"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_form",
+      "text": "Choose a form"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_library",
+      "text": "Choose from library"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_pdf",
+      "text": "Choose PDF"
+    },
+    {
+      "id": "admin.js.bs_ic_comp_failed",
+      "text": "The component panel did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_ic_desc",
+      "text": "Descending"
+    },
+    {
+      "id": "admin.js.bs_ic_direction",
+      "text": "Direction"
+    },
+    {
+      "id": "admin.js.bs_ic_document",
+      "text": "Document"
+    },
+    {
+      "id": "admin.js.bs_ic_element_id",
+      "text": "Element ID (read only)"
+    },
+    {
+      "id": "admin.js.bs_ic_empty_added",
+      "text": "Empty state added"
+    },
+    {
+      "id": "admin.js.bs_ic_f_attr",
+      "text": "Filter {n} attribute"
+    },
+    {
+      "id": "admin.js.bs_ic_f_days",
+      "text": "Filter {n} days"
+    },
+    {
+      "id": "admin.js.bs_ic_f_op",
+      "text": "Filter {n} operator"
+    },
+    {
+      "id": "admin.js.bs_ic_f_remove",
+      "text": "Remove filter {n}"
+    },
+    {
+      "id": "admin.js.bs_ic_f_removed",
+      "text": "Filter {n} removed"
+    },
+    {
+      "id": "admin.js.bs_ic_f_value",
+      "text": "Filter {n} value"
+    },
+    {
+      "id": "admin.js.bs_ic_filters",
+      "text": "Filters"
+    },
+    {
+      "id": "admin.js.bs_ic_filters_n",
+      "text": "Filters ({n} set)",
+      "plural": {
+        "one": "Filters ({n} set)"
+      }
+    },
+    {
+      "id": "admin.js.bs_ic_form_failed",
+      "text": "The section form did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_ic_literal",
+      "text": "Literal value"
+    },
+    {
+      "id": "admin.js.bs_ic_max_bytes",
+      "text": "At most {n} bytes (some characters take more than one)."
+    },
+    {
+      "id": "admin.js.bs_ic_n_columns",
+      "text": "{n} columns",
+      "plural": {
+        "one": "{n} column"
+      }
+    },
+    {
+      "id": "admin.js.bs_ic_no_content",
+      "text": "This element has no content settings."
+    },
+    {
+      "id": "admin.js.bs_ic_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.js.bs_ic_not_set",
+      "text": "Not set"
+    },
+    {
+      "id": "admin.js.bs_ic_one_per_line",
+      "text": "One item per line."
+    },
+    {
+      "id": "admin.js.bs_ic_path",
+      "text": "Path after the dot"
+    },
+    {
+      "id": "admin.js.bs_ic_pdf_ph",
+      "text": "Download PDF: title (size)"
+    },
+    {
+      "id": "admin.js.bs_ic_pick_schema",
+      "text": "Pick a schema to sort or filter by its fields"
+    },
+    {
+      "id": "admin.js.bs_ic_pick_value",
+      "text": "Pick a value"
+    },
+    {
+      "id": "admin.js.bs_ic_prop_chip",
+      "text": "Prop: {name}"
+    },
+    {
+      "id": "admin.js.bs_ic_remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.js.bs_ic_required",
+      "text": "A value is required."
+    },
+    {
+      "id": "admin.js.bs_ic_sort_attr",
+      "text": "Sort by attribute"
+    },
+    {
+      "id": "admin.js.bs_ic_sort_attr_opt",
+      "text": "Sort by attribute (optional)"
+    },
+    {
+      "id": "admin.js.bs_ic_unbind",
+      "text": "Unbind"
+    },
+    {
+      "id": "admin.js.bs_ic_unbind_aria",
+      "text": "Unbind {prop}"
+    },
+    {
+      "id": "admin.js.bs_ic_unbound",
+      "text": "{prop} unbound"
+    },
+    {
+      "id": "admin.js.bs_ic_unknown_section",
+      "text": "The section type “{type}” is not in this theme. Its content is kept as it is; you can still move, style or remove it."
+    },
+    {
+      "id": "admin.js.bs_ic_use_data",
+      "text": "Use data"
+    },
+    {
+      "id": "admin.js.bs_ic_use_data_for",
+      "text": "Use data for {prop}"
     },
     {
       "id": "admin.js.bs_insert_tab_failed",
@@ -1488,6 +1761,49 @@
     {
       "id": "admin.js.bs_inserted_to",
       "text": "Inserted {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_insp_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.js.bs_insp_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.bs_insp_loading",
+      "text": "Loading…"
+    },
+    {
+      "id": "admin.js.bs_insp_make",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.bs_insp_make_text",
+      "text": "Save this element, pick what can change, reuse it anywhere."
+    },
+    {
+      "id": "admin.js.bs_insp_n_selected",
+      "text": "{n} elements selected. Editing the last one picked.",
+      "plural": {
+        "one": "{n} element selected. Editing the last one picked."
+      }
+    },
+    {
+      "id": "admin.js.bs_insp_panel_failed",
+      "text": "This panel could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.bs_insp_select_hint",
+      "text": "Select an element on the page or in the structure to edit it."
+    },
+    {
+      "id": "admin.js.bs_insp_style_failed",
+      "text": "Style options could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.bs_insp_style_loading",
+      "text": "Loading style options…"
     },
     {
       "id": "admin.js.bs_keep_mine",
@@ -1668,6 +1984,42 @@
     {
       "id": "admin.js.bs_keys_view",
       "text": "View and device"
+    },
+    {
+      "id": "admin.js.bs_kind_accorditem",
+      "text": "Accordion item"
+    },
+    {
+      "id": "admin.js.bs_kind_component",
+      "text": "Theme section"
+    },
+    {
+      "id": "admin.js.bs_kind_container",
+      "text": "Container"
+    },
+    {
+      "id": "admin.js.bs_kind_grid",
+      "text": "Grid"
+    },
+    {
+      "id": "admin.js.bs_kind_loopempty",
+      "text": "Empty state"
+    },
+    {
+      "id": "admin.js.bs_kind_ref",
+      "text": "Component"
+    },
+    {
+      "id": "admin.js.bs_kind_richtext",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.js.bs_kind_section",
+      "text": "Section"
+    },
+    {
+      "id": "admin.js.bs_kind_tabpanel",
+      "text": "Tab panel"
     },
     {
       "id": "admin.js.bs_layout_failed",
@@ -1891,6 +2243,78 @@
       "text": "Not saved. You appear to be offline."
     },
     {
+      "id": "admin.js.bs_op_before_today",
+      "text": "is before today"
+    },
+    {
+      "id": "admin.js.bs_op_eq",
+      "text": "is"
+    },
+    {
+      "id": "admin.js.bs_op_from_today",
+      "text": "is today or later"
+    },
+    {
+      "id": "admin.js.bs_op_gt",
+      "text": "is more than"
+    },
+    {
+      "id": "admin.js.bs_op_gte",
+      "text": "is at least"
+    },
+    {
+      "id": "admin.js.bs_op_lt",
+      "text": "is less than"
+    },
+    {
+      "id": "admin.js.bs_op_lte",
+      "text": "is at most"
+    },
+    {
+      "id": "admin.js.bs_op_ne",
+      "text": "is not"
+    },
+    {
+      "id": "admin.js.bs_op_next_days",
+      "text": "is within the next days"
+    },
+    {
+      "id": "admin.js.bs_ord_manual",
+      "text": "Manual order"
+    },
+    {
+      "id": "admin.js.bs_ord_name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.js.bs_ord_name_desc",
+      "text": "Name, Z to A"
+    },
+    {
+      "id": "admin.js.bs_ord_newest",
+      "text": "Newest"
+    },
+    {
+      "id": "admin.js.bs_ord_oldest",
+      "text": "Oldest"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_30",
+      "text": "Most viewed, last 30 days"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_7",
+      "text": "Most viewed, last 7 days"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_90",
+      "text": "Most viewed, last 90 days"
+    },
+    {
+      "id": "admin.js.bs_ord_updated",
+      "text": "Recently updated"
+    },
+    {
       "id": "admin.js.bs_pages_draft",
       "text": "Draft"
     },
@@ -2035,6 +2459,94 @@
       "text": "Add a section"
     },
     {
+      "id": "admin.js.bs_pm_applies",
+      "text": "Applies to"
+    },
+    {
+      "id": "admin.js.bs_pm_aria",
+      "text": "{name}: sizes and data"
+    },
+    {
+      "id": "admin.js.bs_pm_data",
+      "text": "Data"
+    },
+    {
+      "id": "admin.js.bs_pm_scope_set",
+      "text": "{scope} · set"
+    },
+    {
+      "id": "admin.js.bs_pm_title",
+      "text": "Sizes and data"
+    },
+    {
+      "id": "admin.js.bs_pm_use_data",
+      "text": "Use data…"
+    },
+    {
+      "id": "admin.js.bs_pn_alt",
+      "text": "Alt text"
+    },
+    {
+      "id": "admin.js.bs_pn_count",
+      "text": "Number of columns"
+    },
+    {
+      "id": "admin.js.bs_pn_decorative",
+      "text": "Decorative (no alt text needed)"
+    },
+    {
+      "id": "admin.js.bs_pn_hidden",
+      "text": "Disabled (not rendered)"
+    },
+    {
+      "id": "admin.js.bs_pn_href",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.bs_pn_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.bs_pn_level",
+      "text": "Level"
+    },
+    {
+      "id": "admin.js.bs_pn_linktext",
+      "text": "Link text"
+    },
+    {
+      "id": "admin.js.bs_pn_ordered",
+      "text": "Numbered"
+    },
+    {
+      "id": "admin.js.bs_pn_poster",
+      "text": "Poster image"
+    },
+    {
+      "id": "admin.js.bs_pn_single",
+      "text": "Open one item at a time"
+    },
+    {
+      "id": "admin.js.bs_pn_slug",
+      "text": "Form"
+    },
+    {
+      "id": "admin.js.bs_pn_src",
+      "text": "Image address"
+    },
+    {
+      "id": "admin.js.bs_pn_tag",
+      "text": "HTML tag"
+    },
+    {
+      "id": "admin.js.bs_pn_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.bs_pn_url",
+      "text": "Video address"
+    },
+    {
       "id": "admin.js.bs_popup_blocked",
       "text": "The browser blocked the preview tab. Allow pop-ups for this site."
     },
@@ -2133,6 +2645,14 @@
     {
       "id": "admin.js.bs_ref_missing",
       "text": "Missing component. It was deleted, or it is not a component. Remove this element or add another component."
+    },
+    {
+      "id": "admin.js.bs_ref_missing_name",
+      "text": "(missing)"
+    },
+    {
+      "id": "admin.js.bs_ref_name",
+      "text": "Component: {name}"
     },
     {
       "id": "admin.js.bs_ref_no_props",

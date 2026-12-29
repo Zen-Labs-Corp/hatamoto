@@ -1,6 +1,10 @@
 // The per-loop filters of a plugin items source (pure, no DOM): the params the source declares, the values a
 // loop stores in p.params, how many are set and the value a change leaves behind. inspcontent.js draws them.
 
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
+
 /** The params a source declares; [] for a source without any (or an unknown one). */
 export const declFor = (loopSources, id) => (loopSources ?? []).find((s) => s.id === id)?.params ?? [];
 
@@ -35,4 +39,4 @@ export function nextParams(decl, values, name, raw) {
   return Object.keys(out).length ? out : null;
 }
 
-export const filtersLabel = (n) => (n ? `Filters (${n} set)` : "Filters");
+export const filtersLabel = (n) => (n ? txn(bsT(), "admin.js.bs_ic_filters_n", n, "Filters ({n} set)", "Filters ({n} set)") : tx(bsT(), "admin.js.bs_ic_filters", "Filters"));

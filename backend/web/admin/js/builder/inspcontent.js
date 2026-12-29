@@ -9,8 +9,28 @@ import { seedNode } from "@hm/builder/palette";
 import { plainLabel } from "@hm/builder/inspector";
 import { MAX_FILTERS, MAX_DAYS, MAX_VALUE, attrsFor, sortable, opsFor, valueKind, cleanFilters, staleAfterSchemaChange } from "@hm/builder/loopattrs";
 import { declFor, cleanParams, setCount, nextParams, filtersLabel, tooLong, MAX_PARAM_BYTES } from "@hm/builder/loopparams";
+import { tx, txn } from "@hm/shelllogic";
 
-export const PROP_NAMES = { text: "Text", level: "Level", href: "Link", src: "Image address", url: "Video address", poster: "Poster image", linktext: "Link text", count: "Number of columns", slug: "Form", single: "Open one item at a time", ordered: "Numbered", alt: "Alt text", layout: "Layout", tag: "HTML tag", hidden: "Disabled (not rendered)", decorative: "Decorative (no alt text needed)" };
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
+
+export const PROP_NAMES = {
+  text: tx(bsT(), "admin.js.bs_pn_text", "Text"),
+  level: tx(bsT(), "admin.js.bs_pn_level", "Level"),
+  href: tx(bsT(), "admin.js.bs_pn_href", "Link"),
+  src: tx(bsT(), "admin.js.bs_pn_src", "Image address"),
+  url: tx(bsT(), "admin.js.bs_pn_url", "Video address"),
+  poster: tx(bsT(), "admin.js.bs_pn_poster", "Poster image"),
+  linktext: tx(bsT(), "admin.js.bs_pn_linktext", "Link text"),
+  count: tx(bsT(), "admin.js.bs_pn_count", "Number of columns"),
+  slug: tx(bsT(), "admin.js.bs_pn_slug", "Form"),
+  single: tx(bsT(), "admin.js.bs_pn_single", "Open one item at a time"),
+  ordered: tx(bsT(), "admin.js.bs_pn_ordered", "Numbered"),
+  alt: tx(bsT(), "admin.js.bs_pn_alt", "Alt text"),
+  layout: tx(bsT(), "admin.js.bs_pn_layout", "Layout"),
+  tag: tx(bsT(), "admin.js.bs_pn_tag", "HTML tag"),
+  hidden: tx(bsT(), "admin.js.bs_pn_hidden", "Disabled (not rendered)"),
+  decorative: tx(bsT(), "admin.js.bs_pn_decorative", "Decorative (no alt text needed)"),
+};
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const propName = (k) => plainLabel(PROP_NAMES[k] ?? title(k));
 // Props edited on the Advanced tab, or not by a plain control at all.
@@ -18,19 +38,27 @@ const ADVANCED = new Set(["hidden", "tag", "v1"]);
 const SKIP = new Set(["type", "content", "extra", "target", "rel"]); // target/rel: the element settings chunk
 const INLINE = new Set(["heading", "text"]); // edited with the inline editor
 const ITEMS = new Set(["tabs", "accordion", "gallery", "list"]); // the Items panel (items.js) edits their entries
-const plainEnum = (v) => title(String(v).replaceAll("-", " ")); // icon ids as names: "alert-circle" -> "Alert circle" (no preview: the client has no icon set)
+// icon ids as names: "alert-circle" -> "Alert circle" (no preview: the client has no icon set)
+const plainEnum = (v) => title(String(v).replaceAll("-", " "));
 
 // The Contact button's own wording: the channel as labelled choices, the number/address field with its hint.
-const CONTACT_CHANNELS = { whatsapp: "WhatsApp", call: "Phone", sms: "SMS", email: "Email" };
+const CONTACT_CHANNELS = { whatsapp: "WhatsApp", call: tx(bsT(), "admin.js.bs_ct_call", "Phone"), sms: "SMS", email: tx(bsT(), "admin.js.bs_ct_email", "Email") };
 // The Loop's Order choices as the client reads them (an unknown value shows as itself).
 const LOOP_ORDERS = {
-  newest: "Newest", oldest: "Oldest", updated: "Recently updated", name: "Name", name_desc: "Name, Z to A", manual: "Manual order",
-  popular_7: "Most viewed, last 7 days", popular_30: "Most viewed, last 30 days", popular_90: "Most viewed, last 90 days",
+  newest: tx(bsT(), "admin.js.bs_ord_newest", "Newest"),
+  oldest: tx(bsT(), "admin.js.bs_ord_oldest", "Oldest"),
+  updated: tx(bsT(), "admin.js.bs_ord_updated", "Recently updated"),
+  name: tx(bsT(), "admin.js.bs_ord_name", "Name"),
+  name_desc: tx(bsT(), "admin.js.bs_ord_name_desc", "Name, Z to A"),
+  manual: tx(bsT(), "admin.js.bs_ord_manual", "Manual order"),
+  popular_7: tx(bsT(), "admin.js.bs_ord_popular_7", "Most viewed, last 7 days"),
+  popular_30: tx(bsT(), "admin.js.bs_ord_popular_30", "Most viewed, last 30 days"),
+  popular_90: tx(bsT(), "admin.js.bs_ord_popular_90", "Most viewed, last 90 days"),
 };
 const CONTACT_FIELDS = {
-  to: { name: "Number / address", placeholder: "Blank = business profile", help: "A phone number or an email address. Leave it blank to use the business profile." },
-  message: { name: "Prefilled message", placeholder: "Hello, I have a question", help: "" },
-  label: { name: "Label", placeholder: "Chat on WhatsApp", help: "" },
+  to: { name: tx(bsT(), "admin.js.bs_ct_to", "Number / address"), placeholder: tx(bsT(), "admin.js.bs_ct_to_ph", "Blank = business profile"), help: tx(bsT(), "admin.js.bs_ct_to_help", "A phone number or an email address. Leave it blank to use the business profile.") },
+  message: { name: tx(bsT(), "admin.js.bs_ct_message", "Prefilled message"), placeholder: tx(bsT(), "admin.js.bs_ct_message_ph", "Hello, I have a question"), help: "" },
+  label: { name: tx(bsT(), "admin.js.bs_ct_label", "Label"), placeholder: tx(bsT(), "admin.js.bs_ct_label_ph", "Chat on WhatsApp"), help: "" },
 };
 
 // The order the Content tab lists a kind's props in: the first ones in this order, any other after them (as the server lists them).
@@ -79,7 +107,7 @@ function boundChip(root, id, text) {
 export function createContent(ctx) {
   const { api, root, visibilityGroup, commit, draw, kindInfo, gen, pushRich, setFields } = ctx;
 
-  const setProp = (id, key, value, opts = {}) => commit([{ op: "setProp", id, key, value }], { label: `Change ${propName(key)}`, ...opts });
+  const setProp = (id, key, value, opts = {}) => commit([{ op: "setProp", id, key, value }], { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: propName(key) }), ...opts });
 
   /** The ops for a change of a loop's From, Schema or Context: the sort and filters belong to the schema (and a query loop) they were set for, so they clear in the same step.
    * base: the loop's props before the change (the ones a typing run started with); while the run is on, they are written back or cleared again as the value changes. */
@@ -102,7 +130,7 @@ export function createContent(ctx) {
   function inlineField(node, field) {
     const mine = gen();
     import("@hm/builder/inlinefield")
-      .then((m) => m.upgrade(field, node, { commit, label: "Text", announce: api.announce, current: () => find(api.getDoc(), node.id) ?? node, live: () => mine === gen() && field.isConnected }))
+      .then((m) => m.upgrade(field, node, { commit, label: PROP_NAMES.text, announce: api.announce, current: () => find(api.getDoc(), node.id) ?? node, live: () => mine === gen() && field.isConnected }))
       .then((ctl) => ctl && pushRich(ctl))
       .catch(console.error);
   }
@@ -125,20 +153,20 @@ export function createContent(ctx) {
       if (!pk) ctl.disabled = true;
       ctl.setAttribute("aria-describedby", `${id}-c`);
       tail.append(
-        boundChip(root, `${id}-c`, pk ? `Prop: ${def?.label || pk}` : bound),
-        actButton("Unbind", { "data-focus": "bind", "aria-label": `Unbind ${propName(key).toLowerCase()}`, onclick: () => commit(unbindOps(node.id, key), { label: `Unbind ${propName(key)}` }) && (api.announce(`${propName(key)} unbound`), again("bind")) }),
+        boundChip(root, `${id}-c`, pk ? tx(bsT(), "admin.js.bs_ic_prop_chip", "Prop: {name}", { name: def?.label || pk }) : bound),
+        actButton(tx(bsT(), "admin.js.bs_ic_unbind", "Unbind"), { "data-focus": "bind", "aria-label": tx(bsT(), "admin.js.bs_ic_unbind_aria", "Unbind {prop}", { prop: propName(key).toLowerCase() }), onclick: () => commit(unbindOps(node.id, key), { label: tx(bsT(), "admin.js.bs_hl_unbind", "Unbind {prop}", { prop: propName(key) }) }) && (api.announce(tx(bsT(), "admin.js.bs_ic_unbound", "{prop} unbound", { prop: propName(key) })), again("bind")) }),
       );
     } else {
       // collapsed: the "Use data" toggle opens the source picker under the field and closes it again
-      const open = actButton("Use data", { class: "hm-btn--ghost hm-bs-bindtoggle", "data-focus": "bind", "aria-expanded": "false", "aria-label": `Use data for ${propName(key).toLowerCase()}` });
+      const open = actButton(tx(bsT(), "admin.js.bs_ic_use_data", "Use data"), { class: "hm-btn--ghost hm-bs-bindtoggle", "data-focus": "bind", "aria-expanded": "false", "aria-label": tx(bsT(), "admin.js.bs_ic_use_data_for", "Use data for {prop}", { prop: propName(key).toLowerCase() }) });
       let form = null;
       const build = () => {
         const rows = sourcesFor(api.bindSources, p.bind, inLoop(api.getDoc(), node.id));
         const sel = h("select", { id, class: "hm-field__control", "data-focus": "bind-source" });
-        sel.append(h("option", { value: "", text: "Literal value" }), ...rows.map((r) => h("option", { value: r.source, text: `${r.group}: ${r.label}` })));
-        const path = h("input", { type: "text", class: "hm-field__control", autocomplete: "off", spellcheck: "false", hidden: true, "aria-label": "Path after the dot" });
+        sel.append(h("option", { value: "", text: tx(bsT(), "admin.js.bs_ic_literal", "Literal value") }), ...rows.map((r) => h("option", { value: r.source, text: `${r.group}: ${r.label}` })));
+        const path = h("input", { type: "text", class: "hm-field__control", autocomplete: "off", spellcheck: "false", hidden: true, "aria-label": tx(bsT(), "admin.js.bs_ic_path", "Path after the dot") });
         const done = (src) => {
-          if (commit(bindOps(node.id, key, src), { label: `Bind ${propName(key)}` })) api.announce(`${propName(key)} bound to ${src}`);
+          if (commit(bindOps(node.id, key, src), { label: tx(bsT(), "admin.js.bs_hl_bind", "Bind {prop}", { prop: propName(key) }) })) api.announce(tx(bsT(), "admin.js.bs_ic_bound", "{prop} bound to {source}", { prop: propName(key), source: src }));
           again("bind");
         };
         sel.addEventListener("change", () => {
@@ -152,7 +180,7 @@ export function createContent(ctx) {
           e.preventDefault();
           if (path.value.trim()) done(sel.value.slice(0, sel.value.lastIndexOf("<")) + path.value.trim());
         });
-        return h("div", { class: "hm-bs-bind__form" }, h("label", { class: "hm-field__label", for: id, text: "Bind to" }), sel, path);
+        return h("div", { class: "hm-bs-bind__form" }, h("label", { class: "hm-field__label", for: id, text: tx(bsT(), "admin.js.bs_ic_bind_to", "Bind to") }), sel, path);
       };
       open.addEventListener("click", () => {
         if (form) form.hidden = !form.hidden;
@@ -181,8 +209,8 @@ export function createContent(ctx) {
     const id = `hm-bs-p${++uid}`;
     const cur = node.p?.[p.key];
     const contact = node.t === "contactbutton" ? CONTACT_FIELDS[p.key] : undefined;
-    const name = contact?.name ?? (p.accept === "document" ? "Document" : propName(p.key));
-    const err = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: "A value is required." });
+    const name = contact?.name ?? (p.accept === "document" ? tx(bsT(), "admin.js.bs_ic_document", "Document") : propName(p.key));
+    const err = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: tx(bsT(), "admin.js.bs_ic_required", "A value is required.") });
     let el;
     let run = null; // a typing run's start: the loop's props when the field took focus, and its undo session
     const extra = [];
@@ -192,7 +220,7 @@ export function createContent(ctx) {
       const sw = switchRow(id, name);
       el = sw.input;
       el.checked = cur === true;
-      el.addEventListener("change", () => commit(loopOps(node, p.key, el.checked ? true : null, find(api.getDoc(), node.id)?.p), { label: `Change ${propName(p.key)}` }));
+      el.addEventListener("change", () => commit(loopOps(node, p.key, el.checked ? true : null, find(api.getDoc(), node.id)?.p), { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: propName(p.key) }) }));
       return h("div", { class: "hm-field hm-bs-field hm-bs-field--check" }, sw.label);
     }
     const apply = (raw, opts) => {
@@ -208,13 +236,13 @@ export function createContent(ctx) {
       const cur = () => find(api.getDoc(), node.id)?.p ?? {};
       if (unchanged(api.getDoc(), node.id, p.key, value)) return; // the store's value now, not the one drawn
       // the plain field of a heading/text (until the editor loads, or when it never does) must also drop the html, which wins at render
-      if (p.key === "text" && INLINE.has(node.t)) commit([{ op: "setProp", id: node.id, key: "text", value }, { op: "setProp", id: node.id, key: "html", value: null }], { label: "Change Text", ...opts });
+      if (p.key === "text" && INLINE.has(node.t)) commit([{ op: "setProp", id: node.id, key: "text", value }, { op: "setProp", id: node.id, key: "html", value: null }], { label: tx(bsT(), "admin.js.bs_hl_change_text", "Change Text"), ...opts });
       else if (p.key === "tag" && node.t === "container" && (value === null || value === "div") && cur().aria && !cur().href && !find(api.getDoc(), node.id)?.b?.href) {
         // a plain div takes no accessible name: drop the one it had in the same step
-        commit([{ op: "setProp", id: node.id, key: "tag", value }, { op: "setProp", id: node.id, key: "aria", value: null }], { label: "Change HTML tag", ...opts });
+        commit([{ op: "setProp", id: node.id, key: "tag", value }, { op: "setProp", id: node.id, key: "aria", value: null }], { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: propName("tag") }), ...opts });
       } else {
         const ops = loopOps(node, p.key, value, run?.base ?? cur());
-        commit(ops, { label: `Change ${name}`, ...opts, ...(run && ops.length > 1 ? { coalesce: run.session } : {}) });
+        commit(ops, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }), ...opts, ...(run && ops.length > 1 ? { coalesce: run.session } : {}) });
       }
     };
     if (node.t === "columns" && p.key === "count") {
@@ -230,7 +258,7 @@ export function createContent(ctx) {
             err.textContent = r.refuse ?? "";
             if (r.refuse) return void (el.value = String(node.c?.length ?? n), el.setAttribute("aria-invalid", "true"));
             el.removeAttribute("aria-invalid");
-            if (r.ops.length && commit(r.ops, { label: "Change Number of columns" })) (api.announce(`${n} columns`), draw());
+            if (r.ops.length && commit(r.ops, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: propName("count") }) })) (api.announce(txn(bsT(), "admin.js.bs_ic_n_columns", n, "{n} columns", "{n} column")), draw());
           })
           .catch(console.error);
       });
@@ -241,7 +269,7 @@ export function createContent(ctx) {
       // a select of the site's forms (the stored slug is unchanged)
       const forms = api.options?.forms ?? [];
       el = h("select", { id, class: "hm-field__control", "aria-describedby": `${id}-e` });
-      el.append(h("option", { value: "", text: "Choose a form" }), ...(cur && !forms.includes(cur) ? [cur, ...forms] : forms).map((v) => h("option", { value: v, text: v })));
+      el.append(h("option", { value: "", text: tx(bsT(), "admin.js.bs_ic_choose_form", "Choose a form") }), ...(cur && !forms.includes(cur) ? [cur, ...forms] : forms).map((v) => h("option", { value: v, text: v })));
       el.value = cur ?? "";
       el.addEventListener("change", () => apply(el.value));
       return h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: id, text: name }), el, err);
@@ -278,7 +306,7 @@ export function createContent(ctx) {
     }
     if (kind === "select") {
       el = h("select", { id, class: "hm-field__control", "aria-describedby": `${id}-e` });
-      if (!p.required) el.append(h("option", { value: "", text: "Not set" }));
+      if (!p.required) el.append(h("option", { value: "", text: tx(bsT(), "admin.js.bs_ic_not_set", "Not set") }));
       const plain = p.key === "icon" || (node.t === "icon" && p.key === "name");
       for (const v of p.enum) el.append(h("option", { value: String(v), text: plain ? plainEnum(v) : node.t === "loop" && p.key === "order" ? (LOOP_ORDERS[v] ?? String(v)) : String(v) }));
       el.value = cur === undefined ? (p.required ? String(p.enum[0]) : "") : String(cur);
@@ -303,14 +331,14 @@ export function createContent(ctx) {
       }
       if (kind === "media") {
         const doc = p.accept === "document";
-        extra.push(actButton(doc ? "Choose PDF" : "Choose from library", { "data-hm-media-picker": id, ...(doc ? { "data-hm-media-type": "document" } : {}) }));
+        extra.push(actButton(doc ? tx(bsT(), "admin.js.bs_ic_choose_pdf", "Choose PDF") : tx(bsT(), "admin.js.bs_ic_choose_library", "Choose from library"), { "data-hm-media-picker": id, ...(doc ? { "data-hm-media-type": "document" } : {}) }));
       }
       if (kind === "lines") {
         el.setAttribute("aria-describedby", `${id}-e ${id}-h`);
-        extra.push(h("span", { class: "hm-muted", id: `${id}-h`, text: "One item per line." }));
+        extra.push(h("span", { class: "hm-muted", id: `${id}-h`, text: tx(bsT(), "admin.js.bs_ic_one_per_line", "One item per line.") }));
       }
       if (contact?.placeholder) el.setAttribute("placeholder", contact.placeholder);
-      if (node.t === "pdf" && p.key === "linktext") el.setAttribute("placeholder", "Download PDF: title (size)");
+      if (node.t === "pdf" && p.key === "linktext") el.setAttribute("placeholder", tx(bsT(), "admin.js.bs_ic_pdf_ph", "Download PDF: title (size)"));
       if (contact?.help) {
         el.setAttribute("aria-describedby", `${id}-e ${id}-h`);
         extra.push(h("span", { class: "hm-muted", id: `${id}-h`, text: contact.help }));
@@ -320,7 +348,7 @@ export function createContent(ctx) {
         el.addEventListener("focus", () => (run = { base: find(api.getDoc(), node.id)?.p ?? {}, session: `schema:${node.id}:${++uid}` }));
         el.addEventListener("blur", () => (run = null));
       }
-      el.addEventListener("input", () => apply(el.value, { coalesce: true, label: `Change ${name}` }));
+      el.addEventListener("input", () => apply(el.value, { coalesce: true, label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }) }));
     }
     return h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: id, text: name }), el, ...extra, err);
   }
@@ -338,13 +366,13 @@ export function createContent(ctx) {
           label: name,
           onChange: (html) => {
             const value = html === "" ? null : html;
-            if (!unchanged(api.getDoc(), node.id, p.key, value)) setProp(node.id, p.key, value, { coalesce: true, label: `Change ${name}` });
+            if (!unchanged(api.getDoc(), node.id, p.key, value)) setProp(node.id, p.key, value, { coalesce: true, label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }) });
           },
         });
         pushRich(ctl);
       })
       .catch((err) => console.error("hatamoto: the rich text editor could not be loaded; the plain field still works", err));
-    area.addEventListener("input", () => setProp(node.id, p.key, area.value === "" ? null : area.value, { coalesce: true, label: `Change ${name}` }));
+    area.addEventListener("input", () => setProp(node.id, p.key, area.value === "" ? null : area.value, { coalesce: true, label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }) }));
     return holder;
   }
 
@@ -367,7 +395,7 @@ export function createContent(ctx) {
     const stored = () => find(api.getDoc(), node.id)?.p?.params;
     const change = (d, raw, opts = {}) => {
       const value = nextParams(decl, stored(), d.name, raw);
-      if (!commit([{ op: "setProp", id: node.id, key: "params", value }], { label: `Change ${d.label}`, ...opts })) return;
+      if (!commit([{ op: "setProp", id: node.id, key: "params", value }], { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: d.label }), ...opts })) return;
       toggle.textContent = filtersLabel(setCount(decl, value));
     };
     for (const d of decl) {
@@ -382,7 +410,7 @@ export function createContent(ctx) {
       }
       let el, msg;
       if (d.type === "select") {
-        el = h("select", { id, class: "hm-field__control" }, h("option", { value: "", text: "Not set" }), ...(d.options ?? []).map((o) => h("option", { value: o.value, text: o.label || o.value })));
+        el = h("select", { id, class: "hm-field__control" }, h("option", { value: "", text: tx(bsT(), "admin.js.bs_ic_not_set", "Not set") }), ...(d.options ?? []).map((o) => h("option", { value: o.value, text: o.label || o.value })));
         el.value = typeof cur === "string" ? cur : "";
         el.addEventListener("change", () => change(d, el.value));
       } else if (d.type === "number") {
@@ -400,7 +428,7 @@ export function createContent(ctx) {
           msg.hidden = !bad;
           if (!bad) change(d, el.value, { coalesce: true });
         });
-        msg = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: `At most ${MAX_PARAM_BYTES} bytes (some characters take more than one).` });
+        msg = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: tx(bsT(), "admin.js.bs_ic_max_bytes", "At most {n} bytes (some characters take more than one).", { n: MAX_PARAM_BYTES }) });
       }
       box.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: id, text: d.label }), el, ...(msg ? [msg] : [])));
     }
@@ -412,7 +440,7 @@ export function createContent(ctx) {
     const now = find(api.getDoc(), node.id) ?? node;
     if (now.p?.from && now.p.from !== "query") return null;
     const attrs = now.p?.context ? [] : attrsFor(api.schemaAttrs, now.p?.schema);
-    if (!attrs.length) return h("p", { class: "hm-muted", text: "Pick a schema to sort or filter by its fields" });
+    if (!attrs.length) return h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_ic_pick_schema", "Pick a schema to sort or filter by its fields") });
     const byKey = new Map(attrs.map((a) => [a.key, a]));
     const gid = `hm-bs-p${++uid}`;
     const field = (label, id, control) => h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: id, text: label }), control);
@@ -425,15 +453,15 @@ export function createContent(ctx) {
     // Sort by attribute: one attribute and a direction; the Order field above is used when none is picked.
     const sorts = sortable(attrs);
     const ob = now.p?.order_by;
-    const sortAttr = select({ id: `${gid}-sort` }, [["", "None"], ...sorts.map((a) => [a.key, a.label])], sorts.some((a) => a.key === ob?.attr) ? ob.attr : "");
-    const sortDir = select({ id: `${gid}-dir` }, [["asc", "Ascending"], ["desc", "Descending"]], ob?.dir === "desc" ? "desc" : "asc");
+    const sortAttr = select({ id: `${gid}-sort` }, [["", tx(bsT(), "admin.js.bs_ic_none", "None")], ...sorts.map((a) => [a.key, a.label])], sorts.some((a) => a.key === ob?.attr) ? ob.attr : "");
+    const sortDir = select({ id: `${gid}-dir` }, [["asc", tx(bsT(), "admin.js.bs_ic_asc", "Ascending")], ["desc", tx(bsT(), "admin.js.bs_ic_desc", "Descending")]], ob?.dir === "desc" ? "desc" : "asc");
     const sortChange = () => {
       dirField.hidden = !sortAttr.value;
-      setProp(node.id, "order_by", sortAttr.value ? { attr: sortAttr.value, dir: sortDir.value } : null, { label: "Change Sort by attribute" });
+      setProp(node.id, "order_by", sortAttr.value ? { attr: sortAttr.value, dir: sortDir.value } : null, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_ic_sort_attr", "Sort by attribute") }) });
     };
     sortAttr.addEventListener("change", sortChange);
     sortDir.addEventListener("change", sortChange);
-    const dirField = field("Direction", `${gid}-dir`, sortDir);
+    const dirField = field(tx(bsT(), "admin.js.bs_ic_direction", "Direction"), `${gid}-dir`, sortDir);
     dirField.hidden = !sortAttr.value;
 
     // Filters: rows live here so a half-filled row is kept; only complete rows are stored.
@@ -445,9 +473,9 @@ export function createContent(ctx) {
     const store = (opts = {}) => {
       const value = cleanFilters(rows, attrs);
       const cur = find(api.getDoc(), node.id)?.p?.filters ?? null;
-      if (JSON.stringify(value) !== JSON.stringify(cur)) setProp(node.id, "filters", value, { label: "Change Filters", ...opts });
+      if (JSON.stringify(value) !== JSON.stringify(cur)) setProp(node.id, "filters", value, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_ic_filters", "Filters") }), ...opts });
     };
-    const add = actButton("Add filter", {
+    const add = actButton(tx(bsT(), "admin.js.bs_ic_add_filter", "Add filter"), {
       onclick: () => {
         const a = attrs[0];
         rows.push({ attr: a.key, op: opsFor(a.type)[0][0], value: "", days: "" });
@@ -459,13 +487,13 @@ export function createContent(ctx) {
       const a = byKey.get(row.attr);
       const n = i + 1;
       const ctl = (kind, props) => {
-        const el = kind === "select" ? select({ ...props }, [["", "Pick a value"], ...(a.enum ?? []).map((v) => [v, v])], row.value) : h("input", { class: "hm-field__control", ...props });
+        const el = kind === "select" ? select({ ...props }, [["", tx(bsT(), "admin.js.bs_ic_pick_value", "Pick a value")], ...(a.enum ?? []).map((v) => [v, v])], row.value) : h("input", { class: "hm-field__control", ...props });
         if (kind !== "select") el.value = kind === "days" ? row.days : row.value;
         return el;
       };
       const kind = valueKind(a.type, row.op);
-      const attrSel = select({ "aria-label": `Filter ${n} attribute`, "data-focus": `f${n}a` }, attrs.map((x) => [x.key, x.label]), row.attr);
-      const opSel = select({ "aria-label": `Filter ${n} operator`, "data-focus": `f${n}o` }, opsFor(a.type), row.op);
+      const attrSel = select({ "aria-label": tx(bsT(), "admin.js.bs_ic_f_attr", "Filter {n} attribute", { n }), "data-focus": `f${n}a` }, attrs.map((x) => [x.key, x.label]), row.attr);
+      const opSel = select({ "aria-label": tx(bsT(), "admin.js.bs_ic_f_op", "Filter {n} operator", { n }), "data-focus": `f${n}o` }, opsFor(a.type), row.op);
       attrSel.addEventListener("change", () => {
         row.attr = attrSel.value;
         row.op = opsFor(byKey.get(row.attr).type)[0][0];
@@ -481,24 +509,24 @@ export function createContent(ctx) {
       });
       let val = null;
       if (kind === "select") {
-        val = ctl("select", { "aria-label": `Filter ${n} value` });
+        val = ctl("select", { "aria-label": tx(bsT(), "admin.js.bs_ic_f_value", "Filter {n} value", { n }) });
         val.addEventListener("change", () => ((row.value = val.value), store()));
       } else if (kind !== "none") {
         const days = kind === "days";
-        val = ctl(kind, days ? { type: "number", min: "0", max: String(MAX_DAYS), step: "1", "aria-label": `Filter ${n} days` } : kind === "number" ? { type: "number", step: "any", "aria-label": `Filter ${n} value` } : { type: "text", maxlength: String(MAX_VALUE), "aria-label": `Filter ${n} value` });
+        val = ctl(kind, days ? { type: "number", min: "0", max: String(MAX_DAYS), step: "1", "aria-label": tx(bsT(), "admin.js.bs_ic_f_days", "Filter {n} days", { n }) } : kind === "number" ? { type: "number", step: "any", "aria-label": tx(bsT(), "admin.js.bs_ic_f_value", "Filter {n} value", { n }) } : { type: "text", maxlength: String(MAX_VALUE), "aria-label": tx(bsT(), "admin.js.bs_ic_f_value", "Filter {n} value", { n }) });
         val.addEventListener("input", () => {
           row[days ? "days" : "value"] = val.value;
           store({ coalesce: true });
         });
       }
-      const remove = actButton("Remove", {
-        "aria-label": `Remove filter ${n}`,
+      const remove = actButton(tx(bsT(), "admin.js.bs_ic_remove", "Remove"), {
+        "aria-label": tx(bsT(), "admin.js.bs_ic_f_remove", "Remove filter {n}", { n }),
         onclick: () => {
           rows.splice(i, 1);
           draw1(Math.min(i, rows.length - 1), "a");
           if (!rows.length) add.focus();
           store();
-          api.announce(`Filter ${n} removed`);
+          api.announce(tx(bsT(), "admin.js.bs_ic_f_removed", "Filter {n} removed", { n }));
         },
       });
       return h("div", { class: "hm-bs-frow" }, attrSel, remove, opSel, val);
@@ -509,7 +537,7 @@ export function createContent(ctx) {
       if (focusRow >= 0) box.querySelector(`[data-focus="f${focusRow + 1}${part}"]`)?.focus();
     };
     draw1(-1);
-    return h("div", { class: "hm-bs-attrs" }, field("Sort by attribute (optional)", `${gid}-sort`, sortAttr), dirField, h("span", { class: "hm-field__label", text: "Filters" }), box);
+    return h("div", { class: "hm-bs-attrs" }, field(tx(bsT(), "admin.js.bs_ic_sort_attr_opt", "Sort by attribute (optional)"), `${gid}-sort`, sortAttr), dirField, h("span", { class: "hm-field__label", text: tx(bsT(), "admin.js.bs_ic_filters", "Filters") }), box);
   }
 
   /** opts.only: [key, ...aliases] of the one content field to show (the Inspector's field mode); the other fields stay in the form, hidden. */
@@ -522,7 +550,7 @@ export function createContent(ctx) {
         .then(({ refPanel }) => {
           if (mine === gen() && slot.isConnected) slot.replaceWith(refPanel(node, { reuse: api.reuse, getDoc: api.getDoc, commit, select: api.select, announce: api.announce, csrf: api.csrf }));
         })
-        .catch((err) => slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: `The component panel did not load. Reload the page. ${err.message}` })));
+        .catch((err) => slot.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: tx(bsT(), "admin.js.bs_ic_comp_failed", "The component panel did not load. Reload the page. {error}", { error: err.message }) })));
       return slot;
     }
     const panel = h("div", { class: "hm-bs-content" });
@@ -563,10 +591,10 @@ export function createContent(ctx) {
     if (node.t !== "component") import("@hm/builder/elementsettings").then((m) => m.contentExtras(node, panel, { api, commit })).catch(console.error);
     if (node.t === "loop" && !(node.c ?? []).some((c) => c.t === "loopempty")) {
       const add = seedNode({ t: "loopempty", c: [{ t: "text", p: { text: "Nothing here yet." } }] });
-      panel.append(actButton("Add empty state", { onclick: () => commit([{ op: "insert", parent: node.id, index: (node.c ?? []).length, node: add }], { label: "Add empty state" }) && (api.announce("Empty state added"), draw()) }));
+      panel.append(actButton(tx(bsT(), "admin.js.bs_ic_add_empty", "Add empty state"), { onclick: () => commit([{ op: "insert", parent: node.id, index: (node.c ?? []).length, node: add }], { label: tx(bsT(), "admin.js.bs_hl_add_empty", "Add empty state") }) && (api.announce(tx(bsT(), "admin.js.bs_ic_empty_added", "Empty state added")), draw()) }));
     }
     if (node.t === "image") {
-      const warn = warnNote("Add alt text, or mark the image as decorative.", { role: "status" });
+      const warn = warnNote(tx(bsT(), "admin.js.bs_ic_alt_warn", "Add alt text, or mark the image as decorative."), { role: "status" });
       const sync = () => {
         const now = find(api.getDoc(), node.id);
         warn.hidden = !now || !needsAlt(now);
@@ -579,14 +607,14 @@ export function createContent(ctx) {
     if (node.t === "component") {
       const type = node.p?.type;
       if (!api.sections.some((s) => s.type === type)) {
-        panel.append(h("p", { class: "hm-muted", text: `The section type “${type ?? ""}” is not in this theme. Its content is kept as it is; you can still move, style or remove it.` }));
+        panel.append(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_ic_unknown_section", "The section type “{type}” is not in this theme. Its content is kept as it is; you can still move, style or remove it.", { type: type ?? "" }) }));
       } else {
         const holder = h("div", { class: "hm-bs-fieldsholder" });
         panel.append(holder);
         const id = node.id;
         // fields.js is a lazy chunk (prefetched when idle); a redraw before it arrives cancels the mount.
         const mine = gen();
-        const wait = h("p", { class: "hm-muted", role: "status", text: "Loading the section form…" });
+        const wait = h("p", { class: "hm-muted", role: "status", text: tx(bsT(), "admin.js.bs_fields_loading", "Loading the section form…") });
         holder.append(wait);
         let real = null;
         setFields({ destroy: () => real?.destroy(), sync: (next, prev) => !!real?.sync?.(next.p?.content, prev.p?.content) });
@@ -610,14 +638,14 @@ export function createContent(ctx) {
               onContent: (content) => {
                 const now = find(api.getDoc(), id);
                 if (!now || JSON.stringify(now.p?.content ?? {}) === JSON.stringify(content)) return;
-                commit([{ op: "setProp", id, key: "content", value: content }], { coalesce: true, label: "Change section content" });
+                commit([{ op: "setProp", id, key: "content", value: content }], { coalesce: true, label: tx(bsT(), "admin.js.bs_hl_section_content", "Change section content") });
               },
             });
           })
-          .catch((err) => wait.replaceWith(h("p", { class: "hm-muted", role: "alert", text: `The section form did not load. Reload the page. ${err.message}` })));
+          .catch((err) => wait.replaceWith(h("p", { class: "hm-muted", role: "alert", text: tx(bsT(), "admin.js.bs_ic_form_failed", "The section form did not load. Reload the page. {error}", { error: err.message }) })));
       }
     } else if (!props.length && !ITEMS.has(node.t)) {
-      panel.append(h("p", { class: "hm-muted", text: "This element has no content settings." }));
+      panel.append(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_ic_no_content", "This element has no content settings.") }));
     }
     return panel;
   }
@@ -633,7 +661,7 @@ export function createContent(ctx) {
     const idf = `hm-bs-id${++uid}`;
     const idEl = h("input", { id: idf, class: "hm-field__control", type: "text", readonly: true });
     idEl.value = node.id;
-    panel.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: idf, text: "Element ID (read only)" }), idEl));
+    panel.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: idf, text: tx(bsT(), "admin.js.bs_ic_element_id", "Element ID (read only)") }), idEl));
     for (const p of kindInfo(node.t)?.props ?? []) if (p.key === "hidden" || (p.key === "tag" && p.enum)) panel.append(propField(node, { ...p }));
     // Show on and Show as live here, not on the Design tab; the slot keeps their place while the style chunk loads.
     const visibility = h("div", { class: "hm-bs-visibility" });
@@ -642,7 +670,7 @@ export function createContent(ctx) {
     visibilityGroup(node)
       .then((group) => mine === gen() && visibility.isConnected && visibility.replaceWith(scaled(group)))
       .catch(console.error);
-    panel.append(h("h4", { class: "hm-bs-grp__hd", text: "Anchor & attributes" }));
+    panel.append(h("h4", { class: "hm-bs-grp__hd", text: tx(bsT(), "admin.js.bs_ic_anchor_attrs", "Anchor & attributes") }));
     import("@hm/builder/elementsettings").then((m) => (m.advancedExtras(node, panel, { api, commit }), scaled(panel))).catch(console.error);
     return scaled(panel);
   }

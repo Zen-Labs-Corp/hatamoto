@@ -50,7 +50,7 @@ export function reuseItems(reuse) {
 /** Navigator/inspector label of a ref node; blocks is [{id,name}]. */
 export function refLabel(node, blocks) {
   const b = (blocks ?? []).find((x) => x.id === node?.p?.block);
-  return refName(b ? b.name : "(missing)");
+  return refName(b ? b.name : tx(bsT(), "admin.js.bs_ref_missing_name", "(missing)"));
 }
 
 const hasKind = (n, t) => n.t === t || (n.c ?? []).some((c) => hasKind(c, t));

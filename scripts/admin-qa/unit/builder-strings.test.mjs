@@ -53,6 +53,18 @@ const pack = {
   "admin.js.bs_cols_refuse": "[p] refuse",
   "admin.js.bs_hl_split_text": "[p] split",
   "admin.js.bs_hl_change_text": "[p] Change text",
+  "admin.js.bs_kind_accorditem": "[p] acc",
+  "admin.js.bs_ref_name": "[p] comp {name}",
+  "admin.js.bs_ref_missing_name": "[p] gone",
+  "admin.js.bs_kind_grid": "[p] grid",
+  "admin.js.bs_pm_use_data": "[p] data…",
+  "admin.js.bs_pm_scope_set": "[p] {scope} set",
+  "admin.js.bs_hdr_section_n": "[p] sec {n}",
+  "admin.js.bs_pn_count": "[p] cols",
+  "admin.js.bs_ord_newest": "[p] new",
+  "admin.js.bs_ic_filters_n": "[p] filters {n}",
+  "admin.js.bs_kind_loopempty": "[p] empty",
+  "admin.js.bs_op_lt": "[p] lt",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -180,7 +192,60 @@ test("the columns refusal and the inline text history label read the pack", asyn
   assert.equal(seen, "[p] Change text");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops"];
+test("kind names, component row names and container names read the pack", async () => {
+  const { makeKindNames } = await import(new URL("../../../backend/web/admin/js/builder/kindnames.js", import.meta.url));
+  assert.equal(makeKindNames()("accorditem"), "[p] acc");
+  assert.equal(makeKindNames()("loopempty"), "[p] empty");
+  const { refLabel } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
+  assert.equal(refLabel({ p: { block: "zz" } }, []), "[p] comp [p] gone");
+  const { label } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  assert.equal(label({ id: "g", t: "container", p: { layout: "grid" } }), "[p] grid");
+});
+
+test("the property menu and the inspector header read the pack", async () => {
+  const { menuModel } = await import(new URL("../../../backend/web/admin/js/builder/propmenu.js", import.meta.url));
+  const items = menuModel({ device: "base", setAt: (bp) => bp === "sm", data: true });
+  assert.equal(items.at(-1).text, "[p] data…");
+  assert.ok(items.find((i) => i.bp === "sm").text.startsWith("[p] "));
+  assert.equal(items.find((i) => i.bp === "md").text.startsWith("[p] "), false);
+  const el = (tag) => {
+    const e = { tag, attrs: {}, kids: [], textContent: "", classList: { toggle() {}, add() {}, contains: () => false }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; }, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, addEventListener() {}, querySelector: () => null, hidePopover() {} };
+    return e;
+  };
+  const real = globalThis.document.createElement;
+  globalThis.document.createElement = el;
+  try {
+    const { header } = await import(new URL("../../../backend/web/admin/js/builder/inspheader.js", import.meta.url));
+    const sec = { id: "s", t: "container", p: { tag: "section" }, c: [{ id: "a", t: "text", c: [] }, { id: "b", t: "text", c: [] }] };
+    const out = header({ node: sec, name: "Sec", api: { getDoc: () => ({ nodes: [sec] }), select() {}, rename() {}, copyStyle() {}, pasteStyle() {} } });
+    const found = [];
+    const walk = (n) => (found.push(n), (n.kids ?? []).forEach(walk));
+    walk(out);
+    assert.ok(found.some((n) => n.attrs?.class === "hm-bs-sub" && n.textContent === "[p] sec 2"));
+  } finally {
+    globalThis.document.createElement = real;
+  }
+});
+
+test("the Content tab prop names read the pack", async () => {
+  const { propName, PROP_NAMES } = await import(new URL("../../../backend/web/admin/js/builder/inspcontent.js", import.meta.url));
+  assert.equal(propName("count"), "[p] cols");
+  assert.equal(propName("text"), "Text");
+  assert.equal(PROP_NAMES.count, "[p] cols");
+});
+
+test("the loop filters label reads the pack", async () => {
+  const { filtersLabel } = await import(new URL("../../../backend/web/admin/js/builder/loopparams.js", import.meta.url));
+  assert.equal(filtersLabel(2), "[p] filters 2");
+  assert.equal(filtersLabel(0), "Filters");
+});
+
+test("the loop filter operators read the pack and keep their codes", async () => {
+  const { opsFor } = await import(new URL("../../../backend/web/admin/js/builder/loopattrs.js", import.meta.url));
+  assert.deepEqual(opsFor("number").slice(0, 3), [["eq", "is"], ["lt", "[p] lt"], ["lte", "is at most"]]);
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

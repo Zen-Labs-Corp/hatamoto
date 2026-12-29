@@ -621,7 +621,7 @@ func TestOutlineInlineHTML(t *testing.T) {
 	}
 }
 
-// js/builder/kindnames.js (FIX) is the builder's copy of builderKindNames; the two must say the same.
+// js/builder/kindnames.js (fixName) is the builder's copy of builderKindNames; the two must say the same.
 func TestOutlineKindNamesMirrorJS(t *testing.T) {
 	t.Parallel()
 
@@ -630,7 +630,7 @@ func TestOutlineKindNamesMirrorJS(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := map[string]string{}
-	for _, m := range regexp.MustCompile(`(\w+): "([^"]+)"`).FindAllStringSubmatch(string(regexp.MustCompile(`(?m)^const FIX = \{.*\};`).Find(src)), -1) {
+	for _, m := range regexp.MustCompile(`case "(\w+)": return tx\(bsT\(\), "admin\.js\.\w+", "([^"]+)"\);`).FindAllStringSubmatch(string(src), -1) {
 		got[m[1]] = m[2]
 	}
 	if len(got) != len(builderKindNames) {
