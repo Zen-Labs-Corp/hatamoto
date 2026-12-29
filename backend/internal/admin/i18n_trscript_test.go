@@ -69,3 +69,25 @@ func TestTrScriptTemplate(t *testing.T) {
 		t.Fatalf("value %q: %v", val, err)
 	}
 }
+
+func TestAdminTrScriptPluralForms(t *testing.T) {
+	st, _ := fixtureLanguages(t)
+	v := &View{loc: st.AdminLocalizer(context.Background(), i18ntest.PseudoTag, "")}
+	var m map[string]string
+	if err := jsonx.Unmarshal([]byte(adminTrScript(v, "admin.t.items", "admin.t.hello")), &m); err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 3 || m["admin.t.items"] != i18ntest.Pseudo("{n} items") || m["admin.t.items:one"] != i18ntest.Pseudo("{n} item") || m["admin.t.hello"] == "" {
+		t.Fatalf("map = %v", m)
+	}
+	if _, ok := m["admin.t.hello:one"]; ok {
+		t.Fatalf("an id without plural forms got a form key: %v", m)
+	}
+	if got := adminTrScript(&View{}, "admin.t.items"); got != "" {
+		t.Fatalf("english = %q", got)
+	}
+	eng := &View{}
+	if n := testing.AllocsPerRun(100, func() { _ = adminTrScript(eng, "admin.t.items", "admin.t.hello") }); n > 0 {
+		t.Fatalf("english path allocates %v", n)
+	}
+}

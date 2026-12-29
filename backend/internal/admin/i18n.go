@@ -168,16 +168,33 @@ func adminLocalizerOf(v any) i18n.Localizer {
 // with tx, for the element it owns: {{with trScript . "admin.js.x" "admin.js.y"}}
 // data-hm-t="{{.}}"{{end}}. It is the JSON object of the ids whose text in the
 // view's language comes from a pack, or "" when there is none, so an English
-// page carries no attribute. Plain text: html/template escapes it.
+// page carries no attribute. Plain text: html/template escapes it. For an id with plural
+// forms it also emits id:<form> for each form of the view's language that has pack
+// text; txn picks among them.
 func adminTrScript(v any, ids ...string) string {
 	l := adminLocalizerOf(v)
+	if !l.Localized() {
+		return "" // English: no attribute
+	}
 	var m map[string]string
+	put := func(k, s string) {
+		if m == nil {
+			m = make(map[string]string, len(ids))
+		}
+		m[k] = s
+	}
+	forms := i18n.PluralForms(l.Locale())
 	for _, id := range ids {
 		if s, ok := l.Text(id); ok {
-			if m == nil {
-				m = make(map[string]string, len(ids))
+			put(id, s)
+		}
+		for _, f := range forms {
+			if f == "other" {
+				continue
 			}
-			m[id] = s
+			if s, ok := l.Text(i18n.Key(id, f)); ok {
+				put(i18n.Key(id, f), s)
+			}
 		}
 	}
 	if m == nil {
