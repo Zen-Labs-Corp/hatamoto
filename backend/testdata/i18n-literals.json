@@ -152,12 +152,10 @@
       }
     },
     "web/admin/js/aia": {
-      "total": 12,
+      "total": 7,
       "files": {
         "fmt.js": 1,
         "model.js": 3,
-        "page.js": 2,
-        "policy.js": 3,
         "timechart.js": 3
       }
     },

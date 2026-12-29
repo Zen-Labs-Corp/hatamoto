@@ -58,7 +58,7 @@ var shellScriptIDs = []string{
 	"admin.js.msel_no_match", "admin.js.msel_clear", "admin.js.msel_select", "admin.js.msel_none",
 	"admin.js.range_start", "admin.js.range_end", "admin.js.n_selected", "admin.js.range_prev", "admin.js.range_next",
 	"admin.common.cancel", "admin.js.untitled_field", "admin.js.pick_document", "admin.js.pick_audio", "admin.js.pick_image", "admin.js.loading_documents", "admin.js.loading_audio", "admin.js.loading_images", "admin.js.picker_failed", "admin.js.file_type", "admin.js.file_too_large", "admin.js.remove_name", "admin.js.upload_files", "admin.js.uploading", "admin.js.waiting", "admin.js.uploading_pct", "admin.js.upload_failed",
-	"admin.js.unsaved", "admin.js.saving", "admin.js.saved", "admin.js.seo_failed", "admin.js.seo_conflict", "admin.js.on", "admin.js.off", "admin.js.sent_review", "admin.js.seo_is_now", "admin.js.seo_conflict_list", "admin.js.retry", "admin.js.save",
+	"admin.js.unsaved", "admin.js.saving", "admin.js.saved", "admin.js.seo_failed", "admin.js.seo_conflict", "admin.js.on", "admin.js.off", "admin.js.sent_review", "admin.js.seo_is_now", "admin.js.seo_conflict_list", "admin.js.retry", "admin.js.save", "admin.js.aia_pending", "admin.js.aia_policy_idle", "admin.js.aia_ai_share", "admin.js.aia_loading",
 }
 
 func TestShellScriptStringsEnglishHasNoAttribute(t *testing.T) {

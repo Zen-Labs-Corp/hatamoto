@@ -432,6 +432,25 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.aia_ai_share",
+      "text": "AI share"
+    },
+    {
+      "id": "admin.js.aia_loading",
+      "text": "Loading"
+    },
+    {
+      "id": "admin.js.aia_pending",
+      "text": "{n} policy changes are not saved yet.",
+      "plural": {
+        "one": "{n} policy change is not saved yet."
+      }
+    },
+    {
+      "id": "admin.js.aia_policy_idle",
+      "text": "Save applies every choice here to robots.txt."
+    },
+    {
       "id": "admin.js.backupkey_generated",
       "text": "Save the private key in your password manager, then press I saved the private key."
     },
