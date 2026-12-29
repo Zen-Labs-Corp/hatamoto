@@ -142,6 +142,8 @@ bash "$QA/backups-seed.sh"
 [ "${QA_SEED_ANALYTICS:-}" != 1 ] || bash "$QA/analytics-seed.sh"
 # QA_SEED_COMMENTS=1: commenters and comments in every status (comments themselves stay switched off).
 [ "${QA_SEED_COMMENTS:-}" != 1 ] || bash "$QA/comments-seed.sh"
+# QA_SEED_REFS=1: an entry that pages and a menu use, with the usage index rebuilt (ref-usage.mjs).
+[ "${QA_SEED_REFS:-}" != 1 ] || bash "$QA/ref-usage-seed.sh"
 # QA_SEED_HOSTING=1: static mode (directory target) and three export runs, the newest failed (banner + Failed badge).
 [ "${QA_SEED_HOSTING:-}" != 1 ] || bash "$QA/hosting-seed.sh"
 # review-edit-flow.mjs: an author with a published post and the review switch on (it would change every other screen, so only when asked for).
