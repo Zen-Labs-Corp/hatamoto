@@ -5,21 +5,24 @@
 // meanwhile. Format commands go out through canvas.format; nothing here reads or writes the page text.
 import { h } from "@hm/builder/dom";
 import { validateLinkURL } from "@hm/editor/links";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const GAP = 6;
 // [command, label, mark it shows as pressed, accessible name]
 const BUTTONS = [
-  ["bold", "B", "bold", "Bold"],
-  ["italic", "I", "italic", "Italic"],
-  ["underline", "U", "underline", "Underline"],
-  ["strike", "S", "strike", "Strikethrough"],
-  ["code", "</>", "code", "Code"],
-  ["link", "Link", "link", "Link"],
-  ["clear", "Clear", null, "Clear formatting"],
+  ["bold", "B", "bold", tx(editorT(), "admin.js.ed_bold", "Bold")],
+  ["italic", "I", "italic", tx(editorT(), "admin.js.ed_italic", "Italic")],
+  ["underline", "U", "underline", tx(editorT(), "admin.js.ed_underline", "Underline")],
+  ["strike", "S", "strike", tx(editorT(), "admin.js.ed_strike", "Strikethrough")],
+  ["code", "</>", "code", tx(editorT(), "admin.js.ed_code_mark", "Code")],
+  ["link", tx(editorT(), "admin.js.ed_link", "Link"), "link", tx(editorT(), "admin.js.ed_link", "Link")],
+  ["clear", tx(editorT(), "admin.js.cv_lbl_clear", "Clear"), null, tx(editorT(), "admin.js.cv_clear_formatting", "Clear formatting")],
 ];
 const KEYS = { bold: "Ctrl/Cmd+B", italic: "Ctrl/Cmd+I", underline: "Ctrl/Cmd+U", link: "Ctrl/Cmd+K" };
 /** The tooltip of a bar button: its name and its shortcut. Pure. */
-export const titleOf = (cmd, name) => (KEYS[cmd] ? `${name} (${KEYS[cmd]})` : name);
+export const titleOf = (cmd, name) => (KEYS[cmd] ? tx(editorT(), "admin.js.cv_with_shortcut", "{name} ({keys})", { name, keys: KEYS[cmd] }) : name);
 /** A heading takes only these; a text takes them all. */
 export const HEADING_CMDS = ["bold", "italic", "link", "clear"];
 export const cmdsFor = (kind) => (kind === "heading" ? HEADING_CMDS : BUTTONS.map(([cmd]) => cmd));
@@ -69,19 +72,19 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
     h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": cmd, "aria-label": name, title: titleOf(cmd, name), "aria-pressed": mark ? "false" : null, "aria-expanded": cmd === "link" ? "false" : null, "aria-controls": cmd === "link" ? "hm-fmt-link" : null, text }),
   );
   const linkBtn = buttons[BUTTONS.findIndex(([cmd]) => cmd === "link")];
-  const href = h("input", { type: "text", id: "hm-fmt-href", class: "hm-field__control", inputmode: "url", autocomplete: "off", "aria-describedby": "hm-fmt-err", placeholder: "https:// or /page" });
+  const href = h("input", { type: "text", id: "hm-fmt-href", class: "hm-field__control", inputmode: "url", autocomplete: "off", "aria-describedby": "hm-fmt-err", placeholder: tx(editorT(), "admin.js.cv_link_placeholder", "https:// or /page") });
   const choices = h("datalist", { id: "hm-fmt-pages" });
   href.setAttribute("list", "hm-fmt-pages");
   const tab = h("input", { type: "checkbox", id: "hm-fmt-tab", class: "hm-field__box", role: "switch" });
   const error = h("p", { class: "hm-field__error", id: "hm-fmt-err", role: "alert", hidden: true });
-  const form = h("form", { class: "hm-pe__fmt-link", id: "hm-fmt-link", hidden: true, "aria-label": "Link" },
-    h("label", { class: "hm-pe__fmt-addr", for: "hm-fmt-href", text: "Link address" }), href, choices,
-    h("label", { class: "hm-field__check hm-switch hm-pe__fmt-tab", for: "hm-fmt-tab" }, tab, h("span", { text: "Open in new tab" })),
-    h("button", { type: "submit", class: "hm-btn hm-btn--sm hm-btn--primary", text: "Apply" }),
-    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": "unlink", text: "Remove link" }),
+  const form = h("form", { class: "hm-pe__fmt-link", id: "hm-fmt-link", hidden: true, "aria-label": tx(editorT(), "admin.js.cv_link_form", "Link") },
+    h("label", { class: "hm-pe__fmt-addr", for: "hm-fmt-href", text: tx(editorT(), "admin.js.ed_link_address", "Link address") }), href, choices,
+    h("label", { class: "hm-field__check hm-switch hm-pe__fmt-tab", for: "hm-fmt-tab" }, tab, h("span", { text: tx(editorT(), "admin.js.cv_open_new_tab", "Open in new tab") })),
+    h("button", { type: "submit", class: "hm-btn hm-btn--sm hm-btn--primary", text: tx(editorT(), "admin.js.ed_apply", "Apply") }),
+    h("button", { type: "button", class: "hm-btn hm-btn--sm", "data-cmd": "unlink", text: tx(editorT(), "admin.js.cv_remove_link", "Remove link") }),
     error,
   );
-  const bar = h("div", { class: "hm-pe__fmt", role: "toolbar", "aria-label": "Text formatting", hidden: true }, h("div", { class: "hm-pe__fmt-row" }, ...buttons), form);
+  const bar = h("div", { class: "hm-pe__fmt", role: "toolbar", "aria-label": tx(editorT(), "admin.js.cv_text_formatting", "Text formatting"), hidden: true }, h("div", { class: "hm-pe__fmt-row" }, ...buttons), form);
 
   const reveal = () => {
     const shows = cmdsFor(sel.kind);
@@ -186,7 +189,7 @@ export function mountBar(canvas, { announce = () => {}, pages = () => [] } = {})
       sel = s;
       if (isCollapsed(s) && form.hidden) bar.hidden = true; // typing: no bar over the line; the link form keeps it
       else reveal();
-      if (applied && Date.now() - applied < 1500 && s.marks.includes("link")) announce("Link applied");
+      if (applied && Date.now() - applied < 1500 && s.marks.includes("link")) announce(tx(editorT(), "admin.js.cv_link_applied", "Link applied"));
       applied = 0;
     },
     hide,

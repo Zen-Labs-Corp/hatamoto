@@ -219,13 +219,11 @@
       }
     },
     "web/admin/js/canvas": {
-      "total": 37,
+      "total": 22,
       "files": {
         "chrome.js": 9,
         "chromemodel.js": 8,
         "direct.js": 4,
-        "fmtbar.js": 6,
-        "host.js": 9,
         "padding.js": 1
       }
     },

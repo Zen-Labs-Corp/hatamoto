@@ -802,6 +802,70 @@
       "text": "Press ⌘C to copy."
     },
     {
+      "id": "admin.js.cv_clear_formatting",
+      "text": "Clear formatting"
+    },
+    {
+      "id": "admin.js.cv_dismiss_tip",
+      "text": "Dismiss the tip"
+    },
+    {
+      "id": "admin.js.cv_edit_menus",
+      "text": "Edit menus"
+    },
+    {
+      "id": "admin.js.cv_footer_hint",
+      "text": "The site footer is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_header_hint",
+      "text": "The site header is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_lbl_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.cv_link_applied",
+      "text": "Link applied"
+    },
+    {
+      "id": "admin.js.cv_link_form",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.cv_link_placeholder",
+      "text": "https:// or /page"
+    },
+    {
+      "id": "admin.js.cv_open_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.js.cv_page_preview",
+      "text": "Page preview"
+    },
+    {
+      "id": "admin.js.cv_page_preview_loading",
+      "text": "Page preview (loading)"
+    },
+    {
+      "id": "admin.js.cv_remove_link",
+      "text": "Remove link"
+    },
+    {
+      "id": "admin.js.cv_site_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.js.cv_text_formatting",
+      "text": "Text formatting"
+    },
+    {
+      "id": "admin.js.cv_with_shortcut",
+      "text": "{name} ({keys})"
+    },
+    {
       "id": "admin.js.dz_remove",
       "text": "Remove"
     },
