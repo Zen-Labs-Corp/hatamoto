@@ -4,6 +4,142 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.chrome.access_mode",
+      "text": "Your site is in {mode} mode. Visitors cannot see it."
+    },
+    {
+      "id": "admin.chrome.address_choose",
+      "text": "Choose a private address"
+    },
+    {
+      "id": "admin.chrome.address_weak",
+      "text": "Your admin is at {path}, the first address bots try."
+    },
+    {
+      "id": "admin.chrome.breadcrumb",
+      "text": "Breadcrumb"
+    },
+    {
+      "id": "admin.chrome.confirm_title",
+      "text": "Are you sure?"
+    },
+    {
+      "id": "admin.chrome.dismiss",
+      "text": "Dismiss notification"
+    },
+    {
+      "id": "admin.chrome.home",
+      "text": "Home"
+    },
+    {
+      "id": "admin.chrome.hosting_link",
+      "text": "Hosting ›"
+    },
+    {
+      "id": "admin.chrome.logo_alt",
+      "text": "{name} logo"
+    },
+    {
+      "id": "admin.chrome.more_actions",
+      "text": "More actions"
+    },
+    {
+      "id": "admin.chrome.nav_label",
+      "text": "Admin"
+    },
+    {
+      "id": "admin.chrome.no_address",
+      "text": "Set your site address so password-reset and invitation emails can be sent."
+    },
+    {
+      "id": "admin.chrome.open_site",
+      "text": "Open site"
+    },
+    {
+      "id": "admin.chrome.open_site_new",
+      "text": "Open site in a new window"
+    },
+    {
+      "id": "admin.chrome.open_site_settings",
+      "text": "Open site settings"
+    },
+    {
+      "id": "admin.chrome.profile",
+      "text": "Your profile"
+    },
+    {
+      "id": "admin.chrome.profile_named",
+      "text": "{name}, your profile"
+    },
+    {
+      "id": "admin.chrome.setup_continue",
+      "text": "Continue setting up your site"
+    },
+    {
+      "id": "admin.chrome.setup_pending",
+      "text": "Setup is not finished."
+    },
+    {
+      "id": "admin.chrome.sign_out",
+      "text": "Sign out"
+    },
+    {
+      "id": "admin.chrome.site_access",
+      "text": "Site access"
+    },
+    {
+      "id": "admin.chrome.skip",
+      "text": "Skip to content"
+    },
+    {
+      "id": "admin.chrome.tagline",
+      "text": "Stand close. Serve well."
+    },
+    {
+      "id": "admin.chrome.theme_dark",
+      "text": "Dark theme"
+    },
+    {
+      "id": "admin.chrome.theme_light",
+      "text": "Light theme"
+    },
+    {
+      "id": "admin.chrome.theme_switch",
+      "text": "Switch theme"
+    },
+    {
+      "id": "admin.chrome.toggle_sidebar",
+      "text": "Toggle sidebar"
+    },
+    {
+      "id": "admin.common.cancel",
+      "text": "Cancel"
+    },
+    {
+      "id": "admin.common.confirm",
+      "text": "Confirm"
+    },
+    {
+      "id": "admin.common.continue",
+      "text": "Continue"
+    },
+    {
+      "id": "admin.common.copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.common.email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.common.password",
+      "text": "Password"
+    },
+    {
+      "id": "admin.common.sign_in",
+      "text": "Sign in"
+    },
+    {
       "id": "admin.error.back_admin",
       "text": "Back to the admin"
     },

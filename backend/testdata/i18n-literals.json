@@ -144,12 +144,10 @@
       }
     },
     "web/admin/layouts": {
-      "total": 25,
+      "total": 3,
       "files": {
-        "bare.html": 2,
-        "base.html": 5,
-        "editor.html": 2,
-        "shell.html": 16
+        "base.html": 1,
+        "shell.html": 2
       }
     },
     "web/admin/pages": {
@@ -506,7 +504,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 657,
+      "total": 645,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -525,7 +523,6 @@
         "dropzone.html": 4,
         "emailfields.html": 20,
         "entitiesnav.html": 3,
-        "errorpage.html": 2,
         "field.html": 3,
         "filterbar.html": 10,
         "form-apikey.html": 5,
@@ -550,7 +547,6 @@
         "mediatile.html": 14,
         "offsitefields.html": 24,
         "ownership.html": 5,
-        "pageheader.html": 1,
         "pagination.html": 7,
         "pkgconfirm.html": 82,
         "plugincamera.html": 4,
@@ -562,7 +558,6 @@
         "secretbanner.html": 3,
         "sectionhead.html": 1,
         "seopanel.html": 76,
-        "sidebar.html": 9,
         "stat.html": 4,
         "steps.html": 3,
         "table.html": 12,
