@@ -336,7 +336,7 @@ document.addEventListener("click", (evt) => {
   menu?.hidePopover();
   // A submit button inside a form posts that form's own fields (minus the token) from the dialog.
   const form = link.matches("button[type=submit], input[type=submit]") ? link.closest("form") : null;
-  const post = form ? confirmPost(form, link) : { action: link.dataset.hmPost, fields: [] };
+  const post = form ? confirmPost(form, link) : { action: link.dataset.hmPost, fields: JSON.parse(link.dataset.hmConfirmFields || "[]") };
   openConfirm({
     action: post.action, fields: post.fields,
     message: link.dataset.hmConfirm, okLabel: link.dataset.hmConfirmLabel || undefined,

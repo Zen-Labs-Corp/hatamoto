@@ -4,7 +4,9 @@
 package ui
 
 import (
+	"encoding/json"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -131,6 +133,21 @@ type Action struct {
 	// Reason says why (its title and a visually hidden description).
 	Disabled bool
 	Reason   string
+}
+
+// FieldsJSON is Fields as the [[name, value], ...] pairs a confirm dialog posts
+// (data-hm-confirm-fields), sorted by name; "" when there are none.
+func (a Action) FieldsJSON() string {
+	if len(a.Fields) == 0 {
+		return ""
+	}
+	pairs := make([][2]string, 0, len(a.Fields))
+	for k, v := range a.Fields {
+		pairs = append(pairs, [2]string{k, v})
+	}
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i][0] < pairs[j][0] })
+	b, _ := json.Marshal(pairs)
+	return string(b)
 }
 
 // Row is one table row.

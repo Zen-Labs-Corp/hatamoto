@@ -1,7 +1,12 @@
 package admin
 
 import (
+	"context"
+	"encoding/json"
+	"hatamoto.dev/core/internal/entity"
+	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -98,5 +103,45 @@ func TestUsageWarnBulk(t *testing.T) {
 	c.a.deps.Content.EntryRefs = &fakeEntryRefs{}
 	if rec := c.post("/admin/entities/bulk", url.Values{"action": {"archive"}, "id": ids[:1]}); rec.Code != 303 {
 		t.Errorf("unused archive = %d", rec.Code)
+	}
+}
+
+// A confirmed Unpublish of a used entry posts what the dialog posts: the link's
+// data-hm-post with its data-hm-confirm-fields (the script reads both). Without
+// the fields the status is missing and the handler answers 400.
+func TestUsageWarnUnpublishConfirmPosts(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	c.a.deps.Content.EntryRefs = usageCounts(map[int]int{11: 2})
+	body := c.get(t, "owner-token", "/admin/entities?type=service&status=published", "")
+	alpha := rowOf(t, body, "Alpha service")
+	i := strings.Index(alpha, `Unpublishing removes it`)
+	if i < 0 {
+		t.Fatal("no unpublish confirm link")
+	}
+	start := strings.LastIndex(alpha[:i], "<a ")
+	tag := alpha[start : start+strings.Index(alpha[start:], ">")]
+	attr := func(name string) string {
+		m := regexp.MustCompile(` ` + name + `="([^"]*)"`).FindStringSubmatch(tag)
+		if m == nil {
+			t.Fatalf("link has no %s: %s", name, tag)
+		}
+		return html.UnescapeString(m[1])
+	}
+	var pairs [][2]string
+	if err := json.Unmarshal([]byte(attr("data-hm-confirm-fields")), &pairs); err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{}
+	for _, p := range pairs {
+		form.Set(p[0], p[1])
+	}
+	rec := c.post(attr("data-hm-post"), form)
+	if rec.Code != 303 {
+		t.Fatalf("confirmed unpublish = %d\n%s", rec.Code, rec.Body.String())
+	}
+	e, _ := c.ents.GetEntity(context.Background(), fid(11))
+	if e.Status != entity.StatusDraft {
+		t.Errorf("status = %s, want draft", e.Status)
 	}
 }
