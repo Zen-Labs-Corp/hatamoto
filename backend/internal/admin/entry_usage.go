@@ -32,7 +32,9 @@ type usagePanel struct {
 	CardID, DialogID, EntryName string
 	Total                       int
 	Rows, More                  []usageRow
-	Capped                      bool
+	// Listed is the uses in Rows and More; Capped is set when the total is larger.
+	Listed int
+	Capped bool
 	// LivePaths are the distinct public paths of the published pages that use the entry.
 	LivePaths []string
 	// EveryPage names the menus and theme settings that put the entry on every page.
@@ -60,7 +62,7 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 	}
 	p := &usagePanel{
 		CardID: cardID, DialogID: cardID + "-save", EntryName: e.Name,
-		Total: total, Capped: total > len(uses), Live: e.Status == entity.StatusPublished,
+		Total: total, Listed: len(uses), Capped: total > len(uses), Live: e.Status == entity.StatusPublished,
 	}
 	seenPath, seenEvery := map[string]bool{}, map[string]bool{}
 	for i, u := range uses {

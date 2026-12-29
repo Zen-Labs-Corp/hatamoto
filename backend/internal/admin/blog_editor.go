@@ -611,6 +611,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	if d.Comments = a.commentsPanel(r, f.ID); d.Comments != nil {
 		d.Comments.CardID = "be-comments"
 	}
+	d.Usage = a.usagePanel(r, e, "be-usage")
 	if !e.UpdatedAt.IsZero() {
 		d.UpdatedAt = fmtDateTime(e.UpdatedAt.In(a.siteLocation(r.Context())))
 	}
