@@ -3,12 +3,38 @@
 // The Add tab that shows them is the lazy addtab.js.
 import { locate, newId, v1Shaped } from "@hm/builder/store";
 import { makeKindNames } from "@hm/builder/kindnames";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const KIND_HINT = { slot: "Where the page content goes", container: "Groups other elements", heading: "A headline", text: "A paragraph", button: "A link styled as a button", image: "A picture", spacer: "Empty space", divider: "A horizontal line" };
+const kindHint = (k) => {
+  switch (k) {
+    case "slot":
+      return tx(bsT(), "admin.js.bs_hint_slot", "Where the page content goes");
+    case "container":
+      return tx(bsT(), "admin.js.bs_hint_container", "Groups other elements");
+    case "heading":
+      return tx(bsT(), "admin.js.bs_hint_heading", "A headline");
+    case "text":
+      return tx(bsT(), "admin.js.bs_hint_text", "A paragraph");
+    case "button":
+      return tx(bsT(), "admin.js.bs_hint_button", "A link styled as a button");
+    case "image":
+      return tx(bsT(), "admin.js.bs_hint_image", "A picture");
+    case "spacer":
+      return tx(bsT(), "admin.js.bs_hint_spacer", "Empty space");
+    case "divider":
+      return tx(bsT(), "admin.js.bs_hint_divider", "A horizontal line");
+    default:
+      return "";
+  }
+};
 
 // Palette groups in display order; a group the server names that is not here goes after these.
 export const GROUP_ORDER = ["Recent", "Patterns", "Layout", "Elements", "Content", "Media", "Interactive", "Data", "Plugin widgets", "Components"];
+// The server's pack widget group (internal/builder PackGroup); a key, translated only where it is shown.
+export const PLUGIN_GROUP = "Plugin widgets";
 
 /**
  * [{key, kind, type?, name, hint, group}] native kinds first, then the theme's section types; widget kinds carry their own label, hint and group.
@@ -18,8 +44,8 @@ export function itemsOf(kinds, sections, { slot = false } = {}) {
   const kindName = makeKindNames(kinds);
   const native = kinds
     .filter((k) => k.kind !== "component" && (!k.hidden || (slot && k.kind === "slot")))
-    .map((k) => ({ key: k.kind, kind: k.kind, name: k.label || (k.kind === "slot" ? "Content slot" : kindName(k.kind)), hint: k.hint || (KIND_HINT[k.kind] ?? ""), group: k.group || (k.kind === "slot" ? "Layout" : "Elements") }));
-  const comps = sections.map((s) => ({ key: `component:${s.type}`, kind: "component", type: s.type, name: s.title || title(s.type), hint: "Theme section", description: s.description || "", ...(s.example && typeof s.example === "object" && Object.keys(s.example).length ? { example: s.example } : {}), group: "Patterns" }));
+    .map((k) => ({ key: k.kind, kind: k.kind, name: k.label || (k.kind === "slot" ? tx(bsT(), "admin.js.bs_pal_content_slot", "Content slot") : kindName(k.kind)), hint: k.hint || kindHint(k.kind), group: k.group || (k.kind === "slot" ? "Layout" : "Elements") }));
+  const comps = sections.map((s) => ({ key: `component:${s.type}`, kind: "component", type: s.type, name: s.title || title(s.type), hint: tx(bsT(), "admin.js.bs_theme_section", "Theme section"), description: s.description || "", ...(s.example && typeof s.example === "object" && Object.keys(s.example).length ? { example: s.example } : {}), group: "Patterns" }));
   return [...native, ...comps];
 }
 
@@ -76,7 +102,7 @@ export function layoutPoint(doc, selectedId, kinds) {
 /** The Insert tab's three lists: sections (Patterns), blocks (the native kinds' groups), and the rest (plugin widgets, saved blocks). */
 export function insertSplit(items) {
   const out = { sections: [], blocks: [], rest: [] };
-  for (const i of items) out[isSectionItem(i) ? "sections" : i.group === "Plugin widgets" || i.kind === "block" ? "rest" : "blocks"].push(i);
+  for (const i of items) out[isSectionItem(i) ? "sections" : i.group === PLUGIN_GROUP || i.kind === "block" ? "rest" : "blocks"].push(i);
   return out;
 }
 
@@ -110,4 +136,4 @@ export function posValid(doc, pos) {
 }
 
 /** The history label of a layout added at pos: a section at the page level, else the element's own name. */
-export const addLabel = (pos, name) => (pos.parent ? `Insert ${name}` : `Insert section: ${name}`);
+export const addLabel = (pos, name) => (pos.parent ? tx(bsT(), "admin.js.bs_hl_insert", "Insert {name}", { name }) : tx(bsT(), "admin.js.bs_hl_insert_section", "Insert section: {name}", { name }));

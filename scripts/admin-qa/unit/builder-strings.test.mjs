@@ -35,6 +35,11 @@ const pack = {
   "admin.js.bs_hist_original": "[p] Original",
   "admin.js.bs_hist_insert": "[p] Insert",
   "admin.js.bs_hist_min_ago": "[p] {n}m",
+  "admin.js.bs_hl_insert_section": "[p] sec {name}",
+  "admin.js.bs_hint_spacer": "[p] space",
+  "admin.js.bs_blurb_hero": "[p] hero",
+  "admin.js.bs_pick_element": "[p] el",
+  "admin.js.bs_pick_n_columns": "[p] {n} cols",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -109,7 +114,18 @@ test("history labels and the History panel rows read the pack", async () => {
   assert.equal(ago(300000), "[p] 5m");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history"];
+test("the Insert tab hints, pattern blurbs and picker names read the pack", async () => {
+  const { addLabel, itemsOf } = await import(new URL("../../../backend/web/admin/js/builder/palette.js", import.meta.url));
+  assert.equal(addLabel({ parent: "", index: 0 }, "Hero"), "[p] sec Hero");
+  assert.equal(itemsOf([{ kind: "spacer" }], []).find((i) => i.key === "spacer").hint, "[p] space");
+  const { BLURB } = await import(new URL("../../../backend/web/admin/js/builder/patterns.js", import.meta.url));
+  assert.equal(BLURB.hero, "[p] hero");
+  const { MORE, LAYOUTS } = await import(new URL("../../../backend/web/admin/js/builder/picker.js", import.meta.url));
+  assert.equal(MORE[0].label, "[p] el");
+  assert.equal(LAYOUTS[1].name, "[p] 2 cols");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

@@ -1,7 +1,17 @@
 // Pattern thumbnails: shapes by section type, boxes from a template tree, and the fetch cap.
 // Run: node --test scripts/admin-qa/unit/builder-patterns.test.mjs
+import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+
+const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+      if (s.startsWith("@hm/")) return { url: ${JSON.stringify(root)} + s.slice(4) + ".js", shortCircuit: true };
+      return next(s, c);
+    }`),
+);
 
 const P = await import(new URL("../../../backend/web/admin/js/builder/patterns.js", import.meta.url));
 

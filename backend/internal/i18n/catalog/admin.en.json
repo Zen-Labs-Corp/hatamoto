@@ -770,6 +770,38 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.bs_blurb_cta",
+      "text": "Call to action band"
+    },
+    {
+      "id": "admin.js.bs_blurb_faq",
+      "text": "Questions and answers"
+    },
+    {
+      "id": "admin.js.bs_blurb_features",
+      "text": "Cards grid"
+    },
+    {
+      "id": "admin.js.bs_blurb_form",
+      "text": "Fields and a submit button"
+    },
+    {
+      "id": "admin.js.bs_blurb_gallery",
+      "text": "Image grid"
+    },
+    {
+      "id": "admin.js.bs_blurb_hero",
+      "text": "Big headline + buttons"
+    },
+    {
+      "id": "admin.js.bs_blurb_pricing",
+      "text": "Plans and prices"
+    },
+    {
+      "id": "admin.js.bs_blurb_quote",
+      "text": "Customer quote"
+    },
+    {
       "id": "admin.js.bs_cannot_move",
       "text": "It cannot move further that way"
     },
@@ -1028,6 +1060,26 @@
       "text": "{name} hidden on {device}"
     },
     {
+      "id": "admin.js.bs_hint_button",
+      "text": "A link styled as a button"
+    },
+    {
+      "id": "admin.js.bs_hint_container",
+      "text": "Groups other elements"
+    },
+    {
+      "id": "admin.js.bs_hint_divider",
+      "text": "A horizontal line"
+    },
+    {
+      "id": "admin.js.bs_hint_heading",
+      "text": "A headline"
+    },
+    {
+      "id": "admin.js.bs_hint_image",
+      "text": "A picture"
+    },
+    {
       "id": "admin.js.bs_hint_insert",
       "text": "{key} insert"
     },
@@ -1040,8 +1092,20 @@
       "text": "Click to select"
     },
     {
+      "id": "admin.js.bs_hint_slot",
+      "text": "Where the page content goes"
+    },
+    {
+      "id": "admin.js.bs_hint_spacer",
+      "text": "Empty space"
+    },
+    {
       "id": "admin.js.bs_hint_spacing",
       "text": "Drag {bar} to resize spacing, {key} snaps to 8"
+    },
+    {
+      "id": "admin.js.bs_hint_text",
+      "text": "A paragraph"
     },
     {
       "id": "admin.js.bs_hint_type",
@@ -1194,6 +1258,10 @@
       "plural": {
         "one": "Insert {n} element"
       }
+    },
+    {
+      "id": "admin.js.bs_hl_insert_section",
+      "text": "Insert section: {name}"
     },
     {
       "id": "admin.js.bs_hl_move",
@@ -1561,6 +1629,13 @@
       }
     },
     {
+      "id": "admin.js.bs_n_matches",
+      "text": "{n} matches",
+      "plural": {
+        "one": "{n} match"
+      }
+    },
+    {
       "id": "admin.js.bs_n_shown_on",
       "text": "{n} elements shown on {device}",
       "plural": {
@@ -1586,6 +1661,50 @@
     {
       "id": "admin.js.bs_pages_tab_failed",
       "text": "The Pages tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_pal_all_n",
+      "text": "Show all patterns ({n})"
+    },
+    {
+      "id": "admin.js.bs_pal_blocks",
+      "text": "Blocks"
+    },
+    {
+      "id": "admin.js.bs_pal_blocks_sub",
+      "text": "added into the selected section"
+    },
+    {
+      "id": "admin.js.bs_pal_content_slot",
+      "text": "Content slot"
+    },
+    {
+      "id": "admin.js.bs_pal_fewer",
+      "text": "Show fewer patterns"
+    },
+    {
+      "id": "admin.js.bs_pal_hint",
+      "text": "Click to add, or drag onto the page"
+    },
+    {
+      "id": "admin.js.bs_pal_plugin_widgets",
+      "text": "Plugin widgets"
+    },
+    {
+      "id": "admin.js.bs_pal_search",
+      "text": "Search blocks and sections"
+    },
+    {
+      "id": "admin.js.bs_pal_search_ph",
+      "text": "Search…"
+    },
+    {
+      "id": "admin.js.bs_pal_sections",
+      "text": "Sections"
+    },
+    {
+      "id": "admin.js.bs_pal_sections_sub",
+      "text": "added after the selected one"
     },
     {
       "id": "admin.js.bs_paste_cannot_hold",
@@ -1620,6 +1739,33 @@
     {
       "id": "admin.js.bs_pasted_style_no_hover",
       "text": "Pasted the style onto {name}, minus Parent hover"
+    },
+    {
+      "id": "admin.js.bs_pick_element",
+      "text": "Choose an element…"
+    },
+    {
+      "id": "admin.js.bs_pick_grid",
+      "text": "Grid 2×2"
+    },
+    {
+      "id": "admin.js.bs_pick_layouts",
+      "text": "Layouts"
+    },
+    {
+      "id": "admin.js.bs_pick_n_columns",
+      "text": "{n} columns",
+      "plural": {
+        "one": "{n} column"
+      }
+    },
+    {
+      "id": "admin.js.bs_pick_pattern",
+      "text": "Insert a ready-made section…"
+    },
+    {
+      "id": "admin.js.bs_pick_title",
+      "text": "Add a section"
     },
     {
       "id": "admin.js.bs_popup_blocked",
@@ -1829,6 +1975,14 @@
       "text": "Site styles saved."
     },
     {
+      "id": "admin.js.bs_slash_aria",
+      "text": "Insert a section"
+    },
+    {
+      "id": "admin.js.bs_slash_title",
+      "text": "Insert section"
+    },
+    {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
@@ -1859,6 +2013,10 @@
     {
       "id": "admin.js.bs_text_limit",
       "text": "This text is at the 20,000-character limit. Nothing more can be added."
+    },
+    {
+      "id": "admin.js.bs_theme_section",
+      "text": "Theme section"
     },
     {
       "id": "admin.js.bs_translations_failed",
