@@ -261,11 +261,16 @@ func (pl *Plan) resolve(ctx context.Context, d Deps, idx *packages.Index, kind p
 		pl.refuse("%s %s is not listed in the registry", kind, name)
 		return nil, e, nil
 	}
-	if ok, err := sdk.Satisfies(e.Version, rng); err != nil || !ok {
+	// The newest listed version in the range wins; an index without a
+	// versions list offers only its single version.
+	inRange := func(v string) bool { ok, err := sdk.Satisfies(v, rng); return err == nil && ok }
+	want, ok := e.NewestMatching(inRange)
+	if !ok {
 		pl.refuse("%s %s %s is outside the range %s the kit asks for", kind, name, e.Version, rng)
 		return nil, e, nil
 	}
-	raw, err := d.Packages.Fetch(ctx, kind, name)
+	e.Version = want
+	raw, err := d.Packages.Fetch(ctx, kind, name, want)
 	if err != nil {
 		return nil, e, err
 	}

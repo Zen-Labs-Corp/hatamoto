@@ -93,7 +93,7 @@ func (k *kitsAdmin) Plan(ctx context.Context, name string) (*kit.Plan, error) {
 	if !ok {
 		return nil, fmt.Errorf("the registry has no kit %q", name)
 	}
-	raw, err := k.deps.Packages.Fetch(ctx, packages.KindKit, name)
+	raw, err := k.deps.Packages.Fetch(ctx, packages.KindKit, name, "")
 	if err != nil {
 		return nil, err
 	}

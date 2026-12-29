@@ -113,8 +113,8 @@ func (a packagesAdapter) Registry(ctx context.Context) (*packages.Index, error) 
 	return a.m.Registry.Fetch(ctx)
 }
 
-func (a packagesAdapter) Fetch(ctx context.Context, kind packages.Kind, name string) ([]byte, error) {
-	return a.m.FetchFromRegistry(ctx, kind, name)
+func (a packagesAdapter) Fetch(ctx context.Context, kind packages.Kind, name, version string) ([]byte, error) {
+	return a.m.FetchVersionFromRegistry(ctx, kind, name, version)
 }
 
 func (a packagesAdapter) Installed(ctx context.Context, kind packages.Kind, name string) (string, bool, error) {
