@@ -200,7 +200,7 @@ type FormSettings struct {
 	BlockedWords []string `json:"blocked_words,omitempty"`
 	// RetentionDays deletes submissions older than this; 0 keeps them.
 	RetentionDays int `json:"retention_days,omitzero"`
-	// NoIP stops the submitter's address being stored.
+	// NoIP stops the submitter's address, browser and referrer being stored.
 	NoIP bool `json:"no_ip,omitzero"`
 }
 

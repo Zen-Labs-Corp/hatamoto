@@ -59,6 +59,8 @@ func sendJSONFrom(srv *Server, ip, page, body string) int {
 	if page != "" {
 		req.Header.Set("X-Page-URL", page)
 	}
+	req.Header.Set("User-Agent", "TestAgent/1.0")
+	req.Header.Set("Referer", "https://ref.test/from")
 	req.RemoteAddr = ip + ":4000"
 	req.SetPathValue("slug", "contact")
 	rec := httptest.NewRecorder()
@@ -131,13 +133,16 @@ func TestFormSettings_NoIPStoresNoAddress(t *testing.T) {
 	t.Parallel()
 	srv, repo := settingsServer(t, form.FormSettings{NoIP: true})
 	sendJSON(srv, "203.0.113.7", `{"name":"Ada"}`)
-	if len(repo.subs) != 1 || repo.subs[0].Metadata.IPAddress != "" {
+	if len(repo.subs) != 1 {
 		t.Fatalf("stored = %+v", repo.subs)
+	}
+	if m := repo.subs[0].Metadata; m.IPAddress != "" || m.UserAgent != "" || m.Referrer != "" {
+		t.Fatalf("no_ip kept visitor metadata: %+v", m)
 	}
 	srv, repo = settingsServer(t, form.FormSettings{})
 	sendJSON(srv, "203.0.113.7", `{"name":"Ada"}`)
-	if repo.subs[0].Metadata.IPAddress != "203.0.113.7" {
-		t.Errorf("default form lost the address: %+v", repo.subs[0].Metadata)
+	if m := repo.subs[0].Metadata; m.IPAddress != "203.0.113.7" || m.UserAgent != "TestAgent/1.0" || m.Referrer != "https://ref.test/from" {
+		t.Errorf("default form lost visitor metadata: %+v", m)
 	}
 }
 

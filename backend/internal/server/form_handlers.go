@@ -610,16 +610,18 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 	if dropped {
 		input.Data = map[string]interface{}{}
 	} else {
-		ip := meta.IPAddress
+		// no_ip keeps the visitor's address, browser and referrer out of
+		// the row; the page the form sat on stays.
+		ip, ua, ref := meta.IPAddress, meta.UserAgent, meta.Referrer
 		if formObj.Settings.NoIP {
-			ip = ""
+			ip, ua, ref = "", "", ""
 		}
 		input.Data = data
 		input.Attribution = attributionFromControl(ctl.Attribution, meta.Host)
 		input.Metadata = form.SubmissionMetadata{
 			IPAddress: ip,
-			UserAgent: meta.UserAgent,
-			Referrer:  meta.Referrer,
+			UserAgent: ua,
+			Referrer:  ref,
 			PageURL:   meta.PageURL,
 		}
 	}
