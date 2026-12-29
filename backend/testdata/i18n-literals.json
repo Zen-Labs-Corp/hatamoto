@@ -141,7 +141,7 @@
       }
     },
     "web/admin/js": {
-      "total": 137,
+      "total": 130,
       "files": {
         "adminpath.js": 1,
         "apikeys.js": 2,
@@ -159,8 +159,6 @@
         "pluginpanel.js": 1,
         "searchselect.js": 4,
         "select.js": 2,
-        "seobulk.js": 2,
-        "seobulklogic.js": 5,
         "uploadqueue.js": 4
       }
     },

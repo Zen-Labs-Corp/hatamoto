@@ -511,6 +511,14 @@
       }
     },
     {
+      "id": "admin.js.off",
+      "text": "off"
+    },
+    {
+      "id": "admin.js.on",
+      "text": "on"
+    },
+    {
       "id": "admin.js.passkey_add_cancelled",
       "text": "Adding the passkey was cancelled."
     },
@@ -555,8 +563,48 @@
       "text": "Remove {name}"
     },
     {
+      "id": "admin.js.retry",
+      "text": "Retry"
+    },
+    {
+      "id": "admin.js.save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.saved",
+      "text": "Saved"
+    },
+    {
+      "id": "admin.js.saving",
+      "text": "Saving…"
+    },
+    {
+      "id": "admin.js.sent_review",
+      "text": "Sent for review."
+    },
+    {
+      "id": "admin.js.seo_conflict",
+      "text": "Changed elsewhere"
+    },
+    {
+      "id": "admin.js.seo_conflict_list",
+      "text": "Changed elsewhere: {list}. Retry keeps yours."
+    },
+    {
+      "id": "admin.js.seo_failed",
+      "text": "Failed: retry"
+    },
+    {
+      "id": "admin.js.seo_is_now",
+      "text": "{name} is now {value}"
+    },
+    {
       "id": "admin.js.try_again",
       "text": "That did not work. Try again."
+    },
+    {
+      "id": "admin.js.unsaved",
+      "text": "Unsaved changes"
     },
     {
       "id": "admin.js.untitled_field",

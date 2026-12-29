@@ -7,11 +7,26 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s === "@hm/seobulklogic") return { url: ${JSON.stringify(new URL("../../../backend/web/admin/js/seobulklogic.js", import.meta.url).href)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../../../backend/web/admin/js/shelllogic.js", import.meta.url).href)}, shortCircuit: true };
       if (s.startsWith("@hm/")) return { url: "data:text/javascript,export const safeStorage=()=>null;", shortCircuit: true };
       return next(s, c);
     }`),
 );
 const { mountSEOBulk } = await import(new URL("../../../backend/web/admin/js/seobulk.js", import.meta.url));
+
+// English texts, as seobulk.js builds them with tx
+const T = {
+  unsaved: "Unsaved changes",
+  saving: "Saving…",
+  saved: "Saved",
+  error: "Failed: retry",
+  conflict: "Changed elsewhere",
+  on: "on",
+  off: "off",
+  sent: "Sent for review.",
+  isNow: (name, value) => `${name} is now ${value}`,
+  conflictList: (list) => `Changed elsewhere: ${list}. Retry keeps yours.`,
+};
 
 const { showsRetry, rowDirty, rowValues, applyResponse, viewRedirect, viewToRemember, stateText } = await import(new URL("../../../backend/web/admin/js/seobulklogic.js", import.meta.url));
 
@@ -28,24 +43,24 @@ test("rowValues reads switches as true or empty", () => {
 
 test("applyResponse maps replies to row states", () => {
   const values = { title: "T", description: "", keyword: "", noindex: true };
-  const ok = applyResponse(200, { status: "saved", values });
+  const ok = applyResponse(200, { status: "saved", values }, {}, {}, T);
   assert.equal(ok.state, "saved");
   assert.deepEqual(ok.orig, { title: "T", description: "", keyword: "", noindex: "true" });
-  const c = applyResponse(409, { status: "conflict", message: "Changed elsewhere: title.", values, conflicts: { title: "T" } });
+  const c = applyResponse(409, { status: "conflict", message: "Changed elsewhere: title.", values, conflicts: { title: "T" } }, {}, {}, T);
   assert.equal(c.state, "conflict");
   assert.deepEqual(c.refresh, ["noindex"]); // the conflicting title keeps the user's value for Retry
   assert.equal(c.text, "Changed elsewhere: title is now “T”. Retry keeps yours.");
   assert.deepEqual(c.held, { title: "T" });
   const posted = { title: "New", description: "", keyword: "", noindex: "" };
-  const sent = applyResponse(200, { status: "pending_review", message: "Sent for review.", values }, posted);
+  const sent = applyResponse(200, { status: "pending_review", message: "Sent for review.", values }, posted, posted, T);
   assert.equal(sent.state, "saved"); // a request waiting for a reviewer is not an error: no Retry
   assert.equal(showsRetry(sent.state), false);
   assert.equal(sent.text, "Sent for review.");
   assert.equal(sent.orig.title, "New"); // what was typed is the loaded copy
-  assert.equal(applyResponse(422, { status: "error", message: "Too long." }).text, "Too long.");
-  const bad = applyResponse(500, null);
+  assert.equal(applyResponse(422, { status: "error", message: "Too long." }, {}, {}, T).text, "Too long.");
+  const bad = applyResponse(500, null, {}, {}, T);
   assert.equal(bad.state, "error");
-  assert.equal(bad.text, stateText("error"));
+  assert.equal(bad.text, stateText("error", T));
   assert.equal(bad.orig, null);
 });
 
@@ -64,17 +79,17 @@ test("a save reply never leaves an input behind a newer orig (another user's cha
   // A loaded {title: Old t, description: Old}; B set description to Theirs; A saves a new title.
   const posted = { title: "New t", description: "Old", keyword: "", noindex: "" };
   const values = { title: "New t", description: "Theirs", keyword: "", noindex: false };
-  const r = applyResponse(200, { status: "saved", values }, posted, posted);
+  const r = applyResponse(200, { status: "saved", values }, posted, posted, T);
   assert.equal(r.orig.description, "Theirs");
   assert.deepEqual(r.refresh, ["description"]);
   // the same on the non-conflicting fields of a conflict reply
-  const c = applyResponse(409, { status: "conflict", values: { ...values, title: "B t" } }, posted, posted);
+  const c = applyResponse(409, { status: "conflict", values: { ...values, title: "B t" } }, posted, posted, T);
   assert.deepEqual(c.refresh.sort(), ["description", "title"]);
   // a field edited while the save was in flight keeps the edit
   const typed = { ...posted, description: "Mine" };
-  assert.deepEqual(applyResponse(200, { status: "saved", values }, posted, typed).refresh, []);
+  assert.deepEqual(applyResponse(200, { status: "saved", values }, posted, typed, T).refresh, []);
   // nothing to refresh when the server stored what was shown
-  assert.deepEqual(applyResponse(200, { status: "saved", values: { ...values, description: "Old" } }, posted, posted).refresh, []);
+  assert.deepEqual(applyResponse(200, { status: "saved", values: { ...values, description: "Old" } }, posted, posted, T).refresh, []);
 });
 
 test("a failed save and a conflict offer Retry", () => {
