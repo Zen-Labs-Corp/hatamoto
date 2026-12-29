@@ -92,7 +92,7 @@ func fourValueAsymmetric(decl string) bool {
 			case ')':
 				depth--
 			}
-			if decl[i] != ' ' || depth > 0 {
+			if !strings.ContainsRune(" \t\r\n\f", rune(decl[i])) || depth > 0 {
 				continue
 			}
 		}
@@ -214,6 +214,7 @@ func TestPhysicalCSSMatcher(t *testing.T) {
 		".a { padding: 0 0 0 1em; }",
 		".a { inset: 0 1px 0 2px; }",
 		".a{margin:2em 0;padding:0 0 0 1em;color:red}",
+		".a { margin:\t0\t0\t0\t1px; }",
 	}
 	for _, s := range flagged {
 		if len(physicalCSS(s)) == 0 {

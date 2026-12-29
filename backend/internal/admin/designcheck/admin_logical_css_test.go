@@ -18,8 +18,8 @@ const adminWebRoot = "../../../web/admin"
 var adminLogicalAllow = []logicalAllowEntry{
 	{"css/partials/tooltip.css", "content: attr(data-tooltip)", "centred: left 50% with translateX(-50%) is the same in both directions; the end/cards overrides are logical"},
 	{"css/pages/pageeditor.css", ".hm-pe__frame {", "page editor canvas: the preview iframe is placed and scaled in physical px (js/canvas/host.js)"},
-	{"css/pages/pageeditor.css", ".hm-pe__plusline", "page editor canvas: centred on its insert point"},
-	{"css/pages/pageeditor.css", ".hm-pe__hint", "page editor canvas: centred over the preview"},
+	{"css/pages/pageeditor.css", ".hm-pe__plusline {", "page editor canvas: centred on its insert point"},
+	{"css/pages/pageeditor.css", ".hm-pe__hint {", "page editor canvas: centred over the preview"},
 	{"css/pages/pageeditor.css", ".hm-pe__tag {", "page editor canvas: hangs from the outline's top-left corner that js/canvas places in px"},
 	{"css/pages/pageeditor.css", ".hm-pe__tag--sel", "page editor canvas: as .hm-pe__tag"},
 }
