@@ -1630,12 +1630,20 @@
       "text": "Visual editor"
     },
     {
+      "id": "admin.js.fd_another_field",
+      "text": "another field"
+    },
+    {
       "id": "admin.js.fd_check_consent",
       "text": "Asks for consent when answers are stored"
     },
     {
       "id": "admin.js.fd_check_consent_hint",
       "text": "Add a Consent field: answers are stored."
+    },
+    {
+      "id": "admin.js.fd_check_done",
+      "text": "Done:"
     },
     {
       "id": "admin.js.fd_check_email",
@@ -1678,6 +1686,42 @@
       "text": "Turn on spam protection in Settings."
     },
     {
+      "id": "admin.js.fd_check_todo",
+      "text": "To do:"
+    },
+    {
+      "id": "admin.js.fd_choose",
+      "text": "Choose…"
+    },
+    {
+      "id": "admin.js.fd_choose_file",
+      "text": "Choose a file"
+    },
+    {
+      "id": "admin.js.fd_consent_fallback",
+      "text": "I agree"
+    },
+    {
+      "id": "admin.js.fd_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.fd_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.fd_empty_body",
+      "text": "or pick one from Add a field."
+    },
+    {
+      "id": "admin.js.fd_empty_title",
+      "text": "Drag your first field here"
+    },
+    {
+      "id": "admin.js.fd_field_type",
+      "text": "Field type"
+    },
+    {
       "id": "admin.js.fd_file_hint",
       "text": "{types} · up to {mb} MB"
     },
@@ -1688,6 +1732,14 @@
     {
       "id": "admin.js.fd_find_type",
       "text": "Find a field type"
+    },
+    {
+      "id": "admin.js.fd_form_check",
+      "text": "Form check"
+    },
+    {
+      "id": "admin.js.fd_form_fields",
+      "text": "Form fields"
     },
     {
       "id": "admin.js.fd_group_advanced",
@@ -1704,6 +1756,14 @@
     {
       "id": "admin.js.fd_group_layout",
       "text": "Layout"
+    },
+    {
+      "id": "admin.js.fd_heading_ph",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.fd_hidden_note",
+      "text": "Hidden value: not shown to visitors"
     },
     {
       "id": "admin.js.fd_hint_checkbox",
@@ -1770,12 +1830,167 @@
       "text": "A link starting with http"
     },
     {
+      "id": "admin.js.fd_key_delete",
+      "text": "Delete the field"
+    },
+    {
+      "id": "admin.js.fd_key_deselect",
+      "text": "Deselect"
+    },
+    {
+      "id": "admin.js.fd_key_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.fd_key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.js.fd_key_move",
+      "text": "Move the field"
+    },
+    {
+      "id": "admin.js.fd_key_move_selected",
+      "text": "Move the selected field"
+    },
+    {
+      "id": "admin.js.fd_key_prev_next",
+      "text": "Select previous / next"
+    },
+    {
+      "id": "admin.js.fd_key_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.fd_key_remove",
+      "text": "Remove the field"
+    },
+    {
+      "id": "admin.js.fd_key_save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.fd_key_select_field",
+      "text": "Select previous or next field"
+    },
+    {
+      "id": "admin.js.fd_key_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.fd_key_undo_redo",
+      "text": "Undo, redo"
+    },
+    {
+      "id": "admin.js.fd_keys_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.fd_keys_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.js.fd_label_of",
+      "text": "Label of {type} field"
+    },
+    {
+      "id": "admin.js.fd_loading",
+      "text": "Loading…"
+    },
+    {
+      "id": "admin.js.fd_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.fd_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.fd_n_problems",
+      "text": "{n} problems: {message}",
+      "plural": {
+        "one": "{n} problem: {message}"
+      }
+    },
+    {
       "id": "admin.js.fd_new",
       "text": "New"
     },
     {
       "id": "admin.js.fd_no_match",
       "text": "No field matches."
+    },
+    {
+      "id": "admin.js.fd_nothing_selected",
+      "text": "Nothing selected"
+    },
+    {
+      "id": "admin.js.fd_nothing_selected_hint",
+      "text": "Click a field on the form to edit it, or drag a new one in from Add a field."
+    },
+    {
+      "id": "admin.js.fd_or_drag",
+      "text": "or drag it here"
+    },
+    {
+      "id": "admin.js.fd_paragraph_ph",
+      "text": "Add a few lines of text."
+    },
+    {
+      "id": "admin.js.fd_preview_ok",
+      "text": "Looks good. Nothing was sent: this is only a preview."
+    },
+    {
+      "id": "admin.js.fd_removed_field",
+      "text": "a removed field"
+    },
+    {
+      "id": "admin.js.fd_required_tag",
+      "text": "required"
+    },
+    {
+      "id": "admin.js.fd_row_aria",
+      "text": "{label}: {summary}"
+    },
+    {
+      "id": "admin.js.fd_rule_contains",
+      "text": "Shows when {name} contains \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_empty",
+      "text": "Shows when {name} is empty"
+    },
+    {
+      "id": "admin.js.fd_rule_filled",
+      "text": "Shows when {name} is filled"
+    },
+    {
+      "id": "admin.js.fd_rule_is",
+      "text": "Shows when {name} is \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_is_not",
+      "text": "Shows when {name} is not \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_other",
+      "text": "Shows when {name} {op} \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_settings_failed",
+      "text": "The settings could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.fd_shortcuts",
+      "text": "Shortcuts"
+    },
+    {
+      "id": "admin.js.fd_submit",
+      "text": "Submit"
+    },
+    {
+      "id": "admin.js.fd_try_form",
+      "text": "Try the form"
     },
     {
       "id": "admin.js.fd_type_checkbox",
