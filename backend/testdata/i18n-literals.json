@@ -226,10 +226,10 @@
       }
     },
     "web/admin/js/forms": {
-      "total": 97,
+      "total": 58,
       "files": {
         "inspector.js": 1,
-        "inspsections.js": 42,
+        "inspsections.js": 3,
         "ops.js": 2,
         "save.js": 3,
         "screen.js": 23,

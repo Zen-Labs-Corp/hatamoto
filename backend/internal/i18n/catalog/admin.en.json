@@ -1630,6 +1630,18 @@
       "text": "Visual editor"
     },
     {
+      "id": "admin.js.fd_allowed_files",
+      "text": "Allowed files"
+    },
+    {
+      "id": "admin.js.fd_allowed_files_help",
+      "text": "File types, separated by commas: pdf, png, docx."
+    },
+    {
+      "id": "admin.js.fd_always",
+      "text": "Always"
+    },
+    {
       "id": "admin.js.fd_another_field",
       "text": "another field"
     },
@@ -1706,6 +1718,10 @@
       "text": "Delete"
     },
     {
+      "id": "admin.js.fd_divider_note",
+      "text": "A line between sections. Nothing to set."
+    },
+    {
       "id": "admin.js.fd_duplicate",
       "text": "Duplicate"
     },
@@ -1742,6 +1758,10 @@
       "text": "Form fields"
     },
     {
+      "id": "admin.js.fd_free_email",
+      "text": "Refuse free email providers"
+    },
+    {
       "id": "admin.js.fd_group_advanced",
       "text": "Advanced"
     },
@@ -1758,8 +1778,16 @@
       "text": "Layout"
     },
     {
+      "id": "admin.js.fd_heading",
+      "text": "Heading"
+    },
+    {
       "id": "admin.js.fd_heading_ph",
       "text": "Heading"
+    },
+    {
+      "id": "admin.js.fd_help_text",
+      "text": "Help text"
     },
     {
       "id": "admin.js.fd_hidden_note",
@@ -1830,6 +1858,10 @@
       "text": "A link starting with http"
     },
     {
+      "id": "admin.js.fd_in_email",
+      "text": "Include in the notification email"
+    },
+    {
       "id": "admin.js.fd_key_delete",
       "text": "Delete the field"
     },
@@ -1890,12 +1922,40 @@
       "text": "Fields"
     },
     {
+      "id": "admin.js.fd_label",
+      "text": "Label"
+    },
+    {
       "id": "admin.js.fd_label_of",
       "text": "Label of {type} field"
     },
     {
       "id": "admin.js.fd_loading",
       "text": "Loading…"
+    },
+    {
+      "id": "admin.js.fd_max_length",
+      "text": "Longest answer"
+    },
+    {
+      "id": "admin.js.fd_max_mb",
+      "text": "Largest file (MB)"
+    },
+    {
+      "id": "admin.js.fd_max_mb_help",
+      "text": "Up to 25."
+    },
+    {
+      "id": "admin.js.fd_max_number",
+      "text": "Largest number"
+    },
+    {
+      "id": "admin.js.fd_min_length",
+      "text": "Shortest answer"
+    },
+    {
+      "id": "admin.js.fd_min_number",
+      "text": "Smallest number"
     },
     {
       "id": "admin.js.fd_move_down",
@@ -1911,6 +1971,22 @@
       "plural": {
         "one": "{n} problem: {message}"
       }
+    },
+    {
+      "id": "admin.js.fd_name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.js.fd_name_follow",
+      "text": "Follow the label again"
+    },
+    {
+      "id": "admin.js.fd_name_help",
+      "text": "Used as the answer's name in emails and exports."
+    },
+    {
+      "id": "admin.js.fd_name_unlinked",
+      "text": "The name no longer follows the label."
     },
     {
       "id": "admin.js.fd_new",
@@ -1929,6 +2005,82 @@
       "text": "Click a field on the form to edit it, or drag a new one in from Add a field."
     },
     {
+      "id": "admin.js.fd_op_contains",
+      "text": "contains"
+    },
+    {
+      "id": "admin.js.fd_op_empty",
+      "text": "is empty"
+    },
+    {
+      "id": "admin.js.fd_op_filled",
+      "text": "is filled"
+    },
+    {
+      "id": "admin.js.fd_op_is",
+      "text": "is"
+    },
+    {
+      "id": "admin.js.fd_op_is_not",
+      "text": "is not"
+    },
+    {
+      "id": "admin.js.fd_opt_add",
+      "text": "Add an option"
+    },
+    {
+      "id": "admin.js.fd_opt_default",
+      "text": "Option {n} is selected at first"
+    },
+    {
+      "id": "admin.js.fd_opt_default_title",
+      "text": "Selected at first (click again to clear)"
+    },
+    {
+      "id": "admin.js.fd_opt_down",
+      "text": "Move option {n} down"
+    },
+    {
+      "id": "admin.js.fd_opt_group",
+      "text": "Option {n}"
+    },
+    {
+      "id": "admin.js.fd_opt_help",
+      "text": "The round button marks the option selected at first. Click it again to clear."
+    },
+    {
+      "id": "admin.js.fd_opt_label",
+      "text": "Option {n} label"
+    },
+    {
+      "id": "admin.js.fd_opt_paste",
+      "text": "Paste a list"
+    },
+    {
+      "id": "admin.js.fd_opt_paste_aria",
+      "text": "One option per line"
+    },
+    {
+      "id": "admin.js.fd_opt_paste_empty",
+      "text": "Type one option per line."
+    },
+    {
+      "id": "admin.js.fd_opt_remove",
+      "text": "Remove option {n}"
+    },
+    {
+      "id": "admin.js.fd_opt_up",
+      "text": "Move option {n} up"
+    },
+    {
+      "id": "admin.js.fd_opt_use",
+      "text": "Use this list"
+    },
+    {
+      "id": "admin.js.fd_opt_value",
+      "text": "Option {n} value"
+    },
+    {
       "id": "admin.js.fd_or_drag",
       "text": "or drag it here"
     },
@@ -1937,12 +2089,40 @@
       "text": "Add a few lines of text."
     },
     {
+      "id": "admin.js.fd_parameter",
+      "text": "Parameter"
+    },
+    {
+      "id": "admin.js.fd_pattern",
+      "text": "Must match (pattern)"
+    },
+    {
+      "id": "admin.js.fd_pattern_message",
+      "text": "Message when it does not match"
+    },
+    {
+      "id": "admin.js.fd_placeholder",
+      "text": "Placeholder"
+    },
+    {
+      "id": "admin.js.fd_prefill",
+      "text": "Start with a value from the link"
+    },
+    {
+      "id": "admin.js.fd_prefill_help",
+      "text": "For example, /enquire?date=2027-05-01 uses the parameter date."
+    },
+    {
       "id": "admin.js.fd_preview_ok",
       "text": "Looks good. Nothing was sent: this is only a preview."
     },
     {
       "id": "admin.js.fd_removed_field",
       "text": "a removed field"
+    },
+    {
+      "id": "admin.js.fd_required",
+      "text": "Required"
     },
     {
       "id": "admin.js.fd_required_tag",
@@ -1977,6 +2157,26 @@
       "text": "Shows when {name} {op} \"{value}\""
     },
     {
+      "id": "admin.js.fd_sec_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.js.fd_sec_choices",
+      "text": "Choices"
+    },
+    {
+      "id": "admin.js.fd_sec_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.fd_sec_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.fd_sec_rules",
+      "text": "Rules"
+    },
+    {
       "id": "admin.js.fd_settings_failed",
       "text": "The settings could not be loaded. Reload the page to try again."
     },
@@ -1985,8 +2185,40 @@
       "text": "Shortcuts"
     },
     {
+      "id": "admin.js.fd_show_when",
+      "text": "Show when"
+    },
+    {
+      "id": "admin.js.fd_src_page",
+      "text": "The page address"
+    },
+    {
+      "id": "admin.js.fd_src_param",
+      "text": "A web address parameter"
+    },
+    {
+      "id": "admin.js.fd_src_referrer",
+      "text": "The referrer"
+    },
+    {
+      "id": "admin.js.fd_src_static",
+      "text": "A fixed value"
+    },
+    {
       "id": "admin.js.fd_submit",
       "text": "Submit"
+    },
+    {
+      "id": "admin.js.fd_terms_help",
+      "text": "A path like /privacy or a full address."
+    },
+    {
+      "id": "admin.js.fd_terms_link",
+      "text": "Link to the terms"
+    },
+    {
+      "id": "admin.js.fd_text",
+      "text": "Text"
     },
     {
       "id": "admin.js.fd_try_form",
@@ -2055,6 +2287,30 @@
     {
       "id": "admin.js.fd_type_url",
       "text": "Website"
+    },
+    {
+      "id": "admin.js.fd_value",
+      "text": "Value"
+    },
+    {
+      "id": "admin.js.fd_value_from",
+      "text": "Value comes from"
+    },
+    {
+      "id": "admin.js.fd_width",
+      "text": "Width"
+    },
+    {
+      "id": "admin.js.fd_width_full",
+      "text": "Full"
+    },
+    {
+      "id": "admin.js.fd_width_half",
+      "text": "Half"
+    },
+    {
+      "id": "admin.js.fd_width_third",
+      "text": "Third"
     },
     {
       "id": "admin.js.file_too_large",
