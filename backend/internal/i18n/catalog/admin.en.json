@@ -532,6 +532,102 @@
       "text": "Theme"
     },
     {
+      "id": "admin.security.code_failed",
+      "text": "That code did not work. Check the app and try again."
+    },
+    {
+      "id": "admin.security.codes_title",
+      "text": "Your recovery codes"
+    },
+    {
+      "id": "admin.security.col_added",
+      "text": "Added"
+    },
+    {
+      "id": "admin.security.col_used",
+      "text": "Last used"
+    },
+    {
+      "id": "admin.security.confirm_first",
+      "text": "Confirm your password first."
+    },
+    {
+      "id": "admin.security.last_factor",
+      "text": "Your site requires two-step sign-in. Add another method before removing this one."
+    },
+    {
+      "id": "admin.security.need_factor",
+      "text": "Set up an authenticator app or a passkey first."
+    },
+    {
+      "id": "admin.security.never",
+      "text": "Never"
+    },
+    {
+      "id": "admin.security.no_passkey",
+      "text": "That passkey does not exist."
+    },
+    {
+      "id": "admin.security.no_passkeys",
+      "text": "No passkeys"
+    },
+    {
+      "id": "admin.security.no_passkeys_body",
+      "text": "Add one to sign in without a password."
+    },
+    {
+      "id": "admin.security.passkey_added",
+      "text": "Passkey {name} added."
+    },
+    {
+      "id": "admin.security.passkey_removed",
+      "text": "Passkey removed."
+    },
+    {
+      "id": "admin.security.passkey_title",
+      "text": "Add a passkey"
+    },
+    {
+      "id": "admin.security.passkeys",
+      "text": "Passkeys"
+    },
+    {
+      "id": "admin.security.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.security.remove_passkey",
+      "text": "Remove passkey"
+    },
+    {
+      "id": "admin.security.remove_passkey_confirm",
+      "text": "{name} can no longer be used to sign in."
+    },
+    {
+      "id": "admin.security.set_up_to_continue",
+      "text": "Set up two-step sign-in to continue."
+    },
+    {
+      "id": "admin.security.sign_in_again",
+      "text": "Sign in again."
+    },
+    {
+      "id": "admin.security.title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.security.totp_removed",
+      "text": "Authenticator app removed."
+    },
+    {
+      "id": "admin.security.totp_title",
+      "text": "Set up an authenticator app"
+    },
+    {
+      "id": "admin.security.try_later",
+      "text": "That did not work. Try again in a moment."
+    },
+    {
       "id": "admin.sudo.code_label",
       "text": "Code from your app"
     },

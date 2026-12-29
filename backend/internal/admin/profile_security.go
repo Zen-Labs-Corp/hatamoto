@@ -3,15 +3,16 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"html/template"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 	"hatamoto.dev/core/internal/twofactor"
 )
@@ -19,7 +20,34 @@ import (
 // recoveryCodeTotal is how many recovery codes a set holds (shown as "7 of 10 left").
 const recoveryCodeTotal = twofactor.RecoveryCodeCount
 
-const msgLastFactor = "Your site requires two-step sign-in. Add another method before removing this one."
+var (
+	msgSecTitle           = i18n.AM("admin.security.title", "Two-step sign-in")
+	msgSecTOTPTitle       = i18n.AM("admin.security.totp_title", "Set up an authenticator app")
+	msgSecCodesTitle      = i18n.AM("admin.security.codes_title", "Your recovery codes")
+	msgSecPasskeyTitle    = i18n.AM("admin.security.passkey_title", "Add a passkey")
+	msgSecLastFactor      = i18n.AM("admin.security.last_factor", "Your site requires two-step sign-in. Add another method before removing this one.")
+	msgSecNeedFactor      = i18n.AM("admin.security.need_factor", "Set up an authenticator app or a passkey first.")
+	msgSecTOTPRemoved     = i18n.AM("admin.security.totp_removed", "Authenticator app removed.")
+	msgSecPasskeyRemoved  = i18n.AM("admin.security.passkey_removed", "Passkey removed.")
+	msgSecPasskeyAdded    = i18n.AM("admin.security.passkey_added", "Passkey {name} added.") // name is strconv.Quote(name), as %q printed it
+	msgSecCodeFailed      = i18n.AM("admin.security.code_failed", "That code did not work. Check the app and try again.")
+	msgSecSignInAgain     = i18n.AM("admin.security.sign_in_again", "Sign in again.")
+	msgSecTryLater        = i18n.AM("admin.security.try_later", "That did not work. Try again in a moment.")
+	msgSecNoPasskey       = i18n.AM("admin.security.no_passkey", "That passkey does not exist.")
+	msgSecConfirmFirst    = i18n.AM("admin.security.confirm_first", "Confirm your password first.")
+	msgSecSetUpToContinue = i18n.AM("admin.security.set_up_to_continue", "Set up two-step sign-in to continue.")
+
+	// The passkey table's labels; msgSecPasskeys is also the page's section heading.
+	msgSecPasskeys      = i18n.AM("admin.security.passkeys", "Passkeys")
+	msgSecColAdded      = i18n.AM("admin.security.col_added", "Added")
+	msgSecColUsed       = i18n.AM("admin.security.col_used", "Last used")
+	msgSecNoKeys        = i18n.AM("admin.security.no_passkeys", "No passkeys")
+	msgSecNoKeysBody    = i18n.AM("admin.security.no_passkeys_body", "Add one to sign in without a password.")
+	msgSecNever         = i18n.AM("admin.security.never", "Never")
+	msgSecRemove        = i18n.AM("admin.security.remove", "Remove")
+	msgSecRemoveKey     = i18n.AM("admin.security.remove_passkey", "Remove passkey")
+	msgSecRemoveConfirm = i18n.AM("admin.security.remove_passkey_confirm", "{name} can no longer be used to sign in.")
+)
 
 type securityData struct {
 	TOTP          bool
@@ -67,13 +95,13 @@ func (a *Admin) securityURL(parts ...string) string {
 // twoFactorReady answers 404 when two-step sign-in is not wired.
 func (a *Admin) twoFactorReady(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	if a.deps.TwoFactor == nil {
-		a.Error(w, r, http.StatusNotFound, "Page not found", "That address does not exist in the admin.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFound, msgErrNoAddress)
 		return uuid.Nil, false
 	}
 	u := userFrom(r.Context())
 	id, err := uuid.Parse(u.ID)
 	if err != nil {
-		a.Error(w, r, http.StatusForbidden, "Not allowed", "Sign in again.")
+		a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgSecSignInAgain)
 		return uuid.Nil, false
 	}
 	return id, true
@@ -81,7 +109,7 @@ func (a *Admin) twoFactorReady(w http.ResponseWriter, r *http.Request) (uuid.UUI
 
 func (a *Admin) securityFail(w http.ResponseWriter, r *http.Request, what string, err error) {
 	a.logger().Error(what, "err", err)
-	a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "That did not work. Try again in a moment.")
+	a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgSecTryLater)
 }
 
 // policyBinds reports whether policy makes a second factor mandatory for role.
@@ -111,8 +139,8 @@ func (a *Admin) requiresFactor(ctx context.Context, role string) bool {
 	return policyBinds(p, role)
 }
 
-func (a *Admin) renderSecurity(w http.ResponseWriter, r *http.Request, status int, page, title string, d securityData) {
-	v := a.NewView(w, r, title)
+func (a *Admin) renderSecurity(w http.ResponseWriter, r *http.Request, status int, page, titleID string, d securityData) {
+	v := a.newViewT(w, r, titleID)
 	v.Width = "narrow"
 	v.Data = d
 	a.Render(w, r, status, page, v)
@@ -133,22 +161,23 @@ func (a *Admin) handleSecurity(w http.ResponseWriter, r *http.Request) {
 		a.securityFail(w, r, "list passkeys failed", err)
 		return
 	}
+	l := a.requestLocalizer(r)
 	t := ui.Table{
-		ID: "passkeys", Caption: "Passkeys", BaseURL: a.securityURL(), CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "added", Label: "Added"}, {Key: "used", Label: "Last used"}},
-		Empty:   ui.Empty{Icon: "key", Title: "No passkeys", Body: "Add one to sign in without a password."},
+		ID: "passkeys", Caption: l.T(msgSecPasskeys), BaseURL: a.securityURL(), CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "name", Label: l.T(msgCommonName)}, {Key: "added", Label: l.T(msgSecColAdded)}, {Key: "used", Label: l.T(msgSecColUsed)}},
+		Empty:   ui.Empty{Icon: "key", Title: l.T(msgSecNoKeys), Body: l.T(msgSecNoKeysBody)},
 	}
 	for _, k := range keys {
-		used := "Never"
+		used := l.T(msgSecNever)
 		if k.LastUsedAt != nil {
 			used = fmtDate(*k.LastUsedAt)
 		}
 		id := k.ID.String()
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: k.Name, Cells: []ui.Cell{{Text: k.Name}, {Text: fmtDate(k.CreatedAt)}, {Text: used}},
-			Actions: []ui.Action{{Label: "Remove", Post: a.securityURL("passkeys", id, "remove"), Danger: true, ConfirmLabel: "Remove passkey",
-				Confirm: k.Name + " can no longer be used to sign in."}}})
+			Actions: []ui.Action{{Label: l.T(msgSecRemove), Post: a.securityURL("passkeys", id, "remove"), Danger: true, ConfirmLabel: l.T(msgSecRemoveKey),
+				Confirm: l.T(msgSecRemoveConfirm, i18n.A("name", k.Name))}}})
 	}
-	a.renderSecurity(w, r, http.StatusOK, "profile/security", "Two-step sign-in", securityData{
+	a.renderSecurity(w, r, http.StatusOK, "profile/security", msgSecTitle, securityData{
 		TOTP: f.TOTP, RecoveryLeft: f.RecoveryLeft, RecoveryTotal: recoveryCodeTotal, HasFactor: f.TOTP || f.Passkeys > 0,
 		Required: a.requiresFactor(r.Context(), userFrom(r.Context()).Role), Passkeys: t, PasskeyCount: f.Passkeys,
 	})
@@ -200,7 +229,7 @@ func (a *Admin) renderTOTP(w http.ResponseWriter, r *http.Request, uid uuid.UUID
 		a.securityFail(w, r, "render QR code failed", err)
 		return
 	}
-	a.renderSecurity(w, r, status, "profile/security-totp", "Set up an authenticator app", securityData{QR: qr, Key: groupKey(key), Status: flash})
+	a.renderSecurity(w, r, status, "profile/security-totp", msgSecTOTPTitle, securityData{QR: qr, Key: groupKey(key), Status: flash})
 }
 
 // groupKey spaces the base32 secret in blocks of four so it can be typed.
@@ -223,7 +252,7 @@ func (a *Admin) handleTOTPConfirm(w http.ResponseWriter, r *http.Request) {
 	codes, err := a.deps.TwoFactor.ConfirmTOTP(r.Context(), uid, strings.TrimSpace(r.PostFormValue("code")))
 	switch {
 	case errors.Is(err, twofactor.ErrWrongCode):
-		a.renderTOTP(w, r, uid, http.StatusUnprocessableEntity, &Flash{Kind: "error", Message: "That code did not work. Check the app and try again."})
+		a.renderTOTP(w, r, uid, http.StatusUnprocessableEntity, &Flash{Kind: "error", Message: a.T(r, msgSecCodeFailed)})
 		return
 	case errors.Is(err, twofactor.ErrNothingPending):
 		http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
@@ -257,7 +286,7 @@ func (a *Admin) handleSecurityCodes(w http.ResponseWriter, r *http.Request) {
 		d.Codes = strings.Split(e.key, "\n")
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	a.renderSecurity(w, r, http.StatusOK, "profile/security-codes", "Your recovery codes", d)
+	a.renderSecurity(w, r, http.StatusOK, "profile/security-codes", msgSecCodesTitle, d)
 }
 
 func (a *Admin) handleCodesRegenerate(w http.ResponseWriter, r *http.Request) {
@@ -271,7 +300,7 @@ func (a *Admin) handleCodesRegenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !has {
-		a.SetFlash(w, r, "error", "Set up an authenticator app or a passkey first.")
+		a.flashT(w, r, "error", msgSecNeedFactor)
 		http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
 		return
 	}
@@ -311,7 +340,7 @@ func (a *Admin) removalAllowed(w http.ResponseWriter, r *http.Request, remaining
 	if remaining > 0 || !a.requiresFactor(r.Context(), userFrom(r.Context()).Role) {
 		return true
 	}
-	a.SetFlash(w, r, "error", msgLastFactor)
+	a.flashT(w, r, "error", msgSecLastFactor)
 	http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
 	return false
 }
@@ -339,7 +368,7 @@ func (a *Admin) handleTOTPRemove(w http.ResponseWriter, r *http.Request) {
 	}
 	a.audit(r, "user.totp.disable", userFrom(r.Context()).Email, nil)
 	if a.signOutOthers(w, r, uid) {
-		a.SetFlash(w, r, "success", "Authenticator app removed.")
+		a.flashT(w, r, "success", msgSecTOTPRemoved)
 	}
 	http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
 }
@@ -351,7 +380,7 @@ func (a *Admin) handlePasskeyRemove(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.Error(w, r, http.StatusNotFound, "Page not found", "That passkey does not exist.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFound, msgSecNoPasskey)
 		return
 	}
 	f, err := a.deps.TwoFactor.Status(r.Context(), uid)
@@ -374,7 +403,7 @@ func (a *Admin) handlePasskeyRemove(w http.ResponseWriter, r *http.Request) {
 	if removed {
 		a.audit(r, "user.passkey.remove", userFrom(r.Context()).Email, nil)
 		if a.signOutOthers(w, r, uid) {
-			a.SetFlash(w, r, "success", "Passkey removed.")
+			a.flashT(w, r, "success", msgSecPasskeyRemoved)
 		}
 	}
 	http.Redirect(w, r, a.securityURL(), http.StatusSeeOther)
@@ -388,7 +417,7 @@ func (a *Admin) handlePasskeyAddPage(w http.ResponseWriter, r *http.Request) {
 		a.unavailable(w, r, "Passkeys")
 		return
 	}
-	a.renderSecurity(w, r, http.StatusOK, "profile/security-passkey", "Add a passkey", securityData{RegisterURL: a.securityURL("passkeys")})
+	a.renderSecurity(w, r, http.StatusOK, "profile/security-passkey", msgSecPasskeyTitle, securityData{RegisterURL: a.securityURL("passkeys")})
 }
 
 // passkeyAddReady checks the JSON ceremony preconditions: wired, a confirmed
@@ -399,7 +428,7 @@ func (a *Admin) passkeyAddReady(w http.ResponseWriter, r *http.Request) (uuid.UU
 		return uuid.Nil, false
 	}
 	if s := sessionFrom(r.Context()); s == nil || !a.sudo.store.Active(s.ID) {
-		a.writeJSON(w, http.StatusForbidden, map[string]string{"error": "Confirm your password first."})
+		a.writeJSON(w, http.StatusForbidden, map[string]string{"error": a.T(r, msgSecConfirmFirst)})
 		return uuid.Nil, false
 	}
 	id, err := uuid.Parse(userFrom(r.Context()).ID)
@@ -442,7 +471,7 @@ func (a *Admin) handlePasskeyAddFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(r, "user.passkey.add", userFrom(r.Context()).Email, nil)
-	a.SetFlash(w, r, "success", fmt.Sprintf("Passkey %q added.", name))
+	a.flashT(w, r, "success", msgSecPasskeyAdded, i18n.A("name", strconv.Quote(name)))
 	redirect := a.securityURL()
 	// A user with no recovery codes (a passkey is their first method) gets
 	// a set now: without one, a lost device ends only at the server's CLI.
