@@ -49,9 +49,11 @@ func scriptStringIssues(scripts []i18nscan.Decl, refs []i18nscan.Ref) []string {
 	return out
 }
 
-var txCall = regexp.MustCompile(`\btx\(`)
+var txCall = regexp.MustCompile(`\btxn?\(`)
 
-// htmlSinkLines reports SS-3: the lines of src that hold tx( and an HTML sink.
+// htmlSinkLines reports SS-3: the lines of src that hold tx( or txn( and an HTML sink.
+// Line-local: a tx result stored in a variable and put in innerHTML on a later line is
+// not caught; textContent-only is the rule.
 func htmlSinkLines(name, src string) []string {
 	var out []string
 	for i, l := range strings.Split(src, "\n") {
@@ -133,6 +135,8 @@ func TestHTMLSinkLinesFixtures(t *testing.T) {
 		want      int
 	}{
 		{"innerHTML", `el.innerHTML = tx(el, "admin.js.a", "A");`, 1},
+		{"txn innerHTML", `el.innerHTML = txn(el, "admin.js.a", n, "A", "B");`, 1},
+		{"ctx is not tx", `const c = ctx(); el.innerHTML = "<b></b>";`, 0},
 		{"textContent", `el.textContent = tx(el, "admin.js.a", "A");`, 0},
 		{"insertAdjacentHTML", `x.insertAdjacentHTML("beforeend", tx(el, "admin.js.a", "A"));`, 1},
 		{"sink on another line", "el.innerHTML = '<b></b>';\nel.title = tx(el, \"admin.js.a\", \"A\");", 0},

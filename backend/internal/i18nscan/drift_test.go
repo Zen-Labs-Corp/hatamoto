@@ -104,7 +104,20 @@ func TestScanAllScripts(t *testing.T) {
 		t.Fatalf("a tx declaration is not a literal: %+v", res.Literals)
 	}
 	write(t, root, "web/admin/pages/y.html", `{{with trScript . "admin.t.b"}}{{end}}`)
-	if _, err := ScanAll(root); err == nil || !strings.Contains(err.Error(), "web/admin/pages/y.html:1") {
+	if _, err := ScanAll(root); err == nil || !strings.Contains(err.Error(), "web/admin/pages/y.html:1") || !strings.Contains(err.Error(), `tx(el, "admin.t.b", "English")`) {
 		t.Fatalf("undeclared script ref: %v", err)
+	}
+}
+
+func TestScanAllScriptsPlural(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "web/admin/js/x.js", `el.textContent = txn(el, "admin.t.n", n, "{n} items", "{n} item");`)
+	write(t, root, "web/admin/pages/x.html", `<p{{with trScript . "admin.t.n"}} data-hm-t="{{.}}"{{end}}></p>`)
+	res, err := ScanAll(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Admin) != 1 || res.Admin[0].Text != "{n} items" || res.Admin[0].Plural["one"] != "{n} item" || len(res.Literals) != 0 {
+		t.Fatalf("result = %+v", res)
 	}
 }
