@@ -30,6 +30,25 @@
 // The camera module is loaded only for a page that holds the grant, so an
 // ungranted page fetches nothing extra.
 
+/**
+ * bridgeAnswer turns the bridge's HTTP answer into the value the page gets. A JSON body is the
+ * bridge's own answer and passes through unchanged; anything else (core's "Request blocked" page
+ * after the session or form token expired, a sign-in page after a redirect, a proxy's error page)
+ * becomes a readable Error instead of a JSON parse failure. Neither the body nor the address
+ * reaches the page. messages = {signedOut, expired, failed}: the texts for a redirect, a 403 and
+ * any other status.
+ */
+export function bridgeAnswer({ status, contentType, text, redirected }, messages) {
+  if (/\bjson\b/i.test(contentType || "")) {
+    try {
+      return JSON.parse(text);
+    } catch { /* not the bridge's JSON: fall through to the status message */ }
+  }
+  if (redirected) throw new Error(messages.signedOut);
+  if (status === 403) throw new Error(messages.expired);
+  throw new Error(messages.failed);
+}
+
 function init() {
   const holder = document.querySelector("[data-hm-pluginframe]");
   if (!holder || holder.dataset.bound) return;
@@ -373,7 +392,13 @@ function init() {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
       body: JSON.stringify(body),
     });
-    return res.json();
+    const { tx } = await import("@hm/shelllogic");
+    const messages = {
+      signedOut: tx(holder, "admin.js.bridge_signed_out", "You are signed out of the admin. Reload the page to sign in again."),
+      expired: tx(holder, "admin.js.bridge_expired", "Your admin session ended or this page is out of date. Reload the page and try again."),
+      failed: tx(holder, "admin.js.bridge_failed", "The admin could not answer (HTTP {status}). Reload the page and try again.", { status: res.status }),
+    };
+    return bridgeAnswer({ status: res.status, contentType: res.headers.get("Content-Type"), text: await res.text(), redirected: res.redirected }, messages);
   }
 
   // The frame may announce itself before its load event, so the host greets it
@@ -418,5 +443,7 @@ function init() {
   tpl.replaceWith(frame);
 }
 
-init();
-document.addEventListener("htmx:afterSettle", init);
+if (typeof document !== "undefined") {
+  init();
+  document.addEventListener("htmx:afterSettle", init);
+}
