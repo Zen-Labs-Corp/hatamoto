@@ -19,13 +19,13 @@ const maxSubmitRejectBytes = 200
 // applyFormSubmitBefore runs the form.submit.before filter over a validated
 // submission. It does nothing, and builds no payload, unless a plugin
 // registered the filter. Only a deliberate sdk.Reject refuses the submission
-// (HTTP 422 with its reason); any other filter error leaves it alone, like
+// (HTTP 422 with its reason); any other filter error, including an unavailable plugin, leaves it alone, like
 // every filter. The payload carries no address or user agent.
 func (s *Server) applyFormSubmitBefore(ctx context.Context, formObj *form.Form, data map[string]interface{}, meta submitMeta) *submitError {
 	if s.hooks == nil || s.hooks.FilterCount(sdk.FormSubmitBefore.Name) == 0 {
 		return nil
 	}
-	_, err := s.hooks.ApplyStrict(ctx, sdk.FormSubmitBefore.Name, sdk.FormSubmitBeforeEvent{
+	_, err := s.hooks.ApplyRejects(ctx, sdk.FormSubmitBefore.Name, sdk.FormSubmitBeforeEvent{
 		FormID:     formObj.ID.String(),
 		FormSlug:   formObj.Slug,
 		Fields:     data,

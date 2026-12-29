@@ -89,6 +89,25 @@ func TestFormSubmitBeforeOtherErrorFailsOpen(t *testing.T) {
 	}
 }
 
+func TestFormSubmitBeforeBrokenPluginDoesNotShieldLaterReject(t *testing.T) {
+	t.Parallel()
+	srv, repo := newFormPostServer(t)
+	srv.hooks = hooks.New(srv.logger)
+	srv.hooks.AddFilter(sdk.FormSubmitBefore.Name, 0, func(_ context.Context, v any) (any, error) {
+		return v, hooks.ErrFailClosed
+	})
+	srv.hooks.AddFilter(sdk.FormSubmitBefore.Name, 0, func(_ context.Context, v any) (any, error) {
+		return v, &sdk.Reject{Reason: "no"}
+	})
+	rec := postForm(srv, "contact", url.Values{"name": {"Ada"}, "_redirect": {"/contact"}})
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/contact?form_error=1" {
+		t.Fatalf("got %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if len(repo.subs) != 0 {
+		t.Errorf("a refused submission was stored")
+	}
+}
+
 func TestFormSubmitBeforeRejectNativePost(t *testing.T) {
 	t.Parallel()
 	srv, repo := newFormPostServer(t)

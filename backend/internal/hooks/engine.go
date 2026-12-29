@@ -367,7 +367,7 @@ var ErrFailClosed = errors.New("hooks: filter unavailable")
 // filter that errors, panics or changes the value's type is logged and
 // skipped; the value stays as it was before that filter.
 func (e *Engine) Apply(ctx context.Context, name string, v any) any {
-	out, _ := e.apply(ctx, name, v, false, false)
+	out, _ := e.apply(ctx, name, v, false, false, false)
 	return out
 }
 
@@ -377,17 +377,24 @@ func (e *Engine) Apply(ctx context.Context, name string, v any) any {
 // ErrFailClosed. Any other error, and panics, are logged and skipped like in
 // Apply: the filter's change is dropped.
 func (e *Engine) ApplyStrict(ctx context.Context, name string, v any) (any, error) {
-	return e.apply(ctx, name, v, true, false)
+	return e.apply(ctx, name, v, true, false, false)
+}
+
+// ApplyRejects is ApplyStrict, except only a *sdk.Reject stops the chain: a
+// filter that is unavailable (an error wrapping ErrFailClosed, such as an open
+// breaker) is logged and skipped, so the filters after it still run.
+func (e *Engine) ApplyRejects(ctx context.Context, name string, v any) (any, error) {
+	return e.apply(ctx, name, v, true, false, true)
 }
 
 // ApplyClosed is for verdicts that must not pass on a broken filter: any
 // filter error, panic or change of the value's type stops the chain and is
 // returned wrapped in ErrFailClosed, so the caller can refuse or hold.
 func (e *Engine) ApplyClosed(ctx context.Context, name string, v any) (any, error) {
-	return e.apply(ctx, name, v, true, true)
+	return e.apply(ctx, name, v, true, true, false)
 }
 
-func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed bool) (any, error) {
+func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed, skipUnavailable bool) (any, error) {
 	e.mu.RLock()
 	list := append([]filterEntry(nil), e.filters[name]...)
 	e.mu.RUnlock()
@@ -402,7 +409,7 @@ func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed b
 			continue
 		case err != nil:
 			var rej *sdk.Reject
-			if strict && (errors.As(err, &rej) || errors.Is(err, ErrFailClosed)) {
+			if strict && (errors.As(err, &rej) || (!skipUnavailable && errors.Is(err, ErrFailClosed))) {
 				return v, err
 			}
 			e.logFilter("hooks: filter failed", ent.plugin, name, slog.Any("error", err))
