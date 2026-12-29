@@ -57,6 +57,8 @@ Owners can make a folder private. Open the folder in the library and choose **Se
 
 If the folder already holds files, a confirm step comes first. It shows how many files will move and lists the pages that use them. After you confirm, each file moves to private storage and its old `/media/` address answers "not found", so images on those pages stop showing. Take them off the pages first, or expect the break. Clearing **Private** later moves the files back, and they get new public addresses; the old ones do not return.
 
+A plugin that holds the same permission can also import a file as private, for example the audio of a gated podcast. That file is private from the start, even when it is in no private folder, and it plays only through a link the plugin makes for each visit. Files you uploaded before stay as they are.
+
 A file in a private folder shows "Private. No public address." in place of its address. You still see it in the library and can preview it there. On object storage, private folders need a media prefix (see [the object storage guide](../operate/media-object-storage.md)). A folder exists once a file is in it, so move a file in first, then open its settings.
 
 The picker inside a PDF widget lists PDF files only. A PDF can be shown in a frame by your own pages but not by other sites, and not by a page served in a CSP sandbox (the editor preview, sites with a community script); those show a link.

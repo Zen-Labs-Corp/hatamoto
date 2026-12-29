@@ -4,7 +4,7 @@ Version history of the plugin SDK `hatamoto.dev/sdk`, newest first. The current 
 
 ## 0.38.0
 
-New: the optional `private` member of `changeset.media.attach` (`sdk.MediaAttach.Private`). With it the file is stored in the private media store from the start: it has no public URL, `/media/<path>` answers 404, and it is served only through a link from `media.sign` (`/-/pm/<token>`, with Range support, so an `<audio>` element can seek). The call needs the `media.private` permission, otherwise it fails with `capability_denied`, and without a private store it fails with `unavailable`. A manifest that admits SDK 0.37 is refused at call time, so a plugin that sends the member declares `^0.38`. Files attached before stay as they are. The host reports `0.38.0` (see [PLUGIN_API.md](PLUGIN_API.md#private-media-links)).
+New: the optional `private` member of `changeset.media.attach` (`sdk.MediaAttach.Private`). With it the file is stored in the private media store from the start: it has no public URL, `/media/<path>` answers 404, and it is served only through a link from `media.sign` (`/-/pm/<token>`, with Range support, so an `<audio>` element can seek). The call needs the `media.private` permission, otherwise it fails with `capability_denied`, and without a private store it fails with `unavailable`. A manifest that admits SDK 0.37 is refused at call time, so a plugin that sends the member declares `^0.38`. Files attached before stay as they are. The host reports `0.38.0` (see [PLUGIN_API.md](PLUGIN_API.md#creating-a-private-file-sdk-038)).
 
 ## 0.37.0
 

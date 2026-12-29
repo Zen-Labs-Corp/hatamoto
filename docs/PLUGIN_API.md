@@ -641,7 +641,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `redirects.read` | `redirects.list` |
 | removed in 0.17 | `entities.write`, `terms.write`, `menus.write`, `media.write`, `redirects.write`: no longer exist. Use a run and the `changeset.*` functions (no permission needed). A manifest that lists one is refused at load. `entities.write` stays removed; `entities.create\|update\|delete` return under `entities.write.own` (SDK 0.27) |
 | `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` action |
-| `media.private` | `media.sign`, `media.bundle` (SDK 0.34, declare `^0.34`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
+| `media.private` | `media.sign`, `media.bundle` (SDK 0.34, declare `^0.34`), and `private: true` on `changeset.media.attach` (SDK 0.38, declare `^0.38`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
 | `forms.files.link` | `forms.file_link` (SDK 0.34, declare `^0.34`). A warning permission; the manifest must also ask for `forms.read`, else it is refused at load. See [Links to uploaded form files](#links-to-uploaded-form-files-sdk-032) |
 | `access.read` | `access.visitor` fields `level` and `tiers` (SDK 0.34, declare `^0.34`). Not a warning permission. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
 | `access.identity` | `access.visitor` fields `subject` and `email` (SDK 0.34, declare `^0.34`). A warning permission. It works only when the access provider declares `shares_identity`, and calling the function still needs `access.read`. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
@@ -977,6 +977,21 @@ SDK 0.32.0 defines these functions; declare `"sdk": "^0.32"`. A manifest that as
 - `unavailable` when the host has no server secret, or private media storage is not available (see the operator guide on object storage).
 - `rate_limited` for `media.bundle` after 60 bundles in a minute, per plugin.
 
+#### Creating a private file (SDK 0.38)
+
+A plugin marks an upload private when it attaches it: pass `"private": true` to `changeset.media.attach`. The flow is the one for any import: `media.import_url` in the fetch phase gives a handle, `changeset.media.attach` in the transform phase stages the item, and the owner publishes the changeset. At publish the file is written to the private store and nowhere else, so there is no moment when its bytes are public. The record has `private: true` and no `public_url`, `/media/<path>` answers 404 for it, and it stays out of the picker, the sitemap, feeds and exports. An item already imported under the same `source_key` is left as it is, so a file that was attached public earlier stays public. Files published before 0.38 are not changed.
+
+The call needs the `media.private` permission and a manifest that declares `^0.38`:
+
+- `capability_denied` without the `media.private` grant.
+- `invalid_argument` when the manifest also admits SDK 0.37.
+- `unavailable` when the host has no private media store.
+- `phase_denied` in the fetch phase, like the rest of `changeset.media.attach`.
+
+A file attached to a private folder is private as well, with or without the member.
+
+To play or download the file, mint a link at request time. Run `media.sign` from a route or a render hook, not from a run (inside a run it answers `phase_denied`), with `size: "original"` and a short `ttl_s`, and put the returned `/-/pm/<token>` URL in the page, for example as the `src` of an `<audio>` element. The link serves `Range`, so a browser can seek: `bytes=a-b` and `bytes=-n` answer `206` with `Content-Range`, and an unsatisfiable range answers `416`. Audio types (`audio/mpeg`, `audio/wave`, `audio/mp4`, `application/ogg`) are served inline with `Accept-Ranges: bytes`. The response is `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`, and the request log records the path as `/-/pm/<token>`, never the token. Mint a new link for each page view that needs one, so a shared link dies within its lifetime.
+
 ## Visitor and commenter keys (SDK 0.27)
 
 Plugins that hold `client.key` or `comments.read` get pseudonymous keys instead of addresses or emails: `addr_key` (the visitor's address), `net_key` (the visitor's network), `area_key` (the same network key, under the name the comment payloads use) and `commenter_key` (a commenter). Each is
@@ -1181,7 +1196,7 @@ All run in the transform phase and stage an item; each returns `{ "source_key", 
 | `changeset.media.alt` | `{ "media_id", "alt" }` (SDK 0.18): stages a new alt text for media the owner uploaded; the run must declare `proposes: ["media_alt"]`; media another source owns is `not_owned`, a missing one `not_found`; publish applies it and revert restores the old text |
 | `changeset.entity.suggest` | `{ "entity_id", "fields" }` (SDK 0.32): stages new values for top-level attributes of an entry the plugin does not own; the run must declare the entry's type and the keys in `suggests`. Result `{ "source_key": "suggest:<entity_id>", "created": false }` (`created` is always false). Needs `entities.read`. See [Suggested edits](#suggested-edits-sdk-032) |
 | `changeset.entity.suggestions` | `{ "entity_ids" }` (SDK 0.32, 1 to 100 ids): where the plugin's latest suggestion for each entry stands, `{ "states": [ { "entity_id", "state" } ] }` in the order asked; `state` is `open`, `accepted`, `declined` or `none`. Callable in both phases. Needs `entities.read` |
-| `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18) }`; the handle comes from this run's `media.import_url` |
+| `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18), "private"? (SDK 0.38; needs `media.private`, see [Private media links](#private-media-links-sdk-032)) }`; the handle comes from this run's `media.import_url` |
 | `changeset.menu.upsert` | `{ "source_key", "slug", "name", "items"? }`, items `{ "label", "url"?, "entity_key"?, "children"? }`; the plugin's own menus, never a menu location |
 | `changeset.redirect.upsert` | `{ "source_key", "from", "to", "status_code"? }`; the target is on the same site, and `from` may not be a live path |
 | `changeset.delete` | `{ "kind", "source_key" }`; `kind` is `entity`, `term`, `menu`, `media` or `redirect`; only objects a run created |
