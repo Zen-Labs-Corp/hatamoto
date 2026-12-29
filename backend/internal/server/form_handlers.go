@@ -602,6 +602,10 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 	if serr != nil {
 		return nil, serr
 	}
+	// A plugin may refuse the submission before anything is stored or sent.
+	if serr := s.applyFormSubmitBefore(ctx, formObj, data, meta); serr != nil {
+		return nil, serr
+	}
 	// With storage off the row still exists (mail and hooks need its id, the
 	// admin sees that a send arrived) but holds no answers and nothing about
 	// the visitor; the in-memory data below still feeds the mail.
