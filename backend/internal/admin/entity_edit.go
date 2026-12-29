@@ -113,6 +113,7 @@ type termGroup struct {
 }
 
 type entityForm struct {
+	ContentDir     string          // dir attribute of the entry's text controls; empty when it matches the admin's
 	Ownership      *ownershipPanel // nil: no plugin imported the entity
 	Comments       *commentsPanel  // nil: no comment service, switch off, or a new entity
 	Parent         parentChoice
@@ -782,12 +783,22 @@ func (a *Admin) entityTabs(id, active string) []ui.Tab {
 }
 
 // renderAttrs renders the schema's own fields. SEO keys are shown by the SEO panel.
-func renderAttrs(sc *entity.EntitySchema, values map[string]any, errs schemaform.Errors, loc *time.Location) (template.HTML, error) {
+func renderAttrs(sc *entity.EntitySchema, values map[string]any, errs schemaform.Errors, loc *time.Location, dir string) (template.HTML, error) {
 	schema, err := schemaform.WithoutProperties(sc.Schema, slices.Concat(seoKeys, seoSchemaKeys, seoSitemapKeys, seoCrumbKeys)...)
 	if err != nil {
 		return "", err
 	}
-	return schemaform.Render(schema, values, schemaform.Options{Prefix: attrPrefix, Errors: errs, Location: loc})
+	return schemaform.Render(schema, values, schemaform.Options{Prefix: attrPrefix, Errors: errs, Location: loc, Dir: dir})
+}
+
+// entryDir is the content direction of the entry f edits: its form locale, else
+// the stored one.
+func (a *Admin) entryDir(r *http.Request, f *entityForm, e *entity.Entity) string {
+	loc := f.Locale
+	if loc == "" && e != nil {
+		loc = e.Locale
+	}
+	return a.contentDir(r, loc)
 }
 
 func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status int, f *entityForm, e *entity.Entity, sc *entity.EntitySchema, values map[string]any, errs schemaform.Errors, parentID, authorID string, picked map[string]bool) {
@@ -795,7 +806,8 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Review, f.reviewDone = a.reviewStateFor(r.Context(), e), true
 	}
 	a.fill(r, f, sc, e, parentID, authorID, picked)
-	html, err := renderAttrs(sc, values, errs, a.siteLocation(r.Context()))
+	f.ContentDir = a.entryDir(r, f, e)
+	html, err := renderAttrs(sc, values, errs, a.siteLocation(r.Context()), f.ContentDir)
 	if err != nil {
 		a.serverError(w, r, "The form for this entity type could not be built", err)
 		return

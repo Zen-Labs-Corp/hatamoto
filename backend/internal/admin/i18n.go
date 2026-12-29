@@ -2,7 +2,9 @@ package admin
 
 import (
 	"context"
+	"net/http"
 
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -38,6 +40,30 @@ func viewDir(lang string) string {
 		return "ltr"
 	}
 	return i18n.Dir(lang)
+}
+
+// contentDir is the dir attribute of an entry's text controls: the direction of
+// locale when it differs from the admin's on this request, "" otherwise (also
+// for no locale and shared entries).
+func (a *Admin) contentDir(r *http.Request, locale string) string {
+	if locale == "" || locale == entity.LocaleShared {
+		return ""
+	}
+	d := viewDir(locale)
+	admin := "ltr"
+	if a.deps.AdminLanguages != nil {
+		var cfg *siteconfig.Config
+		if a.deps.Site != nil {
+			if c, err := a.deps.Site.Get(r.Context()); err == nil {
+				cfg = c
+			}
+		}
+		admin = viewDir(a.adminLocalizer(r.Context(), cfg, userFrom(r.Context())).Locale())
+	}
+	if d == admin {
+		return ""
+	}
+	return d
 }
 
 func (v *View) localizer() i18n.Localizer {
