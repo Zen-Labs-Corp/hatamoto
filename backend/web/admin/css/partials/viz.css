@@ -34,7 +34,7 @@
 .hm-barlist__name a:hover { text-decoration: underline; }
 .hm-barlist__name a:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .hm-barlist__note { position: relative; flex: none; padding-inline-end: var(--space-2); font-size: var(--text-xs); color: var(--color-hai); white-space: nowrap; }
-.hm-barlist__share { flex: none; min-width: 3.5ch; text-align: right; font-size: var(--text-xs); color: var(--color-hai); font-variant-numeric: tabular-nums; }
+.hm-barlist__share { flex: none; min-width: 3.5ch; text-align: end; font-size: var(--text-xs); color: var(--color-hai); font-variant-numeric: tabular-nums; }
 .hm-barlist__value { flex: none; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-sumi); font-variant-numeric: tabular-nums; }
 
 /* Tracker: equal blocks, rounded only at the two ends. Each block is an
@@ -97,13 +97,13 @@
 .hm-callout__title { margin: 0; font-weight: var(--weight-semibold); }
 .hm-callout__body { margin: 0; }
 .hm-callout__body > .hm-field { margin-top: var(--space-2); }
-.hm-callout__dismiss { order: 3; flex: none; margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) 0; color: inherit; }
+.hm-callout__dismiss { order: 3; flex: none; margin-block: calc(-1 * var(--space-1)); margin-inline: 0 calc(-1 * var(--space-2)); color: inherit; }
 .hm-callout--compact { align-items: center; padding: var(--space-2) var(--space-3); }
 .hm-callout--compact > .hm-icon { margin-top: 0; }
 .hm-callout--compact .hm-callout__main { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 /* Shell notices: one hairline group on paper. The rows drop their own frame, tint and stripe. */
 .hm-notices .hm-callout { border: 0; border-radius: 0; background: none; color: var(--text-2); min-height: 40px; }
-.hm-page > .hm-notices .hm-callout { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); }
+.hm-page > .hm-notices .hm-callout { padding-block: var(--space-1); padding-inline: var(--space-4) var(--space-2); }
 .hm-notices .hm-callout + .hm-callout { border-top: 1px solid var(--border); }
 .hm-notices .hm-callout > .hm-icon { color: var(--callout-fg); }
 .hm-notices .hm-callout__dismiss { margin: 0; }
@@ -117,8 +117,8 @@
 /* Analytics legend: Value and Share as right-aligned columns (CategoryBar.Columns). */
 .hm-catbar__legend--cols { display: grid; gap: var(--space-1); }
 .hm-catbar__legend--cols li { display: flex; align-items: center; gap: var(--space-2); }
-.hm-catbar__legend--cols .hm-catbar__value { margin-left: auto; }
-.hm-catbar__share { width: 52px; text-align: right; color: var(--color-hai); font-variant-numeric: tabular-nums; }
+.hm-catbar__legend--cols .hm-catbar__value { margin-inline-start: auto; }
+.hm-catbar__share { width: 52px; text-align: end; color: var(--color-hai); font-variant-numeric: tabular-nums; }
 
 /* Analytics tracker cues (Tracker.States): hatched danger, shorter warning, hollow neutral. */
 .hm-tracker--states .hm-tracker__item { align-items: flex-end; }

@@ -35,7 +35,7 @@
 .hm-aia-tt__date { font-weight: var(--weight-semibold); margin-bottom: var(--space-1); }
 .hm-aia-tt__head { color: var(--text-muted); margin-top: var(--space-1-5); }
 .hm-aia-tt__row { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
-.hm-aia-tt__row b { margin-left: auto; padding-left: var(--space-4); font-weight: var(--weight-semibold); }
+.hm-aia-tt__row b { margin-inline-start: auto; padding-inline-start: var(--space-4); font-weight: var(--weight-semibold); }
 .hm-aia-tt__row--muted { color: var(--text-muted); }
 .hm-aia-tt__row--total { border-top: 1px solid var(--border); margin-top: var(--space-1); padding-top: var(--space-1); }
 .hm-aia-sq { display: inline-block; flex: none; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-2xs); background: var(--viz); }
