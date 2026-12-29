@@ -44,6 +44,7 @@ Every role can see entries, drafts, the media list, menus, redirects, content ty
 | Upload media | Yes | Yes | Yes | Yes | Yes | No |
 | Change or delete media | Yes | Yes | Own | Own | Own | No |
 | Duplicate, export, reorder or share a preview link | Yes | Yes | No | No | No | No |
+| Share a preview site (the whole site, drafts included) and revoke it | Yes | Yes | No | No | No | No |
 | Link translations, take over or hand back an entry | Yes | Yes | No | No | No | No |
 | Assign taxonomy terms, insert internal links | Yes | Yes | No | No | No | No |
 | Preview a page in the render or theme preview | Yes | Yes | No | No | No | No |

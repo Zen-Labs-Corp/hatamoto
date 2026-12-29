@@ -65,6 +65,22 @@ In this guide you create a piece of content, save it as a draft, publish it and 
 
 3. Send the link to anyone. They see the last saved draft as it will look live, without signing in. Search engines are told not to list it. An item can have up to 10 active links. Revoke a link in the table below and it stops working at once. Published items cannot be shared. A link stops working, and answers "not found", once the item is published, archived or deleted. If the site is private (Site access), its own gate still applies to everyone who is not signed in.
 
+### Share a preview site
+
+A preview site is a link to the whole site, not one item. Visitors see the live site plus your drafts and scheduled entries, so a client can click through a redesign or an unpublished section before it goes live.
+
+1. Choose **Share a preview site** in the top bar. Owners and editors see it.
+
+2. Give the link a name, pick how long it works (1 day, 7 days or 30 days), and optionally set a password. **Include drafts** is on by default: switch it off to share the live site only. Press **Create link**.
+
+3. Copy the link from the page that opens. It is shown once. Later you only see the name, who made it, when it ends and how many times it was opened.
+
+Visitors open the link, type the password if there is one, and then browse the site as usual. Draft and scheduled entries appear as if they were published, at their normal addresses. Archived entries stay hidden. Edits you save show up on the next page load. Search runs on the live index, so a draft does not appear in results, and the bar says so on the search page. A bar at the top shows the name and the end date, with **Exit preview**. Forms, comments and sign-in do nothing in a preview. The pages are never cached, search engines are told not to list them, and the sitemap, feeds and exports stay as they are.
+
+If you are an owner viewing the site on a past date, that view wins and the bar says the preview is paused.
+
+Open **Preview sites** (the link in the same panel) to see the list. **Revoke** stops a link at once, and anyone who opens it or has it open sees "This preview has ended". An hourly job deletes links an hour after they ended. There can be up to 20 active preview sites; the 21st asks you to revoke an old one first. A password allows 10 wrong tries per 15 minutes for each link.
+
 ### Reorder pages and posts
 
 1. Open a type's list and choose **Reorder**.
