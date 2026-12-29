@@ -117,8 +117,8 @@ What the log keeps:
 | Plugin mail sent with `private` | never | masked | as sent |
 | Plugin mail sent without `private` | **Keep message bodies** days, links shown as host plus `[hidden link]` | as sent | as sent |
 | Form notification | never | masked | the default, or your template with the `{{tokens}}` unfilled |
-| Form forward | never | the address an admin typed |
-| Automatic updates digest | **Keep message bodies** days | masked | "Fwd: Form Submission ..." |
+| Form forward | never | the address an admin typed | "Fwd: Form Submission ..." |
+| Automatic updates digest | **Keep message bodies** days | masked | as sent |
 | Form confirmation | never | masked | the subject you set |
 | Other mail | **Keep message bodies** days | as sent, unless the kind masks them | as sent |
 
