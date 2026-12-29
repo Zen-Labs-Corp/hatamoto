@@ -15,7 +15,7 @@
 {{if index .Errors "items"}}<p class="hm-field__error">{{index .Errors "items"}}</p>{{end}}
 {{if not .Items}}{{template "hm/empty" dict "Icon" "menu" "Title" "This menu has no items" "Body" "Add the first item below."}}{{end}}
 <ol class="hm-menutree" id="menu-tree" data-hm-menutree{{if not .Items}} hidden{{end}}>
-{{range .Items}}{{template "menus/item" dict "It" . "CSRF" $.CSRF "Decl" $decl}}{{end}}
+{{range .Items}}{{template "menus/item" dict "It" . "CSRF" $.CSRF "Decl" $decl "V" $}}{{end}}
 </ol>
 <div class="hm-menutree__add hm-row">
 <div class="hm-field"><label class="hm-field__label" for="add-type">New item links to</label>
@@ -48,10 +48,10 @@
   (dict "Label" "Address" "Attrs" (attrmap "data-hm-ins-type" "custom"))
   (dict "Label" "Archive" "Attrs" (attrmap "data-hm-ins-type" "archive"))
   (dict "Label" "No link" "Attrs" (attrmap "data-hm-ins-type" "none"))))}}</div>
-<div data-hm-ins-target="entity">{{template "hm/searchselect" dict "ID" "ins-entity" "Name" "ins-entity" "Label" "Page or post" "Src" (adminPath "pick" "entities") "Help" "Used when the item links to a page or post."}}
+<div data-hm-ins-target="entity">{{template "hm/searchselect" dict "ID" "ins-entity" "V" $ "Name" "ins-entity" "Label" "Page or post" "Src" (adminPath "pick" "entities") "Help" "Used when the item links to a page or post."}}
 <p class="hm-muted" data-hm-ins-page hidden><span data-hm-ins-page-name></span> <a href="{{adminPath "entities"}}/" data-hm-ins-page-link>Open it</a></p></div>
 <div data-hm-ins-target="custom">{{template "hm/field" dict "ID" "ins-url" "Name" "ins-url" "Label" "Custom address" "Help" "A path like /about or a full address." "Attrs" (attrmap "maxlength" "500" "autocomplete" "off" "data-hm-ins" "url")}}</div>
-<div data-hm-ins-target="archive">{{template "hm/searchselect" dict "ID" "ins-term" "Name" "ins-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "Used when the item links to a category or tag archive."}}</div>
+<div data-hm-ins-target="archive">{{template "hm/searchselect" dict "ID" "ins-term" "V" $ "Name" "ins-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "Used when the item links to a category or tag archive."}}</div>
 <p class="hm-field__help" data-hm-ins-target="none">Shown as plain text, for example a heading above a group of links.</p>
 </div>
 <div class="hm-stack" data-hm-ins-appearance hidden>
@@ -110,12 +110,12 @@
 {{template "hm/button" dict "Label" "Add heading" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "heading")}}
 </div>
 <div id="add-panel-archive" role="tabpanel" aria-labelledby="add-tab-archive" class="hm-stack" hidden>
-{{template "hm/searchselect" dict "ID" "add-archive-term" "Name" "add-archive-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "The item links to the archive of this category or tag."}}
+{{template "hm/searchselect" dict "ID" "add-archive-term" "V" $ "Name" "add-archive-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "The item links to the archive of this category or tag."}}
 {{template "hm/button" dict "Label" "Add archive" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "archive")}}
 </div>
 </div></div></template>
 <template data-hm-tpl="add-option"><li class="hm-menuadd__opt" role="option" aria-selected="false"><span class="hm-menuadd__check" aria-hidden="true">{{icon "check"}}</span><span data-hm-add-name></span><span class="hm-menuadd__hint" data-hm-add-hint></span></li></template>
-<template data-hm-tpl="newitem">{{template "menus/item" dict "It" .Blank "CSRF" $.CSRF "Decl" $decl}}</template>
+<template data-hm-tpl="newitem">{{template "menus/item" dict "It" .Blank "CSRF" $.CSRF "Decl" $decl "V" $}}</template>
 <div class="hm-savebar">
 <span class="hm-savebar__aside">{{template "hm/button" dict "Label" "Delete menu" "Variant" "danger-text" "Href" (printf "%s/theme/menus/%s/delete" adminPath .ID)}}</span>
 <span class="hm-menueditor__state" hidden data-hm-editor-only data-hm-state>{{template "hm/savestate" dict "State" "saved" "Text" "All changes saved"}}</span>
@@ -177,9 +177,9 @@
   (dict "Label" "Archive" "Value" "archive" "Pressed" (streq $it.Type "archive") "Attrs" (attrmap "data-hm-type" ""))
   (dict "Label" "No link" "Value" "none" "Pressed" (streq $it.Type "none") "Attrs" (attrmap "data-hm-type" ""))))}}
 <noscript><p class="hm-field__help">After you change this, press {{template "hm/button" dict "Label" "Update link fields" "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "_op" "value" "refresh" "formnovalidate" "")}} to show the matching field.</p></noscript></div>
-<div class="hm-menutree__target hm-menutree__t-entity">{{template "hm/searchselect" dict "ID" (printf "i-%d-entity" $n) "Name" (printf "i.%d.entity" $n) "Label" "Page or post" "Value" $it.Entity "Selected" $it.EntityLb "Src" (adminPath "pick" "entities") "Error" (index $it.Err "entity") "Help" "Used when the item links to a page or post."}}</div>
+<div class="hm-menutree__target hm-menutree__t-entity">{{template "hm/searchselect" dict "ID" (printf "i-%d-entity" $n) "V" .V "Name" (printf "i.%d.entity" $n) "Label" "Page or post" "Value" $it.Entity "Selected" $it.EntityLb "Src" (adminPath "pick" "entities") "Error" (index $it.Err "entity") "Help" "Used when the item links to a page or post."}}</div>
 <div class="hm-menutree__target hm-menutree__t-custom">{{template "hm/field" dict "ID" (printf "i-%d-url" $n) "Name" (printf "i.%d.url" $n) "Label" "Custom address" "Value" $it.URL "Error" (index $it.Err "url") "Help" "Used for a custom address: a path like /about or a full address." "Attrs" (attrmap "maxlength" "500" "autocomplete" "off")}}</div>
-<div class="hm-menutree__target hm-menutree__t-archive">{{template "hm/searchselect" dict "ID" (printf "i-%d-term" $n) "Name" (printf "i.%d.term" $n) "Label" "Category or tag" "Value" $it.Term "Selected" $it.TermLb "Src" (adminPath "pick" "terms") "Error" (index $it.Err "term") "Help" "Used when the item links to a category or tag archive."}}</div>
+<div class="hm-menutree__target hm-menutree__t-archive">{{template "hm/searchselect" dict "ID" (printf "i-%d-term" $n) "V" .V "Name" (printf "i.%d.term" $n) "Label" "Category or tag" "Value" $it.Term "Selected" $it.TermLb "Src" (adminPath "pick" "terms") "Error" (index $it.Err "term") "Help" "Used when the item links to a category or tag archive."}}</div>
 <div class="hm-menutree__target hm-menutree__t-none"><p class="hm-field__help">Shown as plain text, for example a heading above a group of links.</p></div>
 {{if $it.Warn}}{{template "hm/callout" dict "Kind" "warning" "Compact" true "Body" $it.Warn}}{{end}}
 {{template "hm/field" dict "ID" (printf "i-%d-newtab" $n) "Name" (printf "i.%d.newtab" $n) "Label" "Open in a new tab" "Control" "switch" "Value" "1" "Checked" $it.NewTab}}

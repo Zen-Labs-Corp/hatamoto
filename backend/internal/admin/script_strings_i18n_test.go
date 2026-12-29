@@ -137,3 +137,38 @@ func TestBackupKeyScriptStrings(t *testing.T) {
 	pseudoDefault(t, g.ownerRig.rig)
 	wantScriptStrings(t, scriptStrings(t, g.get(t), backupKeyDataHMT), "admin.js.backupkey_generated", "admin.js.backupkey_saved", "admin.js.backupkey_unsaved")
 }
+
+var (
+	searchSelectDataHMT = regexp.MustCompile(`data-hm-searchselect[^>]*data-hm-t="([^"]*)"`)
+	apiKeyFormDataHMT   = regexp.MustCompile(`<form[^>]*hm-cardform"[^>]*data-hm-t="([^"]*)"`)
+	apiKeyListDataHMT   = regexp.MustCompile(`<form id="new-key-form"[^>]*data-hm-t="([^"]*)"`)
+)
+
+func TestSearchSelectScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	if body := g.do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String(); !strings.Contains(body, "data-hm-searchselect") || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english general settings page:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g)
+	got := scriptStrings(t, g.do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String(), searchSelectDataHMT)
+	wantScriptStrings(t, got, "admin.js.no_results", "admin.js.ss_results")
+	if got["admin.js.ss_results:one"] == "" {
+		t.Errorf("no plural form in %v", got)
+	}
+}
+
+func TestAPIKeyFormScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g := newOwnerRig(t, true)
+	for _, p := range []string{"/admin/settings/api-keys/new", "/admin/settings/api-keys"} {
+		if body := g.do("GET", p, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "data-hm-scopes") || strings.Contains(body, "data-hm-t=") {
+			t.Errorf("english %s:\n%s", p, firstLines(body, 12))
+		}
+	}
+	pseudoDefault(t, g.rig)
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/settings/api-keys/new", "owner-token", nil, nil).Body.String(), apiKeyFormDataHMT), "admin.js.clear_all", "admin.js.select_all")
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/settings/api-keys", "owner-token", nil, nil).Body.String(), apiKeyListDataHMT), "admin.js.clear_all", "admin.js.select_all")
+}

@@ -2,6 +2,8 @@
 // come from the endpoint in data-src as JSON [{value,label,hint}]. The picked
 // value goes into the hidden input and a status line announces the result count.
 // The markup works without this script (the server then resolves the typed text).
+import { tx, txn } from "@hm/shelllogic";
+
 function init(root) {
   root.querySelectorAll("[data-hm-searchselect]").forEach((box) => {
     if (box.dataset.hmReady) return;
@@ -43,7 +45,7 @@ function init(root) {
       if (items.length === 0) {
         const li = document.createElement("li");
         li.className = "hm-searchselect__none";
-        li.textContent = "No results";
+        li.textContent = tx(box, "admin.js.no_results", "No results");
         li.setAttribute("role", "presentation");
         list.append(li);
       }
@@ -69,7 +71,7 @@ function init(root) {
       });
       list.hidden = false;
       list.removeAttribute("aria-busy");
-      status.textContent = items.length === 0 ? "No results" : items.length === 1 ? "1 result" : `${items.length} results`;
+      status.textContent = items.length === 0 ? tx(box, "admin.js.no_results", "No results") : txn(box, "admin.js.ss_results", items.length, "{n} results", "{n} result");
       input.setAttribute("aria-expanded", "true");
     };
     const search = async () => {

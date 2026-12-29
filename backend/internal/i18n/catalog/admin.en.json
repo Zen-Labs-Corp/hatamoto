@@ -444,6 +444,10 @@
       "text": "Save the private key first. It is shown only once."
     },
     {
+      "id": "admin.js.clear_all",
+      "text": "Clear all"
+    },
+    {
       "id": "admin.js.confirm_action",
       "text": "{action}?"
     },
@@ -509,6 +513,10 @@
       "plural": {
         "one": "{n} selected"
       }
+    },
+    {
+      "id": "admin.js.no_results",
+      "text": "No results"
     },
     {
       "id": "admin.js.off",
@@ -579,6 +587,10 @@
       "text": "Saving…"
     },
     {
+      "id": "admin.js.select_all",
+      "text": "Select all"
+    },
+    {
       "id": "admin.js.sent_review",
       "text": "Sent for review."
     },
@@ -597,6 +609,13 @@
     {
       "id": "admin.js.seo_is_now",
       "text": "{name} is now {value}"
+    },
+    {
+      "id": "admin.js.ss_results",
+      "text": "{n} results",
+      "plural": {
+        "one": "{n} result"
+      }
     },
     {
       "id": "admin.js.try_again",
