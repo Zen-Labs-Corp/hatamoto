@@ -608,6 +608,42 @@ func platformFeedAddress(g *rig, addr string) *httptest.ResponseRecorder {
 	return out
 }
 
+// deadlineRecorder records SetWriteDeadline calls like a real server connection.
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadlines []time.Time
+}
+
+func (d *deadlineRecorder) SetWriteDeadline(t time.Time) error {
+	d.deadlines = append(d.deadlines, t)
+	return nil
+}
+
+// The synchronous feed fetch (up to 60 s) must not outlive the write timeout.
+func TestPlatformImportFeedAddressExtendsTheWriteDeadline(t *testing.T) {
+	g, _ := platformRig(t)
+	var atFetch []time.Time
+	var rec *deadlineRecorder
+	g.a.feedFetch = func(context.Context, string) (string, error) {
+		atFetch = append([]time.Time(nil), rec.deadlines...)
+		return "", errors.New("fetch feed: timeout")
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("feed_url", "https://notes.example.test/feed.xml")
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/platforms", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec = &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	g.h.ServeHTTP(rec, req)
+	if len(atFetch) == 0 || time.Until(atFetch[len(atFetch)-1]) < 60*time.Second {
+		t.Fatalf("write deadline before the fetch = %v, want at least 60s ahead", atFetch)
+	}
+}
+
 func TestPlatformImportBeginFetchesAFeedAddress(t *testing.T) {
 	g, f := platformRig(t)
 	var fetched []string
@@ -631,11 +667,18 @@ func TestPlatformImportBeginFetchesAFeedAddress(t *testing.T) {
 func TestPlatformImportFeedAddressRefusals(t *testing.T) {
 	g, f := platformRig(t)
 	g.a.feedFetch = func(_ context.Context, addr string) (string, error) {
+		if strings.Contains(addr, "dns") {
+			return "", errors.New("fetch feed: dial tcp: lookup db.internal.corp on 10.1.2.3:53: no such host")
+		}
 		if strings.Contains(addr, "gone") {
 			return "", errors.New("fetch feed: the site answered 404 Not Found")
 		}
 		p := filepath.Join(t.TempDir(), "notes.txt")
 		return p, os.WriteFile(p, []byte("not a feed"), 0o600)
+	}
+	if body := platformFeedAddress(g, "https://notes.example.test/dns.xml").Body.String(); !strings.Contains(body, "The feed could not be fetched.") ||
+		strings.Contains(body, "10.1.2.3") || strings.Contains(body, "internal.corp") {
+		t.Errorf("the fetch error leaks detail: %s", body)
 	}
 	for addr, want := range map[string]string{
 		"ftp://notes.example.test/feed.xml":    "http:// or https://",
@@ -659,7 +702,7 @@ func TestPlatformImportFeedAddressRefusesPrivateHosts(t *testing.T) {
 	defer srv.Close()
 	g, f := platformRig(t)
 	rec := platformFeedAddress(g, srv.URL+"/feed.xml")
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "The feed could not be fetched") {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "private or internal network") {
 		t.Fatalf("private host: %d", rec.Code)
 	}
 	if len(f.began) != 0 {

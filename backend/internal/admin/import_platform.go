@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -249,6 +250,9 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 	a.beginPlatformRun(w, r, svc, detected, f, hdr.Filename)
 }
 
+// feedWriteWindow covers the feed download (60 s) plus starting the run.
+const feedWriteWindow = 90 * time.Second
+
 // beginFromFeedAddress fetches the feed at addr and starts a feed run on it.
 func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc ImportService, addr string) {
 	fail := func(msg string) { a.platformFieldErrorOn(w, r, svc, "feed_url", "Feed address", msg) }
@@ -257,6 +261,8 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 		fail("Enter the feed address starting with http:// or https://.")
 		return
 	}
+	// The fetch may take up to a minute; keep the response writable after it.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(feedWriteWindow))
 	tmp, err := a.fetchFeed(r.Context(), addr)
 	if err != nil {
 		if errors.Is(err, platformimport.ErrTooLarge) {
@@ -264,7 +270,11 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 			return
 		}
 		a.logger().Info("import: feed fetch failed", "err", err)
-		fail("The feed could not be fetched: " + err.Error())
+		if errors.Is(err, safefetch.ErrBlocked) {
+			fail("That address points to a private or internal network, which is not allowed.")
+			return
+		}
+		fail("The feed could not be fetched.")
 		return
 	}
 	defer os.Remove(tmp)
