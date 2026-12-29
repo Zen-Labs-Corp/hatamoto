@@ -6,8 +6,8 @@
 {{template "hm/card-end"}}{{end}}{{end}}
 {{define "hm/usage-row"}}<li><code class="hm-usage__type">{{.Kind}}</code> <a href="{{.Href}}">{{.Name}}</a>{{with .Detail}} <span class="hm-muted">{{.}}</span>{{end}}{{if .Draft}} {{template "hm/badge" dict "Label" "Draft"}}{{end}}</li>{{end}}
 {{/* hm/usage-confirm: the save confirmation of an entry that live pages use (a *usagePanel; nil or no live page renders nothing). It sits after the editor's form, never inside it; @hm/usageconfirm opens it before the form posts. Without script the form posts directly. */}}
-{{define "hm/usage-confirm"}}{{with .}}{{if .PageCount}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" (printf "Save “%s”?" .EntryName)}}
-<p>This change shows on {{if eq .PageCount 1}}this page{{else}}these {{.PageCount}} pages{{end}}:</p>
+{{define "hm/usage-confirm"}}{{with .}}{{if .NeedsConfirm}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" (printf "Save “%s”?" .EntryName)}}
+<p>This change shows on {{if not .PageCount}}every page{{else if eq .PageCount 1}}this page{{else}}these {{.PageCount}} pages{{end}}{{if and .PageCount .EveryPage}}, and on every page through the places marked “Every page”{{end}}:</p>
 <ul class="hm-usage" role="list">{{range .EveryPage}}<li>Every page <span class="hm-muted">{{.}}</span></li>{{end}}{{range .LivePaths}}<li><code>{{.}}</code></li>{{end}}</ul>
 <p data-hm-usage-unpublish hidden>Unpublishing removes it from these pages.</p>
 {{template "hm/dialog-end" dict "Primary" "Save" "PrimaryAttrs" (attrmap "data-hm-usage-ok" "")}}{{end}}{{end}}{{end}}

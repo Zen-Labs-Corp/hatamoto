@@ -110,7 +110,7 @@ func TestUsagePanelDraftMenuTheme(t *testing.T) {
 	if len(p.LivePaths) != 1 {
 		t.Errorf("a draft user has no live path: %v", p.LivePaths)
 	}
-	if strings.Join(p.EveryPage, "|") != "Main menu|Theme “bold” settings" || p.PageCount != 2 {
+	if strings.Join(p.EveryPage, "|") != "Main menu|Theme “bold” settings" || p.PageCount != 1 || !p.NeedsConfirm() {
 		t.Errorf("every page = %v, count %d", p.EveryPage, p.PageCount)
 	}
 	if got := p.Rows[2]; got.Kind != "Menu" || got.Detail != "Hours" || got.Href != "/admin/theme/menus/m1" {

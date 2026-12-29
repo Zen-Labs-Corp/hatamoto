@@ -44,7 +44,8 @@ type usagePanel struct {
 	LivePaths []string
 	// EveryPage names the menus and theme settings that put the entry on every page.
 	EveryPage []string
-	// PageCount is the pages a save changes: LivePaths, plus one when EveryPage is set.
+	// PageCount is the distinct pages a save changes (LivePaths); the every-page
+	// uses are listed apart and never counted.
 	PageCount int
 	// Live is set when the entry is published now.
 	Live bool
@@ -102,11 +103,11 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 		}
 	}
 	p.PageCount = len(p.LivePaths)
-	if len(p.EveryPage) > 0 {
-		p.PageCount++
-	}
 	return p
 }
+
+// NeedsConfirm is set when a save changes a live page or every page.
+func (p *usagePanel) NeedsConfirm() bool { return p.PageCount > 0 || len(p.EveryPage) > 0 }
 
 func (a *Admin) usageRow(u refindex.UseView) usageRow {
 	switch u.Kind {

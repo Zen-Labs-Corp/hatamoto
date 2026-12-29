@@ -94,3 +94,17 @@ func TestUsageConfirmBlogEditor(t *testing.T) {
 		t.Error("the dialog is inside the blog form")
 	}
 }
+
+// The save confirmation counts distinct pages only; the menu is named as an
+// every-page row, not added to the count.
+func TestUsageConfirmCountsPagesOnly(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{
+		pageUse(14), pageUse(12),
+		{Kind: refindex.KindMenuItem, UserID: "m1", FieldPath: "i1", Name: "Main menu", Detail: "Hours"},
+	}}
+	body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+	has(t, body, `these 2 pages, and on every page through the places marked “Every page”:`, `Every page <span class="hm-muted">Main menu</span>`)
+	lacks(t, body, `these 3 pages`)
+}
