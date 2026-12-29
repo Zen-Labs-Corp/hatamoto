@@ -65,6 +65,9 @@ const pack = {
   "admin.js.bs_ic_filters_n": "[p] filters {n}",
   "admin.js.bs_kind_loopempty": "[p] empty",
   "admin.js.bs_op_lt": "[p] lt",
+  "admin.js.bs_cx_hover": "[p] hover",
+  "admin.js.bs_cx_note_md_state": "[p] {state} md {px}",
+  "admin.js.bs_cx_note_base": "[p] base",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -245,7 +248,15 @@ test("the loop filter operators read the pack and keep their codes", async () =>
   assert.deepEqual(opsFor("number").slice(0, 3), [["eq", "is"], ["lt", "[p] lt"], ["lte", "is at most"]]);
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs"];
+test("the Style tab context line reads the pack", async () => {
+  const { overrideNote, STATE_CHOICES } = await import(new URL("../../../backend/web/admin/js/builder/inspctx.js", import.meta.url));
+  assert.equal(overrideNote("md", "hover"), "[p] [p] hover md 1024");
+  assert.equal(overrideNote("base"), "[p] base");
+  assert.equal(overrideNote("sm"), "Values set here override Tablet on screens ≤640px.");
+  assert.equal(STATE_CHOICES.find(([id]) => id === "hover")[1], "[p] hover");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

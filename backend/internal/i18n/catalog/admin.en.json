@@ -1152,6 +1152,50 @@
       }
     },
     {
+      "id": "admin.js.bs_cx_focus",
+      "text": "Focus"
+    },
+    {
+      "id": "admin.js.bs_cx_hover",
+      "text": "Hover"
+    },
+    {
+      "id": "admin.js.bs_cx_normal",
+      "text": "Normal"
+    },
+    {
+      "id": "admin.js.bs_cx_note_base",
+      "text": "Applies to every screen size unless Tablet or Phone override it."
+    },
+    {
+      "id": "admin.js.bs_cx_note_base_state",
+      "text": "{state} state only, on every screen size."
+    },
+    {
+      "id": "admin.js.bs_cx_note_md",
+      "text": "Values set here override Desktop on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_md_state",
+      "text": "{state} state only; overrides Desktop on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_sm",
+      "text": "Values set here override Tablet on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_sm_state",
+      "text": "{state} state only; overrides Tablet on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_parent_hover",
+      "text": "Parent hover"
+    },
+    {
+      "id": "admin.js.bs_cx_pressed",
+      "text": "Pressed"
+    },
+    {
       "id": "admin.js.bs_deleted",
       "text": "Deleted {name}."
     },
