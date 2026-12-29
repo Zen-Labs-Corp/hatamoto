@@ -31,6 +31,10 @@ const adminBase = () => (globalThis.document?.querySelector?.('meta[name="admin-
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 // Browser-storage key for the formatting toolbar choice ("off" hides it); a UI preference only.
 const TOOLBAR_KEY = "hm.blogeditor.toolbar";
+// The link suggestions dialog's markup holds no text: its title and buttons are set with textContent.
+const LINKS_HTML = `<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-links-t"></h2></div>
+<div class="hm-be__links-body"><p class="hm-muted hm-be__links-note" role="status" aria-live="polite" data-hm-links-note></p><ul class="hm-be__links-list" data-hm-links-list></ul></div>
+<div class="hm-dialog__foot"><button type="button" class="hm-btn hm-btn--ghost" data-hm-links-refresh></button><button type="button" class="hm-btn hm-btn--primary" command="close" commandfor="be-links" data-hm-links-close></button></div>`;
 // The top bar sits outside the form (in the shared editor layout), so a form lookup falls back to the document.
 const $ = (root, sel) => root.querySelector(sel) ?? (root.matches?.("form") ? document.querySelector(sel) : null);
 
@@ -755,10 +759,10 @@ export class BlogEditor {
         body,
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { error: json.error || "Link suggestions are not available right now." };
+      if (!res.ok) return { error: json.error || tx(this.form, "admin.js.be_links_unavailable", "Link suggestions are not available right now.") };
       return json;
     } catch {
-      return { error: "You appear to be offline." };
+      return { error: tx(this.form, "admin.js.be_offline", "You appear to be offline.") };
     }
   }
 
@@ -773,7 +777,7 @@ export class BlogEditor {
     const list = dlg.querySelector("[data-hm-links-list]");
     const note = dlg.querySelector("[data-hm-links-note]");
     list.replaceChildren();
-    note.textContent = "Looking for matches in this post…";
+    note.textContent = tx(this.form, "admin.js.be_links_looking", "Looking for matches in this post…");
     if (!dlg.open) dlg.showModal();
     const res = await this.linkCall("suggest", {});
     if (res.error) {
@@ -783,8 +787,8 @@ export class BlogEditor {
     const rows = res.suggestions ?? [];
     const ready = rows.filter((r) => r.insertable).length;
     note.textContent = rows.length === 0
-      ? "No link rule matches this post yet. Rules live under Settings, Internal linking."
-      : `${ready} of ${rows.length} matching ${rows.length === 1 ? "rule" : "rules"} can be linked here.`;
+      ? tx(this.form, "admin.js.be_links_none", "No link rule matches this post yet. Rules live under Settings, Internal linking.")
+      : txn(this.form, "admin.js.be_links_ready", rows.length, "{ready} of {n} matching rules can be linked here.", "{ready} of {n} matching rule can be linked here.", { ready });
     for (const r of rows) list.append(this.linkRow(r, note));
     list.querySelector("button")?.focus();
   }
@@ -806,23 +810,27 @@ export class BlogEditor {
     if (!r.insertable) {
       const why = document.createElement("span");
       why.className = "hm-be__link-why";
-      why.textContent = r.reason || "Cannot be linked";
+      why.textContent = r.reason || tx(this.form, "admin.js.be_link_blocked", "Cannot be linked");
       li.append(why);
       return li;
     }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "hm-btn hm-btn--sm";
-    btn.textContent = "Insert";
-    btn.setAttribute("aria-label", `Insert a link on “${r.anchor}” to ${r.target_name}`);
+    btn.textContent = tx(this.form, "admin.js.be_insert", "Insert");
+    btn.setAttribute("aria-label", tx(this.form, "admin.js.be_insert_link", "Insert a link on “{anchor}” to {target}", { anchor: r.anchor, target: r.target_name }));
     btn.addEventListener("click", async () => {
       btn.disabled = true;
-      btn.textContent = "Inserting…";
+      btn.textContent = tx(this.form, "admin.js.be_inserting", "Inserting…");
       const res = await this.linkCall("insert", { target: r.target, anchor: r.anchor });
       if (res.error || !res.inserted) {
-        btn.textContent = "Insert";
+        btn.textContent = tx(this.form, "admin.js.be_insert", "Insert");
         btn.disabled = false;
-        note.textContent = res.error || `Not inserted: ${res.reason || "the phrase is no longer linkable"}.`;
+        note.textContent =
+          res.error ||
+          (res.reason
+            ? tx(this.form, "admin.js.be_not_inserted", "Not inserted: {reason}.", { reason: res.reason })
+            : tx(this.form, "admin.js.be_not_linkable", "Not inserted: the phrase is no longer linkable."));
         return;
       }
       // One undoable step; onUpdate writes the textarea and marks the post changed.
@@ -833,7 +841,7 @@ export class BlogEditor {
       ed.commands.setTextSelection(Math.min(at, ed.state.doc.content.size - 1));
       if (document.scrollingElement) document.scrollingElement.scrollTop = top;
       li.dataset.done = "";
-      btn.replaceWith(Object.assign(document.createElement("span"), { className: "hm-be__link-why", textContent: "Linked" }));
+      btn.replaceWith(Object.assign(document.createElement("span"), { className: "hm-be__link-why", textContent: tx(this.form, "admin.js.be_linked", "Linked") }));
       const args = { anchor: r.anchor, target: r.target_name };
       this.notify(
         this.status === "draft"
@@ -854,9 +862,10 @@ export class BlogEditor {
     dlg.id = "be-links";
     dlg.className = "hm-dialog hm-be__links";
     dlg.setAttribute("aria-labelledby", "be-links-t");
-    dlg.innerHTML = `<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-links-t">Link suggestions</h2></div>
-<div class="hm-be__links-body"><p class="hm-muted hm-be__links-note" role="status" aria-live="polite" data-hm-links-note></p><ul class="hm-be__links-list" data-hm-links-list></ul></div>
-<div class="hm-dialog__foot"><button type="button" class="hm-btn hm-btn--ghost" data-hm-links-refresh>Refresh</button><button type="button" class="hm-btn hm-btn--primary" command="close" commandfor="be-links" data-hm-links-close>Close</button></div>`;
+    dlg.innerHTML = LINKS_HTML;
+    dlg.querySelector("#be-links-t").textContent = tx(this.form, "admin.js.be_links_title", "Link suggestions");
+    dlg.querySelector("[data-hm-links-refresh]").textContent = tx(this.form, "admin.js.be_refresh", "Refresh");
+    dlg.querySelector("[data-hm-links-close]").textContent = tx(this.form, "admin.js.close", "Close");
     dlg.querySelector("[data-hm-links-refresh]").addEventListener("click", () => this.openLinks());
     dlg.addEventListener("close", () => this.ed?.focus());
     document.body.append(dlg);
