@@ -1850,6 +1850,158 @@
       "text": "Loading style options…"
     },
     {
+      "id": "admin.js.bs_it_add_image",
+      "text": "Add image"
+    },
+    {
+      "id": "admin.js.bs_it_add_item",
+      "text": "Add item"
+    },
+    {
+      "id": "admin.js.bs_it_add_tab",
+      "text": "Add tab"
+    },
+    {
+      "id": "admin.js.bs_it_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_it_delete_image",
+      "text": "Delete image {name}"
+    },
+    {
+      "id": "admin.js.bs_it_delete_item",
+      "text": "Delete item {name}"
+    },
+    {
+      "id": "admin.js.bs_it_delete_tab",
+      "text": "Delete tab {name}"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_image",
+      "text": "Add image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_item",
+      "text": "Add item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_tab",
+      "text": "Add tab"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_image",
+      "text": "Delete image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_item",
+      "text": "Delete item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_tab",
+      "text": "Delete tab"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_image",
+      "text": "Move image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_item",
+      "text": "Move item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_tab",
+      "text": "Move tab"
+    },
+    {
+      "id": "admin.js.bs_it_image_added",
+      "text": "Image added"
+    },
+    {
+      "id": "admin.js.bs_it_item_added",
+      "text": "Item added"
+    },
+    {
+      "id": "admin.js.bs_it_item_deleted",
+      "text": "Item {n} deleted"
+    },
+    {
+      "id": "admin.js.bs_it_item_moved_down",
+      "text": "Item {n} moved down"
+    },
+    {
+      "id": "admin.js.bs_it_item_moved_up",
+      "text": "Item {n} moved up"
+    },
+    {
+      "id": "admin.js.bs_it_item_n",
+      "text": "Item {n}"
+    },
+    {
+      "id": "admin.js.bs_it_items",
+      "text": "Items"
+    },
+    {
+      "id": "admin.js.bs_it_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.bs_it_move_image_down",
+      "text": "Move image {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_image_up",
+      "text": "Move image {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_item_down",
+      "text": "Move item {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_item_up",
+      "text": "Move item {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_tab_down",
+      "text": "Move tab {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_tab_up",
+      "text": "Move tab {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.bs_it_name_deleted",
+      "text": "{name} deleted"
+    },
+    {
+      "id": "admin.js.bs_it_name_moved_down",
+      "text": "{name} moved down"
+    },
+    {
+      "id": "admin.js.bs_it_name_moved_up",
+      "text": "{name} moved up"
+    },
+    {
+      "id": "admin.js.bs_it_select_image",
+      "text": "Select image {name}"
+    },
+    {
+      "id": "admin.js.bs_it_select_item",
+      "text": "Select item {name}"
+    },
+    {
+      "id": "admin.js.bs_it_select_tab",
+      "text": "Select tab {name}"
+    },
+    {
+      "id": "admin.js.bs_it_tab_added",
+      "text": "Tab added"
+    },
+    {
       "id": "admin.js.bs_keep_mine",
       "text": "Keep my version"
     },

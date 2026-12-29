@@ -68,6 +68,8 @@ const pack = {
   "admin.js.bs_cx_hover": "[p] hover",
   "admin.js.bs_cx_note_md_state": "[p] {state} md {px}",
   "admin.js.bs_cx_note_base": "[p] base",
+  "admin.js.bs_it_item_n": "[p] item {n}",
+  "admin.js.bs_it_move_tab_up": "[p] up tab {name}",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -256,7 +258,14 @@ test("the Style tab context line reads the pack", async () => {
   assert.equal(STATE_CHOICES.find(([id]) => id === "hover")[1], "[p] hover");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx"];
+test("the Items panel reads the pack", async () => {
+  const { itemName, itemWords } = await import(new URL("../../../backend/web/admin/js/builder/items.js", import.meta.url));
+  assert.equal(itemName({ t: "tabpanel", p: {} }, "label", 1), "[p] item 2");
+  assert.equal(itemWords("tab").up("One"), "[p] up tab One");
+  assert.equal(itemWords("image").add(), "Add image");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
