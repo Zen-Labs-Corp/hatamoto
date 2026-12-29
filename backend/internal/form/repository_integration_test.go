@@ -53,9 +53,19 @@ func TestPurgeExpiredSubmissions(t *testing.T) {
 	seedSubmission(t, db, half.ID, 190*day, "new", "")
 	seedSubmission(t, db, half.ID, 170*day, "new", "")
 
-	n, files, err := repo.PurgeExpiredSubmissions(ctx)
+	n, files, rows, err := repo.PurgeExpiredSubmissions(ctx)
 	if err != nil {
 		t.Fatal(err)
+	}
+	perForm := map[string]int{}
+	for _, r := range rows {
+		if r.ID == uuid.Nil || r.FormID == uuid.Nil {
+			t.Errorf("purged row without ids: %+v", r)
+		}
+		perForm[r.FormSlug]++
+	}
+	if len(rows) != 3 || perForm["thirty"] != 2 || perForm["half-year"] != 1 {
+		t.Errorf("purged rows by form slug = %v, want thirty:2 half-year:1", perForm)
 	}
 	if n != 3 {
 		t.Errorf("purged %d rows, want 3 (old new + old spam + old half-year)", n)
@@ -115,7 +125,7 @@ func TestPurgeExpiredSubmissionsReturnsFiles(t *testing.T) {
 	// A non-file field holding a ref-shaped string is never treated as a file.
 	seed(190*day, "new", "not-an-id", id("d"))
 
-	n, files, err := repo.PurgeExpiredSubmissions(ctx)
+	n, files, _, err := repo.PurgeExpiredSubmissions(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,5 +226,21 @@ func TestListSubmissionsSearch(t *testing.T) {
 		if len(rows) != tc.want || total != tc.want {
 			t.Errorf("%s: got %d rows, total %d; want %d", tc.name, len(rows), total, tc.want)
 		}
+	}
+}
+
+func TestSubmissionIDs(t *testing.T) {
+	ctx := database.WithSuperadmin(context.Background())
+	db := testDB(t)
+	repo := form.NewPostgresRepository(db)
+	f, err := repo.CreateForm(ctx, &form.CreateFormInput{Name: "ids", Slug: "ids", Fields: []form.FormField{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSubmission(t, db, f.ID, time.Hour, "new", "")
+	seedSubmission(t, db, f.ID, time.Hour, "spam", "")
+	ids, err := repo.SubmissionIDs(ctx, f.ID)
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("SubmissionIDs = %v, %v; want 2 ids", ids, err)
 	}
 }

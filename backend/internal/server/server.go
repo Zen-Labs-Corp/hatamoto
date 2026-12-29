@@ -637,6 +637,7 @@ func (s *Server) setupDependencies() {
 	// Form service
 	formRepo := form.NewPostgresRepository(s.db)
 	s.formService = form.NewService(formRepo, s.logger)
+	s.formService.SetObserver(formPurgeObserver{hooks: s.hooks})
 	attachFormFileStore(s.formService, s.logger, s.cfg.Server.FormUploadMaxTotalBytes())
 	s.seoStore = seo.NewStore(s.db.Pool())
 	s.aiFilesState = llmstxt.NewStore(s.db.Pool())

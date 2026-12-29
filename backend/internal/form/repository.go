@@ -39,7 +39,17 @@ type Repository interface {
 	// retention and returns how many, plus the stored files they referenced
 	// so the caller can delete them. On error the files of rows already
 	// deleted are still returned.
-	PurgeExpiredSubmissions(ctx context.Context) (int64, []PurgedFile, error)
+	// The third result names every deleted row (id and form), for observers.
+	PurgeExpiredSubmissions(ctx context.Context) (int64, []PurgedFile, []PurgedSubmission, error)
+	// SubmissionIDs lists the ids of all submissions of a form.
+	SubmissionIDs(ctx context.Context, formID uuid.UUID) ([]uuid.UUID, error)
+}
+
+// PurgedSubmission names a submission row a purge deleted.
+type PurgedSubmission struct {
+	ID       uuid.UUID
+	FormID   uuid.UUID
+	FormSlug string
 }
 
 // PurgedFile names a stored upload whose submission a purge deleted.
@@ -813,72 +823,76 @@ const purgeBatchSize = 1000
 // retention keep everything. It returns the uploads the deleted rows pointed
 // at; deleting those is the caller's job (Service does it). Run it with a
 // superadmin context.
-func (r *PostgresRepository) PurgeExpiredSubmissions(ctx context.Context) (int64, []PurgedFile, error) {
+func (r *PostgresRepository) PurgeExpiredSubmissions(ctx context.Context) (int64, []PurgedFile, []PurgedSubmission, error) {
 	conn, err := r.db.GetConn(ctx)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer conn.Release()
 
 	// The regexp guards the cast: only the allowed values are ever read as int.
-	rows, err := conn.Query(ctx, `SELECT id, (settings->>'retention_days')::int FROM hatamoto_forms
+	rows, err := conn.Query(ctx, `SELECT id, slug, (settings->>'retention_days')::int FROM hatamoto_forms
 		WHERE settings->>'retention_days' ~ '^(30|90|180|365)$'`)
 	if err != nil {
-		return 0, nil, fmt.Errorf("failed to list forms with retention: %w", err)
+		return 0, nil, nil, fmt.Errorf("failed to list forms with retention: %w", err)
 	}
 	type retained struct {
 		id   uuid.UUID
+		slug string
 		days int
 	}
 	var forms []retained
 	for rows.Next() {
 		var f retained
-		if err := rows.Scan(&f.id, &f.days); err != nil {
+		if err := rows.Scan(&f.id, &f.slug, &f.days); err != nil {
 			rows.Close()
-			return 0, nil, fmt.Errorf("failed to scan form retention: %w", err)
+			return 0, nil, nil, fmt.Errorf("failed to scan form retention: %w", err)
 		}
 		forms = append(forms, f)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return 0, nil, fmt.Errorf("failed to list forms with retention: %w", err)
+		return 0, nil, nil, fmt.Errorf("failed to list forms with retention: %w", err)
 	}
 
 	var total int64
 	var files []PurgedFile
+	var removed []PurgedSubmission
 	for _, f := range forms {
 		for {
-			n, err := purgeBatch(ctx, conn, f.id, f.days, &files)
+			n, err := purgeBatch(ctx, conn, f.id, f.slug, f.days, &files, &removed)
 			total += n
 			if err != nil {
-				return total, files, err
+				return total, files, removed, err
 			}
 			if n < purgeBatchSize {
 				break
 			}
 		}
 	}
-	return total, files, nil
+	return total, files, removed, nil
 }
 
 // purgeBatch deletes up to purgeBatchSize expired submissions of one form and
-// appends the uploads they referenced to files.
-func purgeBatch(ctx context.Context, conn *pgxpool.Conn, formID uuid.UUID, days int, files *[]PurgedFile) (int64, error) {
+// appends the uploads they referenced to files and the rows to removed.
+func purgeBatch(ctx context.Context, conn *pgxpool.Conn, formID uuid.UUID, slug string, days int, files *[]PurgedFile, removed *[]PurgedSubmission) (int64, error) {
 	rows, err := conn.Query(ctx, `DELETE FROM hatamoto_form_submissions WHERE ctid IN (
 		SELECT ctid FROM hatamoto_form_submissions
 		WHERE form_id = $1 AND created_at < now() - make_interval(days => $2)
-		LIMIT $3) RETURNING data`, formID, days, purgeBatchSize)
+		LIMIT $3) RETURNING id, data`, formID, days, purgeBatchSize)
 	if err != nil {
 		return 0, fmt.Errorf("failed to purge submissions: %w", err)
 	}
 	defer rows.Close()
 	var n int64
 	for rows.Next() {
+		var id uuid.UUID
 		var dataData []byte
-		if err := rows.Scan(&dataData); err != nil {
+		if err := rows.Scan(&id, &dataData); err != nil {
 			return n, fmt.Errorf("failed to scan purged submission: %w", err)
 		}
 		n++
+		*removed = append(*removed, PurgedSubmission{ID: id, FormID: formID, FormSlug: slug})
 		var data map[string]any
 		if err := jsonx.Unmarshal(dataData, &data, jsonx.StoredLoose); err != nil {
 			continue // a row that cannot be read has no refs we could trust
@@ -892,6 +906,30 @@ func purgeBatch(ctx context.Context, conn *pgxpool.Conn, formID uuid.UUID, days 
 		return n, fmt.Errorf("failed to purge submissions: %w", err)
 	}
 	return n, nil
+}
+
+// SubmissionIDs lists the ids of all submissions of a form.
+func (r *PostgresRepository) SubmissionIDs(ctx context.Context, formID uuid.UUID) ([]uuid.UUID, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
+
+	rows, err := conn.Query(ctx, `SELECT id FROM hatamoto_form_submissions WHERE form_id = $1`, formID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list submission ids: %w", err)
+	}
+	defer rows.Close()
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("failed to scan submission id: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }
 
 // isPgUniqueViolation checks if an error is a PostgreSQL unique constraint violation.

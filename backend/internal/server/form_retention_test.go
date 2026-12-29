@@ -16,9 +16,9 @@ type purgeFormRepo struct {
 	purged int
 }
 
-func (r *purgeFormRepo) PurgeExpiredSubmissions(context.Context) (int64, []form.PurgedFile, error) {
+func (r *purgeFormRepo) PurgeExpiredSubmissions(context.Context) (int64, []form.PurgedFile, []form.PurgedSubmission, error) {
 	r.purged++
-	return 3, nil, nil
+	return 3, nil, nil, nil
 }
 
 func TestFormRetentionRegisteredOnDailyPurge(t *testing.T) {
