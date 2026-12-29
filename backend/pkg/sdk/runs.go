@@ -436,6 +436,11 @@ type MediaAttach struct {
 	// (SDK 0.18).
 	Caption string `json:"caption,omitempty"`
 	Credit  string `json:"credit,omitempty"`
+	// Private (SDK 0.38) stores the file in the private media store from the
+	// start: it has no public URL and is served only through a link from
+	// media.sign. It needs the media.private permission; without a private
+	// store the item fails with "unavailable". Declare ^0.38.
+	Private bool `json:"private,omitzero"`
 }
 
 // MediaAlt stages a new alt text for a media item the owner uploaded. The run

@@ -37,3 +37,14 @@ func TestContractMediaPrivateNames(t *testing.T) {
 		}
 	}
 }
+
+// TestContractMediaAttachPrivate pins the private member of changeset.media.attach (SDK 0.38).
+func TestContractMediaAttachPrivate(t *testing.T) {
+	got := jsonKeys(t, MediaAttach{Private: true})
+	if !slices.Contains(got, "private") {
+		t.Errorf("attach keys = %v, want private", got)
+	}
+	if slices.Contains(jsonKeys(t, MediaAttach{}), "private") {
+		t.Error("private must be omitted when false")
+	}
+}

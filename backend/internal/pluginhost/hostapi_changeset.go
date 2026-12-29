@@ -307,6 +307,22 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 			return nil, c
 		}
 	}
+	if in.Private {
+		if a.grants == nil || !a.grants.Has(e.plugin, sdk.PermMediaPrivate) {
+			he := herr(sdk.ErrCapabilityDenied, "%s with private needs the %q permission, which the owner has not granted", sdk.FnChangesetMediaAttach, sdk.PermMediaPrivate)
+			he.Capability = sdk.PermMediaPrivate
+			return nil, he
+		}
+		if ok, _ := sdk.Satisfies("0.37.0", e.manifest.SDK); ok {
+			return nil, invalid("%s: private needs SDK 0.38: declare \"sdk\": \"^0.38\"", sdk.FnChangesetMediaAttach)
+		}
+		if a.svc.Media == nil {
+			return nil, unavailable("media")
+		}
+		if err := a.svc.Media.PrivateAvailable(); err != nil {
+			return nil, unavailable("private media storage")
+		}
+	}
 	s, err := a.stager(ctx, e.plugin)
 	if err != nil {
 		return nil, err
@@ -329,6 +345,9 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 	}
 	if in.Credit != "" {
 		p["credit"] = in.Credit
+	}
+	if in.Private {
+		p["private"] = "true"
 	}
 	pl, err := payload(p)
 	if err != nil {

@@ -7,7 +7,7 @@ on nothing but the standard library, never imports Hatamoto core packages, and t
 module has its own `go.mod`.
 
 ```sh
-go get hatamoto.dev/sdk@v0.37.0
+go get hatamoto.dev/sdk@v0.38.0
 ```
 
 Releases are plain `vX.Y.Z` tags of this repository, where `X.Y.Z` is the `Version`
@@ -41,6 +41,7 @@ needs in `plugin.json` (the examples in the core repository declare `^0.8` or `^
 
 | SDK | Change |
 |---|---|
+| 0.38.0 | Additive over 0.37: the optional `private` member of `changeset.media.attach` (`sdk.MediaAttach.Private`), which stores the file in the private media store from the start, with no public URL; it needs the `media.private` permission. A plugin that sends it declares `^0.38`; an older host refuses the unknown member. Existing plugins are unaffected. |
 | 0.37.0 | Additive over 0.36: the `answers.rewrite` filter (`sdk.AnswersRewriteF`, `AnswersRewriteValue`, the `MaxRewrite*` limits), the permission `answers.rewrite` and the manifest field `rewrite_provider`, which let one plugin offer better wording for the sentences an editor sends from the Answers page. A plugin that relies on them declares `^0.37`; an older host ignores the field, and a manifest that uses them and admits an older version is refused. Existing plugins are unaffected. |
 | 0.36.0 | Additive over 0.35: the optional `private` member of `mail.send` (`sdk.MailSendArgs.Private`), which keeps the body out of the site's email log and masks the recipients there. A plugin that sends it declares `^0.36`; an older host refuses the unknown member. Existing plugins are unaffected. |
 | 0.35.0 | Additive over 0.34: the manifest fields `emits` and `subscribes`, the host function `events.emit`, the permission `events.personal` and the `on_event_<plugin>_<event>` export, which let one plugin publish events that other plugins receive. |
