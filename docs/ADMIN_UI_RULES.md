@@ -7,7 +7,7 @@ They are enforced, not advisory:
 This page writes the admin address as `<admin>`. Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`).
 
 - `make design-check` runs every static design check in a few seconds, with no
-  database: the templates, JS strings and CSS (rule ids UI-01 to UI-11), the
+  database: the templates, JS strings and CSS (rule ids UI-01 to UI-12), the
   component contract in `components.json` (DC-01 to DC-04), flash copy, literal
   colours, tokens and contrast, retired primitives, classes without a rule, and the
   single-purpose CSS guards. The checks are the tests of
@@ -828,7 +828,7 @@ Label renames that touch template wording are not done here. Each is owned by th
 | Switch (`.hm-switch`) | 32px by 18px track, radius 999px, colours from tokens |
 | Dialog footer (`.hm-dialog__foot`) | same values as the card footer |
 
-## Static rules (UI-01 to UI-11, DC-01 to DC-04)
+## Static rules (UI-01 to UI-12, DC-01 to DC-04)
 
 | ID | Rule |
 |---|---|
@@ -843,6 +843,7 @@ Label renames that touch template wording are not done here. Each is owned by th
 | UI-09 | The top bar is the only place a breadcrumb trail renders, besides the editor bar. `partials/pageheader.html` mentions no `Crumbs`, and no page or layout passes `"Crumbs"` to `hm/pageheader` or writes `class="hm-crumbs"`, except the editor bar of `layouts/editor` and the editor template `blogedit.html`. Handlers set `View.Crumbs`. |
 | UI-10 | A page template that renders `hm/table`, `hm/datatable`, `hm-themes` or `hm-pluginlist` has no post form outside the span between `hm/dialog-start` and `hm/dialog-end`, and no `hm-reveal` card. Create forms live in a dialog, with a `/new` page that renders the same fields. Named allowlist entries cover edit or destructive forms (the robots policy editor, deleting rules by source), per-row registry actions (Install, Update on the theme and plugin pages) the unsigned packages setting, and the Settings > Updates forms (the update policy form, the usage stats checkbox form, and the Check now, Update now, Retry and Unpin row actions beside the read-only history table). |
 | UI-11 | `css/partials/field.css` sets `.hm-field__control` to `var(--border-field)` at rest and has a `.hm-field__control:hover` rule whose border is `var(--color-hai)` or `var(--border-control)`. No other CSS puts `--border-control` on `.hm-field__control` or `.hm-input-affix`. |
+| UI-12 | Admin CSS uses logical properties for left and right (`margin-inline-*`, `padding-inline-*`, `border-inline-*`, `inset-inline-*`, `text-align: start/end`, `float: inline-start/end`; no asymmetric 4-value `margin`/`padding`/`inset`), so `dir="rtl"` mirrors the admin. Physical sides stay only as `adminLogicalAllow` entries with a reason (centred tooltips, the page editor canvas). `TestAdminLogicalCSS`. |
 | DC-01 | In admin CSS (`tokens.css` and `.prose` rules excepted) `font-size`, `font-weight`, `line-height`, `border-radius`, `padding*`, `margin*`, `gap` and `z-index` use design tokens (`--text-*`, `--weight-*`, `--leading-*`, `--radius-*`, `--space-*` or `--page-pad*` for padding, `--z-*`). Allowed non-token values: `0`, `auto`, `inherit`, `1px` and `-1px` hairlines, `50%` radius, and `calc()` of tokens and plain numbers. The `font` shorthand is parsed. |
 | DC-02 | Only the owner file named in `components.json` may set a contract property of a component, on a selector whose subject (last compound) carries the component class. Named allowlist entries cover the known exceptions. |
 | DC-03 | The owner's base rule (and each variant rule) declares exactly the values in `components.json`; shorthands are expanded to longhands. |
