@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/refindex"
 )
 
 // Repository defines the interface for menu data operations.
@@ -311,16 +312,16 @@ func (r *PostgresRepository) DeleteMenu(ctx context.Context, id uuid.UUID) error
 	}
 	defer conn.Release()
 
-	result, err := database.ExecAs(ctx, conn, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
-	if err != nil {
-		return fmt.Errorf("failed to delete menu: %w", err)
-	}
-
-	if result.RowsAffected() == 0 {
-		return ErrMenuNotFound
-	}
-
-	return nil
+	return database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		result, err := tx.Exec(ctx, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
+		if err != nil {
+			return fmt.Errorf("failed to delete menu: %w", err)
+		}
+		if result.RowsAffected() == 0 {
+			return ErrMenuNotFound
+		}
+		return refindex.DeleteUserTx(ctx, tx, refindex.KindMenuItem, id.String())
+	})
 }
 
 // CreateMenuItem inserts a new menu item.
@@ -383,7 +384,10 @@ func (r *PostgresRepository) CreateMenuItem(ctx context.Context, menuID uuid.UUI
 		); err != nil {
 			return fmt.Errorf("failed to create menu item: %w", err)
 		}
-		return touchMenu(ctx, tx, menuID)
+		if err := touchMenu(ctx, tx, menuID); err != nil {
+			return err
+		}
+		return refindex.SyncMenuTx(ctx, tx, menuID)
 	})
 	if err != nil {
 		return nil, err
@@ -487,7 +491,10 @@ func (r *PostgresRepository) UpdateMenuItem(ctx context.Context, id uuid.UUID, i
 			}
 			return fmt.Errorf("failed to update menu item: %w", err)
 		}
-		return touchMenu(ctx, tx, item.MenuID)
+		if err := touchMenu(ctx, tx, item.MenuID); err != nil {
+			return err
+		}
+		return refindex.SyncMenuTx(ctx, tx, item.MenuID)
 	})
 	if err != nil {
 		return nil, err
@@ -542,6 +549,9 @@ func (r *PostgresRepository) DeleteMenuItem(ctx context.Context, id uuid.UUID) e
 		return ErrMenuItemNotFound
 	}
 	if err := touchMenu(ctx, tx, menuID); err != nil {
+		return err
+	}
+	if err := refindex.SyncMenuTx(ctx, tx, menuID); err != nil {
 		return err
 	}
 
@@ -818,7 +828,10 @@ func (r *PostgresRepository) ReplaceMenu(ctx context.Context, id uuid.UUID, fiel
 		if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_menu_items WHERE menu_id = $1`, id); err != nil {
 			return fmt.Errorf("failed to clear menu items: %w", err)
 		}
-		return insertItems(ctx, tx, id, items)
+		if err := insertItems(ctx, tx, id, items); err != nil {
+			return err
+		}
+		return refindex.SyncMenuTx(ctx, tx, id)
 	})
 }
 

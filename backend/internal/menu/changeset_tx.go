@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/refindex"
 )
 
 // Limits of the menu and item columns.
@@ -180,6 +181,9 @@ func createTx(ctx context.Context, tx pgx.Tx, op MenuOp) (MenuTxResult, error) {
 		if err == nil {
 			err = insertItems(ctx, sp, id, items)
 		}
+		if err == nil {
+			err = refindex.SyncMenuTx(ctx, sp, id)
+		}
 		if err != nil {
 			_ = sp.Rollback(ctx)
 			var pgErr *pgconn.PgError
@@ -245,6 +249,9 @@ func applyExistingTx(ctx context.Context, tx pgx.Tx, op MenuOp) (MenuTxResult, e
 		if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_menus WHERE id = $1`, id); err != nil {
 			return MenuTxResult{}, fmt.Errorf("failed to delete menu: %w", err)
 		}
+		if err := refindex.DeleteUserTx(ctx, tx, refindex.KindMenuItem, id.String()); err != nil {
+			return MenuTxResult{}, err
+		}
 		return res, nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE hatamoto_menus SET name = $2, updated_at = NOW() WHERE id = $1`, id, name); err != nil {
@@ -254,6 +261,9 @@ func applyExistingTx(ctx context.Context, tx pgx.Tx, op MenuOp) (MenuTxResult, e
 		return MenuTxResult{}, fmt.Errorf("failed to clear menu items: %w", err)
 	}
 	if err := insertItems(ctx, tx, id, items); err != nil {
+		return MenuTxResult{}, err
+	}
+	if err := refindex.SyncMenuTx(ctx, tx, id); err != nil {
 		return MenuTxResult{}, err
 	}
 	return res, nil
@@ -322,7 +332,7 @@ func (s *Service) RestoreChangesetTx(ctx context.Context, tx pgx.Tx, before json
 			return fmt.Errorf("failed to restore menu item: %w", err)
 		}
 	}
-	return nil
+	return refindex.SyncMenuTx(ctx, tx, m.ID)
 }
 
 func orderParentsFirst(items []itemImage) []itemImage {
