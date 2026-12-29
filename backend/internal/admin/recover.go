@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/auth"
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/email"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/i18n"
@@ -220,10 +221,8 @@ func (a *Admin) handleReset(w http.ResponseWriter, r *http.Request) {
 // lands on the admin home with a flash message.
 func (a *Admin) signInAfter(w http.ResponseWriter, r *http.Request, u *user.User, method, messageID string) {
 	// The user just signed in: their own language, then the site default.
-	var pref string
-	if u.Language != nil {
-		pref = *u.Language
-	}
+	// ConsumeReset does not return the language, so read it from the user store.
+	pref := a.userLanguage(r.Context(), u)
 	token, err := a.deps.Auth.IssueSession(r.Context(), u.ID, r.UserAgent(), middleware.GetClientIP(r))
 	if errors.Is(err, auth.ErrSecondFactorRequired) {
 		// The password is saved; this user still owes the second step.
@@ -240,4 +239,20 @@ func (a *Admin) signInAfter(w http.ResponseWriter, r *http.Request, u *user.User
 	a.setSession(w, r, token)
 	a.SetFlash(w, r, "success", a.localizerWith(r, pref).T(messageID))
 	http.Redirect(w, r, a.landing(), http.StatusSeeOther)
+}
+
+// userLanguage is u's own admin language ("" for none). The user a token
+// service returns carries no Language, so the stored user is read by id.
+func (a *Admin) userLanguage(ctx context.Context, u *user.User) string {
+	if u.Language != nil {
+		return *u.Language
+	}
+	if a.deps.Users == nil {
+		return ""
+	}
+	full, err := a.deps.Users.GetByID(database.WithSuperadmin(ctx), u.ID)
+	if err != nil || full.Language == nil {
+		return ""
+	}
+	return *full.Language
 }

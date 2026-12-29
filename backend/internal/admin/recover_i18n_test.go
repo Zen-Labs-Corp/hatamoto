@@ -22,8 +22,12 @@ func TestSignInAfterUsesTheUsersLanguage(t *testing.T) {
 
 	g := newAuthRig(t, true)
 	pseudoDefault(t, g.rig)
+	// ConsumeReset returns a user without Language; the preference lives only
+	// in the user store, as in production.
 	u := g.tokens.user
-	u.Language = ptr(i18ntest.MirroredTag)
+	stored := *u
+	stored.Language = ptr(i18ntest.MirroredTag)
+	g.a.deps.Users.(fakeUsers)[u.ID] = &stored
 
 	w := httptest.NewRecorder()
 	g.a.signInAfter(w, httptest.NewRequest("POST", "/admin/reset", nil), u, SignInReset, msgAuthResetSignedIn)
