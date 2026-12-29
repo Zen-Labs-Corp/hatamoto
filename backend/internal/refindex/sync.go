@@ -37,8 +37,9 @@ func DeleteUserTx(ctx context.Context, q Querier, kind, userID string) error {
 }
 
 // SyncEntitiesTx rewrites the rows of the given using entities from their stored
-// attributes. An id with no row leaves no rows. Rows are read FOR SHARE so a
-// concurrent rebuild waits for the save.
+// attributes. An id with no row leaves no rows. The entities are locked FOR
+// SHARE before any index row is touched, so a concurrent rebuild waits for the
+// save (the save's own order: entity row first, index rows second).
 func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
@@ -47,11 +48,6 @@ func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 	for i, id := range ids {
 		userIDs[i] = id.String()
 	}
-	if _, err := q.Exec(ctx, `DELETE FROM hatamoto_entry_refs WHERE user_kind = $1 AND user_id = ANY($2::text[])`,
-		KindEntity, userIDs); err != nil {
-		return fmt.Errorf("failed to clear entity refs: %w", err)
-	}
-
 	type user struct {
 		id         uuid.UUID
 		locale     string
@@ -77,6 +73,13 @@ func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("failed to read entities for the ref index: %w", err)
+	}
+	// Locked first, as a save locks its entity before touching the index: the
+	// other order deadlocks a rebuild batch with a save. The DELETE then also
+	// sees the rows a save committed meanwhile.
+	if _, err := q.Exec(ctx, `DELETE FROM hatamoto_entry_refs WHERE user_kind = $1 AND user_id = ANY($2::text[])`,
+		KindEntity, userIDs); err != nil {
+		return fmt.Errorf("failed to clear entity refs: %w", err)
 	}
 
 	type found struct {

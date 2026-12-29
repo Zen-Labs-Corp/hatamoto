@@ -247,3 +247,62 @@ func TestSync_RolledBackTxLeavesTableUnchanged(t *testing.T) {
 	}
 	wantRows(t, userRows(t, db, KindEntity, user.String()), before...)
 }
+
+// A save holds its entity row and then rewrites the index rows; a rebuild batch
+// must not take the index rows first, or the two deadlock (40P01).
+func TestSyncEntities_NoDeadlockWithSave(t *testing.T) {
+	db := newIntegrationDB(t)
+	ctx := context.Background()
+	sch := seedSchema(t, db, refsSchema)
+	target := seedEntity(t, db, sch, "t-"+uuid.NewString()[:8], "published", `{}`)
+	attrs := fmt.Sprintf(`{"main":"%s"}`, target)
+	x := seedEntity(t, db, sch, "x-"+uuid.NewString()[:8], "published", attrs)
+	y := seedEntity(t, db, sch, "y-"+uuid.NewString()[:8], "published", attrs)
+	syncEntity(t, db, x)
+	syncEntity(t, db, y)
+
+	save, err := db.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer save.Rollback(ctx)
+	if _, err := save.Exec(ctx, `UPDATE hatamoto_entities SET attributes = $2::jsonb WHERE id = $1`, x, attrs); err != nil {
+		t.Fatal(err)
+	}
+
+	rebuild := make(chan error, 1)
+	go func() {
+		rebuild <- db.WithTx(ctx, func(tx pgx.Tx) error { return SyncEntitiesTx(ctx, tx, y, x) })
+	}()
+	// Wait until the rebuild is blocked on the save's entity lock.
+	for i := 0; ; i++ {
+		var n int
+		if err := db.Pool().QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%FOR SHARE OF e%'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n > 0 {
+			break
+		}
+		if i > 100 {
+			t.Fatal("the rebuild never waited for the save")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	if err := SyncEntitiesTx(ctx, save, x); err != nil {
+		t.Fatalf("save sync: %v", err)
+	}
+	if err := save.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-rebuild:
+		if err != nil {
+			t.Fatalf("rebuild: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("rebuild still blocked")
+	}
+	wantRows(t, userRows(t, db, KindEntity, x.String()), "main>"+target.String())
+	wantRows(t, userRows(t, db, KindEntity, y.String()), "main>"+target.String())
+}
