@@ -607,7 +607,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 			a.logger().Error("post editor type fields failed", "schema", sc.Slug, "err", err)
 			hasFields = false
 		} else {
-			d.Fields, d.FieldsTitle = html, sc.Name+" details"
+			d.Fields, d.FieldsTitle = html, detailsTitle(sc)
 		}
 	}
 	// Validation errors on attributes this view has no field for (errors on the type's own fields show inline).
@@ -973,6 +973,16 @@ func typeFieldsSchema(sc *entity.EntitySchema) (schema jsontext.Value, ok bool, 
 		return nil, false, err
 	}
 	return schema, len(schemaform.TopFields(schema)) > 0, nil
+}
+
+// detailsTitle names the type's own fields card: "Episode details". A type named in the plural
+// ("Episodes") is named in the singular, as the card describes one entry.
+func detailsTitle(sc *entity.EntitySchema) string {
+	name := strings.TrimSpace(sc.Name)
+	if strings.HasSuffix(name, "s") && !strings.HasSuffix(name, "ss") && len(name) > 1 {
+		name = strings.TrimSuffix(name, "s")
+	}
+	return name + " details"
 }
 
 // topPropertyNames lists the top-level property names of schema.

@@ -81,3 +81,13 @@ func TestBlogEditorRejectsABadTypeField(t *testing.T) {
 		t.Errorf("a rejected save stored %v", attrsMap(e.Attributes))
 	}
 }
+
+func TestDetailsTitleIsSingular(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]string{"Episode": "Episode details", "Episodes": "Episode details", "Press": "Press details", "Guide ": "Guide details"} {
+		if got := detailsTitle(&entity.EntitySchema{Name: name}); got != want {
+			t.Errorf("%q: %q, want %q", name, got, want)
+		}
+	}
+}
