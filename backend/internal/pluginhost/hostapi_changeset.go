@@ -297,6 +297,10 @@ func fnChangesetPersonUpsert(_ context.Context, _ *API, _ *callEnv, raw jsontext
 	return nil, herr(sdk.ErrUnavailable, "changeset.person.upsert is not available yet: this core has no byline term kind")
 }
 
+// mediaAttachPrivateSDK is the first SDK version whose host reads
+// MediaAttach.Private; an older host refuses the member.
+const mediaAttachPrivateSDK = "0.38.0"
+
 func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	in, err := decodeArgs[sdk.MediaAttach](raw)
 	if err != nil {
@@ -313,7 +317,7 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 			he.Capability = sdk.PermMediaPrivate
 			return nil, he
 		}
-		if ok, _ := sdk.Satisfies("0.37.0", e.manifest.SDK); ok {
+		if sdk.AdmitsBelow(e.manifest.SDK, mediaAttachPrivateSDK) {
 			return nil, invalid("%s: private needs SDK 0.38: declare \"sdk\": \"^0.38\"", sdk.FnChangesetMediaAttach)
 		}
 		if a.svc.Media == nil {

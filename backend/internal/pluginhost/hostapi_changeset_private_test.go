@@ -70,10 +70,12 @@ func TestMediaAttachPrivateUnavailable(t *testing.T) {
 }
 
 func TestMediaAttachPrivateNeedsSDK038(t *testing.T) {
-	a := attachPrivateAPI(t, true, "^0.37", sdk.PermMediaPrivate)
-	resp := callAttach(t, a, sdk.RunPhaseTransform, true)
-	if resp.OK || resp.Error.Code != sdk.ErrInvalidArgument {
-		t.Fatalf("manifest admitting 0.37: %+v, want invalid_argument", resp)
+	for _, rng := range []string{"^0.37", "^0.36", ">=0.32 <0.37"} {
+		a := attachPrivateAPI(t, true, rng, sdk.PermMediaPrivate)
+		resp := callAttach(t, a, sdk.RunPhaseTransform, true)
+		if resp.OK || resp.Error.Code != sdk.ErrInvalidArgument {
+			t.Fatalf("manifest %s: %+v, want invalid_argument", rng, resp)
+		}
 	}
 }
 
