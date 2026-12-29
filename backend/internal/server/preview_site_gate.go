@@ -25,6 +25,8 @@ const entitiesColumnsSQL = `SELECT attname FROM pg_attribute WHERE attrelid = 'p
 
 type previewSiteStore interface {
 	Get(ctx context.Context, id uuid.UUID) (*previewsite.Site, previewsite.State, error)
+	Resolve(ctx context.Context, token string) (*previewsite.Site, previewsite.State, error)
+	RecordOpen(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
 // previewSiteGate decides whether a request renders a shared preview site: a signed
@@ -34,8 +36,10 @@ type previewSiteGate struct {
 	// pwLimiter counts password attempts per token hash: 10 per 15 minutes.
 	pwLimiter *middleware.RateLimiter
 	store     previewSiteStore
-	secure    func(*http.Request) bool
-	now       func() time.Time
+	// checkPassword reports whether pw opens site.
+	checkPassword func(ctx context.Context, site *previewsite.Site, pw string) bool
+	secure        func(*http.Request) bool
+	now           func() time.Time
 
 	// colsQuery reads the entity table's column names; the relation is built from the
 	// first answer and kept. A failure is retried on the next request.
@@ -57,8 +61,11 @@ func (s *Server) newPreviewSiteGate() *previewSiteGate {
 		key:       previewKeyFor(s.cfg.Secret, "hatamoto/preview-site"),
 		pwLimiter: middleware.NewRateLimiter(10.0/900, 10),
 		store:     s.previewSites,
-		secure:    tp.cookieSecure,
-		now:       time.Now,
+		checkPassword: func(ctx context.Context, site *previewsite.Site, pw string) bool {
+			return site.CheckPassword(ctx, pw)
+		},
+		secure: tp.cookieSecure,
+		now:    time.Now,
 		siteName: func(context.Context) string {
 			if s.siteConfig != nil {
 				if cfg := s.siteConfig.Cached(); cfg != nil {
