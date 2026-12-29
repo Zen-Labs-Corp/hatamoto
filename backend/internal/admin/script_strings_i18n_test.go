@@ -104,3 +104,16 @@ func TestPasskeyAddScriptStrings(t *testing.T) {
 		t.Errorf("english passkey page:\n%s", firstLines(add, 12))
 	}
 }
+
+var backupKeyDataHMT = regexp.MustCompile(`data-hm-backupkey[^>]*data-hm-t="([^"]*)"`)
+
+func TestBackupKeyScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g, _ := newBackupKeyRig(t)
+	if body := g.get(t); !strings.Contains(body, "data-hm-backupkey") || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english backups page:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g.ownerRig.rig)
+	wantScriptStrings(t, scriptStrings(t, g.get(t), backupKeyDataHMT), "admin.js.backupkey_generated", "admin.js.backupkey_saved", "admin.js.backupkey_unsaved")
+}

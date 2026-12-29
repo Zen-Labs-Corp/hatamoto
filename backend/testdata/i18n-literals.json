@@ -141,11 +141,10 @@
       }
     },
     "web/admin/js": {
-      "total": 161,
+      "total": 158,
       "files": {
         "adminpath.js": 1,
         "apikeys.js": 2,
-        "backupkey.js": 3,
         "blogeditor.js": 64,
         "components.js": 1,
         "content.js": 20,

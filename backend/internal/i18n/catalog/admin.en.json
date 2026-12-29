@@ -432,6 +432,18 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.backupkey_generated",
+      "text": "Save the private key in your password manager, then press I saved the private key."
+    },
+    {
+      "id": "admin.js.backupkey_saved",
+      "text": "Now press Save to turn on encryption."
+    },
+    {
+      "id": "admin.js.backupkey_unsaved",
+      "text": "Save the private key first. It is shown only once."
+    },
+    {
       "id": "admin.js.confirm_action",
       "text": "{action}?"
     },
