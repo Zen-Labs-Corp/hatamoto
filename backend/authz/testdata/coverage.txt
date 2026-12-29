@@ -85,6 +85,7 @@ internal/server/theme_settings_handlers.go group theme.manage roles=owner  # :48
 internal/server/theme_install_handlers.go group theme.manage roles=owner  # :47; keys: write:themes via keyRoutes
 
 # --- inline gates in admin handlers ---
+internal/admin/entities.go inline preview_site.manage roles=owner,editor  # interim: the preview-sites route group replaces this with a group row
 internal/admin/analytics_traffic_settings.go inline analytics.settings.manage roles=owner  # :11
 internal/admin/analytics.go inline analytics.read roles=owner,editor  # analytics pages, any signed-in user
 internal/admin/comments_commenters.go inline comment.commenter.export,comment.commenter.erase roles=owner  # :419,:425 owner (+ password recheck)
