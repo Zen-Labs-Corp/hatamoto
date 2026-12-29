@@ -735,6 +735,10 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 		}
 		a.renderBlog(w, r, status, d)
 	}
+	if schemaform.Structural(r.PostForm) { // Add/Remove/Move on a repeater re-renders; it never saves
+		render(http.StatusOK, false)
+		return
+	}
 	mirrorTitle(sc, p.attrs, p.f.Name)
 	a.validateEntityForm(r, p, sc, e)
 	if len(p.f.Errors) > 0 || len(p.errs) > 0 {

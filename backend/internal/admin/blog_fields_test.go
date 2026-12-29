@@ -91,3 +91,20 @@ func TestDetailsTitleIsSingular(t *testing.T) {
 		}
 	}
 }
+
+func TestBlogEditorRepeaterButtonsDoNotSave(t *testing.T) {
+	t.Parallel()
+
+	r := newBlogRig(t)
+	sch := r.ents.addSchema(22, "Faq page", "faqpage", `{"type":"object","properties":{"content":{"type":"string"},"faqs":{"type":"array","items":{"type":"object","properties":{"q":{"type":"string"}}}}}}`, `{"editor":"post"}`, false)
+	ep := r.ents.addEntity(82, sch, "Faq", "faq", entity.StatusPublished, `{"content":"Body","faqs":[{"q":"a"},{"q":"b"}]}`, t0)
+	before, _ := r.ents.GetEntity(t.Context(), ep.ID)
+	rec := r.post("/admin/entities/"+ep.ID.String()+"/edit", url.Values{"name": {"Faq"}, "version": {strconv.Itoa(before.Version)}, "_remove.attr.faqs": {"0"}})
+	if rec.Code != 200 {
+		t.Fatalf("remove button: %d %s", rec.Code, rec.Body.String())
+	}
+	after, _ := r.ents.GetEntity(t.Context(), ep.ID)
+	if string(after.Attributes) != string(before.Attributes) || after.Version != before.Version {
+		t.Errorf("stored post changed: %s", after.Attributes)
+	}
+}
