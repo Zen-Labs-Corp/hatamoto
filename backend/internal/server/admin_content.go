@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/recovery"
+	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/schemaimpact"
 	"hatamoto.dev/core/internal/taxonomy"
@@ -42,6 +43,7 @@ func (s *Server) contentDeps() admin.ContentDeps {
 			d.PreviewLinks = s.previewLinks
 		}
 		if s.db != nil {
+			d.EntryRefs = refindex.NewStore(s.db)
 			repo := entity.NewPostgresPublicRepository(s.db)
 			d.PublicPath = func(ctx context.Context, e *entity.Entity) string {
 				return locateEntity(ctx, s.urlSnapshot(ctx), repo, e).Path

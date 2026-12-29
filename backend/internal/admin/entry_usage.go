@@ -1,0 +1,145 @@
+package admin
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/refindex"
+)
+
+const (
+	// usageVisible rows show in the card before "Show all".
+	usageVisible = 5
+	// usageCap bounds the uses listed (the total is always exact).
+	usageCap = 100
+)
+
+// usageRow is one place an entry is used.
+type usageRow struct {
+	Kind   string // "Page", "Menu" or "Theme"
+	Name   string
+	Detail string
+	Href   string
+	Draft  bool
+}
+
+// usagePanel is the Used in card of the entry editors and the data of the
+// save and delete confirmations.
+type usagePanel struct {
+	CardID, DialogID, EntryName string
+	Total                       int
+	Rows, More                  []usageRow
+	Capped                      bool
+	// LivePaths are the distinct public paths of the published pages that use the entry.
+	LivePaths []string
+	// EveryPage names the menus and theme settings that put the entry on every page.
+	EveryPage []string
+	// PageCount is the pages a save changes: LivePaths, plus one when EveryPage is set.
+	PageCount int
+	// Live is set when the entry is published now.
+	Live bool
+}
+
+// usagePanel builds the card for e, or nil when no index is wired, nothing uses
+// the entry, or the lookup fails (a failed lookup hides the card, not the editor).
+func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *usagePanel {
+	c := a.deps.Content
+	if c.EntryRefs == nil || e == nil {
+		return nil
+	}
+	uses, total, err := c.EntryRefs.Uses(r.Context(), e.ID, usageCap)
+	if err != nil {
+		a.logger().Warn("entry usage lookup failed", "entity", e.ID, "err", err)
+		return nil
+	}
+	if total == 0 {
+		return nil
+	}
+	p := &usagePanel{
+		CardID: cardID, DialogID: cardID + "-save", EntryName: e.Name,
+		Total: total, Capped: total > len(uses), Live: e.Status == entity.StatusPublished,
+	}
+	seenPath, seenEvery := map[string]bool{}, map[string]bool{}
+	for i, u := range uses {
+		row := a.usageRow(u)
+		if i < usageVisible {
+			p.Rows = append(p.Rows, row)
+		} else {
+			p.More = append(p.More, row)
+		}
+		switch u.Kind {
+		case refindex.KindMenuItem, refindex.KindThemeSetting:
+			label := row.Name
+			if u.Kind == refindex.KindThemeSetting {
+				label = "Theme “" + u.Name + "” settings"
+			}
+			if !seenEvery[label] {
+				seenEvery[label] = true
+				p.EveryPage = append(p.EveryPage, label)
+			}
+		case refindex.KindEntity:
+			if row.Draft || u.EntityID == nil || c.Entities == nil || c.PublicPath == nil {
+				continue
+			}
+			user, err := c.Entities.GetEntity(r.Context(), *u.EntityID)
+			if err != nil {
+				continue
+			}
+			if path := c.PublicPath(r.Context(), user); path != "" && !seenPath[path] {
+				seenPath[path] = true
+				p.LivePaths = append(p.LivePaths, path)
+			}
+		}
+	}
+	p.PageCount = len(p.LivePaths)
+	if len(p.EveryPage) > 0 {
+		p.PageCount++
+	}
+	return p
+}
+
+func (a *Admin) usageRow(u refindex.UseView) usageRow {
+	switch u.Kind {
+	case refindex.KindMenuItem:
+		return usageRow{Kind: "Menu", Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/menus/" + url.PathEscape(u.UserID)}
+	case refindex.KindThemeSetting:
+		return usageRow{Kind: "Theme", Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/themes/" + url.PathEscape(u.UserID) + "/settings"}
+	}
+	return usageRow{
+		Kind: "Page", Name: u.Name, Detail: u.Detail, Draft: u.Status != string(entity.StatusPublished),
+		Href: a.adminPath + "/entities/" + url.PathEscape(u.UserID),
+	}
+}
+
+// usageText is the one-sentence form for confirmations:
+// "Used in 3 places: /contact, /hours and 1 more."
+func usageText(p *usagePanel) string {
+	if p == nil || p.Total == 0 {
+		return ""
+	}
+	out := fmt.Sprintf("Used in %d %s", p.Total, pluralWord(p.Total, "place", "places"))
+	items := append(append([]string{}, p.LivePaths...), p.EveryPage...)
+	if len(items) == 0 {
+		return out + "."
+	}
+	shown := items[:min(len(items), 2)]
+	more := max(p.Total-len(shown), 0)
+	list := strings.Join(shown, ", ")
+	switch {
+	case more > 0:
+		return fmt.Sprintf("%s: %s and %d more.", out, list, more)
+	case len(shown) == 2:
+		list = shown[0] + " and " + shown[1]
+	}
+	return out + ": " + list + "."
+}
+
+func pluralWord(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
