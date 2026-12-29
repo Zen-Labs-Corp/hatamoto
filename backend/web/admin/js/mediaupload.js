@@ -2,7 +2,7 @@
 // send them in batches (js/uploadqueue.js) and list what failed. content.js still lists
 // and filters the chosen files; without JavaScript the form posts as before.
 import { adminBase } from "@hm/adminpath";
-import { tx } from "@hm/shelllogic";
+import { tx, txn } from "@hm/shelllogic";
 import { createQueue, formatSize, percent } from "@hm/uploadqueue";
 
 function initQueue(form) {
@@ -81,7 +81,7 @@ function initQueue(form) {
     else submit.removeAttribute("aria-disabled");
   };
 
-  const label = (r) => (r.files.length === 1 ? r.files[0].name : `${r.files.length} files`);
+  const label = (r) => (r.files.length === 1 ? r.files[0].name : txn(form, "admin.js.n_files", r.files.length, "{n} files", "{n} file"));
   const shown = new Map(); // a request's files (the same array for its whole life) -> its row
   // One row per request in flight; the bars move on every event, the live region does not.
   const paintRows = (s) => {

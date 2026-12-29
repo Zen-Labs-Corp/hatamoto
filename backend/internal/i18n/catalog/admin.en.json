@@ -802,6 +802,14 @@
       "text": "Press ⌘C to copy."
     },
     {
+      "id": "admin.js.dz_remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.js.dz_try_again",
+      "text": "Try again"
+    },
+    {
       "id": "admin.js.file_too_large",
       "text": "Too large (the limit is {mb} MB)."
     },
@@ -998,6 +1006,13 @@
     {
       "id": "admin.js.msel_select",
       "text": "Select {name}"
+    },
+    {
+      "id": "admin.js.n_files",
+      "text": "{n} files",
+      "plural": {
+        "one": "{n} file"
+      }
     },
     {
       "id": "admin.js.n_selected",
