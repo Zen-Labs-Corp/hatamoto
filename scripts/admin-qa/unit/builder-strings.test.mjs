@@ -29,6 +29,12 @@ const pack = {
   "admin.js.bs_menu_delete_n": "[p] {n} del",
   "admin.js.bs_menu_edit": "[p] Edit",
   "admin.js.bs_copied_n": "[p] copied {n}",
+  "admin.js.bs_hl_insert": "[p] ins {name}",
+  "admin.js.bs_hl_delete_n": "[p] del {n}",
+  "admin.js.bs_hl_change_at": "[p] {prop}/{device}",
+  "admin.js.bs_hist_original": "[p] Original",
+  "admin.js.bs_hist_insert": "[p] Insert",
+  "admin.js.bs_hist_min_ago": "[p] {n}m",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -88,7 +94,22 @@ test("the command palette, the element menu and the clipboard announcements read
   assert.equal(said.at(-1), "[p] copied 1");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops"];
+test("history labels and the History panel rows read the pack", async () => {
+  const { derive } = await import(new URL("../../../backend/web/admin/js/builder/historylabel.js", import.meta.url));
+  const { historyRows, ago } = await import(new URL("../../../backend/web/admin/js/builder/history.js", import.meta.url));
+  const { makeKindNames } = await import(new URL("../../../backend/web/admin/js/builder/kindnames.js", import.meta.url));
+  const kindName = makeKindNames();
+  const before = { v: 2, nodes: [{ id: "c", t: "container" }, { id: "h", t: "heading", p: { text: "x" } }] };
+  const d = (ops, label = "") => derive(ops, before, { kindName, label });
+  assert.equal(d([{ op: "insert", parent: "", index: 0, node: { id: "n", t: "heading" } }], "Insert"), "[p] ins Heading");
+  assert.equal(d([{ op: "remove", id: "c" }, { op: "remove", id: "h" }]), "[p] del 2");
+  assert.equal(d([{ op: "setStyle", id: "h", bp: "md", key: "color", value: "x" }], "Style"), "[p] Text colour/Tablet");
+  const rows = historyRows({ past: [{ label: "Insert", t: 0 }], future: [] }, 300000);
+  assert.deepEqual(rows.map((r) => r.label), ["[p] Original", "[p] Insert"]);
+  assert.equal(ago(300000), "[p] 5m");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

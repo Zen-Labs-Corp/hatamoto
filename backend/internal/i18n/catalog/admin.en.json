@@ -1048,14 +1048,162 @@
       "text": "Double-click text to type"
     },
     {
+      "id": "admin.js.bs_hist_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.js.bs_hist_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_hist_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.bs_hist_h_ago",
+      "text": "{n} h ago",
+      "plural": {
+        "one": "{n} h ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_hist_just_now",
+      "text": "just now"
+    },
+    {
+      "id": "admin.js.bs_hist_list",
+      "text": "Changes, oldest first"
+    },
+    {
+      "id": "admin.js.bs_hist_min_ago",
+      "text": "{n} min ago",
+      "plural": {
+        "one": "{n} min ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_move",
+      "text": "Move"
+    },
+    {
+      "id": "admin.js.bs_hist_now",
+      "text": "now"
+    },
+    {
+      "id": "admin.js.bs_hist_original",
+      "text": "Original"
+    },
+    {
+      "id": "admin.js.bs_hist_s_ago",
+      "text": "{n} s ago",
+      "plural": {
+        "one": "{n} s ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_style",
+      "text": "Style"
+    },
+    {
+      "id": "admin.js.bs_hist_tip",
+      "text": "Pick a step to go back or forward to it."
+    },
+    {
+      "id": "admin.js.bs_hist_title",
+      "text": "History"
+    },
+    {
       "id": "admin.js.bs_history_failed",
       "text": "The history did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hl_bind",
+      "text": "Bind {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change",
+      "text": "Change {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change_at",
+      "text": "Change {prop} ({device})"
+    },
+    {
+      "id": "admin.js.bs_hl_change_style",
+      "text": "Change style"
+    },
+    {
+      "id": "admin.js.bs_hl_change_text",
+      "text": "Change Text"
     },
     {
       "id": "admin.js.bs_hl_cut_n",
       "text": "Cut {n} elements",
       "plural": {
         "one": "Cut {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_delete",
+      "text": "Delete {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_delete_n",
+      "text": "Delete {n} elements",
+      "plural": {
+        "one": "Delete {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate",
+      "text": "Duplicate {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate_n",
+      "text": "Duplicate {n} elements",
+      "plural": {
+        "one": "Duplicate {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_element",
+      "text": "element"
+    },
+    {
+      "id": "admin.js.bs_hl_hide",
+      "text": "Hide {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_hide_n",
+      "text": "Hide {n} elements on {device}",
+      "plural": {
+        "one": "Hide {n} element on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_insert",
+      "text": "Insert {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_insert_n",
+      "text": "Insert {n} elements",
+      "plural": {
+        "one": "Insert {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_move",
+      "text": "Move {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_move_n",
+      "text": "Move {n} elements",
+      "plural": {
+        "one": "Move {n} element"
       }
     },
     {
@@ -1070,6 +1218,29 @@
       "text": "Paste {n} elements inside",
       "plural": {
         "one": "Paste {n} element inside"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_style",
+      "text": "Paste style"
+    },
+    {
+      "id": "admin.js.bs_hl_rename",
+      "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_hl_restore",
+      "text": "Restore {name} from version {version}"
+    },
+    {
+      "id": "admin.js.bs_hl_show",
+      "text": "Show {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_show_n",
+      "text": "Show {n} elements on {device}",
+      "plural": {
+        "one": "Show {n} element on {device}"
       }
     },
     {

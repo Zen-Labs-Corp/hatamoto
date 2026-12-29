@@ -65,7 +65,7 @@ export function openRestore({ id, doc, url, kindName, label = () => "", commit, 
       problem.hidden = false;
       return;
     }
-    if (!commit(ops, { label: `Restore ${name} from version ${row.version}` })) {
+    if (!commit(ops, { label: tx(bsT(), "admin.js.bs_hl_restore", "Restore {name} from version {version}", { name, version: row.version }) })) {
       problem.textContent = tx(bsT(), "admin.js.bs_restore_refused", "This element cannot be restored here.");
       problem.hidden = false;
       return;

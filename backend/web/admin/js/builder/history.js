@@ -2,24 +2,49 @@
 // one jumps there in one step (store.jump). historyRows is the pure model. The panel re-reads the
 // store on every open and every change (the screen replaces the store when it adopts a server doc).
 import { h, focusKept } from "@hm/builder/dom";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** "just now", "40 s ago", "5 min ago", "2 h ago". */
 export function ago(ms) {
-  if (ms < 5000) return "just now";
+  if (ms < 5000) return tx(bsT(), "admin.js.bs_hist_just_now", "just now");
   const s = Math.round(ms / 1000);
-  if (s < 60) return `${s} s ago`;
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
+  if (s < 60) return txn(bsT(), "admin.js.bs_hist_s_ago", s, "{n} s ago", "{n} s ago");
+  if (s < 3600) return txn(bsT(), "admin.js.bs_hist_min_ago", Math.round(s / 60), "{n} min ago", "{n} min ago");
+  return txn(bsT(), "admin.js.bs_hist_h_ago", Math.round(s / 3600), "{n} h ago", "{n} h ago");
 }
+
+/** A generic token left in a label (historylabel.js not loaded yet, or nothing to derive) shown as its word; any other label as it is. */
+const labelText = (l) => {
+  switch (l) {
+    case "":
+    case undefined:
+    case "Change":
+      return tx(bsT(), "admin.js.bs_hist_change", "Change");
+    case "Insert":
+      return tx(bsT(), "admin.js.bs_hist_insert", "Insert");
+    case "Move":
+      return tx(bsT(), "admin.js.bs_hist_move", "Move");
+    case "Delete":
+      return tx(bsT(), "admin.js.bs_hist_delete", "Delete");
+    case "Duplicate":
+      return tx(bsT(), "admin.js.bs_hist_duplicate", "Duplicate");
+    case "Style":
+      return tx(bsT(), "admin.js.bs_hist_style", "Style");
+    default:
+      return l;
+  }
+};
 
 /**
  * The rows, oldest first: {n, label, ago, current}. n is the jump that lands on that state (negative undoes,
  * positive redoes, 0 is where the page is now). The first row is the state before the first change.
  */
 export function historyRows(st, now) {
-  const past = st.past.map((e, i) => ({ n: i + 1 - st.past.length, label: e.label || "Change", ago: ago(now - e.t) }));
-  const future = [...st.future].reverse().map((e, i) => ({ n: i + 1, label: e.label || "Change", ago: ago(now - e.t) }));
-  return [{ n: -st.past.length, label: "Original", ago: "" }, ...past, ...future].map((r) => ({ ...r, current: r.n === 0 }));
+  const past = st.past.map((e, i) => ({ n: i + 1 - st.past.length, label: labelText(e.label), ago: ago(now - e.t) }));
+  const future = [...st.future].reverse().map((e, i) => ({ n: i + 1, label: labelText(e.label), ago: ago(now - e.t) }));
+  return [{ n: -st.past.length, label: tx(bsT(), "admin.js.bs_hist_original", "Original"), ago: "" }, ...past, ...future].map((r) => ({ ...r, current: r.n === 0 }));
 }
 
 /**
@@ -27,8 +52,8 @@ export function historyRows(st, now) {
  * Returns {refresh, close}: refresh redraws from getStore() (call after every change).
  */
 export function openHistory({ anchor, getStore, onJump, onClose }) {
-  const list = h("ul", { role: "listbox", "aria-label": "Changes, oldest first", class: "hm-bs-history__list" });
-  const m = h("div", { class: "hm-bs-history", popover: "auto", role: "dialog", "aria-label": "History" }, h("p", { class: "hm-muted", text: "Pick a step to go back or forward to it." }), list);
+  const list = h("ul", { role: "listbox", "aria-label": tx(bsT(), "admin.js.bs_hist_list", "Changes, oldest first"), class: "hm-bs-history__list" });
+  const m = h("div", { class: "hm-bs-history", popover: "auto", role: "dialog", "aria-label": tx(bsT(), "admin.js.bs_hist_title", "History") }, h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_hist_tip", "Pick a step to go back or forward to it.") }), list);
   const options = () => [...list.children];
 
   function refresh() {
@@ -36,7 +61,7 @@ export function openHistory({ anchor, getStore, onJump, onClose }) {
     const rows = historyRows(getStore(), Date.now());
     list.replaceChildren(
       ...rows.map((r) =>
-        h("li", { role: "option", tabindex: r.current ? "0" : "-1", "aria-selected": String(r.current), "data-n": String(r.n), class: "hm-bs-history__row" }, h("span", { text: r.label }), h("span", { class: "hm-muted", text: r.current ? "now" : r.ago })),
+        h("li", { role: "option", tabindex: r.current ? "0" : "-1", "aria-selected": String(r.current), "data-n": String(r.n), class: "hm-bs-history__row" }, h("span", { text: r.label }), h("span", { class: "hm-muted", text: r.current ? tx(bsT(), "admin.js.bs_hist_now", "now") : r.ago })),
       ),
     );
     const cur = list.querySelector('[tabindex="0"]');
