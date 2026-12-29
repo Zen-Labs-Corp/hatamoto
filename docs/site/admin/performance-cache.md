@@ -67,6 +67,8 @@ A long lifetime would make a missed purge visible for hours, so everything that 
 
 A page that is being rendered at the moment of a purge is served to its visitor but not stored, so a purge is never undone by a render that read old data.
 
+**Your CDN.** When `HATAMOTO_PURGE_URL` is set (see [Cache purge URL](../operate/configuration-reference.md#cache-purge-url)), saving an entry also purges the published pages that use it, so a person or venue edited once is fresh on every page that shows it. When a menu or a theme setting uses the entry, the purge covers every page. The **Used in** card in the editor lists these users ([Edit and publish content](content.md#before-you-change-an-entry-other-pages-use)).
+
 **Redirects need no purge.** They are checked on every request before the cache, so a new redirect wins at once and removing one brings the page back.
 
 ## When the cache does not see a change

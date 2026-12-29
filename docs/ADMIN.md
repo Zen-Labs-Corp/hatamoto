@@ -539,6 +539,15 @@ part**, no autosave, no Publish, and (blocks) a "Used on N pages" disclosure. Ro
 `GET <admin>/builder/templates/{id}`. Code: `web/admin/js/builder/reuse.js` and `reuseops.js` (pure, node-tested).
 See [BUILDER.md](BUILDER.md#reuse).
 
+### Where an entry is used
+
+An entry that other content points at shows a **Used in N places** card in the side column of the Details form and the blog editor. A use is a reference field of another entry, a menu item that links to the entry, or a theme settings field declared with `x-entity-schema`. Builder loop blocks are not indexed. Each row names the kind (Page, Menu or Theme), links to the user and marks drafts with a **Draft** badge. The card lists the first 5 and puts the rest behind **Show all N**. An unused entry shows no card.
+
+* **Save confirmation.** Saving an entry that live pages show opens a dialog first. It lists the published pages that change, or "Every page" when a menu or a theme setting uses the entry, and adds a line when the save unpublishes it. Without JavaScript the form posts directly, and autosave never asks. The visual builder does not ask yet.
+* **Delete and unpublish.** The confirmation for **Delete** and **Unpublish** starts with the same "Used in N places" sentence. Bulk actions say how many of the selected entries are used.
+* **Live data only.** The index follows the stored content. **View site on a date** does not change it.
+* **Upkeep.** Saves update the index in the same transaction. A daily job (`entry_refs_rebuild`) and `hatamoto refs rebuild` ([CLI.md](CLI.md#refs-rebuild)) rebuild it, for example after a bulk SQL change or an import.
+
 ## Blog editor (v1-13)
 
 `GET|POST <admin>/entities/{id}/edit` for the post types (`blog_editor.go`, `seo_panel.go`,
