@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/refindex"
 )
 
 // SchemaRepository defines the interface for entity schema data operations.
@@ -428,6 +429,10 @@ func (r *PostgresEntityRepository) Create(ctx context.Context, userID *uuid.UUID
 		}
 	}
 
+	if err := refindex.SyncEntitiesTx(ctx, tx, e.ID); err != nil {
+		return nil, fmt.Errorf("failed to index entry uses: %w", err)
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
@@ -734,6 +739,10 @@ func (r *PostgresEntityRepository) Update(ctx context.Context, id uuid.UUID, use
 		if err := r.recordTx(ctx, tx, a, auditUpdate, e.ID, detail); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := refindex.SyncEntitiesTx(ctx, tx, e.ID); err != nil {
+		return nil, fmt.Errorf("failed to index entry uses: %w", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
