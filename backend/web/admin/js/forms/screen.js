@@ -14,7 +14,10 @@ import { createFormSaver } from "@hm/forms/save";
 import { resolveKey } from "@hm/forms/keymap";
 import { leaveMode, afterLeave } from "@hm/forms/leave";
 import { GROUPS } from "@hm/forms/shortcuts";
-import { TYPES, isLayout } from "@hm/forms/types";
+import { TYPES, isLayout, typeLabel } from "@hm/forms/types";
+import { tx, txn } from "@hm/shelllogic";
+
+const fdT = () => globalThis.document?.querySelector?.("[data-hm-fd-t]");
 
 const previewChunk = lazy(() => import("@hm/forms/preview"));
 const sheetChunk = lazy(() => import("@hm/builder/keys"));
@@ -24,16 +27,16 @@ const INERT = { draw() {}, paint() {}, contains: () => false, rowRects: () => []
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 const SAVE_STATE = { pending: "unsaved", saving: "saving", saved: "saved", error: "error", conflict: "error", stopped: "error", idle: "saved" };
-const STATE_TEXT = { pending: "Unsaved changes", saving: "Saving…" };
+const stateLabel = (s) => (s === "pending" ? tx(fdT(), "admin.js.unsaved", "Unsaved changes") : s === "saving" ? tx(fdT(), "admin.js.saving", "Saving…") : undefined);
 
 /** "just now", "4 min ago", "2 h ago", "3 days ago". */
 export function ago(ms) {
   const m = Math.floor(Math.max(0, ms) / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
-  if (m < 1440) return `${Math.floor(m / 60)} h ago`;
+  if (m < 1) return tx(fdT(), "admin.js.fd_just_now", "just now");
+  if (m < 60) return txn(fdT(), "admin.js.fd_min_ago", m, "{n} min ago", "{n} min ago");
+  if (m < 1440) return txn(fdT(), "admin.js.fd_h_ago", Math.floor(m / 60), "{n} h ago", "{n} h ago");
   const d = Math.floor(m / 1440);
-  return `${d} ${d === 1 ? "day" : "days"} ago`;
+  return txn(fdT(), "admin.js.fd_days_ago", d, "{n} days ago", "{n} day ago");
 }
 
 function start(root, boot) {
@@ -78,12 +81,12 @@ function start(root, boot) {
   let reload = null;
   let savedAt = Date.parse(boot.updated) || Date.now(); // when the stored form was last written
   let clean = true;
-  const savedText = () => `Saved ${ago(Date.now() - savedAt)}`;
+  const savedText = () => tx(fdT(), "admin.js.fd_saved_ago", "Saved {ago}", { ago: ago(Date.now() - savedAt) });
   function showState(state, message = "") {
     savestate.dataset.state = SAVE_STATE[state] ?? "saved";
     clean = (state === "saved" || state === "idle") && !message;
     if (clean && state === "saved") savedAt = Date.now();
-    const text = message || (clean ? savedText() : (STATE_TEXT[state] ?? "Not saved"));
+    const text = message || (clean ? savedText() : (stateLabel(state) ?? tx(fdT(), "admin.js.fd_not_saved", "Not saved")));
     savestate.setAttribute("aria-live", "polite"); // a state change is announced
     stateText.textContent = text;
     savestate.dataset.short = text;
@@ -91,10 +94,10 @@ function start(root, boot) {
     reload = null;
     const stopped = state === "conflict" || state === "stopped";
     saveBtn.disabled = stopped || clean; // nothing to save when the form is as stored
-    if (stopped) saveBtn.title = `Saving is off: ${text}`;
+    if (stopped) saveBtn.title = tx(fdT(), "admin.js.fd_saving_off", "Saving is off: {reason}", { reason: text });
     else saveBtn.removeAttribute("title");
     if (stopped) {
-      reload = h("a", { href: location.href, text: "Reload", onclick: () => (leaving = true) });
+      reload = h("a", { href: location.href, text: tx(fdT(), "admin.js.fd_reload", "Reload"), onclick: () => (leaving = true) });
       stateEl.after(reload);
     }
   }
@@ -154,7 +157,7 @@ function start(root, boot) {
       } else {
         const from = idx(spec.id);
         const to = index > from ? index - 1 : index;
-        if (from >= 0 && to !== from && run([{ op: "moveField", id: spec.id, to }], { label: "Move field" })) announce(`Moved to position ${to + 1} of ${doc().fields.length}`);
+        if (from >= 0 && to !== from && run([{ op: "moveField", id: spec.id, to }], { label: "Move field" })) announce(tx(fdT(), "admin.js.fd_moved_to", "Moved to position {n} of {total}", { n: to + 1, total: doc().fields.length }));
       }
     },
   });
@@ -181,7 +184,7 @@ function start(root, boot) {
     const n = fields.length;
     const required = fields.filter((f) => f.required).length;
     const conditional = doc().fields.filter((f) => f.logic).length;
-    summaryEl.textContent = `${n} ${n === 1 ? "field" : "fields"} · ${required} required · ${conditional} conditional`;
+    summaryEl.textContent = [txn(fdT(), "admin.js.fd_n_fields", n, "{n} fields", "{n} field"), txn(fdT(), "admin.js.fd_n_required", required, "{n} required", "{n} required"), txn(fdT(), "admin.js.fd_n_conditional", conditional, "{n} conditional", "{n} conditional")].join(" · ");
     const title = doc().name ?? "";
     const about = doc().description ?? "";
     headEl.hidden = !title && !about;
@@ -236,7 +239,7 @@ function start(root, boot) {
     const f = newField(type, doc().fields);
     if (run([{ op: "addField", index: at, field: f }], { label: `Add ${TYPES[type].label}` })) {
       select(f.id, { focus: true });
-      announce(`Added ${TYPES[type].label}`);
+      announce(tx(fdT(), "admin.js.fd_added", "Added {type}", { type: typeLabel(type) }));
     }
   }
 
@@ -255,9 +258,9 @@ function start(root, boot) {
       case "move-up":
       case "move-down": {
         const to = i + (a === "move-up" ? -1 : 1);
-        if (to < 0 || to >= n) return announce(a === "move-up" ? "Already first" : "Already last");
+        if (to < 0 || to >= n) return announce(a === "move-up" ? tx(fdT(), "admin.js.fd_already_first", "Already first") : tx(fdT(), "admin.js.fd_already_last", "Already last"));
         if (run([{ op: "moveField", id, to }], { label: "Move field" })) {
-          announce(`Moved to position ${to + 1} of ${n}`);
+          announce(tx(fdT(), "admin.js.fd_moved_to", "Moved to position {n} of {total}", { n: to + 1, total: n }));
           canvas.focusField(id);
         }
         return;
@@ -271,7 +274,7 @@ function start(root, boot) {
         const next = doc().fields[i + 1]?.id ?? doc().fields[i - 1]?.id ?? null;
         if (!run([{ op: "removeField", id }], { label: "Delete field" })) return;
         select(next, { focus: !!next });
-        document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "info", message: "Field deleted. Press Ctrl/Cmd+Z to undo.", timeout: 6000 } }));
+        document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "info", message: tx(fdT(), "admin.js.fd_field_deleted", "Field deleted. Press Ctrl/Cmd+Z to undo."), timeout: 6000 } }));
       }
     }
   }
@@ -288,7 +291,7 @@ function start(root, boot) {
   redoBtn.addEventListener("click", () => history(redo));
   saveBtn.addEventListener("click", () => saver.save());
   // A stopped save does nothing; Ctrl/Cmd+S says why instead of staying silent.
-  const saveKey = () => (saver.state === "conflict" || saver.state === "stopped" ? announce(`Not saved. ${stateText.textContent}`) : saver.save());
+  const saveKey = () => (saver.state === "conflict" || saver.state === "stopped" ? announce(tx(fdT(), "admin.js.fd_not_saved_reason", "Not saved. {reason}", { reason: stateText.textContent })) : saver.save());
   titleEl.addEventListener("input", () => run([{ op: "setMeta", key: "name", value: titleEl.value }], { label: "Rename form", coalesce: "meta:name" }));
   statusEl?.addEventListener("change", () => run([{ op: "setMeta", key: "status", value: statusEl.value }], { label: "Change status" }));
 
@@ -301,7 +304,7 @@ function start(root, boot) {
     e.preventDefault();
     saver.save().then(() => {
       const next = afterLeave(saver);
-      if (next === "stay" || (next === "ask" && !confirm("This form could not be saved. Leave without saving your changes?"))) return;
+      if (next === "stay" || (next === "ask" && !confirm(tx(fdT(), "admin.js.fd_leave_unsaved", "This form could not be saved. Leave without saving your changes?")))) return;
       leaving = true;
       location.assign(a.href);
     });
@@ -327,7 +330,7 @@ function start(root, boot) {
         preview ??= m.mountPreview(previewEl, { getDoc: doc, freeEmail: boot.freeEmail ?? [], announce });
         preview.draw();
       } catch {
-        previewEl.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: "The preview could not be loaded. Reload the page to try again." }));
+        previewEl.replaceChildren(h("p", { class: "hm-muted", role: "alert", text: tx(fdT(), "admin.js.fd_preview_failed", "The preview could not be loaded. Reload the page to try again.") }));
       }
     }),
   );
@@ -378,7 +381,7 @@ function start(root, boot) {
         root.hidden = false;
         redraw();
       })
-      .catch(() => showState("error", "The settings could not be loaded. Reload the page to try again."));
+      .catch(() => showState("error", tx(fdT(), "admin.js.fd_settings_failed", "The settings could not be loaded. Reload the page to try again.")));
   }
 
   if (new URLSearchParams(location.search).get("qa") === "1") {

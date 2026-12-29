@@ -3,7 +3,7 @@
 {{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Settings for {{.Name}}</h1>
 {{template "hm/formseditorbar" .}}
 {{template "hm/tabs" (dict "Label" "Form sections" "Items" .Tabs)}}
-<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form settings need JavaScript.{{template "hm/callout-end"}}</noscript>
+<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form settings need JavaScript.{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
 <div class="hm-fs" data-hm-fs-root data-hm-fd hidden>
 <div class="hm-fs__col">
 {{template "hm/card-start" (dict "ID" "fs-after" "Title" "After someone sends it")}}
