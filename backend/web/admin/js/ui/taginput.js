@@ -79,7 +79,7 @@ export function mountTagInput(root, { list = [], onChange } = {}) {
     if (bad.length) {
       input.value = bad.join(", ");
       add(valid);
-      setError(`${bad[0]} is not a valid email address`);
+      setError(tx(root, "admin.js.invalid_email", "{value} is not a valid email address", { value: bad[0] }));
       return;
     }
     input.value = "";
@@ -104,7 +104,7 @@ export function mountTagInput(root, { list = [], onChange } = {}) {
     const { valid, bad } = parseAddresses(input.value + " " + text);
     input.value = bad.join(", ");
     add(valid);
-    if (bad.length) setError(`${bad[0]} is not a valid email address`);
+    if (bad.length) setError(tx(root, "admin.js.invalid_email", "{value} is not a valid email address", { value: bad[0] }));
     else clearError();
   });
 

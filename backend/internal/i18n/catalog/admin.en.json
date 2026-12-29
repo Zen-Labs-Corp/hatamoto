@@ -472,6 +472,10 @@
       "text": "This file type is not allowed."
     },
     {
+      "id": "admin.js.invalid_email",
+      "text": "{value} is not a valid email address"
+    },
+    {
       "id": "admin.js.loading_audio",
       "text": "Loading audio…"
     },

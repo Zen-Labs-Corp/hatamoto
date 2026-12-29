@@ -2,6 +2,7 @@ package admin
 
 import (
 	"html"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -204,7 +205,7 @@ func TestTagInputScriptStrings(t *testing.T) {
 		t.Errorf("english forms settings page:\n%s", firstLines(body, 12))
 	}
 	pseudoDefault(t, g)
-	wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), tagInputDataHMT), "admin.js.remove_name")
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), tagInputDataHMT), "admin.js.remove_name", "admin.js.invalid_email")
 }
 
 var uploadQueueDataHMT = regexp.MustCompile(`data-hm-upload-queue[^>]*data-hm-t="([^"]*)"`)
@@ -246,3 +247,16 @@ func TestMenuEditorScriptStrings(t *testing.T) {
 }
 
 var menuScriptIDs = []string{"admin.js.menu_actions_for", "admin.js.menu_add_after", "admin.js.menu_added", "admin.js.menu_added_n", "admin.js.menu_all_saved", "admin.js.menu_choose_target", "admin.js.menu_duplicated", "admin.js.menu_first", "admin.js.menu_hide_sub", "admin.js.menu_indented", "admin.js.menu_inside", "admin.js.menu_item_level", "admin.js.menu_items", "admin.js.menu_kind_archive", "admin.js.menu_kind_entity", "admin.js.menu_kind_link", "admin.js.menu_last", "admin.js.menu_limit", "admin.js.menu_load_failed", "admin.js.menu_moved", "admin.js.menu_moved_down", "admin.js.menu_moved_up", "admin.js.menu_no_indent", "admin.js.menu_no_link", "admin.js.menu_outdented", "admin.js.menu_pages_selected", "admin.js.menu_removed", "admin.js.menu_show_sub", "admin.js.menu_this_item", "admin.js.menu_too_deep", "admin.js.menu_top_level", "admin.js.menu_top_level_already", "admin.js.menu_under", "admin.js.menu_under_self", "admin.js.menu_untitled", "admin.js.no_results", "admin.js.unsaved"}
+
+// The invalid-address message is translated through tx; a template literal would keep it English.
+func TestTagInputErrorIsTranslated(t *testing.T) {
+	t.Parallel()
+
+	src, err := os.ReadFile("../../web/admin/js/ui/taginput.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(src), "is not a valid email address`") {
+		t.Error("taginput.js builds the invalid-address message with a template literal; use tx with a {value} placeholder")
+	}
+}
