@@ -37,7 +37,7 @@ function init(root) {
 
     const input = document.createElement("input");
     input.type = "search";
-    input.className = "hm-field__control";
+    input.className = "hm-tokens__input";
     input.id = fieldID;
     input.autocomplete = "off";
     input.setAttribute("role", "combobox");
@@ -57,7 +57,11 @@ function init(root) {
     status.className = "hm-visually-hidden";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    box.append(input, list, status);
+    const wrap = document.createElement("div"); // chips and the search box share one bordered row, as in the tag input
+    wrap.className = "hm-tokens__box";
+    chips.before(wrap);
+    wrap.append(chips, input);
+    box.append(list, status);
 
     let timer = 0;
     let seq = 0;
