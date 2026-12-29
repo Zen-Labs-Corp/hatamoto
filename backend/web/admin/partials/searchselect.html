@@ -1,3 +1,4 @@
+{{/* hm/searchselect: ID, Name, Src (data-src URL), Label, Value, Required, Error, V (the page view, required: trScript reads the script strings from it). */}}
 {{define "hm/searchselect"}}{{$id := required "hm/searchselect ID" .ID}}<div class="hm-field hm-searchselect{{if .Error}} hm-field--invalid{{end}}" data-hm-searchselect data-src="{{required "hm/searchselect Src" .Src}}"{{with trScript .V "admin.js.no_results" "admin.js.ss_results"}} data-hm-t="{{.}}"{{end}}>
 <label class="hm-field__label" for="{{$id}}">{{.Label}}{{if .Required}} <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span>{{end}}</label>
 <input type="hidden" name="{{required "hm/searchselect Name" .Name}}" value="{{.Value}}" data-hm-ss-value>
