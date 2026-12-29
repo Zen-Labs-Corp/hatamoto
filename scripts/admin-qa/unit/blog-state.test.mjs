@@ -9,6 +9,7 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s === "@hm/dates") return { url: ${JSON.stringify(new URL("../../../backend/web/admin/js/dates.js", import.meta.url).href)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../../../backend/web/admin/js/shelllogic.js", import.meta.url).href)}, shortCircuit: true };
       if (s.startsWith("@hm/")) return { url: "data:text/javascript,export const createAutosave=()=>({}),createRecovery=()=>({}),recoveryAction=()=>({});", shortCircuit: true };
       return next(s, c);
     }`),

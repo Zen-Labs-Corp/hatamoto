@@ -12,6 +12,7 @@
 // the document.
 import { hmTime, hmDateTime } from "@hm/dates";
 import { createAutosave, createRecovery, recoveryAction } from "@hm/editor/autosave";
+import { tx, txn } from "@hm/shelllogic";
 
 /**
  * The HTML as the browser would re-serialise it. The server's sanitiser writes
@@ -136,8 +137,15 @@ export function deliveredCopy(doc = document) {
 }
 
 /** The status line and whether it is an error the writer must not miss (it also goes to the toast region). */
-export function stateLine(q, at) {
-  const text = { pending: "Unsaved changes", saving: "Saving…", saved: `Saved at ${at}`, error: `${q.message} Retrying.`, conflict: "", stopped: q.message }[q.state];
+export function stateLine(q, at, el) {
+  const text = {
+    pending: tx(el, "admin.js.unsaved", "Unsaved changes"),
+    saving: tx(el, "admin.js.saving", "Saving…"),
+    saved: tx(el, "admin.js.be_saved_at", "Saved at {at}", { at }),
+    error: tx(el, "admin.js.be_retrying", "{message} Retrying.", { message: q.message }),
+    conflict: "",
+    stopped: q.message,
+  }[q.state];
   return { text, alert: q.state === "error" || q.state === "stopped" };
 }
 
@@ -160,8 +168,8 @@ export function schedulePresets(now = new Date()) {
 }
 
 /** The picker's button text for a datetime-local value. */
-export function scheduleLabel(value, zone) {
-  return value ? `${value.replace("T", " ")} ${zone}`.trim() : "Not scheduled";
+export function scheduleLabel(value, zone, el) {
+  return value ? `${value.replace("T", " ")} ${zone}`.trim() : tx(el, "admin.js.be_not_scheduled", "Not scheduled");
 }
 
 /** The suggestions for what was typed: terms not yet chosen that contain it, then "create" when it is new. */
@@ -220,7 +228,7 @@ export class BlogEditor {
 
   paintState(q) {
     const at = hmTime(new Date());
-    const { text, alert } = stateLine(q, at);
+    const { text, alert } = stateLine(q, at, this.form);
     if (text !== undefined) this.say(text, { pending: "unsaved", saving: "saving", saved: "saved", error: "error", stopped: "error", conflict: "error" }[q.state]);
     // One toast per outage: retries pass through "saving" and repeat the error, so
     // the last toasted error is forgotten only when a save succeeds.
@@ -250,7 +258,7 @@ export class BlogEditor {
         body: autosaveBody(this.form, version),
       });
     } catch {
-      return { ok: false, message: "Not saved. You appear to be offline." };
+      return { ok: false, message: tx(this.form, "admin.js.be_offline_not_saved", "Not saved. You appear to be offline.") };
     }
     let body = {};
     try {
@@ -269,7 +277,7 @@ export class BlogEditor {
       if (Object.keys(sent).every((k) => sent[k] === now[k])) this.recovery.clear();
       return { ok: true, version: body.version };
     }
-    return { ok: false, message: body.error || (res.status === 401 || res.status === 403 ? "Your session ended: sign in again in another tab." : "The draft could not be saved.") };
+    return { ok: false, message: body.error || (res.status === 401 || res.status === 403 ? tx(this.form, "admin.js.be_session_ended", "Your session ended: sign in again in another tab.") : tx(this.form, "admin.js.be_draft_failed", "The draft could not be saved.")) };
   }
 
   showConflict(c) {
@@ -506,7 +514,7 @@ export class BlogEditor {
     const time = $(root, "[data-hm-be-sched-time]");
     const pop = $(root, "[data-hm-be-sched-pop]");
     const fill = (v) => ([date.value, time.value] = v ? v.split("T") : ["", ""]);
-    const paint = () => (text.textContent = scheduleLabel(native.value, zone));
+    const paint = () => (text.textContent = scheduleLabel(native.value, zone, this.form));
     root.hidden = false;
     fallback.hidden = true;
     paint();

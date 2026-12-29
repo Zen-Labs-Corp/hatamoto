@@ -12,6 +12,7 @@ register(
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s === "@hm/dates") return { url: ${JSON.stringify(new URL("dates.js", js).href)}, shortCircuit: true };
       if (s === "@hm/editor/autosave") return { url: ${JSON.stringify(new URL("editor/autosave.js", js).href)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("shelllogic.js", js).href)}, shortCircuit: true };
       if (s.startsWith("@hm/")) return { url: "data:text/javascript,export const x=1;", shortCircuit: true };
       return next(s, c);
     }`),
