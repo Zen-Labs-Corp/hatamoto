@@ -84,6 +84,10 @@
       "text": "The server is not ready."
     },
     {
+      "id": "admin.auth.passkey_no_address",
+      "text": "Set the site address first."
+    },
+    {
       "id": "admin.auth.passwords_differ",
       "text": "The passwords do not match."
     },
@@ -470,6 +474,38 @@
     {
       "id": "admin.nav.theme",
       "text": "Theme"
+    },
+    {
+      "id": "admin.sudo.code_label",
+      "text": "Code from your app"
+    },
+    {
+      "id": "admin.sudo.failed",
+      "text": "That did not work. Check your details and try again."
+    },
+    {
+      "id": "admin.sudo.intro",
+      "text": "You're about to change a security setting. Confirm your password to continue. You won't be asked again for 10 minutes."
+    },
+    {
+      "id": "admin.sudo.no_service",
+      "text": "Confirmation unavailable"
+    },
+    {
+      "id": "admin.sudo.resubmit",
+      "text": "Confirm your password, then submit the form again."
+    },
+    {
+      "id": "admin.sudo.signed_in_as",
+      "text": "Signed in as {email}"
+    },
+    {
+      "id": "admin.sudo.title",
+      "text": "Confirm it's you"
+    },
+    {
+      "id": "admin.sudo.unavailable",
+      "text": "We could not confirm that right now. Try again in a moment."
     }
   ]
 }

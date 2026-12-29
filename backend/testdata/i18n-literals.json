@@ -179,11 +179,10 @@
       }
     },
     "web/admin/pages/auth": {
-      "total": 23,
+      "total": 16,
       "files": {
         "accept.html": 14,
         "login.html": 1,
-        "sudo.html": 7,
         "two-step.html": 1
       }
     },

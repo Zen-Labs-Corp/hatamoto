@@ -404,7 +404,7 @@ func (a *Admin) passkeyAddReady(w http.ResponseWriter, r *http.Request) (uuid.UU
 	}
 	id, err := uuid.Parse(userFrom(r.Context()).ID)
 	if err != nil {
-		a.writeJSON(w, http.StatusForbidden, map[string]string{"error": sudoMessage})
+		a.writeJSON(w, http.StatusForbidden, map[string]string{"error": a.T(r, msgSudoFailed)})
 		return uuid.Nil, false
 	}
 	return id, true
