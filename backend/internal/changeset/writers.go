@@ -692,6 +692,9 @@ func (w MediaWriter) Apply(ctx context.Context, tx Tx, origin string, it Item, t
 	if errors.Is(err, media.ErrInvalidFolder) {
 		return Outcome{}, fmt.Errorf("%w: %v", ErrInvalidItem, err)
 	}
+	if errors.Is(err, media.ErrPrivateUnavailable) {
+		return Outcome{}, fmt.Errorf("%w: private media storage is not available, so the private file cannot be published: %v", ErrInvalidItem, err)
+	}
 	if err != nil {
 		return Outcome{}, err
 	}
