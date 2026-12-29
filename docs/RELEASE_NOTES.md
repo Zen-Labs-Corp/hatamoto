@@ -8,6 +8,12 @@
 - **Compatibility.** The card and the confirmation appear in the Details form and the blog editor, not yet in the visual builder.
 - **Migration.** A new table, `hatamoto_entry_refs` (expand-only). The job fills it a few minutes after start, or run `hatamoto refs rebuild`. **Rollback floor:** unchanged; the old binary ignores the table and the next rebuild repairs it.
 
+## Next release: the email log masks the owner's address
+
+- **What.** Form notifications and the digest of automatic updates go to the owner's own address. The email log now keeps that address only masked (`a***@e***.com`), as it already did for mail to visitors. The first daily purge after the upgrade masks the entries already stored.
+- **Compatibility.** An entry with a masked address has no Resend, so the digest mail can no longer be sent again from the log. The form notification never had a stored body.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import says plainly what is missing
 
 - **What.** When the old site stops answering during an import, the report and the list of earlier imports now say **Incomplete** instead of **Completed**, with the number of missing files, the reason in words and what to do. Before, there was a green badge above a list of network errors.

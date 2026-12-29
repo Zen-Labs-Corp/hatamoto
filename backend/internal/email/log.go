@@ -76,10 +76,11 @@ var noBodyKinds = []Kind{
 	KindCommentReplyDigest, KindCommentSurge, KindStaticExportFailed, KindReviewDecision, KindModule,
 }
 
-// maskedKinds go to an address a visitor typed, which may not be theirs, so
-// only a masked form is kept. Moderator and form notification mails go to
-// staff addresses and keep them.
-var maskedKinds = []Kind{KindCommentConfirmation, KindCommentReply, KindCommentReplyDigest, KindFormConfirmation}
+// maskedKinds go to an address a visitor typed, which may not be theirs, or to
+// the owner's own address (a form notification, a run digest), so only a masked
+// form is kept. Moderator mails and form forwards go to addresses an admin
+// chose and keep them.
+var maskedKinds = []Kind{KindCommentConfirmation, KindCommentReply, KindCommentReplyDigest, KindFormConfirmation, KindFormNotification, KindRunDigest}
 
 // StoresBody reports whether the log may keep the bodies of a mail of this
 // kind. See noBodyKinds.

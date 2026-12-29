@@ -58,7 +58,7 @@ func newEmailLogRig(t *testing.T) (*ownerRig, *fakeEmailLog, *[]AuditEvent) {
 	at := time.Date(2026, 10, 1, 9, 30, 0, 0, time.UTC)
 	f := &fakeEmailLog{body: 30, days: 90, rows: []emaillog.Row{
 		{ID: 3, CreatedAt: at.Add(2 * time.Hour), Recipients: []string{"owner@example.test"}, Subject: "Reset your password", Kind: "password_reset", Status: "sent"},
-		{ID: 2, CreatedAt: at.Add(time.Hour), Recipients: []string{"a@example.test", "b@example.test"}, Subject: "New Form Submission: Contact", Kind: "form_notification", Status: "failed",
+		{ID: 2, CreatedAt: at.Add(time.Hour), Recipients: []string{"a@example.test", "b@example.test"}, Subject: "New Form Submission: Contact", Kind: "form_forward", Status: "failed",
 			Error: "failed to set recipient a@example.test: 550 5.1.1 mailbox unavailable", HasBody: true, BodyText: "Name: Ann\nMessage: Hello", BodyHTML: "<p>Hello</p>"},
 		{ID: 1, CreatedAt: at, Recipients: []string{"c@example.test"}, Subject: "Hi from a plugin", Kind: "plugin", Plugin: "acme", Status: "suppressed"},
 	}}
@@ -181,10 +181,10 @@ func TestEmailLogResend(t *testing.T) {
 	if strings.Join(m.to, ",") != "a@example.test,b@example.test" || m.subject != "New Form Submission: Contact" || m.text != "Name: Ann\nMessage: Hello" || m.html != "<p>Hello</p>" {
 		t.Errorf("sent %+v", m)
 	}
-	if m.opts.Kind != email.KindFormNotification || m.opts.ResentFrom != 2 {
+	if m.opts.Kind != email.KindFormForward || m.opts.ResentFrom != 2 {
 		t.Errorf("opts = %+v", m.opts)
 	}
-	if len(*events) != 1 || (*events)[0].Action != "email.resend" || (*events)[0].Detail["id"] != int64(2) || (*events)[0].Detail["kind"] != "form_notification" {
+	if len(*events) != 1 || (*events)[0].Action != "email.resend" || (*events)[0].Detail["id"] != int64(2) || (*events)[0].Detail["kind"] != "form_forward" {
 		t.Errorf("audit = %+v", *events)
 	}
 	for _, v := range (*events)[0].Detail {
@@ -353,5 +353,23 @@ func TestEmailLogEntryHiddenLinksCannotBeResent(t *testing.T) {
 
 	if body := g.do("GET", "/admin/settings/email/log/7", "owner-token", nil, nil).Body.String(); !strings.Contains(body, ">Resend<") {
 		t.Error("entry 7: a plugin row without hidden links lost Resend")
+	}
+}
+
+func TestEmailLogMaskedRecipientsHaveNoResend(t *testing.T) {
+	t.Parallel()
+
+	g, f, _ := newEmailLogRig(t)
+	f.rows = append(f.rows, emaillog.Row{ID: 5, CreatedAt: time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC), Recipients: []string{"o***@e***.test"},
+		Subject: "Automatic updates", Kind: "run_digest", Status: "sent", HasBody: true, BodyText: "Hello"})
+	g.mail.trackedID = "msg-1@example.test"
+
+	body := g.do("GET", "/admin/settings/email/log/5", "owner-token", nil, nil).Body.String()
+	if strings.Contains(body, ">Resend<") || strings.Contains(body, `/log/5/resend`) {
+		t.Error("an entry with a masked address must offer no Resend")
+	}
+	g.do("POST", "/admin/settings/email/log/5/resend", "owner-token", url.Values{}, nil)
+	if len(g.mail.tracked) != 0 {
+		t.Error("a masked row was sent")
 	}
 }
