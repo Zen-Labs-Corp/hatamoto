@@ -432,6 +432,54 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.confirm_action",
+      "text": "{action}?"
+    },
+    {
+      "id": "admin.js.copied",
+      "text": "Copied."
+    },
+    {
+      "id": "admin.js.copy_keys",
+      "text": "Press Ctrl+C to copy."
+    },
+    {
+      "id": "admin.js.copy_mac",
+      "text": "Press ⌘C to copy."
+    },
+    {
+      "id": "admin.js.msel_choose",
+      "text": "Choose {name}"
+    },
+    {
+      "id": "admin.js.msel_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.msel_no_match",
+      "text": "No match"
+    },
+    {
+      "id": "admin.js.msel_none",
+      "text": "None selected"
+    },
+    {
+      "id": "admin.js.msel_search",
+      "text": "Search {name}"
+    },
+    {
+      "id": "admin.js.msel_select",
+      "text": "Select {name}"
+    },
+    {
+      "id": "admin.js.range_end",
+      "text": "Start {date}. Pick the end date."
+    },
+    {
+      "id": "admin.js.range_start",
+      "text": "Pick a start date, then an end date."
+    },
+    {
       "id": "admin.language.english",
       "text": "English"
     },

@@ -1,0 +1,75 @@
+package admin
+
+import (
+	"html"
+	"regexp"
+	"strings"
+	"testing"
+
+	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Script strings (#792): the element a script owns carries its pack text in data-hm-t,
+// only for a pack language; English has no attribute and the script falls back to its own text.
+
+var shellDataHMT = regexp.MustCompile(`class="hm-toasts" data-hm-t="([^"]*)"`)
+
+// scriptStrings decodes the first data-hm-t that rx captures in body.
+func scriptStrings(t *testing.T, body string, rx *regexp.Regexp) map[string]string {
+	t.Helper()
+	m := rx.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("no data-hm-t for %v in:\n%s", rx, firstLines(body, 12))
+	}
+	var out map[string]string
+	if err := jsonx.Unmarshal([]byte(html.UnescapeString(m[1])), &out); err != nil {
+		t.Fatalf("data-hm-t %q: %v", m[1], err)
+	}
+	return out
+}
+
+// wantScriptStrings checks that got holds exactly ids, each the pseudo text of its English.
+func wantScriptStrings(t *testing.T, got map[string]string, ids ...string) {
+	t.Helper()
+	if len(got) != len(ids) {
+		t.Errorf("got %d script strings, want %d: %v", len(got), len(ids), got)
+	}
+	for _, id := range ids {
+		if want := i18ntest.Pseudo(adminEnglish.T(id)); got[id] != want {
+			t.Errorf("%s = %q, want %q", id, got[id], want)
+		}
+	}
+}
+
+var shellScriptIDs = []string{
+	"admin.js.copied", "admin.js.copy_mac", "admin.js.copy_keys", "admin.common.confirm",
+	"admin.chrome.confirm_title", "admin.js.confirm_action", "admin.js.msel_choose", "admin.js.msel_search",
+	"admin.js.msel_no_match", "admin.js.msel_clear", "admin.js.msel_select", "admin.js.msel_none",
+	"admin.js.range_start", "admin.js.range_end",
+}
+
+func TestShellScriptStringsEnglishHasNoAttribute(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	if body := g.do("GET", "/admin/", "owner-token", nil, nil).Body.String(); !strings.Contains(body, `class="hm-toasts"`) || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english shell page:\n%s", firstLines(body, 12))
+	}
+	a := newAuthRig(t, true)
+	if body := a.do("GET", "/admin/login", "", nil, nil).Body.String(); !strings.Contains(body, `class="hm-toasts"`) || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english sign-in page:\n%s", firstLines(body, 12))
+	}
+}
+
+func TestShellScriptStringsFollowSiteDefault(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	pseudoDefault(t, g)
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/", "owner-token", nil, nil).Body.String(), shellDataHMT), shellScriptIDs...)
+
+	a := newAuthRig(t, true)
+	pseudoDefault(t, a.rig)
+	wantScriptStrings(t, scriptStrings(t, a.do("GET", "/admin/login", "", nil, nil).Body.String(), shellDataHMT), shellScriptIDs...)
+}
