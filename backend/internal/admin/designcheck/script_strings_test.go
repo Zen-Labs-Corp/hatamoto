@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -48,11 +49,13 @@ func scriptStringIssues(scripts []i18nscan.Decl, refs []i18nscan.Ref) []string {
 	return out
 }
 
+var txCall = regexp.MustCompile(`\btx\(`)
+
 // htmlSinkLines reports SS-3: the lines of src that hold tx( and an HTML sink.
 func htmlSinkLines(name, src string) []string {
 	var out []string
 	for i, l := range strings.Split(src, "\n") {
-		if !strings.Contains(l, "tx(") {
+		if !txCall.MatchString(l) {
 			continue
 		}
 		for _, s := range htmlSinks {
