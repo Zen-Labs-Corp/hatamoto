@@ -22,6 +22,9 @@ const pack = {
   "admin.js.bs_where": "[p] {name}",
   "admin.js.saving": "[p] Saving",
   "admin.js.bs_restore_title": "[p] {name}",
+  "admin.js.bs_keys_insert": "[p] Insert",
+  "admin.js.bs_key_undo": "[p] Undo",
+  "admin.js.bs_sheet_title": "[p] Shortcuts",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -57,12 +60,20 @@ test("the field guard and the card tooltip read the pack", () => {
   assert.equal(card.whereText({ name: "Hero" }), "[p] Hero");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog"];
+test("the shortcut sheet groups and descriptions read the pack", async () => {
+  const { GROUPS } = await import(new URL("../../../backend/web/admin/js/builder/keys.js", import.meta.url));
+  assert.equal(GROUPS[0][0], "[p] Insert");
+  assert.equal(GROUPS.at(-1)[1][0][1], "[p] Undo");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
     assert.ok(src.includes('const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");'), f);
   }
+  const keys = readFileSync(new URL("../../../backend/web/admin/js/builder/keys.js", import.meta.url), "utf8");
+  assert.ok(keys.includes('const ownerT = () => globalThis.document?.querySelector?.("[data-hm-bs-t],[data-hm-fd-t]");'));
   const sr = readFileSync(new URL("../../../backend/web/admin/js/builder/savereply.js", import.meta.url), "utf8");
   assert.ok(sr.includes('const ownerT = () => globalThis.document?.querySelector?.("[data-hm-bs-t],[data-hm-fd-t]");'));
 });

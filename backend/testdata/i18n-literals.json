@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 590,
+      "total": 546,
       "files": {
         "addtab.js": 6,
         "boxmodel.js": 12,
@@ -187,7 +187,7 @@
         "inspgroups.js": 5,
         "inspheader.js": 12,
         "items.js": 26,
-        "keys.js": 64,
+        "keys.js": 20,
         "kindnames.js": 6,
         "loopparams.js": 1,
         "navigator.js": 13,

@@ -922,6 +922,182 @@
       "text": "Keep my version"
     },
     {
+      "id": "admin.js.bs_key_backspace",
+      "text": "Delete the element (on the page or in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_clipboard",
+      "text": "Copy, cut and paste elements (paste goes after the selected one)"
+    },
+    {
+      "id": "admin.js.bs_key_collapse",
+      "text": "Collapse / expand, or go to the parent / first child"
+    },
+    {
+      "id": "admin.js.bs_key_copy_style",
+      "text": "Copy the element's style"
+    },
+    {
+      "id": "admin.js.bs_key_delete",
+      "text": "Delete the element"
+    },
+    {
+      "id": "admin.js.bs_key_duplicate",
+      "text": "Duplicate the element"
+    },
+    {
+      "id": "admin.js.bs_key_edit",
+      "text": "Edit the selected element in the inspector (Navigator); on the page, edit its text (a click on selected text does too) or select its first child"
+    },
+    {
+      "id": "admin.js.bs_key_enter_search",
+      "text": "Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_enter_typing",
+      "text": "Enter while typing"
+    },
+    {
+      "id": "admin.js.bs_key_first_last",
+      "text": "Select the first / last element"
+    },
+    {
+      "id": "admin.js.bs_key_format",
+      "text": "Bold, italic, underline, link"
+    },
+    {
+      "id": "admin.js.bs_key_format_typing",
+      "text": "Ctrl/Cmd + B / I / U / K while typing"
+    },
+    {
+      "id": "admin.js.bs_key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.js.bs_key_hide",
+      "text": "Hide or show the element at the current screen width (in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_history",
+      "text": "Open the change history"
+    },
+    {
+      "id": "admin.js.bs_key_indent",
+      "text": "Indent: move it into the previous container"
+    },
+    {
+      "id": "admin.js.bs_key_insert_first",
+      "text": "Insert the first result shown"
+    },
+    {
+      "id": "admin.js.bs_key_insert_keep",
+      "text": "Insert it and keep the search open for the next one"
+    },
+    {
+      "id": "admin.js.bs_key_insert_section",
+      "text": "Insert a section after the selection (/); open the Insert tab (A)"
+    },
+    {
+      "id": "admin.js.bs_key_menu",
+      "text": "Open the element's actions menu"
+    },
+    {
+      "id": "admin.js.bs_key_move",
+      "text": "Move the element among its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_outdent",
+      "text": "Outdent: move it out, after its parent"
+    },
+    {
+      "id": "admin.js.bs_key_pane_edge",
+      "text": "Left / Right on a pane edge"
+    },
+    {
+      "id": "admin.js.bs_key_panes",
+      "text": "Show or hide the Navigator / Inspector pane"
+    },
+    {
+      "id": "admin.js.bs_key_paragraph",
+      "text": "New paragraph; in a Heading, ends the edit (Shift + Enter in a Text: a line break)"
+    },
+    {
+      "id": "admin.js.bs_key_parent",
+      "text": "Select the parent of the selected element"
+    },
+    {
+      "id": "admin.js.bs_key_paste_style",
+      "text": "Paste the copied style onto the element"
+    },
+    {
+      "id": "admin.js.bs_key_prev_next",
+      "text": "Select the previous / next element in the Navigator; on the page, the previous / next section"
+    },
+    {
+      "id": "admin.js.bs_key_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.bs_key_rename",
+      "text": "Rename the element in the Navigator"
+    },
+    {
+      "id": "admin.js.bs_key_resize",
+      "text": "Resize the pane (Shift for bigger steps, Home / End for the limits, Enter to reset)"
+    },
+    {
+      "id": "admin.js.bs_key_save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.bs_key_search",
+      "text": "Search elements, patterns and commands"
+    },
+    {
+      "id": "admin.js.bs_key_shift_enter_search",
+      "text": "Shift + Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_siblings",
+      "text": "Select the element and its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.bs_key_unwrap",
+      "text": "Unwrap a container: its elements take its place"
+    },
+    {
+      "id": "admin.js.bs_key_widths",
+      "text": "Desktop / Tablet / Phone width"
+    },
+    {
+      "id": "admin.js.bs_key_wrap",
+      "text": "Wrap the selected elements in a container"
+    },
+    {
+      "id": "admin.js.bs_keys_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.bs_keys_history",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_keys_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_keys_select",
+      "text": "Select and move"
+    },
+    {
+      "id": "admin.js.bs_keys_view",
+      "text": "View and device"
+    },
+    {
       "id": "admin.js.bs_layout_failed",
       "text": "The layout picker did not load. Reload the page."
     },
@@ -1132,8 +1308,39 @@
       "text": "Your session ended: sign in again in another tab."
     },
     {
+      "id": "admin.js.bs_sheet_close",
+      "text": "Close"
+    },
+    {
       "id": "admin.js.bs_sheet_failed",
       "text": "The shortcut list did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_sheet_list",
+      "text": "Shortcut list"
+    },
+    {
+      "id": "admin.js.bs_sheet_n",
+      "text": "{n} shortcuts",
+      "plural": {
+        "one": "{n} shortcut"
+      }
+    },
+    {
+      "id": "admin.js.bs_sheet_none",
+      "text": "No shortcuts match."
+    },
+    {
+      "id": "admin.js.bs_sheet_search",
+      "text": "Search shortcuts"
+    },
+    {
+      "id": "admin.js.bs_sheet_search_ph",
+      "text": "Search shortcuts…"
+    },
+    {
+      "id": "admin.js.bs_sheet_title",
+      "text": "Keyboard shortcuts"
     },
     {
       "id": "admin.js.bs_showhide_failed",
