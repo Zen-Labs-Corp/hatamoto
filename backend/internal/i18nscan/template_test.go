@@ -163,3 +163,11 @@ func TestScanTemplateProseContext(t *testing.T) {
 		}
 	}
 }
+
+func TestScanTemplateScriptRefs(t *testing.T) {
+	_, r := scanTpl(t, `<p{{with trScript . "admin.t.a" "admin.t.b"}} data-hm-t="{{.}}"{{end}}></p>`)
+	want := []Ref{{ID: "admin.t.a", File: "web/admin/pages/x.html", Line: 1, Script: true}, {ID: "admin.t.b", File: "web/admin/pages/x.html", Line: 1, Script: true}}
+	if !reflect.DeepEqual(r, want) {
+		t.Fatalf("refs = %+v", r)
+	}
+}

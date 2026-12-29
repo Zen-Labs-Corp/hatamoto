@@ -38,7 +38,7 @@ type Literal struct {
 	Line int
 	// Kind is "text", "attr:<name>", "arg:<key>", "action", "template" or "printf"
 	// for templates, and "go:flash", "go:http.Error", "go:field.Label", "go:field.Message" or
-	// "go:errors" for Go carriers.
+	// "go:errors" for Go carriers, and "js" for scripts.
 	Kind string
 	Text string // whitespace-collapsed, actions shown as {{}}, at most 80 runes
 }
@@ -46,10 +46,12 @@ type Literal struct {
 // Dir is the root-relative directory of the literal's file.
 func (l Literal) Dir() string { return path.Dir(l.File) }
 
-// Ref is a {{tr . "id"}}, {{trData . "id"}} or {{trText . "id"}} with a literal id.
+// Ref is a {{tr . "id"}}, {{trData . "id"}} or {{trText . "id"}} with a literal id,
+// or one id of a {{trScript . "a" "b"}} (Script).
 type Ref struct {
 	ID, File string
 	Line     int
+	Script   bool // a trScript id (read by a script through data-hm-t)
 }
 
 // CountByDir counts literals per root-relative directory.
@@ -285,6 +287,13 @@ func (s *stitcher) pipe(p *parse.PipeNode, ctx string) {
 			if len(args) > 1 {
 				if f, ok := args[1].(*parse.StringNode); ok {
 					s.refs = append(s.refs, Ref{ID: f.Text, File: s.name, Line: s.line(int(f.Pos))})
+				}
+			}
+			s.operands(args, "")
+		case "trScript":
+			for _, a := range args[1:] {
+				if f, ok := a.(*parse.StringNode); ok {
+					s.refs = append(s.refs, Ref{ID: f.Text, File: s.name, Line: s.line(int(f.Pos)), Script: true})
 				}
 			}
 			s.operands(args, "")
