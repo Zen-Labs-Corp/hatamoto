@@ -156,6 +156,8 @@ func runEntity(ctx context.Context, db *database.DB, args []string, out io.Write
 	}
 	repo := entity.NewPostgresEntityRepository(db)
 	repo.SetAuditTx(auditlog.TxHook(logger))
+	// No plugin host here: queue the events for a running server to deliver.
+	repo.SetQueueEvents(true)
 	svc := entity.NewService(entity.NewPostgresSchemaRepository(db), repo, logger)
 	// A locale-neutral type defaults to all languages on a multi-language site.
 	sites := siteconfig.NewStore(db, logger)

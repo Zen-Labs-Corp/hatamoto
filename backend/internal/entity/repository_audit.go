@@ -84,9 +84,11 @@ type rowQuerier interface {
 // opened by auditedQuerier after recording the audit row, or does nothing when
 // the write is not audited.
 type auditedWrite struct {
-	r     *PostgresEntityRepository
-	tx    pgx.Tx
-	actor auditctx.Actor
+	r      *PostgresEntityRepository
+	tx     pgx.Tx
+	actor  auditctx.Actor
+	audit  bool   // false: the transaction only carries a queued event
+	queued *Event // set by the caller when the change queues an entity event
 }
 
 func (w auditedWrite) audited() bool { return w.tx != nil }
@@ -101,8 +103,15 @@ func (w auditedWrite) commit(ctx context.Context, action string, id uuid.UUID, d
 	if w.tx == nil {
 		return nil
 	}
-	if err := w.r.recordTx(ctx, w.tx, w.actor, action, id, detail); err != nil {
-		return err
+	if w.audit {
+		if err := w.r.recordTx(ctx, w.tx, w.actor, action, id, detail); err != nil {
+			return err
+		}
+	}
+	if w.queued != nil {
+		if err := w.r.queueEvent(ctx, w.tx, w.actor, w.queued.Kind, id, w.queued.PrevStatus); err != nil {
+			return err
+		}
 	}
 	if err := w.tx.Commit(ctx); err != nil {
 		return fmt.Errorf("failed to commit transaction: %w", err)
@@ -114,12 +123,12 @@ func (w auditedWrite) commit(ctx context.Context, action string, id uuid.UUID, d
 // trips) and a fresh transaction when ctx carries an actor and the hook is set.
 func (r *PostgresEntityRepository) auditedQuerier(ctx context.Context, conn *pgxpool.Conn) (rowQuerier, auditedWrite, error) {
 	a, ok := r.auditActor(ctx)
-	if !ok {
+	if !ok && !r.queueEvents {
 		return conn, auditedWrite{}, nil
 	}
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return nil, auditedWrite{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
-	return tx, auditedWrite{r: r, tx: tx, actor: a}, nil
+	return tx, auditedWrite{r: r, tx: tx, actor: a, audit: ok}, nil
 }

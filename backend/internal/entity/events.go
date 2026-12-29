@@ -122,6 +122,26 @@ func (s *Service) emit(ctx context.Context, kind EventKind, e *Entity, schemaSlu
 	s.events.Emit(ctx, ev)
 }
 
+// ReplayEvent emits kind for the stored entity id through the event sink, as if
+// the change had been made through this service. It delivers an event another
+// process queued (the CLI, which has no plugin host). It reports false when the
+// entity is gone or the kind is not a replayable one, and emits nothing.
+func (s *Service) ReplayEvent(ctx context.Context, kind EventKind, id uuid.UUID, prevStatus string) bool {
+	if kind != EventCreated && kind != EventUpdated && kind != EventPublished {
+		return false
+	}
+	e, err := s.entityRepo.GetByID(ctx, id)
+	if err != nil {
+		return false
+	}
+	var opts []func(*Event)
+	if kind != EventCreated {
+		opts = append(opts, withPrevStatus(EntityStatus(prevStatus)))
+	}
+	s.emit(ctx, kind, e, "", opts...)
+	return true
+}
+
 func withPrevStatus(st EntityStatus) func(*Event) {
 	return func(ev *Event) { ev.PrevStatus = string(st) }
 }
