@@ -104,7 +104,7 @@
 <p class="hm-be__count hm-muted" data-hm-be-excerpt-count hidden></p>
 </div>
 {{template "hm/card-end"}}
-{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "be-terms" "Title" "Categories and tags"}}
+{{with .Fields}}{{template "hm/card-start" dict "ID" "be-fields" "Title" $.Data.FieldsTitle}}<div class="hm-stack">{{.}}</div>{{template "hm/card-end"}}{{end}}{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "be-terms" "Title" "Categories and tags"}}
 <div class="hm-stack" data-hm-terms{{if .CanCreateTerm}} data-hm-terms-create{{end}}>
 <input type="hidden" name="_terms" value="1">
 {{range .TermGroups}}<fieldset class="hm-terms" data-hm-terms-kind="{{.Kind}}"><legend class="hm-field__label">{{.Kind}}</legend>

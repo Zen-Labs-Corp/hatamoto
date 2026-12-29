@@ -199,8 +199,11 @@ type blogData struct {
 	SlugAuto                            bool
 	Published, CanPreview               bool
 	Noun                                string // what the type is called: "post", "guide"
-	Conflict, Notice                    string
-	Crawlers                            *crawlerCard
+	// Fields is the type's own fields as a form (audio, number, ...), FieldsTitle the card's title; "" when the type has none.
+	Fields           template.HTML
+	FieldsTitle      string
+	Conflict, Notice string
+	Crawlers         *crawlerCard
 	// RecoveryScript is the caller's recovery copy as a script element (""
 	// when none); set on the editor GET only, never on a save re-render.
 	RecoveryScript template.HTML
@@ -372,7 +375,7 @@ func (b blogBody) mergeSEO(attrs map[string]any) {
 
 // readBlogForm decodes the posted writing view over the stored attributes (keys
 // the view does not own are kept as they are).
-func (a *Admin) readBlogForm(r *http.Request, prev map[string]any) (*posted, blogBody) {
+func (a *Admin) readBlogForm(r *http.Request, sc *entity.EntitySchema, prev map[string]any) (*posted, blogBody) {
 	_ = r.ParseForm()
 	p := &posted{picked: map[string]bool{}, attrs: prev, f: &entityForm{
 		Name: strings.TrimSpace(r.PostFormValue("name")), Slug: strings.TrimSpace(r.PostFormValue("slug")), Status: r.PostFormValue("status"),
@@ -402,6 +405,10 @@ func (a *Admin) readBlogForm(r *http.Request, prev map[string]any) (*posted, blo
 	}
 	if r.PostFormValue("_seo_crawler") == "1" { // the panel's marker: an unticked switch sends nothing
 		b.CrawlerVersion = r.PostFormValue("seo_crawler") == "true"
+	}
+	// The type's own fields: a field the form did not send keeps its stored value (Decode's untouched).
+	if schema, ok, err := typeFieldsSchema(sc); err == nil && ok {
+		p.attrs, p.errs = schemaform.Decode(schema, r.PostForm, prev, a.attrFormOptions(r, nil, ""))
 	}
 	b.mergeBlog(p.attrs)
 	b.mergeSEO(p.attrs)
@@ -590,9 +597,25 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	if entity.CrawlerVersionOn(e.Attributes) && a.deps.CrawlerSheet != nil {
 		d.CrawlerPreview = a.adminPath + "/entities/" + f.ID + "/edit/crawler-sheet"
 	}
-	// Validation errors on attributes this view has no field for.
+	fields, hasFields, err := typeFieldsSchema(sc)
+	if err != nil {
+		a.logger().Error("post editor type fields failed", "schema", sc.Slug, "err", err)
+		hasFields = false
+	}
+	if full && hasFields {
+		if html, err := schemaform.Render(fields, p.attrs, a.attrFormOptions(r, p.errs, f.ContentDir)); err != nil {
+			a.logger().Error("post editor type fields failed", "schema", sc.Slug, "err", err)
+			hasFields = false
+		} else {
+			d.Fields, d.FieldsTitle = html, sc.Name+" details"
+		}
+	}
+	// Validation errors on attributes this view has no field for (errors on the type's own fields show inline).
 	paths := make([]string, 0, len(p.errs))
 	for path := range p.errs {
+		if hasFields && full && slices.Contains(topPropertyNames(fields), strings.SplitN(path, ".", 2)[0]) {
+			continue
+		}
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
@@ -691,7 +714,7 @@ func (a *Admin) handleBlogEditor(w http.ResponseWriter, r *http.Request, e *enti
 // handleBlogSave is POST /admin/entities/{id}/edit for post types.
 func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity.Entity, sc *entity.EntitySchema) {
 	c := a.deps.Content
-	p, b := a.readBlogForm(r, attrsMap(e.Attributes))
+	p, b := a.readBlogForm(r, sc, attrsMap(e.Attributes))
 	op := r.PostFormValue("_op")
 	switch {
 	case op == "publish" && e.Status == entity.StatusScheduled && a.deps.Review != nil && a.deps.Review.Plan(r.Context(), e):
@@ -899,7 +922,7 @@ func (a *Admin) handleBlogAnalyze(w http.ResponseWriter, r *http.Request) {
 		a.notFound(w, r, "Post", a.adminPath+"/entities", "Back to entities")
 		return
 	}
-	p, b := a.readBlogForm(r, attrsMap(e.Attributes))
+	p, b := a.readBlogForm(r, sc, attrsMap(e.Attributes))
 	d := a.buildBlogView(r, e, sc, p, b, e.Version, false)
 	v := a.NewView(w, r, "Search and answer checks")
 	v.Data = d
@@ -908,7 +931,7 @@ func (a *Admin) handleBlogAnalyze(w http.ResponseWriter, r *http.Request) {
 
 // blogPreviewRequest is the render-preview body for the writing view's draft.
 func (a *Admin) blogPreviewRequest(r *http.Request, e *entity.Entity, sc *entity.EntitySchema) ([]byte, error) {
-	p, _ := a.readBlogForm(r, attrsMap(e.Attributes))
+	p, _ := a.readBlogForm(r, sc, attrsMap(e.Attributes))
 	attrs := p.attrs
 	attrs["name"] = p.f.Name
 	raw, err := jsonx.Marshal(attrs)
@@ -934,4 +957,29 @@ func (a *Admin) blogPreviewRequest(r *http.Request, e *entity.Entity, sc *entity
 // once-live entity keeps its slug, since changing it breaks links.
 func neverPublished(e *entity.Entity) bool {
 	return e.Status == entity.StatusDraft && e.PublishedAt == nil
+}
+
+// postOwnedKeys are the attributes the post editor edits in its own controls; legacyPostKeys are the
+// built-in post type's extra keys, which the post editor has never shown (the byline and terms cards own them).
+var (
+	postOwnedKeys  = []string{"title", "content", "excerpt", "featured_image", "access"}
+	legacyPostKeys = []string{"tags", "author", "series", "series_part", "series_slug", "series_total"}
+)
+
+// typeFieldsSchema is sc's schema without the keys the post editor owns; ok is false when nothing is left.
+func typeFieldsSchema(sc *entity.EntitySchema) (schema jsontext.Value, ok bool, err error) {
+	schema, err = schemaform.WithoutProperties(sc.Schema, slices.Concat(postOwnedKeys, legacyPostKeys, seoKeys, seoSchemaKeys, seoSitemapKeys, seoCrumbKeys)...)
+	if err != nil {
+		return nil, false, err
+	}
+	return schema, len(schemaform.TopFields(schema)) > 0, nil
+}
+
+// topPropertyNames lists the top-level property names of schema.
+func topPropertyNames(schema jsontext.Value) []string {
+	var names []string
+	for _, f := range schemaform.TopFields(schema) {
+		names = append(names, f.Key)
+	}
+	return names
 }
