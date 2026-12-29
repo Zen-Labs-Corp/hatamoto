@@ -75,6 +75,16 @@ In this guide you create a piece of content, save it as a draft, publish it and 
 
 Moving up or down does not edit the entry: no version is saved, and a page a plugin supplies stays the plugin's. Indent and Outdent change the parent, so they count as an edit: the address changes and a page a plugin supplies becomes yours, with a note on the page and a line in the audit log. Themes show the order with `order: "manual"` in a loop; nothing changes until a theme asks for it.
 
+### Before you change an entry other pages use
+
+An entry such as a person, a venue or a category-like page can be shown on other pages, in a menu or in a theme setting. Check this before you edit, unpublish or delete one.
+
+1. Open the entry. If anything uses it, the side column has a **Used in** card with the count, for example **Used in 3 places**. Each row says whether the user is a page, a menu or a theme, and links to it. Drafts carry a **Draft** badge. The card shows 5 rows; choose **Show all** for the rest. An entry nobody uses has no card.
+
+2. Save. When published pages show the entry, a dialog lists the pages that change, or **Every page** when a menu or a theme setting uses it. Choose **Save** to go on, or cancel to keep editing. The dialog is in the details form and the blog editor, not yet in the visual builder.
+
+3. Unpublish or delete. The confirmation begins with "Used in N places" and names the first ones. Open the card's links first and change those pages if they should not lose the entry.
+
 ### Find, restore and remove content
 
 1. Find your item again. Back in **Content**, use the search box (it searches titles and addresses), the **Status** filter and the extra filters for author, term and date. The browser address keeps your filters, so you can bookmark the view.

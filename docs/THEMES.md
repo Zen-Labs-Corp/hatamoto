@@ -687,12 +687,12 @@ The engine picks the first layout that exists, trying the candidates in order:
 
 | View | Candidates |
 | --- | --- |
-| entity page | `single-<schema>` → `single` → `page` (a `doc` entity uses `single-doc`) |
-| homepage | `home` → `page`; the page chosen as the homepage, when `home` leaves it out: `single-page` → `single` → `page` (see below) |
-| schema archive (`/blog`) | `archive-<schema>` → `archive` → `page` |
-| term archive (`/category/x`, `/tag/x`, `/genre/x/y`) | `taxonomy-<kind>` (`category`, `tag` or a custom kind) → `taxonomy` → `page` |
-| author (`/author/x`) | `author` → `page` |
-| search (`/search?q=`, optional `&type=<schema slug>`) | `search` → `page` |
+| entity page | `single-<schema>` then `single` then `page` (a `doc` entity uses `single-doc`) |
+| homepage | `home` then `page`; the page chosen as the homepage, when `home` leaves it out: `single-page` then `single` then `page` (see below) |
+| schema archive (`/blog`) | `archive-<schema>` then `archive` then `page` |
+| term archive (`/category/x`, `/tag/x`, `/genre/x/y`) | `taxonomy-<kind>` (`category`, `tag` or a custom kind) then `taxonomy` then `page` |
+| author (`/author/x`) | `author` then `page` |
+| search (`/search?q=`, optional `&type=<schema slug>`) | `search` then `page` |
 | not found / error | `404` / `error` |
 
 When a page is chosen as the homepage (Settings > General, or a WordPress import of a site with a static front page) and has a body or sections, `/` shows that page whatever the theme. The engine runs the `content` block of the theme's `home` layout with and without a page body and a section; when the output is the same, the layout leaves the page out (a blog front page), and `/` renders through the entity page candidates with `.Kind` `single`. The answer is cached per theme version and theme settings. A `home` layout that prints the page (`{{template "page-body" .}}`, `.Body` or `.Blocks`), always or under one of its settings, keeps `/`.
@@ -863,6 +863,11 @@ gives no items and the page still renders.
   lookup gives nothing and the page is not cached. A cached page refreshes
   when any entry changes. In a smoke or sample render `refs` is empty. The
   reverse direction is `query` with `ref` and `ref_to`.
+  A value whose entry no longer exists renders nothing and logs one warning,
+  `render: refs: missing entry`. Drafts and private entries are skipped silently,
+  as before, and a past date gives no warning. A reference in a theme setting is
+  indexed when its field in `settings_schema` is an array declared with
+  `x-entity-schema`; the entry's **Used in** card then lists the theme.
 - `query dict`, `attrValues schema attr limit`, `pageNum .`, `queryParam . name`: see
   [Template funcs reference](#template-funcs-reference).
 - `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..., /media/a.jpg 3000w"`
@@ -1136,6 +1141,9 @@ and clears the cache once), set the lifetime (a value saved there wins over
 first), clear it, and preload it. Preload renders the sitemap URLs (only the missing ones by default, or all of them; optionally again shortly after a content change) through the
 same public page handler a visitor reaches, so a preloaded page is byte for
 byte what a visit would store; it writes no analytics or 404 log rows.
+
+**Purge at the CDN.** Saving an entry purges at the CDN every published page that
+uses it. When a menu or a theme setting uses the entry, the purge covers everything.
 
 **What clears it.** Because a long TTL makes a missed purge visible for hours,
 everything that can change public HTML clears the whole page cache (and the

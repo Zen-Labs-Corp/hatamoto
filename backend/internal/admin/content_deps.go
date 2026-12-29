@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/recovery"
+	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/schemaimpact"
 	"hatamoto.dev/core/internal/sectiontemplate"
@@ -171,6 +172,13 @@ type MediaAccessStore interface {
 // AccessOptions are the options of the access provider. The editor adds Public.
 type AccessOptions struct{ Options []AccessOption }
 
+// EntryRefStore is refindex.Store as the entry editors use it: where an entry
+// is used. Nil hides the Used in card and the delete and unpublish warnings.
+type EntryRefStore interface {
+	Uses(ctx context.Context, target uuid.UUID, limit int) ([]refindex.UseView, int, error)
+	CountByTargets(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]int, error)
+}
+
 // ContentDeps are the services behind the entity, schema, taxonomy and media
 // screens. Any may be nil only in route-table builds.
 type ContentDeps struct {
@@ -202,6 +210,9 @@ type ContentDeps struct {
 	// Ownership shows which plugin tracks a page and hands a page back to it.
 	// Nil hides the ownership card and turns the hand-back off.
 	Ownership EntityOwnership
+	// EntryRefs lists where an entry is used. Nil hides the Used in card and
+	// the usage warnings of the save, unpublish and delete confirmations.
+	EntryRefs EntryRefStore
 	// TermGroups gives terms a locale and translated copies. Nil hides the
 	// term page's Locale and copies.
 	TermGroups TermGrouper

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/urlpattern"
 )
 
@@ -132,7 +133,10 @@ func (s *Service) ApplyChangesetTx(ctx context.Context, tx pgx.Tx, op TxOp) (res
 	case op.ID == nil && op.Delete:
 		return TxResult{}, ErrEntityNotFound
 	case op.ID == nil:
-		return s.createTx(ctx, sp, op)
+		if res, err = s.createTx(ctx, sp, op); err == nil {
+			err = refindex.SyncEntitiesTx(ctx, sp, res.ID)
+		}
+		return res, err
 	}
 	cur := &entitySnapshot{}
 	if err := cur.scan(sp.QueryRow(ctx, `SELECT `+snapshotColumns+` FROM hatamoto_entities WHERE id = $1 FOR UPDATE`, *op.ID)); err != nil {
@@ -152,7 +156,10 @@ func (s *Service) ApplyChangesetTx(ctx context.Context, tx pgx.Tx, op TxOp) (res
 	if err != nil {
 		return TxResult{}, err
 	}
-	return s.updateTx(ctx, sp, op, cur, before)
+	if res, err = s.updateTx(ctx, sp, op, cur, before); err == nil {
+		err = refindex.SyncEntitiesTx(ctx, sp, res.ID)
+	}
+	return res, err
 }
 
 // deleteTx removes the entity inside tx. What the delete cascades is read first
@@ -445,7 +452,10 @@ func (s *Service) RestoreChangesetTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			WHERE id = $1`,
 			id, snap.Name, snap.Slug, snap.Locale, snap.Status, snap.Attributes, snap.Metadata,
 			snap.ParentID, snap.AuthorID, snap.BylinePersonID, snap.BylineOrg, snap.PublishedAt, snap.Origin, changed)
-		return restoreErr(err)
+		if err := restoreErr(err); err != nil {
+			return err
+		}
+		return refindex.SyncEntitiesTx(ctx, sp, id)
 	}
 	_, err = sp.Exec(ctx, `
 		INSERT INTO hatamoto_entities (id, schema_id, name, slug, locale, status, attributes, metadata, version,
@@ -473,7 +483,7 @@ func (s *Service) RestoreChangesetTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			return fmt.Errorf("failed to restore term links: %w", err)
 		}
 	}
-	return nil
+	return refindex.SyncEntitiesTx(ctx, sp, id)
 }
 
 func restoreErr(err error) error {

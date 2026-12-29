@@ -5,8 +5,11 @@ package ui
 
 import (
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // Option is one choice of a select or radio group.
@@ -131,6 +134,21 @@ type Action struct {
 	// Reason says why (its title and a visually hidden description).
 	Disabled bool
 	Reason   string
+}
+
+// FieldsJSON is Fields as the [[name, value], ...] pairs a confirm dialog posts
+// (data-hm-confirm-fields), sorted by name; "" when there are none.
+func (a Action) FieldsJSON() string {
+	if len(a.Fields) == 0 {
+		return ""
+	}
+	pairs := make([][2]string, 0, len(a.Fields))
+	for k, v := range a.Fields {
+		pairs = append(pairs, [2]string{k, v})
+	}
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i][0] < pairs[j][0] })
+	b, _ := jsonx.Marshal(pairs, jsonx.HTMLSafe)
+	return string(b)
 }
 
 // Row is one table row.

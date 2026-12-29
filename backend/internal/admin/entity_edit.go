@@ -116,6 +116,8 @@ type entityForm struct {
 	ContentDir     string          // dir attribute of the entry's text controls; empty when it matches the admin's
 	Ownership      *ownershipPanel // nil: no plugin imported the entity
 	Comments       *commentsPanel  // nil: no comment service, switch off, or a new entity
+	Usage          *usagePanel     // nil: no index, nothing uses the entry, or a new entity
+	DeleteConfirm  string          // the editor Delete button's confirmation; carries the usage sentence
 	Parent         parentChoice
 	UpdatedAt      string // when the entity was last saved, for the save indicator; empty on a new or re-rendered form
 	ParentOrig     string // the parent when the form was opened; a save that posts it back leaves the parent alone
@@ -845,6 +847,8 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 	if !f.New {
 		f.Ownership = a.ownershipPanel(r, e)
 		f.Comments = a.commentsPanel(r, f.ID)
+		f.Usage = a.usagePanel(r, e, "usage")
+		f.DeleteConfirm = withUsage(f.Usage, deleteEntityConfirm)
 	}
 	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"status", "Status"}, {"locale", "Locale"}, {"schedule", "Publish date"}, {"parent", "Parent"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_title_exact", "Exact title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
 		if m := f.Errors[k.id]; m != "" {
@@ -1521,3 +1525,6 @@ func (a *Admin) duplicateHref(r *http.Request, sc *entity.EntitySchema, id strin
 	}
 	return a.adminPath + "/entities/" + id + "/duplicate"
 }
+
+// deleteEntityConfirm is the editor Delete confirmation without a usage sentence.
+const deleteEntityConfirm = "This entity and its version history will be deleted. This cannot be undone."

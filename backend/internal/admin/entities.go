@@ -454,6 +454,12 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		t.Bulk = t.Bulk[1:] // "Publish" is the first item
 	}
 
+	listed := make([]uuid.UUID, 0, len(res.Items))
+	for _, e := range res.Items {
+		listed = append(listed, e.ID)
+	}
+	uses := a.entryRefCounts(ctx, listed) // one query for the page
+
 	for _, e := range res.Items {
 		sc := byID[e.SchemaID]
 		typeName := "Unknown"
@@ -512,13 +518,24 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		}
 		if e.Status == entity.StatusPublished {
 			if a.canEntity(ctx, authz.ActionEntityUnpublish, e) {
-				row.Actions = append(row.Actions, ui.Action{Label: "Unpublish", Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "draft", "back": back}})
+				unpublish := ui.Action{Label: "Unpublish", Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "draft", "back": back}}
+				if n := uses[e.ID]; n > 0 {
+					// Without script the link opens the Details form, where Status can be changed.
+					unpublish.Href = a.adminPath + "/entities/" + id
+					unpublish.ConfirmLabel = "Unpublish"
+					unpublish.Confirm = a.usedInList(ctx, e.ID, e.Name, n) + " Unpublishing removes it from those pages."
+				}
+				row.Actions = append(row.Actions, unpublish)
 			}
 		} else if e.Status != entity.StatusScheduled && a.canEntity(ctx, authz.ActionEntityPublish, e) {
 			row.Actions = append(row.Actions, ui.Action{Label: "Publish", Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "published", "back": back}})
 		}
+		deleteConfirm := "“" + e.Name + "” and its version history will be deleted. This cannot be undone."
+		if n := uses[e.ID]; n > 0 {
+			deleteConfirm = usedIn(e.Name, n) + " " + deleteConfirm
+		}
 		row.Actions = append(row.Actions, ui.Action{Label: "Delete", Href: a.adminPath + "/entities/" + id + "/delete?back=" + url.QueryEscape(back), Post: a.adminPath + "/entities/" + id + "/delete", Danger: true,
-			ConfirmLabel: "Delete entity", Confirm: "“" + e.Name + "” and its version history will be deleted. This cannot be undone."})
+			ConfirmLabel: "Delete entity", Confirm: deleteConfirm})
 		t.Rows = append(t.Rows, row)
 	}
 	if resolved != nil {
@@ -734,11 +751,32 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 		if len(ids) != 1 {
 			noun, their = "entities", "their"
 		}
+		msg := fmt.Sprintf("%d %s and %s version history will be deleted. This cannot be undone.", len(ids), noun, their)
+		if line := bulkUsageLine(a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
+			msg = line + " " + msg
+		}
 		a.renderConfirm(w, r, confirmData{
-			Title: fmt.Sprintf("Delete %d %s?", len(ids), noun), Message: fmt.Sprintf("%d %s and %s version history will be deleted. This cannot be undone.", len(ids), noun, their),
+			Title: fmt.Sprintf("Delete %d %s?", len(ids), noun), Message: msg,
 			Post: a.adminPath + "/entities/bulk", Label: fmt.Sprintf("Delete %d %s", len(ids), noun), Back: back, Danger: true, Hidden: hidden,
 		})
 		return
+	}
+	if (action == "draft" || action == "archive") && r.PostFormValue("confirmed") != "1" {
+		if line := bulkUsageLine(a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
+			hidden := []hiddenField{{"action", action}, {"confirmed", "1"}, {"back", back}}
+			for _, id := range ids {
+				hidden = append(hidden, hiddenField{"id", id})
+			}
+			label := "Move to draft"
+			if action == "archive" {
+				label = "Archive"
+			}
+			a.renderConfirm(w, r, confirmData{
+				Title: fmt.Sprintf("%s %d %s?", label, len(ids), plural(len(ids), "entity", "entities")), Message: line + " This removes them from those pages.",
+				Post: a.adminPath + "/entities/bulk", Label: label, Back: back, Hidden: hidden,
+			})
+			return
+		}
 	}
 	if action == bulkCopyAction {
 		action = bulkCopyPrefix + strings.TrimSpace(r.PostFormValue(bulkCopyLocale))
@@ -980,7 +1018,7 @@ func (a *Admin) handleEntityDeleteConfirm(w http.ResponseWriter, r *http.Request
 	}
 	back := a.entityBack(r, a.adminPath+"/entities/"+id.String())
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete “" + e.Name + "”?", Message: "The entity and its version history will be deleted. This cannot be undone.",
+		Title: "Delete “" + e.Name + "”?", Message: withUsage(a.usagePanel(r, e, ""), "The entity and its version history will be deleted. This cannot be undone."),
 		Post: a.adminPath + "/entities/" + id.String() + "/delete", Label: "Delete entity", Back: back, Danger: true,
 		Hidden: []hiddenField{{"back", back}},
 	})
@@ -1048,4 +1086,15 @@ func (a *Admin) refuseGeneratedSlug(r *http.Request, id uuid.UUID, st entity.Ent
 		return errGeneratedSlug
 	}
 	return nil
+}
+
+// parseUUIDs is the ids that parse; the rest are left out.
+func parseUUIDs(raw []string) []uuid.UUID {
+	out := make([]uuid.UUID, 0, len(raw))
+	for _, s := range raw {
+		if id, err := uuid.Parse(s); err == nil {
+			out = append(out, id)
+		}
+	}
+	return out
 }

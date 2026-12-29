@@ -265,9 +265,9 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 343,
+      "total": 342,
       "files": {
-        "blogedit.html": 109,
+        "blogedit.html": 108,
         "builder.html": 116,
         "builderseo.html": 1,
         "compare.html": 16,
@@ -553,7 +553,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 645,
+      "total": 654,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -614,6 +614,7 @@
         "taginput.html": 1,
         "translations-panel.html": 6,
         "unpublishfields.html": 5,
+        "usage-card.html": 9,
         "viewondate.html": 7
       }
     },

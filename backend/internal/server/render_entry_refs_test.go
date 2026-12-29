@@ -41,6 +41,26 @@ func TestOrderRefRows(t *testing.T) {
 	}
 }
 
+func TestUnresolvedRefValues(t *testing.T) {
+	t.Parallel()
+	a, gone := &entity.Entity{ID: uuid.New()}, uuid.New()
+	s := &entity.Entity{ID: uuid.New(), Slug: "s"}
+	for name, c := range map[string]struct {
+		values []string
+		want   []string
+	}{
+		"id hit":      {[]string{a.ID.String()}, nil},
+		"slug hit":    {[]string{"s"}, nil},
+		"dup missing": {[]string{gone.String(), "s", gone.String(), "x", "x"}, []string{gone.String(), "x"}},
+		"all missing": {[]string{"y", gone.String()}, []string{"y", gone.String()}},
+	} {
+		got := unresolvedRefValues(c.values, []*entity.Entity{a}, []*entity.Entity{s})
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %v, want %v", name, got, c.want)
+		}
+	}
+}
+
 func TestSplitRefValues(t *testing.T) {
 	t.Parallel()
 	id := uuid.New()

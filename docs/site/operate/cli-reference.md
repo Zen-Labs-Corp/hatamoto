@@ -155,6 +155,14 @@ hatamoto builder convert [--dry-run] [--verify-render] [--entity ID]
 
 Moves pages from `page_sections` to the page-builder document tree. Each page is rendered both ways and compared before any write; a page that differs is not written and the command exits 1. `--dry-run` writes nothing, `--entity ID` converts one page. `--revert` is no longer supported and exits 1 with `unsupported`. Output is one row per page followed by a summary line. Pages also convert on their own when saved in the builder or written through the API, so the command is for converting everything at once; `serve` logs `pages without a page_doc` at boot with the number still to convert.
 
+### Rebuild the usage index
+
+```text
+hatamoto refs rebuild
+```
+
+Rebuilds the index of where each entry is used: reference fields, menu items and theme settings fields that point at an entry. It feeds the **Used in** card in the editor. Running it twice is safe, and so is running it while the site is up. A daily job (`entry_refs_rebuild`, which `WORKER_DISABLE_JOBS` can switch off) does the same. Run it by hand after a bulk SQL change or an import.
+
 ### What the command line does not do
 
 The command line is a separate process. Its page and menu writes make a running server clear its page cache within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes; see [Multiple replicas and health checks](multi-replica-and-health.md#the-page-cache)). It does not fire `entity.*` plugin events (so [webhooks](../admin/webhooks.md) send nothing for command-line changes), does not run plugin `before_save` checks and does not reindex internal links. Use the API or the MCP server when those must run. See [Multiple replicas and health checks](multi-replica-and-health.md).

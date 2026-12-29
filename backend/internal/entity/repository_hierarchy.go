@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/urlpattern"
 )
 
@@ -409,6 +410,9 @@ func (r *PostgresEntityRepository) ImportUpsert(ctx context.Context, rec *Import
 	}
 	if rec.DryRun {
 		return &e, created, nil // the deferred Rollback discards the row
+	}
+	if err := refindex.SyncEntitiesTx(ctx, tx, e.ID); err != nil {
+		return nil, false, fmt.Errorf("failed to index imported entity uses: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, false, fmt.Errorf("failed to commit import row: %w", err)
