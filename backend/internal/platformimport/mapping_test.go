@@ -83,3 +83,31 @@ func TestBuildItemMapsFields(t *testing.T) {
 		t.Errorf("err = %v, warnings = %v", err, r.res.Warnings)
 	}
 }
+
+func TestSuggestFeedMapping(t *testing.T) {
+	props := SchemaProps(jsontext.Value(`{"properties":{
+		"Audio":{"type":"string"},"audio_bytes":{"type":"integer"},"number":{"type":"integer"},
+		"guid":{"type":"string"},"duration":{"type":"string"},"season":{"type":"string"},
+		"type":{"type":"string"},"explicit":{"type":"boolean"},"size":{"type":"integer"}}}`))
+	all := []string{FieldAudioURL, FieldAudioLength, FieldAudioType, FieldGUID, FieldDuration, FieldSeason, FieldEpisode, FieldEpisodeType, FieldExplicit}
+	got := SuggestFeedMapping(props, all)
+	want := map[string]string{
+		FieldAudioURL: "Audio", FieldAudioLength: "audio_bytes", FieldGUID: "guid", FieldDuration: "duration",
+		FieldEpisode: "number", FieldEpisodeType: "type", FieldExplicit: "explicit",
+	}
+	if len(got) != len(want) {
+		t.Errorf("suggestions = %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s -> %q, want %q", k, got[k], v)
+		}
+	}
+	// season is a string attribute: a number cannot be put in it, so no suggestion.
+	if _, ok := got[FieldSeason]; ok {
+		t.Error("season suggested for a string attribute")
+	}
+	if got := SuggestFeedMapping(props, []string{FieldGUID}); len(got) != 1 {
+		t.Errorf("only wanted fields are suggested, got %v", got)
+	}
+}

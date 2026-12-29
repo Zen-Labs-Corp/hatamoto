@@ -458,11 +458,12 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 		}
 		if target != nil {
 			props := platformimport.SchemaProps(target.Schema)
+			suggested := platformimport.SuggestFeedMapping(props, rep.FeedFields)
 			for _, f := range platformimport.FeedFields {
 				if !slices.Contains(rep.FeedFields, f.Key) {
 					continue
 				}
-				want := f.Key
+				want := suggested[f.Key]
 				if form.Mapped {
 					want = form.Fields[f.Key]
 				}
