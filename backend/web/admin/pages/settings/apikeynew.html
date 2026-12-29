@@ -3,7 +3,7 @@
 {{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
 <section class="hm-stack">
 {{template "hm/formerrors" dict "Errors" .Summary}}
-<form method="post" action="{{adminPath}}/settings/api-keys" class="hm-cardform">
+<form method="post" action="{{adminPath}}/settings/api-keys" class="hm-cardform"{{with trScript $ "admin.js.clear_all" "admin.js.select_all"}} data-hm-t="{{.}}"{{end}}>
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "new-key" "Title" "New API key" "Description" "The key is shown once. Keep it somewhere safe."}}
 {{template "hm/form-apikey" .}}

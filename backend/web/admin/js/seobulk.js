@@ -2,7 +2,9 @@
 // Without JavaScript each row is a form with its own Save button; here the button hides and the
 // row's hm/savestate shows the outcome. Delegated on the document so an htmx swap keeps working.
 import { applyResponse, conflictText, rowDirty, rowValues, showsRetry, stateText, viewRedirect, viewToRemember } from "@hm/seobulklogic";
-import { safeStorage } from "@hm/shelllogic";
+import { safeStorage, tx } from "@hm/shelllogic";
+
+const shell = () => globalThis.document?.querySelector(".hm-toasts");
 
 const NAMES = ["title", "description", "keyword", "noindex"];
 
@@ -22,13 +24,13 @@ const origOf = (form) => {
   }
   return out;
 };
-const paint = (form, state, text) => {
+const paint = (T, form, state, text) => {
   const s = form.querySelector(".hm-savestate");
   if (!s) return;
   s.dataset.state = state;
   const t = s.querySelector(".hm-savestate__text");
   if (t) {
-    t.textContent = text ?? stateText(state);
+    t.textContent = text ?? stateText(state, T);
     t.title = t.textContent; // the cell clips a long message
   }
   retryButton(form, state);
@@ -40,7 +42,7 @@ const retryButton = (form, state) => {
   if (!b || state === "unsaved") return;
   const show = showsRetry(state);
   const label = b.querySelector("span");
-  if (label) label.textContent = show ? "Retry" : "Save";
+  if (label) label.textContent = show ? tx(shell(), "admin.js.retry", "Retry") : tx(shell(), "admin.js.save", "Save");
   if (!show && !b.hidden && b.ownerDocument.activeElement === b) form.elements.namedItem("title")?.focus();
   b.hidden = !show;
 };
@@ -56,6 +58,18 @@ const paintCount = (form, name, c) => {
 
 /** Wires the list. Returns what a test needs. */
 export function mountSEOBulk(doc = document) {
+  const T = {
+    unsaved: tx(shell(), "admin.js.unsaved", "Unsaved changes"),
+    saving: tx(shell(), "admin.js.saving", "Saving…"),
+    saved: tx(shell(), "admin.js.saved", "Saved"),
+    error: tx(shell(), "admin.js.seo_failed", "Failed: retry"),
+    conflict: tx(shell(), "admin.js.seo_conflict", "Changed elsewhere"),
+    on: tx(shell(), "admin.js.on", "on"),
+    off: tx(shell(), "admin.js.off", "off"),
+    sent: tx(shell(), "admin.js.sent_review", "Sent for review."),
+    isNow: (name, value) => tx(shell(), "admin.js.seo_is_now", "{name} is now {value}", { name, value }),
+    conflictList: (list) => tx(shell(), "admin.js.seo_conflict_list", "Changed elsewhere: {list}. Retry keeps yours.", { list }),
+  };
   const pending = new Set();
   // field -> the other user's stored value, per row: held out of every post until Retry
   const held = new WeakMap();
@@ -67,7 +81,7 @@ export function mountSEOBulk(doc = document) {
     }
     held.delete(form);
   };
-  const paintHeld = (form) => paint(form, "conflict", conflictText(heldOf(form)));
+  const paintHeld = (form) => paint(T, form, "conflict", conflictText(heldOf(form), T));
   const queued = new Set();
   const save = async (form, retry = false) => {
     if (retry) release(form); // the explicit overwrite: orig is the stored value, so the user's value goes out
@@ -79,13 +93,13 @@ export function mountSEOBulk(doc = document) {
     if (!rowDirty(rowValues(fields), origOf(form))) return;
     pending.add(form);
     const posted = rowValues(fields);
-    paint(form, "saving");
-    let res = { state: "error", text: stateText("error"), orig: null, refresh: [] };
+    paint(T, form, "saving");
+    let res = { state: "error", text: stateText("error", T), orig: null, refresh: [] };
     let json = null;
     try {
       const r = await fetch(form.getAttribute("action"), { method: "POST", body: new URLSearchParams(new FormData(form)), headers: { Accept: "application/json" } });
       json = await r.json().catch(() => null);
-      res = applyResponse(r.status, json, posted, rowValues(fieldsOf(form)));
+      res = applyResponse(r.status, json, posted, rowValues(fieldsOf(form)), T);
     } catch {
       /* network failure: the error state stays */
     }
@@ -108,11 +122,11 @@ export function mountSEOBulk(doc = document) {
       else if (f) f.value = res.orig[n] ?? "";
     }
     for (const [n, c] of Object.entries(json?.counters ?? {})) paintCount(form, n, c);
-    paint(form, res.state, res.text);
+    paint(T, form, res.state, res.text);
     if (res.state !== "error" && Object.keys(heldOf(form)).length) paintHeld(form); // the notice stays until Retry
     if (queued.delete(form)) return save(form);
     // an edit made while the save was in flight is still unsaved
-    if (res.state === "saved" && !Object.keys(heldOf(form)).length && rowDirty(rowValues(fieldsOf(form)), origOf(form))) paint(form, "unsaved");
+    if (res.state === "saved" && !Object.keys(heldOf(form)).length && rowDirty(rowValues(fieldsOf(form)), origOf(form))) paint(T, form, "unsaved");
   };
   const rowForm = (el) => (el?.form?.querySelector?.("[data-hm-seobulk-save]") ? el.form : null);
 
@@ -128,11 +142,11 @@ export function mountSEOBulk(doc = document) {
         if (o) o.disabled = false;
         if (Object.keys(rest).length) held.set(form, rest);
         else held.delete(form);
-        if (!Object.keys(rest).length) paint(form, "idle");
+        if (!Object.keys(rest).length) paint(T, form, "idle");
       }
       return; // typing keeps the conflict notice
     }
-    if (form && e.target.type !== "checkbox") paint(form, rowDirty(rowValues(fieldsOf(form)), origOf(form)) ? "unsaved" : "idle");
+    if (form && e.target.type !== "checkbox") paint(T, form, rowDirty(rowValues(fieldsOf(form)), origOf(form)) ? "unsaved" : "idle");
   });
   // change fires on blur after an edit and on a switch toggle; input never saves
   doc.addEventListener("change", (e) => {

@@ -11,32 +11,36 @@ import { init as initAdd } from "@hm/menuadd";
 import { init as initDrag } from "@hm/menudrag";
 import { init as initKeys } from "@hm/menukeys";
 import { init as initSearchSelect } from "@hm/searchselect";
+import { tx, txn } from "@hm/shelllogic";
 
 const DEFAULT_MAX_DEPTH = 5;
 const OP_RE = /^(up|down|indent|outdent|dup|moveto|remove)\.(\d+)$/;
-const UNTITLED = "Untitled item";
+
+// The menu form owns the script texts (data-hm-t); there is one per page.
+const menuForm = () => document.querySelector("form.hm-menuform");
+const untitled = () => tx(menuForm(), "admin.js.menu_untitled", "Untitled item");
 
 // The wording is the server's (menus.go), so a client and a server edit read alike.
-const DONE = {
-  up: "Item moved up. It is not saved yet.",
-  down: "Item moved down. It is not saved yet.",
-  indent: "Item indented. It is not saved yet.",
-  outdent: "Item moved out. It is not saved yet.",
-  dup: "Item duplicated. It is not saved yet.",
-  moveto: "Item moved. It is not saved yet.",
-  remove: "Item removed with its sub-items. It is not saved yet.",
-  add: "Item added. It is not saved yet.",
-};
-const limitNotice = (max) => `A menu holds at most ${max} items.`;
-const REFUSED = {
-  up: "This item is already first.",
-  down: "This item is already last.",
-  indent: "This item cannot be indented: it needs an item above it to go under.",
-  outdent: "This item is already at the top level.",
-  chooseTarget: "Choose where to move this item, then use Move to again.",
-  underSelf: "An item cannot move under itself.",
-  tooDeep: "This item has too many levels under it to move there.",
-};
+const doneText = () => ({
+  up: tx(menuForm(), "admin.js.menu_moved_up", "Item moved up. It is not saved yet."),
+  down: tx(menuForm(), "admin.js.menu_moved_down", "Item moved down. It is not saved yet."),
+  indent: tx(menuForm(), "admin.js.menu_indented", "Item indented. It is not saved yet."),
+  outdent: tx(menuForm(), "admin.js.menu_outdented", "Item moved out. It is not saved yet."),
+  dup: tx(menuForm(), "admin.js.menu_duplicated", "Item duplicated. It is not saved yet."),
+  moveto: tx(menuForm(), "admin.js.menu_moved", "Item moved. It is not saved yet."),
+  remove: tx(menuForm(), "admin.js.menu_removed", "Item removed with its sub-items. It is not saved yet."),
+  add: tx(menuForm(), "admin.js.menu_added", "Item added. It is not saved yet."),
+});
+const limitNotice = (max) => tx(menuForm(), "admin.js.menu_limit", "A menu holds at most {max} items.", { max });
+const refusal = () => ({
+  up: tx(menuForm(), "admin.js.menu_first", "This item is already first."),
+  down: tx(menuForm(), "admin.js.menu_last", "This item is already last."),
+  indent: tx(menuForm(), "admin.js.menu_no_indent", "This item cannot be indented: it needs an item above it to go under."),
+  outdent: tx(menuForm(), "admin.js.menu_top_level_already", "This item is already at the top level."),
+  chooseTarget: tx(menuForm(), "admin.js.menu_choose_target", "Choose where to move this item, then use Move to again."),
+  underSelf: tx(menuForm(), "admin.js.menu_under_self", "An item cannot move under itself."),
+  tooDeep: tx(menuForm(), "admin.js.menu_too_deep", "This item has too many levels under it to move there."),
+});
 
 function items(tree) {
   return [...tree.querySelectorAll(":scope > [data-hm-item]")];
@@ -107,7 +111,7 @@ function renumber(tree) {
       if (/^ item \d+/.test(el.textContent)) el.textContent = el.textContent.replace(/item \d+/, `item ${i + 1}`);
     });
     const lvl = li.querySelector("[data-hm-level]");
-    if (lvl) lvl.textContent = `Item ${i + 1}, level ${d + 1}`;
+    if (lvl) lvl.textContent = tx(menuForm(), "admin.js.menu_item_level", "Item {n}, level {level}", { n: i + 1, level: d + 1 });
   });
   // Duplicate and Remove take the sub-items along: say so exactly when there are some.
   all.forEach((li, i) => {
@@ -131,7 +135,7 @@ function syncMoveTo(tree) {
   sel.replaceChildren(...keep);
   items(tree).forEach((li, i) => {
     if (depthOf(li) !== 0) return;
-    const o = new Option(`Under ${li.querySelector('[name$=".label"]')?.value.trim() || UNTITLED}`, String(i));
+    const o = new Option(tx(menuForm(), "admin.js.menu_under", "Under {name}", { name: li.querySelector('[name$=".label"]')?.value.trim() || untitled() }), String(i));
     o.hmLi = li;
     o.selected = li === chosen;
     sel.append(o);
@@ -191,8 +195,13 @@ function inspectorField(suffix) {
 function targetSummary(li) {
   const label = field(li, "label")?.value.trim() ?? "";
   const type = li.dataset.type;
-  if (type === "none") return "No link";
-  const kind = type === "entity" ? "Page or post" : type === "archive" ? "Archive" : "Link";
+  if (type === "none") return tx(menuForm(), "admin.js.menu_no_link", "No link");
+  const kind =
+    type === "entity"
+      ? tx(menuForm(), "admin.js.menu_kind_entity", "Page or post")
+      : type === "archive"
+        ? tx(menuForm(), "admin.js.menu_kind_archive", "Archive")
+        : tx(menuForm(), "admin.js.menu_kind_link", "Link");
   const name = (type === "entity" ? field(li, "entity_q")?.value : type === "archive" ? field(li, "term_q")?.value : field(li, "url")?.value)?.trim() ?? "";
   return name && name !== label ? `${kind} · ${name}` : kind;
 }
@@ -255,14 +264,14 @@ function paintChips(li) {
 function refreshRow(li) {
   const label = field(li, "label")?.value.trim() ?? "";
   const title = li.querySelector(".hm-menutree__title");
-  if (title) title.textContent = label || UNTITLED;
+  if (title) title.textContent = label || untitled();
   const summary = li.querySelector(".hm-menutree__target-summary");
   if (summary) {
     summary.textContent = targetSummary(li);
     summary.toggleAttribute("data-hm-dup", li.dataset.type === "none"); // the chip already says No link
   }
-  const name = `Actions for ${label || UNTITLED}`;
-  li.querySelector("[data-hm-add-after]")?.setAttribute("aria-label", `Add an item after ${label || UNTITLED}`);
+  const name = tx(menuForm(), "admin.js.menu_actions_for", "Actions for {name}", { name: label || untitled() });
+  li.querySelector("[data-hm-add-after]")?.setAttribute("aria-label", tx(menuForm(), "admin.js.menu_add_after", "Add an item after {name}", { name: label || untitled() }));
   li.querySelector('[popovertarget][aria-haspopup="menu"]')?.setAttribute("aria-label", name);
   li.querySelector(".hm-menu")?.setAttribute("aria-label", name);
   const warn = problemOf(li) === "warn";
@@ -340,7 +349,7 @@ function init(root) {
       const bar = ui.state?.querySelector("[data-hm-savestate]");
       if (bar) {
         bar.dataset.state = dirty() ? "unsaved" : "saved";
-        bar.querySelector(".hm-savestate__text").textContent = dirty() ? "Unsaved changes" : "All changes saved";
+        bar.querySelector(".hm-savestate__text").textContent = dirty() ? tx(form, "admin.js.unsaved", "Unsaved changes") : tx(form, "admin.js.menu_all_saved", "All changes saved");
       }
       if (ui.undo) ui.undo.disabled = undoStack.length === 0;
       if (ui.redo) ui.redo.disabled = redoStack.length === 0;
@@ -416,10 +425,10 @@ function init(root) {
       const maxItems = Number(form.dataset.maxItems) || Infinity;
       let next = null;
       switch (name) {
-        case "up": next = moveBlock(rows, i, -1); if (!next) return REFUSED.up; break;
-        case "down": next = moveBlock(rows, i, 1); if (!next) return REFUSED.down; break;
-        case "indent": next = indentBlock(rows, i, max); if (!next) return REFUSED.indent; break;
-        case "outdent": next = outdentBlock(rows, i); if (!next) return REFUSED.outdent; break;
+        case "up": next = moveBlock(rows, i, -1); if (!next) return refusal().up; break;
+        case "down": next = moveBlock(rows, i, 1); if (!next) return refusal().down; break;
+        case "indent": next = indentBlock(rows, i, max); if (!next) return refusal().indent; break;
+        case "outdent": next = outdentBlock(rows, i); if (!next) return refusal().outdent; break;
         case "remove": next = removeBlock(rows, i)?.rows; break;
         case "dup":
           if (rows.length + blockEnd(rows, i) - i > maxItems) return limitNotice(maxItems);
@@ -428,10 +437,10 @@ function init(root) {
         case "moveto": {
           const v = document.getElementById("moveto-target")?.value ?? "";
           const parent = v === "top" ? null : /^\d+$/.test(v) ? Number(v) : -1;
-          if (parent !== null && !(parent >= 0 && parent < rows.length && rows[parent].depth === 0)) return REFUSED.chooseTarget;
-          if (parent !== null && parent >= i && parent < blockEnd(rows, i)) return REFUSED.underSelf;
+          if (parent !== null && !(parent >= 0 && parent < rows.length && rows[parent].depth === 0)) return refusal().chooseTarget;
+          if (parent !== null && parent >= i && parent < blockEnd(rows, i)) return refusal().underSelf;
           next = moveToParent(rows, i, parent, max);
-          if (!next) return REFUSED.tooDeep;
+          if (!next) return refusal().tooDeep;
           break;
         }
         default: return "";
@@ -448,7 +457,7 @@ function init(root) {
     function applyOp(name, li) {
       const refused = runOp(name, items(tree).indexOf(li));
       showNotice(refused);
-      if (!refused) announce(DONE[name]);
+      if (!refused) announce(doneText()[name]);
       return refused;
     }
 
@@ -473,7 +482,11 @@ function init(root) {
       place(tree, next);
       commit(rows);
       showNotice("");
-      announce(fresh.length === 1 ? DONE.add : `${fresh.length} items added. They are not saved yet.`);
+      announce(
+        fresh.length === 1
+          ? doneText().add
+          : txn(menuForm(), "admin.js.menu_added_n", fresh.length, "{n} items added. They are not saved yet.", "{n} item added. It is not saved yet."),
+      );
       return fresh.map((r) => r.li);
     }
     document.addEventListener("hm:op", (evt) => opMany(evt.detail.op, evt.detail.items));
@@ -495,7 +508,7 @@ function init(root) {
         if (done.before) commit(done.before);
       }
       showNotice(refused);
-      if (!refused) announce(DONE[name]);
+      if (!refused) announce(doneText()[name]);
       return refused;
     }
     form.addEventListener("click", (evt) => {

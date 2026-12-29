@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,9 @@ var (
 	// of parentheses (document.querySelector(".x")), the id and text are "..." literals.
 	txCall = regexp.MustCompile(`\btx\(((?:[^(),"'` + "`" + `]|\([^()]*\))*),\s*"((?:\\.|[^"\\\n])*)"\s*,\s*"((?:\\.|[^"\\\n])*)"`)
 	txAny  = regexp.MustCompile(`\btx\(`)
+	// txnCall is txn(<expr>, "<id>", <count expr>, "<other>", "<one>": a count tx.
+	txnCall = regexp.MustCompile(`\btxn\(((?:[^(),"'` + "`" + `]|\([^()]*\))*),\s*"((?:\\.|[^"\\\n])*)"\s*,\s*((?:[^(),"'` + "`" + `]|\([^()]*\))+),\s*"((?:\\.|[^"\\\n])*)"\s*,\s*"((?:\\.|[^"\\\n])*)"`)
+	txnAny  = regexp.MustCompile(`\btxn\(`)
 
 	// The literal rule is the one of the public script check in
 	// internal/admin/designcheck/public_literals_web_test.go, without its
@@ -41,7 +45,7 @@ var (
 )
 
 // ScanScripts walks root/ScriptRoot (*.js) and returns the literals that bypass
-// the catalog (kind "js") and the tx declarations (admin scope). A missing dir
+// the catalog (kind "js") and the tx and txn declarations (admin scope). A missing dir
 // gives nothing.
 func ScanScripts(root string) ([]Literal, []Decl, error) {
 	dir := filepath.Join(root, filepath.FromSlash(ScriptRoot))
@@ -92,37 +96,70 @@ func ScanScripts(root string) ([]Literal, []Decl, error) {
 }
 
 // ScanScript reads one script; name is root-relative (it forms the positions).
-// A tx call must have the literal shape tx(el, "admin.js.x", "English"); any
-// other tx( call is an error.
+// A tx call must have the literal shape tx(el, "admin.js.x", "English"), a txn
+// call txn(el, "admin.js.x", n, "other English", "one English"); any other tx( or
+// txn( call is an error. The strings of a call are declarations, not literals.
 func ScanScript(name string, src []byte) ([]Literal, []Decl, error) {
 	blank := func(c string) string { return strings.Repeat("\n", strings.Count(c, "\n")) }
 	s := jsBlockComment.ReplaceAllStringFunc(string(src), blank)
 	s = jsLineComment.ReplaceAllString(s, "")
 	line := func(i int) int { return strings.Count(s[:i], "\n") + 1 }
 
-	calls := txCall.FindAllStringSubmatchIndex(s, -1)
-	at := make(map[int]bool, len(calls))
-	for _, m := range calls {
+	// call is one well-formed tx (plural false) or txn (plural true) match.
+	type call struct {
+		m      []int
+		plural bool
+	}
+	var calls []call
+	at := make(map[int]bool)
+	for _, m := range txCall.FindAllStringSubmatchIndex(s, -1) {
+		calls = append(calls, call{m, false})
 		at[m[0]] = true
 	}
+	for _, m := range txnCall.FindAllStringSubmatchIndex(s, -1) {
+		calls = append(calls, call{m, true})
+		at[m[0]] = true
+	}
+	sort.Slice(calls, func(i, j int) bool { return calls[i].m[0] < calls[j].m[0] })
 	var errs []error
-	for _, m := range txAny.FindAllStringIndex(s, -1) {
-		if at[m[0]] || strings.HasSuffix(s[:m[0]], "function ") {
-			continue
+	for _, a := range []struct {
+		re  *regexp.Regexp
+		def string
+		msg string
+	}{
+		{txAny, "function ", "tx takes a literal id and English text: tx(el, \"admin.js.x\", \"Text\")"},
+		{txnAny, "function ", "txn takes a literal id, a count and English other and one texts: txn(el, \"admin.js.x\", n, \"{n} items\", \"{n} item\")"},
+	} {
+		for _, m := range a.re.FindAllStringIndex(s, -1) {
+			if at[m[0]] || strings.HasSuffix(s[:m[0]], a.def) {
+				continue
+			}
+			errs = append(errs, fmt.Errorf("%s:%d: %s", name, line(m[0]), a.msg))
 		}
-		errs = append(errs, fmt.Errorf("%s:%d: tx takes a literal id and English text: tx(el, \"admin.js.x\", \"Text\")", name, line(m[0])))
 	}
 	var decls []Decl
 	var masked strings.Builder
 	last := 0
-	for _, m := range calls {
+	for _, c := range calls {
+		m := c.m
 		pos := fmt.Sprintf("%s:%d", name, line(m[0]))
-		text, err := strconv.Unquote(`"` + s[m[6]:m[7]] + `"`)
+		unq := func(i int) (string, error) { return strconv.Unquote(`"` + s[m[2*i]:m[2*i+1]] + `"`) }
+		d := Decl{ID: s[m[4]:m[5]], Scope: i18n.ScopeAdmin, Pos: pos}
+		var err error
+		if c.plural {
+			var one string
+			if d.Text, err = unq(4); err == nil {
+				one, err = unq(5)
+			}
+			d.Plural = map[string]string{"one": one}
+		} else {
+			d.Text, err = unq(3)
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: tx text is not a valid string: %v", pos, err))
 			continue
 		}
-		decls = append(decls, Decl{ID: s[m[4]:m[5]], Text: text, Scope: i18n.ScopeAdmin, Pos: pos})
+		decls = append(decls, d)
 		masked.WriteString(s[last:m[0]])
 		for _, r := range s[m[0]:m[1]] {
 			if r == '\n' {

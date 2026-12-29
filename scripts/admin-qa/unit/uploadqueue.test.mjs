@@ -4,6 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createQueue, formatSize, outcome, percent, planBatches } from "../../../backend/web/admin/js/uploadqueue.js";
 
+// English texts, as mediaupload.js builds them with tx
+const reasons = { network: () => "Network error.", answered: (s) => `The server answered ${s}.`, failed: (s) => `The upload failed (HTTP ${s}).` };
+
 const files = (n, size = 1024, prefix = "f") => Array.from({ length: n }, (_, i) => ({ name: `${prefix}${i}.jpg`, size }));
 const ok = (batch) => ({ status: 200, json: { results: batch.map((f, i) => ({ name: f.name, ok: true, id: f.name + "-id", note: "" })) } });
 const tick = () => new Promise((r) => setImmediate(r));
@@ -56,7 +59,7 @@ test("outcome classifies answers", () => {
 
 test("100 files: two in flight, at most 20 per request, all done", async () => {
   const { send, log } = fakeSend(ok);
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(100));
   const s = await q.run();
   assert.equal(log.maxLive, 2);
@@ -72,7 +75,7 @@ test("a network error is retried file by file", async () => {
     if (n === 1) throw new Error("offline");
     return ok(b);
   });
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(3));
   const s = await q.run();
   assert.equal(s.done, 3);
@@ -84,7 +87,7 @@ test("a file that always answers 500 fails after 3 attempts with the server reas
     if (b.some((f) => f.name === "bad.jpg")) return { status: 500, json: { files: [], errors: ["Storage is down."] } };
     return ok(b);
   });
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add([...files(2), { name: "bad.jpg", size: 10 }, ...files(2, 10, "g")]);
   const s = await q.run();
   assert.equal(s.done, 4);
@@ -96,17 +99,17 @@ test("a file that always answers 500 fails after 3 attempts with the server reas
 });
 
 test("failure reasons without a JSON body", async () => {
-  const net = createQueue({ send: fakeSend(() => { throw new Error("x"); }).send });
+  const net = createQueue({ reasons, send: fakeSend(() => { throw new Error("x"); }).send });
   net.add(files(1));
   assert.equal((await net.run()).failed[0].reason, "Network error.");
-  const srv = createQueue({ send: fakeSend(() => ({ status: 503, json: null })).send });
+  const srv = createQueue({ reasons, send: fakeSend(() => ({ status: 503, json: null })).send });
   srv.add(files(1));
   assert.equal((await srv.run()).failed[0].reason, "The server answered 503.");
 });
 
 test("413 on a 20-file batch splits it into single sends", async () => {
   const { send, log } = fakeSend((b) => (b.length > 1 ? { status: 413, json: null } : ok(b)));
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(20));
   const s = await q.run();
   assert.equal(s.done, 20);
@@ -116,7 +119,7 @@ test("413 on a 20-file batch splits it into single sends", async () => {
 
 test("a single file answering 413 counts as an attempt", async () => {
   const { send, log } = fakeSend(() => ({ status: 413, json: { errors: ["Too large."] } }));
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(1));
   const s = await q.run();
   assert.equal(log.calls.length, 3);
@@ -128,7 +131,7 @@ test("a per-file validation error is listed and never retried", async () => {
     status: 422,
     json: { results: b.map((f, i) => (i === 1 ? { name: f.name, ok: false, error: "Not an image." } : { name: f.name, ok: true, id: "id" + i, note: i === 2 ? "Cleaned." : "" })) },
   }));
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(3));
   const s = await q.run();
   assert.equal(log.calls.length, 1);
@@ -139,7 +142,7 @@ test("a per-file validation error is listed and never retried", async () => {
 
 test("a results count that does not match the batch is a refusal", async () => {
   const { send } = fakeSend(() => ({ status: 200, json: { results: [] } }));
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(2));
   const s = await q.run();
   assert.equal(s.failed.length, 2);
@@ -148,7 +151,7 @@ test("a results count that does not match the batch is a refusal", async () => {
 
 test("a refusal fails every pending file and stops", async () => {
   const { send, log } = fakeSend(() => ({ status: 403, json: { files: [], errors: ["Session expired."] } }));
-  const q = createQueue({ send });
+  const q = createQueue({ reasons, send });
   q.add(files(100));
   const s = await q.run();
   assert.equal(s.failed.length, 100);
@@ -163,7 +166,7 @@ test("retryFailed re-sends only transient failures", async () => {
     if (b[0].name === "v.jpg") return { status: 422, json: { results: [{ name: "v.jpg", ok: false, error: "Not an image." }] } };
     return ok(b);
   });
-  const q = createQueue({ send, maxFiles: 1 });
+  const q = createQueue({ reasons, send, maxFiles: 1 });
   q.add([{ name: "t.jpg", size: 1 }, { name: "v.jpg", size: 1 }]);
   let s = await q.run();
   assert.equal(s.failed.length, 2);
@@ -180,7 +183,7 @@ test("a batch that fails transiently after a refusal is listed, not lost", async
     if (batch[0].name === "f0.jpg") return { status: 403, json: { files: [], errors: ["Session expired."] } };
     throw new Error("offline");
   });
-  const q = createQueue({ send, maxFiles: 2 });
+  const q = createQueue({ reasons, send, maxFiles: 2 });
   q.add(files(4));
   const s = await q.run();
   assert.equal(s.failed.length + s.done, 4);
@@ -195,7 +198,7 @@ test("progress: send gets a callback and summary().sending reports bytes", async
     await tick();
     return ok(batch);
   };
-  const q = createQueue({ send, onChange: (s) => seen.push(s) });
+  const q = createQueue({ reasons, send, onChange: (s) => seen.push(s) });
   q.add(files(1, 5e6));
   await q.run();
   const mid = seen.map((s) => s.sending[0]).find((r) => r && r.loaded === 50);
@@ -209,7 +212,7 @@ test("progress: a multi-file batch is one sending record", async () => {
     await tick();
     return ok(batch);
   };
-  const q = createQueue({ send, onChange: (s) => (rec ||= s.sending[0]) });
+  const q = createQueue({ reasons, send, onChange: (s) => (rec ||= s.sending[0]) });
   q.add(files(3, 1000));
   await q.run();
   assert.equal(rec.files.length, 3);
@@ -223,7 +226,7 @@ test("progress: sending is empty after the run and late progress is ignored", as
     cb = progress;
     return ok(batch);
   };
-  const q = createQueue({ send, onChange: () => calls++ });
+  const q = createQueue({ reasons, send, onChange: () => calls++ });
   q.add(files(1));
   const s = await q.run();
   assert.deepEqual(s.sending, []);
@@ -247,6 +250,7 @@ test("progress: a retried request starts again at 0", async () => {
   };
   const q = createQueue({
     send,
+    reasons,
     onChange: (s) => {
       if (n === 2 && s.sending[0] && !starts.length) starts.push(s.sending[0].loaded);
     },

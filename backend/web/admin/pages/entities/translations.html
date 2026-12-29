@@ -13,7 +13,7 @@
 {{template "hm/table" .Hreflang}}
 </section>
 {{with .Link}}{{template "hm/dialog-start" dict "ID" "link-copy" "Title" "Link an existing page" "Static" true "Description" "Pick a page of the same type in a language this page does not have yet."}}
-<form id="link-copy-form" method="post" action="{{.Action}}">{{template "hm/csrf" $}}{{template "hm/searchselect" dict "ID" "link-copy-page" "Name" "page" "Label" "Page" "Src" .Src "Required" true}}</form>
+<form id="link-copy-form" method="post" action="{{.Action}}">{{template "hm/csrf" $}}{{template "hm/searchselect" dict "ID" "link-copy-page" "V" $ "Name" "page" "Label" "Page" "Src" .Src "Required" true}}</form>
 {{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Link page" "PrimaryAttrs" (attrmap "form" "link-copy-form")}}{{end}}
 {{end}}
 {{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}

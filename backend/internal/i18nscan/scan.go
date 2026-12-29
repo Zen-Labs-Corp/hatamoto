@@ -302,6 +302,10 @@ func ScanAll(root string) (*Result, error) {
 	}
 	for _, r := range refs {
 		if !declared[r.ID] {
+			if r.Script {
+				errs = append(errs, fmt.Errorf("%s:%d: trScript id %q is not declared; read it in a script with tx(el, %q, \"English\")", r.File, r.Line, r.ID, r.ID))
+				continue
+			}
 			errs = append(errs, fmt.Errorf("%s:%d: tr id %q is not declared; declare it with i18n.AM", r.File, r.Line, r.ID))
 		}
 	}

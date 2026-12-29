@@ -9,8 +9,9 @@ const read = (p) => readFileSync(new URL(`../../../backend/web/admin/${p}`, impo
 test("the picker opens on a status region saying Loading images…, not a bare word", () => {
   const js = read("js/content.js");
   const open = js.slice(js.indexOf("async function openPicker"), js.indexOf('document.addEventListener("click"'));
-  assert.match(open, /hm-media-skeleton" role="status"/);
-  assert.match(open, /Loading images…/);
+  assert.match(open, /className = "hm-media-skeleton"/);
+  assert.match(open, /setAttribute\("role", "status"\)/);
+  assert.match(open, /tx\(shell\(\), "admin\.js\.loading_images", "Loading images…"\)/);
   assert.doesNotMatch(open, /textContent = "Loading…"/);
 });
 

@@ -6,6 +6,9 @@
 import { adminBase } from "@hm/adminpath";
 import { openConfirm } from "@hm/components";
 import { renumberOp, renumberRef, removeFocusIndex } from "@hm/listlogic";
+import { tx, txn } from "@hm/shelllogic";
+
+const shell = () => document.querySelector(".hm-toasts");
 
 // ---- slugs ---------------------------------------------------------------
 function slugify(s, sep) {
@@ -128,7 +131,7 @@ function initFormFields(root) {
     list.addEventListener("input", (evt) => {
       if (!evt.target.matches('input[name$=".label"]')) return;
       const t = evt.target.closest("[data-hm-field]").querySelector("[data-hm-field-label]");
-      if (t) t.textContent = evt.target.value.trim() || "Untitled field";
+      if (t) t.textContent = evt.target.value.trim() || tx(shell(), "admin.js.untitled_field", "Untitled field");
     });
     if (window.Sortable) {
       window.Sortable.create(list, { draggable: "[data-hm-field]", handle: "[data-hm-handle]", animation: 120, onEnd: () => renumberFormFields(list) });
@@ -159,6 +162,13 @@ let pickerLoad = 0;
 let pickerOpener = null;
 const pickerType = (path) => new URL(path, location.href).searchParams.get("type") ?? "";
 
+// PICKER_HTML is the dialog markup. It holds no text: the title is set in openPicker and
+// Cancel below, both through tx.
+const PICKER_HTML =
+  '<div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="hm-media-picker-title"></h2>' +
+  '<div class="hm-dialog__body" id="hm-media-picker-body" aria-live="polite"></div>' +
+  '<div class="hm-dialog__foot"><button class="hm-btn" type="button" data-hm-picker-close></button></div></div>';
+
 function pickerDialog() {
   let dlg = document.getElementById("hm-media-picker");
   if (dlg) return dlg;
@@ -166,10 +176,8 @@ function pickerDialog() {
   dlg.id = "hm-media-picker";
   dlg.className = "hm-dialog";
   dlg.setAttribute("aria-labelledby", "hm-media-picker-title");
-  dlg.innerHTML =
-    '<div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="hm-media-picker-title">Choose an image</h2>' +
-    '<div class="hm-dialog__body" id="hm-media-picker-body" aria-live="polite"></div>' +
-    '<div class="hm-dialog__foot"><button class="hm-btn" type="button" data-hm-picker-close>Cancel</button></div></div>';
+  dlg.innerHTML = PICKER_HTML;
+  dlg.querySelector("[data-hm-picker-close]").textContent = tx(shell(), "admin.common.cancel", "Cancel");
   // Esc or Cancel leave focus nowhere: return it to the opener (a pick focuses its field).
   dlg.addEventListener("close", () => {
     if (!document.activeElement || document.activeElement === document.body) pickerOpener?.focus();
@@ -222,7 +230,7 @@ async function openPicker(opener) {
   pickerTarget = document.getElementById(opener.dataset.hmMediaPicker);
   const body = dlg.querySelector("#hm-media-picker-body");
   const type = opener.dataset.hmMediaType || "";
-  const title = { document: "Choose a document", audio: "Choose an audio file" }[type] || "Choose an image";
+  const title = type === "document" ? tx(shell(), "admin.js.pick_document", "Choose a document") : type === "audio" ? tx(shell(), "admin.js.pick_audio", "Choose an audio file") : tx(shell(), "admin.js.pick_image", "Choose an image");
   dlg.querySelector("#hm-media-picker-title").textContent = title;
   const mine = ++pickerLoad;
   const kept = pickerPages.get(type);
@@ -232,7 +240,14 @@ async function openPicker(opener) {
     body.innerHTML = kept; // the server's own markup from the first open
     window.htmx?.process(body);
   } else {
-    body.innerHTML = '<div class="hm-media-skeleton" role="status"><span class="hm-visually-hidden">' + ({ document: "Loading documents…", audio: "Loading audio…" }[type] || "Loading images…") + "</span>" + "<i></i>".repeat(8) + "</div>";
+    const skeleton = document.createElement("div");
+    skeleton.className = "hm-media-skeleton";
+    skeleton.setAttribute("role", "status");
+    const hidden = document.createElement("span");
+    hidden.className = "hm-visually-hidden";
+    hidden.textContent = type === "document" ? tx(shell(), "admin.js.loading_documents", "Loading documents…") : type === "audio" ? tx(shell(), "admin.js.loading_audio", "Loading audio…") : tx(shell(), "admin.js.loading_images", "Loading images…");
+    skeleton.append(hidden, ...Array.from({ length: 8 }, () => document.createElement("i")));
+    body.replaceChildren(skeleton);
   }
   dlg.showModal();
   if (kept === undefined) {
@@ -240,7 +255,7 @@ async function openPicker(opener) {
       if (!window.htmx) throw new Error("no htmx");
       await loadPicker(body, adminBase() + "/media/picker" + (type ? "?type=" + encodeURIComponent(type) : ""));
     } catch {
-      if (mine === pickerLoad) body.textContent = "The library could not be loaded. Close this and try again.";
+      if (mine === pickerLoad) body.textContent = tx(shell(), "admin.js.picker_failed", "The library could not be loaded. Close this and try again.");
       return;
     }
     if (mine !== pickerLoad) return;
@@ -322,8 +337,8 @@ function rejection(file, accept, maxMB) {
   const types = accept.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
   const name = file.name.toLowerCase();
   const typeOK = !types.length || types.some((a) => (a.startsWith(".") ? name.endsWith(a) : a.endsWith("/*") ? file.type.startsWith(a.slice(0, -1)) : file.type === a));
-  if (!typeOK) return "This file type is not allowed.";
-  if (maxMB > 0 && file.size > maxMB * 1048576) return `Too large (the limit is ${maxMB} MB).`;
+  if (!typeOK) return tx(shell(), "admin.js.file_type", "This file type is not allowed.");
+  if (maxMB > 0 && file.size > maxMB * 1048576) return tx(shell(), "admin.js.file_too_large", "Too large (the limit is {mb} MB).", { mb: maxMB });
   return "";
 }
 
@@ -376,7 +391,7 @@ function initUpload(root) {
         } else {
           keep.items.add(f);
           const remove = tpl("[data-hm-remove]");
-          remove.setAttribute("aria-label", `Remove ${f.name}`);
+          remove.setAttribute("aria-label", tx(shell(), "admin.js.remove_name", "Remove {name}", { name: f.name }));
           const at = keep.files.length - 1;
           remove.addEventListener("click", () => render([...keep.files].filter((_, i) => i !== at), at));
           li.append(remove);
@@ -389,7 +404,7 @@ function initUpload(root) {
         const buttons = list?.querySelectorAll("[data-hm-remove]") ?? [];
         (buttons[removeFocusIndex(focusAt, buttons.length)] ?? input).focus();
       }
-      if (label && !keepLabel) label.textContent = keep.files.length ? `Upload ${keep.files.length} ${keep.files.length === 1 ? "file" : "files"}` : idle;
+      if (label && !keepLabel) label.textContent = keep.files.length ? txn(shell(), "admin.js.upload_files", keep.files.length, "Upload {n} files", "Upload {n} file") : idle;
       return keep.files.length;
     };
     // The picker uploads at once; a Remove click (focusAt set) never starts an upload.
@@ -420,14 +435,14 @@ function initUpload(root) {
       form.querySelector("[data-hm-upload-failed]")?.remove();
       if (bar) { bar.hidden = false; bar.value = 0; }
       if (submit) { submit.disabled = true; submit.setAttribute("aria-disabled", "true"); }
-      if (text) text.textContent = `Uploading ${names()}…`;
-      status("Waiting…");
+      if (text) text.textContent = tx(shell(), "admin.js.uploading", "Uploading {names}…", { names: names() });
+      status(tx(shell(), "admin.js.waiting", "Waiting…"));
     });
     form.addEventListener("htmx:xhr:progress", (e) => {
       if (!e.detail.lengthComputable) return;
       const pct = Math.round((e.detail.loaded / e.detail.total) * 100);
       if (bar) bar.value = pct;
-      if (text) text.textContent = `Uploading ${names()}… ${pct}%`;
+      if (text) text.textContent = tx(shell(), "admin.js.uploading_pct", "Uploading {names}… {pct}%", { names: names(), pct });
       status(`${pct}%`);
     });
     // htmx:xhr:loadend carries no xhr, so the outcome comes from htmx:afterRequest.
@@ -445,7 +460,7 @@ function initUpload(root) {
       li.dataset.hmUploadFailed = "";
       const msg = document.createElement("span");
       msg.className = "hm-field__error";
-      msg.textContent = "The upload failed.";
+      msg.textContent = tx(shell(), "admin.js.upload_failed", "The upload failed.");
       const retry = tpl("[data-hm-retry]");
       retry.addEventListener("click", () => form.requestSubmit());
       li.append(msg, retry);
@@ -462,7 +477,7 @@ document.addEventListener("click", (evt) => {
   if (ids.length === 0) return;
   const opened = openConfirm({
     action: btn.getAttribute("formaction"), message: btn.dataset.hmBulkConfirm.replace("{n}", String(ids.length)),
-    okLabel: btn.dataset.hmConfirmLabel || "Confirm", title: btn.dataset.hmConfirmTitle, danger: true, opener: btn,
+    okLabel: btn.dataset.hmConfirmLabel || undefined, title: btn.dataset.hmConfirmTitle, danger: true, opener: btn,
     fields: [["action", btn.value], ["confirmed", "1"], ["back", location.pathname + location.search], ...ids.map((id) => ["id", id])],
   });
   if (opened) evt.preventDefault();

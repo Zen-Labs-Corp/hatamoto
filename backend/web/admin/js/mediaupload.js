@@ -2,6 +2,7 @@
 // send them in batches (js/uploadqueue.js) and list what failed. content.js still lists
 // and filters the chosen files; without JavaScript the form posts as before.
 import { adminBase } from "@hm/adminpath";
+import { tx } from "@hm/shelllogic";
 import { createQueue, formatSize, percent } from "@hm/uploadqueue";
 
 function initQueue(form) {
@@ -97,7 +98,7 @@ function initQueue(form) {
         const bar = document.createElement("progress");
         bar.className = "hm-progress";
         bar.max = 100;
-        bar.setAttribute("aria-label", `Uploading ${label(r)}`);
+        bar.setAttribute("aria-label", tx(form, "admin.js.up_uploading", "Uploading {name}", { name: label(r) }));
         const pct = span("hm-muted", "0%");
         row = { li: item("hm-dropzone__file", span("", label(r)), span("hm-muted", formatSize(r.size)), bar, pct), bar, pct };
         shown.set(r.files, row);
@@ -128,7 +129,7 @@ function initQueue(form) {
     const now = Date.now();
     if (text && now - lastPaint >= 1000) {
       lastPaint = now;
-      let msg = `Sending ${handled} of ${s.total}`;
+      let msg = tx(form, "admin.js.up_sending", "Sending {done} of {total}", { done: handled, total: s.total });
       if (s.sending.length === 1) msg += `. ${label(s.sending[0])}`;
       text.textContent = msg;
     }
@@ -174,8 +175,13 @@ function initQueue(form) {
     if (failuresText) {
       failuresText.classList.toggle("hm-field__error", s.failed.length > 0);
       failuresText.textContent = s.failed.length
-        ? `Uploaded ${s.done} of ${s.total}. ${s.failed.length} failed.${canRetry ? " Retry failed sends them again." : ""}`
-        : `Uploaded ${s.done} of ${s.total}, with notes.`;
+        ? tx(form, "admin.js.up_failed_some", "Uploaded {done} of {total}. {failed} failed.{retry}", {
+            done: s.done,
+            total: s.total,
+            failed: s.failed.length,
+            retry: canRetry ? tx(form, "admin.js.up_retry_hint", " Retry failed sends them again.") : "",
+          })
+        : tx(form, "admin.js.up_with_notes", "Uploaded {done} of {total}, with notes.", { done: s.done, total: s.total });
     }
     if (failuresList) failuresList.hidden = false;
     if (retry) retry.hidden = !canRetry;
@@ -207,7 +213,17 @@ function initQueue(form) {
     target = folder?.value ?? "/";
     resetResult();
     setBusy(true);
-    queue = createQueue({ send, maxFiles, maxBytes, onChange: paint });
+    queue = createQueue({
+      send,
+      reasons: {
+        network: () => tx(form, "admin.js.up_network", "Network error."),
+        answered: (status) => tx(form, "admin.js.up_answered", "The server answered {status}.", { status }),
+        failed: (status) => tx(form, "admin.js.up_failed_http", "The upload failed (HTTP {status}).", { status }),
+      },
+      maxFiles,
+      maxBytes,
+      onChange: paint,
+    });
     queue.add(files);
     const result = queue.run();
     text?.focus(); // the button the user pressed is now disabled

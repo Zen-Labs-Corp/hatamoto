@@ -2,7 +2,7 @@
 // Run: node --test scripts/admin-qa/unit/shelllogic.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, photoFailed, photoFallback, phraseMatches, rememberSidebar, rememberedSidebar, safeStorage, tx, unsignedGatesMet } from "../../../backend/web/admin/js/shelllogic.js";
+import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, photoFailed, photoFallback, phraseMatches, rememberSidebar, rememberedSidebar, safeStorage, tx, txn, unsignedGatesMet } from "../../../backend/web/admin/js/shelllogic.js";
 
 // A form whose controls are named like the bulk toolbar: a field called "action" shadows form.action.
 const attrs = (o) => ({ getAttribute: (k) => o[k] ?? null });
@@ -197,4 +197,36 @@ test("tx fills {name} placeholders from own args only", () => {
   assert.equal(tx(null, "admin.js.x", "A {Bad}", { Bad: "x" }), "A {Bad}");
   assert.equal(tx(null, "admin.js.x", "A {name}", Object.create({ name: "x" })), "A {name}");
   assert.equal(tx(null, "admin.js.x", "{a} {b}", { a: "{b}", b: "z" }), "{b} z");
+});
+
+const pel = (m, lang = "en") => ({ dataset: { hmT: typeof m === "string" ? m : JSON.stringify(m) }, ownerDocument: { documentElement: { lang } } });
+
+test("txn gives English one for 1 and other otherwise", () => {
+  assert.equal(txn(null, "admin.js.x", 1, "{n} files", "{n} file"), "1 file");
+  assert.equal(txn(null, "admin.js.x", 2, "{n} files", "{n} file"), "2 files");
+  assert.equal(txn(null, "admin.js.x", 0, "{n} files", "{n} file"), "0 files");
+  assert.equal(txn({}, "admin.js.x", 2, "{n} files", "{n} file"), "2 files");
+});
+
+test("txn picks the pack form of the page language plural category", () => {
+  const en = pel({ "admin.js.x": "P {n}", "admin.js.x:one": "O {n}" });
+  assert.equal(txn(en, "admin.js.x", 1, "E {n}", "e {n}"), "O 1");
+  assert.equal(txn(en, "admin.js.x", 5, "E {n}", "e {n}"), "P 5");
+  const ru = pel({ "admin.js.x": "other {n}", "admin.js.x:one": "one {n}", "admin.js.x:few": "few {n}", "admin.js.x:many": "many {n}" }, "ru");
+  assert.equal(txn(ru, "admin.js.x", 21, "E", "e"), "one 21");
+  assert.equal(txn(ru, "admin.js.x", 3, "E", "e"), "few 3");
+  assert.equal(txn(ru, "admin.js.x", 5, "E", "e"), "many 5");
+  assert.equal(txn(pel({ "admin.js.x": "J {n}" }, "ja"), "admin.js.x", 1, "E", "e"), "J 1");
+  assert.equal(txn(pel({ "admin.js.x": "P {n}" }), "admin.js.x", 1, "E", "e"), "P 1");
+});
+
+test("txn falls back to other for an invalid lang and to English for bad data", () => {
+  assert.equal(txn(pel({ "admin.js.x": "P {n}", "admin.js.x:one": "O {n}" }, "not a tag!"), "admin.js.x", 1, "E", "e"), "P 1");
+  assert.equal(txn(pel("{bad"), "admin.js.x", 2, "E {n}", "e {n}"), "E 2");
+  assert.equal(txn(pel({ "admin.js.x": 3 }), "admin.js.x", 1, "E {n}", "e {n}"), "e 1");
+});
+
+test("txn fills {n} unless args names it, and other {name} from args", () => {
+  assert.equal(txn(null, "admin.js.x", 3, "{n} of {name}", "{n} of {name}", { n: "three", name: "pages" }), "three of pages");
+  assert.equal(txn(null, "admin.js.x", 3, "{n} of {name}", "{n} of {name}", { name: "pages" }), "3 of pages");
 });

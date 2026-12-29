@@ -153,7 +153,7 @@ try {
   // The passkey button, and its status line, show only when passkeys are enabled.
   if (await anon.locator("#passkey-status").count()) {
     check(((await scriptT(anon, "#passkey-status"))["admin.js.passkey_cancelled"] || "").startsWith("[nl] "), "site default Dutch: passkey status strings");
-  }
+  } else console.log("skip: no #passkey-status on the sign-in page (passkeys off)");
   await shot(anon, "admin-language-signin-1440-light.png");
   await anon.context().close();
   await p.goto(`${base}/admin/profile/security`);

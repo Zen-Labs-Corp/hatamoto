@@ -8,7 +8,7 @@
 {{template "hm/card-start" dict}}
 {{template "hm/csrf" $}}
 {{template "hm/field" dict "ID" "phrase" "Name" "phrase" "Label" "Phrase" "Value" .Phrase "Required" true "Help" "The words to look for in your content, for example: web design." "Error" (index .Errors "phrase") "Attrs" (attrmap "maxlength" "200" "autocomplete" "off")}}
-{{template "hm/searchselect" dict "ID" "target" "Name" "target" "Label" "Links to" "Required" true "Value" .Target "Selected" .TargetLabel "Src" (adminPath "pick" "entities") "Help" "The page the phrase links to." "Error" (index .Errors "target")}}
+{{template "hm/searchselect" dict "ID" "target" "V" $ "Name" "target" "Label" "Links to" "Required" true "Value" .Target "Selected" .TargetLabel "Src" (adminPath "pick" "entities") "Help" "The page the phrase links to." "Error" (index .Errors "target")}}
 {{template "hm/field" dict "ID" "anchor" "Name" "anchor" "Label" "Link text (optional)" "Value" .Anchor "Help" "Leave empty to use the phrase itself as the link text." "Error" (index .Errors "anchor") "Attrs" (attrmap "maxlength" "200" "autocomplete" "off")}}
 <div class="hm-row">
 {{template "hm/field" dict "ID" "priority" "Name" "priority" "Label" "Priority (1 to 100)" "Type" "number" "Value" .Priority "Help" "Higher priority rules are offered first." "Error" (index .Errors "priority") "Attrs" (attrmap "inputmode" "numeric" "min" "1" "max" "100")}}

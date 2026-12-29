@@ -4,7 +4,7 @@
 // boxes never leave the form, so what posts is what posted without this
 // script; only where they sit changes. components.js places the popover under
 // the trigger, focuses the search and returns focus on close.
-import { tx } from "@hm/shelllogic";
+import { tx, txn } from "@hm/shelllogic";
 
 const MAX_CHIPS = 3;
 let seq = 0;
@@ -58,7 +58,7 @@ function enhance(fs) {
       for (const b of on.slice(0, MAX_CHIPS)) value.append(el("span", "hm-msel__chip", { textContent: text(b.closest("label")) }));
       if (on.length > MAX_CHIPS) value.append(el("span", "hm-msel__more", { textContent: `+${on.length - MAX_CHIPS}` }));
     }
-    count.textContent = on.length ? `${on.length} selected` : tx(shell(), "admin.js.msel_none", "None selected");
+    count.textContent = on.length ? txn(shell(), "admin.js.n_selected", on.length, "{n} selected", "{n} selected") : tx(shell(), "admin.js.msel_none", "None selected");
     clear.disabled = on.length === 0;
   };
   list.addEventListener("change", paint);

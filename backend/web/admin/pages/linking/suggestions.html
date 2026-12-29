@@ -3,7 +3,7 @@
 {{define "main"}}{{with .Data}}{{template "hm/sectionheadact" dict "V" $}}
 {{template "hm/tabs" dict "Label" "Internal linking sections" "Items" .Tabs}}
 <form method="get" action="{{adminPath}}/settings/linking/suggestions" class="hm-row hm-explain__form" role="search">
-{{template "hm/searchselect" dict "ID" "entity" "Name" "entity" "Label" "Page" "Required" true "Value" .Entity "Selected" .Label "Src" (adminPath "pick" "entities") "Help" "Choose the page to look at."}}
+{{template "hm/searchselect" dict "ID" "entity" "V" $ "Name" "entity" "Label" "Page" "Required" true "Value" .Entity "Selected" .Label "Src" (adminPath "pick" "entities") "Help" "Choose the page to look at."}}
 {{template "hm/button" dict "Label" "Find suggestions" "Variant" "primary" "Type" "submit"}}
 </form>
 {{if .Err}}{{template "hm/flash" (dict "Kind" "error" "Message" .Err "Inline" true)}}{{else if .Asked}}

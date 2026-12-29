@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 
 import { readFileSync } from "node:fs";
 
-const src = readFileSync(new URL("../../../backend/web/admin/js/apikeys.js", import.meta.url), "utf8");
+// The script's one import is stubbed: a data: URL module cannot resolve @hm/*. English is tx's default.
+const src = readFileSync(new URL("../../../backend/web/admin/js/apikeys.js", import.meta.url), "utf8").replace(/^import \{ tx \} from "@hm\/shelllogic";$/m, "const tx = (el, id, en) => en;");
 let n = 0;
 // A data: URL with a unique tail is a fresh module each time, so the script runs again.
 const load = () => import(`data:text/javascript,${encodeURIComponent(src)}%0A//${++n}`);
