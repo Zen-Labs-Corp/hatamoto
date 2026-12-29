@@ -4,6 +4,14 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.auth.ask_new_link",
+      "text": "Ask for a new link"
+    },
+    {
+      "id": "admin.auth.back_to_sign_in",
+      "text": "Back to sign in"
+    },
+    {
       "id": "admin.auth.code",
       "text": "Code"
     },
@@ -14,6 +22,10 @@
     {
       "id": "admin.auth.code_intro",
       "text": "Enter the 6-digit code from your authenticator app."
+    },
+    {
+      "id": "admin.auth.command",
+      "text": "Command"
     },
     {
       "id": "admin.auth.continue_intro",
@@ -28,16 +40,52 @@
       "text": "Public demo login"
     },
     {
+      "id": "admin.auth.forgot_help",
+      "text": "We fill it into the command below."
+    },
+    {
+      "id": "admin.auth.forgot_intro",
+      "text": "Enter the email address of your account and we will send you a link."
+    },
+    {
       "id": "admin.auth.forgot_link",
       "text": "Forgot your password?"
+    },
+    {
+      "id": "admin.auth.forgot_no_mail",
+      "text": "Email is not set up on this site, so we cannot send a reset link. Ask an owner to run this command:"
+    },
+    {
+      "id": "admin.auth.forgot_sent_body",
+      "text": "If that address has an account, we sent a link to choose a new password. It works once and expires in an hour."
+    },
+    {
+      "id": "admin.auth.forgot_sent_title",
+      "text": "Check your email"
+    },
+    {
+      "id": "admin.auth.link_dead_body",
+      "text": "Reset links work once and expire after an hour."
+    },
+    {
+      "id": "admin.auth.link_dead_title",
+      "text": "This link no longer works"
     },
     {
       "id": "admin.auth.login_failed",
       "text": "Invalid email or password."
     },
     {
+      "id": "admin.auth.new_password",
+      "text": "New password"
+    },
+    {
       "id": "admin.auth.not_ready",
       "text": "The server is not ready."
+    },
+    {
+      "id": "admin.auth.passwords_differ",
+      "text": "The passwords do not match."
     },
     {
       "id": "admin.auth.provider_failed",
@@ -52,8 +100,48 @@
       "text": "Enter one of your recovery codes. Each one works once."
     },
     {
+      "id": "admin.auth.repeat_password",
+      "text": "Repeat the new password"
+    },
+    {
+      "id": "admin.auth.reset_failed",
+      "text": "We could not change the password. Try again."
+    },
+    {
+      "id": "admin.auth.reset_intro",
+      "text": "Use at least 12 characters. Signing in again is required on other devices."
+    },
+    {
+      "id": "admin.auth.reset_new_title",
+      "text": "Choose a new password"
+    },
+    {
+      "id": "admin.auth.reset_sign_in",
+      "text": "Password updated. Sign in with your new password."
+    },
+    {
+      "id": "admin.auth.reset_signed_in",
+      "text": "Password updated. You are signed in."
+    },
+    {
+      "id": "admin.auth.reset_title",
+      "text": "Reset your password"
+    },
+    {
+      "id": "admin.auth.save_password",
+      "text": "Save password"
+    },
+    {
+      "id": "admin.auth.send_link",
+      "text": "Send reset link"
+    },
+    {
       "id": "admin.auth.session_expired",
       "text": "Your session expired. Sign in again."
+    },
+    {
+      "id": "admin.auth.show_command",
+      "text": "Show the command"
     },
     {
       "id": "admin.auth.sign_in_passkey",
@@ -102,6 +190,14 @@
     {
       "id": "admin.auth.verify",
       "text": "Verify"
+    },
+    {
+      "id": "admin.auth.welcome",
+      "text": "Welcome. Your account is ready."
+    },
+    {
+      "id": "admin.auth.your_email",
+      "text": "Your email"
     },
     {
       "id": "admin.chrome.access_mode",
