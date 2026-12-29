@@ -4,7 +4,8 @@
 // dashboard, the entity list, General settings and a post's editor render dir=rtl: the sidebar's right edge
 // meets the viewport's, the table header resolves to the right edge, nothing overflows horizontally at 1440
 // and 390, light and dark. On the post editor (a post in locale en) the title and the body keep dir=ltr while
-// the page is mirrored. A tooltip aligned to the end stays inside the viewport. The run puts the profile back
+// the page is mirrored. A tooltip aligned to the end, shown by hovering, stays inside the viewport. On the dashboard probes built with the real classes
+// show the mirrored switch knob, select chevrons, menu depth guide, drawer side and border, breadcrumb separator and sidebar border. The run puts the profile back
 // to "Site default", removes the pack and switches unsigned packages off again, also after a failure.
 // Run: SHOTS=<dir> PG_BIN=<postgres bin> bash scripts/admin-qa/run-local.sh admin-rtl.mjs   (SHOTS: where screenshots go)   Exit 1 on any problem.
 import crypto from "node:crypto";
@@ -99,26 +100,65 @@ const until = async (url, ok) => {
   return false;
 };
 const noOverflow = (s) => s.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-// The first table header: its text-align, and the distance of its text from the header's right edge.
+// The first labelled table header (not the select-all column): its text-align, and the distance of its text from the header's right edge.
 const thInfo = (s) =>
   s.evaluate(() => {
-    const th = document.querySelector("table th");
+    const th = document.querySelector("table thead th:not(.hm-table__check)");
     if (!th) return null;
     const r = document.createRange();
     r.selectNodeContents(th);
     return { align: getComputedStyle(th).textAlign, gapRight: th.getBoundingClientRect().right - r.getBoundingClientRect().right, gapLeft: r.getBoundingClientRect().left - th.getBoundingClientRect().left };
   });
-// A tooltip aligned to the end: where its ::after box lands (null: none on the page, or not measurable).
-const tooltipBox = (s) =>
-  s.evaluate(() => {
-    const el = document.querySelector('[data-tooltip-align="end"]');
-    if (!el) return null;
-    const cs = getComputedStyle(el, "::after");
-    const r = el.getBoundingClientRect();
-    const left = r.left + parseFloat(cs.left);
+// A tooltip aligned to the end: hover the control past the tip's 300ms delay, then read the ::after box it
+// shows (null: no visible control on the page). A hidden pseudo-element has no used values, so it must be shown.
+const tooltipBox = async (s) => {
+  const el = s.locator('[data-tooltip-align="end"]:visible').first();
+  if (!(await el.count())) return null;
+  await el.hover();
+  await s.waitForTimeout(500);
+  const box = await el.evaluate((e) => {
+    const cs = getComputedStyle(e, "::after");
+    const left = e.getBoundingClientRect().left + parseFloat(cs.left);
     const width = parseFloat(cs.width);
-    return Number.isNaN(left) || Number.isNaN(width) ? null : { left, right: left + width, vw: innerWidth };
+    return { shown: cs.display !== "none", left, right: left + width, vw: innerWidth };
   });
+  await s.mouse.move(0, 0);
+  return box;
+};
+// The mirrored overrides of this step, read from probe elements built with the real component classes
+// (a real page may not hold a drawer, a menu tree or a two-level breadcrumb).
+const mirrorProbe = (s) =>
+  s.evaluate(() => {
+    const host = document.createElement("div");
+    host.innerHTML =
+      '<label class="hm-field__check hm-switch"><input id="p-off" class="hm-field__box" type="checkbox" role="switch"></label>' +
+      '<label class="hm-field__check hm-switch"><input id="p-on" class="hm-field__box" type="checkbox" role="switch" checked></label>' +
+      '<select id="p-sel" class="hm-field__control"><option>a</option></select>' +
+      '<button id="p-trig" type="button" class="hm-select__trigger">a</button>' +
+      '<ol class="hm-topbar__crumbs"><li>a</li><li id="p-crumb">b</li></ol>' +
+      '<div class="hm-menuform" data-hm-js><div id="p-tree" class="hm-menutree__item">a</div></div>' +
+      '<dialog id="p-drawer" class="hm-dialog" data-side="end"><div class="hm-dialog__panel">x</div></dialog>';
+    document.body.append(host);
+    const drawer = host.querySelector("#p-drawer");
+    drawer.show();
+    const dcs = getComputedStyle(drawer);
+    const dr = drawer.getBoundingClientRect();
+    const sb = getComputedStyle(document.querySelector("#hm-sidebar"));
+    const out = {
+      knobOn: getComputedStyle(host.querySelector("#p-on"), "::after").transform,
+      knobOff: getComputedStyle(host.querySelector("#p-off"), "::after").transform,
+      crumb: getComputedStyle(host.querySelector("#p-crumb"), "::before").content,
+      tree: getComputedStyle(host.querySelector("#p-tree")).backgroundPosition,
+      select: getComputedStyle(host.querySelector("#p-sel")).backgroundPosition,
+      trigger: getComputedStyle(host.querySelector("#p-trig")).backgroundPosition,
+      drawer: { left: dr.left, right: dr.right, vw: innerWidth, borderL: dcs.borderLeftWidth, borderR: dcs.borderRightWidth, anim: dcs.animationName },
+      sidebar: { borderL: sb.borderLeftWidth, borderR: sb.borderRightWidth },
+    };
+    host.remove();
+    return out;
+  });
+// The first value of a background-position: the chevron sits at the left edge when it is a small px offset, not "100%"/calc.
+const chevronAtLeft = (pos) => /^\d+(\.\d+)?px /.test(pos);
 
 try {
   // 1. Allow unsigned packages for an hour.
@@ -174,7 +214,22 @@ try {
         }
       }
       const tip = await tooltipBox(s);
-      if (tip) check(tip.left >= -1 && tip.right <= tip.vw + 1, `${tag}: the end-aligned tooltip stays in the viewport`, JSON.stringify(tip));
+      if (tip) check(tip.shown && tip.left >= -1 && tip.right <= tip.vw + 1, `${tag}: the end-aligned tooltip shows and stays in the viewport`, JSON.stringify(tip));
+      if (name === "dashboard") {
+        const m = await mirrorProbe(s);
+        check(m.knobOn === "matrix(1, 0, 0, 1, -14, 0)", `${tag}: the checked switch knob moves to the left`, m.knobOn);
+        check(m.knobOff === "none", `${tag}: the unchecked switch knob stays put`, m.knobOff);
+        check(chevronAtLeft(m.select), `${tag}: the select chevron is on the left`, m.select);
+        check(chevronAtLeft(m.trigger), `${tag}: the select trigger chevron is on the left`, m.trigger);
+        check(m.tree.startsWith("100%") || m.tree.startsWith("right"), `${tag}: the menu depth guide is on the right`, m.tree);
+        check(m.drawer.left < 1 && m.drawer.right < m.drawer.vw, `${tag}: the drawer opens at the left (end) edge`, JSON.stringify(m.drawer));
+        check(m.drawer.borderR === "1px" && m.drawer.borderL === "0px", `${tag}: the drawer border is on its right (page) side`, JSON.stringify(m.drawer));
+        check(m.drawer.anim === "hm-drawer-in-rtl", `${tag}: the drawer slides in from the left`, m.drawer.anim);
+        if (width === 1440) {
+          check(m.crumb === '"\u2039"', `${tag}: the breadcrumb separator points left`, m.crumb);
+          check(m.sidebar.borderL === "1px" && m.sidebar.borderR === "0px", `${tag}: the sidebar border is on its left (page) side`, JSON.stringify(m.sidebar));
+        }
+      }
       await shot(s, `admin-rtl-${name}-${width}-${theme}.png`);
     }
     await s.context().close();
