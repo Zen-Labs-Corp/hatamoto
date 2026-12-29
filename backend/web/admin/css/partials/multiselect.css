@@ -1,7 +1,7 @@
 /* hm MultiSelect (js/multiselect.js, after Tremor): a select-like trigger
    with the chosen items as chips, opening a popover with a search box and the
    fieldset's own checkboxes. Without the script the fieldset is a plain list. */
-.hm-msel__trigger { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--color-paper); color: var(--color-sumi); font: inherit; font-size: var(--text-md); text-align: left; cursor: pointer; }
+.hm-msel__trigger { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h); padding-block: var(--space-1); padding-inline: var(--space-3) var(--space-2); border: 1px solid var(--border-field); border-radius: var(--radius-sm); background: var(--color-paper); color: var(--color-sumi); font: inherit; font-size: var(--text-md); text-align: start; cursor: pointer; }
 .hm-msel__trigger:hover { border-color: var(--color-hai); }
 .hm-msel__trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 .hm-msel__value { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; }
@@ -16,9 +16,9 @@
 .hm-msel__filter { flex: none; height: 32px; margin: var(--space-2) var(--space-2) 0; width: auto; font-size: var(--text-sm); }
 .hm-msel__pop .hm-msel__list { list-style: none; margin: 0; padding: var(--space-1); overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 0; }
 /* Rows: the li carries the hover and padding (hm-depth-N keeps the tree indent), the label only a margin. */
-.hm-msel__pop .hm-msel__list > li { padding-block: var(--space-1-5); padding-right: var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.hm-msel__pop .hm-msel__list > li { padding-block: var(--space-1-5); padding-inline-end: var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm); }
 .hm-msel__pop .hm-msel__list > li:hover { background: var(--surface-hover); }
-.hm-msel__list > li > label { margin-left: var(--space-2); }
+.hm-msel__list > li > label { margin-inline-start: var(--space-2); }
 .hm-msel__empty { margin: 0; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--color-hai); }
 .hm-msel__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-kinu); font-size: var(--text-xs); color: var(--color-hai); }
 .hm-msel__clear { padding: var(--space-0-5) var(--space-1-5); border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-accent); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
