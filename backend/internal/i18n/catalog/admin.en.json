@@ -1196,6 +1196,10 @@
       "text": "Pressed"
     },
     {
+      "id": "admin.js.bs_cx_state",
+      "text": "State"
+    },
+    {
       "id": "admin.js.bs_deleted",
       "text": "Deleted {name}."
     },
@@ -3573,6 +3577,10 @@
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
     {
+      "id": "admin.js.bs_st_align",
+      "text": "Align"
+    },
+    {
       "id": "admin.js.bs_st_align_center",
       "text": "Align center"
     },
@@ -3591,6 +3599,10 @@
     {
       "id": "admin.js.bs_st_center",
       "text": "Center"
+    },
+    {
+      "id": "admin.js.bs_st_custom",
+      "text": "Custom"
     },
     {
       "id": "admin.js.bs_st_ease",
@@ -3649,6 +3661,14 @@
       "text": "Use a length like 80px or 5rem."
     },
     {
+      "id": "admin.js.bs_st_gap_hint",
+      "text": "Space between blocks comes from the section's Gap."
+    },
+    {
+      "id": "admin.js.bs_st_gap_hint_px",
+      "text": "Space between blocks comes from the section's Gap ({gap})."
+    },
+    {
       "id": "admin.js.bs_st_hint_border",
       "text": "A width shows only once a border style is set."
     },
@@ -3661,6 +3681,10 @@
       "text": "Left"
     },
     {
+      "id": "admin.js.bs_st_loading",
+      "text": "Loading style options…"
+    },
+    {
       "id": "admin.js.bs_st_medium",
       "text": "Medium"
     },
@@ -3671,6 +3695,10 @@
     {
       "id": "admin.js.bs_st_none",
       "text": "None"
+    },
+    {
+      "id": "admin.js.bs_st_normal_at",
+      "text": "Normal, {at}"
     },
     {
       "id": "admin.js.bs_st_right",
@@ -3691,6 +3719,34 @@
     {
       "id": "admin.js.bs_st_small",
       "text": "Small"
+    },
+    {
+      "id": "admin.js.bs_st_state_focus",
+      "text": "State: Focus. Canvas shows focus."
+    },
+    {
+      "id": "admin.js.bs_st_state_hover",
+      "text": "State: Hover. Canvas shows hover."
+    },
+    {
+      "id": "admin.js.bs_st_state_normal",
+      "text": "State: Normal."
+    },
+    {
+      "id": "admin.js.bs_st_state_other",
+      "text": "State: {state}. Canvas shows {state}."
+    },
+    {
+      "id": "admin.js.bs_st_state_parent_hover",
+      "text": "State: Parent hover. Canvas shows parent hover."
+    },
+    {
+      "id": "admin.js.bs_st_state_pressed",
+      "text": "State: Pressed. Canvas shows pressed."
+    },
+    {
+      "id": "admin.js.bs_st_text_style",
+      "text": "Text style"
     },
     {
       "id": "admin.js.bs_st_tr_all",
@@ -3715,6 +3771,10 @@
     {
       "id": "admin.js.bs_st_tr_transform_shadow",
       "text": "Transform and shadow"
+    },
+    {
+      "id": "admin.js.bs_st_value_set_here",
+      "text": "A value is set here"
     },
     {
       "id": "admin.js.bs_start_blank",

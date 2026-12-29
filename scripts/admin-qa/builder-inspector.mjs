@@ -140,7 +140,7 @@ await check("select the section: header, context line, groups and box model show
   await ctx.waitFor({ state: "visible", timeout: 4000 });
   const pill = (await ctx.locator(".hm-bs-ctx__bp").innerText()).trim();
   if (!/Desktop/i.test(pill)) throw new Error(`width pill reads "${pill}"`);
-  if (!(await p.locator('select[aria-label="State"]').first().isVisible())) throw new Error("no State dropdown");
+  if (!(await p.locator('select[data-hm-bs-ctx-state]').first().isVisible())) throw new Error("no State dropdown");
   if (!(await p.locator('.hm-bs-bm__p input[data-side]').count() === 4)) throw new Error("the box model does not show four padding numbers");
   await shot("inspector-section.png");
   return `pill "${pill}", State dropdown, four padding numbers`;
@@ -189,7 +189,7 @@ await check("A1 margin: the Effects header also ends inside the pane with a clas
   await settle(500);
   let undos = 1;
   const out = [];
-  const hover = async (on) => { await p.locator('select[aria-label="State"]').first().selectOption(on ? "hover" : ""); await settle(400); };
+  const hover = async (on) => { await p.locator('select[data-hm-bs-ctx-state]').first().selectOption(on ? "hover" : ""); await settle(400); };
   try {
     out.push(await inside("bare"));
     await hover(true);
@@ -329,7 +329,7 @@ await check("Phone: set padding top; it lands on sm only, Desktop and Tablet key
 });
 
 await check("Phone: the Hover state writes the sm:hover key (a theme colour pill in Fill); Normal goes back; undo and redo", async () => {
-  await p.locator('select[aria-label="State"]').first().selectOption("hover");
+  await p.locator('select[data-hm-bs-ctx-state]').first().selectOption("hover");
   await settle(500);
   const note = (await p.locator(".hm-bs-ctx__note").innerText()).trim();
   if (!/Hover/.test(note)) throw new Error(`the context note reads "${note}"`);
@@ -345,7 +345,7 @@ await check("Phone: the Hover state writes the sm:hover key (a theme colour pill
   if (!v) throw new Error(`${k}.bg is not set`);
   if ((await authored(sec.id, "sm", "bg")) !== null || (await authored(sec.id, "base", "bg")) !== null) throw new Error("the colour leaked into a stateless key");
   await undoRedo(sec.id, k, "bg", null, v);
-  await p.locator('select[aria-label="State"]').first().selectOption("");
+  await p.locator('select[data-hm-bs-ctx-state]').first().selectOption("");
   await settle(300);
   return `${k}.bg ${v}`;
 });

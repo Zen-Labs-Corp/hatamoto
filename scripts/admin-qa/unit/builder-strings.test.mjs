@@ -62,6 +62,7 @@ const pack = {
   "admin.js.bs_fg_corners": "[p] corners",
   "admin.js.bs_fg_more_layout": "[p] more layout",
   "admin.js.bs_short_gap": "[p] gap",
+  "admin.js.bs_cx_state": "[p] state",
   "admin.js.bs_sn_ml": "[p] ml",
   "admin.js.bs_st_ease_in": "[p] ease in",
   "admin.js.bs_st_ms": "[p] {n}ms",
@@ -321,6 +322,17 @@ test("the Style tab tables read the pack", async () => {
   assert.ok(ease.some(([v, n]) => v === "linear" && n === "Linear"));
   assert.deepEqual(control({ key: "tdur", kind: "enum", enum: { 75: 1 } }).options, [["75", "[p] 75ms"]]);
   assert.deepEqual(control({ key: "shadow", kind: "enum", enum: { sm: 1 } }).options, [["sm", "[p] small"]]);
+});
+
+// contextLine and mountStyle need a DOM (stubs live in builder-inspctx / builder-style tests, no shared helper): checked at the source.
+test("the State select and the State announcement read the pack", () => {
+  const dir = "../../../backend/web/admin/js/builder/";
+  const ctx = readFileSync(new URL(dir + "inspctx.js", import.meta.url), "utf8");
+  assert.ok(ctx.includes('"data-hm-bs-ctx-state": "", "aria-label": tx(bsT(), "admin.js.bs_cx_state", "State")'));
+  const src = readFileSync(new URL(dir + "style.js", import.meta.url), "utf8");
+  assert.match(src, /case "hover": return tx\(bsT\(\), "admin\.js\.bs_st_state_hover", "State: Hover\. Canvas shows hover\."\)/);
+  assert.match(src, /querySelector\("select\[data-hm-bs-ctx-state\]"\)/);
+  assert.equal(pack["admin.js.bs_cx_state"], "[p] state");
 });
 
 const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];

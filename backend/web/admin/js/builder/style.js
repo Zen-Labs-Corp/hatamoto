@@ -139,6 +139,18 @@ const FLEX = ["dir", "ai", "jc", "ac", "wrap", "gap", "rgap", "cgap"];
 const GRID = ["cols", "gtc", "rows", "gap", "rgap", "cgap", "ai", "jc", "ac"];
 const OFFSETS = ["top", "right", "bottom", "left", "z", "scrollmt"];
 
+/** What choosing a State says: one whole sentence per state (a pack cannot lowercase a name). */
+function stateSaid(id) {
+  switch (id) {
+    case "": return tx(bsT(), "admin.js.bs_st_state_normal", "State: Normal.");
+    case "hover": return tx(bsT(), "admin.js.bs_st_state_hover", "State: Hover. Canvas shows hover.");
+    case "focus": return tx(bsT(), "admin.js.bs_st_state_focus", "State: Focus. Canvas shows focus.");
+    case "active": return tx(bsT(), "admin.js.bs_st_state_pressed", "State: Pressed. Canvas shows pressed.");
+    case "parent-hover": return tx(bsT(), "admin.js.bs_st_state_parent_hover", "State: Parent hover. Canvas shows parent hover.");
+    default: return tx(bsT(), "admin.js.bs_st_state_other", "State: {state}. Canvas shows {state}.", { state: id });
+  }
+}
+
 /** Whether any breakpoint of node positions it (offsets and stack order only matter then). */
 export const positioned = (node) => Object.values(node.s ?? {}).some((s) => s?.pos && s.pos !== "static");
 
@@ -219,14 +231,13 @@ let refocus = false; // a State choice remounts the panel: the new State select 
  * flagged and never committed. Controls update in place after a commit: nothing redraws.
  */
 export function mountStyle({ node, parent = null, table, bp: device, state = "", onState = () => {}, onDevice = null, display, presets = [], palette: bootPalette = null, only = "", user = "", size = () => null, onEditSiteColours = null, commit: commitStyle, commitMany, announce = () => {} }) {
-  if (!table) return h("p", { class: "hm-muted", text: "Loading style options…" });
+  if (!table) return h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_st_loading", "Loading style options…") });
   const bp = state ? `${device}:${state}` : device; // the style-map key every control reads and writes
   const sizesMenu = onDevice ? import("@hm/builder/propmenu") : null; // the per-row sizes menu is a lazy chunk, loaded once per mount
-  const lab = (k) => (state && !k.includes(":") ? `Normal, ${atLabel(k)}` : atLabel(k));
+  const lab = (k) => (state && !k.includes(":") ? tx(bsT(), "admin.js.bs_st_normal_at", "Normal, {at}", { at: atLabel(k) }) : atLabel(k));
   const pick = (id) => {
     refocus = true;
-    const name = stateChoices(parent).find(([s]) => s === id)?.[1] ?? id;
-    announce(id ? `State: ${name}. Canvas shows ${name.toLowerCase()}.` : "State: Normal.");
+    announce(stateSaid(id));
     onState(id);
   };
   const root = h("div", { class: "hm-bs-style" }, ...(only ? [] : [contextLine({ device, state, choices: stateChoices(parent), onState: pick })]));
@@ -249,7 +260,11 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     }
   }
   /** "Change Font size (Tablet)": the history label of a write at a width and state; several keys read "Change style". */
-  const styleLabel = (keys, at) => (keys.length === 1 ? `Change ${NAMES[keys[0]] ?? keys[0]}${at === "base" ? "" : ` (${atLabel(at)})`}` : "Change style");
+  const styleLabel = (keys, at) => {
+    if (keys.length !== 1) return tx(bsT(), "admin.js.bs_hl_change_style", "Change style");
+    const prop = NAMES[keys[0]] ?? keys[0];
+    return at === "base" ? tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop }) : tx(bsT(), "admin.js.bs_hl_change_at", "Change {prop} ({device})", { prop, device: atLabel(at) });
+  };
   /** The screen's commit, remembering the value so the Position group can show its offsets once a pos is set. */
   function commit(key, value, at = bp, opts) {
     if (!commitStyle(key, value, at, { label: styleLabel([key], at), ...opts })) return false;
@@ -279,7 +294,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     for (const b of boxModels) b.paint();
     for (const paint of [...widthRows, ...typePresets]) paint();
   }
-  const visibility = { paint: null, show: null }; // the Show on paint function and the "Show as" field
+  const visibility = { paint: null, show: null }; // the Show on paint function and the Show as field
   const groups = []; // [{entries, dot}] of the group headers
   const boxModels = []; // the Spacing group's box model
   const typePresets = []; // the Text style select's paint: it follows fs and fw
@@ -293,13 +308,13 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     if (entry && table.some((e) => e.key === "hide")) {
       const show = showOnRow();
       visibility.show = { entry, box: field(entry) };
-      root.append(h("div", { class: "hm-bs-grp" }, h("h4", { class: "hm-bs-grp__hd", text: "Visibility" }), h("div", { class: "hm-bs-grp__b" }, show, visibility.show.box)));
+      root.append(h("div", { class: "hm-bs-grp" }, h("h4", { class: "hm-bs-grp__hd", text: tx(bsT(), "admin.js.bs_sg_visibility", "Visibility") }), h("div", { class: "hm-bs-grp__b" }, show, visibility.show.box)));
     }
     return root;
   }
   for (const g of figmaGroups(groupsFor(table, cur, parent, state, new Set(["display"])), cur)) {
     const dot = h("span", { class: "hm-bs-dot", "data-dot": "set", hidden: true, "aria-hidden": "true" });
-    const vh = h("span", { class: "hm-visually-hidden", hidden: true, text: "A value is set here" });
+    const vh = h("span", { class: "hm-visually-hidden", hidden: true, text: tx(bsT(), "admin.js.bs_st_value_set_here", "A value is set here") });
     const gid = `hm-bs-g${++uid}`;
     const memo = `${cur.id}:${g.id}`;
     const open = openGroups.get(memo) ?? initialOpen(g.id, groupHasValue(g.entries, (k) => ownValue(cur, bp, k)), cur);
@@ -323,7 +338,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   paintGroups();
   if (refocus) {
     refocus = false;
-    queueMicrotask(() => (root.querySelector('select[aria-label="State"]') ?? root.ownerDocument.querySelector('.hm-bs-ctxhost select[aria-label="State"]'))?.focus()); // after the caller has attached the panel (the inspector moves the context line, State select included, out of this body)
+    queueMicrotask(() => (root.querySelector("select[data-hm-bs-ctx-state]") ?? root.ownerDocument.querySelector(".hm-bs-ctxhost select[data-hm-bs-ctx-state]"))?.focus()); // after the caller has attached the panel (the inspector moves the context line, State select included, out of this body)
   }
   return root;
 
@@ -339,14 +354,14 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     switch (g.id) {
       case "Layout": {
         const maxw = one("maxw", undefined, { inline: true }); // before the buttons: they write through its apply
-        return [...(maxw.length ? [widthRow(by.get("maxw")), labelled("Max width", maxw[0])] : []), ...one("ai", "Align", { buttons: BUTTON_ROWS.ai }), ...pair("gap", "minh")];
+        return [...(maxw.length ? [widthRow(by.get("maxw")), labelled(NAMES.maxw, maxw[0])] : []), ...one("ai", tx(bsT(), "admin.js.bs_st_align", "Align"), { buttons: BUTTON_ROWS.ai }), ...pair("gap", "minh")];
       }
       case "Corners":
         return pair("radius", "bw");
       case "Effects":
         return one("shadow", undefined, { buttons: BUTTON_ROWS.shadow });
       case "Typography":
-        return [...typeRow(by), ...pair("fs", "fw"), ...pair("lh", "ls"), ...one("ta", "Align", { buttons: BUTTON_ROWS.ta }), ...one("color")];
+        return [...typeRow(by), ...pair("fs", "fw"), ...pair("lh", "ls"), ...one("ta", tx(bsT(), "admin.js.bs_st_align", "Align"), { buttons: BUTTON_ROWS.ta }), ...one("color")];
       case "Spacing":
         return [...pair("mt", "mb"), ...gapHint(by)];
       default:
@@ -366,7 +381,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const t = /^space-\d+$/.test(v ?? "") ? palette.space?.[v.slice(6)] : v;
     const m = /^(\d+(?:\.\d+)?)(px|rem|em)$/.exec(t ?? "");
     const shown = m ? `${Math.round(Number(m[1]) * (m[2] === "px" ? 1 : 16))}px` : null;
-    return [h("p", { class: "hm-bs-hintline", text: `Space between blocks comes from the section's Gap${shown ? ` (${shown})` : ""}.` })];
+    return [h("p", { class: "hm-bs-hintline", text: shown ? tx(bsT(), "admin.js.bs_st_gap_hint_px", "Space between blocks comes from the section's Gap ({gap}).", { gap: shown }) : tx(bsT(), "admin.js.bs_st_gap_hint", "Space between blocks comes from the section's Gap.") })];
   }
 
   /** The Text style select: one option per site font size (palette.fs), writing fs and fw together (one undo step). Bigger sizes are bold, smaller regular; "Custom" when the two do not match one. */
@@ -380,7 +395,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     if (!steps.length) return [];
     const weight = (v) => (px(v) >= 24 ? "bold" : "normal");
     const id = `hm-bs-s${++uid}`;
-    const sel = h("select", { id, class: "hm-field__control hm-bs-ctl" }, h("option", { value: "", text: "Custom" }), ...steps.map(([t, v]) => h("option", { value: t, text: `${t} (${v})` })));
+    const sel = h("select", { id, class: "hm-field__control hm-bs-ctl" }, h("option", { value: "", text: tx(bsT(), "admin.js.bs_st_custom", "Custom") }), ...steps.map(([t, v]) => h("option", { value: t, text: `${t} (${v})` })));
     const paint = () => {
       const fs = ownValue(cur, bp, "fs");
       sel.value = steps.some(([t, v]) => t === fs && ownValue(cur, bp, "fw") === weight(v)) ? fs : "";
@@ -388,11 +403,11 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     sel.addEventListener("change", () => {
       const step = steps.find(([t]) => t === sel.value);
       if (!step) return paint();
-      if (!commitBatch([{ key: "fs", value: step[0] }, { key: "fw", value: weight(step[1]) }], bp, { label: "Change Text style" })) paint();
+      if (!commitBatch([{ key: "fs", value: step[0] }, { key: "fw", value: weight(step[1]) }], bp, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_st_text_style", "Text style") }) })) paint();
     });
     typePresets.push(paint);
     paint();
-    return [h("div", { class: "hm-field hm-bs-field" }, h("div", { class: "hm-bs-head" }, h("label", { class: "hm-field__label hm-bs-lbl", for: id, text: "Text style" })), sel)];
+    return [h("div", { class: "hm-field hm-bs-field" }, h("div", { class: "hm-bs-head" }, h("label", { class: "hm-field__label hm-bs-lbl", for: id, text: tx(bsT(), "admin.js.bs_st_text_style", "Text style") })), sel)];
   }
 
   /** The legacy full rows of the keys behind a group's More toggle, shown or hidden by the toggle (closed, not removed: the controls keep painting). */
