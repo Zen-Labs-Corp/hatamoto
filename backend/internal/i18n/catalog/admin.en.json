@@ -1109,6 +1109,42 @@
       "text": "Shown"
     },
     {
+      "id": "admin.js.bs_ct_call",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.js.bs_ct_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.js.bs_ct_label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.js.bs_ct_label_ph",
+      "text": "Chat on WhatsApp"
+    },
+    {
+      "id": "admin.js.bs_ct_message",
+      "text": "Prefilled message"
+    },
+    {
+      "id": "admin.js.bs_ct_message_ph",
+      "text": "Hello, I have a question"
+    },
+    {
+      "id": "admin.js.bs_ct_to",
+      "text": "Number / address"
+    },
+    {
+      "id": "admin.js.bs_ct_to_help",
+      "text": "A phone number or an email address. Leave it blank to use the business profile."
+    },
+    {
+      "id": "admin.js.bs_ct_to_ph",
+      "text": "Blank = business profile"
+    },
+    {
       "id": "admin.js.bs_cut_n",
       "text": "Cut {n} elements.",
       "plural": {
@@ -1497,12 +1533,95 @@
       "text": "Split text"
     },
     {
+      "id": "admin.js.bs_hl_unbind",
+      "text": "Unbind {prop}"
+    },
+    {
       "id": "admin.js.bs_hl_unwrap",
       "text": "Unwrap Container"
     },
     {
       "id": "admin.js.bs_hl_wrap",
       "text": "Wrap in Container"
+    },
+    {
+      "id": "admin.js.bs_ic_bind_to",
+      "text": "Bind to"
+    },
+    {
+      "id": "admin.js.bs_ic_bound",
+      "text": "{prop} bound to {source}"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_form",
+      "text": "Choose a form"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_library",
+      "text": "Choose from library"
+    },
+    {
+      "id": "admin.js.bs_ic_choose_pdf",
+      "text": "Choose PDF"
+    },
+    {
+      "id": "admin.js.bs_ic_document",
+      "text": "Document"
+    },
+    {
+      "id": "admin.js.bs_ic_literal",
+      "text": "Literal value"
+    },
+    {
+      "id": "admin.js.bs_ic_n_columns",
+      "text": "{n} columns",
+      "plural": {
+        "one": "{n} column"
+      }
+    },
+    {
+      "id": "admin.js.bs_ic_not_set",
+      "text": "Not set"
+    },
+    {
+      "id": "admin.js.bs_ic_one_per_line",
+      "text": "One item per line."
+    },
+    {
+      "id": "admin.js.bs_ic_path",
+      "text": "Path after the dot"
+    },
+    {
+      "id": "admin.js.bs_ic_pdf_ph",
+      "text": "Download PDF: title (size)"
+    },
+    {
+      "id": "admin.js.bs_ic_prop_chip",
+      "text": "Prop: {name}"
+    },
+    {
+      "id": "admin.js.bs_ic_required",
+      "text": "A value is required."
+    },
+    {
+      "id": "admin.js.bs_ic_unbind",
+      "text": "Unbind"
+    },
+    {
+      "id": "admin.js.bs_ic_unbind_aria",
+      "text": "Unbind {prop}"
+    },
+    {
+      "id": "admin.js.bs_ic_unbound",
+      "text": "{prop} unbound"
+    },
+    {
+      "id": "admin.js.bs_ic_use_data",
+      "text": "Use data"
+    },
+    {
+      "id": "admin.js.bs_ic_use_data_for",
+      "text": "Use data for {prop}"
     },
     {
       "id": "admin.js.bs_insert_tab_failed",
@@ -2001,6 +2120,42 @@
       "text": "Not saved. You appear to be offline."
     },
     {
+      "id": "admin.js.bs_ord_manual",
+      "text": "Manual order"
+    },
+    {
+      "id": "admin.js.bs_ord_name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.js.bs_ord_name_desc",
+      "text": "Name, Z to A"
+    },
+    {
+      "id": "admin.js.bs_ord_newest",
+      "text": "Newest"
+    },
+    {
+      "id": "admin.js.bs_ord_oldest",
+      "text": "Oldest"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_30",
+      "text": "Most viewed, last 30 days"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_7",
+      "text": "Most viewed, last 7 days"
+    },
+    {
+      "id": "admin.js.bs_ord_popular_90",
+      "text": "Most viewed, last 90 days"
+    },
+    {
+      "id": "admin.js.bs_ord_updated",
+      "text": "Recently updated"
+    },
+    {
       "id": "admin.js.bs_pages_draft",
       "text": "Draft"
     },
@@ -2167,6 +2322,70 @@
     {
       "id": "admin.js.bs_pm_use_data",
       "text": "Use data…"
+    },
+    {
+      "id": "admin.js.bs_pn_alt",
+      "text": "Alt text"
+    },
+    {
+      "id": "admin.js.bs_pn_count",
+      "text": "Number of columns"
+    },
+    {
+      "id": "admin.js.bs_pn_decorative",
+      "text": "Decorative (no alt text needed)"
+    },
+    {
+      "id": "admin.js.bs_pn_hidden",
+      "text": "Disabled (not rendered)"
+    },
+    {
+      "id": "admin.js.bs_pn_href",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.bs_pn_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.bs_pn_level",
+      "text": "Level"
+    },
+    {
+      "id": "admin.js.bs_pn_linktext",
+      "text": "Link text"
+    },
+    {
+      "id": "admin.js.bs_pn_ordered",
+      "text": "Numbered"
+    },
+    {
+      "id": "admin.js.bs_pn_poster",
+      "text": "Poster image"
+    },
+    {
+      "id": "admin.js.bs_pn_single",
+      "text": "Open one item at a time"
+    },
+    {
+      "id": "admin.js.bs_pn_slug",
+      "text": "Form"
+    },
+    {
+      "id": "admin.js.bs_pn_src",
+      "text": "Image address"
+    },
+    {
+      "id": "admin.js.bs_pn_tag",
+      "text": "HTML tag"
+    },
+    {
+      "id": "admin.js.bs_pn_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.bs_pn_url",
+      "text": "Video address"
     },
     {
       "id": "admin.js.bs_popup_blocked",
