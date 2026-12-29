@@ -142,10 +142,18 @@ try {
   await p.goto(profile);
   check((await lang()) === "nl", "site default Dutch: the profile page is lang=nl", await lang());
   check((await p.locator('.hm-nav-link[href$="/entities"] span').first().innerText()).startsWith("[nl] "), "site default Dutch: the sidebar Content link carries the pack text");
+  // Script strings ride along as data-hm-t on the element each script owns.
+  const scriptT = (page, sel) => page.locator(sel).first().evaluate((el) => JSON.parse(el.dataset.hmT || "{}"));
+  check(((await scriptT(p, ".hm-toasts"))["admin.js.copied"] || "").startsWith("[nl] "), "site default Dutch: shell script strings on an owner page");
   const anon = await newSession(b, { theme: "light", width: 1440, signedIn: false });
   await anon.goto(`${base}/admin/login`);
   check((await anon.locator("h1").innerText()).startsWith("[nl] "), "site default Dutch: the sign-in heading carries the pack text");
   check((await anon.evaluate(() => document.documentElement.lang)) === "nl", "site default Dutch: the sign-in page is lang=nl");
+  check(((await scriptT(anon, ".hm-toasts"))["admin.js.copied"] || "").startsWith("[nl] "), "site default Dutch: the sign-in page carries the script strings");
+  // The passkey button, and its status line, show only when passkeys are enabled.
+  if (await anon.locator("#passkey-status").count()) {
+    check(((await scriptT(anon, "#passkey-status"))["admin.js.passkey_cancelled"] || "").startsWith("[nl] "), "site default Dutch: passkey status strings");
+  }
   await shot(anon, "admin-language-signin-1440-light.png");
   await anon.context().close();
   await p.goto(`${base}/admin/profile/security`);
