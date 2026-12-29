@@ -1,7 +1,7 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/passkey-register{{end}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.security.passkey_title") "Description" (tr $ "admin.security.passkey_desc") "CSRF" $.CSRF}}
-<form class="hm-cardform" data-passkey-register data-url="{{.RegisterURL}}" data-done="{{adminPath}}/profile/security">
+<form class="hm-cardform" data-passkey-register data-url="{{.RegisterURL}}" data-done="{{adminPath}}/profile/security"{{with trScript $ "admin.js.passkey_add_cancelled" "admin.js.try_again"}} data-hm-t="{{.}}"{{end}}>
 {{template "hm/card-start" dict "ID" "passkey-add" "Title" (tr $ "admin.security.passkey_name_title")}}
 {{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Help" (tr $ "admin.security.passkey_name_help") "Attrs" (attrmap "maxlength" "80" "autocomplete" "off" "autofocus" "autofocus")}}
 <p id="passkey-status" class="hm-muted" role="status" aria-live="polite">{{tr $ "admin.security.passkey_needs_js"}}</p>

@@ -472,12 +472,24 @@
       "text": "Select {name}"
     },
     {
+      "id": "admin.js.passkey_add_cancelled",
+      "text": "Adding the passkey was cancelled."
+    },
+    {
+      "id": "admin.js.passkey_cancelled",
+      "text": "Passkey sign-in was cancelled."
+    },
+    {
       "id": "admin.js.range_end",
       "text": "Start {date}. Pick the end date."
     },
     {
       "id": "admin.js.range_start",
       "text": "Pick a start date, then an end date."
+    },
+    {
+      "id": "admin.js.try_again",
+      "text": "That did not work. Try again."
     },
     {
       "id": "admin.language.english",

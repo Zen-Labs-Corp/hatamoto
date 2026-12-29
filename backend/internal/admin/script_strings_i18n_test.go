@@ -73,3 +73,34 @@ func TestShellScriptStringsFollowSiteDefault(t *testing.T) {
 	pseudoDefault(t, a.rig)
 	wantScriptStrings(t, scriptStrings(t, a.do("GET", "/admin/login", "", nil, nil).Body.String(), shellDataHMT), shellScriptIDs...)
 }
+
+var (
+	passkeyStatusDataHMT = regexp.MustCompile(`id="passkey-status"[^>]*data-hm-t="([^"]*)"`)
+	passkeyFormDataHMT   = regexp.MustCompile(`data-passkey-register[^>]*data-hm-t="([^"]*)"`)
+)
+
+func TestPasskeySignInScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g, _ := newPasskeyRig(t)
+	if body := g.do("GET", "/admin/login", "", nil, nil).Body.String(); !strings.Contains(body, `id="passkey-status"`) || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english sign-in page:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g.rig)
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/login", "", nil, nil).Body.String(), passkeyStatusDataHMT), "admin.js.passkey_cancelled", "admin.sudo.failed")
+}
+
+func TestPasskeyAddScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g := pseudoSecurityRig(t)
+	g.grant()
+	add := g.do("GET", "/admin/profile/security/passkeys/add", "owner-token", nil, nil).Body.String()
+	wantScriptStrings(t, scriptStrings(t, add, passkeyFormDataHMT), "admin.js.passkey_add_cancelled", "admin.js.try_again")
+
+	g.owner.Language = nil
+	add = g.do("GET", "/admin/profile/security/passkeys/add", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(add, "data-passkey-register") || strings.Contains(add, "data-hm-t=") {
+		t.Errorf("english passkey page:\n%s", firstLines(add, 12))
+	}
+}

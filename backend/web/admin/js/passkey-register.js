@@ -1,5 +1,7 @@
 // Adds a passkey to the signed-in account. The page is the only place that needs
 // JavaScript: it enables the button when the browser supports WebAuthn.
+import { tx } from "@hm/shelllogic";
+
 const b64uToBuf = (s) => {
   const pad = "=".repeat((4 - (s.length % 4)) % 4);
   const bin = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
@@ -61,7 +63,7 @@ if (form && window.PublicKeyCredential) {
       if (!fin.ok) throw new Error(out.error);
       location.assign(out.redirect);
     } catch (err) {
-      status.textContent = err?.name === "NotAllowedError" ? "Adding the passkey was cancelled." : err?.message || "That did not work. Try again.";
+      status.textContent = err?.name === "NotAllowedError" ? tx(form, "admin.js.passkey_add_cancelled", "Adding the passkey was cancelled.") : err?.message || tx(form, "admin.js.try_again", "That did not work. Try again.");
       button.disabled = false;
     }
   });
