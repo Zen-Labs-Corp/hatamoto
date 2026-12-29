@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/previewsite"
 	"hatamoto.dev/core/internal/runenv"
 	"hatamoto.dev/core/internal/siteconfig"
 	"hatamoto.dev/core/web"
@@ -125,6 +126,12 @@ type Crumb = ui.Crumb
 // and the site's time zone name for the help text.
 type ViewOnDate struct{ Action, Zone string }
 
+// SharePreview is the top bar's "Share a preview site" control: the create form's action, the list page and the CSRF token.
+type SharePreview struct {
+	Action, ListHref, CSRF string
+	Lifetimes              []ui.RadioCardItem
+}
+
 // View is the root template data of every page. Partials never read it
 // implicitly: they take explicit dict arguments.
 type View struct {
@@ -140,7 +147,9 @@ type View struct {
 	Crumbs     []Crumb
 	// ViewOnDate is the top bar's "View site on a date" control; nil hides it.
 	ViewOnDate *ViewOnDate
-	SiteName   string
+	// SharePreview is the top bar's "Share a preview site" control; nil hides it.
+	SharePreview *SharePreview
+	SiteName     string
 	// Brand is the admin branding (name, logo, accent, managed-by line); its
 	// Name is SiteName.
 	Brand brandView
@@ -614,6 +623,10 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 			zone = cfg.Timezone
 		}
 		v.ViewOnDate = &ViewOnDate{Action: a.adminPath + historyRel + "/view", Zone: zone}
+	}
+	if a.deps.PreviewSites != nil && v.viewer().Can(authz.ActionPreviewSiteManage) {
+		href := a.adminPath + previewSitesRel
+		v.SharePreview = &SharePreview{Action: href, ListHref: href, CSRF: csrfToken(ctx), Lifetimes: previewLifetimeItems(previewsite.DefaultLifetime)}
 	}
 	v.Brand = brandFrom(cfg, v.SiteName, string(as.Tokens))
 	v.SiteName = v.Brand.Name

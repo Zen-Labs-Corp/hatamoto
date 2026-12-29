@@ -34,6 +34,15 @@ var previewSiteLifetimes = []struct{ Value, Label string }{
 	{"1d", "1 day"}, {"7d", "7 days"}, {"30d", "30 days"},
 }
 
+// previewLifetimeItems are the lifetime radio cards with pick checked.
+func previewLifetimeItems(pick string) []ui.RadioCardItem {
+	var items []ui.RadioCardItem
+	for _, l := range previewSiteLifetimes {
+		items = append(items, ui.RadioCardItem{Value: l.Value, Title: l.Label, Checked: l.Value == pick})
+	}
+	return items
+}
+
 // previewSitesData feeds previewsites/list.
 type previewSitesData struct {
 	Action    string
@@ -160,9 +169,7 @@ func (a *Admin) renderPreviewSites(w http.ResponseWriter, r *http.Request, statu
 	}
 	d.Action = a.previewSitesHref()
 	d.Actions = []ui.Button{{Label: "Share a preview site", Variant: "primary", Icon: "plus", Href: d.Action, Attrs: map[string]string{"data-hm-open": "preview-site-new"}}}
-	for _, l := range previewSiteLifetimes {
-		d.Lifetimes = append(d.Lifetimes, ui.RadioCardItem{Value: l.Value, Title: l.Label, Checked: l.Value == pick})
-	}
+	d.Lifetimes = previewLifetimeItems(pick)
 	loc := a.siteLocation(ctx)
 	t := ui.Table{
 		ID: "preview-sites", Caption: "Preview sites", BaseURL: d.Action, CSRF: csrfToken(ctx),

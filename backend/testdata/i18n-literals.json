@@ -552,7 +552,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 654,
+      "total": 655,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -606,6 +606,7 @@
         "secretbanner.html": 3,
         "sectionhead.html": 1,
         "seopanel.html": 76,
+        "sharepreview.html": 10,
         "stat.html": 4,
         "steps.html": 3,
         "table.html": 12,

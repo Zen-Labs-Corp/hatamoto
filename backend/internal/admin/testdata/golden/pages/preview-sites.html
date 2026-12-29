@@ -68,7 +68,32 @@
 </div>
 </nav>
 <div class="hm-shell__main">
-<div class="hm-topbar"><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Toggle sidebar" aria-controls="hm-sidebar" aria-expanded="true" data-hm-sidebar-toggle="" hidden=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span class="hm-topbar__sep" aria-hidden="true"></span><nav class="hm-topbar__crumbs" aria-label="Breadcrumb"><ol><li><a href="/admin">Home</a></li><li aria-current="page">Preview sites</li></ol></nav></div>
+<div class="hm-topbar"><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Toggle sidebar" aria-controls="hm-sidebar" aria-expanded="true" data-hm-sidebar-toggle="" hidden=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span class="hm-topbar__sep" aria-hidden="true"></span><nav class="hm-topbar__crumbs" aria-label="Breadcrumb"><ol><li><a href="/admin">Home</a></li><li aria-current="page">Preview sites</li></ol></nav><div class="hm-topbar__actions">
+<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" aria-expanded="false" aria-haspopup="dialog" popovertarget="hm-sharepreview"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Share a preview site</span></button>
+<form class="hm-popover-panel" popover id="hm-sharepreview" role="dialog" aria-labelledby="hm-sharepreview-title" method="post" action="/admin/preview-sites">
+<input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
+<header><h2 id="hm-sharepreview-title">Share a preview site</h2></header>
+<div class="hm-popover-panel__body">
+<div class="hm-field">
+<label class="hm-field__label" for="sharepreview-name">Name <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
+<input class="hm-field__control" type="text" id="sharepreview-name" name="name" required maxlength="120">
+</div>
+<fieldset class="hm-radiocards hm-radiocards--3"><legend class="hm-field__label">How long the link works</legend>
+<label class="hm-radiocard" for="sharepreview-lifetime-0"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-0" name="lifetime" value="1d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">1 day</span></span></label>
+<label class="hm-radiocard" for="sharepreview-lifetime-1"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-1" name="lifetime" value="7d" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">7 days</span></span></label>
+<label class="hm-radiocard" for="sharepreview-lifetime-2"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-2" name="lifetime" value="30d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">30 days</span></span></label>
+</fieldset>
+<div class="hm-field">
+<label class="hm-field__label" for="sharepreview-password">Password</label>
+<input class="hm-field__control" type="password" id="sharepreview-password" name="password" aria-describedby="sharepreview-password-help" autocomplete="new-password">
+<p class="hm-field__help" id="sharepreview-password-help">Optional. Visitors type it once.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="sharepreview-drafts"><input class="hm-field__box" type="checkbox" role="switch" id="sharepreview-drafts" name="include_drafts" value="1" checked><span>Include drafts</span></label>
+</div>
+</div>
+<footer class="hm-card__foot hm-card__foot--plain"><button type="button" class="hm-btn hm-btn--secondary" popovertarget="hm-sharepreview" popovertargetaction="hide"><span>Cancel</span></button><a class="hm-btn hm-btn--secondary" href="/admin/preview-sites"><span>See all preview sites</span></a><button type="submit" class="hm-btn hm-btn--primary"><span>Create link</span></button></footer>
+</form></div></div>
 <main id="hm-main" class="hm-content">
 <div class="hm-page" data-width="wide">
 
