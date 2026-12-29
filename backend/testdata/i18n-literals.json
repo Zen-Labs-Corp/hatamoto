@@ -553,7 +553,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 649,
+      "total": 654,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -614,7 +614,7 @@
         "taginput.html": 1,
         "translations-panel.html": 6,
         "unpublishfields.html": 5,
-        "usage-card.html": 4,
+        "usage-card.html": 9,
         "viewondate.html": 7
       }
     },
