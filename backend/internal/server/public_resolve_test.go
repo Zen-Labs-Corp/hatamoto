@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json/jsontext"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -231,5 +232,46 @@ func TestResolveEntity_ArchiveGroup(t *testing.T) {
 		if got, _ := resolveEntity(ctx, repo, snap, p); got != nil {
 			t.Errorf("%s resolved: %+v", p, got)
 		}
+	}
+}
+
+func (f *fakeResolveRepo) GetPublishedBySlugUnderParent(_ context.Context, slug, parentSlug string, schemas []string) (*entity.Entity, error) {
+	for _, e := range f.rows {
+		if e.Slug != slug || !slices.Contains(schemas, e.Schema.Slug) {
+			continue
+		}
+		if p := f.paths[e.ID]; len(p) >= 2 && p[len(p)-2].Slug == parentSlug {
+			return e, nil
+		}
+	}
+	return nil, entity.ErrEntityNotFound
+}
+
+// A {parent} pattern serves a child that shares its slug with a sibling of
+// another parent: the lookup is by slug and parent, not by slug alone.
+func TestResolveEntity_ParentPatternSharedSlug(t *testing.T) {
+	t.Parallel()
+	snap := fixtureSnapshot(t, map[string]string{
+		"group": `{"url_pattern":"/groups/{slug}"}`,
+		"child": `{"url_pattern":"/groups/{parent}/{slug}"}`,
+	})
+	a, b := fixtureEntity("group", "a", ""), fixtureEntity("group", "b", "")
+	onA, onB := fixtureEntity("child", "intro", ""), fixtureEntity("child", "intro", "")
+	onA.ParentID, onB.ParentID = &a.ID, &b.ID
+	repo := &fakeResolveRepo{
+		rows: []*entity.Entity{a, b, onA, onB},
+		paths: map[uuid.UUID][]entity.BreadcrumbPathItem{
+			onA.ID: {{Slug: "a"}, {Slug: "intro"}},
+			onB.ID: {{Slug: "b"}, {Slug: "intro"}},
+		},
+	}
+	for path, want := range map[string]*entity.Entity{"/groups/a/intro": onA, "/groups/b/intro": onB} {
+		got, err := resolveEntity(context.Background(), repo, snap, path)
+		if err != nil || got == nil || got.Entity != want || got.URL != path {
+			t.Fatalf("%s: %+v %v", path, got, err)
+		}
+	}
+	if got, _ := resolveEntity(context.Background(), repo, snap, "/groups/c/intro"); got != nil {
+		t.Fatalf("unknown parent resolved: %+v", got)
 	}
 }

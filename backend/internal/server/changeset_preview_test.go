@@ -119,6 +119,9 @@ func (noEntityRepo) GetEntityPath(context.Context, uuid.UUID) ([]entity.Breadcru
 func (noEntityRepo) GetPublishedByPath(context.Context, []string, []string) (*entity.Entity, error) {
 	return nil, entity.ErrEntityNotFound
 }
+func (noEntityRepo) GetPublishedBySlugUnderParent(context.Context, string, string, []string) (*entity.Entity, error) {
+	return nil, entity.ErrEntityNotFound
+}
 
 // liveRepo serves one published page at its slug.
 type liveRepo struct {

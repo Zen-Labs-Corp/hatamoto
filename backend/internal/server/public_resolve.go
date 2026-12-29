@@ -42,6 +42,7 @@ type resolveRepo interface {
 	GetPublishedBySlugAndSchemas(ctx context.Context, slug string, schemaSlugs []string) (*entity.Entity, error)
 	GetEntityPath(ctx context.Context, entityID uuid.UUID) ([]entity.BreadcrumbPathItem, error)
 	GetPublishedByPath(ctx context.Context, segments []string, schemaSlugs []string) (*entity.Entity, error)
+	GetPublishedBySlugUnderParent(ctx context.Context, slug, parentSlug string, schemaSlugs []string) (*entity.Entity, error)
 }
 
 func isEntityNotFound(err error) bool { return errors.Is(err, entity.ErrEntityNotFound) }
@@ -100,6 +101,10 @@ func resolveEntity(ctx context.Context, repo resolveRepo, snap *entity.URLSnapsh
 		var err error
 		if cand.Pattern.HasPath() {
 			ent, err = repo.GetPublishedByPath(ctx, urlpattern.SplitPath(cand.Vars.Path), cand.SchemaSlugs)
+		} else if cand.Vars.Parent != "" {
+			// Slugs are unique among siblings only: look the child up under
+			// its parent, not by slug alone.
+			ent, err = repo.GetPublishedBySlugUnderParent(ctx, cand.Vars.Slug, cand.Vars.Parent, cand.SchemaSlugs)
 		} else {
 			ent, err = repo.GetPublishedBySlugAndSchemas(ctx, cand.Vars.Slug, cand.SchemaSlugs)
 		}

@@ -824,6 +824,44 @@ func (r *PostgresPublicRepository) publishedIDByPath(ctx context.Context, segmen
 	return id, nil
 }
 
+// GetPublishedBySlugUnderParent retrieves the published base entity of a schema
+// in schemaSlugs with the given slug whose direct parent has slug parentSlug
+// (any schema and status). Slugs are only unique among siblings, so two parents
+// may each have a child with the same slug.
+func (r *PostgresPublicRepository) GetPublishedBySlugUnderParent(ctx context.Context, slug, parentSlug string, schemaSlugs []string) (*Entity, error) {
+	id, err := r.publishedIDUnderParent(ctx, slug, parentSlug, schemaSlugs)
+	if err != nil {
+		return nil, err
+	}
+	// The lookup conn is released first: GetPublishedByID acquires its own.
+	return r.GetPublishedByID(ctx, id)
+}
+
+func (r *PostgresPublicRepository) publishedIDUnderParent(ctx context.Context, slug, parentSlug string, schemaSlugs []string) (uuid.UUID, error) {
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("failed to acquire connection: %w", err)
+	}
+	defer conn.Release()
+
+	var id uuid.UUID
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
+		SELECT e.id FROM hatamoto_entities e
+		JOIN hatamoto_entities p ON p.id = e.parent_id
+		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
+		WHERE e.slug = $1 AND p.slug = $2 AND s.slug = ANY($3) AND e.status = 'published'
+		  AND e.variant_key IS NULL AND `+HiddenPersonFor("$4")+`
+		ORDER BY `+scopedLocaleFirstSQL("$4")+`, e.created_at, e.id LIMIT 1`),
+		slug, parentSlug, schemaSlugs, VisibleLocales(ctx)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ErrEntityNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("failed to resolve entity under parent: %w", err)
+	}
+	return id, nil
+}
+
 // GetPublishedBySlugAndSchema retrieves a published base entity by slug, restricted to a specific schema slug.
 func (r *PostgresPublicRepository) GetPublishedBySlugAndSchema(ctx context.Context, slug string, schemaSlug string) (*Entity, error) {
 	return r.GetPublishedBySlugAndSchemas(ctx, slug, []string{schemaSlug})
