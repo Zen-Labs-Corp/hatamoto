@@ -160,7 +160,7 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 461,
+      "total": 437,
       "files": {
         "boxmodel.js": 12,
         "bp.js": 18,
@@ -168,7 +168,6 @@
         "commandk.js": 5,
         "componentdialog.js": 17,
         "componentops.js": 1,
-        "componentstab.js": 5,
         "controls.js": 6,
         "controlsui.js": 12,
         "elementsettings.js": 28,
@@ -185,8 +184,6 @@
         "keys.js": 20,
         "kindnames.js": 6,
         "loopparams.js": 1,
-        "navigator.js": 13,
-        "pagestab.js": 6,
         "palette.js": 2,
         "presetpanel.js": 17,
         "propmenu.js": 3,

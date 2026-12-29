@@ -8,6 +8,9 @@ import { BP_NAME, BPS, hiddenAt } from "@hm/builder/bp";
 import { isCollapsed, rowIdOf, sectionOf } from "@hm/builder/selinfo";
 import { refLabel } from "@hm/builder/reuseops";
 import { makeKindNames, SEP } from "@hm/builder/kindnames";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const plain = makeKindNames();
 // The names screen.js registers once, so a bare label(node) (the Inspector header) reads exactly like the tree and the announcements.
@@ -29,7 +32,8 @@ export function label(n, blocks, kindName = shared.kindName, sections = shared.s
   if (n.t === "container") return p.layout === "grid" ? "Grid" : p.tag === "section" ? "Section" : "Container";
   const named = [p.text, p.title, p.label, p.alt, p.caption].find((v) => typeof v === "string" && v.trim());
   const text = named ? named.trim().slice(0, 40) : "";
-  const base = text && text.toLowerCase() !== kindName(n.t).toLowerCase() ? `${kindName(n.t)}${SEP}${text}` : kindName(n.t); // "Heading", not "Heading · Heading"
+  // "Heading", not "Heading · Heading"
+  const base = text && text.toLowerCase() !== kindName(n.t).toLowerCase() ? `${kindName(n.t)}${SEP}${text}` : kindName(n.t);
   return n.b && Object.keys(n.b).length ? `${base} (bound)` : base;
 }
 
@@ -124,7 +128,7 @@ export function nameSource(node, top = true) {
   return { value: inner ? given(inner) : given(node), inner: inner?.id ?? null };
 }
 
-const pluralBlocks = (n) => `${n} block${n === 1 ? "" : "s"}`;
+const pluralBlocks = (n) => txn(bsT(), "admin.js.bs_nav_n_blocks", n, "{n} blocks", "{n} block");
 
 /** A section row's meta line: "N blocks · <background>", or "Hidden on <Devices>" in place of the background ("Hidden" when every device; quiet: the background only, for a row that already carries the Hidden pill; colourOf(token) -> "#hex" | null names the hex a token background stands for). A section without blocks reads "Empty", so every section row has two lines; the background is omitted when none is set. "" for other rows. */
 export function metaOf(row, quiet = false, colourOf = () => null) {
@@ -134,8 +138,8 @@ export function metaOf(row, quiet = false, colourOf = () => null) {
   const off = BPS.filter((bp) => hiddenAt(node, bp) || (row.collapsed && hiddenAt(row.collapsed, bp))); // a hidden component hides the section too
   const bg = thumbOf(node, row.collapsed).bg;
   const bgText = typeof bg === "string" && bg.trim() ? (colourOf(bg.trim()) ?? bg.trim()) : "";
-  const tail = quiet ? bgText : off.length === BPS.length ? "Hidden" : off.length ? `Hidden on ${off.map((bp) => BP_NAME[bp]).join(", ")}` : bgText;
-  return [count ? pluralBlocks(count) : "Empty", tail].filter(Boolean).join(" · ");
+  const tail = quiet ? bgText : off.length === BPS.length ? tx(bsT(), "admin.js.bs_nav_hidden", "Hidden") : off.length ? tx(bsT(), "admin.js.bs_nav_hidden_on", "Hidden on {devices}", { devices: off.map((bp) => BP_NAME[bp]).join(", ") }) : bgText;
+  return [count ? pluralBlocks(count) : tx(bsT(), "admin.js.bs_nav_empty", "Empty"), tail].filter(Boolean).join(" · ");
 }
 
 /** What a section row's thumbnail shows: the container's base background (a hex or a token name as written; null when none) and its text alignment. */
@@ -294,23 +298,24 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
     const sfRow = sf && rowIdOf(doc, sf.componentId) ? `${rowIdOf(doc, sf.componentId)}#${sf.key}` : null;
     const fieldSel = sfRow && rows.some((r) => r.id === sfRow) ? sfRow : null; // a selected field row replaces its section as the selected row
     const n = doc.nodes.length;
-    if (countEl) countEl.textContent = `PAGE · ${n} SECTION${n === 1 ? "" : "S"}`; // typed uppercase: the design check bans text-transform
+    // typed uppercase: the design check bans text-transform
+    if (countEl) countEl.textContent = txn(bsT(), "admin.js.bs_nav_page_n", n, "PAGE · {n} SECTIONS", "PAGE · {n} SECTION");
     if (pageTitleEl) pageTitleEl.textContent = getPageName();
     if (collapseBtn) {
       const all = allCollapsed(doc, collapsed, fieldsOf);
-      collapseBtn.querySelector("span").textContent = all ? "Expand" : "Collapse";
-      collapseBtn.setAttribute("aria-label", all ? "Expand all sections" : "Collapse all sections"); // the short visible word names no object
+      collapseBtn.querySelector("span").textContent = all ? tx(bsT(), "admin.js.bs_nav_expand", "Expand") : tx(bsT(), "admin.js.bs_nav_collapse", "Collapse");
+      collapseBtn.setAttribute("aria-label", all ? tx(bsT(), "admin.js.bs_nav_expand_all", "Expand all sections") : tx(bsT(), "admin.js.bs_nav_collapse_all", "Collapse all sections")); // the short visible word names no object
     }
     const active = document.activeElement;
     if (force && !root.contains(active)) ff = null; // focus came from elsewhere (a palette add, a canvas pick): the new selection takes the tab stop
     const hadFocus = root.contains(active) || force || (wantFocus && (!active || active === document.body));
     force = false;
     wantFocus = false;
-    if (!rows.length && filter) return root.replaceChildren(h("p", { class: "hm-muted", text: "No elements match." }));
+    if (!rows.length && filter) return root.replaceChildren(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_nav_none", "No elements match.") }));
     if (!rows.length) {
-      const add = h("button", { type: "button", class: "hm-btn hm-btn--sm", text: "Add a section" });
+      const add = h("button", { type: "button", class: "hm-btn hm-btn--sm", text: tx(bsT(), "admin.js.bs_nav_add", "Add a section") });
       add.addEventListener("click", () => onAdd(add));
-      root.replaceChildren(h("p", { class: "hm-muted", text: "Nothing here yet. Use Add section or press / to insert something." }), add);
+      root.replaceChildren(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_nav_empty_page", "Nothing here yet. Use Add section or press / to insert something.") }), add);
       return;
     }
     if (renaming && !rows.some((r) => r.id === renaming)) renaming = field = null;
@@ -348,12 +353,13 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
       else kids.push(h("span", { class: "hm-bs-row__ico", "aria-hidden": "true" }, icon(f ? fieldIcon(f) : (ICON_FOR[r.node.t] ?? "puzzle"))));
       const text = h("span", { class: "hm-bs-row__text" });
       const prefix = `${kn}${SEP}`;
-      const typed = !r.section && name.startsWith(prefix); // "Heading · Build pages": the kind moves to its own muted column
+      // "Heading · Build pages": the kind moves to its own muted column
+      const typed = !r.section && name.startsWith(prefix);
       // The kind prefix of a typed row stays in the accessible name (rowName's "Heading · text") but not on screen: the kind has its own column.
       text.append(h("span", { class: "hm-bs-row__name" }, ...(typed ? [h("span", { class: "hm-visually-hidden", text: prefix }), name.slice(prefix.length)] : [name])));
       // A block row carries the pill. A section row keeps two lines (name, meta): its meta says "Hidden on <device>", the eye-off icon and the dimming show it too,
       // and the name carries it for a screen reader. Either way it is part of the row's name, so no aria-label can disagree with the visible text.
-      if (hidden) text.append(" ", r.section ? h("span", { class: "hm-visually-hidden", text: `Hidden on ${BP_NAME[device]}` }) : hiddenBadge(badgeTpl, device));
+      if (hidden) text.append(" ", r.section ? h("span", { class: "hm-visually-hidden", text: tx(bsT(), "admin.js.bs_nav_hidden_on_device", "Hidden on {device}", { device: BP_NAME[device] }) }) : hiddenBadge(badgeTpl, device));
       const meta = r.section ? metaOf(r, false, hexOf) : "";
       if (meta) text.append(" ", h("span", { class: "hm-bs-row__meta", "aria-hidden": "true", text: meta }));
       if (!r.section && name !== kn) text.append(" ", h("span", { class: "hm-bs-row__kind", "aria-hidden": "true", text: kn })); // "Heading" alone is not said twice
@@ -363,7 +369,7 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
       li.append(...kids);
       return li;
     });
-    root.replaceChildren(h("ul", { class: "hm-bs-tree", role: "tree", "aria-multiselectable": "true", "aria-label": "Navigator" }, ...items));
+    root.replaceChildren(h("ul", { class: "hm-bs-tree", role: "tree", "aria-multiselectable": "true", "aria-label": tx(bsT(), "admin.js.bs_nav_tree", "Navigator") }, ...items));
     if (field) field.focus(), field.select();
     else if (hadFocus) focus();
   }
@@ -391,11 +397,11 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
   }
 
   /** The "+ add section here" strip on a row's edge, before the section at `index` (a click opens the picker there). */
-  const gap = (index) => h("span", { class: "hm-bs-gap", "aria-hidden": "true", "data-hm-bs-gap": String(index) }, h("span", { class: "hm-bs-gap__btn", title: "Add section here" }, icon("plus")));
+  const gap = (index) => h("span", { class: "hm-bs-gap", "aria-hidden": "true", "data-hm-bs-gap": String(index) }, h("span", { class: "hm-bs-gap__btn", title: tx(bsT(), "admin.js.bs_nav_gap", "Add section here") }, icon("plus")));
 
   /** The input that replaces a row's text: Enter saves, Esc cancels, leaving saves; the keymap ignores keys typed in it. */
   function renameField(node, top) {
-    const input = h("input", { class: "hm-bs-rename", type: "text", maxlength: "80", "aria-label": "Name", value: nameSource(node, top).value });
+    const input = h("input", { class: "hm-bs-rename", type: "text", maxlength: "80", "aria-label": tx(bsT(), "admin.common.name", "Name"), value: nameSource(node, top).value });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") finish(true, true);
       else if (e.key === "Escape") finish(false, true);

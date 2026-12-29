@@ -40,6 +40,8 @@ const pack = {
   "admin.js.bs_blurb_hero": "[p] hero",
   "admin.js.bs_pick_element": "[p] el",
   "admin.js.bs_pick_n_columns": "[p] {n} cols",
+  "admin.js.bs_nav_n_blocks": "[p] {n} b",
+  "admin.js.bs_nav_hidden": "[p] hid",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -125,7 +127,14 @@ test("the Insert tab hints, pattern blurbs and picker names read the pack", asyn
   assert.equal(LAYOUTS[1].name, "[p] 2 cols");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop"];
+test("the Layers meta line reads the pack", async () => {
+  const { metaOf } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  const node = { id: "s", t: "container", c: [{ id: "a", t: "text" }, { id: "b", t: "text" }] };
+  assert.ok(metaOf({ section: true, node }).startsWith("[p] 2 b"));
+  assert.equal(metaOf({ section: true, node: { ...node, s: { base: { hide: true } } } }), "[p] 2 b · [p] hid");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

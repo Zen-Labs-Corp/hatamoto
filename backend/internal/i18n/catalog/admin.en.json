@@ -949,6 +949,18 @@
       "text": "The Components tab did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_comps_none_text",
+      "text": "Select an element on the page, then choose Make component in its toolbar or in the Inspector."
+    },
+    {
+      "id": "admin.js.bs_comps_none_title",
+      "text": "No components yet"
+    },
+    {
+      "id": "admin.js.bs_comps_search",
+      "text": "Search components"
+    },
+    {
       "id": "admin.js.bs_conflict",
       "text": "Changed somewhere else"
     },
@@ -1647,6 +1659,72 @@
       "text": "Name removed"
     },
     {
+      "id": "admin.js.bs_nav_add",
+      "text": "Add a section"
+    },
+    {
+      "id": "admin.js.bs_nav_collapse",
+      "text": "Collapse"
+    },
+    {
+      "id": "admin.js.bs_nav_collapse_all",
+      "text": "Collapse all sections"
+    },
+    {
+      "id": "admin.js.bs_nav_empty",
+      "text": "Empty"
+    },
+    {
+      "id": "admin.js.bs_nav_empty_page",
+      "text": "Nothing here yet. Use Add section or press / to insert something."
+    },
+    {
+      "id": "admin.js.bs_nav_expand",
+      "text": "Expand"
+    },
+    {
+      "id": "admin.js.bs_nav_expand_all",
+      "text": "Expand all sections"
+    },
+    {
+      "id": "admin.js.bs_nav_gap",
+      "text": "Add section here"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden",
+      "text": "Hidden"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden_on",
+      "text": "Hidden on {devices}"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden_on_device",
+      "text": "Hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_nav_n_blocks",
+      "text": "{n} blocks",
+      "plural": {
+        "one": "{n} block"
+      }
+    },
+    {
+      "id": "admin.js.bs_nav_none",
+      "text": "No elements match."
+    },
+    {
+      "id": "admin.js.bs_nav_page_n",
+      "text": "PAGE · {n} SECTIONS",
+      "plural": {
+        "one": "PAGE · {n} SECTION"
+      }
+    },
+    {
+      "id": "admin.js.bs_nav_tree",
+      "text": "Navigator"
+    },
+    {
       "id": "admin.js.bs_not_saved",
       "text": "Not saved"
     },
@@ -1657,6 +1735,41 @@
     {
       "id": "admin.js.bs_offline_not_saved",
       "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.bs_pages_draft",
+      "text": "Draft"
+    },
+    {
+      "id": "admin.js.bs_pages_find",
+      "text": "Find a page"
+    },
+    {
+      "id": "admin.js.bs_pages_find_ph",
+      "text": "Find a page…"
+    },
+    {
+      "id": "admin.js.bs_pages_n",
+      "text": "{n} pages",
+      "plural": {
+        "one": "{n} page"
+      }
+    },
+    {
+      "id": "admin.js.bs_pages_none",
+      "text": "No pages yet."
+    },
+    {
+      "id": "admin.js.bs_pages_none_match",
+      "text": "No pages match."
+    },
+    {
+      "id": "admin.js.bs_pages_none_other",
+      "text": "No other pages yet."
+    },
+    {
+      "id": "admin.js.bs_pages_scheduled",
+      "text": "Scheduled"
     },
     {
       "id": "admin.js.bs_pages_tab_failed",
@@ -2037,6 +2150,10 @@
     {
       "id": "admin.js.bs_undone",
       "text": "Undone"
+    },
+    {
+      "id": "admin.js.bs_untitled",
+      "text": "Untitled"
     },
     {
       "id": "admin.js.bs_unwrap_refused",
