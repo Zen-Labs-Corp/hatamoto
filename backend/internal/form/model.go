@@ -241,6 +241,8 @@ type SubmissionMetadata struct {
 	UserAgent string `json:"user_agent,omitempty"`
 	Referrer  string `json:"referrer,omitempty"`
 	PageURL   string `json:"page_url,omitempty"`
+	// Consent is the wording of each consent field the visitor agreed to.
+	Consent []ConsentRecord `json:"consent,omitempty"`
 }
 
 // CreateFormInput represents input for creating a new form.

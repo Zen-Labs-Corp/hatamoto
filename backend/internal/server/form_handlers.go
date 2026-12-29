@@ -623,6 +623,8 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 			UserAgent: ua,
 			Referrer:  ref,
 			PageURL:   meta.PageURL,
+			// The wording agreed to is not about the visitor, so no_ip keeps it.
+			Consent: form.ConsentRecords(formObj.Fields, data),
 		}
 	}
 
