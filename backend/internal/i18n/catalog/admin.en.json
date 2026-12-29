@@ -642,6 +642,38 @@
       "text": "Untitled field"
     },
     {
+      "id": "admin.js.up_answered",
+      "text": "The server answered {status}."
+    },
+    {
+      "id": "admin.js.up_failed_http",
+      "text": "The upload failed (HTTP {status})."
+    },
+    {
+      "id": "admin.js.up_failed_some",
+      "text": "Uploaded {done} of {total}. {failed} failed.{retry}"
+    },
+    {
+      "id": "admin.js.up_network",
+      "text": "Network error."
+    },
+    {
+      "id": "admin.js.up_retry_hint",
+      "text": " Retry failed sends them again."
+    },
+    {
+      "id": "admin.js.up_sending",
+      "text": "Sending {done} of {total}"
+    },
+    {
+      "id": "admin.js.up_uploading",
+      "text": "Uploading {name}"
+    },
+    {
+      "id": "admin.js.up_with_notes",
+      "text": "Uploaded {done} of {total}, with notes."
+    },
+    {
       "id": "admin.js.upload_failed",
       "text": "The upload failed."
     },

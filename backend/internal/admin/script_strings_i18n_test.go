@@ -206,3 +206,21 @@ func TestTagInputScriptStrings(t *testing.T) {
 	pseudoDefault(t, g)
 	wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), tagInputDataHMT), "admin.js.remove_name")
 }
+
+var uploadQueueDataHMT = regexp.MustCompile(`data-hm-upload-queue[^>]*data-hm-t="([^"]*)"`)
+
+func TestMediaUploadScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	for _, p := range []string{"/admin/media?view=list", "/admin/media/new"} {
+		if body := c.do("GET", p, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "data-hm-upload-queue") || strings.Contains(body, "data-hm-t=") {
+			t.Errorf("english %s:\n%s", p, firstLines(body, 12))
+		}
+	}
+	pseudoDefault(t, c.rig)
+	for _, p := range []string{"/admin/media?view=list", "/admin/media/new"} {
+		wantScriptStrings(t, scriptStrings(t, c.do("GET", p, "owner-token", nil, nil).Body.String(), uploadQueueDataHMT),
+			"admin.js.up_uploading", "admin.js.up_sending", "admin.js.up_failed_some", "admin.js.up_retry_hint", "admin.js.up_with_notes", "admin.js.up_network", "admin.js.up_answered", "admin.js.up_failed_http")
+	}
+}
