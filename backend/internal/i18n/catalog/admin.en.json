@@ -1015,6 +1015,10 @@
       "text": "The command palette did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_cols_refuse",
+      "text": "Move or delete what is inside the last column first."
+    },
+    {
       "id": "admin.js.bs_comp_created_changed",
       "text": "Created the component {name}, but the element changed meanwhile. Add it from Components."
     },
@@ -1154,6 +1158,10 @@
       }
     },
     {
+      "id": "admin.js.bs_edit_in_inspector",
+      "text": "Edit this field in the inspector"
+    },
+    {
       "id": "admin.js.bs_editing_styles",
       "text": "Editing {device} styles."
     },
@@ -1168,6 +1176,18 @@
     {
       "id": "admin.js.bs_field_guard",
       "text": "Select the section to remove it: press Esc."
+    },
+    {
+      "id": "admin.js.bs_fields_failed",
+      "text": "The section form could not be loaded."
+    },
+    {
+      "id": "admin.js.bs_fields_loading",
+      "text": "Loading the section form…"
+    },
+    {
+      "id": "admin.js.bs_fields_part_failed",
+      "text": "Part of the section form could not be loaded. Reload the page to try again."
     },
     {
       "id": "admin.js.bs_fmtbar_failed",
@@ -1440,6 +1460,10 @@
       "plural": {
         "one": "Show {n} element on {device}"
       }
+    },
+    {
+      "id": "admin.js.bs_hl_split_text",
+      "text": "Split text"
     },
     {
       "id": "admin.js.bs_hl_unwrap",
@@ -1841,6 +1865,10 @@
     {
       "id": "admin.js.bs_nav_tree",
       "text": "Navigator"
+    },
+    {
+      "id": "admin.js.bs_new_paragraph",
+      "text": "New paragraph added"
     },
     {
       "id": "admin.js.bs_not_saved",
@@ -2332,6 +2360,10 @@
     {
       "id": "admin.js.bs_text_limit",
       "text": "This text is at the 20,000-character limit. Nothing more can be added."
+    },
+    {
+      "id": "admin.js.bs_text_over_limit",
+      "text": "This text is over the 20,000-character limit. The extra was not kept."
     },
     {
       "id": "admin.js.bs_theme_section",

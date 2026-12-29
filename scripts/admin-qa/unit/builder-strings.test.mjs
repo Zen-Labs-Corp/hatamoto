@@ -44,6 +44,9 @@ const pack = {
   "admin.js.bs_nav_hidden": "[p] hid",
   "admin.js.bs_used_on_n": "[p] used {n}",
   "admin.js.bs_component_hint": "[p] comp",
+  "admin.js.bs_cols_refuse": "[p] refuse",
+  "admin.js.bs_hl_split_text": "[p] split",
+  "admin.js.bs_hl_change_text": "[p] Change text",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -143,7 +146,17 @@ test("the component usage line and the component palette hint read the pack", as
   assert.equal(reuseItems({ blocks: [{ id: "b", name: "B" }] })[0].hint, "[p] comp");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops"];
+test("the columns refusal and the inline text history label read the pack", async () => {
+  const { REFUSE } = await import(new URL("../../../backend/web/admin/js/builder/columnsops.js", import.meta.url));
+  assert.equal(REFUSE, "[p] refuse");
+  const { mountInline } = await import(new URL("../../../backend/web/admin/js/builder/inlinehtml.js", import.meta.url));
+  let seen = "";
+  const i = mountInline({ run: (ops, o) => ((seen = o.label), true), doc: () => ({ v: 2, nodes: [] }), renderer: {} });
+  i.text("x", "text", "a", true);
+  assert.equal(seen, "[p] Change text");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

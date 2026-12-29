@@ -4,9 +4,12 @@
 // server sent, posts the form's FormData back untouched (plus the type, node id and
 // the current content) and applies the content the server decoded.
 import { h } from "@hm/builder/dom";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const DEBOUNCE_MS = 300;
-const LOADING = "Loading the section form…";
+const LOADING = tx(bsT(), "admin.js.bs_fields_loading", "Loading the section form…");
 
 /** Warm the section-form chunks (editor kit included) when idle; errors are swallowed, adopt() retries. */
 export function prefetch() {
@@ -121,7 +124,7 @@ export function mountFields(host, { node, type, getContent, urls, csrf, onConten
     const failed = mods.find((m) => m.status === "rejected") ?? (editorsErr && { reason: editorsErr });
     if (failed) {
       console.error("hatamoto builder: section form", failed.reason);
-      status.textContent = "Part of the section form could not be loaded. Reload the page to try again.";
+      status.textContent = tx(bsT(), "admin.js.bs_fields_part_failed", "Part of the section form could not be loaded. Reload the page to try again.");
       if (!status.isConnected) host.prepend(status);
     }
     if (at) {
@@ -184,7 +187,7 @@ export function mountFields(host, { node, type, getContent, urls, csrf, onConten
       await adopt(body.html ?? "");
       if (status.textContent === LOADING) status.remove();
     } catch (err) {
-      status.textContent = "The section form could not be loaded.";
+      status.textContent = tx(bsT(), "admin.js.bs_fields_failed", "The section form could not be loaded.");
       console.error("hatamoto builder: section form", err);
     }
   })();

@@ -4,6 +4,9 @@
 // What cannot be applied that way (not a component, a path that does not hold a string, a node that changed) sends the
 // person to the inspector instead: focusField opens it on the field. A lazy chunk: the section form arrives from the
 // server after the panel draws, so focusField waits for the field.
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** The form field name of a component's content path (the outline form and the inspector post under the same prefix). */
 export const fieldName = (id, path) => `n.${id}.c.${path}`;
@@ -44,11 +47,11 @@ export function focusField(root, id, path, announce) {
     const field = (named.find(([, n]) => n === name) ?? named.find(([, n]) => n.startsWith(`${name}.`)))?.[0]; // a list or object key has only its leaf controls
     if (!field && --left > 0) return;
     clearInterval(timer);
-    if (!field) return announce("Edit this field in the inspector");
+    if (!field) return announce(tx(bsT(), "admin.js.bs_edit_in_inspector", "Edit this field in the inspector"));
     const target = field.closest(".hm-field")?.querySelector('[contenteditable="true"]') ?? field;
     target.scrollIntoView?.({ block: "nearest" });
     target.focus();
-    announce("Edit this field in the inspector");
+    announce(tx(bsT(), "admin.js.bs_edit_in_inspector", "Edit this field in the inspector"));
   }, 100);
 }
 
