@@ -4,6 +4,9 @@
 // MCP and hints. Pure.
 import { find, locate, newId, canEditText } from "@hm/builder/store";
 import { loopAbove } from "@hm/builder/bridge";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const ENT = { lt: "<", gt: ">", nbsp: "\u00a0", amp: "&" };
 
@@ -116,7 +119,7 @@ export function mountInline({ run, doc, renderer, kinds = [], select = () => {},
     },
     text(id, prop, value, plain) {
       if (plain) typed.add(id);
-      run(inlineOps({ id }, prop, value), { coalesce: `inline:${id}:${seq}`, label: "Change Text" }, { inline: true });
+      run(inlineOps({ id }, prop, value), { coalesce: `inline:${id}:${seq}`, label: tx(bsT(), "admin.js.bs_hl_change_text", "Change Text") }, { inline: true });
     },
     /** Enter in a text edit: splits the text at the caret into this node and a new Text after it; returns the new id (null: refused). */
     split(id, prop, before, after) {
@@ -127,9 +130,9 @@ export function mountInline({ run, doc, renderer, kinds = [], select = () => {},
       if (n?.t === "heading") return repatch(id), null;
       if (!n || n.t !== "text" || n.b?.text || !canEditText(kinds, n, prop) || loopAbove(doc(), id)) return refused(id), repatch(id), null;
       const ops = splitOps(loc, before, after);
-      if (!run(ops, { label: "Split text" })) return repatch(id), null;
+      if (!run(ops, { label: tx(bsT(), "admin.js.bs_hl_split_text", "Split text") })) return repatch(id), null;
       const nid = ops[ops.length - 1].node.id;
-      announce("New paragraph added");
+      announce(tx(bsT(), "admin.js.bs_new_paragraph", "New paragraph added"));
       renderer.idle?.().then(() => (select(nid), edit(nid))); // the frame gets the block first, or it would drop the selection
       return nid;
     },

@@ -770,12 +770,118 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.bs_blurb_cta",
+      "text": "Call to action band"
+    },
+    {
+      "id": "admin.js.bs_blurb_faq",
+      "text": "Questions and answers"
+    },
+    {
+      "id": "admin.js.bs_blurb_features",
+      "text": "Cards grid"
+    },
+    {
+      "id": "admin.js.bs_blurb_form",
+      "text": "Fields and a submit button"
+    },
+    {
+      "id": "admin.js.bs_blurb_gallery",
+      "text": "Image grid"
+    },
+    {
+      "id": "admin.js.bs_blurb_hero",
+      "text": "Big headline + buttons"
+    },
+    {
+      "id": "admin.js.bs_blurb_pricing",
+      "text": "Plans and prices"
+    },
+    {
+      "id": "admin.js.bs_blurb_quote",
+      "text": "Customer quote"
+    },
+    {
+      "id": "admin.js.bs_call_failed",
+      "text": "That did not work. Try again."
+    },
+    {
       "id": "admin.js.bs_cannot_move",
       "text": "It cannot move further that way"
     },
     {
       "id": "admin.js.bs_cannot_split",
       "text": "This text cannot be split here."
+    },
+    {
+      "id": "admin.js.bs_cd_copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.js.bs_cd_copy_text",
+      "text": "Save a copy as a template under Patterns. Your page is not changed."
+    },
+    {
+      "id": "admin.js.bs_cd_create",
+      "text": "Create component"
+    },
+    {
+      "id": "admin.js.bs_cd_how_saved",
+      "text": "How it is saved"
+    },
+    {
+      "id": "admin.js.bs_cd_intro",
+      "text": "Save this element so it can be reused. You choose what can differ between uses."
+    },
+    {
+      "id": "admin.js.bs_cd_key_dup",
+      "text": "Each prop needs its own name."
+    },
+    {
+      "id": "admin.js.bs_cd_key_rule",
+      "text": "Use lowercase letters, digits and _ for prop names, starting with a letter."
+    },
+    {
+      "id": "admin.js.bs_cd_linked",
+      "text": "Linked"
+    },
+    {
+      "id": "admin.js.bs_cd_linked_text",
+      "text": "Edit the master once and every use updates."
+    },
+    {
+      "id": "admin.js.bs_cd_max_props",
+      "text": "A component can have at most {n} props.",
+      "plural": {
+        "one": "A component can have at most {n} prop."
+      }
+    },
+    {
+      "id": "admin.js.bs_cd_no_props",
+      "text": "Nothing in this element can change per use yet. It will be saved without props."
+    },
+    {
+      "id": "admin.js.bs_cd_prop_name",
+      "text": "Prop name for {label}"
+    },
+    {
+      "id": "admin.js.bs_cd_replace_n",
+      "text": "Replace the {n} similar elements on this page",
+      "plural": {
+        "one": "Replace the {n} similar element on this page"
+      }
+    },
+    {
+      "id": "admin.js.bs_cd_title",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.bs_cd_use_prop",
+      "text": "Use {label} as a prop"
+    },
+    {
+      "id": "admin.js.bs_cd_what_changes",
+      "text": "What can change in each use"
     },
     {
       "id": "admin.js.bs_choose_element_at",
@@ -909,12 +1015,44 @@
       "text": "The command palette did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_cols_refuse",
+      "text": "Move or delete what is inside the last column first."
+    },
+    {
+      "id": "admin.js.bs_comp_created_changed",
+      "text": "Created the component {name}, but the element changed meanwhile. Add it from Components."
+    },
+    {
+      "id": "admin.js.bs_comp_saved",
+      "text": "Saved component {name}"
+    },
+    {
+      "id": "admin.js.bs_comp_saved_status",
+      "text": "Saved component {name}. Find it in Components."
+    },
+    {
       "id": "admin.js.bs_compare_versions",
       "text": "Compare in Versions"
     },
     {
+      "id": "admin.js.bs_component_hint",
+      "text": "Component"
+    },
+    {
       "id": "admin.js.bs_components_tab_failed",
       "text": "The Components tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_comps_none_text",
+      "text": "Select an element on the page, then choose Make component in its toolbar or in the Inspector."
+    },
+    {
+      "id": "admin.js.bs_comps_none_title",
+      "text": "No components yet"
+    },
+    {
+      "id": "admin.js.bs_comps_search",
+      "text": "Search components"
     },
     {
       "id": "admin.js.bs_conflict",
@@ -957,6 +1095,18 @@
     {
       "id": "admin.js.bs_copy_style_first",
       "text": "Copy a style first"
+    },
+    {
+      "id": "admin.js.bs_cp_hidden",
+      "text": "Hidden"
+    },
+    {
+      "id": "admin.js.bs_cp_show",
+      "text": "Show: {name}"
+    },
+    {
+      "id": "admin.js.bs_cp_shown",
+      "text": "Shown"
     },
     {
       "id": "admin.js.bs_cut_n",
@@ -1008,8 +1158,16 @@
       }
     },
     {
+      "id": "admin.js.bs_edit_in_inspector",
+      "text": "Edit this field in the inspector"
+    },
+    {
       "id": "admin.js.bs_editing_styles",
       "text": "Editing {device} styles."
+    },
+    {
+      "id": "admin.js.bs_element_not_found",
+      "text": "Element not found."
     },
     {
       "id": "admin.js.bs_enter_name",
@@ -1020,12 +1178,44 @@
       "text": "Select the section to remove it: press Esc."
     },
     {
+      "id": "admin.js.bs_fields_failed",
+      "text": "The section form could not be loaded."
+    },
+    {
+      "id": "admin.js.bs_fields_loading",
+      "text": "Loading the section form…"
+    },
+    {
+      "id": "admin.js.bs_fields_part_failed",
+      "text": "Part of the section form could not be loaded. Reload the page to try again."
+    },
+    {
       "id": "admin.js.bs_fmtbar_failed",
       "text": "The formatting bar did not load. Reload the page."
     },
     {
       "id": "admin.js.bs_hidden_on",
       "text": "{name} hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_hint_button",
+      "text": "A link styled as a button"
+    },
+    {
+      "id": "admin.js.bs_hint_container",
+      "text": "Groups other elements"
+    },
+    {
+      "id": "admin.js.bs_hint_divider",
+      "text": "A horizontal line"
+    },
+    {
+      "id": "admin.js.bs_hint_heading",
+      "text": "A headline"
+    },
+    {
+      "id": "admin.js.bs_hint_image",
+      "text": "A picture"
     },
     {
       "id": "admin.js.bs_hint_insert",
@@ -1040,8 +1230,20 @@
       "text": "Click to select"
     },
     {
+      "id": "admin.js.bs_hint_slot",
+      "text": "Where the page content goes"
+    },
+    {
+      "id": "admin.js.bs_hint_spacer",
+      "text": "Empty space"
+    },
+    {
       "id": "admin.js.bs_hint_spacing",
       "text": "Drag {bar} to resize spacing, {key} snaps to 8"
+    },
+    {
+      "id": "admin.js.bs_hint_text",
+      "text": "A paragraph"
     },
     {
       "id": "admin.js.bs_hint_type",
@@ -1159,6 +1361,10 @@
       }
     },
     {
+      "id": "admin.js.bs_hl_detach_component",
+      "text": "Detach component"
+    },
+    {
       "id": "admin.js.bs_hl_duplicate",
       "text": "Duplicate {name}"
     },
@@ -1196,6 +1402,14 @@
       }
     },
     {
+      "id": "admin.js.bs_hl_insert_section",
+      "text": "Insert section: {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_make_component",
+      "text": "Make component"
+    },
+    {
       "id": "admin.js.bs_hl_move",
       "text": "Move {name}"
     },
@@ -1229,6 +1443,10 @@
       "text": "Rename"
     },
     {
+      "id": "admin.js.bs_hl_reset_component",
+      "text": "Reset component"
+    },
+    {
       "id": "admin.js.bs_hl_restore",
       "text": "Restore {name} from version {version}"
     },
@@ -1242,6 +1460,10 @@
       "plural": {
         "one": "Show {n} element on {device}"
       }
+    },
+    {
+      "id": "admin.js.bs_hl_split_text",
+      "text": "Split text"
     },
     {
       "id": "admin.js.bs_hl_unwrap",
@@ -1561,6 +1783,13 @@
       }
     },
     {
+      "id": "admin.js.bs_n_matches",
+      "text": "{n} matches",
+      "plural": {
+        "one": "{n} match"
+      }
+    },
+    {
       "id": "admin.js.bs_n_shown_on",
       "text": "{n} elements shown on {device}",
       "plural": {
@@ -1570,6 +1799,84 @@
     {
       "id": "admin.js.bs_name_removed",
       "text": "Name removed"
+    },
+    {
+      "id": "admin.js.bs_nav_add",
+      "text": "Add a section"
+    },
+    {
+      "id": "admin.js.bs_nav_bound",
+      "text": "{name} (bound)"
+    },
+    {
+      "id": "admin.js.bs_nav_collapse",
+      "text": "Collapse"
+    },
+    {
+      "id": "admin.js.bs_nav_collapse_all",
+      "text": "Collapse all sections"
+    },
+    {
+      "id": "admin.js.bs_nav_empty",
+      "text": "Empty"
+    },
+    {
+      "id": "admin.js.bs_nav_empty_page",
+      "text": "Nothing here yet. Use Add section or press / to insert something."
+    },
+    {
+      "id": "admin.js.bs_nav_expand",
+      "text": "Expand"
+    },
+    {
+      "id": "admin.js.bs_nav_expand_all",
+      "text": "Expand all sections"
+    },
+    {
+      "id": "admin.js.bs_nav_gap",
+      "text": "Add section here"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden",
+      "text": "Hidden"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden_on",
+      "text": "Hidden on {devices}"
+    },
+    {
+      "id": "admin.js.bs_nav_hidden_on_device",
+      "text": "Hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_nav_n_blocks",
+      "text": "{n} blocks",
+      "plural": {
+        "one": "{n} block"
+      }
+    },
+    {
+      "id": "admin.js.bs_nav_none",
+      "text": "No elements match."
+    },
+    {
+      "id": "admin.js.bs_nav_on_device",
+      "text": "on {device}"
+    },
+    {
+      "id": "admin.js.bs_nav_page_n",
+      "text": "PAGE · {n} SECTIONS",
+      "plural": {
+        "one": "PAGE · {n} SECTION"
+      }
+    },
+    {
+      "id": "admin.js.bs_nav_tree",
+      "text": "Navigator"
+    },
+    {
+      "id": "admin.js.bs_new_paragraph",
+      "text": "New paragraph added"
     },
     {
       "id": "admin.js.bs_not_saved",
@@ -1584,8 +1891,87 @@
       "text": "Not saved. You appear to be offline."
     },
     {
+      "id": "admin.js.bs_pages_draft",
+      "text": "Draft"
+    },
+    {
+      "id": "admin.js.bs_pages_find",
+      "text": "Find a page"
+    },
+    {
+      "id": "admin.js.bs_pages_find_ph",
+      "text": "Find a page…"
+    },
+    {
+      "id": "admin.js.bs_pages_n",
+      "text": "{n} pages",
+      "plural": {
+        "one": "{n} page"
+      }
+    },
+    {
+      "id": "admin.js.bs_pages_none",
+      "text": "No pages yet."
+    },
+    {
+      "id": "admin.js.bs_pages_none_match",
+      "text": "No pages match."
+    },
+    {
+      "id": "admin.js.bs_pages_none_other",
+      "text": "No other pages yet."
+    },
+    {
+      "id": "admin.js.bs_pages_scheduled",
+      "text": "Scheduled"
+    },
+    {
       "id": "admin.js.bs_pages_tab_failed",
       "text": "The Pages tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_pal_all_n",
+      "text": "Show all patterns ({n})"
+    },
+    {
+      "id": "admin.js.bs_pal_blocks",
+      "text": "Blocks"
+    },
+    {
+      "id": "admin.js.bs_pal_blocks_sub",
+      "text": "added into the selected section"
+    },
+    {
+      "id": "admin.js.bs_pal_content_slot",
+      "text": "Content slot"
+    },
+    {
+      "id": "admin.js.bs_pal_fewer",
+      "text": "Show fewer patterns"
+    },
+    {
+      "id": "admin.js.bs_pal_hint",
+      "text": "Click to add, or drag onto the page"
+    },
+    {
+      "id": "admin.js.bs_pal_plugin_widgets",
+      "text": "Plugin widgets"
+    },
+    {
+      "id": "admin.js.bs_pal_search",
+      "text": "Search blocks and sections"
+    },
+    {
+      "id": "admin.js.bs_pal_search_ph",
+      "text": "Search…"
+    },
+    {
+      "id": "admin.js.bs_pal_sections",
+      "text": "Sections"
+    },
+    {
+      "id": "admin.js.bs_pal_sections_sub",
+      "text": "added after the selected one"
     },
     {
       "id": "admin.js.bs_paste_cannot_hold",
@@ -1620,6 +2006,33 @@
     {
       "id": "admin.js.bs_pasted_style_no_hover",
       "text": "Pasted the style onto {name}, minus Parent hover"
+    },
+    {
+      "id": "admin.js.bs_pick_element",
+      "text": "Choose an element…"
+    },
+    {
+      "id": "admin.js.bs_pick_grid",
+      "text": "Grid 2×2"
+    },
+    {
+      "id": "admin.js.bs_pick_layouts",
+      "text": "Layouts"
+    },
+    {
+      "id": "admin.js.bs_pick_n_columns",
+      "text": "{n} columns",
+      "plural": {
+        "one": "{n} column"
+      }
+    },
+    {
+      "id": "admin.js.bs_pick_pattern",
+      "text": "Insert a ready-made section…"
+    },
+    {
+      "id": "admin.js.bs_pick_title",
+      "text": "Add a section"
     },
     {
       "id": "admin.js.bs_popup_blocked",
@@ -1682,6 +2095,78 @@
       "text": "Redone"
     },
     {
+      "id": "admin.js.bs_ref_checking",
+      "text": "Checking the component…"
+    },
+    {
+      "id": "admin.js.bs_ref_detach",
+      "text": "Detach"
+    },
+    {
+      "id": "admin.js.bs_ref_detached",
+      "text": "Detached {name}"
+    },
+    {
+      "id": "admin.js.bs_ref_detaching",
+      "text": "Detaching…"
+    },
+    {
+      "id": "admin.js.bs_ref_edit",
+      "text": "Edit component"
+    },
+    {
+      "id": "admin.js.bs_ref_edit_aria",
+      "text": "Edit component (opens in a new tab)"
+    },
+    {
+      "id": "admin.js.bs_ref_image_address",
+      "text": "Image address"
+    },
+    {
+      "id": "admin.js.bs_ref_loading_props",
+      "text": "Loading props…"
+    },
+    {
+      "id": "admin.js.bs_ref_loading_usage",
+      "text": "Loading usage…"
+    },
+    {
+      "id": "admin.js.bs_ref_missing",
+      "text": "Missing component. It was deleted, or it is not a component. Remove this element or add another component."
+    },
+    {
+      "id": "admin.js.bs_ref_no_props",
+      "text": "This component has no props. Edit the master to change every use."
+    },
+    {
+      "id": "admin.js.bs_ref_prop_shown",
+      "text": "{label}: shown"
+    },
+    {
+      "id": "admin.js.bs_ref_props",
+      "text": "Props"
+    },
+    {
+      "id": "admin.js.bs_ref_props_note",
+      "text": "Only these change per use. Everything else follows the master."
+    },
+    {
+      "id": "admin.js.bs_ref_reset",
+      "text": "Reset"
+    },
+    {
+      "id": "admin.js.bs_ref_reset_aria",
+      "text": "Reset to the component's values"
+    },
+    {
+      "id": "admin.js.bs_ref_reset_done",
+      "text": "Reset {name}"
+    },
+    {
+      "id": "admin.js.bs_ref_where",
+      "text": "Where is it used?"
+    },
+    {
       "id": "admin.js.bs_refused",
       "text": "Unsaved changes, not kept. Update the page to save them."
     },
@@ -1742,8 +2227,16 @@
       "text": "The page could not be saved."
     },
     {
+      "id": "admin.js.bs_save_page_template",
+      "text": "Save page as template…"
+    },
+    {
       "id": "admin.js.bs_save_template",
       "text": "Save as template…"
+    },
+    {
+      "id": "admin.js.bs_save_template_btn",
+      "text": "Save template"
     },
     {
       "id": "admin.js.bs_saved",
@@ -1829,6 +2322,22 @@
       "text": "Site styles saved."
     },
     {
+      "id": "admin.js.bs_slash_aria",
+      "text": "Insert a section"
+    },
+    {
+      "id": "admin.js.bs_slash_title",
+      "text": "Insert section"
+    },
+    {
+      "id": "admin.js.bs_slot_note_archive",
+      "text": "Place the Content slot once: it marks where the list of posts goes."
+    },
+    {
+      "id": "admin.js.bs_slot_note_page",
+      "text": "Place the Content slot once: it marks where the page content goes."
+    },
+    {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
@@ -1861,6 +2370,34 @@
       "text": "This text is at the 20,000-character limit. Nothing more can be added."
     },
     {
+      "id": "admin.js.bs_text_over_limit",
+      "text": "This text is over the 20,000-character limit. The extra was not kept."
+    },
+    {
+      "id": "admin.js.bs_theme_section",
+      "text": "Theme section"
+    },
+    {
+      "id": "admin.js.bs_tpl_name",
+      "text": "Template name"
+    },
+    {
+      "id": "admin.js.bs_tpl_page_title",
+      "text": "Save page as template"
+    },
+    {
+      "id": "admin.js.bs_tpl_saved",
+      "text": "Saved template {name}"
+    },
+    {
+      "id": "admin.js.bs_tpl_saved_status",
+      "text": "Saved template {name}."
+    },
+    {
+      "id": "admin.js.bs_tpl_sel_title",
+      "text": "Save as template"
+    },
+    {
       "id": "admin.js.bs_translations_failed",
       "text": "The translations did not load. Reload the page."
     },
@@ -1881,6 +2418,10 @@
       "text": "Undone"
     },
     {
+      "id": "admin.js.bs_untitled",
+      "text": "Untitled"
+    },
+    {
       "id": "admin.js.bs_unwrap_refused",
       "text": "Select a container with elements in it to unwrap it"
     },
@@ -1891,6 +2432,21 @@
     {
       "id": "admin.js.bs_update_unsaved",
       "text": "{name}, unsaved changes"
+    },
+    {
+      "id": "admin.js.bs_used_none",
+      "text": "Not used on any page yet"
+    },
+    {
+      "id": "admin.js.bs_used_on_capped",
+      "text": "Used on {n}+ pages"
+    },
+    {
+      "id": "admin.js.bs_used_on_n",
+      "text": "Used on {n} pages",
+      "plural": {
+        "one": "Used on {n} page"
+      }
     },
     {
       "id": "admin.js.bs_where",

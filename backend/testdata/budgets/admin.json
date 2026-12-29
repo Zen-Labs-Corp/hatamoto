@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 116080,
+      "value": 116601,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 116220
+      "cap": 116741
     },
     "editor_js_total_gzip": {
-      "value": 336214,
+      "value": 338651,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 337238
+      "cap": 339675
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "page editor: add-section control tooltip and right-end fallback: editor_js_total_gzip 309071 -> 309242 (+171 B), cap 309079 -> 309250 (8 B headroom kept), measured",
-      "date": "2026-12-15"
-    },
     {
       "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (admin_css_gzip 72699 -> 75095, measured)",
       "date": "2026-12-16"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7c5): builder shortcut sheet, command palette, element menu, clipboard ops and history labels read through tx; editor_js_first_gzip 115984 -> 116080, cap -> 116220 (140 B headroom kept); editor_js_total_gzip 334407 -> 336214, cap -> 337238 (1 KiB headroom kept), measured",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7c6): builder Insert tab, palette, patterns, picker, Layers, Pages and Components tabs, component panel and dialog, inline text ops read through tx; editor_js_first_gzip 116080 -> 116601, cap 116220 -> 116741 (140 B headroom kept); editor_js_total_gzip 336214 -> 338651, cap 337238 -> 339675 (1 KiB headroom kept), measured",
       "date": "2026-12-29"
     }
   ]

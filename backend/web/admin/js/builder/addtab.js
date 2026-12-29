@@ -3,13 +3,19 @@
 // canvas); tiles are buttons, so Enter/Space insert, and a press-and-move starts a drag (drag.js).
 // Recent (the last inserts, per user) and the Patterns thumbnails come from the lazy recent.js and patterns.js.
 import { h } from "@hm/builder/dom";
-import { GROUP_ORDER, insertSplit, itemsOf, makeNode } from "@hm/builder/palette";
+import { GROUP_ORDER, PLUGIN_GROUP, insertSplit, itemsOf, makeNode } from "@hm/builder/palette";
 import { ICON_FOR } from "@hm/builder/navigator";
 import { filterItems, rank } from "@hm/builder/search";
 import * as recent from "@hm/builder/recent";
 import { patternRow, shapeOf, templateShapes } from "@hm/builder/patterns";
 import { sectionCard, whereText } from "@hm/builder/sectioncard";
 import { actButton } from "@hm/builder/dom";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
+
+/** A palette group's heading: the core groups translated, a plugin's own group as it is. */
+const groupTitle = (g) => (g === PLUGIN_GROUP ? tx(bsT(), "admin.js.bs_pal_plugin_widgets", "Plugin widgets") : g === "Components" ? tx(bsT(), "admin.js.bs_ck_components", "Components") : g === "Patterns" ? tx(bsT(), "admin.js.bs_ck_patterns", "Patterns") : g);
 
 /**
  * mountPalette(root, {kinds, sections, onInsert(item, {keepOpen, keyboard}), announce, slot, extra, user, urls, storage}) -> {open, reset, pick, el, repaint, used}
@@ -21,10 +27,11 @@ import { actButton } from "@hm/builder/dom";
 export function mountPalette(root, { kinds, sections, onInsert, announce = () => {}, slot = false, extra = () => [], user = "", urls = null, storage }) {
   const base = itemsOf(kinds, sections, { slot });
   const all = () => [...base, ...extra()];
-  let allPatterns = false; // "Show all patterns": with no search the Patterns group is one short row
+  // "Show all patterns": with no search the Patterns group is one short row
+  let allPatterns = false;
   const shapes = new Map(); // template key -> shape, filled as the tiles are seen
   const shapeFor = (i) => (i.kind === "template" ? (shapes.get(i.key) ?? shapeOf("")) : shapeOf(i.type));
-  const search = h("input", { type: "search", class: "hm-field__control", id: "hm-bs-pal-q", placeholder: "Search…", autocomplete: "off", "aria-controls": "hm-bs-pal-list" });
+  const search = h("input", { type: "search", class: "hm-field__control", id: "hm-bs-pal-q", placeholder: tx(bsT(), "admin.js.bs_pal_search_ph", "Search…"), autocomplete: "off", "aria-controls": "hm-bs-pal-list" });
   const list = h("div", { id: "hm-bs-pal-list" });
   // One button for the life of the tab: a repaint moves it into the new list but never makes another, so it keeps its aria-expanded and gets focus back.
   const toggle = actButton("", { type: "button", "aria-expanded": "false", onclick: () => ((allPatterns = !allPatterns), paint()) });
@@ -42,8 +49,8 @@ export function mountPalette(root, { kinds, sections, onInsert, announce = () =>
     // The insert asks the Navigator to focus the new row on the next frame; a hidden tab cannot take focus, so a keyboard insert shows it.
     if (o.keyboard && !o.keepOpen) root.closest("[data-hm-builder]")?.querySelector('[data-hm-bs-ltab="nav"]')?.click();
   };
-  const hint = h("p", { class: "hm-bs-pal__sub", "data-hm-bs-pal-hint": "", text: "Click to add, or drag onto the page" });
-  root.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: "hm-bs-pal-q", text: "Search blocks and sections" }), search), hint, list);
+  const hint = h("p", { class: "hm-bs-pal__sub", "data-hm-bs-pal-hint": "", text: tx(bsT(), "admin.js.bs_pal_hint", "Click to add, or drag onto the page") });
+  root.append(h("div", { class: "hm-field hm-bs-field" }, h("label", { class: "hm-field__label", for: "hm-bs-pal-q", text: tx(bsT(), "admin.js.bs_pal_search", "Search blocks and sections") }), search), hint, list);
 
   const btn = (i, cls, ...kids) => h("button", { type: "button", class: cls, "data-pal": i.key, title: whereText(i) }, ...kids);
   const tile = (i) => h("li", {}, btn(i, "hm-bs-pal__item", h("span", { class: "hm-bs-pal__n", text: i.name })));
@@ -63,25 +70,25 @@ export function mountPalette(root, { kinds, sections, onInsert, announce = () =>
     const restGroups = [...new Set(split.rest.map((i) => i.group))].sort((a, b) => order(a) - order(b));
     const pats = patternRow(split.sections, allPatterns || searching);
     const hadFocus = document.activeElement === toggle;
-    toggleLabel(allPatterns ? "Show fewer patterns" : `Show all patterns (${patternRow(split.sections, true).total})`);
+    toggleLabel(allPatterns ? tx(bsT(), "admin.js.bs_pal_fewer", "Show fewer patterns") : tx(bsT(), "admin.js.bs_pal_all_n", "Show all patterns ({n})", { n: patternRow(split.sections, true).total }));
     toggle.setAttribute("aria-expanded", String(allPatterns));
     // [items, element]: a search puts the list holding the best match first, so Enter inserts that.
     const parts = [];
-    if (split.sections.length) parts.push([split.sections, group("Sections", "added after the selected one", h("ul", { class: "hm-bs-pal__list" }, ...pats.shown.map(card)), pats.more && toggle)]);
-    if (split.blocks.length) parts.push([split.blocks, group("Blocks", "added into the selected section", h("ul", { class: "hm-bs-pal__grid" }, ...split.blocks.map(blk)))]);
+    if (split.sections.length) parts.push([split.sections, group(tx(bsT(), "admin.js.bs_pal_sections", "Sections"), tx(bsT(), "admin.js.bs_pal_sections_sub", "added after the selected one"), h("ul", { class: "hm-bs-pal__list" }, ...pats.shown.map(card)), pats.more && toggle)]);
+    if (split.blocks.length) parts.push([split.blocks, group(tx(bsT(), "admin.js.bs_pal_blocks", "Blocks"), tx(bsT(), "admin.js.bs_pal_blocks_sub", "added into the selected section"), h("ul", { class: "hm-bs-pal__grid" }, ...split.blocks.map(blk)))]);
     for (const g of restGroups) {
       const items = split.rest.filter((i) => i.group === g);
-      parts.push([items, group(g, "", h("ul", { class: "hm-bs-pal__list" }, ...items.map(tile)))]);
+      parts.push([items, group(groupTitle(g), "", h("ul", { class: "hm-bs-pal__list" }, ...items.map(tile)))]);
     }
     if (searching) parts.sort((x, y) => Number(y[0].includes(shown[0])) - Number(x[0].includes(shown[0])));
     else {
       const last = recent.load(user, storage).map(byKey).filter(Boolean);
-      if (last.length) parts.unshift([last, group("Recent", "", h("ul", { class: "hm-bs-pal__list" }, ...last.map(tile)))]);
+      if (last.length) parts.unshift([last, group(tx(bsT(), "admin.js.bs_ck_recent", "Recent"), "", h("ul", { class: "hm-bs-pal__list" }, ...last.map(tile)))]);
     }
     list.replaceChildren(...parts.map((x) => x[1]));
     if (hadFocus) toggle.focus(); // replaceChildren detached the focused button
-    if (!shown.length) list.append(h("p", { class: "hm-muted", text: "Nothing matches." }));
-    if (say) announce(`${shown.length} ${shown.length === 1 ? "match" : "matches"}`);
+    if (!shown.length) list.append(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_ck_none", "Nothing matches.") }));
+    if (say) announce(txn(bsT(), "admin.js.bs_n_matches", shown.length, "{n} matches", "{n} match"));
     const want = urls?.template ? (searching ? shown : pats.shown).filter((i) => i.kind === "template") : [];
     if (want.length) templateShapes(want, urls, shapes).then((n) => n && paint());
   }

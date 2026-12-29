@@ -1,6 +1,9 @@
 // Pattern thumbnails for the Add tab (a lazy chunk): small schematic SVGs drawn from a fixed shape
 // per theme section type, or from a saved template's own tree. No images, nothing server-side.
 // Run: node --test scripts/admin-qa/unit/builder-patterns.test.mjs
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 const NS = "http://www.w3.org/2000/svg";
 export const W = 48;
 export const H = 32;
@@ -32,7 +35,17 @@ const RULES = [
 const kindOf = (type = "") => RULES.find(([rx]) => rx.test(String(type).toLowerCase()))?.[1];
 
 /** One-line descriptions of what a section type is, by kind (the Insert cards' second line). */
-export const BLURB = { hero: "Big headline + buttons", features: "Cards grid", faq: "Questions and answers", pricing: "Plans and prices", cta: "Call to action band", quote: "Customer quote", gallery: "Image grid", form: "Fields and a submit button", generic: "Theme section" };
+export const BLURB = {
+  hero: tx(bsT(), "admin.js.bs_blurb_hero", "Big headline + buttons"),
+  features: tx(bsT(), "admin.js.bs_blurb_features", "Cards grid"),
+  faq: tx(bsT(), "admin.js.bs_blurb_faq", "Questions and answers"),
+  pricing: tx(bsT(), "admin.js.bs_blurb_pricing", "Plans and prices"),
+  cta: tx(bsT(), "admin.js.bs_blurb_cta", "Call to action band"),
+  quote: tx(bsT(), "admin.js.bs_blurb_quote", "Customer quote"),
+  gallery: tx(bsT(), "admin.js.bs_blurb_gallery", "Image grid"),
+  form: tx(bsT(), "admin.js.bs_blurb_form", "Fields and a submit button"),
+  generic: tx(bsT(), "admin.js.bs_theme_section", "Theme section"),
+};
 
 /** The BLURB line for a section type; "Theme section" when nothing matches. */
 export const blurbOf = (type = "") => BLURB[kindOf(type)] ?? BLURB.generic;
