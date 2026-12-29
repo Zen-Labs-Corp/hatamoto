@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -52,6 +53,21 @@ func WithoutRequestLog(ctx context.Context) context.Context {
 	return context.WithValue(ctx, quietLogKey{}, true)
 }
 
+type anonLogKey struct{}
+
+// anonLog is the per-request flag RequestLogger installs before the handler.
+type anonLog struct{ on atomic.Bool }
+
+// AnonymiseRequestLog makes RequestLogger leave remote_addr and user_agent out
+// of this request's log line. A handler calls it when the request belongs to
+// something that promises not to record the visitor (a form with no_ip). It is
+// a no-op outside RequestLogger.
+func AnonymiseRequestLog(ctx context.Context) {
+	if a, ok := ctx.Value(anonLogKey{}).(*anonLog); ok {
+		a.on.Store(true)
+	}
+}
+
 // ShortUserAgentLen is the user-agent prefix logged for a path that hid a secret.
 const ShortUserAgentLen = 40
 
@@ -97,6 +113,8 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string, opts ..
 			path := redactPath(redact, r.URL.Path)
 			short := o.shortUA != nil && o.shortUA(r.URL.Path) // before next, like redact
 
+			anon := &anonLog{}
+			r = r.WithContext(context.WithValue(r.Context(), anonLogKey{}, anon))
 			wrapped := wrapResponseWriter(w)
 			next.ServeHTTP(wrapped, r)
 
@@ -113,15 +131,22 @@ func RequestLogger(logger *slog.Logger, redact func(path string) string, opts ..
 				// A limiter answers floods; one Info line each would drown the log.
 				level = slog.LevelDebug
 			}
-			logger.LogAttrs(r.Context(), level, "http request",
+			attrs := []slog.Attr{
 				slog.String("method", logutil.CapField(r.Method)),
 				slog.String("path", logutil.Line(path)),
-				slog.String("remote_addr", r.RemoteAddr),
+			}
+			if !anon.on.Load() {
+				attrs = append(attrs, slog.String("remote_addr", r.RemoteAddr))
+			}
+			attrs = append(attrs,
 				slog.Int("status", wrapped.status),
 				slog.Int("size", wrapped.size),
 				slog.Duration("duration", duration),
-				slog.String("user_agent", logutil.Line(ua)),
 			)
+			if !anon.on.Load() {
+				attrs = append(attrs, slog.String("user_agent", logutil.Line(ua)))
+			}
+			logger.LogAttrs(r.Context(), level, "http request", attrs...)
 		})
 	}
 }

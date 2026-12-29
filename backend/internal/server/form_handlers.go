@@ -835,6 +835,9 @@ func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) 
 		writeSubmitError(w, err)
 		return
 	}
+	if formObj.Settings.NoIP {
+		middleware.AnonymiseRequestLog(r.Context())
+	}
 
 	// Parse submission data: JSON, or a urlencoded HTML form post.
 	var data map[string]interface{}
