@@ -4,11 +4,12 @@
 package ui
 
 import (
-	"encoding/json"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // Option is one choice of a select or radio group.
@@ -146,7 +147,7 @@ func (a Action) FieldsJSON() string {
 		pairs = append(pairs, [2]string{k, v})
 	}
 	sort.Slice(pairs, func(i, j int) bool { return pairs[i][0] < pairs[j][0] })
-	b, _ := json.Marshal(pairs)
+	b, _ := jsonx.Marshal(pairs, jsonx.HTMLSafe)
 	return string(b)
 }
 

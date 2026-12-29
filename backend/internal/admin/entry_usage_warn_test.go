@@ -2,8 +2,6 @@ package admin
 
 import (
 	"context"
-	"encoding/json"
-	"hatamoto.dev/core/internal/entity"
 	"html"
 	"net/url"
 	"regexp"
@@ -12,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/refindex"
 )
 
@@ -141,7 +141,7 @@ func TestUsageWarnUnpublishConfirmPosts(t *testing.T) {
 		return html.UnescapeString(m[1])
 	}
 	var pairs [][2]string
-	if err := json.Unmarshal([]byte(attr("data-hm-confirm-fields")), &pairs); err != nil {
+	if err := jsonx.Unmarshal([]byte(attr("data-hm-confirm-fields")), &pairs); err != nil {
 		t.Fatal(err)
 	}
 	form := url.Values{}
