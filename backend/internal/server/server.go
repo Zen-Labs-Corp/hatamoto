@@ -893,6 +893,7 @@ func (s *Server) setupDependencies() {
 	s.taxonomyService.SetGroupStore(s.termGroups)
 	s.taxonomyHandlers = taxonomy.NewHandlers(s.taxonomyService, s.logger)
 	s.setupChangesets()
+	s.scheduleEntryRefsRebuild()
 
 	// Bylines come from people (person entities); hatamoto_authors is only the
 	// rollback mirror the resolver keeps in step (internal/person). The store
