@@ -17,10 +17,10 @@
       "cap": 117385
     },
     "editor_js_total_gzip": {
-      "value": 347878,
+      "value": 348850,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 348902
+      "cap": 349874
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,14 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder chrome redesign: icon rail, canvas dock, ruler, tabless inspector, per-property menu (editor_js_total_gzip 309242 -> 311839, cap 309250 -> 311847; editor_js_first_gzip 111523 -> 111923, cap 111647 -> 112063, measured)",
-      "date": "2026-12-16"
-    },
-    {
-      "reason": "builder chrome review fixes: Content group by kind, inspector focus (editor_js_total_gzip 311839 -> 312130, cap 311847 -> 312138, measured)",
-      "date": "2026-12-17"
-    },
     {
       "reason": "builder components: Make component dialog and the component helpers module (editor_js_total_gzip 312130 -> 317366, cap 312138 -> 317374, measured)",
       "date": "2026-12-17"
@@ -130,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7c7): builder inspector shell, header, property menu, Content tab, loop filters, loop filter operators and element kind names read through tx; editor_js_first_gzip 116843 -> 117245, cap 116983 -> 117385 (140 B headroom kept); editor_js_total_gzip 346256 -> 347878, cap 347280 -> 348902 (1 KiB headroom kept), measured after rebasing onto the WordPress import fixes",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7c7b): builder element settings, Items panel and Style tab context line read through tx; editor_js_total_gzip 347878 -> 348850, cap 348902 -> 349874 (1 KiB headroom kept), measured",
       "date": "2026-12-29"
     }
   ]
