@@ -9,6 +9,8 @@
 // The selection is announced to the inspector as a "hm:select" event on the
 // document with detail.items (the <li> rows); the same event from another
 // module (the preview) selects those rows.
+import { tx } from "@hm/shelllogic";
+
 const FIELD = "input, textarea, select, [contenteditable]";
 const CLICKABLE = "button, a, input, select, textarea, summary, label, [popover], [data-hm-handle]";
 
@@ -16,6 +18,7 @@ const CLICKABLE = "button, a, input, select, textarea, summary, label, [popover]
 const ALT_OPS = { ArrowUp: "up", ArrowDown: "down", ArrowRight: "indent", ArrowLeft: "outdent" };
 
 export function init(tree, api) {
+  const owner = tree.closest("form"); // the menu form: it carries the script texts (data-hm-t)
   const depthOf = (li) => Number(li.dataset.depth || 0);
   const label = (li) => li.querySelector('[name$=".label"]')?.value.trim() ?? "";
   const clone = (name) => document.querySelector(`template[data-hm-tpl="${name}"]`)?.content.firstElementChild.cloneNode(true);
@@ -93,7 +96,11 @@ export function init(tree, api) {
       if (toggle) {
         toggle.hidden = !parent;
         toggle.setAttribute("aria-expanded", String(!collapsed.has(li)));
-        toggle.setAttribute("aria-label", `${collapsed.has(li) ? "Show" : "Hide"} sub-items of ${label(li) || "this item"}`);
+        const name = label(li) || tx(owner, "admin.js.menu_this_item", "this item");
+        toggle.setAttribute(
+          "aria-label",
+          collapsed.has(li) ? tx(owner, "admin.js.menu_show_sub", "Show sub-items of {name}", { name }) : tx(owner, "admin.js.menu_hide_sub", "Hide sub-items of {name}", { name }),
+        );
       }
     });
     if (cursor?.hidden) cursor = visible()[0] ?? cursor;
@@ -268,7 +275,7 @@ export function init(tree, api) {
   // The rows are a tree for assistive technology: the server's list stays a plain
   // list without this script. A row is named by its content: what the compact row shows (title, link, chips and its actions button), as the rest is hidden.
   tree.setAttribute("role", "tree");
-  tree.setAttribute("aria-label", "Menu items");
+  tree.setAttribute("aria-label", tx(owner, "admin.js.menu_items", "Menu items"));
   tree.setAttribute("aria-multiselectable", "true");
 
   // The view controls come from the server and stay hidden until this script runs.

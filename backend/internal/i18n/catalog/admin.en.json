@@ -484,6 +484,152 @@
       "text": "Loading images…"
     },
     {
+      "id": "admin.js.menu_actions_for",
+      "text": "Actions for {name}"
+    },
+    {
+      "id": "admin.js.menu_add_after",
+      "text": "Add an item after {name}"
+    },
+    {
+      "id": "admin.js.menu_added",
+      "text": "Item added. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_added_n",
+      "text": "{n} items added. They are not saved yet.",
+      "plural": {
+        "one": "{n} item added. It is not saved yet."
+      }
+    },
+    {
+      "id": "admin.js.menu_all_saved",
+      "text": "All changes saved"
+    },
+    {
+      "id": "admin.js.menu_choose_target",
+      "text": "Choose where to move this item, then use Move to again."
+    },
+    {
+      "id": "admin.js.menu_duplicated",
+      "text": "Item duplicated. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_first",
+      "text": "This item is already first."
+    },
+    {
+      "id": "admin.js.menu_hide_sub",
+      "text": "Hide sub-items of {name}"
+    },
+    {
+      "id": "admin.js.menu_indented",
+      "text": "Item indented. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_inside",
+      "text": "inside {name}"
+    },
+    {
+      "id": "admin.js.menu_item_level",
+      "text": "Item {n}, level {level}"
+    },
+    {
+      "id": "admin.js.menu_items",
+      "text": "Menu items"
+    },
+    {
+      "id": "admin.js.menu_kind_archive",
+      "text": "Archive"
+    },
+    {
+      "id": "admin.js.menu_kind_entity",
+      "text": "Page or post"
+    },
+    {
+      "id": "admin.js.menu_kind_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.menu_last",
+      "text": "This item is already last."
+    },
+    {
+      "id": "admin.js.menu_limit",
+      "text": "A menu holds at most {max} items."
+    },
+    {
+      "id": "admin.js.menu_load_failed",
+      "text": "Could not load pages"
+    },
+    {
+      "id": "admin.js.menu_moved",
+      "text": "Item moved. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_moved_down",
+      "text": "Item moved down. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_moved_up",
+      "text": "Item moved up. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_no_indent",
+      "text": "This item cannot be indented: it needs an item above it to go under."
+    },
+    {
+      "id": "admin.js.menu_no_link",
+      "text": "No link"
+    },
+    {
+      "id": "admin.js.menu_outdented",
+      "text": "Item moved out. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_pages_selected",
+      "text": "{n} pages selected",
+      "plural": {
+        "one": "{n} page selected"
+      }
+    },
+    {
+      "id": "admin.js.menu_removed",
+      "text": "Item removed with its sub-items. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_show_sub",
+      "text": "Show sub-items of {name}"
+    },
+    {
+      "id": "admin.js.menu_this_item",
+      "text": "this item"
+    },
+    {
+      "id": "admin.js.menu_too_deep",
+      "text": "This item has too many levels under it to move there."
+    },
+    {
+      "id": "admin.js.menu_top_level",
+      "text": "top level"
+    },
+    {
+      "id": "admin.js.menu_top_level_already",
+      "text": "This item is already at the top level."
+    },
+    {
+      "id": "admin.js.menu_under",
+      "text": "Under {name}"
+    },
+    {
+      "id": "admin.js.menu_under_self",
+      "text": "An item cannot move under itself."
+    },
+    {
+      "id": "admin.js.menu_untitled",
+      "text": "Untitled item"
+    },
+    {
       "id": "admin.js.msel_choose",
       "text": "Choose {name}"
     },

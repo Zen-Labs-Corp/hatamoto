@@ -6,6 +6,7 @@
 // alone. The places come from @hm/menulogic (dropTargets), which keeps every
 // level valid.
 import { blockEnd, dropTargets } from "@hm/menulogic";
+import { tx } from "@hm/shelllogic";
 
 const FALLBACK_INDENT = 32;
 
@@ -27,6 +28,7 @@ function indentOf(rows) {
 // init wires drag on the tree. api: rows() the current rows, place(rows) writes
 // rows back, commit(before) records the undo step, maxDepth(), done(message).
 export function init(tree, api) {
+  const owner = tree.closest("form"); // the menu form: it carries the script texts (data-hm-t)
   const template = document.querySelector('template[data-hm-tpl="dropline"]');
   if (!template) return;
   let drag = null;
@@ -76,7 +78,7 @@ export function init(tree, api) {
     line.style.left = `${Math.round(x)}px`;
     line.style.width = `${Math.max(0, Math.round(box.right - x))}px`;
     const parent = slot.label.kind === "inside" ? rows[slot.label.index].li.querySelector(".hm-menutree__title")?.textContent : "";
-    line.querySelector("[data-hm-droplabel]").textContent = slot.label.kind === "inside" ? `inside ${parent}` : "top level";
+    line.querySelector("[data-hm-droplabel]").textContent = slot.label.kind === "inside" ? tx(owner, "admin.js.menu_inside", "inside {name}", { name: parent }) : tx(owner, "admin.js.menu_top_level", "top level");
     line.hidden = false;
   }
 
@@ -91,7 +93,7 @@ export function init(tree, api) {
     const moved = rows.slice(from, end).map((r) => ({ ...r, depth: r.depth + delta }));
     api.place([...rest.slice(0, slot.index), ...moved, ...rest.slice(slot.index)]);
     api.commit(rows);
-    api.done("Item moved. It is not saved yet.");
+    api.done(tx(owner, "admin.js.menu_moved", "Item moved. It is not saved yet."));
   }
 
   function onCancel(evt) {

@@ -224,3 +224,25 @@ func TestMediaUploadScriptStrings(t *testing.T) {
 			"admin.js.up_uploading", "admin.js.up_sending", "admin.js.up_failed_some", "admin.js.up_retry_hint", "admin.js.up_with_notes", "admin.js.up_network", "admin.js.up_answered", "admin.js.up_failed_http")
 	}
 }
+
+var menuFormDataHMT = regexp.MustCompile(`hm-menuform"[^>]*data-hm-t="([^"]*)"`)
+
+func TestMenuEditorScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g, fm := newMenuRig(t)
+	path := "/admin/theme/menus/" + fm.add("Main", "header").ID.String()
+	if body := g.do("GET", path, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "hm-menuform") || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english menu editor:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g)
+	got := scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), menuFormDataHMT)
+	wantScriptStrings(t, got, menuScriptIDs...)
+	for _, k := range []string{"admin.js.menu_added_n:one", "admin.js.menu_pages_selected:one"} {
+		if got[k] == "" {
+			t.Errorf("no %s in %v", k, got)
+		}
+	}
+}
+
+var menuScriptIDs = []string{"admin.js.menu_actions_for", "admin.js.menu_add_after", "admin.js.menu_added", "admin.js.menu_added_n", "admin.js.menu_all_saved", "admin.js.menu_choose_target", "admin.js.menu_duplicated", "admin.js.menu_first", "admin.js.menu_hide_sub", "admin.js.menu_indented", "admin.js.menu_inside", "admin.js.menu_item_level", "admin.js.menu_items", "admin.js.menu_kind_archive", "admin.js.menu_kind_entity", "admin.js.menu_kind_link", "admin.js.menu_last", "admin.js.menu_limit", "admin.js.menu_load_failed", "admin.js.menu_moved", "admin.js.menu_moved_down", "admin.js.menu_moved_up", "admin.js.menu_no_indent", "admin.js.menu_no_link", "admin.js.menu_outdented", "admin.js.menu_pages_selected", "admin.js.menu_removed", "admin.js.menu_show_sub", "admin.js.menu_this_item", "admin.js.menu_too_deep", "admin.js.menu_top_level", "admin.js.menu_top_level_already", "admin.js.menu_under", "admin.js.menu_under_self", "admin.js.menu_untitled", "admin.js.no_results", "admin.js.unsaved"}

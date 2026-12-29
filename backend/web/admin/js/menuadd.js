@@ -5,6 +5,7 @@
 // @hm/menutree, from a blank item the server renders into a template. Nothing
 // here posts: the server still checks the saved tree.
 import { init as initSearchSelect } from "@hm/searchselect";
+import { tx, txn } from "@hm/shelllogic";
 
 const clone = (name) => document.querySelector(`template[data-hm-tpl="${name}"]`)?.content.firstElementChild.cloneNode(true);
 
@@ -60,7 +61,7 @@ export function init(form, api) {
       chip.textContent = title;
       return chip;
     }));
-    status.textContent = chosen.size === 0 ? "" : chosen.size === 1 ? "1 page selected" : `${chosen.size} pages selected`;
+    status.textContent = chosen.size === 0 ? "" : txn(form, "admin.js.menu_pages_selected", chosen.size, "{n} pages selected", "{n} page selected");
     confirmPages.disabled = chosen.size === 0;
     options().forEach((o) => o.setAttribute("aria-selected", String(chosen.has(o.dataset.value))));
   }
@@ -93,7 +94,7 @@ export function init(form, api) {
       return opt;
     }));
     mark(-1);
-    if (results.length === 0) status.textContent = "No results";
+    if (results.length === 0) status.textContent = tx(form, "admin.js.no_results", "No results");
     else paintPicked();
   }
   async function find() {
@@ -104,7 +105,7 @@ export function init(form, api) {
       const results = await res.json();
       if (mine === seq) show(results);
     } catch {
-      if (mine === seq) status.textContent = "Could not load pages";
+      if (mine === seq) status.textContent = tx(form, "admin.js.menu_load_failed", "Could not load pages");
     }
   }
   search.addEventListener("input", () => {

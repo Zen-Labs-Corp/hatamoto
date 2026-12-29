@@ -141,15 +141,12 @@
       }
     },
     "web/admin/js": {
-      "total": 113,
+      "total": 79,
       "files": {
         "adminpath.js": 1,
         "blogeditor.js": 64,
         "content.js": 2,
-        "menuadd.js": 4,
-        "menudrag.js": 2,
-        "menukeys.js": 2,
-        "menutree.js": 27,
+        "menutree.js": 1,
         "plugincamera.js": 2,
         "pluginframe.js": 6,
         "pluginpanel.js": 1,
