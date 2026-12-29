@@ -751,6 +751,14 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.camera_denied",
+      "text": "Camera access was blocked. Allow it in the browser to use it here."
+    },
+    {
+      "id": "admin.js.camera_unavailable",
+      "text": "No camera is available."
+    },
+    {
       "id": "admin.js.clear_all",
       "text": "Clear all"
     },
@@ -1046,6 +1054,34 @@
     {
       "id": "admin.js.retry",
       "text": "Retry"
+    },
+    {
+      "id": "admin.js.run_reach",
+      "text": "It may reach {host}."
+    },
+    {
+      "id": "admin.js.run_reach_none",
+      "text": "It may reach no other site."
+    },
+    {
+      "id": "admin.js.run_start",
+      "text": "Start run {name}"
+    },
+    {
+      "id": "admin.js.run_start_ok",
+      "text": "Start"
+    },
+    {
+      "id": "admin.js.run_start_title",
+      "text": "Start run?"
+    },
+    {
+      "id": "admin.js.run_start_with",
+      "text": "Start run {name} with:"
+    },
+    {
+      "id": "admin.js.run_started",
+      "text": "Started the {name} run."
     },
     {
       "id": "admin.js.save",
