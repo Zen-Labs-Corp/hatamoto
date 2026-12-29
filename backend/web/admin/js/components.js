@@ -1,7 +1,7 @@
 // Component glue for native elements: <dialog>, toasts. Everything else
 // (popover, details) needs no script.
 import { hmDate, hmTime, hmDateTime } from "@hm/dates";
-import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, phraseMatches, safeStorage, tx, unsignedGatesMet } from "@hm/shelllogic";
+import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, phraseMatches, safeStorage, tx, txn, unsignedGatesMet } from "@hm/shelllogic";
 
 // <button data-hm-open="dialog-id"> opens a modal dialog. Focus starts on [autofocus], else
 // the first field of the body, else its first button; on close it returns to the opener, or
@@ -150,7 +150,7 @@ function syncBulk(card) {
   const bar = card.querySelector("[data-hm-bulk-toolbar]");
   if (bar) {
     bar.hidden = checked === 0;
-    bar.querySelector("[data-hm-bulk-count]").textContent = `${checked} selected`;
+    bar.querySelector("[data-hm-bulk-count]").textContent = txn(shell(), "admin.js.n_selected", checked, "{n} selected", "{n} selected");
   }
   const all = card.querySelector("[data-hm-select-all]");
   if (all) {

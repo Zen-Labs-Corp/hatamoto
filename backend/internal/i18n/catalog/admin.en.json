@@ -484,6 +484,13 @@
       "text": "Select {name}"
     },
     {
+      "id": "admin.js.n_selected",
+      "text": "{n} selected",
+      "plural": {
+        "one": "{n} selected"
+      }
+    },
+    {
       "id": "admin.js.passkey_add_cancelled",
       "text": "Adding the passkey was cancelled."
     },
@@ -494,6 +501,14 @@
     {
       "id": "admin.js.range_end",
       "text": "Start {date}. Pick the end date."
+    },
+    {
+      "id": "admin.js.range_next",
+      "text": "Next month"
+    },
+    {
+      "id": "admin.js.range_prev",
+      "text": "Previous month"
     },
     {
       "id": "admin.js.range_start",

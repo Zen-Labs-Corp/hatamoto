@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -29,15 +30,23 @@ func scriptStrings(t *testing.T, body string, rx *regexp.Regexp) map[string]stri
 	return out
 }
 
-// wantScriptStrings checks that got holds exactly ids, each the pseudo text of its English.
+// wantScriptStrings checks that got holds exactly ids, each the pseudo text of its English,
+// plus the id:one form of every id that has plural forms (en-XA uses one and other).
 func wantScriptStrings(t *testing.T, got map[string]string, ids ...string) {
 	t.Helper()
-	if len(got) != len(ids) {
-		t.Errorf("got %d script strings, want %d: %v", len(got), len(ids), got)
-	}
+	want := make(map[string]string, len(ids))
 	for _, id := range ids {
-		if want := i18ntest.Pseudo(adminEnglish.T(id)); got[id] != want {
-			t.Errorf("%s = %q, want %q", id, got[id], want)
+		want[id] = i18ntest.Pseudo(adminEnglish.T(id))
+		if e, ok := i18n.Admin().Lookup(id); ok && e.Plural["one"] != "" {
+			want[i18n.Key(id, "one")] = i18ntest.Pseudo(e.Plural["one"])
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("got %d script strings, want %d: %v", len(got), len(want), got)
+	}
+	for k, w := range want {
+		if got[k] != w {
+			t.Errorf("%s = %q, want %q", k, got[k], w)
 		}
 	}
 }
@@ -46,7 +55,7 @@ var shellScriptIDs = []string{
 	"admin.js.copied", "admin.js.copy_mac", "admin.js.copy_keys", "admin.common.confirm",
 	"admin.chrome.confirm_title", "admin.js.confirm_action", "admin.js.msel_choose", "admin.js.msel_search",
 	"admin.js.msel_no_match", "admin.js.msel_clear", "admin.js.msel_select", "admin.js.msel_none",
-	"admin.js.range_start", "admin.js.range_end",
+	"admin.js.range_start", "admin.js.range_end", "admin.js.n_selected", "admin.js.range_prev", "admin.js.range_next",
 }
 
 func TestShellScriptStringsEnglishHasNoAttribute(t *testing.T) {
