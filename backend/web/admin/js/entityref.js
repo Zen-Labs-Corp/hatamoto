@@ -65,8 +65,9 @@ function init(root) {
 
     let timer = 0;
     let seq = 0;
-    const sync = () => {
+    const sync = (user) => {
       field.value = ids.join(", ");
+      if (user) field.dispatchEvent(new Event("input", { bubbles: true })); // the form's dirty tracking
       chips.replaceChildren();
       ids.forEach((id) => {
         const name = labels.get(id) || id;
@@ -84,7 +85,7 @@ function init(root) {
           rm.setAttribute("aria-label", tx(box, "admin.js.remove_name", "Remove {name}", { name }));
           rm.addEventListener("click", () => {
             ids = removeRef(ids, id);
-            sync();
+            sync(true);
             input.focus();
           });
           li.append(rm);
@@ -113,7 +114,7 @@ function init(root) {
       labels.set(opt.dataset.value, opt.dataset.label);
       ids = addRef(ids, opt.dataset.value, multiple);
       input.value = "";
-      sync();
+      sync(true);
       close();
     };
     const show = (items) => {
@@ -178,7 +179,7 @@ function init(root) {
       else if (e.key === "ArrowUp") { e.preventDefault(); mark(Math.max(cur - 1, 0)); }
       else if (e.key === "Enter" && !list.hidden && cur >= 0) { e.preventDefault(); pick(opts[cur]); }
       else if (e.key === "Enter") e.preventDefault(); // Enter in the search box must not submit the form
-      else if (e.key === "Backspace" && input.value === "" && ids.length > 0) { ids = ids.slice(0, -1); sync(); }
+      else if (e.key === "Backspace" && input.value === "" && ids.length > 0) { ids = ids.slice(0, -1); sync(true); }
       else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
     });
   });

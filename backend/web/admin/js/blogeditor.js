@@ -443,15 +443,17 @@ export class BlogEditor {
     slug?.addEventListener("input", () => auto && (auto.value = ""));
     form.addEventListener("input", (e) => {
       if (["name", "content", "excerpt", "featured_image"].includes(e.target.name)) this.changed();
+      else if (e.target.name?.startsWith("attr.")) this.attrsDirty = true; // type fields: warn on leave, never autosaved
     });
     form.addEventListener("change", (e) => {
       if (e.target.name === "featured_image") this.changed();
+      else if (e.target.name?.startsWith("attr.")) this.attrsDirty = true;
     });
     form.addEventListener("submit", (e) => this.submit(e));
     window.addEventListener("pagehide", () => this.recovery.flush());
     window.addEventListener("beforeunload", (e) => {
       this.recovery.flush();
-      if (form.isConnected && (this.unsaved || this.autosave?.dirty)) {
+      if (form.isConnected && (this.unsaved || this.attrsDirty || this.autosave?.dirty)) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -497,6 +499,7 @@ export class BlogEditor {
     if (this.submitting || e.submitter?.value === "preview") return;
     // The form carries the text: a copy written now could land after the save and bring the old text back.
     this.recovery.suspend();
+    this.attrsDirty = false; // submitted with the form
     const a = this.autosave;
     if (!a) {
       this.unsaved = false;
