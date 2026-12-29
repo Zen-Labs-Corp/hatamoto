@@ -31,7 +31,10 @@ for top in "$packages"/*.hmp; do
     *.kit.hmp) name=${file%.kit.hmp} ext=.kit ;;
     *) name=${file%.hmp} ext= ;;
   esac
-  [ -d "$archive/$name" ] || continue
+  if [ ! -d "$archive/$name" ]; then
+    echo "WARNING: keep-versions: no archive folder $archive/$name; $file gets no older versions (run make registry-pull-archive?)" >&2
+    continue
+  fi
   sum=$(sha256sum "$top" | cut -d' ' -f1)
   cur_key= cur_ver= cur_kind=
   for side in "$archive/$name"/"$name"-*"$ext".json; do
