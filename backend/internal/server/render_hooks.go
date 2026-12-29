@@ -429,9 +429,18 @@ func mountRenderAdmin(r *httpx.Group, h *renderAdminHandlers) {
 // to content or shared chrome (entities, site config, menus, settings) and
 // schedules the debounced preload when the owner enabled it.
 func (s *Server) invalidateRendered(ctx context.Context) {
+	s.resetAttrValues()
 	s.purgeRendered(ctx)
 	s.pageCache.notifyContentChanged()
 	s.staticTrigger.Notify("change", false)
+}
+
+// resetAttrValues drops the cached attrValues results: any content change may
+// move a distinct value or its count.
+func (s *Server) resetAttrValues() {
+	if s.renderData != nil {
+		s.renderData.attrs.reset()
+	}
 }
 
 // notifyRedirectsChanged runs after the redirect rules changed: redirects have
@@ -476,6 +485,7 @@ func (s *Server) purgeRendered(ctx context.Context) {
 // the sitemaps, without moving the global generation: an in-flight render of a
 // page that depends on no entity is still stored.
 func (s *Server) invalidateEntityRendered(ctx context.Context, id uuid.UUID) {
+	s.resetAttrValues()
 	s.staticTrigger.Notify("entity", false)
 	if s.infra == nil || s.infra.CacheInvalidator == nil {
 		return
