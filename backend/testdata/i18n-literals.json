@@ -230,19 +230,16 @@
       }
     },
     "web/admin/js/editor": {
-      "total": 120,
+      "total": 112,
       "files": {
-        "autosave.js": 2,
         "blocks.js": 2,
         "bubble.js": 2,
         "embed.js": 8,
-        "extensions.js": 1,
         "fieldsview.js": 3,
         "footnotes.js": 2,
         "htmlblocks.js": 5,
         "htmlfields.js": 9,
         "kit.js": 24,
-        "links.js": 5,
         "longform.js": 1,
         "mediablocks.js": 9,
         "mount.js": 3,

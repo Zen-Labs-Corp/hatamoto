@@ -810,6 +810,30 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.ed_link_bare",
+      "text": "Start with https:// for another site, or with / for a page on this site."
+    },
+    {
+      "id": "admin.js.ed_link_empty",
+      "text": "Enter an address."
+    },
+    {
+      "id": "admin.js.ed_link_scheme",
+      "text": "Use an http, https, mailto or tel address."
+    },
+    {
+      "id": "admin.js.ed_link_scheme_relative",
+      "text": "Start with https:// or a path starting with /."
+    },
+    {
+      "id": "admin.js.ed_link_spaces",
+      "text": "The address cannot contain spaces."
+    },
+    {
+      "id": "admin.js.ed_start_typing",
+      "text": "Start typing..."
+    },
+    {
       "id": "admin.js.file_too_large",
       "text": "Too large (the limit is {mb} MB)."
     },
