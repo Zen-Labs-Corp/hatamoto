@@ -38,7 +38,7 @@ import (
 )
 
 // opsCommands are the first words routed to runOps.
-var opsCommands = map[string]bool{"entity": true, "redirect": true, "analytics": true, "export": true, "import": true, "backup": true, "schema": true}
+var opsCommands = map[string]bool{"entity": true, "redirect": true, "analytics": true, "export": true, "import": true, "backup": true, "schema": true, "refs": true}
 
 const opsUsage = `  entity list [--schema S] [--status S] [--search Q] [--limit N]
   entity get <id>
@@ -57,6 +57,7 @@ const opsUsage = `  entity list [--schema S] [--status S] [--search Q] [--limit 
   import substack|ghost|feed <file> [--author NAME|ID] [--no-drafts] [--scan-only] [--resume RUN] [--audit-url URL]
                                             import another platform's export or a feed (docs/IMPORT-PLATFORMS.md)
   schema impact <slug> [--schema FILE] [--rename old=new]... [--json]   fingerprint, field changes and what uses them
+  refs rebuild                              rebuild where each entry is used (safe to run twice)
   backup create [--config P]                full backup into $HATAMOTO_DATA/backups (needs DATABASE_URL and pg_dump); holds secrets
   backup list [--json] [--remote]           backups on disk, or in the off-site bucket with --remote (no database needed)
   backup delete <id>                        remove one backup
@@ -117,6 +118,8 @@ func runOps(ctx context.Context, args []string, _ *slog.Logger, out io.Writer) e
 		return runAnalytics(ctx, db, args[1:], out)
 	case "schema":
 		return runSchema(ctx, db, args[1:], out)
+	case "refs":
+		return runRefs(ctx, db, args[1:], out)
 	}
 	return fmt.Errorf("unknown command %q", args[0])
 }
