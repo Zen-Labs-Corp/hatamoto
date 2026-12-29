@@ -65,6 +65,15 @@ const pack = {
   "admin.js.bs_ic_filters_n": "[p] filters {n}",
   "admin.js.bs_kind_loopempty": "[p] empty",
   "admin.js.bs_op_lt": "[p] lt",
+  "admin.js.bs_cx_hover": "[p] hover",
+  "admin.js.bs_cx_note_md_state": "[p] {state} md {px}",
+  "admin.js.bs_cx_note_base": "[p] base",
+  "admin.js.bs_it_item_n": "[p] item {n}",
+  "admin.js.bs_it_move_tab_up": "[p] up tab {name}",
+  "admin.js.bs_es_anchor_taken": "[p] taken {anchor}",
+  "admin.js.bs_es_gallery_unnamed_n": "[p] {n} unnamed",
+  "admin.js.bs_es_link_interactive": "[p] inside {name}",
+  "admin.js.bs_es_anchor_hint": "[p] anchor hint",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -245,7 +254,41 @@ test("the loop filter operators read the pack and keep their codes", async () =>
   assert.deepEqual(opsFor("number").slice(0, 3), [["eq", "is"], ["lt", "[p] lt"], ["lte", "is at most"]]);
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs"];
+test("the Style tab context line reads the pack", async () => {
+  const { overrideNote, STATE_CHOICES } = await import(new URL("../../../backend/web/admin/js/builder/inspctx.js", import.meta.url));
+  assert.equal(overrideNote("md", "hover"), "[p] [p] hover md 1024");
+  assert.equal(overrideNote("base"), "[p] base");
+  assert.equal(overrideNote("sm"), "Values set here override Tablet on screens ≤640px.");
+  assert.equal(STATE_CHOICES.find(([id]) => id === "hover")[1], "[p] hover");
+});
+
+test("the Items panel reads the pack", async () => {
+  const { itemName, itemWords } = await import(new URL("../../../backend/web/admin/js/builder/items.js", import.meta.url));
+  assert.equal(itemName({ t: "tabpanel", p: {} }, "label", 1), "[p] item 2");
+  assert.equal(itemWords("tab").up("One"), "[p] up tab One");
+  assert.equal(itemWords("image").add(), "Add image");
+});
+
+test("element settings errors and warnings read the pack", async () => {
+  const { anchorProblem, lightboxWarning, linkProblem } = await import(new URL("../../../backend/web/admin/js/builder/elementsettings.js", import.meta.url));
+  assert.equal(anchorProblem("buy", { id: "x" }, { nodes: [{ id: "a", t: "button", p: { anchor: "buy" } }] }), "[p] taken buy");
+  const img = { t: "image", p: {} };
+  assert.equal(lightboxWarning({ t: "gallery", p: { lightbox: true }, c: [img, img] }, null), "[p] 2 unnamed");
+  assert.match(linkProblem({ t: "container", p: {}, c: [{ id: "b", t: "button", p: {} }] }, { button: { ia: true } }), /^\[p\] inside /);
+});
+
+// advancedExtras needs the DOM stub of builder-elementsettings-dom (no shared helper file), so the Advanced tab is checked at the source:
+// each field reads its name, hint and history label through tx; the id and English sit on one call.
+test("the Advanced tab fields read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/elementsettings.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_es_anchor", "Anchor"], ["bs_es_anchor_hint", "Lowercase letters, digits and hyphens. Link to it with #anchor."], ["bs_es_aria", "Accessible name"], ["bs_es_tip", "Tooltip"], ["bs_es_tip_hint", "Shown when the pointer rests on the element."]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)})`), id);
+  }
+  assert.ok(src.includes('{ prop: tx(bsT(), "admin.js.bs_es_tip", "Tooltip") }'));
+  assert.equal(pack["admin.js.bs_es_anchor_hint"], "[p] anchor hint");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

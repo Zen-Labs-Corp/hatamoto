@@ -1152,6 +1152,50 @@
       }
     },
     {
+      "id": "admin.js.bs_cx_focus",
+      "text": "Focus"
+    },
+    {
+      "id": "admin.js.bs_cx_hover",
+      "text": "Hover"
+    },
+    {
+      "id": "admin.js.bs_cx_normal",
+      "text": "Normal"
+    },
+    {
+      "id": "admin.js.bs_cx_note_base",
+      "text": "Applies to every screen size unless Tablet or Phone override it."
+    },
+    {
+      "id": "admin.js.bs_cx_note_base_state",
+      "text": "{state} state only, on every screen size."
+    },
+    {
+      "id": "admin.js.bs_cx_note_md",
+      "text": "Values set here override Desktop on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_md_state",
+      "text": "{state} state only; overrides Desktop on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_sm",
+      "text": "Values set here override Tablet on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_note_sm_state",
+      "text": "{state} state only; overrides Tablet on screens ≤{px}px."
+    },
+    {
+      "id": "admin.js.bs_cx_parent_hover",
+      "text": "Parent hover"
+    },
+    {
+      "id": "admin.js.bs_cx_pressed",
+      "text": "Pressed"
+    },
+    {
       "id": "admin.js.bs_deleted",
       "text": "Deleted {name}."
     },
@@ -1208,6 +1252,121 @@
     {
       "id": "admin.js.bs_enter_name",
       "text": "Enter a name."
+    },
+    {
+      "id": "admin.js.bs_es_anchor",
+      "text": "Anchor"
+    },
+    {
+      "id": "admin.js.bs_es_anchor_copied",
+      "text": "Anchor link copied"
+    },
+    {
+      "id": "admin.js.bs_es_anchor_grammar",
+      "text": "Start with a letter; use lowercase letters, digits and hyphens."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_hint",
+      "text": "Lowercase letters, digits and hyphens. Link to it with #anchor."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_node_id",
+      "text": "“{anchor}” is the id of an element on this page; choose another."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_reserved",
+      "text": "“{anchor}” is used by the page itself; choose another."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_taken",
+      "text": "“{anchor}” is already used on this page."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_v1",
+      "text": "Setting an anchor makes this page use the free-form layout."
+    },
+    {
+      "id": "admin.js.bs_es_aria",
+      "text": "Accessible name"
+    },
+    {
+      "id": "admin.js.bs_es_aria_hint",
+      "text": "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text."
+    },
+    {
+      "id": "admin.js.bs_es_copy_anchor",
+      "text": "Copy #anchor"
+    },
+    {
+      "id": "admin.js.bs_es_copy_failed",
+      "text": "Could not copy; select the anchor and copy it"
+    },
+    {
+      "id": "admin.js.bs_es_gallery_unnamed_n",
+      "text": "{n} images in this gallery open in a lightbox without alt text or a caption. Screen readers cannot name the link: add one to each.",
+      "plural": {
+        "one": "{n} image in this gallery opens in a lightbox without alt text or a caption. Screen readers cannot name the link: add one to each."
+      }
+    },
+    {
+      "id": "admin.js.bs_es_hl_clear_link",
+      "text": "Clear link"
+    },
+    {
+      "id": "admin.js.bs_es_image_has_link",
+      "text": "This image has a link, so it cannot also open a lightbox. Clear the link to use one."
+    },
+    {
+      "id": "admin.js.bs_es_lightbox_decorative",
+      "text": "A decorative image has no name for its lightbox link. Add a caption, or untick decorative."
+    },
+    {
+      "id": "admin.js.bs_es_lightbox_on",
+      "text": "Lightbox is on, so the image cannot also be a link. Turn it off to add a link."
+    },
+    {
+      "id": "admin.js.bs_es_lightbox_unnamed",
+      "text": "This lightbox link has no name for screen readers. Add alt text or a caption."
+    },
+    {
+      "id": "admin.js.bs_es_link_interactive",
+      "text": "A container with a link cannot hold interactive content: “{name}” is inside it. Move it out first."
+    },
+    {
+      "id": "admin.js.bs_es_link_options",
+      "text": "Link options"
+    },
+    {
+      "id": "admin.js.bs_es_link_rel",
+      "text": "Link relationship"
+    },
+    {
+      "id": "admin.js.bs_es_link_tag",
+      "text": "A container with a link must use the div tag: change its tag on the Advanced tab first."
+    },
+    {
+      "id": "admin.js.bs_es_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.js.bs_es_rel_nofollow",
+      "text": "Nofollow"
+    },
+    {
+      "id": "admin.js.bs_es_rel_sponsored",
+      "text": "Sponsored"
+    },
+    {
+      "id": "admin.js.bs_es_rel_ugc",
+      "text": "User generated content"
+    },
+    {
+      "id": "admin.js.bs_es_tip",
+      "text": "Tooltip"
+    },
+    {
+      "id": "admin.js.bs_es_tip_hint",
+      "text": "Shown when the pointer rests on the element."
     },
     {
       "id": "admin.js.bs_field_guard",
@@ -1804,6 +1963,158 @@
     {
       "id": "admin.js.bs_insp_style_loading",
       "text": "Loading style options…"
+    },
+    {
+      "id": "admin.js.bs_it_add_image",
+      "text": "Add image"
+    },
+    {
+      "id": "admin.js.bs_it_add_item",
+      "text": "Add item"
+    },
+    {
+      "id": "admin.js.bs_it_add_tab",
+      "text": "Add tab"
+    },
+    {
+      "id": "admin.js.bs_it_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_it_delete_image",
+      "text": "Delete image {name}"
+    },
+    {
+      "id": "admin.js.bs_it_delete_item",
+      "text": "Delete item {name}"
+    },
+    {
+      "id": "admin.js.bs_it_delete_tab",
+      "text": "Delete tab {name}"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_image",
+      "text": "Add image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_item",
+      "text": "Add item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_add_tab",
+      "text": "Add tab"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_image",
+      "text": "Delete image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_item",
+      "text": "Delete item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_delete_tab",
+      "text": "Delete tab"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_image",
+      "text": "Move image"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_item",
+      "text": "Move item"
+    },
+    {
+      "id": "admin.js.bs_it_hl_move_tab",
+      "text": "Move tab"
+    },
+    {
+      "id": "admin.js.bs_it_image_added",
+      "text": "Image added"
+    },
+    {
+      "id": "admin.js.bs_it_item_added",
+      "text": "Item added"
+    },
+    {
+      "id": "admin.js.bs_it_item_deleted",
+      "text": "Item {n} deleted"
+    },
+    {
+      "id": "admin.js.bs_it_item_moved_down",
+      "text": "Item {n} moved down"
+    },
+    {
+      "id": "admin.js.bs_it_item_moved_up",
+      "text": "Item {n} moved up"
+    },
+    {
+      "id": "admin.js.bs_it_item_n",
+      "text": "Item {n}"
+    },
+    {
+      "id": "admin.js.bs_it_items",
+      "text": "Items"
+    },
+    {
+      "id": "admin.js.bs_it_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.bs_it_move_image_down",
+      "text": "Move image {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_image_up",
+      "text": "Move image {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_item_down",
+      "text": "Move item {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_item_up",
+      "text": "Move item {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_tab_down",
+      "text": "Move tab {name} down"
+    },
+    {
+      "id": "admin.js.bs_it_move_tab_up",
+      "text": "Move tab {name} up"
+    },
+    {
+      "id": "admin.js.bs_it_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.bs_it_name_deleted",
+      "text": "{name} deleted"
+    },
+    {
+      "id": "admin.js.bs_it_name_moved_down",
+      "text": "{name} moved down"
+    },
+    {
+      "id": "admin.js.bs_it_name_moved_up",
+      "text": "{name} moved up"
+    },
+    {
+      "id": "admin.js.bs_it_select_image",
+      "text": "Select image {name}"
+    },
+    {
+      "id": "admin.js.bs_it_select_item",
+      "text": "Select item {name}"
+    },
+    {
+      "id": "admin.js.bs_it_select_tab",
+      "text": "Select tab {name}"
+    },
+    {
+      "id": "admin.js.bs_it_tab_added",
+      "text": "Tab added"
     },
     {
       "id": "admin.js.bs_keep_mine",

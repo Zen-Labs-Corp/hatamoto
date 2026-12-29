@@ -4,9 +4,12 @@
 import { h, actButton, warnNote, switchRow } from "@hm/builder/dom";
 import { find, locate } from "@hm/builder/store";
 import { label } from "@hm/builder/navigator";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const ANCHOR = /^[a-z][a-z0-9-]{0,63}$/;
-const RELS = [["nofollow", "Nofollow"], ["sponsored", "Sponsored"], ["ugc", "User generated content"]];
+const RELS = [["nofollow", tx(bsT(), "admin.js.bs_es_rel_nofollow", "Nofollow")], ["sponsored", tx(bsT(), "admin.js.bs_es_rel_sponsored", "Sponsored")], ["ugc", tx(bsT(), "admin.js.bs_es_rel_ugc", "User generated content")]];
 let uid = 0;
 
 function* walk(nodes) {
@@ -22,12 +25,12 @@ const ownsAnchor = (n, kinds) => !kinds || (kinds.find((k) => k.kind === n.t)?.u
 /** What is wrong with anchor v on node, or "" (the server's rules: grammar, reserved names, a node id, uniqueness). reserved: options.reserved. */
 export function anchorProblem(v, node, doc, reserved = [], kinds = null) {
   if (v === "") return "";
-  if (!ANCHOR.test(v)) return "Start with a letter; use lowercase letters, digits and hyphens.";
+  if (!ANCHOR.test(v)) return tx(bsT(), "admin.js.bs_es_anchor_grammar", "Start with a letter; use lowercase letters, digits and hyphens.");
   // hm-* are the builder's own ids; *-strip-label the section strips (the server lists the rest)
-  if (reserved.includes(v) || v.startsWith("hm-") || v.endsWith("-strip-label")) return `“${v}” is used by the page itself; choose another.`;
+  if (reserved.includes(v) || v.startsWith("hm-") || v.endsWith("-strip-label")) return tx(bsT(), "admin.js.bs_es_anchor_reserved", "“{anchor}” is used by the page itself; choose another.", { anchor: v });
   const all = [...walk(doc?.nodes)];
-  if (all.some((n) => n.id === v)) return `“${v}” is the id of an element on this page; choose another.`;
-  if (all.some((n) => n.id !== node.id && ownsAnchor(n, kinds) && n.p?.anchor === v)) return `“${v}” is already used on this page.`;
+  if (all.some((n) => n.id === v)) return tx(bsT(), "admin.js.bs_es_anchor_node_id", "“{anchor}” is the id of an element on this page; choose another.", { anchor: v });
+  if (all.some((n) => n.id !== node.id && ownsAnchor(n, kinds) && n.p?.anchor === v)) return tx(bsT(), "admin.js.bs_es_anchor_taken", "“{anchor}” is already used on this page.", { anchor: v });
   return "";
 }
 
@@ -61,10 +64,10 @@ export function lightboxUnnamed(n, parent) {
 export function lightboxWarning(node, parent) {
   if (node.t === "gallery") {
     const n = node.p?.lightbox === true ? (node.c ?? []).filter((c) => lightboxUnnamed(c, node)).length : 0;
-    return n ? `${n} image${n === 1 ? "" : "s"} in this gallery open${n === 1 ? "s" : ""} in a lightbox without alt text or a caption. Screen readers cannot name the link: add one to each.` : "";
+    return n ? txn(bsT(), "admin.js.bs_es_gallery_unnamed_n", n, "{n} images in this gallery open in a lightbox without alt text or a caption. Screen readers cannot name the link: add one to each.", "{n} image in this gallery opens in a lightbox without alt text or a caption. Screen readers cannot name the link: add one to each.") : "";
   }
   if (!lightboxUnnamed(node, parent)) return "";
-  return node.p?.decorative === true ? "A decorative image has no name for its lightbox link. Add a caption, or untick decorative." : "This lightbox link has no name for screen readers. Add alt text or a caption.";
+  return node.p?.decorative === true ? tx(bsT(), "admin.js.bs_es_lightbox_decorative", "A decorative image has no name for its lightbox link. Add a caption, or untick decorative.") : tx(bsT(), "admin.js.bs_es_lightbox_unnamed", "This lightbox link has no name for screen readers. Add alt text or a caption.");
 }
 
 /** The first node below n that is or may be interactive (depth first), or null. */
@@ -80,9 +83,9 @@ export function interactiveIn(n, kinds) {
 /** Why a container cannot be a link, or "": a tag other than div, or interactive content inside (what the save would refuse). */
 export function linkProblem(node, kinds) {
   if (node.t !== "container") return "";
-  if (node.p?.tag && node.p.tag !== "div") return "A container with a link must use the div tag: change its tag on the Advanced tab first.";
+  if (node.p?.tag && node.p.tag !== "div") return tx(bsT(), "admin.js.bs_es_link_tag", "A container with a link must use the div tag: change its tag on the Advanced tab first.");
   const x = interactiveIn(node, kinds);
-  return x ? `A container with a link cannot hold interactive content: “${label(x)}” is inside it. Move it out first.` : "";
+  return x ? tx(bsT(), "admin.js.bs_es_link_interactive", "A container with a link cannot hold interactive content: “{name}” is inside it. Move it out first.", { name: label(x) }) : "";
 }
 
 /** An inline error line for input: set(msg) shows it (aria-invalid, described by it), set("") removes every trace. */
@@ -153,15 +156,15 @@ export function contentExtras(node, panel, { api, commit }) {
   }
   let group = null;
   if (has("target") && has("rel")) {
-    group = h("div", { class: "hm-bs-linkopts", role: "group", "aria-label": "Link options" });
-    const tab = checkbox("Open in new tab", cur().target === "_blank", (on) => commit([{ op: "setProp", id: node.id, key: "target", value: on ? "_blank" : null }], { label: "Change Open in new tab" }));
+    group = h("div", { class: "hm-bs-linkopts", role: "group", "aria-label": tx(bsT(), "admin.js.bs_es_link_options", "Link options") });
+    const tab = checkbox(tx(bsT(), "admin.js.bs_es_new_tab", "Open in new tab"), cur().target === "_blank", (on) => commit([{ op: "setProp", id: node.id, key: "target", value: on ? "_blank" : null }], { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_new_tab", "Open in new tab") }) }));
     tab.el.setAttribute("data-target", "");
     group.append(tab.row);
     const have = String(cur().rel ?? "").split(" ");
     for (const [token, name] of RELS) {
       const c = checkbox(name, have.includes(token), () => {
         const tokens = RELS.map(([t]) => t).filter((t) => group.querySelector(`[data-rel="${t}"]`).checked);
-        commit([{ op: "setProp", id: node.id, key: "rel", value: joinRel(tokens) || null }], { label: "Change Link relationship" });
+        commit([{ op: "setProp", id: node.id, key: "rel", value: joinRel(tokens) || null }], { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_link_rel", "Link relationship") }) });
       });
       c.el.setAttribute("data-rel", token);
       group.append(c.row);
@@ -190,7 +193,7 @@ export function contentExtras(node, panel, { api, commit }) {
       const bound = Boolean(find(api.getDoc(), node.id)?.b?.href);
       lightbox.disabled = linked;
       hrefInput.disabled = p.lightbox === true || bound;
-      const why = linked ? "This image has a link, so it cannot also open a lightbox. Clear the link to use one." : p.lightbox === true ? "Lightbox is on, so the image cannot also be a link. Turn it off to add a link." : "";
+      const why = linked ? tx(bsT(), "admin.js.bs_es_image_has_link", "This image has a link, so it cannot also open a lightbox. Clear the link to use one.") : p.lightbox === true ? tx(bsT(), "admin.js.bs_es_lightbox_on", "Lightbox is on, so the image cannot also be a link. Turn it off to add a link.") : "";
       note.textContent = why;
       note.hidden = why === "";
       for (const el of [lightbox, hrefInput]) {
@@ -220,7 +223,7 @@ export function contentExtras(node, panel, { api, commit }) {
       if (p.target === undefined && p.rel === undefined && !plainDiv) return;
       e.stopImmediatePropagation();
       const ops = ["href", "target", "rel", ...(plainDiv ? ["aria"] : [])].filter((key) => p[key] !== undefined).map((key) => ({ op: "setProp", id: node.id, key, value: null }));
-      commit(ops, { label: "Clear link" });
+      commit(ops, { label: tx(bsT(), "admin.js.bs_es_hl_clear_link", "Clear link") });
       group?.querySelectorAll("input").forEach((c) => (c.checked = false));
       paint();
     },
@@ -264,27 +267,27 @@ export function advancedExtras(node, panel, { api, commit }) {
   };
   const out = [];
   if (keys.includes("anchor")) {
-    const a = text("anchor", "Anchor", 64, "Lowercase letters, digits and hyphens. Link to it with #anchor.");
+    const a = text("anchor", tx(bsT(), "admin.js.bs_es_anchor", "Anchor"), 64, tx(bsT(), "admin.js.bs_es_anchor_hint", "Lowercase letters, digits and hyphens. Link to it with #anchor."));
     const err = fieldError(a.el, `${a.id}-e`, `${a.id}-h`);
-    const copy = actButton("Copy #anchor", { hidden: !node.p?.anchor });
+    const copy = actButton(tx(bsT(), "admin.js.bs_es_copy_anchor", "Copy #anchor"), { hidden: !node.p?.anchor });
     a.el.addEventListener("input", () => {
       const v = (a.el.value = a.el.value.toLowerCase());
       const msg = anchorProblem(v, node, doc(), api.options?.reserved, api.kinds);
       err.set(msg);
       if (msg) return; // not stored: the save would refuse it
-      set("anchor", v || null, "Change Anchor", { coalesce: true });
+      set("anchor", v || null, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_anchor", "Anchor") }), { coalesce: true });
       copy.hidden = v === "";
     });
     copy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(`#${find(doc(), node.id)?.p?.anchor ?? ""}`);
-        api.announce("Anchor link copied");
+        api.announce(tx(bsT(), "admin.js.bs_es_anchor_copied", "Anchor link copied"));
       } catch {
-        api.announce("Could not copy; select the anchor and copy it");
+        api.announce(tx(bsT(), "admin.js.bs_es_copy_failed", "Could not copy; select the anchor and copy it"));
       }
     });
     out.push(h("div", { class: "hm-bs-anchor" }, a.row, copy));
-    if (node.p?.v1) out.push(h("p", { class: "hm-muted", text: "Setting an anchor makes this page use the free-form layout." }));
+    if (node.p?.v1) out.push(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_es_anchor_v1", "Setting an anchor makes this page use the free-form layout.") }));
   }
   const parent = locate(doc(), node.id)?.parent ?? null;
   const nameable = {
@@ -294,13 +297,13 @@ export function advancedExtras(node, panel, { api, commit }) {
   };
   const linked = node.t in nameable ? nameable[node.t] : true;
   if (keys.includes("aria") && linked) {
-    const a = text("aria", "Accessible name", 200, "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text.");
-    a.el.addEventListener("input", () => set("aria", a.el.value.trim() === "" ? null : a.el.value, "Change Accessible name", { coalesce: true }));
+    const a = text("aria", tx(bsT(), "admin.js.bs_es_aria", "Accessible name"), 200, tx(bsT(), "admin.js.bs_es_aria_hint", "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text."));
+    a.el.addEventListener("input", () => set("aria", a.el.value.trim() === "" ? null : a.el.value, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_aria", "Accessible name") }), { coalesce: true }));
     out.push(a.row);
   }
   if (keys.includes("tip")) {
-    const t = text("tip", "Tooltip", 200, "Shown when the pointer rests on the element.");
-    t.el.addEventListener("input", () => set("tip", t.el.value.trim() === "" ? null : t.el.value, "Change Tooltip", { coalesce: true }));
+    const t = text("tip", tx(bsT(), "admin.js.bs_es_tip", "Tooltip"), 200, tx(bsT(), "admin.js.bs_es_tip_hint", "Shown when the pointer rests on the element."));
+    t.el.addEventListener("input", () => set("tip", t.el.value.trim() === "" ? null : t.el.value, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_tip", "Tooltip") }), { coalesce: true }));
     out.push(t.row);
   }
   panel.append(...out);
