@@ -6,6 +6,9 @@ import { styleDecls } from "@hm/canvas/host";
 import { toBridge } from "@hm/canvas/protocol";
 import { boundaryIndex, hatchRects, keepInside, overlaps, pillPoints, pillShift, stripPlace } from "@hm/canvas/chromemodel";
 import { OPPOSITE, SIDES, padAria, padLabel, padValue, padWrites, startPx } from "@hm/canvas/padding";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const SIDE_LIST = ["top", "right", "bottom", "left"]; // the order of a layout node's `pd`
 const STEP = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }; // slider keys: up/right grow
@@ -231,7 +234,7 @@ export function mountDirect(canvas, hd) {
     points.forEach((b, i) => {
       let p = pills[i];
       if (!p) {
-        p = el("button", { type: "button", class: "hm-pe__gapline", title: "Add section", "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "+" }));
+        p = el("button", { type: "button", class: "hm-pe__gapline", title: tx(editorT(), "admin.js.cv_add_section", "Add section"), "data-hm-pe-gapline": "" }, el("span", { class: "hm-pe__pill", "aria-hidden": "true", text: "+" }));
         p.addEventListener("click", () => {
           const at = boundaryIndex(p._b, hd.indexOf, hd.total());
           if (at !== null) hd.onAddSection(at, p);
@@ -240,7 +243,8 @@ export function mountDirect(canvas, hd) {
         strips.append(p);
       }
       p._b = b;
-      p.setAttribute("aria-label", b.before === null ? "Add section at the top" : b.after === null ? "Add section at the end" : `Add section after ${hd.nameOf?.(b.before) || "this one"}`);
+      const nm = hd.nameOf?.(b.before);
+      p.setAttribute("aria-label", b.before === null ? tx(editorT(), "admin.js.cv_add_section_top", "Add section at the top") : b.after === null ? tx(editorT(), "admin.js.cv_add_section_end", "Add section at the end") : nm ? tx(editorT(), "admin.js.cv_add_section_after", "Add section after {name}", { name: nm }) : tx(editorT(), "admin.js.cv_add_section_after_this", "Add section after this one"));
       const show = showOf(b, selTop, hoverTop);
       if (show) p.setAttribute("data-show", show);
       else p.removeAttribute("data-show");

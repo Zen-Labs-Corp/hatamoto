@@ -4,6 +4,9 @@
 import { sizeAnchor, sizeText, toolbarModel } from "@hm/canvas/chromemodel";
 import { placeToolbar, withinFrame } from "@hm/canvas/layout";
 import { insertionPoints, plusShift } from "@hm/canvas/points";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const MIN_GAP = 24; // screen px: "+" buttons never sit closer than this (their hit box, pageeditor.css .hm-pe__plus)
 
@@ -24,7 +27,7 @@ function h(tag, props = {}, ...kids) {
  */
 export function mountStrip(canvas, handlers) {
   const crumbs = h("ol", { class: "hm-pe__crumbs" });
-  const nav = h("nav", { "aria-label": "Selected element path", class: "hm-pe__crumbnav" }, crumbs);
+  const nav = h("nav", { "aria-label": tx(editorT(), "admin.js.cv_element_path", "Selected element path"), class: "hm-pe__crumbnav" }, crumbs);
   const dims = h("span", { class: "hm-pe__dims", "data-hm-pe-dims": "" });
   // The ruler is as wide as the stage: the device name at its start, the viewport px at its end, ticks every 100 page px.
   const rlabel = h("span", { class: "hm-pe__rlabel" });
@@ -38,7 +41,7 @@ export function mountStrip(canvas, handlers) {
 
   function update() {
     const chain = canvas.selectedId ? canvas.nodeChain(canvas.selectedId) : [];
-    const items = [{ id: null, k: "p", name: "Page" }, ...chain.map((c) => ({ id: c.id, k: c.k, name: nameOf(c) }))];
+    const items = [{ id: null, k: "p", name: tx(editorT(), "admin.js.cv_page", "Page") }, ...chain.map((c) => ({ id: c.id, k: c.k, name: nameOf(c) }))];
     const sig = items.map((i) => `${i.id}:${i.name}`).join("|");
     if (sig !== shown) {
       shown = sig;
@@ -51,7 +54,7 @@ export function mountStrip(canvas, handlers) {
         }),
       );
     }
-    dims.textContent = `${canvas.viewport}px \u00b7 ${Math.round(canvas.scale * 100)}%`;
+    dims.textContent = tx(editorT(), "admin.js.cv_dims", "{px}px \u00b7 {pct}%", { px: canvas.viewport, pct: Math.round(canvas.scale * 100) });
     ruler.style.flexBasis = `${Math.round(canvas.viewport * canvas.scale)}px`;
     ruler.style.setProperty("--hm-pe-tick", `${Math.max(4, 100 * canvas.scale)}px`);
     rlabel.textContent = handlers.deviceLabel?.(canvas.device) ?? "";
@@ -80,7 +83,7 @@ export function mountToolbar(canvas, handlers) {
   const tpl = canvas.stage.closest?.("[data-hm-builder]")?.querySelector("template[data-hm-bs-ico]"); // the server-rendered icons
   const icon = (name) => tpl?.content?.querySelector(`[data-ico="${name}"]`)?.cloneNode(true) ?? h("span", { "data-ico": name });
   const initial = toolbarModel({ kind: "", name: "", parentId: "x" });
-  const handle = h("span", { class: "hm-pe__handle", "data-id": "", "aria-hidden": "true", title: "Drag to move", text: "\u283f" });
+  const handle = h("span", { class: "hm-pe__handle", "data-id": "", "aria-hidden": "true", title: tx(editorT(), "admin.js.cv_drag_to_move", "Drag to move"), text: "\u283f" });
   const chipIcon = h("span", { "aria-hidden": "true" });
   const name = h("span", { class: "hm-pe__tname" });
   const up = h("span", { class: "hm-pe__up" });
@@ -91,7 +94,7 @@ export function mountToolbar(canvas, handlers) {
   const buttons = [chip, ...acts];
   const actions = h("div", { class: "hm-pe__tactions" }, ...acts);
   const hint = h("span", { class: "hm-pe__thint" });
-  const bar = h("div", { class: "hm-pe__toolbar", role: "toolbar", "aria-label": "Element toolbar", "data-hm-pe-toolbar": "", hidden: true }, handle, chip, sep, actions, hint);
+  const bar = h("div", { class: "hm-pe__toolbar", role: "toolbar", "aria-label": tx(editorT(), "admin.js.cv_element_toolbar", "Element toolbar"), "data-hm-pe-toolbar": "", hidden: true }, handle, chip, sep, actions, hint);
   const size = h("span", { class: "hm-pe__size", "data-hm-pe-size": "", "aria-hidden": "true", hidden: true });
   canvas.stage.append(bar, size);
 
@@ -139,7 +142,7 @@ export function mountToolbar(canvas, handlers) {
     size.hidden = !on || editing || !canvas.stage.querySelector("[data-hm-pe-pad][data-drag]");
     if (!on || editing) return;
     const nm = (sel.k === "s" ? handlers.sectionLabel?.(sel.id) : handlers.nodeLabel?.(sel.id, sel.k, sel.t)) || sel.t;
-    const text = TEXT_KINDS.has(sel.t) ? "Click or Enter to edit text" : "";
+    const text = TEXT_KINDS.has(sel.t) ? tx(editorT(), "admin.js.cv_click_to_edit", "Click or Enter to edit text") : "";
     const info = stateOf(sel, nm);
     const model = toolbarModel(info);
     const sig = [sel.id, text, info.name, info.kind, info.parentId, info.parentName, info.canUp, info.canDown, info.hidden, info.canMake].join("|");
@@ -263,7 +266,7 @@ export function mountHandles(canvas, handlers) {
     const n = canvas.nodes.find((x) => x.id === id);
     return (n && (n.k === "s" ? handlers.sectionLabel?.(n.id) : handlers.nodeLabel?.(n.id, n.k, n.t))) || n?.t || "";
   };
-  const labelOf = (pt) => (pt.empty ? "Add inside this empty container" : pt.after ? `Add after ${nameOf(pt.after)}` : `Add before ${nameOf(pt.before)}`);
+  const labelOf = (pt) => (pt.empty ? tx(editorT(), "admin.js.cv_add_inside_empty", "Add inside this empty container") : pt.after ? tx(editorT(), "admin.js.cv_add_after", "Add after {name}", { name: nameOf(pt.after) }) : tx(editorT(), "admin.js.cv_add_before", "Add before {name}", { name: nameOf(pt.before) }));
 
   function scope(id, into) {
     const n = id && canvas.nodes.find((x) => x.id === id);
@@ -286,7 +289,8 @@ export function mountHandles(canvas, handlers) {
     const stageW = canvas.stage.offsetWidth || Infinity;
     const keep = new Set();
     for (const pt of points) {
-      if (pt.parent === "") continue; // the page level has the "Add section" lines
+      // the page level has the "Add section" lines
+      if (pt.parent === "") continue;
       keep.add(pt.key);
       let b = pool.get(pt.key);
       if (!b) {

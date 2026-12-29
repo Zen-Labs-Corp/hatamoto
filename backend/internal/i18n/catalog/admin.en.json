@@ -802,12 +802,228 @@
       "text": "Press ⌘C to copy."
     },
     {
+      "id": "admin.js.cv_add_after",
+      "text": "Add after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_before",
+      "text": "Add before {name}"
+    },
+    {
+      "id": "admin.js.cv_add_inside_empty",
+      "text": "Add inside this empty container"
+    },
+    {
+      "id": "admin.js.cv_add_section",
+      "text": "Add section"
+    },
+    {
+      "id": "admin.js.cv_add_section_after",
+      "text": "Add section after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_section_after_this",
+      "text": "Add section after this one"
+    },
+    {
+      "id": "admin.js.cv_add_section_end",
+      "text": "Add section at the end"
+    },
+    {
+      "id": "admin.js.cv_add_section_top",
+      "text": "Add section at the top"
+    },
+    {
+      "id": "admin.js.cv_clear_formatting",
+      "text": "Clear formatting"
+    },
+    {
+      "id": "admin.js.cv_click_to_edit",
+      "text": "Click or Enter to edit text"
+    },
+    {
+      "id": "admin.js.cv_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.cv_dims",
+      "text": "{px}px · {pct}%"
+    },
+    {
+      "id": "admin.js.cv_dismiss_tip",
+      "text": "Dismiss the tip"
+    },
+    {
+      "id": "admin.js.cv_drag_to_move",
+      "text": "Drag to move"
+    },
+    {
+      "id": "admin.js.cv_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.cv_edit_menus",
+      "text": "Edit menus"
+    },
+    {
+      "id": "admin.js.cv_element_path",
+      "text": "Selected element path"
+    },
+    {
+      "id": "admin.js.cv_element_toolbar",
+      "text": "Element toolbar"
+    },
+    {
+      "id": "admin.js.cv_footer_hint",
+      "text": "The site footer is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_header_hint",
+      "text": "The site header is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_hide_device",
+      "text": "Hide on this device"
+    },
+    {
+      "id": "admin.js.cv_lbl_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.cv_link_applied",
+      "text": "Link applied"
+    },
+    {
+      "id": "admin.js.cv_link_form",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.cv_link_placeholder",
+      "text": "https:// or /page"
+    },
+    {
+      "id": "admin.js.cv_make_component",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.cv_more_actions",
+      "text": "More element actions"
+    },
+    {
+      "id": "admin.js.cv_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.cv_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.cv_open_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_bottom",
+      "text": "Bottom padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_left",
+      "text": "Left padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_right",
+      "text": "Right padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_top",
+      "text": "Top padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom",
+      "text": "Change Padding bottom"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom_at",
+      "text": "Change Padding bottom ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left",
+      "text": "Change Padding left"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left_at",
+      "text": "Change Padding left ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right",
+      "text": "Change Padding right"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right_at",
+      "text": "Change Padding right ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top",
+      "text": "Change Padding top"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top_at",
+      "text": "Change Padding top ({at})"
+    },
+    {
+      "id": "admin.js.cv_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.js.cv_page_preview",
+      "text": "Page preview"
+    },
+    {
+      "id": "admin.js.cv_page_preview_loading",
+      "text": "Page preview (loading)"
+    },
+    {
+      "id": "admin.js.cv_parent",
+      "text": "parent"
+    },
+    {
+      "id": "admin.js.cv_parent_aria",
+      "text": "{name} ↑ {parent}, select parent"
+    },
+    {
+      "id": "admin.js.cv_remove_link",
+      "text": "Remove link"
+    },
+    {
+      "id": "admin.js.cv_select_parent",
+      "text": "Select parent, {parent}"
+    },
+    {
+      "id": "admin.js.cv_show_device",
+      "text": "Show on this device"
+    },
+    {
+      "id": "admin.js.cv_site_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.js.cv_text_formatting",
+      "text": "Text formatting"
+    },
+    {
+      "id": "admin.js.cv_with_shortcut",
+      "text": "{name} ({keys})"
+    },
+    {
       "id": "admin.js.dz_remove",
       "text": "Remove"
     },
     {
       "id": "admin.js.dz_try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.js.ed_add_an_image",
+      "text": "Add an image"
     },
     {
       "id": "admin.js.ed_add_link",
@@ -826,12 +1042,20 @@
       "text": "Apply"
     },
     {
+      "id": "admin.js.ed_audio_card",
+      "text": "Audio: {name}. It plays on the published page."
+    },
+    {
       "id": "admin.js.ed_bold",
       "text": "Bold"
     },
     {
       "id": "admin.js.ed_bullets",
       "text": "Bulleted list"
+    },
+    {
+      "id": "admin.js.ed_cannot_be_empty",
+      "text": "Can't be empty."
     },
     {
       "id": "admin.js.ed_caption",
@@ -1002,6 +1226,26 @@
       "text": "Describe the image"
     },
     {
+      "id": "admin.js.ed_edit_html",
+      "text": "Edit HTML"
+    },
+    {
+      "id": "admin.js.ed_embed_card",
+      "text": "{title} ({id}). It plays on the published page."
+    },
+    {
+      "id": "admin.js.ed_embed_handle",
+      "text": "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is."
+    },
+    {
+      "id": "admin.js.ed_embed_unknown",
+      "text": "Use the address of a post, video or chart from a provider in {page}."
+    },
+    {
+      "id": "admin.js.ed_fields_reloaded",
+      "text": "That part of the page changed, so the fields were reloaded."
+    },
+    {
       "id": "admin.js.ed_fig_add_alt",
       "text": "Add alt text"
     },
@@ -1026,8 +1270,116 @@
       "text": "Edit title"
     },
     {
+      "id": "admin.js.ed_fl_body",
+      "text": "Body"
+    },
+    {
+      "id": "admin.js.ed_fl_button",
+      "text": "Button"
+    },
+    {
+      "id": "admin.js.ed_fl_cell",
+      "text": "Cell"
+    },
+    {
+      "id": "admin.js.ed_fl_column_heading",
+      "text": "Column heading"
+    },
+    {
+      "id": "admin.js.ed_fl_description",
+      "text": "Description"
+    },
+    {
+      "id": "admin.js.ed_fl_heading",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.ed_fl_image_url",
+      "text": "Image URL"
+    },
+    {
+      "id": "admin.js.ed_fl_item_n",
+      "text": "Item {n}"
+    },
+    {
+      "id": "admin.js.ed_fl_items",
+      "text": "Items"
+    },
+    {
+      "id": "admin.js.ed_fl_label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.js.ed_fl_links",
+      "text": "Links"
+    },
+    {
+      "id": "admin.js.ed_fl_list",
+      "text": "List"
+    },
+    {
+      "id": "admin.js.ed_fl_list_item",
+      "text": "List item"
+    },
+    {
+      "id": "admin.js.ed_fl_numbered",
+      "text": "{label} {n}"
+    },
+    {
+      "id": "admin.js.ed_fl_question",
+      "text": "Question"
+    },
+    {
+      "id": "admin.js.ed_fl_quote",
+      "text": "Quote"
+    },
+    {
+      "id": "admin.js.ed_fl_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.js.ed_fl_subheading",
+      "text": "Subheading"
+    },
+    {
+      "id": "admin.js.ed_fl_term",
+      "text": "Term"
+    },
+    {
+      "id": "admin.js.ed_fl_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.ed_fl_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.js.ed_fl_url",
+      "text": "URL"
+    },
+    {
+      "id": "admin.js.ed_fn_aria",
+      "text": "Footnote {n} text"
+    },
+    {
+      "id": "admin.js.ed_fn_placeholder",
+      "text": "Footnote text"
+    },
+    {
       "id": "admin.js.ed_formatting",
       "text": "{label} formatting"
+    },
+    {
+      "id": "admin.js.ed_gallery_edit_alt",
+      "text": "Edit alt text and caption"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_alt",
+      "text": "Alt text and caption for image {n}: {alt}"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_noalt",
+      "text": "Alt text and caption for image {n} (no alt text yet)"
     },
     {
       "id": "admin.js.ed_group_basic",
@@ -1042,12 +1394,28 @@
       "text": "H{level} heading"
     },
     {
+      "id": "admin.js.ed_hide_html",
+      "text": "Hide HTML"
+    },
+    {
+      "id": "admin.js.ed_html_block_label",
+      "text": "HTML block (cleaned to the allowed tags when saved)"
+    },
+    {
       "id": "admin.js.ed_html_how",
       "text": "How to edit this HTML"
     },
     {
       "id": "admin.js.ed_html_preview",
       "text": "HTML preview"
+    },
+    {
+      "id": "admin.js.ed_html_preview_of",
+      "text": "Preview of this HTML"
+    },
+    {
+      "id": "admin.js.ed_images_per_row",
+      "text": "Images per row"
     },
     {
       "id": "admin.js.ed_inline_code",
@@ -1068,6 +1436,10 @@
     {
       "id": "admin.js.ed_italic",
       "text": "Italic"
+    },
+    {
+      "id": "admin.js.ed_label_count",
+      "text": "{label} ({n})"
     },
     {
       "id": "admin.js.ed_lbl_code",
@@ -1126,6 +1498,18 @@
       "text": "The address cannot contain spaces."
     },
     {
+      "id": "admin.js.ed_link_text",
+      "text": "Link text"
+    },
+    {
+      "id": "admin.js.ed_n_per_row",
+      "text": "{n} per row"
+    },
+    {
+      "id": "admin.js.ed_no_editable_text",
+      "text": "There is no editable text here. Use the Code tab to change the markup."
+    },
+    {
       "id": "admin.js.ed_numbers",
       "text": "Numbered list"
     },
@@ -1138,12 +1522,20 @@
       "text": "Quote"
     },
     {
+      "id": "admin.js.ed_raw_html",
+      "text": "Raw HTML"
+    },
+    {
       "id": "admin.js.ed_redo",
       "text": "Redo"
     },
     {
       "id": "admin.js.ed_remove",
       "text": "Remove"
+    },
+    {
+      "id": "admin.js.ed_remove_image_n",
+      "text": "Remove image {n}"
     },
     {
       "id": "admin.js.ed_rich_text",
@@ -1212,6 +1604,26 @@
     {
       "id": "admin.js.ed_update_link",
       "text": "Update link"
+    },
+    {
+      "id": "admin.js.ed_upload_cancelled",
+      "text": "{name}: the upload was cancelled."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_conn",
+      "text": "{name}: the upload failed. Check your connection and try again."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_status",
+      "text": "{name}: the upload failed ({status}). Sign in again if your session ended."
+    },
+    {
+      "id": "admin.js.ed_uploading_name",
+      "text": "Uploading {name}…"
+    },
+    {
+      "id": "admin.js.ed_video",
+      "text": "Video"
     },
     {
       "id": "admin.js.ed_visual_editor",

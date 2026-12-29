@@ -9,6 +9,9 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { parseEmbedURL } from "@hm/editor/embed";
 import { cleanPastedHTML } from "@hm/editor/paste";
 import { imageNodeView, imageDetailsKeys } from "@hm/editor/kit";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 export const Callout = Node.create({
   name: "callout",
@@ -134,7 +137,7 @@ export const Embed = Node.create({
       dom.className = "embed hm-embed-card";
       dom.setAttribute("contenteditable", "false");
       const e = parseEmbedURL(node.attrs.src, { any: true });
-      dom.textContent = e ? `${e.title} (${e.id}). It plays on the published page.` : "Video";
+      dom.textContent = e ? tx(editorT(), "admin.js.ed_embed_card", "{title} ({id}). It plays on the published page.", { title: e.title, id: e.id }) : tx(editorT(), "admin.js.ed_video", "Video");
       return { dom };
     };
   },
@@ -170,7 +173,7 @@ export const HtmlBlock = Node.create({
       dom.className = "html-block hm-html-block";
       const label = document.createElement("label");
       label.className = "hm-field__label";
-      label.textContent = "HTML block (cleaned to the allowed tags when saved)";
+      label.textContent = tx(editorT(), "admin.js.ed_html_block_label", "HTML block (cleaned to the allowed tags when saved)");
       const area = document.createElement("textarea");
       area.className = "hm-field__control hm-html-block__src";
       area.spellcheck = false;

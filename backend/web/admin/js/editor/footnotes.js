@@ -6,6 +6,9 @@
 import { Node, Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { footnoteRefSpec, footnotesSpec, numberNotes, CLASSES } from "@hm/editor/longform";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
@@ -145,8 +148,8 @@ export const Footnotes = Node.create({
           input.type = "text";
           input.className = "hm-field__control";
           input.value = text;
-          input.placeholder = "Footnote text";
-          input.setAttribute("aria-label", `Footnote ${i + 1} text`);
+          input.placeholder = tx(editorT(), "admin.js.ed_fn_placeholder", "Footnote text");
+          input.setAttribute("aria-label", tx(editorT(), "admin.js.ed_fn_aria", "Footnote {n} text", { n: i + 1 }));
           input.addEventListener("input", () => setNote(i, input.value));
           li.append(input);
           dom.append(li);

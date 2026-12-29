@@ -218,29 +218,11 @@
         "translationsdrawer.js": 1
       }
     },
-    "web/admin/js/canvas": {
-      "total": 37,
-      "files": {
-        "chrome.js": 9,
-        "chromemodel.js": 8,
-        "direct.js": 4,
-        "fmtbar.js": 6,
-        "host.js": 9,
-        "padding.js": 1
-      }
-    },
     "web/admin/js/editor": {
-      "total": 44,
+      "total": 8,
       "files": {
-        "blocks.js": 2,
-        "embed.js": 8,
-        "fieldsview.js": 3,
-        "footnotes.js": 2,
-        "htmlblocks.js": 5,
-        "htmlfields.js": 9,
-        "longform.js": 1,
-        "mediablocks.js": 9,
-        "upload.js": 5
+        "embed.js": 7,
+        "longform.js": 1
       }
     },
     "web/admin/js/forms": {

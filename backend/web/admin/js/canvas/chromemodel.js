@@ -1,27 +1,31 @@
 // What the canvas chrome shows, as data: the toolbar's contents, the "Add section" boundaries, the size badge text and the
 // padding hatch rectangles. Pure (no DOM, no screen import) so the shapes are testable; chrome.js and direct.js draw them.
 
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
+
 /**
  * The element toolbar. info (screen's toolbarState): {name, kind, parentId, parentName, canUp, canDown, hidden, canMake, editing}.
  * -> {title: {icon, name}, up: {id, text, aria, title} | null, buttons: [{act, icon, aria, disabled?, hidden?}]}. No buttons while text is edited.
  */
 export function toolbarModel(info) {
   const name = info.name || info.kind || "";
-  const parent = info.parentName || "parent";
+  const parent = info.parentName || tx(editorT(), "admin.js.cv_parent", "parent");
   const button = (act, icon, aria, disabled, hidden) => ({ act, icon, aria, ...(disabled ? { disabled: true } : {}), ...(hidden ? { hidden: true } : {}) });
   return {
     title: { icon: info.kind, name },
-    up: info.parentId ? { id: info.parentId, text: `↑ ${parent}`, aria: `${name} ↑ ${parent}, select parent`, title: `Select parent, ${parent}` } : null,
+    up: info.parentId ? { id: info.parentId, text: `↑ ${parent}`, aria: tx(editorT(), "admin.js.cv_parent_aria", "{name} ↑ {parent}, select parent", { name, parent }), title: tx(editorT(), "admin.js.cv_select_parent", "Select parent, {parent}", { parent }) } : null,
     buttons: info.editing
       ? []
       : [
-          button("mkcomp", "component", "Make component", false, !info.canMake),
-          button("moveup", "arrow-up", "Move up", !info.canUp),
-          button("movedown", "arrow-down", "Move down", !info.canDown),
-          button("duplicate", "copy", "Duplicate"),
-          button("togglehide", info.hidden ? "eye" : "eye-off", info.hidden ? "Show on this device" : "Hide on this device"),
-          button("remove", "trash", "Delete"),
-          button("more", "more", "More element actions"),
+          button("mkcomp", "component", tx(editorT(), "admin.js.cv_make_component", "Make component"), false, !info.canMake),
+          button("moveup", "arrow-up", tx(editorT(), "admin.js.cv_move_up", "Move up"), !info.canUp),
+          button("movedown", "arrow-down", tx(editorT(), "admin.js.cv_move_down", "Move down"), !info.canDown),
+          button("duplicate", "copy", tx(editorT(), "admin.js.cv_duplicate", "Duplicate")),
+          button("togglehide", info.hidden ? "eye" : "eye-off", info.hidden ? tx(editorT(), "admin.js.cv_show_device", "Show on this device") : tx(editorT(), "admin.js.cv_hide_device", "Hide on this device")),
+          button("remove", "trash", tx(editorT(), "admin.js.cv_delete", "Delete")),
+          button("more", "more", tx(editorT(), "admin.js.cv_more_actions", "More element actions")),
         ],
   };
 }
