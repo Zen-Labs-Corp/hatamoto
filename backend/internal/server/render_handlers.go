@@ -152,6 +152,10 @@ type renderHandlers struct {
 	// asOfReq is set only on the per-request copy that renders the past.
 	asOfReq   *asOfSource
 	asOfPlain bool // CLI render: past page without the notice
+	// previewSites decides whether a request renders a shared preview site; nil disables it.
+	previewSites *previewSiteGate
+	// siteBar is set only on the per-request copy of a preview site: it adds the visitor bar.
+	siteBar func(*http.Request, []byte) []byte
 	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
 	// engine is an old theme version: a page that fails to render is rendered again with it.
 	// nil on live handlers.
@@ -248,6 +252,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		renderFailed:  func() { s.healthSink().RenderError() },
 		preview:       s.preview,
 		asOfGate:      s.asOf,
+		previewSites:  s.previewSiteGate,
 		runtime:       s.pageRuntime,
 		slot:          s.commentSlot,
 		commentBypass: s.commentBypass,
@@ -1238,6 +1243,8 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 	}
 	if h.asOfReq != nil && !h.asOfPlain {
 		body, packed = h.asOfReq.decorate(r, body), nil
+	} else if h.siteBar != nil {
+		body, packed = h.siteBar(r, body), nil
 	}
 	hd := w.Header()
 	h.setPageHeaders(hd, r, body, p)
