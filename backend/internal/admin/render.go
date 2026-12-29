@@ -377,6 +377,7 @@ func (a *Admin) funcMap() template.FuncMap {
 		"adminPath":   func(parts ...string) string { return a.url(parts...) },
 		"tr":          adminTr,
 		"trText":      adminTrText,
+		"trScript":    adminTrScript,
 		"fmtDate":     fmtDate,
 		"fmtDateTime": fmtDateTime,
 		"fmtTime":     fmtTime,
