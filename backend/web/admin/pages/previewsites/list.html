@@ -1,0 +1,17 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" "Anyone with a link can read the live site and its drafts, without signing in, until the link ends." "CSRF" $.CSRF "Actions" .Actions}}
+<section class="hm-stack">
+{{with .Secret}}{{template "hm/secretbanner" .}}{{end}}
+{{if .Error}}{{template "hm/callout" (dict "Kind" "error" "Title" "The preview site was not made" "Body" .Error)}}{{end}}
+{{template "hm/table" .Table}}
+</section>
+{{template "hm/dialog-start" dict "ID" "preview-site-new" "Title" "Share a preview site" "Description" "Visitors see the live site plus drafts and scheduled entries, read-only. The link is never cached or indexed." "Static" true}}
+<form id="preview-site-form" method="post" action="{{.Action}}" class="hm-stack">
+{{template "hm/csrf" $}}
+{{template "hm/field" dict "ID" "preview-site-name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Attrs" (attrmap "maxlength" "120")}}
+{{template "hm/radiocard" (dict "Legend" "How long the link works" "Name" "lifetime" "Cols" 3 "Items" .Lifetimes)}}
+{{template "hm/field" dict "ID" "preview-site-password" "Name" "password" "Label" "Password" "Type" "password" "Help" "Optional. Visitors type it once." "Attrs" (attrmap "autocomplete" "new-password")}}
+{{template "hm/field" dict "ID" "preview-site-drafts" "Name" "include_drafts" "Control" "switch" "Label" "Include drafts" "Value" "1" "Checked" .IncludeDrafts}}
+</form>
+{{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Create link" "PrimaryAttrs" (attrmap "form" "preview-site-form")}}
+{{end}}{{end}}

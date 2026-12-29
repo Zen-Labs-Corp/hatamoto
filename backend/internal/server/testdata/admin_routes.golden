@@ -108,6 +108,7 @@ GET /admin/plugins/{name}/runs/{id} -> admin.(*Admin).handleRunProgress-fm
 GET /admin/plugins/{name}/settings -> admin.(*Admin).handlePluginSettings-fm
 GET /admin/plugins/{name}/ui -> admin.(*Admin).handlePluginUIRedirect-fm
 GET /admin/plugins/{name}/uninstall -> admin.(*Admin).handlePluginUninstallForm-fm
+GET /admin/preview-sites -> admin.(*Admin).handlePreviewSites-fm
 GET /admin/preview/theme/{name} -> admin.(*Admin).handleThemePreview-fm
 GET /admin/profile -> admin.(*Admin).handleProfile-fm
 GET /admin/profile/complete -> admin.(*Admin).handleProfileComplete-fm
@@ -410,6 +411,8 @@ POST /admin/plugins/{name}/runs/{run}/start -> admin.(*Admin).handlePluginRunSta
 POST /admin/plugins/{name}/settings -> admin.(*Admin).handlePluginSettingsSave-fm
 POST /admin/plugins/{name}/uninstall -> admin.(*Admin).handlePluginUninstall-fm
 POST /admin/plugins/{name}/update -> admin.(*Admin).handlePluginUpdate-fm
+POST /admin/preview-sites -> admin.(*Admin).handlePreviewSiteCreate-fm
+POST /admin/preview-sites/{id}/revoke -> admin.(*Admin).handlePreviewSiteRevoke-fm
 POST /admin/profile -> admin.(*Admin).handleProfileSave-fm
 POST /admin/profile/complete -> admin.(*Admin).handleProfileCompleteSave-fm
 POST /admin/profile/connected-apps/{id}/disconnect -> admin.(*Admin).handleConnectedAppDisconnectOwn-fm
