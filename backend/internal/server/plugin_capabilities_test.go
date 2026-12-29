@@ -542,3 +542,18 @@ func TestPluginPublicLimiterFollowsConfig(t *testing.T) {
 		t.Fatalf("default request over burst = %d, want 429", got)
 	}
 }
+
+// A 304 from a public plugin route does not count against the per-address limit.
+func TestPluginPublicLimiterSkipsNotModified(t *testing.T) {
+	nm := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotModified) })
+	h := pluginPublicLimiter(config.PluginConfig{PublicRate: 0.001, PublicBurst: 2}).Middleware(nm)
+	for i := range 20 {
+		req := httptest.NewRequest("GET", "/x", nil)
+		req.RemoteAddr = "192.0.2.1:1"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotModified {
+			t.Fatalf("304 %d answered %d", i+1, rec.Code)
+		}
+	}
+}

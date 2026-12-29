@@ -2,7 +2,9 @@ package pluginhost
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io"
 	"log/slog"
@@ -320,7 +322,8 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 	if len(res.SetCookies) > 0 {
 		h.Set("Cache-Control", "no-store") // a response that sets a cookie is never cached
 	}
-	if !g.public || len(m.Cookies) > 0 || keyed {
+	perVisitor := len(m.Cookies) > 0 && len(routeCookies(r, m)) > 0
+	if !g.public || perVisitor || keyed {
 		// Admin responses are per user, and so is a public response of a
 		// plugin that reads cookies or was given visitor keys: never
 		// shared-cacheable.
@@ -329,9 +332,11 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 		} else if !strings.Contains(cc, "private") && !strings.Contains(cc, "no-store") {
 			h.Set("Cache-Control", "private, "+h.Get("Cache-Control"))
 		}
-		if g.public && len(m.Cookies) > 0 {
-			h.Add("Vary", "Cookie")
-		}
+	}
+	if g.public && len(m.Cookies) > 0 {
+		// Anonymous answers of a plugin that reads cookies are cacheable, but
+		// only for requests without them.
+		h.Add("Vary", "Cookie")
 	}
 	if visitor {
 		// The answer depended on the visitor's cookies: whatever the plugin
@@ -343,6 +348,9 @@ func (g *RouteRegistry) writeRouteResponse(w http.ResponseWriter, r *http.Reques
 	}
 	if h.Get("Content-Type") == "" && len(body) > 0 {
 		h.Set("Content-Type", "text/plain; charset=utf-8")
+	}
+	if notModified(w, r, status, body, len(res.SetCookies) > 0) {
+		return
 	}
 	h.Set("Content-Security-Policy", pluginSandboxCSP)
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -473,4 +481,45 @@ func routeCookies(r *http.Request, m sdk.Manifest) map[string]string {
 		}
 	}
 	return out
+}
+
+// notModified answers 304 when the request's If-None-Match matches the
+// response's ETag, and reports whether it did. A cacheable answer without an
+// ETag of its own gets one from its body. Only a plain GET or HEAD 200 that
+// sets no cookie takes part.
+func notModified(w http.ResponseWriter, r *http.Request, status int, body []byte, setsCookie bool) bool {
+	if status != http.StatusOK || setsCookie || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		return false
+	}
+	h := w.Header()
+	tag := h.Get("Etag")
+	if tag == "" {
+		cc := strings.ToLower(h.Get("Cache-Control"))
+		if cc == "" || strings.Contains(cc, "no-store") || strings.Contains(cc, "private") || strings.Contains(cc, "no-cache") {
+			return false
+		}
+		sum := sha256.Sum256(body)
+		tag = `"` + hex.EncodeToString(sum[:16]) + `"`
+		h.Set("Etag", tag)
+	}
+	if !etagMatches(r.Header.Get("If-None-Match"), tag) {
+		return false
+	}
+	h.Del("Content-Type")
+	h.Del("Content-Length")
+	h.Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusNotModified)
+	return true
+}
+
+// etagMatches is the weak comparison of RFC 9110 for an If-None-Match list.
+func etagMatches(header, tag string) bool {
+	tag = strings.TrimPrefix(tag, "W/")
+	for _, c := range strings.Split(header, ",") {
+		c = strings.TrimSpace(c)
+		if c == "*" || strings.TrimPrefix(c, "W/") == tag {
+			return true
+		}
+	}
+	return false
 }

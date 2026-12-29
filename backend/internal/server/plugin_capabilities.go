@@ -40,7 +40,8 @@ func (s *Server) mountPluginAdminRoutes(r *httpx.Group) {
 }
 
 // pluginPublicLimiter is the per-address limiter of public plugin routes:
-// HATAMOTO_PLUGIN_PUBLIC_RATE and _BURST, the defaults when unset (zero).
+// HATAMOTO_PLUGIN_PUBLIC_RATE and _BURST, the defaults when unset (zero). A 304
+// answer is free.
 func pluginPublicLimiter(c config.PluginConfig) *middleware.RateLimiter {
 	rps, burst := c.PublicRate, c.PublicBurst
 	if rps <= 0 {
@@ -49,7 +50,7 @@ func pluginPublicLimiter(c config.PluginConfig) *middleware.RateLimiter {
 	if burst <= 0 {
 		burst = config.DefaultPluginPublicBurst
 	}
-	return middleware.NewRateLimiter(rps, burst)
+	return middleware.NewRateLimiter(rps, burst).SkipNotModified()
 }
 
 // mountPluginPublicRoutes registers the fixed catch-all for public plugin
