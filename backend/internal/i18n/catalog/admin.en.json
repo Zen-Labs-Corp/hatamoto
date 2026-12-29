@@ -802,12 +802,86 @@
       "text": "Customer quote"
     },
     {
+      "id": "admin.js.bs_call_failed",
+      "text": "That did not work. Try again."
+    },
+    {
       "id": "admin.js.bs_cannot_move",
       "text": "It cannot move further that way"
     },
     {
       "id": "admin.js.bs_cannot_split",
       "text": "This text cannot be split here."
+    },
+    {
+      "id": "admin.js.bs_cd_copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.js.bs_cd_copy_text",
+      "text": "Save a copy as a template under Patterns. Your page is not changed."
+    },
+    {
+      "id": "admin.js.bs_cd_create",
+      "text": "Create component"
+    },
+    {
+      "id": "admin.js.bs_cd_how_saved",
+      "text": "How it is saved"
+    },
+    {
+      "id": "admin.js.bs_cd_intro",
+      "text": "Save this element so it can be reused. You choose what can differ between uses."
+    },
+    {
+      "id": "admin.js.bs_cd_key_dup",
+      "text": "Each prop needs its own name."
+    },
+    {
+      "id": "admin.js.bs_cd_key_rule",
+      "text": "Use lowercase letters, digits and _ for prop names, starting with a letter."
+    },
+    {
+      "id": "admin.js.bs_cd_linked",
+      "text": "Linked"
+    },
+    {
+      "id": "admin.js.bs_cd_linked_text",
+      "text": "Edit the master once and every use updates."
+    },
+    {
+      "id": "admin.js.bs_cd_max_props",
+      "text": "A component can have at most {n} props.",
+      "plural": {
+        "one": "A component can have at most {n} prop."
+      }
+    },
+    {
+      "id": "admin.js.bs_cd_no_props",
+      "text": "Nothing in this element can change per use yet. It will be saved without props."
+    },
+    {
+      "id": "admin.js.bs_cd_prop_name",
+      "text": "Prop name for {label}"
+    },
+    {
+      "id": "admin.js.bs_cd_replace_n",
+      "text": "Replace the {n} similar elements on this page",
+      "plural": {
+        "one": "Replace the {n} similar element on this page"
+      }
+    },
+    {
+      "id": "admin.js.bs_cd_title",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.bs_cd_use_prop",
+      "text": "Use {label} as a prop"
+    },
+    {
+      "id": "admin.js.bs_cd_what_changes",
+      "text": "What can change in each use"
     },
     {
       "id": "admin.js.bs_choose_element_at",
@@ -941,8 +1015,24 @@
       "text": "The command palette did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_comp_created_changed",
+      "text": "Created the component {name}, but the element changed meanwhile. Add it from Components."
+    },
+    {
+      "id": "admin.js.bs_comp_saved",
+      "text": "Saved component {name}"
+    },
+    {
+      "id": "admin.js.bs_comp_saved_status",
+      "text": "Saved component {name}. Find it in Components."
+    },
+    {
       "id": "admin.js.bs_compare_versions",
       "text": "Compare in Versions"
+    },
+    {
+      "id": "admin.js.bs_component_hint",
+      "text": "Component"
     },
     {
       "id": "admin.js.bs_components_tab_failed",
@@ -1003,6 +1093,18 @@
       "text": "Copy a style first"
     },
     {
+      "id": "admin.js.bs_cp_hidden",
+      "text": "Hidden"
+    },
+    {
+      "id": "admin.js.bs_cp_show",
+      "text": "Show: {name}"
+    },
+    {
+      "id": "admin.js.bs_cp_shown",
+      "text": "Shown"
+    },
+    {
       "id": "admin.js.bs_cut_n",
       "text": "Cut {n} elements.",
       "plural": {
@@ -1054,6 +1156,10 @@
     {
       "id": "admin.js.bs_editing_styles",
       "text": "Editing {device} styles."
+    },
+    {
+      "id": "admin.js.bs_element_not_found",
+      "text": "Element not found."
     },
     {
       "id": "admin.js.bs_enter_name",
@@ -1235,6 +1341,10 @@
       }
     },
     {
+      "id": "admin.js.bs_hl_detach_component",
+      "text": "Detach component"
+    },
+    {
       "id": "admin.js.bs_hl_duplicate",
       "text": "Duplicate {name}"
     },
@@ -1276,6 +1386,10 @@
       "text": "Insert section: {name}"
     },
     {
+      "id": "admin.js.bs_hl_make_component",
+      "text": "Make component"
+    },
+    {
       "id": "admin.js.bs_hl_move",
       "text": "Move {name}"
     },
@@ -1307,6 +1421,10 @@
     {
       "id": "admin.js.bs_hl_rename",
       "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_hl_reset_component",
+      "text": "Reset component"
     },
     {
       "id": "admin.js.bs_hl_restore",
@@ -1941,6 +2059,78 @@
       "text": "Redone"
     },
     {
+      "id": "admin.js.bs_ref_checking",
+      "text": "Checking the component…"
+    },
+    {
+      "id": "admin.js.bs_ref_detach",
+      "text": "Detach"
+    },
+    {
+      "id": "admin.js.bs_ref_detached",
+      "text": "Detached {name}"
+    },
+    {
+      "id": "admin.js.bs_ref_detaching",
+      "text": "Detaching…"
+    },
+    {
+      "id": "admin.js.bs_ref_edit",
+      "text": "Edit component"
+    },
+    {
+      "id": "admin.js.bs_ref_edit_aria",
+      "text": "Edit component (opens in a new tab)"
+    },
+    {
+      "id": "admin.js.bs_ref_image_address",
+      "text": "Image address"
+    },
+    {
+      "id": "admin.js.bs_ref_loading_props",
+      "text": "Loading props…"
+    },
+    {
+      "id": "admin.js.bs_ref_loading_usage",
+      "text": "Loading usage…"
+    },
+    {
+      "id": "admin.js.bs_ref_missing",
+      "text": "Missing component. It was deleted, or it is not a component. Remove this element or add another component."
+    },
+    {
+      "id": "admin.js.bs_ref_no_props",
+      "text": "This component has no props. Edit the master to change every use."
+    },
+    {
+      "id": "admin.js.bs_ref_prop_shown",
+      "text": "{label}: shown"
+    },
+    {
+      "id": "admin.js.bs_ref_props",
+      "text": "Props"
+    },
+    {
+      "id": "admin.js.bs_ref_props_note",
+      "text": "Only these change per use. Everything else follows the master."
+    },
+    {
+      "id": "admin.js.bs_ref_reset",
+      "text": "Reset"
+    },
+    {
+      "id": "admin.js.bs_ref_reset_aria",
+      "text": "Reset to the component's values"
+    },
+    {
+      "id": "admin.js.bs_ref_reset_done",
+      "text": "Reset {name}"
+    },
+    {
+      "id": "admin.js.bs_ref_where",
+      "text": "Where is it used?"
+    },
+    {
       "id": "admin.js.bs_refused",
       "text": "Unsaved changes, not kept. Update the page to save them."
     },
@@ -2001,8 +2191,16 @@
       "text": "The page could not be saved."
     },
     {
+      "id": "admin.js.bs_save_page_template",
+      "text": "Save page as template…"
+    },
+    {
       "id": "admin.js.bs_save_template",
       "text": "Save as template…"
+    },
+    {
+      "id": "admin.js.bs_save_template_btn",
+      "text": "Save template"
     },
     {
       "id": "admin.js.bs_saved",
@@ -2096,6 +2294,14 @@
       "text": "Insert section"
     },
     {
+      "id": "admin.js.bs_slot_note_archive",
+      "text": "Place the Content slot once: it marks where the list of posts goes."
+    },
+    {
+      "id": "admin.js.bs_slot_note_page",
+      "text": "Place the Content slot once: it marks where the page content goes."
+    },
+    {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
@@ -2132,6 +2338,26 @@
       "text": "Theme section"
     },
     {
+      "id": "admin.js.bs_tpl_name",
+      "text": "Template name"
+    },
+    {
+      "id": "admin.js.bs_tpl_page_title",
+      "text": "Save page as template"
+    },
+    {
+      "id": "admin.js.bs_tpl_saved",
+      "text": "Saved template {name}"
+    },
+    {
+      "id": "admin.js.bs_tpl_saved_status",
+      "text": "Saved template {name}."
+    },
+    {
+      "id": "admin.js.bs_tpl_sel_title",
+      "text": "Save as template"
+    },
+    {
       "id": "admin.js.bs_translations_failed",
       "text": "The translations did not load. Reload the page."
     },
@@ -2166,6 +2392,21 @@
     {
       "id": "admin.js.bs_update_unsaved",
       "text": "{name}, unsaved changes"
+    },
+    {
+      "id": "admin.js.bs_used_none",
+      "text": "Not used on any page yet"
+    },
+    {
+      "id": "admin.js.bs_used_on_capped",
+      "text": "Used on {n}+ pages"
+    },
+    {
+      "id": "admin.js.bs_used_on_n",
+      "text": "Used on {n} pages",
+      "plural": {
+        "one": "Used on {n} page"
+      }
     },
     {
       "id": "admin.js.bs_where",

@@ -42,6 +42,8 @@ const pack = {
   "admin.js.bs_pick_n_columns": "[p] {n} cols",
   "admin.js.bs_nav_n_blocks": "[p] {n} b",
   "admin.js.bs_nav_hidden": "[p] hid",
+  "admin.js.bs_used_on_n": "[p] used {n}",
+  "admin.js.bs_component_hint": "[p] comp",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -134,7 +136,14 @@ test("the Layers meta line reads the pack", async () => {
   assert.equal(metaOf({ section: true, node: { ...node, s: { base: { hide: true } } } }), "[p] 2 b · [p] hid");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab"];
+test("the component usage line and the component palette hint read the pack", async () => {
+  const { usageSummary } = await import(new URL("../../../backend/web/admin/js/builder/reuse.js", import.meta.url));
+  assert.equal(usageSummary(2, false), "[p] used 2");
+  const { reuseItems } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
+  assert.equal(reuseItems({ blocks: [{ id: "b", name: "B" }] })[0].hint, "[p] comp");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
