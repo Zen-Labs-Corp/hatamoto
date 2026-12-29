@@ -22,7 +22,10 @@ import (
 // stagedDir is the directory, under the media tenant directory, that holds
 // the files of changesets that are not published yet, one subdirectory per
 // run. Staged files have no database row, are not counted by the total quota
-// and are not served from a media URL by anything that lists the library.
+// and are not listed in the library. /media answers 404 for them (see
+// IsStagedKey): the bytes are in the public tree, but nothing serves them.
+// With a public-read bucket or a CDN in front of the media prefix, the object
+// itself can still be fetched by anyone who knows its key.
 const stagedDir = "staged"
 
 // stagedPrefix is the blob key prefix of the staged files of one run.
@@ -33,6 +36,9 @@ func stagedPrefix(runID uuid.UUID) string {
 // StagedPrefix is the blob key prefix of the staged files of one run: a key
 // that does not start with it plus "/" is not one of that run's files.
 func StagedPrefix(runID uuid.UUID) string { return stagedPrefix(runID) }
+
+// IsStagedKey reports whether key lives under a run's staged directory.
+func IsStagedKey(key string) bool { return isStagedKey(key) }
 
 // isStagedKey reports whether key lives under a run's staged directory.
 func isStagedKey(key string) bool {
