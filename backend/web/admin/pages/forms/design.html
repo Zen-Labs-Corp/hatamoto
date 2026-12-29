@@ -3,7 +3,7 @@
 {{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Design {{.Name}}</h1>
 {{template "hm/formseditorbar" .}}
 {{template "hm/tabs" (dict "Label" "Form sections" "Items" .Tabs)}}
-<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form designer needs JavaScript.{{template "hm/callout-end"}}</noscript>
+<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form designer needs JavaScript.{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
 <div class="hm-fd" data-hm-fd>
 <template data-hm-bs-badge>{{template "hm/badge" (dict "Label" "" "Mono" true)}}</template>
 <template data-hm-bs-chip>{{template "hm/badge" (dict "Label" "" "Plain" true)}}</template>
