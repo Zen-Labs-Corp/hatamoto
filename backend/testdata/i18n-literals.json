@@ -218,15 +218,6 @@
         "translationsdrawer.js": 1
       }
     },
-    "web/admin/js/canvas": {
-      "total": 22,
-      "files": {
-        "chrome.js": 9,
-        "chromemodel.js": 8,
-        "direct.js": 4,
-        "padding.js": 1
-      }
-    },
     "web/admin/js/editor": {
       "total": 44,
       "files": {

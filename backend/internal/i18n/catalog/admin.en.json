@@ -802,16 +802,76 @@
       "text": "Press ⌘C to copy."
     },
     {
+      "id": "admin.js.cv_add_after",
+      "text": "Add after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_before",
+      "text": "Add before {name}"
+    },
+    {
+      "id": "admin.js.cv_add_inside_empty",
+      "text": "Add inside this empty container"
+    },
+    {
+      "id": "admin.js.cv_add_section",
+      "text": "Add section"
+    },
+    {
+      "id": "admin.js.cv_add_section_after",
+      "text": "Add section after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_section_after_this",
+      "text": "Add section after this one"
+    },
+    {
+      "id": "admin.js.cv_add_section_end",
+      "text": "Add section at the end"
+    },
+    {
+      "id": "admin.js.cv_add_section_top",
+      "text": "Add section at the top"
+    },
+    {
       "id": "admin.js.cv_clear_formatting",
       "text": "Clear formatting"
+    },
+    {
+      "id": "admin.js.cv_click_to_edit",
+      "text": "Click or Enter to edit text"
+    },
+    {
+      "id": "admin.js.cv_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.cv_dims",
+      "text": "{px}px · {pct}%"
     },
     {
       "id": "admin.js.cv_dismiss_tip",
       "text": "Dismiss the tip"
     },
     {
+      "id": "admin.js.cv_drag_to_move",
+      "text": "Drag to move"
+    },
+    {
+      "id": "admin.js.cv_duplicate",
+      "text": "Duplicate"
+    },
+    {
       "id": "admin.js.cv_edit_menus",
       "text": "Edit menus"
+    },
+    {
+      "id": "admin.js.cv_element_path",
+      "text": "Selected element path"
+    },
+    {
+      "id": "admin.js.cv_element_toolbar",
+      "text": "Element toolbar"
     },
     {
       "id": "admin.js.cv_footer_hint",
@@ -820,6 +880,10 @@
     {
       "id": "admin.js.cv_header_hint",
       "text": "The site header is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_hide_device",
+      "text": "Hide on this device"
     },
     {
       "id": "admin.js.cv_lbl_clear",
@@ -838,8 +902,76 @@
       "text": "https:// or /page"
     },
     {
+      "id": "admin.js.cv_make_component",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.cv_more_actions",
+      "text": "More element actions"
+    },
+    {
+      "id": "admin.js.cv_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.cv_move_up",
+      "text": "Move up"
+    },
+    {
       "id": "admin.js.cv_open_new_tab",
       "text": "Open in new tab"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_bottom",
+      "text": "Bottom padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_left",
+      "text": "Left padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_right",
+      "text": "Right padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_top",
+      "text": "Top padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom",
+      "text": "Change Padding bottom"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom_at",
+      "text": "Change Padding bottom ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left",
+      "text": "Change Padding left"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left_at",
+      "text": "Change Padding left ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right",
+      "text": "Change Padding right"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right_at",
+      "text": "Change Padding right ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top",
+      "text": "Change Padding top"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top_at",
+      "text": "Change Padding top ({at})"
+    },
+    {
+      "id": "admin.js.cv_page",
+      "text": "Page"
     },
     {
       "id": "admin.js.cv_page_preview",
@@ -850,8 +982,24 @@
       "text": "Page preview (loading)"
     },
     {
+      "id": "admin.js.cv_parent",
+      "text": "parent"
+    },
+    {
+      "id": "admin.js.cv_parent_aria",
+      "text": "{name} ↑ {parent}, select parent"
+    },
+    {
       "id": "admin.js.cv_remove_link",
       "text": "Remove link"
+    },
+    {
+      "id": "admin.js.cv_select_parent",
+      "text": "Select parent, {parent}"
+    },
+    {
+      "id": "admin.js.cv_show_device",
+      "text": "Show on this device"
     },
     {
       "id": "admin.js.cv_site_settings",
