@@ -4,10 +4,11 @@
 .hm-select--auto { width: auto; }
 /* Lucide chevron-down; the stroke hex is --text-muted (--color-hai, tokens.css). */
 .hm-select__trigger {
-  display: flex; align-items: center; gap: var(--space-2); text-align: left; cursor: pointer; font-family: inherit; padding-right: var(--space-8);
+  display: flex; align-items: center; gap: var(--space-2); text-align: start; cursor: pointer; font-family: inherit; padding-inline-end: var(--space-8);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6e6e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right var(--space-3) center; background-size: 16px 16px; background-repeat: no-repeat;
 }
+.hm-select__trigger:dir(rtl) { background-position: left var(--space-3) center; }
 .hm-listbar__end > .hm-select .hm-select__trigger { height: var(--control-h-sm); border-radius: var(--radius-md); }
 /* Dark: the stroke is the dark --color-hai (tokens.css, :root[data-admin-theme="dark"]). */
 :root[data-admin-theme="dark"] .hm-select__trigger { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8d93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
@@ -16,7 +17,7 @@
 .hm-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-select__value[data-placeholder] { color: var(--text-muted); }
 .hm-select__list {
-  position: absolute; left: 0; top: 100%; z-index: var(--z-popup); min-width: 100%; width: max-content; max-width: min(28rem, 90vw);
+  position: absolute; inset-inline-start: 0; top: 100%; z-index: var(--z-popup); min-width: 100%; width: max-content; max-width: min(28rem, 90vw);
   margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; max-height: 260px; overflow: auto;
   background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius-md); box-shadow: var(--shadow-2);
 }

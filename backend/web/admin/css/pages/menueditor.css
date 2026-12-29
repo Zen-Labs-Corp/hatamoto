@@ -47,6 +47,7 @@
 .hm-menutree__item[hidden] { display: none; }
 .hm-menutree__item:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .hm-menutree__item[data-hm-selected] { border-color: var(--color-accent); box-shadow: inset 3px 0 0 var(--color-accent); }
+.hm-menutree__item[data-hm-selected]:dir(rtl) { box-shadow: inset -3px 0 0 var(--color-accent); }
 .hm-menuform[data-hm-js] .hm-menutree__item[data-hm-selected] { border-color: transparent; }
 .hm-menutree__head { user-select: none; }
 .hm-menutree__head > [data-hm-collapse][hidden] { display: none; }

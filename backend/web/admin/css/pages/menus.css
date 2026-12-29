@@ -1,16 +1,16 @@
 /* Menu editor: the tree is a flat ordered list; data-depth indents it. */
 .hm-menutree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .hm-menutree__item { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: var(--space-2) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
-.hm-menutree__item[data-depth="1"] { margin-left: var(--space-8); }
-.hm-menutree__item[data-depth="2"] { margin-left: calc(var(--space-8) * 2); }
-.hm-menutree__item[data-depth="3"] { margin-left: calc(var(--space-8) * 3); }
-.hm-menutree__item[data-depth="4"] { margin-left: calc(var(--space-8) * 4); }
-.hm-menutree__item[data-depth="5"] { margin-left: calc(var(--space-8) * 5); }
+.hm-menutree__item[data-depth="1"] { margin-inline-start: var(--space-8); }
+.hm-menutree__item[data-depth="2"] { margin-inline-start: calc(var(--space-8) * 2); }
+.hm-menutree__item[data-depth="3"] { margin-inline-start: calc(var(--space-8) * 3); }
+.hm-menutree__item[data-depth="4"] { margin-inline-start: calc(var(--space-8) * 4); }
+.hm-menutree__item[data-depth="5"] { margin-inline-start: calc(var(--space-8) * 5); }
 .hm-menutree__head { display: flex; align-items: center; gap: var(--space-2); }
 .hm-menutree__titles { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .hm-menutree__title { font-weight: var(--weight-medium); color: var(--text); overflow-wrap: anywhere; }
 .hm-menutree__level { color: var(--text-muted); font-size: var(--text-xs); }
-.hm-menutree__ops { flex-wrap: nowrap; gap: var(--space-0-5); margin-left: auto; }
+.hm-menutree__ops { flex-wrap: nowrap; gap: var(--space-0-5); margin-inline-start: auto; }
 .hm-menutree__edit > summary { display: flex; align-items: center; gap: var(--space-2); list-style: none; cursor: pointer; font-size: var(--text-sm); color: var(--text-muted); padding: var(--space-1) 0; }
 .hm-menutree__edit > summary::-webkit-details-marker { display: none; }
 /* the same chevron as the form builder rows, turned down when open */
@@ -37,11 +37,11 @@
 .hm-menutree .hm-menutree__item:not([data-type="none"]) .hm-menutree__t-none { display: none; }
 /* Narrow screens: less indentation per level, so level 3 and deeper keep usable fields. */
 @media (max-width: 640px) {
-  .hm-menutree__item[data-depth="1"] { margin-left: var(--space-3); }
-  .hm-menutree__item[data-depth="2"] { margin-left: calc(var(--space-3) * 2); }
-  .hm-menutree__item[data-depth="3"] { margin-left: calc(var(--space-3) * 3); }
-  .hm-menutree__item[data-depth="4"] { margin-left: calc(var(--space-3) * 4); }
-  .hm-menutree__item[data-depth="5"] { margin-left: calc(var(--space-3) * 5); }
+  .hm-menutree__item[data-depth="1"] { margin-inline-start: var(--space-3); }
+  .hm-menutree__item[data-depth="2"] { margin-inline-start: calc(var(--space-3) * 2); }
+  .hm-menutree__item[data-depth="3"] { margin-inline-start: calc(var(--space-3) * 3); }
+  .hm-menutree__item[data-depth="4"] { margin-inline-start: calc(var(--space-3) * 4); }
+  .hm-menutree__item[data-depth="5"] { margin-inline-start: calc(var(--space-3) * 5); }
   .hm-menutree__item { padding: var(--space-3); }
 }
 /* row summary: type icon, title and where it links */
@@ -63,7 +63,8 @@
    the DOM (the inspector reads and writes them) but only the inspector shows them.
    Without scripts none of these selectors match and the rows stay cards. */
 .hm-menuform[data-hm-js] .hm-menutree { gap: 0; }
-.hm-menuform[data-hm-js] .hm-menutree__item { border: 0; border-radius: var(--radius-sm); margin-left: 0; padding: 0 var(--space-2); padding-inline-start: var(--space-2); gap: 0; position: relative; background-repeat: no-repeat; background-size: 0 100%; background-image: repeating-linear-gradient(to right, transparent 0 calc(var(--space-6) - 1px), var(--border) calc(var(--space-6) - 1px) var(--space-6)); }
+.hm-menuform[data-hm-js] .hm-menutree__item { border: 0; border-radius: var(--radius-sm); margin-inline-start: 0; padding: 0 var(--space-2); padding-inline-start: var(--space-2); gap: 0; position: relative; background-repeat: no-repeat; background-size: 0 100%; background-image: repeating-linear-gradient(to right, transparent 0 calc(var(--space-6) - 1px), var(--border) calc(var(--space-6) - 1px) var(--space-6)); }
+.hm-menuform[data-hm-js] .hm-menutree__item:dir(rtl) { background-position: right top; background-image: repeating-linear-gradient(to left, transparent 0 calc(var(--space-6) - 1px), var(--border) calc(var(--space-6) - 1px) var(--space-6)); }
 .hm-menuform[data-hm-js] .hm-menutree__item[data-depth="1"] { padding-inline-start: calc(var(--space-6) * 1 + var(--space-2)); background-size: calc(var(--space-6) * 1) 100%; }
 .hm-menuform[data-hm-js] .hm-menutree__item[data-depth="2"] { padding-inline-start: calc(var(--space-6) * 2 + var(--space-2)); background-size: calc(var(--space-6) * 2) 100%; }
 .hm-menuform[data-hm-js] .hm-menutree__item[data-depth="3"] { padding-inline-start: calc(var(--space-6) * 3 + var(--space-2)); background-size: calc(var(--space-6) * 3) 100%; }

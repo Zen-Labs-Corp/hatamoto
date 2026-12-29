@@ -61,6 +61,10 @@ type Options struct {
 	// Such a field is never filled in: it is a password input that says a
 	// value is stored, and offers to clear it.
 	Secrets map[string]bool
+	// Dir is the dir attribute ("ltr" or "rtl") of the text controls that hold
+	// content (text inputs, line lists, textareas, rich text); "" adds none.
+	// Code (Mono) and html fields keep the admin direction.
+	Dir string
 	// Unreadable lists the top-level writeOnly fields whose stored value cannot
 	// be read (sealed under another server secret). Such a field asks for the
 	// value again; nil changes nothing.
@@ -97,6 +101,7 @@ type fld struct {
 	Rows                                           int
 	MinLength, MaxLength, Len                      int
 	Required, Disabled, Autofocus, Mono, Checked   bool
+	Dir                                            string
 	Present                                        string // _present sentinel: "1" stored value, "default" absent (schema default shown)
 	Keep                                           string // JSON of the keys the form cannot edit, round-tripped in a hidden input
 	Multiple, Orderable                            bool
@@ -423,6 +428,9 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 				f.Placeholder = "Stored. Leave blank to keep it."
 			}
 		}
+		if f.InputType == "text" {
+			f.Dir = b.opt.Dir
+		}
 		f.Pattern = n.Pattern
 		if n.MinLength != nil {
 			f.MinLength = *n.MinLength
@@ -434,6 +442,9 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 	case "textarea", "richtext", "html":
 		f.Value = asString(v)
 		f.Mono = n.XHm == "code" || n.XHm == "css" || n.XHm == "html"
+		if !f.Mono {
+			f.Dir = b.opt.Dir
+		}
 		f.Rows = 6
 		switch {
 		case k == "richtext":
@@ -482,6 +493,7 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		f.Values = stringList(v)
 		f.Value = strings.Join(f.Values, "\n")
 		f.Rows = 4
+		f.Dir = b.opt.Dir
 		f.Placeholder = "One item per line"
 	case "entityref":
 		f.Values = stringList(v)

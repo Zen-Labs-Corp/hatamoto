@@ -50,11 +50,11 @@
 <div class="hm-be__main">
 <div class="hm-field{{if index .Errors "name"}} hm-field--invalid{{end}}">
 <label class="hm-field__label hm-visually-hidden" for="name">Title</label>
-<textarea class="hm-be__title" id="name" name="name" rows="1" placeholder="Untitled {{.Noun}}" maxlength="255" autocomplete="off"{{with index .Errors "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>{{.Name}}</textarea>
+<textarea class="hm-be__title" id="name" name="name" rows="1" placeholder="Untitled {{.Noun}}" maxlength="255" autocomplete="off"{{with .ContentDir}} dir="{{.}}"{{end}}{{with index .Errors "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>{{.Name}}</textarea>
 {{with index .Errors "name"}}<p class="hm-field__error" id="name-error">{{.}}</p>{{end}}</div>
 <p class="hm-be__meta"><span data-hm-be-count>{{.Panel.Words}} words · {{.Panel.ReadingMinutes}} min read</span>{{with .EditedBy}}<span aria-hidden="true">·</span><span>Last edited by {{.}}</span>{{end}}</p>
 <div class="hm-field"><label class="hm-field__label" for="content">Body</label>
-<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24" data-hm-editor="blog" data-hm-site-hosts="{{.SiteHost}}" data-hm-embed-providers="{{.EmbedProviders}}">{{.Content}}</textarea>
+<textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24"{{with .ContentDir}} dir="{{.}}"{{end}} data-hm-editor="blog" data-hm-site-hosts="{{.SiteHost}}" data-hm-embed-providers="{{.EmbedProviders}}">{{.Content}}</textarea>
 <p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, galleries, audio, files, footnotes, pull quotes, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
 </div>
 <aside class="hm-be__side" aria-label="Post settings">
@@ -100,7 +100,7 @@
 <div class="hm-stack">
 <div class="hm-field"><label class="hm-field__label" for="featured_image">Image address</label>
 <div class="hm-row"><input class="hm-field__control" type="text" id="featured_image" name="featured_image" value="{{.Featured}}" data-hm-image autocomplete="off">{{template "hm/button" (dict "Label" "Choose from library" "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" "featured_image" "hidden" "hidden"))}}</div></div>
-{{template "hm/field" dict "ID" "excerpt" "Name" "excerpt" "Label" "Excerpt" "Control" "textarea" "Rows" 3 "Value" .Excerpt "Help" "A short summary for lists and, when there is no search description, for search results."}}
+{{template "hm/field" dict "ID" "excerpt" "Name" "excerpt" "Label" "Excerpt" "Control" "textarea" "Rows" 3 "Value" .Excerpt "Dir" .ContentDir "Help" "A short summary for lists and, when there is no search description, for search results."}}
 <p class="hm-be__count hm-muted" data-hm-be-excerpt-count hidden></p>
 </div>
 {{template "hm/card-end"}}

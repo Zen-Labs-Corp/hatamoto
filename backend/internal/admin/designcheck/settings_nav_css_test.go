@@ -59,12 +59,12 @@ func TestSubnavStickyAndPhoneScroller(t *testing.T) {
 	// state (100vh minus the top bar) stops 48px short of the bottom once the top bar has scrolled away.
 	desktop := css[:strings.Index(css, "@media (max-width: 960px)")]
 	// Forced colors drop the gradient, so only there the subnav draws the hairline as a real border.
-	const forcedLine = "@media (forced-colors: active) and (min-width: 641px) { .hm-subnav { border-right: 1px solid CanvasText; } }"
+	const forcedLine = "@media (forced-colors: active) and (min-width: 641px) { .hm-subnav { border-inline-end: 1px solid CanvasText; } }"
 	if !strings.Contains(desktop, forcedLine) {
 		t.Errorf("settings.css lacks %q: the docked line vanishes in forced-colors mode", forcedLine)
 	}
 	desktop = strings.Replace(desktop, forcedLine, "", 1)
-	if strings.Contains(desktop, "border-right") || strings.Contains(desktop, ".hm-subnav { position: sticky; top: 0; min-height") {
+	if strings.Contains(desktop, "border-inline-end") || strings.Contains(desktop, ".hm-subnav { position: sticky; top: 0; min-height") {
 		t.Error("the docked hairline must not hang on the sticky subnav's border or min-height")
 	}
 	phone := css[strings.Index(css, "@media (max-width: 640px)"):]

@@ -389,7 +389,7 @@ func TestUILintRulesDocumented(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, rule := range []string{"UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07", "UI-08", "UI-09", "UI-10", "UI-11"} {
+	for _, rule := range []string{"UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07", "UI-08", "UI-09", "UI-10", "UI-11", "UI-12"} {
 		if !strings.Contains(string(b), rule) {
 			t.Errorf("%s is missing from docs/ADMIN_UI_RULES.md", rule)
 		}

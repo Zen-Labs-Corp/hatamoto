@@ -472,6 +472,7 @@ export function mountRichText(textarea, opts = {}) {
   const wrap = h("div", { class: "hm-ed" });
   if (opts.bar === "hidden") wrap.dataset.hmBar = "hidden";
   const content = h("div", { class: "hm-ed__content" });
+  if (textarea.dir) content.dir = textarea.dir; // the entry's text direction (the toolbar keeps the admin's)
   const label = opts.label || textarea.labels?.[0]?.textContent?.trim() || "Rich text";
   let lastEmitted = normalizeEmpty(textarea.value);
   let editor;

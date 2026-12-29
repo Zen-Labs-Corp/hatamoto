@@ -1,5 +1,5 @@
 // Package designcheck holds the static design checks of the admin UI: the rules
-// in docs/ADMIN_UI_RULES.md (UI-01 to UI-11, DC-01 to DC-04, copy), token and
+// in docs/ADMIN_UI_RULES.md (UI-01 to UI-12, DC-01 to DC-04, copy), token and
 // literal checks, retired primitives, orphan classes, and the single-purpose CSS
 // guards. The tests read backend/web/admin and never import internal/admin, so
 // `make design-check` runs them (with internal/admin/a11y) in seconds.

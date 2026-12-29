@@ -20,11 +20,11 @@
 .hm-pe__ruler { --hm-pe-tick: 100px; flex: 0 0 auto; max-inline-size: 100%; margin-inline: auto; display: flex; justify-content: space-between; align-items: flex-end; block-size: var(--space-5); padding: 0 var(--space-1); box-sizing: border-box; border-block-end: 1px solid var(--border); background: repeating-linear-gradient(to right, var(--border-control) 0 1px, transparent 1px var(--hm-pe-tick)) bottom / 100% var(--space-1-5) no-repeat; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .hm-pe__rlabel { color: var(--color-accent); }
 /* The device band: a 4 px bar over the page and its label. An absent data-hm-device is Desktop (no band). */
-[data-hm-device="md"] .hm-pe__stage::before, [data-hm-device="sm"] .hm-pe__stage::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 4px; pointer-events: none; }
+[data-hm-device="md"] .hm-pe__stage::before, [data-hm-device="sm"] .hm-pe__stage::before { content: ""; position: absolute; inset-inline: 0; top: -4px; height: 4px; pointer-events: none; }
 [data-hm-device="md"] .hm-pe__stage::before { background: var(--color-device-tablet); }
 [data-hm-device="sm"] .hm-pe__stage::before { background: var(--color-device-phone); }
 .hm-pe__marks { position: absolute; inset: 0; pointer-events: none; }
-.hm-pe__outline { position: absolute; left: 0; right: 0; border: 2px solid var(--color-accent); border-radius: var(--radius-sm); pointer-events: none; }
+.hm-pe__outline { position: absolute; inset-inline: 0; border: 2px solid var(--color-accent); border-radius: var(--radius-sm); pointer-events: none; }
 .hm-pe__hover { position: absolute; border: 1px solid var(--color-accent); pointer-events: none; }
 /* A just-inserted element flashes once (host.js reveal): a tint that fades; at rest it is transparent, so reduced motion shows nothing. */
 .hm-pe__flash { position: absolute; pointer-events: none; border-radius: var(--radius-sm); opacity: 0; background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: 0 0 0 2px var(--color-accent); }
@@ -35,7 +35,7 @@
 /* The element toolbar floats outside the element (built once, moved by place(), sits inside the top edge when there is no room: [data-inside]); its buttons take clicks, the gaps do too, so it never lets a press through to text under it. */
 .hm-pe__toolbar { position: absolute; z-index: calc(var(--z-raised) + 1); /* over the "+" buttons */ display: flex; align-items: center; gap: var(--space-px); width: max-content; max-width: 100vw; padding: var(--space-0-5); background: var(--pe-ui-bg); color: var(--pe-ui-fg); border-radius: var(--radius-md); box-shadow: var(--shadow-2); font-size: var(--text-xs); white-space: nowrap; pointer-events: auto; }
 .hm-pe__toolbar[hidden], .hm-pe__tactions[hidden], .hm-pe__thint[hidden], .hm-pe__handle[hidden] { display: none; }
-.hm-pe__tchip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2) 0 var(--space-1); border-radius: var(--radius-sm); font-weight: var(--weight-semibold); color: var(--pe-ui-fg); white-space: nowrap; }
+.hm-pe__tchip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding-block: 0; padding-inline: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-weight: var(--weight-semibold); color: var(--pe-ui-fg); white-space: nowrap; }
 .hm-pe__tchip svg { width: 14px; height: 14px; flex: none; }
 .hm-pe__tname { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-semibold); }
 .hm-pe__tchip:not([disabled]) { cursor: pointer; }
@@ -96,7 +96,7 @@
 .hm-pe__padbadge[hidden] { display: none; }
 /* "Add section" on a boundary: a 26px row centred on it, as wide as the owner section's content (direct.js sets left/width; the empty page keeps left/right 0), a 2px accent line and a compact "+" pill. The row itself never takes the pointer; only the pill does, and only while direct.js
    sets data-show (around the hovered section, and on the selected section's edges while it is hovered) AND the pill is off content (data-place gap or side); a tight boundary never takes it. After the selected section the row is also the one tab stop. On the selected section's edges the pill is centred like any other; On a gap row direct.js moves it up or down off the centred padding handle, W × H badge or toolbar; with no spot free it tries the row's right end (data-end), and with none there it goes inert (tight) or yields. Anything else is visibility:hidden, so nothing invisible swallows a click. */
-.hm-pe__gapline { all: unset; box-sizing: border-box; position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; block-size: 26px; transform: translateY(-50%); pointer-events: none; cursor: pointer; }
+.hm-pe__gapline { all: unset; box-sizing: border-box; position: absolute; inset-inline: 0; display: flex; align-items: center; justify-content: center; block-size: 26px; transform: translateY(-50%); pointer-events: none; cursor: pointer; }
 .hm-pe__gapline:not([data-show]):not([tabindex="0"]) { visibility: hidden; } /* an invisible pill still counts as covering what lies under it (the page-top one over the top padding handle) */
 .hm-pe__gapline[data-yield] { visibility: hidden; } /* a selected section's pill with no free spot keeps its row: the pill it would cover yields */
 .hm-pe__gapline::before { content: ""; position: absolute; inset-inline: 0; top: 50%; block-size: 2px; transform: translateY(-50%); background: var(--color-accent); opacity: 0; pointer-events: none; }
@@ -130,7 +130,7 @@
 .hm-ed__content { padding: var(--space-3); min-height: 8rem; }
 .hm-ed__content .ProseMirror { outline: none; min-height: 6rem; }
 .hm-ed__content .ProseMirror:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.hm-ed__content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-muted); float: left; height: 0; pointer-events: none; }
+.hm-ed__content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-muted); float: inline-start; height: 0; pointer-events: none; }
 .hm-ed__content img { max-width: 100%; height: auto; }
 .hm-ed__content .tiptap-table td, .hm-ed__content .tiptap-table th { border: 1px solid var(--border); padding: var(--space-1) var(--space-2); }
 .hm-ed__tabs { display: flex; gap: var(--space-1); padding: var(--space-1); border-bottom: 1px solid var(--border); }
@@ -157,7 +157,7 @@
 /* A picture in the text (kit.js). Its bar ("Add alt text", "Add caption") shows while it is selected or under the pointer. */
 .hm-fig { position: relative; width: fit-content; max-width: 100%; margin: var(--space-4) 0; }
 .hm-fig > img { display: block; max-width: 100%; height: auto; cursor: pointer; }
-.hm-fig__bar { position: absolute; top: var(--space-2); left: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); opacity: 0; pointer-events: none; }
+.hm-fig__bar { position: absolute; top: var(--space-2); inset-inline-start: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); opacity: 0; pointer-events: none; }
 .hm-fig:hover > .hm-fig__bar, .hm-fig.ProseMirror-selectednode > .hm-fig__bar { opacity: 1; pointer-events: auto; }
 .hm-fig__caption[hidden] { display: none; }
 /* The words the open link popover will link stay marked while the field has focus. */

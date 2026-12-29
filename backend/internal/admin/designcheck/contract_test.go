@@ -394,7 +394,9 @@ func sideValues(vals []string) (top, right, bottom, left string) {
 var dcBorderStyle = map[string]bool{"none": true, "solid": true, "dashed": true, "dotted": true, "double": true, "hidden": true}
 
 // expandDecl turns shorthands that carry contract props into longhands.
-// Values are kept as written; unknown properties map to themselves.
+// Values are kept as written; unknown properties map to themselves. Logical
+// longhands map to their left-to-right physical names: components.json and
+// Chrome's computed style are physical.
 func expandDecl(prop, val string) map[string]string {
 	vals := dcSplit(val, false)
 	out := map[string]string{}
@@ -430,6 +432,16 @@ func expandDecl(prop, val string) map[string]string {
 		}
 	case "padding-inline-start", "padding-inline-end":
 		out["padding-"+map[bool]string{true: "left", false: "right"}[strings.HasSuffix(prop, "start")]] = val
+	case "margin-inline-start", "margin-inline-end":
+		out["margin-"+map[bool]string{true: "left", false: "right"}[strings.HasSuffix(prop, "start")]] = val
+	case "border-start-start-radius":
+		out["border-top-left-radius"] = val
+	case "border-start-end-radius":
+		out["border-top-right-radius"] = val
+	case "border-end-start-radius":
+		out["border-bottom-left-radius"] = val
+	case "border-end-end-radius":
+		out["border-bottom-right-radius"] = val
 	case "border", "border-top", "border-right", "border-bottom", "border-left":
 		color := ""
 		for _, v := range vals {
@@ -771,6 +783,36 @@ func TestDesignContractOwnerSelfTest(t *testing.T) {
 	delete(f, "css/partials/card.css")
 	if got := rules(f); len(got["DC-03"]) != 1 || !strings.Contains(got["DC-03"][0], "does not exist") {
 		t.Errorf("missing owner file: %v", got)
+	}
+}
+
+// Logical longhands in an owner rule satisfy a contract written with the
+// left-to-right physical names, and a drifted logical value still fails DC-03.
+func TestDesignContractLogicalOwnerSelfTest(t *testing.T) {
+	t.Parallel()
+
+	spec := `{"button":{"selector":".hm-btn","owner":"css/partials/button.css",
+		"props":{"border-top-left-radius":"0","padding-left":"0","margin-right":"var(--space-2)"}}}`
+	run := func(owner string) []string {
+		var out []string
+		for _, v := range lintContract(t, fstest.MapFS{
+			"components.json":         {Data: []byte(spec)},
+			"css/partials/button.css": {Data: []byte(owner)},
+		}) {
+			out = append(out, v.Rule)
+		}
+		return out
+	}
+	if got := run(".hm-btn { padding-inline: 0; border-start-start-radius: 0; margin-inline-end: var(--space-2); }\n"); len(got) != 0 {
+		t.Errorf("logical owner declarations reported %v", got)
+	}
+	for _, css := range []string{
+		".hm-btn { padding-inline: 0; border-start-start-radius: var(--radius-sm); margin-inline-end: var(--space-2); }\n",
+		".hm-btn { padding-inline: 0; border-start-start-radius: 0; margin-inline-end: var(--space-1); }\n",
+	} {
+		if got := run(css); len(got) != 1 || got[0] != "DC-03" {
+			t.Errorf("%q: want one DC-03, got %v", css, got)
+		}
 	}
 }
 

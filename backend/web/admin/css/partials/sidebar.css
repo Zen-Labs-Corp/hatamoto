@@ -7,7 +7,7 @@
   position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--space-5);
   padding: var(--space-4) var(--space-3) var(--space-3);
-  background: var(--raised); border-right: 1px solid var(--color-kinu);
+  background: var(--raised); border-inline-end: 1px solid var(--color-kinu);
   /* --surface-hover equals --raised, so on this background it would not show. */
   --sidebar-hover: color-mix(in srgb, var(--text) 7%, var(--raised));
   --btn-ghost-hover: var(--sidebar-hover);
@@ -37,7 +37,7 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-kinu) 80%, transparent);
 }
 .hm-nav-link:hover .hm-icon, .hm-nav-link[aria-current="page"] .hm-icon { color: var(--text); }
-.hm-nav-link__badge { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.hm-nav-link__badge { margin-inline-start: auto; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .hm-nav-link:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 .hm-sidebar__foot {
@@ -82,7 +82,7 @@ img.hm-avatar { object-fit: cover; }
   .hm-sidebar {
     z-index: var(--z-popup); height: auto; overflow: visible; flex-flow: row wrap; align-items: center;
     gap: var(--space-2); padding: var(--space-2) var(--space-3) 0;
-    border-right: 0; border-bottom: 1px solid var(--border);
+    border-inline-end: 0; border-bottom: 1px solid var(--border);
   }
   .hm-sidebar__head { flex: 1; }
   .hm-sidebar__foot { order: 2; margin: 0; padding: 0; border: 0; flex: none; }

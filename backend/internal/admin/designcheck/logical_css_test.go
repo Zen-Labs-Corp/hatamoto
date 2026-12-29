@@ -92,7 +92,7 @@ func fourValueAsymmetric(decl string) bool {
 			case ')':
 				depth--
 			}
-			if decl[i] != ' ' || depth > 0 {
+			if !strings.ContainsRune(" \t\r\n\f", rune(decl[i])) || depth > 0 {
 				continue
 			}
 		}
@@ -121,43 +121,41 @@ func consentCSS(src string) string {
 	return strings.Join(lines, "\n")
 }
 
-func TestThemeLogicalCSS(t *testing.T) {
-	t.Parallel()
+// cssReport is one physical hit with the file it came from.
+type cssReport struct {
+	File string
+	cssHit
+}
 
-	type reported struct {
-		File string
-		cssHit
-	}
-	var found []reported
-	err := fs.WalkDir(os.DirFS(themeAssetsRoot), ".", func(p string, d fs.DirEntry, err error) error {
+// physicalFS reports the physical CSS of every .css file under root of fsys.
+func physicalFS(fsys fs.FS, root string) ([]cssReport, error) {
+	var found []cssReport
+	err := fs.WalkDir(fsys, root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || path.Ext(p) != ".css" {
 			return err
 		}
-		b, err := os.ReadFile(path.Join(themeAssetsRoot, p))
+		b, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return err
 		}
+		rel := strings.TrimPrefix(strings.TrimPrefix(p, root), "/")
 		for _, h := range physicalCSS(string(b)) {
-			found = append(found, reported{p, h})
+			found = append(found, cssReport{rel, h})
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	js, err := os.ReadFile(consentScript)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, h := range physicalCSS(consentCSS(string(js))) {
-		found = append(found, reported{consentName, h})
-	}
+	return found, err
+}
 
-	used := make([]bool, len(logicalAllow))
+// reportLogical fails t for every hit of found that no allow entry covers, for
+// an entry without a reason, and for an entry that matches nothing.
+func reportLogical(t *testing.T, found []cssReport, allow []logicalAllowEntry) {
+	t.Helper()
+	used := make([]bool, len(allow))
 	var bad []string
 	for _, r := range found {
 		allowed := false
-		for i, a := range logicalAllow {
+		for i, a := range allow {
 			if a.File == r.File && strings.Contains(r.Text, a.Needle) {
 				used[i], allowed = true, true
 			}
@@ -166,18 +164,35 @@ func TestThemeLogicalCSS(t *testing.T) {
 			bad = append(bad, fmt.Sprintf("%s:%d: physical CSS %q: use the logical property (margin-inline-start, inset-inline-end, text-align: start, ...)", r.File, r.Line, r.Match))
 		}
 	}
-	for i, a := range logicalAllow {
+	for i, a := range allow {
 		if strings.TrimSpace(a.Reason) == "" {
-			t.Errorf("logicalAllow[%d] (%s %q) has no reason", i, a.File, a.Needle)
+			t.Errorf("allow[%d] (%s %q) has no reason", i, a.File, a.Needle)
 		}
 		if !used[i] {
-			t.Errorf("logicalAllow[%d] (%s %q) matches no physical line: remove it", i, a.File, a.Needle)
+			t.Errorf("allow[%d] (%s %q) matches no physical line: remove it", i, a.File, a.Needle)
 		}
 	}
 	sort.Strings(bad)
 	for _, m := range bad {
 		t.Error(m)
 	}
+}
+
+func TestThemeLogicalCSS(t *testing.T) {
+	t.Parallel()
+
+	found, err := physicalFS(os.DirFS(themeAssetsRoot), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	js, err := os.ReadFile(consentScript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range physicalCSS(consentCSS(string(js))) {
+		found = append(found, cssReport{consentName, h})
+	}
+	reportLogical(t, found, logicalAllow)
 }
 
 func TestPhysicalCSSMatcher(t *testing.T) {
@@ -199,6 +214,7 @@ func TestPhysicalCSSMatcher(t *testing.T) {
 		".a { padding: 0 0 0 1em; }",
 		".a { inset: 0 1px 0 2px; }",
 		".a{margin:2em 0;padding:0 0 0 1em;color:red}",
+		".a { margin:\t0\t0\t0\t1px; }",
 	}
 	for _, s := range flagged {
 		if len(physicalCSS(s)) == 0 {

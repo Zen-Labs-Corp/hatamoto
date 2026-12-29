@@ -11,7 +11,7 @@
 <div class="hm-entityform__grid">
 {{template "hm/card-start" dict "ID" "content" "Title" "Fields"}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Dir" .ContentDir "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" "Used in the address. Leave it empty to make one from the name." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .New (not .Slug) "1") "0"))}}
 {{.Attrs}}
 </div>
