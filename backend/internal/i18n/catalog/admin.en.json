@@ -448,6 +448,10 @@
       "text": "Add categories"
     },
     {
+      "id": "admin.js.be_add_footnote",
+      "text": "Add footnote"
+    },
+    {
       "id": "admin.js.be_add_tags",
       "text": "Add tags"
     },
@@ -458,6 +462,14 @@
     {
       "id": "admin.js.be_added",
       "text": "Added {name}"
+    },
+    {
+      "id": "admin.js.be_body",
+      "text": "Body"
+    },
+    {
+      "id": "admin.js.be_callout",
+      "text": "Callout"
     },
     {
       "id": "admin.js.be_categories",
@@ -476,8 +488,32 @@
       "text": "Create \"{name}\""
     },
     {
+      "id": "admin.js.be_cut",
+      "text": "Cut"
+    },
+    {
+      "id": "admin.js.be_cut_title",
+      "text": "Cut: readers without access stop here"
+    },
+    {
       "id": "admin.js.be_draft_failed",
       "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.js.be_embed",
+      "text": "Embed"
+    },
+    {
+      "id": "admin.js.be_embed_address",
+      "text": "Embed address"
+    },
+    {
+      "id": "admin.js.be_faq",
+      "text": "FAQ"
+    },
+    {
+      "id": "admin.js.be_faq_block",
+      "text": "FAQ block"
     },
     {
       "id": "admin.js.be_focus_off",
@@ -486,6 +522,14 @@
     {
       "id": "admin.js.be_focus_on",
       "text": "Focus mode on. Press Escape to leave."
+    },
+    {
+      "id": "admin.js.be_footnote_text",
+      "text": "Footnote text"
+    },
+    {
+      "id": "admin.js.be_has_cut",
+      "text": "This entry already has a cut"
     },
     {
       "id": "admin.js.be_insert",
@@ -574,12 +618,28 @@
       "text": "Overwrite with my version"
     },
     {
+      "id": "admin.js.be_placeholder",
+      "text": "Start writing. Type / for blocks."
+    },
+    {
       "id": "admin.js.be_press_review",
       "text": "Press Send for review to save changes to a published post."
     },
     {
       "id": "admin.js.be_press_update",
       "text": "Press Update to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_preview_failed",
+      "text": "The preview could not be built. Save the draft and try again."
+    },
+    {
+      "id": "admin.js.be_preview_loading",
+      "text": "Loading the preview…"
+    },
+    {
+      "id": "admin.js.be_preview_title",
+      "text": "Preview of the post in your theme"
     },
     {
       "id": "admin.js.be_published_review",
@@ -630,6 +690,14 @@
       "text": "Your session ended: sign in again in another tab."
     },
     {
+      "id": "admin.js.be_suggest",
+      "text": "Suggest links"
+    },
+    {
+      "id": "admin.js.be_suggest_title",
+      "text": "Suggest links from your link rules"
+    },
+    {
       "id": "admin.js.be_suggestions_n",
       "text": "{n} suggestions",
       "plural": {
@@ -653,11 +721,34 @@
       "text": "Formatting toolbar shown."
     },
     {
+      "id": "admin.js.be_upload",
+      "text": "Upload"
+    },
+    {
+      "id": "admin.js.be_upload_finished",
+      "text": "Upload finished."
+    },
+    {
+      "id": "admin.js.be_upload_image",
+      "text": "Upload image"
+    },
+    {
+      "id": "admin.js.be_uploading_images",
+      "text": "Uploading {n} images…",
+      "plural": {
+        "one": "Uploading {n} image…"
+      }
+    },
+    {
       "id": "admin.js.be_words",
       "text": "{n} words",
       "plural": {
         "one": "{n} words"
       }
+    },
+    {
+      "id": "admin.js.be_write_note",
+      "text": "Write the note."
     },
     {
       "id": "admin.js.clear_all",

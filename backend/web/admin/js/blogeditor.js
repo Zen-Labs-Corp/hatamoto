@@ -941,6 +941,7 @@ export class BlogEditor {
   }
 
   async mount() {
+    const f = this.form;
     let mods;
     try {
       mods = await Promise.all([import("@hm/editor/kit"), import("@hm/editor/blocks"), import("@hm/editor/slash"), import("@hm/editor/bubble"), import("@hm/editor/upload"), import("@hm/editor/paste"), import("@hm/editor/embed"), import("@hm/editor/longform"), import("@hm/editor/footnotes"), import("@hm/editor/mediablocks")]);
@@ -962,7 +963,7 @@ export class BlogEditor {
       uploadImage: () => files.click(),
       askEmbed: () => ask.open("", () => this.ed.focus(), caretRect),
       refuseCut: () => {
-        const m = "This entry already has a cut";
+        const m = tx(f, "admin.js.be_has_cut", "This entry already has a cut");
         this.notify(m);
         alertToast(m);
       },
@@ -1003,22 +1004,23 @@ export class BlogEditor {
       upload.uploadFilesAt(this.ed.editor, files.files);
       files.value = "";
     });
-    const askNote = kit.askRow("Footnote text", {
-      applyLabel: "Add footnote",
-      validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: "Write the note." }),
+    const askNote = kit.askRow(tx(f, "admin.js.be_footnote_text", "Footnote text"), {
+      applyLabel: tx(f, "admin.js.be_add_footnote", "Add footnote"),
+      validate: (v) => (v.trim() ? { ok: true, value: v.trim() } : { ok: false, error: tx(f, "admin.js.be_write_note", "Write the note.") }),
       onApply: (note) => footnotes.insertFootnote(this.ed.editor, note),
     });
-    const ask = kit.askRow("Embed address", {
-      applyLabel: "Embed",
+    const ask = kit.askRow(tx(f, "admin.js.be_embed_address", "Embed address"), {
+      applyLabel: tx(f, "admin.js.be_embed", "Embed"),
       validate: embed.validateEmbedURL,
       onApply: (src) => this.ed.editor.chain().focus().insertContent([{ type: "embed", attrs: { src, title: embed.parseEmbedURL(src).title } }, { type: "paragraph" }]).run(),
     });
-    const label = this.body.labels?.[0]?.textContent?.trim() || "Body";
+    const label = this.body.labels?.[0]?.textContent?.trim() || tx(f, "admin.js.be_body", "Body");
+    const suggestTitle = tx(f, "admin.js.be_suggest_title", "Suggest links from your link rules");
     try {
       this.ed = kit.mountRichText(this.body, {
         label,
         bar: "hidden",
-        placeholder: "Start writing. Type / for blocks.",
+        placeholder: tx(f, "admin.js.be_placeholder", "Start writing. Type / for blocks."),
         siteHosts: (this.body.dataset.hmSiteHosts ?? "").split(",").filter(Boolean),
         image: blocks.CaptionedImage,
         extensions: [
@@ -1034,20 +1036,24 @@ export class BlogEditor {
               this.notify(m);
               alertToast(m);
             },
-            onBusy: (n) => this.notify(n > 0 ? `Uploading ${n} image${n === 1 ? "" : "s"}…` : "Upload finished."),
+            onBusy: (n) => this.notify(n > 0 ? txn(f, "admin.js.be_uploading_images", n, "Uploading {n} images…", "Uploading {n} image…") : tx(f, "admin.js.be_upload_finished", "Upload finished.")),
           }),
         ],
         toolbar: (specs) => {
           const add = (title, label2, run) => ({ title, label: label2, run, active: null });
           const at = specs.findIndex((s) => s.title === "Insert table");
           const extra = [
-            ...[["Callout", "Callout", "callout"], ["FAQ block", "FAQ", "faq"], ["Cut: readers without access stop here", "Cut", "cut"]].map(([title, label2, id]) =>
+            ...[
+              [tx(f, "admin.js.be_callout", "Callout"), tx(f, "admin.js.be_callout", "Callout"), "callout"],
+              [tx(f, "admin.js.be_faq_block", "FAQ block"), tx(f, "admin.js.be_faq", "FAQ"), "faq"],
+              [tx(f, "admin.js.be_cut_title", "Cut: readers without access stop here"), tx(f, "admin.js.be_cut", "Cut"), "cut"],
+            ].map(([title, label2, id]) =>
               add(title, label2, () => slash.runSlashCommand(this.ed.editor, slash.SLASH_COMMANDS.find((c) => c.id === id), selectionRange(this.ed.editor), ctx)),
             ),
-            add("Embed", "Embed", () => ctx.askEmbed()),
-            add("Upload image", "Upload", () => ctx.uploadImage()),
+            add(tx(f, "admin.js.be_embed", "Embed"), tx(f, "admin.js.be_embed", "Embed"), () => ctx.askEmbed()),
+            add(tx(f, "admin.js.be_upload_image", "Upload image"), tx(f, "admin.js.be_upload", "Upload"), () => ctx.uploadImage()),
           ];
-          return [...specs.slice(0, at + 1), ...extra, ...specs.slice(at + 1), add("Suggest links from your link rules", "Suggest links", () => this.openLinks())];
+          return [...specs.slice(0, at + 1), ...extra, ...specs.slice(at + 1), add(suggestTitle, tx(f, "admin.js.be_suggest", "Suggest links"), () => this.openLinks())];
         },
         onChange: () => this.changed(),
       });
@@ -1066,7 +1072,7 @@ export class BlogEditor {
       { type: "document" },
     );
     this.ed.element.classList.add("hm-ed--blog");
-    this.ed.element.querySelector('[aria-label="Suggest links from your link rules"]')?.setAttribute("data-hm-suggest", "");
+    [...this.ed.element.querySelectorAll(".hm-ed__btn")].find((b) => b.getAttribute("aria-label") === suggestTitle)?.setAttribute("data-hm-suggest", "");
     this.toolbarMode(this.toolbarWanted(), { quiet: true });
     this.changed();
     this.countOnly();
@@ -1101,7 +1107,7 @@ export class BlogEditor {
     const stage = $(this.form, "[data-hm-be-stage]");
     const url = this.form.dataset.hmPreview;
     if (!stage || !url) return;
-    stage.textContent = "Loading the preview…";
+    stage.textContent = tx(this.form, "admin.js.be_preview_loading", "Loading the preview…");
     try {
       const body = new URLSearchParams();
       for (const [k, v] of new FormData(this.form)) if (typeof v === "string" && k !== "_op") body.append(k, v);
@@ -1110,7 +1116,7 @@ export class BlogEditor {
       const { url: frameURL } = await res.json();
       const frame = document.createElement("iframe");
       frame.className = "hm-be__frame";
-      frame.title = "Preview of the post in your theme";
+      frame.title = tx(this.form, "admin.js.be_preview_title", "Preview of the post in your theme");
       // Scripts for the theme, never the admin's origin: no cookies, no access to this page.
       frame.setAttribute("sandbox", "allow-scripts");
       frame.src = frameURL;
@@ -1118,7 +1124,7 @@ export class BlogEditor {
       stage.append(frame);
       this.sizeFrame();
     } catch {
-      stage.textContent = "The preview could not be built. Save the draft and try again.";
+      stage.textContent = tx(this.form, "admin.js.be_preview_failed", "The preview could not be built. Save the draft and try again.");
     }
   }
 }

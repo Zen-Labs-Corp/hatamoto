@@ -141,10 +141,10 @@
       }
     },
     "web/admin/js": {
-      "total": 35,
+      "total": 19,
       "files": {
         "adminpath.js": 1,
-        "blogeditor.js": 20,
+        "blogeditor.js": 4,
         "content.js": 2,
         "menutree.js": 1,
         "plugincamera.js": 2,
