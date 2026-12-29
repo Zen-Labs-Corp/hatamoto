@@ -4,7 +4,7 @@
 // Every change goes through the screen's callbacks as a store command.
 import { h } from "@hm/builder/dom";
 import { locate, siblings, find } from "@hm/builder/store";
-import { BP_NAME, BPS, hiddenAt } from "@hm/builder/bp";
+import { BPS, hiddenAt } from "@hm/builder/bp";
 import { isCollapsed, rowIdOf, sectionOf } from "@hm/builder/selinfo";
 import { refLabel } from "@hm/builder/reuseops";
 import { makeKindNames, SEP } from "@hm/builder/kindnames";
@@ -34,7 +34,7 @@ export function label(n, blocks, kindName = shared.kindName, sections = shared.s
   const text = named ? named.trim().slice(0, 40) : "";
   // "Heading", not "Heading · Heading"
   const base = text && text.toLowerCase() !== kindName(n.t).toLowerCase() ? `${kindName(n.t)}${SEP}${text}` : kindName(n.t);
-  return n.b && Object.keys(n.b).length ? `${base} (bound)` : base;
+  return n.b && Object.keys(n.b).length ? tx(bsT(), "admin.js.bs_nav_bound", "{name} (bound)", { name: base }) : base;
 }
 
 /** The row's accessible text: its label (a collapsed section's: sectionName; only a top-level row collapses, `top` false for the rest), then the preset note when it has one. */
@@ -128,6 +128,8 @@ export function nameSource(node, top = true) {
   return { value: inner ? given(inner) : given(node), inner: inner?.id ?? null };
 }
 
+/** The device's name through the pack (BP_NAME is the English fallback). */
+const deviceName = (bp) => (bp === "md" ? tx(bsT(), "admin.js.bs_ck_tablet", "Tablet") : bp === "sm" ? tx(bsT(), "admin.js.bs_ck_phone", "Phone") : tx(bsT(), "admin.js.bs_ck_desktop", "Desktop"));
 const pluralBlocks = (n) => txn(bsT(), "admin.js.bs_nav_n_blocks", n, "{n} blocks", "{n} block");
 
 /** A section row's meta line: "N blocks · <background>", or "Hidden on <Devices>" in place of the background ("Hidden" when every device; quiet: the background only, for a row that already carries the Hidden pill; colourOf(token) -> "#hex" | null names the hex a token background stands for). A section without blocks reads "Empty", so every section row has two lines; the background is omitted when none is set. "" for other rows. */
@@ -138,7 +140,7 @@ export function metaOf(row, quiet = false, colourOf = () => null) {
   const off = BPS.filter((bp) => hiddenAt(node, bp) || (row.collapsed && hiddenAt(row.collapsed, bp))); // a hidden component hides the section too
   const bg = thumbOf(node, row.collapsed).bg;
   const bgText = typeof bg === "string" && bg.trim() ? (colourOf(bg.trim()) ?? bg.trim()) : "";
-  const tail = quiet ? bgText : off.length === BPS.length ? tx(bsT(), "admin.js.bs_nav_hidden", "Hidden") : off.length ? tx(bsT(), "admin.js.bs_nav_hidden_on", "Hidden on {devices}", { devices: off.map((bp) => BP_NAME[bp]).join(", ") }) : bgText;
+  const tail = quiet ? bgText : off.length === BPS.length ? tx(bsT(), "admin.js.bs_nav_hidden", "Hidden") : off.length ? tx(bsT(), "admin.js.bs_nav_hidden_on", "Hidden on {devices}", { devices: off.map(deviceName).join(", ") }) : bgText;
   return [count ? pluralBlocks(count) : tx(bsT(), "admin.js.bs_nav_empty", "Empty"), tail].filter(Boolean).join(" · ");
 }
 
@@ -204,9 +206,9 @@ export function moveOp(doc, id, action, kinds) {
 
 /** The "Hidden" pill cloned from the server-rendered template, with its visually hidden " on <device>" suffix; plain text when the template is missing. */
 export function hiddenBadge(tpl, device) {
-  const suffix = h("span", { class: "hm-visually-hidden", text: ` on ${BP_NAME[device]}` });
+  const suffix = h("span", { class: "hm-visually-hidden", text: " " + tx(bsT(), "admin.js.bs_nav_on_device", "on {device}", { device: deviceName(device) }) });
   const pill = tpl?.content.firstElementChild?.cloneNode(true);
-  if (!pill) return h("span", {}, "Hidden", suffix);
+  if (!pill) return h("span", {}, tx(bsT(), "admin.js.bs_nav_hidden", "Hidden"), suffix);
   pill.append(suffix);
   return pill;
 }
@@ -359,7 +361,7 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
       text.append(h("span", { class: "hm-bs-row__name" }, ...(typed ? [h("span", { class: "hm-visually-hidden", text: prefix }), name.slice(prefix.length)] : [name])));
       // A block row carries the pill. A section row keeps two lines (name, meta): its meta says "Hidden on <device>", the eye-off icon and the dimming show it too,
       // and the name carries it for a screen reader. Either way it is part of the row's name, so no aria-label can disagree with the visible text.
-      if (hidden) text.append(" ", r.section ? h("span", { class: "hm-visually-hidden", text: tx(bsT(), "admin.js.bs_nav_hidden_on_device", "Hidden on {device}", { device: BP_NAME[device] }) }) : hiddenBadge(badgeTpl, device));
+      if (hidden) text.append(" ", r.section ? h("span", { class: "hm-visually-hidden", text: tx(bsT(), "admin.js.bs_nav_hidden_on_device", "Hidden on {device}", { device: deviceName(device) }) }) : hiddenBadge(badgeTpl, device));
       const meta = r.section ? metaOf(r, false, hexOf) : "";
       if (meta) text.append(" ", h("span", { class: "hm-bs-row__meta", "aria-hidden": "true", text: meta }));
       if (!r.section && name !== kn) text.append(" ", h("span", { class: "hm-bs-row__kind", "aria-hidden": "true", text: kn })); // "Heading" alone is not said twice
@@ -491,7 +493,11 @@ export function mountNavigator(root, { getDoc, getSelected, getSelection = () =>
     filter = filterEl.value;
     paint();
     clearTimeout(said);
-    said = setTimeout(() => filter.trim() && announce(`${rowsNow().filter((r) => r.match).length} matches`), 400);
+    said = setTimeout(() => {
+      if (!filter.trim()) return;
+      const n = rowsNow().filter((r) => r.match).length;
+      announce(txn(bsT(), "admin.js.bs_n_matches", n, "{n} matches", "{n} match"));
+    }, 400);
   });
   filterEl?.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && filter) (filterEl.value = filter = ""), paint(), e.stopPropagation();

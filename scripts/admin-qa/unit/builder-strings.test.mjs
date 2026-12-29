@@ -42,6 +42,12 @@ const pack = {
   "admin.js.bs_pick_n_columns": "[p] {n} cols",
   "admin.js.bs_nav_n_blocks": "[p] {n} b",
   "admin.js.bs_nav_hidden": "[p] hid",
+  "admin.js.bs_nav_hidden_on": "[p] hid on {devices}",
+  "admin.js.bs_nav_hidden_on_device": "[p] hid on {device}",
+  "admin.js.bs_nav_on_device": "[p] on {device}",
+  "admin.js.bs_nav_bound": "[p] {name} bound",
+  "admin.js.bs_ck_tablet": "[p] Tab",
+  "admin.js.bs_ck_phone": "[p] Ph",
   "admin.js.bs_used_on_n": "[p] used {n}",
   "admin.js.bs_component_hint": "[p] comp",
   "admin.js.bs_cols_refuse": "[p] refuse",
@@ -137,6 +143,24 @@ test("the Layers meta line reads the pack", async () => {
   const node = { id: "s", t: "container", c: [{ id: "a", t: "text" }, { id: "b", t: "text" }] };
   assert.ok(metaOf({ section: true, node }).startsWith("[p] 2 b"));
   assert.equal(metaOf({ section: true, node: { ...node, s: { base: { hide: true } } } }), "[p] 2 b · [p] hid");
+});
+
+test("the Layers hidden badge, device names and bound label read the pack", async () => {
+  const { metaOf, hiddenBadge, label } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  const node = { id: "s", t: "container", c: [], s: { md: { hide: true } } };
+  assert.ok(metaOf({ section: true, node }).includes("[p] hid on [p] Tab, [p] Ph"), "device names come from the pack");
+  const mk = () => ({ kids: [], attrs: {}, setAttribute() {}, append(...k) { this.kids.push(...k); }, set textContent(v) { this.kids = [v]; } });
+  const real = globalThis.document.createElement;
+  globalThis.document.createElement = mk;
+  let pill;
+  try {
+    pill = hiddenBadge(null, "sm");
+  } finally {
+    globalThis.document.createElement = real;
+  }
+  assert.equal(pill.kids[0], "[p] hid");
+  assert.equal(pill.kids.at(-1).kids.join(""), " [p] on [p] Ph");
+  assert.equal(label({ t: "text", p: {}, b: { text: "x" } }, [], () => "Text", []), "[p] Text bound");
 });
 
 test("the component usage line and the component palette hint read the pack", async () => {

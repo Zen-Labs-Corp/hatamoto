@@ -1805,6 +1805,10 @@
       "text": "Add a section"
     },
     {
+      "id": "admin.js.bs_nav_bound",
+      "text": "{name} (bound)"
+    },
+    {
       "id": "admin.js.bs_nav_collapse",
       "text": "Collapse"
     },
@@ -1854,6 +1858,10 @@
     {
       "id": "admin.js.bs_nav_none",
       "text": "No elements match."
+    },
+    {
+      "id": "admin.js.bs_nav_on_device",
+      "text": "on {device}"
     },
     {
       "id": "admin.js.bs_nav_page_n",
