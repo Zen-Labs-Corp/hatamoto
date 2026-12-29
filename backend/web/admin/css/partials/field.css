@@ -12,10 +12,11 @@
 textarea.hm-field__control { height: auto; padding: var(--space-2) var(--space-3); min-height: 88px; resize: vertical; line-height: var(--leading-normal); }
 /* Lucide chevron-down; the stroke hex is --text-muted (--color-hai, tokens.css). */
 select.hm-field__control {
-  appearance: none; padding-right: var(--space-8);
+  appearance: none; padding-inline-end: var(--space-8);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6e6e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right var(--space-3) center; background-size: 16px 16px; background-repeat: no-repeat;
 }
+select.hm-field__control:dir(rtl) { background-position: left var(--space-3) center; }
 /* Dark: the stroke is the dark --color-hai (tokens.css, :root[data-admin-theme="dark"]). */
 :root[data-admin-theme="dark"] select.hm-field__control { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8d93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 @media (prefers-color-scheme: dark) { :root[data-admin-theme="auto"] select.hm-field__control { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8d93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); } }
@@ -31,7 +32,7 @@ input.hm-field__control[type="file"] { padding: var(--space-1-5) var(--space-2);
 /* Text entry shows its ring on any focus; :focus-visible misses WebKit date sub-fields. */
 .hm-field__control:focus, .hm-field__control:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 /* A region of underline text inputs (the builder inspector; textareas and selects keep their box): a bottom hairline only. The top border keeps its colour at zero width, so the input contract (border-top-color --border-field) holds. */
-.hm-fields--line input.hm-field__control { border-width: 0 0 1px; border-radius: 0; padding-left: 0; background-color: transparent; }
+.hm-fields--line input.hm-field__control { border-width: 0 0 1px; border-radius: 0; padding-inline-start: 0; background-color: transparent; }
 .hm-fields--line input.hm-field__control:focus-visible { box-shadow: inset 0 -1px 0 var(--color-accent); }
 .hm-field__control[aria-invalid="true"], .hm-field--invalid .hm-field__control, fieldset.hm-field--invalid { border-color: var(--color-danger); }
 .hm-field--invalid > .hm-field__label, .hm-field--invalid > legend { color: var(--color-danger); }
@@ -40,8 +41,8 @@ input.hm-field__control[type="file"] { padding: var(--space-1-5) var(--space-2);
 .hm-input-affix:focus-within { outline: 2px solid var(--focus); outline-offset: 0; }
 .hm-input-affix > .hm-field__control { border: 0; }
 .hm-input-affix > .hm-field__control:focus { outline-color: transparent; }
-.hm-input-affix > .hm-affix { padding: 0 var(--space-2) 0 var(--space-3); color: var(--color-hai); font-size: var(--text-sm); white-space: nowrap; display: flex; align-items: center; gap: var(--space-1-5); }
-.hm-input-affix > .hm-affix + .hm-field__control { padding-left: 0; }
+.hm-input-affix > .hm-affix { padding-block: 0; padding-inline: var(--space-3) var(--space-2); color: var(--color-hai); font-size: var(--text-sm); white-space: nowrap; display: flex; align-items: center; gap: var(--space-1-5); }
+.hm-input-affix > .hm-affix + .hm-field__control { padding-inline-start: 0; }
 .hm-counter { font-size: var(--text-xs); color: var(--color-hai); font-variant-numeric: tabular-nums; }
 .hm-counter[data-state="over"] { color: var(--color-danger); }
 .hm-counter[data-state="ok"] { color: var(--color-success); }
@@ -54,10 +55,11 @@ input.hm-field__control[type="file"] { padding: var(--space-1-5) var(--space-2);
 .hm-field__group > legend { padding: 0; margin-bottom: var(--space-2); }
 /* switch: the checkbox of a field with Control "switch" (role=switch) */
 .hm-switch .hm-field__box { appearance: none; width: 32px; height: 18px; margin: 1px 0 0; border-radius: var(--radius-full); border: 1px solid var(--border-control); background: var(--color-kasumi); position: relative; }
-.hm-switch .hm-field__box::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-hai); transition: transform 120ms var(--ease); }
+.hm-switch .hm-field__box::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-hai); transition: transform 120ms var(--ease); }
 .hm-switch:has(:disabled) { opacity: 0.55; cursor: not-allowed; }
 .hm-switch .hm-field__box:checked { background: var(--color-sumi); border-color: var(--color-sumi); }
 .hm-switch .hm-field__box:checked::after { transform: translateX(14px); background: var(--color-paper); }
+.hm-switch .hm-field__box:checked:dir(rtl)::after { transform: translateX(-14px); }
 
 .hm-formerrors {
   border: 1px solid var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger);
@@ -65,7 +67,7 @@ input.hm-field__control[type="file"] { padding: var(--space-1-5) var(--space-2);
 }
 .hm-formerrors:focus-visible { outline: var(--focus-ring); }
 .hm-formerrors__title { font-size: var(--text-md); }
-.hm-formerrors ul { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
+.hm-formerrors ul { margin: var(--space-2) 0 0; padding-inline-start: var(--space-6); }
 .hm-formerrors a { color: inherit; }
 .hm-visually-hidden-focusable:not(:focus):not(:focus-visible) {
   position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;

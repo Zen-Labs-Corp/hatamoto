@@ -55,11 +55,12 @@ var want = map[authz.Action]struct {
 	"entity.unpublish":                {true, "write:entities"},
 	"entity.update":                   {true, "write:entities"},
 	"entity.version.restore":          {true, "write:entities"},
-	"form.manage":                     {true, ""},
+	"form.manage":                     {true, "write:forms"},
 	"form.read":                       {true, "read:forms"},
 	"form.settings.manage":            {false, ""},
 	"form.submission.manage":          {true, ""},
 	"form.submission.read":            {true, "read:forms"},
+	"history.read":                    {false, "write:settings"},
 	"import.run":                      {false, ""},
 	"kit.apply":                       {false, ""},
 	"link.insert":                     {true, "write:entities"},
@@ -88,7 +89,7 @@ var want = map[authz.Action]struct {
 	"schema.manage":                   {false, ""},
 	"schema.read":                     {true, "read:entities"},
 	"section_template.manage":         {true, ""},
-	"settings.manage":                 {false, ""},
+	"settings.manage":                 {false, "write:settings"},
 	"settings.seo.read":               {false, "read:seo"},
 	"settings.seo.write":              {false, "write:seo"},
 	"setup.run":                       {false, ""},
@@ -96,7 +97,7 @@ var want = map[authz.Action]struct {
 	"site.write":                      {true, ""},
 	"term.manage":                     {false, "write:terms"},
 	"term.read":                       {true, "read:entities"},
-	"theme.manage":                    {false, ""},
+	"theme.manage":                    {false, "write:themes"},
 	"theme.preview":                   {true, ""},
 	"user.delete":                     {false, ""},
 	"user.manage":                     {false, ""},
@@ -148,6 +149,14 @@ func TestDefaultSessions(t *testing.T) {
 	}
 }
 
+// wantOrScope lists the read actions a resource's write scope also passes.
+var wantOrScope = map[authz.Action]string{
+	"menu.read":     "write:menus",
+	"redirect.read": "write:redirects",
+	"term.read":     "write:terms",
+	"form.read":     "write:forms",
+}
+
 func TestDefaultKeys(t *testing.T) {
 	ctx := context.Background()
 	d := authz.Default()
@@ -156,6 +165,9 @@ func TestDefaultKeys(t *testing.T) {
 		held = append(held, []auth.APIKeyScope{s})
 	}
 	for a, w := range want {
+		if got := authz.TableOrScopeForTest(a); got != wantOrScope[a] {
+			t.Errorf("%s orScope = %q, want %q", a, got, wantOrScope[a])
+		}
 		for _, h := range held {
 			for _, creator := range []string{"owner", "editor", ""} {
 				strs := make([]string, len(h))
@@ -163,14 +175,72 @@ func TestDefaultKeys(t *testing.T) {
 					strs[i] = string(s)
 				}
 				key := &auth.APIKey{Scopes: h, CreatorRole: creator}
+				or := wantOrScope[a]
 				exp := (creator == "owner" || creator == "editor" && w.editor) && w.scope != "" &&
-					key.HasScope(auth.APIKeyScope(w.scope))
+					(key.HasScope(auth.APIKeyScope(w.scope)) || or != "" && key.HasScope(auth.APIKeyScope(or)))
 				s := authz.Subject{UserID: "u", KeyID: "k", Scopes: strs, CreatorRole: creator}
 				got, err := d.Can(ctx, s, a, authz.Object{})
 				if err != nil || got != exp {
 					t.Errorf("%s scopes=%v creator=%q: got (%v, %v), want %v", a, strs, creator, got, err, exp)
 				}
 			}
+		}
+	}
+}
+
+func TestWriteScopeListsOwnResource(t *testing.T) {
+	d := authz.Default()
+	can := func(creator, scope string, a authz.Action) bool {
+		s := authz.Subject{UserID: "u", KeyID: "k", Scopes: []string{scope}, CreatorRole: creator}
+		ok, err := d.Can(context.Background(), s, a, authz.Object{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for _, c := range []struct {
+		creator, scope string
+		a              authz.Action
+		want           bool
+	}{
+		{"editor", "write:menus", authz.ActionMenuRead, true},
+		{"editor", "write:menus", authz.ActionRedirectRead, false},
+		{"editor", "write:redirects", authz.ActionRedirectRead, true},
+		{"editor", "write:redirects", authz.ActionMenuRead, false},
+		{"editor", "write:menus", authz.ActionTermRead, false},
+		{"editor", "write:menus", authz.ActionSchemaRead, false},
+		{"author", "write:menus", authz.ActionMenuManage, false},
+		{"owner", "write:terms", authz.ActionTermRead, true},
+		{"editor", "write:terms", authz.ActionTermRead, false},
+		{"owner", "write:terms", authz.ActionMenuRead, false},
+		{"owner", "write:terms", authz.ActionSchemaRead, false},
+		{"owner", "write:forms", authz.ActionFormRead, true},
+		{"editor", "write:forms", authz.ActionFormRead, false},
+		{"owner", "write:forms", authz.ActionFormSubmissionRead, false},
+		{"owner", "write:forms", authz.ActionFormSubmissionManage, false},
+		{"owner", "write:forms", authz.ActionFormManage, true},
+		{"owner", "write:settings", authz.ActionSettingsManage, true},
+		{"editor", "write:settings", authz.ActionSettingsManage, false},
+		{"editor", "*", authz.ActionSettingsManage, false},
+		{"owner", "*", authz.ActionSettingsManage, true},
+		{"owner", "write:settings", authz.ActionSettingsSEORead, false},
+		{"owner", "write:settings", authz.ActionSettingsSEOWrite, false},
+		{"owner", "write:settings", authz.ActionThemeManage, false},
+		{"owner", "write:themes", authz.ActionThemeManage, true},
+		{"editor", "write:themes", authz.ActionThemeManage, false},
+		{"editor", "*", authz.ActionThemeManage, false},
+		{"owner", "*", authz.ActionThemeManage, true},
+		{"owner", "write:themes", authz.ActionSettingsManage, false},
+		{"owner", "write:themes", authz.ActionThemePreview, false},
+		{"owner", "write:seo", authz.ActionSettingsManage, false},
+		{"owner", "write:forms", authz.ActionSettingsManage, false},
+		{"editor", "write:forms", authz.ActionFormManage, false},
+		{"editor", "*", authz.ActionFormManage, false},
+		{"owner", "*", authz.ActionFormManage, true},
+		{"owner", "write:forms", authz.ActionMenuRead, false},
+	} {
+		if got := can(c.creator, c.scope, c.a); got != c.want {
+			t.Errorf("%s key %s %s: got %v, want %v", c.creator, c.scope, c.a, got, c.want)
 		}
 	}
 }

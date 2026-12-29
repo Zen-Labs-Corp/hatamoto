@@ -125,6 +125,40 @@ type Service struct {
 	leftover []staleBlob
 	// idLocks serialises the writers of one media row (see lockID).
 	idLocks idLocks
+	// fileRefs tells whether kept history still uses a media item's files.
+	fileRefs FileRefs
+}
+
+// FileRefs reports whether kept history still uses a stored file of media id
+// (by id or stored path).
+type FileRefs func(ctx context.Context, mediaID string, keys []string) (bool, error)
+
+// SetFileRefs installs the check Delete runs before removing files; nil
+// removes them as before.
+func (s *Service) SetFileRefs(f FileRefs) { s.fileRefs = f }
+
+const keepFilesTimeout = 5 * time.Second
+
+// keepFiles reports whether m's files must stay because kept history refers
+// to them. An error keeps them (a lost file cannot come back) and is logged.
+func (s *Service) keepFiles(ctx context.Context, m *Media) bool {
+	if s.fileRefs == nil {
+		return false
+	}
+	keys := []string{m.ID.String(), m.StoragePath}
+	for _, v := range m.Variants {
+		keys = append(keys, v.Path)
+	}
+	// Cleanup runs on failure paths whose ctx may be cancelled; a cancelled
+	// query would keep files nothing refers to.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), keepFilesTimeout)
+	defer cancel()
+	ok, err := s.fileRefs(ctx, m.ID.String(), keys)
+	if err != nil {
+		s.logger.Warn("media file reference check failed; keeping files", slog.String("id", m.ID.String()), slog.String("error", err.Error()))
+		return true
+	}
+	return ok
 }
 
 // uploadRoot is the resolved upload directory.
@@ -549,6 +583,11 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	s.notifyChanged(ctx)
 	s.record(ctx, "media.deleted", id.String(), map[string]any{"name": m.OriginalFilename})
 
+	if s.keepFiles(ctx, m) {
+		s.logger.Info("kept files used by history", slog.String("id", id.String()))
+		return nil
+	}
+
 	// Delete main file and variants; a missing file is not a problem.
 	store, _, err := s.storeFor(m.Private)
 	if err != nil {
@@ -722,9 +761,13 @@ func (s *Service) enforcePixelCap(path string) error {
 	}
 	defer file.Close()
 
-	config, _, err := image.DecodeConfig(file)
+	config, format, err := image.DecodeConfig(file)
 	if err != nil {
-		// Not a decodable image header; leave it to the rest of the pipeline.
+		// An AVIF must decode: a bad one would otherwise be stored without
+		// copies. Other formats are left to the rest of the pipeline.
+		if format == "avif" {
+			return ErrInvalidFile
+		}
 		return nil
 	}
 	// Guard against int overflow on absurd dimensions.

@@ -43,3 +43,18 @@ func TestRedactHookSecret(t *testing.T) {
 		}
 	}
 }
+
+func TestLineStripsLineBreaks(t *testing.T) {
+	if got := Line("a\nb\r\nc"); strings.ContainsAny(got, "\r\n") {
+		t.Fatalf("line break kept: %q", got)
+	}
+	if got := Line(strings.Repeat("x", 2*MaxField)); len(got) > MaxField+3 {
+		t.Fatalf("not capped: %d", len(got))
+	}
+}
+
+func TestLineStripsControlCharacters(t *testing.T) {
+	if got := Line("a\r\nb\x00c\x1bd\x7fe"); got != "a  b c d e" {
+		t.Errorf("Line = %q", got)
+	}
+}

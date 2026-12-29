@@ -9,26 +9,35 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/siteconfig"
 )
 
 const versionRetentionPath = "/settings/versions"
 
-// VersionRetentionService is the version history limit: how many earlier
-// versions of each item the daily prune keeps. The server implements it on the
-// site config.
+// VersionRetentionService is the version history limits: how many earlier
+// versions of each item the daily prune keeps, and how long published history
+// is kept. The server implements it on the site config.
 type VersionRetentionService interface {
 	Keep(ctx context.Context) (int, error)
 	SetKeep(ctx context.Context, n int) error
+	// HistoryYears is the cap on published history in years; nil keeps it forever.
+	HistoryYears(ctx context.Context) (*int, error)
+	SetHistoryYears(ctx context.Context, years *int) error
 }
 
 // versionRetentionData is the Versions settings page: the saved (or, after a
-// failed save, submitted) value.
+// failed save, submitted) values.
 type versionRetentionData struct {
-	Summary []ui.FieldError
-	Error   string
-	Keep    string
-	Min     string
-	Max     string
+	Summary        []ui.FieldError
+	Error          string // the keep field
+	Keep           string
+	Min            string
+	Max            string
+	HistoryOptions []ui.Option
+	Years          string
+	YearsError     string
+	YearsMin       string
+	YearsMax       string
 }
 
 func (a *Admin) mountVersionRetentionSettings(owner *httpx.Group) {
@@ -37,17 +46,26 @@ func (a *Admin) mountVersionRetentionSettings(owner *httpx.Group) {
 }
 
 func (a *Admin) handleVersionRetention(w http.ResponseWriter, r *http.Request) {
-	if a.deps.VersionRetention == nil {
+	svc := a.deps.VersionRetention
+	if svc == nil {
 		a.unavailable(w, r, "Versions")
 		return
 	}
-	keep, err := a.deps.VersionRetention.Keep(r.Context())
+	keep, err := svc.Keep(r.Context())
+	var years *int
+	if err == nil {
+		years, err = svc.HistoryYears(r.Context())
+	}
 	if err != nil {
 		a.logger().Error("version retention settings", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limit could not be loaded.")
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limits could not be loaded.")
 		return
 	}
-	a.renderVersionRetention(w, r, http.StatusOK, strconv.Itoa(keep), "")
+	f := versionRetentionData{Keep: strconv.Itoa(keep), HistoryOptions: historyOptions(years == nil)}
+	if years != nil {
+		f.Years = strconv.Itoa(*years)
+	}
+	a.renderVersionRetention(w, r, http.StatusOK, f)
 }
 
 func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Request) {
@@ -58,18 +76,42 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 	}
 	ctx := r.Context()
 	old, err := svc.Keep(ctx)
+	var oldYears *int
+	if err == nil {
+		oldYears, err = svc.HistoryYears(ctx)
+	}
 	if err != nil {
 		a.logger().Error("version retention settings", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limit could not be loaded.")
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limits could not be loaded.")
 		return
 	}
 	_ = r.ParseForm() // a malformed body leaves the form empty and fails validation
 	raw := strings.TrimSpace(r.PostFormValue("keep"))
+	rawYears := strings.TrimSpace(r.PostFormValue("years"))
+	forever := r.PostFormValue("history") != "years"
+	if !r.PostForm.Has("history") && oldYears != nil {
+		// A form that does not carry the field (a tab left open across an upgrade) keeps the stored cap.
+		forever, rawYears = false, strconv.Itoa(*oldYears)
+	}
+	f := versionRetentionData{Keep: raw, Years: rawYears, HistoryOptions: historyOptions(forever)}
+
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < entity.VersionKeepMin || n > entity.VersionKeepMax {
-		a.renderVersionRetention(w, r, http.StatusUnprocessableEntity, raw, "Enter a number from "+strconv.Itoa(entity.VersionKeepMin)+" to "+strconv.Itoa(entity.VersionKeepMax)+".")
+		f.Error = "Enter a number from " + strconv.Itoa(entity.VersionKeepMin) + " to " + strconv.Itoa(entity.VersionKeepMax) + "."
+	}
+	var years *int
+	if !forever {
+		y, err := strconv.Atoi(rawYears)
+		if err != nil || y < siteconfig.HistoryRetentionYearsMin || y > siteconfig.HistoryRetentionYearsMax {
+			f.YearsError = "Enter a number of years from " + strconv.Itoa(siteconfig.HistoryRetentionYearsMin) + " to " + strconv.Itoa(siteconfig.HistoryRetentionYearsMax) + "."
+		}
+		years = &y
+	}
+	if f.Error != "" || f.YearsError != "" {
+		a.renderVersionRetention(w, r, http.StatusUnprocessableEntity, f)
 		return
 	}
+
 	if n != old {
 		if err := svc.SetKeep(ctx, n); err != nil {
 			a.logger().Error("version retention save", "err", err)
@@ -78,14 +120,48 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 		}
 		a.audit(r, "entity-versions.limit", "entity-versions", map[string]any{"old": old, "new": n})
 	}
-	a.SetFlash(w, r, "success", "Version history limit saved.")
+	if !sameYears(oldYears, years) {
+		if err := svc.SetHistoryYears(ctx, years); err != nil {
+			a.logger().Error("history retention save", "err", err)
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The published history limit could not be saved.")
+			return
+		}
+		a.audit(r, "history.retention", "history", map[string]any{"old": yearsDetail(oldYears), "new": yearsDetail(years)})
+	}
+	a.SetFlash(w, r, "success", "Version history settings saved.")
 	http.Redirect(w, r, a.adminPath+versionRetentionPath, http.StatusSeeOther)
 }
 
-func (a *Admin) renderVersionRetention(w http.ResponseWriter, r *http.Request, status int, keep, errMsg string) {
-	d := versionRetentionData{Keep: keep, Error: errMsg, Min: strconv.Itoa(entity.VersionKeepMin), Max: strconv.Itoa(entity.VersionKeepMax)}
-	if errMsg != "" {
-		d.Summary = []ui.FieldError{{ID: "keep", Label: "Versions to keep per item", Message: errMsg}}
+func historyOptions(forever bool) []ui.Option {
+	return []ui.Option{
+		{Value: "forever", Label: "Forever", Selected: forever},
+		{Value: "years", Label: "For a number of years", Selected: !forever},
+	}
+}
+
+func sameYears(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+// yearsDetail is a cap as the audit log records it: the years, or "forever".
+func yearsDetail(y *int) any {
+	if y == nil {
+		return "forever"
+	}
+	return *y
+}
+
+func (a *Admin) renderVersionRetention(w http.ResponseWriter, r *http.Request, status int, d versionRetentionData) {
+	d.Min, d.Max = strconv.Itoa(entity.VersionKeepMin), strconv.Itoa(entity.VersionKeepMax)
+	d.YearsMin, d.YearsMax = strconv.Itoa(siteconfig.HistoryRetentionYearsMin), strconv.Itoa(siteconfig.HistoryRetentionYearsMax)
+	if d.Error != "" {
+		d.Summary = append(d.Summary, ui.FieldError{ID: "keep", Label: "Draft versions to keep per item", Message: d.Error})
+	}
+	if d.YearsError != "" {
+		d.Summary = append(d.Summary, ui.FieldError{ID: "years", Label: "Years", Message: d.YearsError})
 	}
 	v := a.NewView(w, r, "Versions")
 	v.Section, v.Tab = "backups-recovery", "versions"

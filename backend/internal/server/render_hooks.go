@@ -64,9 +64,12 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.pageRuntime == nil {
 		s.pageRuntime = newPageCacheRuntime()
 	}
+	if s.asOf == nil {
+		s.asOf = s.newAsOfGate()
+	}
 	h := s.newRenderHandlers(s.renderEngine, s.infra.Cache)
 	s.renderHandlers = h
-	overrideAssets(h.preview, s.renderEngine)
+	overrideAssets(h.preview, s.asOf, s.renderEngine)
 	capture := func(next http.Handler) http.Handler {
 		return prefetchMiddleware(s.agentCaptureMiddleware(s.aiReferralMiddleware(next)))
 	}
@@ -75,6 +78,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	fontsHandler := http.NotFoundHandler()
 	if s.fonts != nil {
 		fontsHandler = fonts.Handler(s.fonts)
+	}
+	var asOfEntry http.HandlerFunc
+	if s.asOf != nil {
+		asOfEntry = s.handleAsOfEntry
 	}
 	var poolGrowing func() bool
 	var bl *busyLog
@@ -111,6 +118,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		privateMedia:       s.handlePrivateMediaLink,
 		commentConfirm:     s.handleCommentConfirm,
 		commentSignIn:      s.handleCommentSignIn,
+		asOfEntry:          asOfEntry,
 		commentUnsubscribe: s.handleCommentUnsubscribe,
 		commentPost:        s.handleCommentPost,
 		commentEdit:        s.handleCommentEdit,
@@ -189,6 +197,8 @@ type renderRoutes struct {
 	// POST /-/comments/signout. Outside capture and the page cache; GET only
 	// shows a page or a button.
 	commentSignIn http.HandlerFunc
+	// asOfEntry (optional) sets or clears the as-of cookie for owners.
+	asOfEntry http.HandlerFunc
 	// commentUnsubscribe (optional) serves the unsubscribe link of comment mail,
 	// /-/comments/unsubscribe/{token}: GET shows a button, POST (also the
 	// one-click request) turns the mail off. Mounted whether or not comments
@@ -291,6 +301,10 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		// gallery of a few hundred thumbnails. Not in capture, never page-cached.
 		privateMediaLimiter := middleware.NewRateLimiter(50, 500)
 		r.HandleFunc("GET "+pmlink.Prefix+"{token}", withPrivateMediaHeaders(privateMediaLimiter.Middleware(http.HandlerFunc(rt.privateMedia))).ServeHTTP)
+	}
+
+	if rt.asOfEntry != nil {
+		r.HandleFunc("GET "+asOfEntryPath, rt.asOfEntry)
 	}
 
 	if rt.commentConfirm != nil {
@@ -433,6 +447,7 @@ func (s *Server) onMediaChange(ctx context.Context) {
 	if s.mediaAccess != nil {
 		s.mediaAccess.Invalidate()
 	}
+	s.mediaDeleted.invalidate()
 	s.logoSizes.reset()
 	if s.renderData != nil {
 		s.renderData.resetVariants()

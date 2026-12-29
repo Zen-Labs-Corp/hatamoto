@@ -87,7 +87,6 @@
 <link rel="modulepreload" href="/admin/_/js/editor/htmltext.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/prose.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/htmlblocks.HASH.js" integrity="sha256-SRI">
-<link rel="modulepreload" href="/admin/_/js/editor/keephtml.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/kit.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/longform.HASH.js" integrity="sha256-SRI">
 <link rel="modulepreload" href="/admin/_/js/editor/embed.HASH.js" integrity="sha256-SRI">
@@ -107,10 +106,10 @@
 <script nonce="NONCE" defer src="/admin/_/vendor/htmx-2.0.11.min.js" integrity="sha256-1v3HXyBOa976mbab8ebUrGm4o2T3eSn0XBNHa0AA9xc="></script>
 <script nonce="NONCE" defer src="/admin/_/vendor/sortable-1.15.7.min.js" integrity="sha256-v0JBvHP&#43;9/EcWaKDpp/oBRzdMcbY/1orm6IZ54Mfz3Y="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/admin.HASH.js"></script>
-<script type="module" nonce="NONCE" src="/admin/_/js/blogeditor.HASH.js" integrity="sha256-mXBS5gZ5IsT3Ahdo7BL2T9cLQ23aAPhmausOVRFCnKw="></script>
+<script type="module" nonce="NONCE" src="/admin/_/js/blogeditor.HASH.js" integrity="sha256-rKpp7HZEk5PFkpzCbQBOwCHsK&#43;zPbwK6XwXMI1q8gPE="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/seopanel.HASH.js" integrity="sha256-kk2no2j8h7tdfQI2DTFBaRArChUDuUtAmnQYxMh1YbU="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/repeater.HASH.js" integrity="sha256-hkA7Zrqy1TodSSPNd/hYAY&#43;P6MBfnbmN5U8wQizNneA="></script>
-<script type="module" nonce="NONCE" src="/admin/_/js/content.HASH.js" integrity="sha256-E7TaTaMXAiuZUF00mY9LFCpfC91Wig2kW&#43;hcol0BI6s="></script>
+<script type="module" nonce="NONCE" src="/admin/_/js/content.HASH.js" integrity="sha256-vMhAxcOzISRWPq92bQvl1AkPbvlrb1OutMVAqmF17D0="></script>
 </head>
 <body class="hm-editor-page">
 <a class="hm-skip" href="#hm-main">Skip to content</a>
@@ -497,6 +496,12 @@
 <label class="hm-field__check hm-switch" for="seo_llms"><input class="hm-field__box" type="checkbox" role="switch" id="seo_llms" name="seo_llms" value="true" checked aria-describedby="seo_llms-help"><span>Include in /llms.txt</span></label>
 <p class="hm-field__help" id="seo_llms-help">Lists this post for AI assistants that read /llms.txt.</p>
 </div>
+<input type="hidden" name="_seo_crawler" value="1">
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="seo_crawler"><input class="hm-field__box" type="checkbox" role="switch" id="seo_crawler" name="seo_crawler" value="true" aria-describedby="seo_crawler-help seo_crawler-note"><span>Crawler version</span></label>
+<p class="hm-field__help" id="seo_crawler-help">When Serve crawler versions is on in SEO settings, AI crawlers get a plain fact sheet at this address. People and search engines still get the page.</p>
+</div>
+<p class="hm-muted" id="seo_crawler-note">Save with the switch on to preview it.</p>
 </section>
 </div>
 </div></section>

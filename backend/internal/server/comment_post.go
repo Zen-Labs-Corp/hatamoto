@@ -5,7 +5,9 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -16,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/comment/identity"
 	"hatamoto.dev/core/internal/commentsubmit"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/statichost"
@@ -43,6 +46,9 @@ type commentPostHooks struct {
 // body, private and no-store; the values are never put in a URL or a cookie.
 // Every other answer is a redirect or a fragment built from fixed codes.
 func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	p := s.commentSubmit
 	id, err := uuid.Parse(r.PathValue("entityID"))
@@ -92,6 +98,9 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if uid, name, ok := s.commentAdminAuthor(r); ok {
+		if name == "" {
+			name = s.commentStaffName(ctx, path)
+		}
 		req.AdminUserID, req.AdminName = &uid, name
 	} else if cid, ok := s.commentDevice(r); ok {
 		req.DeviceCommenter = &cid
@@ -102,7 +111,7 @@ func (s *Server) handleCommentPost(w http.ResponseWriter, r *http.Request) {
 		if s.logger != nil {
 			s.logger.ErrorContext(ctx, "comment submit failed", "error", err)
 		}
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 		return
 	}
 	if cid := out.Comment.CommenterID; cid != nil {
@@ -182,7 +191,8 @@ func commentCrossSite(r *http.Request, hs statichost.StaticHosting) bool {
 	return false
 }
 
-// commentAdminAuthor returns the signed-in owner or editor who posts as the site.
+// commentAdminAuthor returns the signed-in owner or editor who posts as the
+// site, and the account name ("" for none: the caller fills it).
 func (s *Server) commentAdminAuthor(r *http.Request) (uuid.UUID, string, bool) {
 	if f := s.commentPost.admin; f != nil {
 		return f(r)
@@ -204,10 +214,19 @@ func (s *Server) commentAdminAuthor(r *http.Request) (uuid.UUID, string, bool) {
 			name = *u.Name
 		}
 	}
-	if name == "" {
-		name = "Site team" // never the account's email
-	}
 	return claims.UserID, name, true
+}
+
+// commentStaffName is the author name of a staff reply from an account
+// without a name, in the locale of the page at path; never the account's email.
+func (s *Server) commentStaffName(ctx context.Context, path string) string {
+	loc := s.visitorLocalizer(ctx, path).OrEnglish()
+	// An owner text that is blank or over the name limit would make the post
+	// fail or be cut, so the English text stands in.
+	if name := strings.TrimSpace(loc.T(idCommentSiteTeam)); name != "" && utf8.RuneCountInString(name) <= commentsubmit.MaxNameRunes {
+		return name
+	}
+	return i18n.English().T(idCommentSiteTeam)
 }
 
 // commentStaff reports whether the session may reply as the site team. An

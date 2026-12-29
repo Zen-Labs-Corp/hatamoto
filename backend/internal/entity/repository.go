@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
 )
@@ -57,7 +58,7 @@ type EntityRepository interface {
 
 	// Version operations
 	CreateVersion(ctx context.Context, entityID uuid.UUID, version int, attributes jsontext.Value, changedBy *uuid.UUID, changeSummary *string) (*EntityVersion, error)
-	PruneVersions(ctx context.Context, keep int) (int64, error)
+	PruneVersions(ctx context.Context, keep int, liveBefore time.Time) (int64, error)
 	GetVersion(ctx context.Context, entityID uuid.UUID, version int) (*EntityVersion, error)
 	ListVersions(ctx context.Context, entityID uuid.UUID, limit int) ([]*EntityVersion, error)
 	// ListVersionsPage returns stored versions newest first WITHOUT attributes, and the total count.
@@ -98,9 +99,11 @@ func (r *PostgresSchemaRepository) Create(ctx context.Context, input *CreateSche
 	}
 
 	var s EntitySchema
-	err = conn.QueryRow(ctx, query,
+	err = database.QueryRowAs(ctx, conn, func(row pgx.Row) error {
+		return row.Scan(&s.ID, &s.Name, &s.Slug, &s.Description, &s.Schema, &s.IsBuiltin, &s.CreatedAt, &s.UpdatedAt, &s.Settings)
+	}, query,
 		id, input.Name, input.Slug, input.Description, input.Schema, now, now, settings, input.OriginPlugin,
-	).Scan(&s.ID, &s.Name, &s.Slug, &s.Description, &s.Schema, &s.IsBuiltin, &s.CreatedAt, &s.UpdatedAt, &s.Settings)
+	)
 
 	if err != nil {
 		if isPgUniqueViolation(err) {
@@ -195,7 +198,13 @@ func (r *PostgresSchemaRepository) Update(ctx context.Context, id uuid.UUID, inp
 		return nil, err
 	}
 	defer conn.Release()
-	return r.update(ctx, conn, id, input)
+	var out *EntitySchema
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		var uerr error
+		out, uerr = r.update(ctx, tx, id, input)
+		return uerr
+	})
+	return out, err
 }
 
 // UpdateTx is Update inside tx.
@@ -270,7 +279,7 @@ func (r *PostgresSchemaRepository) Delete(ctx context.Context, id uuid.UUID) err
 	}
 	defer conn.Release()
 
-	result, err := conn.Exec(ctx, `DELETE FROM hatamoto_entity_schemas WHERE id = $1`, id)
+	result, err := database.ExecAs(ctx, conn, `DELETE FROM hatamoto_entity_schemas WHERE id = $1`, id)
 	if err != nil {
 		// Check for foreign key constraint (schema is in use)
 		if isPgForeignKeyViolation(err) {
@@ -300,7 +309,7 @@ func (r *PostgresSchemaRepository) List(ctx context.Context) ([]*EntitySchema, e
 		ORDER BY name ASC
 	`
 
-	rows, err := conn.Query(ctx, query)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list entity schemas: %w", err)
 	}
@@ -582,6 +591,9 @@ func (r *PostgresEntityRepository) Update(ctx context.Context, id uuid.UUID, use
 
 	if input.ExpectedVersion != nil && *input.ExpectedVersion != currentVersion {
 		return nil, &VersionConflictError{Current: currentVersion}
+	}
+	if input.RefuseLive && live(EntityStatus(prevStatus)) {
+		return nil, ErrNoReviewStep
 	}
 
 	// An existing clash stays editable: the cross-locale check runs only when
@@ -1347,10 +1359,11 @@ func liveAtExprFor(param string) string {
 }
 
 // PruneVersions coalesces identical-consecutive versions and then keeps only the
-// newest `keep` versions per entity. A version that was live within
-// VersionLiveWindow is never removed and does not count against `keep`.
-// Returns the number of rows deleted.
-func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) (int64, error) {
+// newest `keep` versions per entity. A version that was ever live is never
+// removed and does not count against `keep`, unless liveBefore is set and the
+// version stopped being live before it (the owner's history cap): such a
+// version is pruned like any other. Returns the number of rows deleted.
+func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int, liveBefore time.Time) (int64, error) {
 	if keep <= 0 {
 		keep = VersionKeepDefault
 	}
@@ -1360,8 +1373,11 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 	}
 	defer conn.Release()
 
-	const protected = `(live_at IS NOT NULL AND live_at > now() - make_interval(secs => $1))`
-	window := VersionLiveWindow.Seconds()
+	const protected = `(live_at IS NOT NULL AND ($1::timestamptz IS NULL OR live_at >= $1))`
+	var cutoff any // nil = protected forever
+	if !liveBefore.IsZero() {
+		cutoff = liveBefore
+	}
 
 	var total int64
 	// 1. Coalesce: within a run of identical-consecutive versions keep the
@@ -1374,7 +1390,7 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 			SELECT id, (attributes = LEAD(attributes) OVER (PARTITION BY entity_id ORDER BY version)) AS dup
 			FROM hatamoto_entity_versions
 		) d
-		WHERE v.id = d.id AND d.dup AND NOT `+protected, window)
+		WHERE v.id = d.id AND d.dup AND NOT `+protected, cutoff)
 	if err != nil {
 		return total, fmt.Errorf("coalesce versions: %w", err)
 	}
@@ -1392,7 +1408,7 @@ func (r *PostgresEntityRepository) PruneVersions(ctx context.Context, keep int) 
 				FROM hatamoto_entity_versions
 				WHERE NOT `+protected+`
 			) t WHERE t.rn > $2
-		)`, window, keep, AutosaveSummary)
+		)`, cutoff, keep, AutosaveSummary)
 	if err != nil {
 		return total, fmt.Errorf("prune versions: %w", err)
 	}

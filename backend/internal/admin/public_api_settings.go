@@ -13,10 +13,12 @@ const publicAPISettingsPath = "/settings/public-api"
 type PublicAPISettings interface {
 	Enabled(ctx context.Context) bool
 	SetEnabled(ctx context.Context, on bool) error
+	AsOfEnabled(ctx context.Context) bool
+	SetAsOfEnabled(ctx context.Context, on bool) error
 }
 
 // publicAPISettingsData is the Public content API settings page.
-type publicAPISettingsData struct{ Enabled bool }
+type publicAPISettingsData struct{ Enabled, AsOf bool }
 
 func (a *Admin) mountPublicAPISettings(owner *httpx.Group) {
 	owner.HandleFunc("GET "+publicAPISettingsPath, a.handlePublicAPISettings)
@@ -31,7 +33,7 @@ func (a *Admin) handlePublicAPISettings(w http.ResponseWriter, r *http.Request) 
 	v := a.NewView(w, r, "Public content API")
 	v.Section, v.Tab = "integrations", "public-api"
 	v.Width = "compact"
-	v.Data = publicAPISettingsData{Enabled: a.deps.PublicAPI.Enabled(r.Context())}
+	v.Data = publicAPISettingsData{Enabled: a.deps.PublicAPI.Enabled(r.Context()), AsOf: a.deps.PublicAPI.AsOfEnabled(r.Context())}
 	a.Render(w, r, http.StatusOK, "settings/public-api", v)
 }
 
@@ -43,12 +45,17 @@ func (a *Admin) handlePublicAPISettingsSave(w http.ResponseWriter, r *http.Reque
 	}
 	_ = r.ParseForm() // a malformed body leaves the form empty: the switch reads as off
 	on := r.PostFormValue("public_content_api") == "1"
-	if err := svc.SetEnabled(r.Context(), on); err != nil {
+	asOf := r.PostFormValue("public_content_api_as_of") == "1"
+	err := svc.SetEnabled(r.Context(), on)
+	if err == nil {
+		err = svc.SetAsOfEnabled(r.Context(), asOf)
+	}
+	if err != nil {
 		a.logger().Error("public api settings save", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The public content API setting could not be saved.")
 		return
 	}
-	a.audit(r, "settings.public_api", "site", map[string]any{"enabled": on})
+	a.audit(r, "settings.public_api", "site", map[string]any{"enabled": on, "as_of": asOf})
 	if on {
 		a.SetFlash(w, r, "success", "The public content API is on.")
 	} else {

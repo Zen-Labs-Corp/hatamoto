@@ -4,6 +4,8 @@ import (
 	"encoding/json/jsontext"
 	"net/url"
 	"testing"
+
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 )
 
 func TestEntityEditorHeaderOffersDuplicate(t *testing.T) {
@@ -41,4 +43,13 @@ func TestVisualEditorsOfferDuplicate(t *testing.T) {
 	has(t, body, form(post.ent.ID.String()), `role="menuitem">Duplicate</button>`)
 	post.a.deps.Content.Duplicator = nil
 	lacks(t, post.get(t, "owner-token", post.path(), ""), "/duplicate")
+}
+
+// The header's More actions button is worded in the admin language.
+func TestEntityEditorHeaderMoreActionsFollowsAdminLanguage(t *testing.T) {
+	c := newContentRigWith(t, func(d *Deps) { d.AdminLanguages = shippedLanguages(t) })
+	c.owner.Language = ptr(i18ntest.PseudoTag)
+	body := c.get(t, "owner-token", "/admin/entities/"+fid(12).String(), "")
+	has(t, body, `aria-label="`+i18ntest.Pseudo("More actions")+`"`)
+	lacks(t, body, `aria-label="More actions"`)
 }

@@ -21,6 +21,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -94,6 +97,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -136,6 +142,9 @@ server {
 		if ($cookie_hm_theme_preview != "") {
 			return 418;
 		}
+		if ($cookie_hm_as_of != "") {
+			return 418;
+		}
 		location ~ /\.(?!well-known(/|$)) {
 			return 404;
 		}
@@ -144,6 +153,14 @@ server {
 		add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 		add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; form-action 'self'" always;
 		try_files $uri @hatamoto;
+	}
+	location ^~ /oauth/ {
+		proxy_pass http://127.0.0.1:8090;
+		proxy_http_version 1.1;
+		proxy_set_header Connection "";
+		proxy_set_header Host $host;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
 	}
 	location ^~ /p/ {
 		proxy_pass http://127.0.0.1:8090;
@@ -190,6 +207,9 @@ server {
 			return 418;
 		}
 		if ($cookie_hm_theme_preview != "") {
+			return 418;
+		}
+		if ($cookie_hm_as_of != "") {
 			return 418;
 		}
 		location ~ /\.(?!well-known(/|$)) {
@@ -244,6 +264,9 @@ server {
 			return 418;
 		}
 		if ($cookie_hm_theme_preview != "") {
+			return 418;
+		}
+		if ($cookie_hm_as_of != "") {
 			return 418;
 		}
 		add_header X-Content-Type-Options "nosniff" always;

@@ -45,10 +45,14 @@ const (
 	logBurst    = 20      // guest log lines allowed at once ...
 	logPerSec   = 10      // ... refilled at this rate; the rest are dropped
 
-	// A hook that traps or times out this many calls in a row is skipped for
-	// breakerCooldown (the circuit breaker, per plugin and export).
-	breakerThreshold = 3
-	breakerCooldown  = 30 * time.Second
+	// A hook that traps or times out breakerThreshold calls in a row is skipped,
+	// per plugin and export (the circuit breaker): for breakerFirstCooldown the
+	// first time, doubling on each re-open without a success in between, at
+	// most breakerCooldown. A transient burst (a CPU-starved host) blanks
+	// output for seconds; a broken hook settles at one probe per breakerCooldown.
+	breakerThreshold     = 3
+	breakerFirstCooldown = 5 * time.Second
+	breakerCooldown      = 30 * time.Second
 
 	// Getting ready for a call is bounded apart from the guest's deadline
 	// (see Call): a call waits at most slotWait(export, timeout) for a free instance
@@ -60,6 +64,17 @@ const (
 	// Go guests declare about 8k entries.
 	maxTableEntries = 1 << 20
 )
+
+// callBackstopMS is the Extism timeout every call of the plugin is bounded by,
+// on top of its hook's own, shorter deadline (see Call). A rewrite provider's
+// answers.rewrite timeout may reach sdk.MaxRewriteTimeoutMS (ADR 0019); every
+// other plugin keeps sdk.MaxTimeoutMS.
+func callBackstopMS(m sdk.Manifest) uint64 {
+	if m.RewriteProvider {
+		return sdk.MaxRewriteTimeoutMS
+	}
+	return sdk.MaxTimeoutMS
+}
 
 // slotWait is how long a call to export with the given hook timeout may wait
 // for a free slot. Request-path exports (filters and template funcs) wait
@@ -184,6 +199,11 @@ type plugin struct {
 	mu     sync.RWMutex // RLock per call; Lock to close
 	closed bool
 
+	// closing ends closeGraceFor after close starts: it cancels the calls still
+	// in flight, so close does not wait out a long hook timeout.
+	closing       context.Context
+	cancelClosing context.CancelFunc
+
 	discarded atomic.Int64
 
 	brkMu    sync.Mutex
@@ -203,6 +223,7 @@ type plugin struct {
 // breaker counts consecutive traps and timeouts of one export.
 type breaker struct {
 	fails     int
+	opens     int // times it opened since the last success
 	openUntil time.Time
 }
 
@@ -213,7 +234,7 @@ func (p *plugin) allow(export string) bool {
 	p.brkMu.Lock()
 	defer p.brkMu.Unlock()
 	b := p.breakers[export]
-	return b == nil || !time.Now().Before(b.openUntil)
+	return b == nil || !p.now().Before(b.openUntil)
 }
 
 func (p *plugin) succeeded(export string) {
@@ -222,7 +243,11 @@ func (p *plugin) succeeded(export string) {
 	delete(p.breakers, export)
 }
 
-func (p *plugin) failed(export string) {
+// failed charges one failed call of export. admitted is when the call passed
+// allow (the plugin clock): a call admitted before the current pause ended
+// is counted but never re-opens or escalates the breaker, since it says
+// nothing about the guest after the pause.
+func (p *plugin) failed(export string, admitted time.Time) {
 	p.brkMu.Lock()
 	defer p.brkMu.Unlock()
 	if p.breakers == nil {
@@ -234,12 +259,18 @@ func (p *plugin) failed(export string) {
 		p.breakers[export] = b
 	}
 	b.fails++
-	if b.fails >= breakerThreshold {
-		if !time.Now().Before(b.openUntil) {
-			p.log.Error("plugin hook disabled after repeated failures",
-				slog.String("export", export), slog.Int("failures", b.fails), slog.Duration("cooldown", breakerCooldown))
+	now := p.now()
+	// A failure of a call already in flight while open, or admitted before the
+	// pause ended, neither extends nor escalates.
+	if b.fails >= breakerThreshold && !now.Before(b.openUntil) && !admitted.Before(b.openUntil) {
+		cool := breakerCooldown
+		if b.opens < 8 { // keeps the shift small; 5 s << 3 already exceeds the cap
+			cool = min(breakerCooldown, breakerFirstCooldown<<b.opens)
+			b.opens++
 		}
-		b.openUntil = time.Now().Add(breakerCooldown)
+		p.log.Error("plugin hook disabled after repeated failures",
+			slog.String("export", export), slog.Int("failures", b.fails), slog.Duration("cooldown", cool))
+		b.openUntil = now.Add(cool)
 	}
 }
 
@@ -396,8 +427,9 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 		AllowedPaths: nil, // no filesystem
 		// Extism enables its deadline checks (CloseOnContextDone) when this
 		// is non-zero and bounds every call by it; each call also gets its
-		// hook's own, shorter, deadline (see Call).
-		Timeout: sdk.MaxTimeoutMS,
+		// hook's own, shorter, deadline (see Call). A rewrite provider gets a
+		// longer backstop (callBackstopMS).
+		Timeout: callBackstopMS(m),
 	}
 	funcs := []extism.HostFunction{h.hostFunction(m.Name, h.log.With(slog.String("plugin", m.Name)))}
 	compiled, err := extism.NewCompiledPlugin(ctx, manifest, extism.PluginConfig{
@@ -411,13 +443,16 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	if err != nil {
 		return fmt.Errorf("wasmhost: compile %s: %w", m.Name, err)
 	}
+	closing, cancelClosing := context.WithCancel(context.Background())
 	p := &plugin{
-		manifest:  m,
-		compiled:  compiled,
-		slots:     make(chan struct{}, m.Limits.MaxInstances),
-		log:       h.log.With(slog.String("plugin", m.Name)),
-		wasmBytes: int64(len(wasm)),
-		now:       h.now,
+		closing:       closing,
+		cancelClosing: cancelClosing,
+		manifest:      m,
+		compiled:      compiled,
+		slots:         make(chan struct{}, m.Limits.MaxInstances),
+		log:           h.log.With(slog.String("plugin", m.Name)),
+		wasmBytes:     int64(len(wasm)),
+		now:           h.now,
 	}
 	// A wasm start section runs during instantiation: bound it like a cold
 	// start in Call.
@@ -448,7 +483,8 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 	return nil
 }
 
-// Unload removes the plugin and frees its runtime once in-flight calls end.
+// Unload removes the plugin and frees its runtime. Calls in flight get
+// closeGraceFor to finish, then are cancelled.
 func (h *Host) Unload(ctx context.Context, name string) bool {
 	h.mu.Lock()
 	old := *h.reg.Load()
@@ -613,8 +649,26 @@ func (h *Host) HasExport(name, export string) bool {
 	return inst.FunctionExists(export)
 }
 
+// closeGrace is how long close lets the calls of a rewrite provider finish
+// before it cancels them: a short call is never cut, the provider's long
+// backstop is not waited out. Every other plugin gets its call backstop (see
+// closeGraceFor), so a reload or unload never cuts a call that its own
+// timeouts would let finish.
+var closeGrace = 2 * time.Second
+
+// closeGraceFor is the grace close gives the calls of a plugin in flight.
+func closeGraceFor(m sdk.Manifest) time.Duration {
+	if m.RewriteProvider {
+		return closeGrace
+	}
+	return time.Duration(callBackstopMS(m)) * time.Millisecond
+}
+
+// close frees the plugin once its calls in flight have returned, cancelling
+// those still running after closeGraceFor.
 func (p *plugin) close(ctx context.Context) {
-	p.mu.Lock() // waits for in-flight calls, each bounded by the timeout
+	defer time.AfterFunc(closeGraceFor(p.manifest), p.cancelClosing).Stop()
+	p.mu.Lock() // waits for the calls in flight to return
 	defer p.mu.Unlock()
 	p.closed = true
 	p.pmu.Lock()
@@ -734,6 +788,11 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		return nil, err
 	}
 	defer p.mu.RUnlock()
+	// A close of this plugin cancels the call, as a caller that went away.
+	ctx, cancelCaller := context.WithCancel(ctx)
+	defer cancelCaller()
+	defer context.AfterFunc(p.closing, cancelCaller)()
+	admitted := p.now()
 	if !p.allow(export) {
 		return nil, fmt.Errorf("%w: %s.%s", ErrCircuitOpen, name, export)
 	}
@@ -866,7 +925,7 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		ran := time.Since(start)
 		if !errors.Is(callerCtx.Err(), context.Canceled) &&
 			(callerCtx.Err() == nil || ran >= timeout || ran >= start.Sub(entry)) {
-			p.failed(export)
+			p.failed(export, admitted)
 			observeError(name)
 		}
 		p.discarded.Add(1)

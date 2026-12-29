@@ -1,7 +1,7 @@
 # Every authorization gate in core and the catalogue action(s) it maps to.
 # Checked by coverage_test.go: every action exists, every catalogue action is
 # cited, every file exists, and each file has one "group" row per
-# RequireRole( / RequireCan( / RequireOwnerOrKeyScope( line in internal/admin and
+# RequireRole( / RequireCan( / RequireOwnerOrKeyScope( / RequireCanOrKeyScope( line in internal/admin and
 # internal/server (a new gate needs a row, and an action if none fits).
 #
 # <backend-relative path> group|inline|flag|other <action>[,<action>...] [roles=<owner|owner,editor>] [n=<count>]   # <note, with line numbers as hints>
@@ -43,6 +43,7 @@ internal/admin/entities.go group entity.version.restore roles=owner,editor  # :8
 internal/admin/entities.go group entity.read roles=owner,editor  # :85 node versions JSON
 internal/admin/comments_routes.go group comment.moderate,comment.read,comment.settings.read,comment.blocklist.manage roles=owner,editor  # :14 owner or editor
 internal/admin/comments_routes.go group comment.settings.manage roles=owner  # :15 owner
+internal/admin/history_view.go group audit.read roles=owner  # :25 GET /history, /history/view
 internal/admin/import.go group import.run roles=owner  # :94
 internal/admin/kits.go group kit.apply roles=owner  # :45 Settings > Kits
 internal/admin/media.go group media.settings.manage roles=owner  # :31 formats, rebuild
@@ -64,19 +65,24 @@ internal/admin/themes.go group theme.preview roles=owner,editor  # :48
 internal/admin/users.go group user.manage,user.delete roles=owner  # :145
 
 # --- server (REST /api/v1): RequireRole and RequireOwnerOrKeyScope groups ---
+internal/server/history_api.go group history.read roles=owner  # :29 /history, /timeline (owner session, or owner key with write:settings)
 internal/server/render_hooks.go group render.preview roles=owner,editor  # :307
 internal/server/seo_settings_handlers.go group settings.seo.read,settings.seo.write roles=owner  # :24 owner, or key scope
 internal/server/server_core.go group cache.flush roles=owner  # :55
 internal/server/server_core.go group user.manage roles=owner  # :72
 internal/server/server_core.go group plugin.manage,plugin.grant roles=owner  # :83
-internal/server/server_core.go group schema.manage roles=owner  # :102
+internal/server/server_core.go group schema.manage roles=owner  # :114 owner session, or key read (schema.read)
 internal/server/server_core.go group apikey.manage roles=owner  # :181
-internal/server/server_core.go group form.submission.read roles=owner,editor  # :176 GET /forms/{id}/submissions, /{submissionId}
+internal/server/server_core.go group form.submission.read roles=owner,editor  # :187 GET /forms/{id}/submissions, /{submissionId}
 internal/server/server_core.go group robots.policy.write roles=owner  # :248
 internal/server/server_core.go group author.manage roles=owner,editor  # :253
-internal/server/server_core.go group term.manage roles=owner  # :267
-internal/server/server_core.go group entity.terms.update roles=owner,editor  # :278
-internal/server/site_settings_handlers.go group settings.manage,theme.manage roles=owner  # :140
+internal/server/server_core.go group term.manage roles=owner  # :284 owner session, or key scope (term.read / term.manage)
+internal/server/server_core.go group entity.terms.update roles=owner,editor  # :295
+internal/server/site_settings_handlers.go group settings.manage,theme.manage roles=owner  # :147; keys: write:settings via keyRoutes
+internal/server/tracking_access_settings_handlers.go group settings.manage roles=owner  # :45 tracking; keys: write:settings via keyRoutes
+internal/server/tracking_access_settings_handlers.go group settings.manage roles=owner  # :50 site-access; keys: write:settings via keyRoutes
+internal/server/theme_settings_handlers.go group theme.manage roles=owner  # :48; keys: write:themes via keyRoutes
+internal/server/theme_install_handlers.go group theme.manage roles=owner  # :47; keys: write:themes via keyRoutes
 
 # --- inline gates in admin handlers ---
 internal/admin/analytics_traffic_settings.go inline analytics.settings.manage roles=owner  # :11
@@ -119,7 +125,7 @@ internal/admin/versions_nodes.go inline entity.version.restore roles=owner,edito
 # --- editor-allowed routes with no role gate (default: any signed-in user) ---
 internal/admin/forms.go inline form.manage,form.submission.manage roles=owner,editor  # POST /forms, PUT definition, delete; submission status, email, bulk, delete, export
 internal/admin/forms_tabs.go inline form.manage roles=owner,editor  # :36 duplicate
-internal/server/server_core.go inline form.manage,form.submission.manage,section_template.manage,link.rule.manage,redirect.manage roles=owner,editor  # /forms, /section-templates, /linking/rules, /404-log writes
+internal/server/server_core.go inline form.manage,form.submission.manage,section_template.manage,link.rule.manage,redirect.manage roles=owner,editor  # /forms, /section-templates, /linking/rules, /404-log writes; keys: write:forms on form create/update/delete (keyRoutes)
 
 # --- capability flags (what a screen shows; no 403) ---
 internal/admin/analytics_agent.go flag robots.policy.write roles=owner  # :132

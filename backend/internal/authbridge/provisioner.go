@@ -18,6 +18,11 @@ import (
 	"hatamoto.dev/core/internal/user"
 )
 
+// GrantRevoker revokes a person's MCP connections (mcpoauth.Store).
+type GrantRevoker interface {
+	RevokeGrantsForUser(ctx context.Context, userID uuid.UUID) (int64, error)
+}
+
 // ProvisionerDeps are the services a Provisioner drives.
 type ProvisionerDeps struct {
 	Users      *user.PostgresRepository
@@ -25,6 +30,8 @@ type ProvisionerDeps struct {
 	Sessions   *session.Store
 	Keys       *auth.APIKeyService
 	Tokens     *auth.UserTokens
+	// Grants revokes the person's MCP connections (nil: none to revoke).
+	Grants GrantRevoker
 	// AdminPath returns the admin mount path ("/admin" by default).
 	AdminPath func() string
 	Now       func() time.Time
@@ -253,7 +260,7 @@ func (p *Provisioner) Disable(ctx context.Context, id string) error {
 }
 
 // RevokeSessionsAndKeys signs the user out everywhere and revokes the API
-// keys they created.
+// keys and MCP connections they created.
 func (p *Provisioner) RevokeSessionsAndKeys(ctx context.Context, id string) error {
 	uid, err := parseID(id)
 	if err != nil {
@@ -262,10 +269,15 @@ func (p *Provisioner) RevokeSessionsAndKeys(ctx context.Context, id string) erro
 	ctx = database.WithSuperadmin(ctx)
 	errSessions := p.d.Sessions.RevokeAllForUser(ctx, uid)
 	keys, errKeys := p.d.Keys.RevokeAllForCreator(ctx, uid)
-	if err := errors.Join(errSessions, errKeys); err != nil {
+	var grants int64
+	var errGrants error
+	if p.d.Grants != nil {
+		grants, errGrants = p.d.Grants.RevokeGrantsForUser(ctx, uid)
+	}
+	if err := errors.Join(errSessions, errKeys, errGrants); err != nil {
 		return err
 	}
-	p.audit(ctx, "user.sessions_revoked", id, map[string]any{"keys": keys})
+	p.audit(ctx, "user.sessions_revoked", id, map[string]any{"keys": keys, "grants": grants})
 	return nil
 }
 

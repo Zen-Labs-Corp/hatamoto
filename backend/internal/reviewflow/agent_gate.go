@@ -3,6 +3,7 @@ package reviewflow
 import (
 	"context"
 
+	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/agentpolicystate"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/reviewstate"
@@ -30,13 +31,17 @@ func (g *AgentGate) Plan(ctx context.Context, e *entity.Entity, kind entity.Revi
 	if !ok { // not a key: Enforce allowed without asking
 		return p, nil
 	}
-	// A plan the site's own rule held keeps its requester (the key's creator),
-	// so nobody decides their own change. Only a change held by the agent
-	// policy alone is recorded for the key.
+	// A plan the site's own rule held keeps its requester (the key's or
+	// connection's person), so nobody decides their own change. Only a change
+	// held by the agent policy alone is recorded for the key or connection.
 	if p.Held || d.Outcome != agentpolicystate.OutcomeRequireReview {
 		return p, nil
 	}
-	return entity.ReviewPlan{Held: true, Requester: "api-key:" + a.KeyID, Stages: []entity.ReviewStage{
+	prefix := "api-key:"
+	if a.Kind == audit.KindGrant {
+		prefix = "mcp-grant:"
+	}
+	return entity.ReviewPlan{Held: true, Requester: prefix + a.KeyID, Stages: []entity.ReviewStage{
 		{Name: reviewstate.DefaultStageName, Group: reviewstate.DefaultGroup},
 	}}, nil
 }

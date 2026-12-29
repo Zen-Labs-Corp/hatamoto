@@ -12,6 +12,7 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // BaseCSS is the builder's own stylesheet for containers and core widgets.
@@ -225,15 +226,14 @@ func (b *builderCSS) markFormSections(blocks []preparedSection, forms map[string
 }
 
 // islands is the script markup of the present kinds' islands. Never in the canvas.
-func (b builderCSS) islands() template.HTML {
+func (b builderCSS) islands(l i18n.Localizer) template.HTML {
 	if b.canvas || len(b.kinds) == 0 {
 		return ""
 	}
-	return widgets().islandTags(b.kinds)
+	return widgets().islandTags(b.kinds, l)
 }
 
-// pending reports whether the page needs the builder stylesheet at all: a doc
-// of only v1-shaped nodes needs none (public output stays byte-identical to v1).
+// pending reports whether the page needs builder styles beyond site tokens.
 func (b builderCSS) pending() bool { return b.native || len(b.css) > 0 || b.canvas }
 
 // marker is the substring that proves the theme printed head().
@@ -248,6 +248,9 @@ func (b builderCSS) marker() string {
 // sheet plus one tag per node so the editor can swap a node's rules on patch.
 func (b builderCSS) head() template.HTML {
 	if !b.pending() {
+		if b.tokens != "" {
+			return template.HTML(`<style id="hm-builder-css">` + b.tokens + `</style>`) // #nosec G203 -- TokenCSS validates names and values.
+		}
 		return ""
 	}
 	ids := make([]string, 0, len(b.css))

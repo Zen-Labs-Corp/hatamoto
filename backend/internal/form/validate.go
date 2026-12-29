@@ -1,7 +1,6 @@
 package form
 
 import (
-	"fmt"
 	"math"
 	"net/mail"
 	"net/url"
@@ -10,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // maxAnswerRunes bounds an answer that sets no longest-answer check.
@@ -18,8 +19,9 @@ const maxAnswerRunes = 20000
 // SubmitContext is what the server knows about a submission besides the
 // posted answers. Hidden fields resolve from it, never from posted data.
 type SubmitContext struct {
-	PageURL  string
-	Referrer string
+	PageURL   string
+	Referrer  string
+	Localizer i18n.Localizer // visitor's locale for messages; zero: English
 }
 
 // maxHiddenValueRunes bounds a resolved hidden value.
@@ -41,6 +43,7 @@ func ValidateSubmission(fields []FormField, data map[string]any) (map[string]any
 // errors are keyed by field name; the returned data is nil when there is any
 // error.
 func Validate(fields []FormField, data map[string]any, ctx SubmitContext) (map[string]any, map[string]string) {
+	l := ctx.Localizer.OrEnglish()
 	vis := Visible(fields, data)
 	clean := make(map[string]any, len(fields))
 	errs := map[string]string{}
@@ -58,10 +61,10 @@ func Validate(fields []FormField, data map[string]any, ctx SubmitContext) (map[s
 			}
 			continue
 		}
-		val, msg := validateAnswer(f, data[f.Name])
+		val, msg := validateAnswer(l, f, data[f.Name])
 		if msg == "" && f.Type == FieldTypeEmail && f.BlockFreeEmail {
 			if s, ok := val.(string); ok && IsFreeEmail(s) {
-				msg = fieldLabel(f) + " must be a work email address"
+				msg = l.T(idWorkEmail, i18n.A("label", fieldLabel(f)))
 			}
 		}
 		switch {
@@ -123,21 +126,21 @@ func isEmptyAnswer(v any) bool {
 
 // validateAnswer returns the normalised answer (nil when there is none) or an
 // error message for the field.
-func validateAnswer(f *FormField, raw any) (any, string) {
+func validateAnswer(l i18n.Localizer, f *FormField, raw any) (any, string) {
 	label := fieldLabel(f)
 	if f.Type == FieldTypeConsent {
-		return validateConsent(label, raw)
+		return validateConsent(l, label, raw)
 	}
 	if f.Type == FieldTypeFile {
-		return validateFile(f, label, raw)
+		return validateFile(l, f, label, raw)
 	}
 	// A checkbox without choices is a yes/no box: false counts as not ticked.
 	if f.Type == FieldTypeCheckbox && len(f.Options) == 0 {
-		return validateTickbox(f, label, raw)
+		return validateTickbox(l, f, label, raw)
 	}
 	if isEmptyAnswer(raw) {
 		if f.Required {
-			return nil, label + " is required"
+			return nil, l.T(idRequired, i18n.A("label", label))
 		}
 		return nil, ""
 	}
@@ -145,7 +148,7 @@ func validateAnswer(f *FormField, raw any) (any, string) {
 	case FieldTypeSelect, FieldTypeRadio:
 		s, ok := raw.(string)
 		if !ok || !hasOption(f.Options, s) {
-			return nil, "Choose one of the listed options for " + label
+			return nil, l.T(idChooseOne, i18n.A("label", label))
 		}
 		return s, ""
 	case FieldTypeCheckbox:
@@ -157,20 +160,20 @@ func validateAnswer(f *FormField, raw any) (any, string) {
 		for _, it := range list {
 			s, ok := it.(string)
 			if !ok || !hasOption(f.Options, s) {
-				return nil, "Choose only the listed options for " + label
+				return nil, l.T(idChooseListed, i18n.A("label", label))
 			}
 			out = append(out, s)
 		}
 		return out, ""
 	case FieldTypeNumber:
-		return validateNumber(f, label, raw)
+		return validateNumber(l, f, label, raw)
 	}
 	s, ok := raw.(string)
 	if !ok {
-		return nil, label + " must be text"
+		return nil, l.T(idNotText, i18n.A("label", label))
 	}
 	s = strings.TrimSpace(s)
-	if msg := checkText(f, label, s); msg != "" {
+	if msg := checkText(l, f, label, s); msg != "" {
 		return nil, msg
 	}
 	return s, ""
@@ -179,21 +182,21 @@ func validateAnswer(f *FormField, raw any) (any, string) {
 // validateFile accepts only a FileRef, which the server builds from a stored
 // upload. Anything a client can send in JSON or a urlencoded body (a string, a
 // map) is refused, so a client can never point an answer at a stored file.
-func validateFile(f *FormField, label string, raw any) (any, string) {
+func validateFile(l i18n.Localizer, f *FormField, label string, raw any) (any, string) {
 	if ref, ok := raw.(FileRef); ok && ref.ID != "" {
 		return ref, ""
 	}
 	if isEmptyAnswer(raw) {
 		if f.Required {
-			return nil, ruleMessage(f, label+" is required")
+			return nil, ruleMessage(f, l.T(idRequired, i18n.A("label", label)))
 		}
 		return nil, ""
 	}
-	return nil, ruleMessage(f, label+" must be a file upload")
+	return nil, ruleMessage(f, l.T(idNotFile, i18n.A("label", label)))
 }
 
 // validateConsent is always required and stores "Yes".
-func validateConsent(label string, raw any) (any, string) {
+func validateConsent(l i18n.Localizer, label string, raw any) (any, string) {
 	switch x := raw.(type) {
 	case bool:
 		if x {
@@ -205,10 +208,10 @@ func validateConsent(label string, raw any) (any, string) {
 			return "Yes", ""
 		}
 	}
-	return nil, label + " is required"
+	return nil, l.T(idRequired, i18n.A("label", label))
 }
 
-func validateTickbox(f *FormField, label string, raw any) (any, string) {
+func validateTickbox(l i18n.Localizer, f *FormField, label string, raw any) (any, string) {
 	ticked := false
 	switch x := raw.(type) {
 	case bool:
@@ -221,11 +224,11 @@ func validateTickbox(f *FormField, label string, raw any) (any, string) {
 		}
 	case nil:
 	default:
-		return nil, label + " must be yes or no"
+		return nil, l.T(idNotYesNo, i18n.A("label", label))
 	}
 	if !ticked {
 		if f.Required {
-			return nil, label + " is required"
+			return nil, l.T(idRequired, i18n.A("label", label))
 		}
 		return nil, ""
 	}
@@ -241,7 +244,7 @@ func hasOption(opts []FieldOption, v string) bool {
 	return false
 }
 
-func validateNumber(f *FormField, label string, raw any) (any, string) {
+func validateNumber(l i18n.Localizer, f *FormField, label string, raw any) (any, string) {
 	var n float64
 	switch x := raw.(type) {
 	case float64:
@@ -249,57 +252,57 @@ func validateNumber(f *FormField, label string, raw any) (any, string) {
 	case string:
 		var err error
 		if n, err = strconv.ParseFloat(strings.TrimSpace(x), 64); err != nil {
-			return nil, label + " must be a number"
+			return nil, l.T(idNotNumber, i18n.A("label", label))
 		}
 	default:
-		return nil, label + " must be a number"
+		return nil, l.T(idNotNumber, i18n.A("label", label))
 	}
 	if math.IsNaN(n) || math.IsInf(n, 0) {
-		return nil, label + " must be a number"
+		return nil, l.T(idNotNumber, i18n.A("label", label))
 	}
 	if v := f.Validation; v != nil {
 		if (v.Min != nil && n < float64(*v.Min)) || (v.Max != nil && n > float64(*v.Max)) {
-			return nil, ruleMessage(f, fmt.Sprintf("%s is out of range", label))
+			return nil, ruleMessage(f, l.T(idOutOfRange, i18n.A("label", label)))
 		}
 	}
 	return n, ""
 }
 
 // checkText applies the type check, the length limits and the pattern.
-func checkText(f *FormField, label, s string) string {
+func checkText(l i18n.Localizer, f *FormField, label, s string) string {
 	n := utf8.RuneCountInString(s)
 	switch f.Type {
 	case FieldTypeEmail:
 		if a, err := mail.ParseAddress(s); err != nil || a.Address != s || len(s) > 254 {
-			return label + " must be a valid email address"
+			return l.T(idNotEmail, i18n.A("label", label))
 		}
 	case FieldTypeURL:
 		if u, err := url.Parse(s); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return label + " must be a web address starting with http:// or https://"
+			return l.T(idNotURL, i18n.A("label", label))
 		}
 	case FieldTypeDate:
 		if _, err := time.Parse("2006-01-02", s); err != nil {
-			return label + " must be a date like 2026-01-31"
+			return l.T(idNotDate, i18n.A("label", label))
 		}
 	}
 	v := f.Validation
 	if v == nil {
 		if n > maxAnswerRunes {
-			return label + " is too long"
+			return l.T(idTooLong, i18n.A("label", label))
 		}
 		return ""
 	}
 	if v.MinLength != nil && n < *v.MinLength {
-		return ruleMessage(f, fmt.Sprintf("%s must be at least %d characters", label, *v.MinLength))
+		return ruleMessage(f, l.Plural(idTooShort, *v.MinLength, i18n.A("label", label)))
 	}
 	if (v.MaxLength != nil && n > *v.MaxLength) || (v.MaxLength == nil && n > maxAnswerRunes) {
-		return ruleMessage(f, label+" is too long")
+		return ruleMessage(f, l.T(idTooLong, i18n.A("label", label)))
 	}
 	if v.Pattern != nil && *v.Pattern != "" {
 		// Like an HTML pattern, the answer must match as a whole.
 		re, err := regexp.Compile(`^(?:` + *v.Pattern + `)$`)
 		if err == nil && !re.MatchString(s) {
-			return ruleMessage(f, label+" is not in the expected format")
+			return ruleMessage(f, l.T(idBadFormat, i18n.A("label", label)))
 		}
 	}
 	return ""

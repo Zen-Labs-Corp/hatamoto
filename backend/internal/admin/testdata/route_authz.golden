@@ -6,6 +6,7 @@ GET /admin/accept anon=200 editor=200 owner=200
 GET /admin/analytics anon=303 editor=503 owner=503
 GET /admin/analytics/agents/robots anon=303 editor=301 owner=301
 GET /admin/analytics/agents/{id} anon=303 editor=503 owner=503
+GET /admin/analytics/answers anon=303 editor=503 owner=503
 GET /admin/analytics/content anon=303 editor=503 owner=503
 GET /admin/analytics/conversions anon=303 editor=503 owner=503
 GET /admin/analytics/conversions/export.csv anon=303 editor=503 owner=503
@@ -48,6 +49,7 @@ GET /admin/entities/{id}/builder/seo anon=303 editor=404 owner=404
 GET /admin/entities/{id}/builder/translations anon=303 editor=404 owner=404
 GET /admin/entities/{id}/delete anon=303 editor=404 owner=404
 GET /admin/entities/{id}/edit anon=303 editor=404 owner=404
+GET /admin/entities/{id}/edit/crawler-sheet anon=303 editor=404 owner=404
 GET /admin/entities/{id}/edit/preview/{token} anon=404 editor=404 owner=404
 GET /admin/entities/{id}/share anon=303 editor=404 owner=404
 GET /admin/entities/{id}/translations anon=303 editor=404 owner=404
@@ -82,6 +84,7 @@ GET /admin/media/picker anon=303 editor=503 owner=503
 GET /admin/media/{id} anon=303 editor=404 owner=404
 GET /admin/media/{id}/delete anon=303 editor=404 owner=404
 GET /admin/media/{id}/file anon=303 editor=404 owner=404
+GET /admin/oauth/consent anon=303 editor=404 owner=404
 GET /admin/people anon=303 editor=503 owner=503
 GET /admin/people/duplicates anon=303 editor=503 owner=503
 GET /admin/people/new anon=303 editor=503 owner=503
@@ -138,6 +141,7 @@ GET /admin/settings/comments/commenters/{id}/erase anon=303 editor=403 owner=303
 GET /admin/settings/comments/commenters/{id}/export anon=303 editor=403 owner=303
 GET /admin/settings/comments/commenters/{id}/{action} anon=303 editor=503 owner=503
 GET /admin/settings/comments/enable anon=303 editor=403 owner=503
+GET /admin/settings/connected-apps anon=303 editor=403 owner=503
 GET /admin/settings/content-model anon=303 editor=403 owner=302
 GET /admin/settings/email anon=303 editor=403 owner=503
 GET /admin/settings/email/log anon=303 editor=403 owner=503
@@ -185,7 +189,11 @@ GET /admin/settings/locales/addresses anon=303 editor=403 owner=200
 GET /admin/settings/locales/business anon=303 editor=403 owner=200
 GET /admin/settings/locales/edit/{tag} anon=303 editor=403 owner=404
 GET /admin/settings/locales/new anon=303 editor=403 owner=200
+GET /admin/settings/locales/packs/install anon=303 editor=403 owner=503
+GET /admin/settings/locales/packs/remove/{name} anon=303 editor=403 owner=503
 GET /admin/settings/locales/remove/{tag} anon=303 editor=403 owner=404
+GET /admin/settings/locales/texts anon=303 editor=403 owner=503
+GET /admin/settings/locales/texts/import anon=303 editor=403 owner=503
 GET /admin/settings/media-limits anon=303 editor=403 owner=503
 GET /admin/settings/performance anon=303 editor=403 owner=503
 GET /admin/settings/performance/memory anon=303 editor=403 owner=503
@@ -300,6 +308,7 @@ GET /plugin-ui/_sdk/bridge.js anon=404 editor=404 owner=404
 GET /plugin-ui/{plugin}/{file...} anon=404 editor=404 owner=404
 PATCH /admin/{rest...} anon=303 editor=404 owner=404
 POST /admin/accept anon=200 editor=200 owner=200
+POST /admin/analytics/answers/draft anon=303 editor=403 owner=503
 POST /admin/analytics/crawlers/robots anon=303 editor=403 owner=503
 POST /admin/analytics/traffic/settings anon=303 editor=403 owner=503
 POST /admin/builder/blocks/{id}/detach anon=303 editor=404 owner=404
@@ -374,6 +383,7 @@ POST /admin/media/upload anon=303 editor=503 owner=503
 POST /admin/media/{id} anon=303 editor=404 owner=404
 POST /admin/media/{id}/delete anon=303 editor=404 owner=404
 POST /admin/media/{id}/replace anon=303 editor=404 owner=404
+POST /admin/oauth/consent anon=303 editor=404 owner=404
 POST /admin/overview/mark anon=303 editor=503 owner=503
 POST /admin/people anon=303 editor=503 owner=503
 POST /admin/people/merge anon=303 editor=503 owner=503
@@ -406,7 +416,9 @@ POST /admin/plugins/{name}/uninstall anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/update anon=303 editor=403 owner=503
 POST /admin/profile anon=303 editor=503 owner=503
 POST /admin/profile/complete anon=303 editor=503 owner=503
+POST /admin/profile/connected-apps/{id}/disconnect anon=303 editor=404 owner=404
 POST /admin/profile/density anon=303 editor=303 owner=303
+POST /admin/profile/language anon=303 editor=404 owner=404
 POST /admin/profile/overview/restore anon=303 editor=503 owner=503
 POST /admin/profile/password anon=303 editor=422 owner=422
 POST /admin/profile/security/codes anon=303 editor=303 owner=303
@@ -448,6 +460,8 @@ POST /admin/settings/comments/enable anon=303 editor=403 owner=503
 POST /admin/settings/comments/switch anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id} anon=303 editor=403 owner=503
 POST /admin/settings/comments/types/{id}/revoke anon=303 editor=403 owner=503
+POST /admin/settings/connected-apps anon=303 editor=403 owner=503
+POST /admin/settings/connected-apps/{id}/disconnect anon=303 editor=403 owner=503
 POST /admin/settings/email anon=303 editor=403 owner=503
 POST /admin/settings/email/log/{id}/resend anon=303 editor=403 owner=503
 POST /admin/settings/email/reset anon=303 editor=403 owner=503
@@ -493,11 +507,17 @@ POST /admin/settings/linking/rules/{id}/toggle anon=303 editor=503 owner=503
 POST /admin/settings/linking/suggestions/insert anon=303 editor=503 owner=503
 POST /admin/settings/locales/add anon=303 editor=403 owner=422
 POST /admin/settings/locales/addresses anon=303 editor=403 owner=422
+POST /admin/settings/locales/admin-language anon=303 editor=403 owner=404
 POST /admin/settings/locales/business/{tag} anon=303 editor=403 owner=404
 POST /admin/settings/locales/entry anon=303 editor=403 owner=422
 POST /admin/settings/locales/order anon=303 editor=403 owner=422
 POST /admin/settings/locales/organisation anon=303 editor=403 owner=303
+POST /admin/settings/locales/packs/confirm anon=303 editor=403 owner=503
+POST /admin/settings/locales/packs/install anon=303 editor=403 owner=503
+POST /admin/settings/locales/packs/remove/{name} anon=303 editor=403 owner=503
 POST /admin/settings/locales/remove/{tag} anon=303 editor=403 owner=404
+POST /admin/settings/locales/texts anon=303 editor=403 owner=503
+POST /admin/settings/locales/texts/import anon=303 editor=403 owner=503
 POST /admin/settings/locales/update/{tag} anon=303 editor=403 owner=404
 POST /admin/settings/media-limits anon=303 editor=403 owner=503
 POST /admin/settings/performance anon=303 editor=403 owner=503

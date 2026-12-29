@@ -1,0 +1,7 @@
+{{template "layouts/bare" .}}
+{{define "main"}}{{with .Data}}<h1>{{if .Allowed}}Returning you to {{.ClientName}}{{else}}Not connected{{end}}</h1>
+<p>If nothing happens, use the button.</p>
+<div class="hm-stack">
+{{template "hm/button" dict "Label" "Return to the app" "Variant" "primary" "Href" .Target}}
+</div>
+{{end}}{{end}}

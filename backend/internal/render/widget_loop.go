@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"strings"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/urlpattern"
 )
 
@@ -77,9 +78,16 @@ type loopX struct {
 	Over bool
 }
 
+// loopLink is a page link with its accessible label in the page locale.
+type loopLink struct {
+	PageLink
+	Label string
+}
+
 type loopPager struct {
-	Prev, Next string
-	Links      []PageLink
+	Prev, Next                string
+	Links                     []loopLink
+	Label, PrevText, NextText string
 }
 
 func prepLoop(w *widgetCtx) (any, error) {
@@ -137,7 +145,21 @@ func prepLoop(w *widgetCtx) (any, error) {
 		x.Items = append(x.Items, template.HTML(b.String())) // #nosec G203 -- markup of renderNodeIn, escaped there
 	}
 	if pager != nil && pager.TotalPages > 1 {
-		x.Pager = &loopPager{Prev: pager.PrevURL, Next: pager.NextURL, Links: paginate(pager)}
+		l := localizerOf(v)
+		pg := &loopPager{Prev: pager.PrevURL, Next: pager.NextURL, Label: l.T(idPagerLabel),
+			PrevText: l.T(idPagerPrevious), NextText: l.T(idPagerNext)}
+		for _, p := range paginate(pager) {
+			link := loopLink{PageLink: p}
+			switch {
+			case p.Gap:
+			case p.Current:
+				link.Label = l.T(idPagerCurrent, i18n.N(p.N))
+			default:
+				link.Label = l.T(idPagerPage, i18n.N(p.N))
+			}
+			pg.Links = append(pg.Links, link)
+		}
+		x.Pager = pg
 	}
 	return x, nil
 }

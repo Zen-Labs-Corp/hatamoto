@@ -10,6 +10,9 @@
 import { adminURL } from "@hm/adminpath";
 import { CANVAS_CONTRACT, ID_RE, parseFrameMessage, toBridge, validToBridge } from "@hm/canvas/protocol";
 import { contentHeight, crumbs, zoomScale } from "@hm/canvas/layout";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -40,8 +43,8 @@ export function styleCSS(entry, value) {
 }
 
 const hints = () => ({
-  header: { text: "The site header is part of the theme.", href: adminURL("/theme/menus"), label: "Edit menus" },
-  footer: { text: "The site footer is part of the theme.", href: adminURL("/settings/general#identity"), label: "Site settings" },
+  header: { text: tx(editorT(), "admin.js.cv_header_hint", "The site header is part of the theme."), href: adminURL("/theme/menus"), label: tx(editorT(), "admin.js.cv_edit_menus", "Edit menus") },
+  footer: { text: tx(editorT(), "admin.js.cv_footer_hint", "The site footer is part of the theme."), href: adminURL("/settings/general#identity"), label: tx(editorT(), "admin.js.cv_site_settings", "Site settings") },
 });
 
 /**
@@ -65,7 +68,7 @@ export function createCanvas(root, handlers, opts = {}) {
   const v2 = opts.v2 === true;
   const stage = h("div", { class: "hm-pe__stage" });
   const marks = h("div", { class: "hm-pe__marks", "data-hm-pe-marks": "" });
-  const frames = [0, 1].map((i) => h("iframe", { class: "hm-pe__frame hm-pe__frame--idle", sandbox: "allow-scripts", title: i === 0 ? "Page preview" : "Page preview (loading)", "aria-hidden": "true", tabindex: "-1" }));
+  const frames = [0, 1].map((i) => h("iframe", { class: "hm-pe__frame hm-pe__frame--idle", sandbox: "allow-scripts", title: i === 0 ? tx(editorT(), "admin.js.cv_page_preview", "Page preview") : tx(editorT(), "admin.js.cv_page_preview_loading", "Page preview (loading)"), "aria-hidden": "true", tabindex: "-1" }));
   stage.append(...frames, marks);
   root.append(stage);
 
@@ -155,7 +158,7 @@ export function createCanvas(root, handlers, opts = {}) {
       const on = i === active;
       f.classList.toggle("hm-pe__frame--idle", !on);
       f.setAttribute("aria-hidden", String(!on));
-      f.title = on ? "Page preview" : "Page preview (loading)";
+      f.title = on ? tx(editorT(), "admin.js.cv_page_preview", "Page preview") : tx(editorT(), "admin.js.cv_page_preview_loading", "Page preview (loading)");
     });
   }
 
@@ -411,7 +414,7 @@ export function createCanvas(root, handlers, opts = {}) {
       const box = layout[hint];
       const hh = hints()[hint];
       const chip = h("div", { class: "hm-pe__hint", role: "status" }, h("span", { text: hh.text }), h("a", { href: hh.href, text: hh.label }));
-      const close = h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost", "aria-label": "Dismiss the tip", text: "×" });
+      const close = h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost", "aria-label": tx(editorT(), "admin.js.cv_dismiss_tip", "Dismiss the tip"), text: "×" });
       close.addEventListener("click", () => {
         hint = null;
         drawMarks();

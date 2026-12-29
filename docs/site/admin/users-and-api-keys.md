@@ -97,6 +97,94 @@ curl -X PATCH -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
 
 A wrong field answers `422` with a `fields` list that names each one. **Read SEO settings** is enough for `GET` on the same address.
 
+### Routes a key can reach
+
+Of the routes that need sign-in, a key reaches only these; any other answers `403 {"error":"forbidden"}`, whatever its scopes.
+
+| Method and path | Scope |
+|---|---|
+| `GET /api/v1/entities/` | `read:entities` |
+| `GET /api/v1/entities/{id}` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions` | `read:entities` |
+| `GET /api/v1/entities/{id}/versions/{version}` | `read:entities` |
+| `GET /api/v1/history` | `write:settings` (owner-created keys) |
+| `GET /api/v1/history/{kind}/{id}` | `write:settings` (owner-created keys) |
+| `GET /api/v1/timeline` | `write:settings` (owner-created keys) |
+| `GET /api/v1/render/theme` | `read:entities` |
+| `POST /api/v1/render/preview` | `read:entities` |
+| `POST /api/v1/entities/` | `write:entities` |
+| `PUT /api/v1/entities/{id}` | `write:entities` |
+| `PATCH /api/v1/entities/{id}` | `write:entities` |
+| `PATCH /api/v1/entities/{id}/status` | `write:entities` |
+| `POST /api/v1/entities/{id}/restore/{version}` | `write:entities` |
+| `POST /api/v1/linking/suggest/{entity_id}` | `read:entities` |
+| `POST /api/v1/linking/insert` | `write:entities` |
+| `GET /api/v1/settings/seo` | `read:seo` |
+| `PATCH /api/v1/settings/seo` | `write:seo` |
+| `GET /api/v1/settings/site` | `write:settings` |
+| `PATCH /api/v1/settings/site` | `write:settings` |
+| `GET /api/v1/settings/site/theme` | `write:settings` |
+| `PUT /api/v1/settings/site/theme` | `write:settings` |
+| `GET /api/v1/settings/tracking` | `write:settings` |
+| `PUT /api/v1/settings/tracking` | `write:settings` |
+| `GET /api/v1/settings/site-access` | `write:settings` |
+| `PUT /api/v1/settings/site-access` | `write:settings` |
+| `GET /api/v1/themes/` | `write:themes` |
+| `GET /api/v1/themes/{name}/settings` | `write:themes` |
+| `PUT /api/v1/themes/{name}/settings` | `write:themes` |
+| `POST /api/v1/themes/upload` | `write:themes` |
+| `POST /api/v1/themes/install` | `write:themes` |
+| `POST /api/v1/themes/{name}/activate` | `write:themes` |
+| `GET /api/v1/media/` | `read:media` |
+| `POST /api/v1/media/upload` | `write:media` |
+| `GET /api/v1/forms/` | `read:forms` or `write:forms` |
+| `GET /api/v1/forms/{id}` | `read:forms` or `write:forms` |
+| `GET /api/v1/forms/{id}/submissions` | `read:forms` |
+| `POST /api/v1/forms/` | `write:forms` |
+| `PUT /api/v1/forms/{id}` | `write:forms` |
+| `DELETE /api/v1/forms/{id}` | `write:forms` |
+| `GET /api/v1/redirects/` | `read:entities` or `write:redirects` |
+| `GET /api/v1/redirects/explain` | `read:entities` or `write:redirects` |
+| `POST /api/v1/redirects/` | `write:redirects` |
+| `PUT /api/v1/redirects/{id}` | `write:redirects` |
+| `DELETE /api/v1/redirects/{id}` | `write:redirects` |
+| `GET /api/v1/menus/` | `read:entities` or `write:menus` |
+| `GET /api/v1/menus/{id}` | `read:entities` or `write:menus` |
+| `POST /api/v1/menus/` | `write:menus` |
+| `PUT /api/v1/menus/{id}` | `write:menus` |
+| `DELETE /api/v1/menus/{id}` | `write:menus` |
+| `POST /api/v1/menus/{id}/items` | `write:menus` |
+| `PUT /api/v1/menus/{id}/items` | `write:menus` |
+| `PUT /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
+| `DELETE /api/v1/menus/{id}/items/{itemId}` | `write:menus` |
+| `POST /api/v1/menus/{id}/items/reorder` | `write:menus` |
+| `GET /api/v1/terms/` | `read:entities` or `write:terms` |
+| `POST /api/v1/terms/` | `write:terms` |
+| `PUT /api/v1/terms/{id}` | `write:terms` |
+| `DELETE /api/v1/terms/{id}` | `write:terms` |
+| `GET /api/v1/schemas/` | `read:entities` |
+| `GET /api/v1/schemas/{id}` | `read:entities` |
+
+The three history routes are read-only. `GET /api/v1/history` lists the recorded versions of settings, menus, terms, redirects and other site objects, newest first. Its parameters are `kind`, `object_id` (needs `kind`), `from` and `to` (RFC 3339), `limit` (1 to 200, default 50) and `cursor`. `GET /api/v1/history/{kind}/{id}` returns one object as it was at `as_of` (RFC 3339, or `YYYY-MM-DD[THH:MM]` in the site timezone; the default is now) and answers `404` when it had no state then. `GET /api/v1/timeline` is the feed of the admin History page, with `kind` (repeatable), `from`, `to`, `limit` and `before` (the cursor of the previous page). A list answers `{"data": [...], "meta": {"next_cursor": "..."}}`, and `next_cursor` is `null` on the last page. Only owners, and keys an owner created with `write:settings`, can read history, because the recorded settings are the ones that scope guards. A key with only `read:entities` gets `403`. An editor, and a key an editor created, get `403`. Each kind also needs what its own route needs: `theme_settings` and `theme_active` need `write:themes`; `site_config` needs `write:settings`; `menu`, `menu_item`, `term`, `redirect`, `entity_schema` and `entity_published` need `read:entities` (or `write:menus`, `write:terms`, `write:redirects` for the first four of those); `media_meta` needs `read:media`. A key that cannot read a kind never sees rows of that kind: the kind is left out of an unfiltered list or timeline, a `kind=` filter for it returns no rows (a timeline with several `kind=` values keeps the ones the key can read), and `/history/{kind}/{id}` answers `404`. When the owner caps how long history is kept, `as_of` before the cap answers `410`, the timeline starts at the cap, and the list leaves out states that ended before it.
+
+`write:X` includes `read:X`, except that `write:forms` does not include `read:forms`; `*` includes all (owner-only scopes need an owner creator). `write:settings` also reads the site settings; there is no read-only settings scope. It also reads and changes Tracking and Site access; `PUT` on those merges, so omitted fields keep their stored value. The site access password is write-only: responses say only `has_password`. It does not include Settings > SEO. `write:themes` lists installed themes, installs and activates them, and reads and changes a theme's setting values; `PUT` merges the sent keys and validates them against the theme's settings schema (422 lists the fields), and a `null` value removes the stored value so the default applies again. It does not change the design tokens (`write:settings`). Upload takes the raw `.hmp` with `Content-Type: application/octet-stream` (at most 64 MB) and follows the same signature rules as Admin > Theme > Themes: signed by a trusted key, or unsigned only while the owner's opt-in is on. For example: `curl --data-binary @kumo.hmp -H "Content-Type: application/octet-stream" -H "X-API-Key: <your-key>" https://example.com/api/v1/themes/upload`. Install takes `{"name": "<theme>"}` from the configured registry, never a URL. Both accept themes only; a plugin or kit package is refused. When replacing a theme needs confirmation (a downgrade or another signer), the answer is 409 `confirmation_required` until you send the request again with `?confirm=true`. Activate answers 409 `missing_sections` with the list of section types the theme lacks until you send `{"force":true}`. Uploading a newer version of the active theme goes live at once. Uninstalling, the unsigned opt-in and developer mode stay in the admin. A theme that prints a setting as raw HTML lets a `write:themes` key change the markup of your public pages, so give the scope only to programs you trust. Every change made with a key is recorded in the audit log as that key. Form, redirect, menu, menu item, term and schema ids are UUIDs. Schema writes and `/api/v1/entities/{id}/terms` stay closed to keys. Form submissions stay read-only for keys (`read:forms`); deleting a form also deletes its submissions. This example creates a redirect:
+
+```bash
+curl -X POST -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
+  -d '{"source_path":"/old-contact","target_url":"/contact","status_code":301}' \
+  https://example.com/api/v1/redirects/
+```
+
+This example replaces every item of a menu:
+
+```bash
+curl -X PUT -H "X-API-Key: <your-key>" -H "Content-Type: application/json" \
+  -d '{"items":[{"key":"a","label":"About","link_type":"custom","url":"/about"},{"parent_key":"a","label":"Team","link_type":"custom","url":"/team"}]}' \
+  https://example.com/api/v1/menus/<menu-id>/items
+```
+
+The list replaces every item in one transaction, a parent comes before its children, and a bad item changes nothing.
+
 ### Edit safely when several programs write
 
 Every entity has a version that counts the versions of its content (its `attributes`). `GET /api/v1/entities/{id}` and every successful update, status change and restore return it as the `ETag` header, a strong tag such as `"9"` (creating an entry sets none). Send it back as `If-Match` and the change is applied only if nobody changed the entry in between:

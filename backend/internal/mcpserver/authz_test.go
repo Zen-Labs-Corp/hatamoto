@@ -91,3 +91,49 @@ func TestAuthorizerSeesKeySubject(t *testing.T) {
 		t.Errorf("scopes = %v", sub.Scopes)
 	}
 }
+
+// A write scope also passes the read tools of its own resource, and nothing
+// else: write:menus lists menus, write:redirects lists redirects.
+func TestWriteScopeListsItsResourceOverMCP(t *testing.T) {
+	s := &Server{mcp: mcp.NewServer(&mcp.Implementation{Name: "t", Version: "1"}, nil)}
+	s.registerContent()
+	allowed := func(tool string, scope hmauth.APIKeyScope, creator string) bool {
+		for _, spec := range s.specs {
+			if spec.name != tool {
+				continue
+			}
+			sub := authz.Subject{KeyID: "k", UserID: "u", CreatorRole: creator, Scopes: []string{string(scope)}}
+			ok, err := authz.Default().Can(t.Context(), sub, spec.action, authz.Object{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return ok
+		}
+		t.Fatalf("tool %s not registered", tool)
+		return false
+	}
+	for _, c := range []struct {
+		tool  string
+		scope hmauth.APIKeyScope
+		owner bool // creator is an owner (default editor)
+		want  bool
+	}{
+		{"menus_list", hmauth.ScopeWriteMenus, false, true},
+		{"menus_get", hmauth.ScopeWriteMenus, false, true},
+		{"redirects_list", hmauth.ScopeWriteRedirects, false, true},
+		{"redirects_list", hmauth.ScopeWriteMenus, false, false},
+		{"menus_list", hmauth.ScopeWriteRedirects, false, false},
+		{"menus_list", hmauth.ScopeReadEntities, false, true},
+		{"terms_list", hmauth.ScopeWriteTerms, true, true},
+		{"terms_list", hmauth.ScopeWriteTerms, false, false},
+		{"menus_list", hmauth.ScopeWriteTerms, true, false},
+	} {
+		creator := "editor"
+		if c.owner {
+			creator = "owner"
+		}
+		if got := allowed(c.tool, c.scope, creator); got != c.want {
+			t.Errorf("%s with %s: allowed = %v, want %v", c.tool, c.scope, got, c.want)
+		}
+	}
+}

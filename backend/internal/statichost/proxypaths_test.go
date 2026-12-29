@@ -13,7 +13,7 @@ func TestProxyPaths(t *testing.T) {
 		{Path: "/-/", Prefix: true}, {Path: "/.well-known/", Prefix: true, Fallback: true}, {Path: "/admin"}, {Path: "/admin/", Prefix: true},
 		{Path: "/api/", Prefix: true}, {Path: "/auth/", Prefix: true}, {Path: "/f/", Prefix: true},
 		{Path: "/fonts/", Prefix: true, Fallback: true}, {Path: "/forms/", Prefix: true},
-		{Path: "/hm-api"}, {Path: "/hm-api/", Prefix: true}, {Path: "/mcp"}, {Path: "/mcp/", Prefix: true}, {Path: "/media/", Prefix: true, Fallback: true}, {Path: "/p/", Prefix: true},
+		{Path: "/hm-api"}, {Path: "/hm-api/", Prefix: true}, {Path: "/mcp"}, {Path: "/mcp/", Prefix: true}, {Path: "/media/", Prefix: true, Fallback: true}, {Path: "/oauth/", Prefix: true}, {Path: "/p/", Prefix: true},
 		{Path: "/plugin-ui/", Prefix: true}, {Path: "/preview/", Prefix: true},
 		{Path: "/search"}, {Path: "/search", Locale: true}, {Path: "/theme/", Prefix: true, Fallback: true},
 		{Path: "/theme/assets/hm-live.js"},
@@ -45,7 +45,7 @@ func TestProxyPathsEmptyAndDeduped(t *testing.T) {
 
 func TestLiveSegment(t *testing.T) {
 	t.Parallel()
-	for _, s := range []string{"forms", "-", "f", "p", "api", "preview", "auth", "mcp", "plugin-ui"} {
+	for _, s := range []string{"forms", "-", "f", "p", "api", "preview", "auth", "mcp", "oauth", "plugin-ui"} {
 		if !LiveSegment(s) {
 			t.Errorf("%q must be live", s)
 		}

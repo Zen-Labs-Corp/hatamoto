@@ -12,7 +12,7 @@
 .hm-repeater__item > details > .hm-row { padding: 0 var(--space-4) var(--space-4); }
 .hm-repeater__item.sortable-ghost { opacity: 0.5; }
 .hm-sf-image { max-width: 240px; max-height: 160px; border-radius: var(--radius-md); border: 1px solid var(--border); object-fit: cover; }
-.hm-field__counter { text-align: right; font-size: var(--text-xs); }
+.hm-field__counter { text-align: end; font-size: var(--text-xs); }
 .hm-sf-group { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
 /* Sections (Options.Sections, business details): a hairline above each heading, short fields pair up, long ones and objects take the row.
    The section is the size container, so the pairs collapse with the card's width, not the viewport's. */

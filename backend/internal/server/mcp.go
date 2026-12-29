@@ -50,6 +50,10 @@ func (s *Server) mountMCP(r *httpx.Group) {
 		Design:         s.mcpDesign,
 		RenderPage:     s.mcpRenderPage,
 	}
+	if s.mcpOAuth != nil {
+		deps.Grants = s.mcpOAuth
+		deps.OAuthEnabled = s.mcpOAuthEnabled
+	}
 	if s.entityService != nil && s.taxonomyService != nil && s.termGroups != nil {
 		deps.Duplicator = entity.NewDuplicator(s.entityService, copyTerms{tax: s.taxonomyService, groups: s.termGroups})
 	}

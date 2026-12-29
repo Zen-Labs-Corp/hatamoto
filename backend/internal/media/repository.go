@@ -64,11 +64,13 @@ func (r *PostgresRepository) Create(ctx context.Context, m *Media) error {
 		RETURNING id, created_at, updated_at
 	`
 
-	err = conn.QueryRow(ctx, query,
+	err = database.QueryRowAs(ctx, conn, func(row pgx.Row) error {
+		return row.Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
+	}, query,
 		m.ID, m.Filename, m.OriginalFilename, m.MimeType, m.FileSize,
 		m.StorageProvider, m.StoragePath, m.PublicURL, m.Width, m.Height, variants,
 		m.AltText, m.Caption, m.Folder, m.UploadedBy, m.CreatedAt, m.UpdatedAt, m.Private,
-	).Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
+	)
 
 	if err != nil {
 		return fmt.Errorf("failed to create media: %w", err)
@@ -141,7 +143,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*Media,
 }
 
 // rebuildMimes are the image types that get resized copies.
-const rebuildMimes = `mime_type IN ('image/jpeg', 'image/png', 'image/webp') AND run_id IS NULL`
+const rebuildMimes = `mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif') AND run_id IS NULL`
 
 // ListImagesAfter implements Repository.
 func (r *PostgresRepository) ListImagesAfter(ctx context.Context, after uuid.UUID, limit int) ([]*Media, error) {
@@ -382,7 +384,7 @@ func (r *PostgresRepository) Update(ctx context.Context, m *Media) error {
 		RETURNING updated_at
 	`
 
-	result, err := conn.Exec(ctx, query,
+	result, err := database.ExecAs(ctx, conn, query,
 		m.ID, m.Filename, m.PublicURL, m.Width, m.Height, variants,
 		m.AltText, m.Caption, m.Folder, m.UpdatedAt, m.Credit,
 	)
@@ -410,7 +412,7 @@ func (r *PostgresRepository) UpdateFile(ctx context.Context, m *Media) error {
 		return fmt.Errorf("failed to marshal variants: %w", err)
 	}
 	m.UpdatedAt = time.Now()
-	result, err := conn.Exec(ctx, `
+	result, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_media
 		SET mime_type = $2, file_size = $3, width = $4, height = $5, variants = $6, updated_at = $7
 		WHERE id = $1`,
@@ -432,7 +434,7 @@ func (r *PostgresRepository) SetFileSize(ctx context.Context, id uuid.UUID, old,
 		return false, err
 	}
 	defer conn.Release()
-	result, err := conn.Exec(ctx, `
+	result, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_media SET file_size = $3, updated_at = now()
 		WHERE id = $1 AND file_size = $2 AND NOT private`, id, old, size)
 	if err != nil {
@@ -449,7 +451,7 @@ func (r *PostgresRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	defer conn.Release()
 
-	result, err := conn.Exec(ctx, `DELETE FROM hatamoto_media WHERE id = $1`, id)
+	result, err := database.ExecAs(ctx, conn, `DELETE FROM hatamoto_media WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete media: %w", err)
 	}

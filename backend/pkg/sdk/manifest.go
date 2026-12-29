@@ -206,6 +206,12 @@ type Manifest struct {
 	// visitor's verified email through access.visitor. Declare ^0.32.
 	SharesIdentity bool `json:"shares_identity,omitempty"`
 
+	// RewriteProvider (SDK 0.37) marks the plugin as the site's rewrite
+	// provider: the host asks it, through the answers.rewrite filter, for
+	// better wording of sentences. It needs the answers.rewrite permission and
+	// declares ^0.37. With two qualifying plugins the host has no source.
+	RewriteProvider bool `json:"rewrite_provider,omitempty"`
+
 	// Funcs are template functions: the theme calls plugin_<name>_<func>
 	// and the host calls the plugin's `func_<func>` export with JSON args.
 	Funcs []string `json:"funcs,omitempty"`
@@ -717,6 +723,9 @@ func (m Manifest) Validate() error {
 	if err := m.validateAccessVisitor(); err != nil {
 		return err
 	}
+	if err := m.validateAnswersRewrite(); err != nil {
+		return err
+	}
 	if err := m.validateAccessGate(); err != nil {
 		return err
 	}
@@ -733,14 +742,19 @@ func (m Manifest) Validate() error {
 }
 
 // validateHookTimeouts checks Limits.HookTimeoutsMS: every key names a hook
-// or export the plugin can have, every value is within 1..MaxTimeoutMS.
+// or export the plugin can have, every value is within 1..MaxTimeoutMS
+// (answers.rewrite: 1..MaxRewriteTimeoutMS).
 func (m Manifest) validateHookTimeouts() error {
 	for key, ms := range m.Limits.HookTimeoutsMS {
+		limit := uint64(MaxTimeoutMS)
+		if key == AnswersRewriteF.Name {
+			limit = MaxRewriteTimeoutMS
+		}
 		switch {
 		case ms == 0:
 			return fmt.Errorf("sdk: plugin %q: limits.hook_timeouts_ms[%q] is 0; a timeout must be at least 1 ms (omit the key for the default)", m.Name, key)
-		case ms > MaxTimeoutMS:
-			return fmt.Errorf("sdk: plugin %q: limits.hook_timeouts_ms[%q] %d above %d", m.Name, key, ms, MaxTimeoutMS)
+		case ms > limit:
+			return fmt.Errorf("sdk: plugin %q: limits.hook_timeouts_ms[%q] %d above %d", m.Name, key, ms, limit)
 		case !m.knownTimeoutKey(key):
 			return fmt.Errorf("sdk: plugin %q: limits.hook_timeouts_ms: unknown hook %q", m.Name, key)
 		}
@@ -769,6 +783,9 @@ func (m Manifest) HookTimeout(export string) time.Duration {
 	ms := uint64(DefaultActionTimeoutMS)
 	if strings.HasPrefix(export, "filter_") || strings.HasPrefix(export, "func_") {
 		ms = DefaultFilterTimeoutMS
+	}
+	if export == AnswersRewriteF.Export() {
+		ms = DefaultRewriteTimeoutMS
 	}
 	if v := m.Limits.HookTimeoutsMS[export]; v > 0 {
 		ms = v

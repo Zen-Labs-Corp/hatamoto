@@ -20,6 +20,9 @@ const maxFormPostBodySize = 1 << 20
 // the same code as the JSON endpoint and answers with a 303 back to the page.
 // Success appends ?submitted=1, any failure ?form_error=1.
 func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
+	if s.refuseAsOf(w, r) {
+		return
+	}
 	slug := r.PathValue("slug")
 	if slug == "" {
 		writeError(w, http.StatusBadRequest, "form slug is required")
@@ -39,7 +42,7 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, formPostRedirect("/", "form_error"), http.StatusSeeOther)
 			return
 		}
-		post, files, err = s.readMultipartSubmit(w, r, formObj)
+		post, files, err = s.readMultipartSubmit(w, r, formObj, s.visitorLocalizer(r.Context(), pagePath(r.Referer())))
 		if err != nil {
 			http.Redirect(w, r, formPostRedirect(safeLocalPath(post.Get("_redirect")), "form_error"), http.StatusSeeOther)
 			return
@@ -90,6 +93,7 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 		Referrer:  r.Referer(),
 		PageURL:   cmp.Or(ctl.Page, post.Get("page_url")),
 		Host:      r.Host,
+		Text:      s.visitorLocalizer(r.Context(), pagePath(cmp.Or(ctl.Page, post.Get("page_url")), r.Referer())),
 	})
 	if err != nil {
 		http.Redirect(w, r, formPostRedirect(back, "form_error"), http.StatusSeeOther)

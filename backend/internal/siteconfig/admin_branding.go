@@ -27,7 +27,7 @@ func (s *Store) SetAdminBranding(ctx context.Context, b AdminBrand) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET admin_brand_name = $1, admin_logo_url = $2, admin_accent = $3,
 		    admin_managed_by_text = $4, admin_managed_by_url = $5, updated_at = NOW()

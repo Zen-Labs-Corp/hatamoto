@@ -194,6 +194,9 @@ func runThemeCheck(args []string, out io.Writer) error {
 	for _, w := range themeURLWarnings(files, hosts) {
 		fmt.Fprintf(out, "warning: %s\n", w)
 	}
+	for _, w := range themeTemplateWarnings(files) {
+		fmt.Fprintf(out, "warning: %s\n", w)
+	}
 	fmt.Fprintf(out, "ok: theme %s v%s\n", m.Name, m.Version)
 	if o.screenshotOut != "" {
 		return writeScreenshot(o.screenshotOut, m, shot, out)

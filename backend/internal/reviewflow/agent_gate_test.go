@@ -200,3 +200,17 @@ func TestSubmitRequesterFromPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentGateGrantRequester(t *testing.T) {
+	agentRig(t, &fakePolicy{d: Decision{Outcome: agentpolicystate.OutcomeRequireReview}})
+	ctx := authzctx.With(context.Background(), authz.Subject{UserID: "creator", Role: "owner"})
+	ctx = auditctx.With(ctx, auditctx.Actor{ID: "creator", Name: "Pat (Example MCP client)", Kind: audit.KindGrant, KeyID: testKeyID, Via: "mcp"})
+	got, err := (&AgentGate{Inner: &fakeInner{}}).Plan(ctx, testEntity(), entity.ReviewPublish)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := entity.ReviewPlan{Held: true, Stages: []entity.ReviewStage{{Name: "Review", Group: "reviewers"}}, Requester: "mcp-grant:" + testKeyID}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("plan = %+v, want %+v", got, want)
+	}
+}

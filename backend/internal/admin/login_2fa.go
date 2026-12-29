@@ -119,7 +119,7 @@ func (a *Admin) handleLoginTwoStep(w http.ResponseWriter, r *http.Request, ps Pa
 	ctx := r.Context()
 	if len(a.deps.PendingKey) == 0 {
 		a.logger().Error("two-step sign-in has no pending key")
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not sign you in. Try again in a moment.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAuthTryLater)
 		return
 	}
 	ip := middleware.GetClientIP(r)
@@ -158,7 +158,7 @@ func (a *Admin) renderTwoStep(w http.ResponseWriter, r *http.Request, status int
 	if f, err := a.deps.TwoFactor.Status(r.Context(), p.UserID); err == nil {
 		d.Passkey = f.Passkeys > 0
 	}
-	v := a.NewView(w, r, "Two-step sign-in")
+	v := a.newViewT(w, r, msgAuthTwoStepTitle)
 	v.Data = d
 	a.Render(w, r, status, "auth/two-step", v)
 }
@@ -204,11 +204,11 @@ func (a *Admin) handleTwoStep(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, twofactor.ErrWrongCode):
 		a.logger().Info("second step refused", "ip", middleware.GetClientIP(r))
 		a.auditSignInFailed(r, p.UserID.String(), p.UserID.String(), ReasonSecondFactor, map[string]any{"method": method})
-		a.renderTwoStep(w, r, http.StatusUnprocessableEntity, p, recovery, &Flash{Kind: "error", Message: loginMessage2FA})
+		a.renderTwoStep(w, r, http.StatusUnprocessableEntity, p, recovery, &Flash{Kind: "error", Message: a.T(r, msgAuthCodeFailed)})
 		return
 	case err != nil:
 		a.logger().Error("second step failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not sign you in. Try again in a moment.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAuthTryLater)
 		return
 	}
 	a.completeSignIn(w, r, ps, p.UserID, p.Next, authstate.ParseVia(p.Via), method)
@@ -233,6 +233,3 @@ func (a *Admin) completeSignIn(w http.ResponseWriter, r *http.Request, ps Passwo
 	a.clearPending(w, r)
 	a.finishSignIn(w, r, token, SafeNextFor(a.adminPath, next))
 }
-
-// loginMessage2FA is the only thing a failed second step says.
-const loginMessage2FA = "That code did not work. Check it and try again."

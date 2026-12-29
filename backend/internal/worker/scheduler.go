@@ -51,6 +51,7 @@ type Scheduler struct {
 	agentVerifyWorker          *agents.VerifyWorker
 	pruneWorker                *PruneWorker
 	versionWorker              *EntityVersionWorker
+	historyWorker              *HistoryRetentionWorker
 	versionEvery               time.Duration // 0: daily
 	logger                     *slog.Logger
 
@@ -254,6 +255,9 @@ func (s *Scheduler) SetEntityVersionWorker(worker *EntityVersionWorker) {
 func (s *Scheduler) SetEntityVersionInterval(d time.Duration) {
 	s.versionEvery = d
 }
+
+// SetHistoryRetentionWorker registers the history cap job.
+func (s *Scheduler) SetHistoryRetentionWorker(w *HistoryRetentionWorker) { s.historyWorker = w }
 
 // Schedule runs fn every `every` (at least a minute; the first run is one
 // period from now) under id, replacing a job with the same id. Jobs added
@@ -707,6 +711,11 @@ func (s *Scheduler) Start(ctx context.Context) {
 		} else {
 			s.startFixed(ctx, "entity_versions", 10*time.Minute, 24*time.Hour, s.versionWorker.Run)
 		}
+	}
+
+	// The owner's history cap, on its own job so it runs without entity_versions.
+	if s.historyWorker != nil {
+		s.startFixed(ctx, "history_retention", 12*time.Minute, 24*time.Hour, s.historyWorker.Run)
 	}
 
 	s.dynMu.Lock()

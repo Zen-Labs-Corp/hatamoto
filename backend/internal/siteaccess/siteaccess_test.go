@@ -42,6 +42,7 @@ func TestBypass(t *testing.T) {
 		"/media/a.png": true, "/media/2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3/a.png": true, "/media/2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3/a": true,
 		"/media": false, "/media/": false, "/media/press": false, "/media/press/": false, "/theme/assets/a.css": true, "/fonts/" + strings.Repeat("a", 64) + ".woff2": true, "/fonts/aaaa.woff2": false, "/fonts/guides/pairing": false, "/fonts/" + strings.Repeat("a", 64) + ".woff2/x": false, "/fonts/": false, "/font": false, "/fontsx": false,
 		"/favicon.ico": true, "/auth/login": true, "/mcp": true, "/api/v1/public/agent-logs": true, "/api/v1/public/agent-logs/x": false, "/mcpx": false,
+		"/oauth/register": true, "/oauth/token": true, "/oauth/revoke": true, "/oauth/authorize": false, "/oauthx": false,
 		"/": false, "/about": false, "/sitemap.xml": false,
 		"/robots.txt": false, "/apiary": false, "/-/site-access": false,
 		"/-/pm/a.b": true, "/-/pm": false, "/-/pmx/a": false, "/-/ff/abc.def": true, "/-/ff": false, "/-/ffx/a": false, "/-/comments/x": false,

@@ -1,20 +1,20 @@
 {{template "layouts/bare" .}}
 {{define "modules"}}@hm/passkey{{end}}
-{{define "main"}}{{with .Data}}<h1>Two-step sign-in</h1>
-<p>{{if .Recovery}}Enter one of your recovery codes. Each one works once.{{else}}Enter the 6-digit code from your authenticator app.{{end}}</p>
+{{define "main"}}{{with .Data}}<h1>{{tr $ "admin.auth.two_step_title"}}</h1>
+<p>{{if .Recovery}}{{tr $ "admin.auth.recovery_intro"}}{{else}}{{tr $ "admin.auth.code_intro"}}{{end}}</p>
 {{with .Status}}<div id="two-step-status">{{template "hm/flash" (dict "Kind" .Kind "Message" .Message "Inline" true)}}</div>{{end}}
 <form method="post" action="{{adminPath}}/login/2fa" class="hm-stack hm-bare__form">
 {{template "hm/csrf" $}}
 {{if .Recovery}}<input type="hidden" name="recovery" value="1">{{end}}
-{{if .Recovery}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" "Recovery code" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "off" "autofocus" "autofocus" "autocapitalize" "characters" "spellcheck" "false" "aria-describedby" "two-step-status") (attrmap "autocomplete" "off" "autofocus" "autofocus" "autocapitalize" "characters" "spellcheck" "false"))}}
-{{else}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" "Code" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "autofocus" "autofocus" "aria-describedby" "two-step-status") (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "autofocus" "autofocus"))}}
+{{if .Recovery}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" (tr $ "admin.auth.recovery_code") "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "off" "autofocus" "autofocus" "autocapitalize" "characters" "spellcheck" "false" "aria-describedby" "two-step-status") (attrmap "autocomplete" "off" "autofocus" "autofocus" "autocapitalize" "characters" "spellcheck" "false"))}}
+{{else}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" (tr $ "admin.auth.code") "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "autofocus" "autofocus" "aria-describedby" "two-step-status") (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "autofocus" "autofocus"))}}
 {{end}}{{template "hm/foot"}}
-{{template "hm/button" dict "Label" "Verify" "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.auth.verify") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}
 </form>
 {{if .Passkey}}<div class="hm-bare__alt">
-{{template "hm/button" dict "Label" "Use a passkey instead" "Variant" "secondary" "Type" "button" "Attrs" (attrmap "data-passkey" "1" "hidden" "hidden")}}
-<p id="passkey-status" class="hm-muted" role="status" aria-live="polite"></p>
+{{template "hm/button" dict "Label" (tr $ "admin.auth.use_passkey") "Variant" "secondary" "Type" "button" "Attrs" (attrmap "data-passkey" "1" "hidden" "hidden")}}
+<p id="passkey-status" class="hm-muted" role="status" aria-live="polite"{{with trScript $ "admin.js.passkey_cancelled" "admin.sudo.failed"}} data-hm-t="{{.}}"{{end}}></p>
 </div>{{end}}
-<p class="hm-bare__links hm-bare__links--start">{{if .Recovery}}<a href="{{adminPath}}/login/2fa">Use your authenticator app</a>{{else}}<a href="{{adminPath}}/login/2fa?recovery=1">Use a recovery code</a>{{end}} · <a href="{{adminPath}}/login">Start over</a></p>
+<p class="hm-bare__links hm-bare__links--start">{{if .Recovery}}<a href="{{adminPath}}/login/2fa">{{tr $ "admin.auth.use_app"}}</a>{{else}}<a href="{{adminPath}}/login/2fa?recovery=1">{{tr $ "admin.auth.use_recovery"}}</a>{{end}} · <a href="{{adminPath}}/login">{{tr $ "admin.auth.start_over"}}</a></p>
 {{end}}{{end}}

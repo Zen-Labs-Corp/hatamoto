@@ -4,6 +4,9 @@
 // 422 maps its messages by field id and lets the person fix and save again; a network error
 // keeps the changes dirty so the next save retries.
 import { mapSaveReply } from "@hm/builder/savereply";
+import { tx } from "@hm/shelllogic";
+
+const fdT = () => globalThis.document?.querySelector?.("[data-hm-fd-t]");
 
 /**
  * onState(state, message), onErrors({[field_id]: message}, summary) (called with {} after a clean save).
@@ -34,9 +37,9 @@ export function createFormSaver({ url, version, getDoc, onState = () => {}, onEr
       });
       body = await r.json().catch(() => ({}));
       res = mapSaveReply(r.status, body);
-      if (r.status === 422) res = { invalid: true, message: body.error || "Some things need attention." };
+      if (r.status === 422) res = { invalid: true, message: body.error || tx(fdT(), "admin.js.fd_save_attention", "Some things need attention.") };
     } catch {
-      res = { ok: false, message: "The form could not be saved. Check your connection and try again." };
+      res = { ok: false, message: tx(fdT(), "admin.js.fd_save_failed", "The form could not be saved. Check your connection and try again.") };
     }
     if (res.ok) {
       version = res.version ?? version;
@@ -45,7 +48,7 @@ export function createFormSaver({ url, version, getDoc, onState = () => {}, onEr
       set(dirty ? "pending" : "saved");
     } else if (res.conflict) {
       version = res.version ?? version;
-      set("conflict", "This form was changed in another tab. Reload to see the latest.");
+      set("conflict", tx(fdT(), "admin.js.fd_save_conflict", "This form was changed in another tab. Reload to see the latest."));
     } else if (res.stop) {
       set("stopped", res.message);
     } else if (res.invalid) {

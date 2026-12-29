@@ -178,6 +178,26 @@ func TestUpdateSeedsOnlyNewLocationsOfActiveTheme(t *testing.T) {
 	}
 }
 
+// A location declared with no defaults in one version and given defaults in
+// the next is seeded by that update, as long as no menu holds it.
+func TestUpdateSeedsLocationThatGainedDefaults(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t)
+	svc := r.menuSvc()
+	r.installTheme(r.menuTheme("1.0.0", `"topbar":{"title":"Top bar"}`))
+	if err := r.mgr.Activate(ctx, "sunrise", true); err != nil {
+		t.Fatal(err)
+	}
+	if n := countMenus(t, r); n != 0 {
+		t.Fatalf("menus = %d before defaults, want 0", n)
+	}
+	r.installTheme(r.menuTheme("1.1.0", `"topbar":{"title":"Top bar","default":[{"label":"Shop","url":"/shop"}]}`))
+	m := menusAt(t, svc, "topbar")
+	if m == nil || len(m.Items) != 1 || m.Items[0].Label != "Shop" {
+		t.Fatalf("topbar menu = %+v", m)
+	}
+}
+
 func TestUpdateOfInactiveThemeSeedsNothing(t *testing.T) {
 	r := newRig(t)
 	r.menuSvc()

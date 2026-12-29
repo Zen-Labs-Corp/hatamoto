@@ -2,6 +2,8 @@ package app
 
 import (
 	"bytes"
+	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,7 +14,7 @@ import (
 )
 
 func TestParseArgsRoutesPackageCommands(t *testing.T) {
-	for _, args := range [][]string{{"keys", "generate"}, {"theme", "pack", "d"}, {"theme", "check", "d"}, {"plugin", "pack", "d"}, {"plugin", "pack", "--list-dirs"}, {"theme", "dev", "d"}, {"package", "install", "f"}, {"registry", "page", "f"}, {"registry", "index", "d"}} {
+	for _, args := range [][]string{{"keys", "generate"}, {"theme", "pack", "d"}, {"theme", "check", "d"}, {"plugin", "pack", "d"}, {"plugin", "pack", "--list-dirs"}, {"theme", "dev", "d"}, {"package", "install", "f"}, {"package", "remove", "language-pack", "fr"}, {"registry", "page", "f"}, {"registry", "index", "d"}} {
 		if cmd, err := parseArgs(args); err != nil || cmd != cmdPackages {
 			t.Errorf("%v: %v %v", args, cmd, err)
 		}
@@ -149,5 +151,43 @@ func TestPluginPackListDirs(t *testing.T) {
 	err := runPack(packages.KindPlugin, []string{"d", "--list-dirs"}, &out)
 	if err == nil || !strings.Contains(err.Error(), "--list-dirs") {
 		t.Errorf("positional with --list-dirs: %v", err)
+	}
+}
+
+func TestPackageRemoveUsage(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	for _, args := range [][]string{nil, {"language-pack"}, {"plugin", "x"}, {"language-pack", "fr", "extra"}} {
+		err := runPackageRemove(context.Background(), args, slog.New(slog.DiscardHandler), &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "usage: hatamoto package remove language-pack <tag>") {
+			t.Errorf("%v: err = %v, want the usage error", args, err)
+		}
+	}
+}
+
+func TestPluginPackOfLanguagePackDirNamesI18nPack(t *testing.T) {
+	dir := checkPackDir(t, false, nil)
+	var out bytes.Buffer
+	err := runPack(packages.KindPlugin, []string{dir, "--out", filepath.Join(t.TempDir(), "x.hmp")}, &out)
+	if err == nil || !strings.Contains(err.Error(), "use `hatamoto i18n pack`") {
+		t.Errorf("a language pack dir through `plugin pack`: %v", err)
+	}
+}
+
+func TestPackCommand(t *testing.T) {
+	for k, want := range map[packages.Kind]string{
+		packages.KindLanguagePack: "hatamoto i18n pack",
+		packages.KindKit:          "hatamoto kit pack",
+		packages.KindPlugin:       "hatamoto plugin pack",
+	} {
+		if got := packCommand(k); got != want {
+			t.Errorf("packCommand(%s) = %q, want %q", k, got, want)
+		}
+	}
+}
+
+func TestI18nPackRefusesListDirs(t *testing.T) {
+	var out bytes.Buffer
+	if err := runPack(packages.KindLanguagePack, []string{"--list-dirs"}, &out); err == nil {
+		t.Error("--list-dirs must not be a flag of i18n pack")
 	}
 }

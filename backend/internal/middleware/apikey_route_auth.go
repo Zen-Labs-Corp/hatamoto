@@ -37,9 +37,13 @@ func keyRoutePattern(p string) *regexp.Regexp { return regexp.MustCompile(p) }
 var (
 	entityPath = keyRoutePattern(`^/api/v1/entities/[^/]+/?$`)
 
-	// formID matches a form UUID, so literal siblings such as /forms/export
-	// never reach a key.
+	// formID matches a UUID (forms, redirects, menus, terms, schemas), so literal siblings such as
+	// /forms/export never reach a key.
 	formID = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
+
+	// themeName is one theme-name-shaped segment. Real names match sdk.NamePattern;
+	// the handler answers 404 for anything not installed.
+	themeName = `[a-z0-9][a-z0-9-]{0,39}`
 
 	// keyRoutes is the complete, fail-closed list of routes an API key may
 	// reach through AuthOrAPIKey. Anything not listed is 403, whatever the
@@ -49,6 +53,11 @@ var (
 		{http.MethodGet, keyRoutePattern(`^/api/v1/entities/?$`), authz.ActionEntityRead},
 		{http.MethodGet, entityPath, authz.ActionEntityRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/entities/[^/]+/versions(/[^/]+)?/?$`), authz.ActionEntityRead},
+		// History for owner-created keys: raw versions, one object as of T, the site timeline.
+		// Object ids are text ("site", theme names), so the id segment is not a UUID.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/history/?$`), authz.ActionHistoryRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/history/[a-z_]+/[^/]+/?$`), authz.ActionHistoryRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/timeline/?$`), authz.ActionHistoryRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/render/theme/?$`), authz.ActionRenderPreview},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/render/preview/?$`), authz.ActionRenderPreview},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/entities/?$`), authz.ActionEntityCreate},
@@ -65,13 +74,68 @@ var (
 		// Settings > SEO: read and partial update only.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/seo/?$`), authz.ActionSettingsSEORead},
 		{http.MethodPatch, keyRoutePattern(`^/api/v1/settings/seo/?$`), authz.ActionSettingsSEOWrite},
+		// Settings > General (site settings and theme design tokens), Tracking and Site
+		// access: read and change need write:settings (owner-created keys only); there is
+		// no read-only settings scope.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site/?$`), authz.ActionSettingsManage},
+		{http.MethodPatch, keyRoutePattern(`^/api/v1/settings/site/?$`), authz.ActionSettingsManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site/theme/?$`), authz.ActionSettingsManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site/theme/?$`), authz.ActionSettingsManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/tracking/?$`), authz.ActionSettingsManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/settings/site-access/?$`), authz.ActionSettingsManage},
+		// Themes: list installed themes, read and change a theme's settings
+		// values, upload or install (registry, by name) a theme and activate one;
+		// write:themes (owner-created keys only). Uninstall is not here.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/?$`), authz.ActionThemeManage},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/themes/` + themeName + `/settings/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/upload/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/install/?$`), authz.ActionThemeManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/themes/` + themeName + `/activate/?$`), authz.ActionThemeManage},
 		// Media: list and upload only; per-item routes stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/media/?$`), authz.ActionMediaRead},
 		{http.MethodPost, keyRoutePattern(`^/api/v1/media/upload/?$`), authz.ActionMediaUpload},
-		// Forms: read-only. Single submissions and every write stay closed.
+		// Forms: list and get read (read:forms or write:forms); create, update and
+		// delete need write:forms (owner-created keys only). Submissions: list with
+		// read:forms only; single submissions and every submission write stay closed.
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormRead},
 		{http.MethodGet, keyRoutePattern(`^/api/v1/forms/` + formID + `/submissions/?$`), authz.ActionFormSubmissionRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/forms/?$`), authz.ActionFormManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/forms/` + formID + `/?$`), authz.ActionFormManage},
+		// Redirects: list and explain read (read:entities or write:redirects, as
+		// MCP redirects_list); create, update and delete need write:redirects.
+		// Ids are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/redirects/explain/?$`), authz.ActionRedirectRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/redirects/?$`), authz.ActionRedirectManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/redirects/` + formID + `/?$`), authz.ActionRedirectManage},
+		// Menus: list and get read (read:entities or write:menus); every write,
+		// including PUT /menus/{id}/items (replace all), needs write:menus. Ids
+		// are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/menus/?$`), authz.ActionMenuRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/menus/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/?$`), authz.ActionMenuManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/` + formID + `/?$`), authz.ActionMenuManage},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/menus/` + formID + `/items/reorder/?$`), authz.ActionMenuManage},
+		// Terms: list reads (read:entities or write:terms); create, update and
+		// delete need write:terms (owner-created keys only). Ids are UUIDs.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/terms/?$`), authz.ActionTermRead},
+		{http.MethodPost, keyRoutePattern(`^/api/v1/terms/?$`), authz.ActionTermManage},
+		{http.MethodPut, keyRoutePattern(`^/api/v1/terms/` + formID + `/?$`), authz.ActionTermManage},
+		{http.MethodDelete, keyRoutePattern(`^/api/v1/terms/` + formID + `/?$`), authz.ActionTermManage},
+		// Schemas: read only (read:entities). Schema writes stay owner-session only.
+		{http.MethodGet, keyRoutePattern(`^/api/v1/schemas/?$`), authz.ActionSchemaRead},
+		{http.MethodGet, keyRoutePattern(`^/api/v1/schemas/` + formID + `/?$`), authz.ActionSchemaRead},
 	}
 )
 

@@ -4,6 +4,50 @@ Hatamoto serves the [Model Context Protocol](https://modelcontextprotocol.io) at
 
 ## Connect
 
+There are two ways in. MCP clients that support sign-in can connect as a person. Scripts and servers use an API key.
+
+### Sign in (MCP clients that support it)
+
+An owner turns this on under Settings > Integrations > Connected apps with the switch "Let people connect MCP clients by signing in". It is off by default and needs `PUBLIC_BASE_URL` to be set. Turning it on lets anyone who registers a client and starts a sign-in learn the admin address ([ADR 0020](adr/0020-mcp-oauth-sign-in.md)).
+
+Point the client at `https://your-site/mcp`. The first request gets a `401` whose `resource_metadata` tells the client where sign-in lives. The client registers itself, then sends the person to the admin sign-in. The site's sign-in rules apply, including password, passkey, provider sign-in and two-step sign-in. After that the person sees a consent screen with "Read only" or "Read and edit". The client chose its own name and the site has not verified it, so check the name and the return address before you allow. Return addresses must be `https` or loopback `http`; custom schemes are refused. "Read and edit" lets the app change content as you, so choose it only for apps you trust.
+
+The connection acts as that person and never beyond their current role: owner-only scopes are given to owners only. It stops when the account is removed, when access ends or on "Sign out everywhere". The access token lasts 1 hour. The refresh token lasts 30 days and rotates on every use.
+
+#### What each role may do
+
+The connection is limited by one question, asked as the person with their current role on every call: may this person decide reviews? Owners, Editors and Reviewers may, so their connections publish and change live content as they would in the admin. Authors, Contributors and Read-only people may not, so their connections cannot make content go live or come offline directly ([ADR 0021](adr/0021-role-scoped-mcp-connections.md)). If the check fails, the connection is limited.
+
+| Role | Publish or unpublish | Change live content | Drafts |
+|---|---|---|---|
+| Owner, Editor | Yes, as in the admin | Yes, as in the admin | Create and change any |
+| Reviewer | Yes, as in the admin | Yes, as in the admin | Change any; cannot create |
+| Author | No. A publish waits for review when a review rule holds it, otherwise it is refused. Unpublish is refused | Own entries only. The change waits for review when a review rule holds it, otherwise it is refused | Create; change own |
+| Contributor | No. A publish waits for review when a review rule holds it, otherwise it is refused. Unpublish is refused | Own entries only, as for an Author | Create; change own drafts |
+| Read-only | No | No | No |
+
+The limit covers every write path, not only `entities_publish` and `entities_unpublish`: `entities_update`, `entities_restore`, `builder_apply_ops` and a move under another parent with `entities_reorder`. Turning on a person's Public flag counts as publishing. A change to a reusable block or theme part counts as a change to live content, because pages show it at once. If an editor publishes a draft while a limited connection is saving it, the save is refused. Tools are not hidden: `tools/list` is the same for every role, and a tool the person cannot use is refused when it is called.
+
+A refusal names the role and the next step. Match on the `forbidden: ` prefix. Examples:
+
+```text
+forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.
+forbidden: your role (Author) cannot unpublish through an MCP client. Unpublish it in the admin, or ask an editor.
+forbidden: your role (Contributor) cannot change live content directly, and no review step holds this change. Ask an editor.
+forbidden: your role (Author) cannot change this entry. Ask an editor.
+forbidden: your role (Contributor) cannot publish. Ask an editor or reviewer to publish it.
+forbidden: your role (Editor) cannot change SEO settings. This needs an owner.
+forbidden: this connection was approved as Read only. Connect again and choose Read and edit.
+forbidden: connections made by signing in cannot read analytics. Use an API key created by an owner.
+forbidden: your role (Read-only) cannot create entries. Ask an editor.
+```
+
+A held change is not an error: it returns the `pending_review` result described under [Scopes](#scopes). API keys are not limited this way and keep their texts (`the API key lacks the <scope> scope` and the others).
+
+A person disconnects their own apps under Your profile > Connected apps. Owners can disconnect any connection under Settings > Integrations > Connected apps. Switching the setting off refuses new and existing connections without deleting them.
+
+### API key (scripts and servers)
+
 1. Create an API key in the admin (or `POST /api/v1/api-keys`) with the scopes the agent needs.
 2. Point the client at `https://your-site/mcp` and send `Authorization: Bearer nxk_...`.
 
@@ -11,21 +55,21 @@ Hatamoto serves the [Model Context Protocol](https://modelcontextprotocol.io) at
 { "mcpServers": { "hatamoto": { "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer nxk_..." } } } }
 ```
 
-No key, or a revoked/expired key, gets `401`. The key's rate limit applies to every HTTP request to `/mcp` (initialize, list, ping and tool calls alike; over the limit: `429`). Idle sessions are closed after 30 minutes.
+No key or token, or a revoked or expired one, gets `401`. The key's rate limit applies to every HTTP request to `/mcp` (initialize, list, ping and tool calls alike; over the limit: `429`). A signed-in connection is rate limited per connection in the same way. Idle sessions are closed after 30 minutes.
 
 **Origin.** A request with an `Origin` header (a browser) must come from the site's own origin (`PUBLIC_BASE_URL`) or one listed in `HATAMOTO_MCP_ALLOWED_ORIGINS` (comma-separated); anything else gets `403`. Clients without an `Origin` header (agents, CLIs) are not affected. Behind a reverse proxy on the same host (Caddy, nginx) nothing else is needed: the SDK's loopback `Host` check is off because every request already needs a secret bearer key.
 
 ## Scopes
 
-Each tool needs one scope. A `read:*` scope cannot call a write tool; `write:entities` implies `read:entities`; `*` allows all, except that `read:seo`, `write:seo` and `write:terms` (also through `*`) work only while the key's creator is an owner; a key created by an editor does not get them. Media, menus, redirects and terms have their own write scopes: `write:entities` does **not** grant them, and existing keys do not gain them. `write:menus`, `write:redirects` and `write:terms` are MCP-only. `read:media` and `write:media` also unlock two REST routes: `GET /api/v1/media/` (list) and `POST /api/v1/media/upload`; `write:media` implies `read:media`. `read:seo` and `write:seo` also unlock one REST route, `GET|PATCH /api/v1/settings/seo`; otherwise REST API keys reach nothing but entities, linking and those media, SEO and forms routes. `write:seo` implies `read:seo`. `read:forms` has no MCP tool; it unlocks `GET` on `/api/v1/forms`, `/api/v1/forms/{id}` and `/api/v1/forms/{id}/submissions`.
+Each tool needs one scope. A `read:*` scope cannot call a write tool; `write:entities` implies `read:entities` (`write:forms` does not imply `read:forms`); `*` allows all, except that `read:seo`, `write:seo`, `write:terms`, `write:forms`, `write:settings` and `write:themes` (also through `*`) work only while the key's creator is an owner; a key created by an editor does not get them. Media, menus, redirects and terms have their own write scopes: `write:entities` does **not** grant them, and existing keys do not gain them (except through `*`). `write:terms` also unlocks `POST /api/v1/terms/` and `PUT` and `DELETE /api/v1/terms/{id}`; listing (`GET /api/v1/terms/`) needs `read:entities` or `write:terms`, as `terms_list` does. `write:forms` has no MCP tool; it unlocks `POST /api/v1/forms/` and `PUT` and `DELETE /api/v1/forms/{id}`, and lists forms (`GET /api/v1/forms/`, `/{id}`). It cannot list or open stored submissions, but changing a form's settings can send future submissions to another address (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions: give it only to programs you trust with your form data. `write:settings` has no MCP tool; it unlocks `GET|PATCH /api/v1/settings/site` (including `favicon_url`), `GET|PUT /api/v1/settings/site/theme` (design tokens), `GET|PUT /api/v1/settings/tracking` and `GET|PUT /api/v1/settings/site-access`. `write:themes` has no MCP tool; it unlocks `GET /api/v1/themes/`, `GET|PUT /api/v1/themes/{name}/settings`, `POST /api/v1/themes/upload`, `POST /api/v1/themes/install` and `POST /api/v1/themes/{name}/activate`. `write:menus` also unlocks `POST /api/v1/menus/`, `PUT` and `DELETE /api/v1/menus/{id}`, `POST` and `PUT /api/v1/menus/{id}/items` (`PUT` replaces every item), `PUT` and `DELETE /api/v1/menus/{id}/items/{itemId}` and `POST /api/v1/menus/{id}/items/reorder`. `write:redirects` also unlocks `POST /api/v1/redirects/`, `PUT` and `DELETE /api/v1/redirects/{id}`; listing (`GET /api/v1/redirects/`, `GET /api/v1/redirects/explain`) needs `read:entities` or `write:redirects`, as `redirects_list` does. A write scope for menus, redirects, terms or forms also lists that resource: `write:menus` passes `menus_list`, `menus_get` and `GET /api/v1/menus/`, `write:redirects` passes `redirects_list` and the redirect `GET` routes, `write:terms` passes `terms_list` and `GET /api/v1/terms/`, and `write:forms` passes `GET /api/v1/forms/` and `/{id}`. `read:entities` also unlocks `GET /api/v1/schemas/` and `GET /api/v1/schemas/{id}`; schema writes stay with the owner's signed-in session. `read:media` and `write:media` also unlock two REST routes: `GET /api/v1/media/` (list) and `POST /api/v1/media/upload`; `write:media` implies `read:media`. `read:seo` and `write:seo` also unlock one REST route, `GET|PATCH /api/v1/settings/seo`; otherwise REST API keys reach nothing but entities, linking and those media, SEO, site settings, tracking, site access, themes, forms, redirects, menus, terms and schemas routes. `write:seo` implies `read:seo`. `read:forms` has no MCP tool; it unlocks `GET` on `/api/v1/forms`, `/api/v1/forms/{id}` and `/api/v1/forms/{id}/submissions`.
 
 | Scope | Tools |
 |---|---|
 | `read:entities` | `entities_list`, `entities_get`, `entities_versions`, `entities_version_get`, `search`, `schemas_list`, `schemas_get`, `terms_list`, `menus_list`, `menus_get`, `redirects_list`, `sitemap_preview`, `llms_txt_preview`, `jsonld_validate`, and the builder read tools `builder_kinds`, `builder_stylespec`, `builder_design`, `builder_get`, `builder_validate`, `builder_render`, `builder_templates_list`, `builder_template_nodes` |
 | `write:entities` | `entities_create` (always a draft), `entities_duplicate` (always a draft), `entities_reorder`, `entities_update`, `entities_restore`, `entities_publish`, `entities_unpublish`, `builder_apply_ops` |
 | `write:media` | `media_upload` |
-| `write:terms` | `terms_create` |
-| `write:menus` | `menus_update` |
+| `write:terms` | `terms_create`, `terms_reorder`; also lists terms (`terms_list`) |
+| `write:menus` | `menus_create`, `menus_update` |
 | `write:redirects` | `redirects_create`, `redirects_delete` |
 | `read:seo` | `seo_get`, `seo_preview`, `seo_analyze`, `seo_404_list` |
 | `write:seo` | `seo_update` |
@@ -58,6 +102,7 @@ A wrapper module may also register an agent publishing policy ([ADR 0016](adr/00
 - Every entity has a `locale` (a BCP 47 tag such as `en` or `fr`). `entities_create` and `entities_update` take an optional `locale`; empty on create stores the site language (`und`, all languages, when the entity type is marked "Shared across languages" and the site has more than one language), omitted on update keeps the stored one. Entity results include `locale`. A slug is unique per schema and locale. The public site serves an entity when its locale is a public locale in Settings > Locales (the default locale at the root unless you give it a prefix too, other locales under their address prefix) or when it is shared (`und`); an entity in a locale the site does not list is stored but not served.
 - The byline is separate from `attributes`: `entities_update` takes `byline_person_id` (the id of an entity of the `person` schema), `byline_org` (`true` credits the site organisation) or `clear_byline`. A non-person id is refused. Entity results include `byline_person_id` and `byline_org` when set. REST `PATCH /api/v1/entities/{id}` accepts the same `byline_person_id` and `byline_org`, plus `clear_author` to remove the byline.
 - Once an entity is credited (a person or the organisation), `attributes.author` and `attributes.author_name` are **not an input** on update: they are overwritten with the credited name, so an attributes object copied earlier cannot revert the byline. Change the credit only with `byline_person_id`, `byline_org` or `clear_byline` (REST: `clear_author`). Plain author text is an input only on create, import, and updates of an entity with no credit.
+- `menus_create` makes an empty menu from `name` (optional `slug`, `location`); set its items with `menus_update`. If another menu already holds that `location`, the older menu keeps it and keeps rendering until it is moved in the admin; the new menu does not take it over. Label, URL and name/slug lengths are limited (100, 500 and 100 characters) and a longer value is rejected with a message. `PUT /api/v1/menus/{id}/items` takes the same `items` list over REST and returns the same `warnings`.
 - `menus_update` with `items` replaces every item. Items are a flat list (`key`, `parent_key`, ...); a parent must come before its children. The list is validated first, then the menu fields and items are replaced in one transaction: a bad item (including an `entity_id` that does not exist) leaves the live menu untouched.
 - Menu items have a `link_type` of `entity`, `custom`, `external`, `archive` or `none`. `none` is a text-only item (no link, for example a heading above a group of links); existing `#` items now read back as `none`. `menus_get` and `menus_list` always include an `attrs` object per item, `{}` when empty. Its fields are `style`, `color`, `badge` and `icon` (ids of presets the active theme declares; an unknown id is kept and not shown), `show_on` (`desktop` or `mobile`; empty means all devices), `id`, `title`, `aria_label` and `rel` (a list of `nofollow`, `sponsored`, `ugc`, `me`). `css_classes` is at most 200 characters and must not contain control characters, quotes, backticks or angle brackets. Invalid values are rejected before anything is saved.
 - `menus_update` returns the menu fields at the top level (`id`, `name`, `items`, ...) plus a `warnings` array that is always present, `[]` when there is nothing to report. An item that is accepted but has no target (an `entity` item without `entity_id`, a `custom` item without `url`, an `archive` item without `schema_slug` or `url`) renders as plain text, and the save succeeds with one string per such item, for example `items[2] "Docs": no target, it renders as plain text` (`2` is the position in the `items` you sent). `none` items are never reported. Read `warnings` after a write to catch items that lost their link.
@@ -95,7 +140,7 @@ How a patch merges:
 - Only the keys you send change; a section you send is merged into the stored one. Decoding is strict: an unknown key or field is refused.
 - Top-level keys are the 18 sections, `type_settings` and `ai_crawlers`. A `{}` patch writes nothing.
 - `org_type` is the kind of organisation the site graph prints (`Organization`, `Corporation`, `NGO`, `MusicGroup`, ...); empty means `Organization`, an unknown value is refused.
-- `ai_files` drives `/llms.txt` and `/llms-full.txt`: `llms_off` and `full_off` (both default to false, so both files are published), `summary` (up to 300 characters, replaces the site tagline), `posts` (posts listed in `llms.txt`, 1 to 200, default 20) and `full_cap_kb` (size cap of `llms-full.txt`, 64 to 20480, default 2048). A value equal to its default is stored as unset.
+- `ai_files` drives `/llms.txt` and `/llms-full.txt`: `llms_off` and `full_off` (both default to false, so both files are published), `summary` (up to 300 characters, replaces the site tagline), `posts` (posts listed in `llms.txt`, 1 to 200, default 20), `full_cap_kb` (size cap of `llms-full.txt`, 64 to 20480, default 2048) and `crawler_versions` (default false: AI crawlers get the page). A value equal to its default is stored as unset.
 - `null` on an entry of a map deletes it. This covers `types`, `taxonomy`, `variables`, `social.types`, `social.taxonomy` and the `index.noindex_*` maps.
 - `type_settings.<slug>` takes `archive_title`, `archive_description`, `schema_org_type`, `article_type`, `faq_from_content` and `sitemap` (`exclude`, `priority` or `null`, `change_freq`). An empty string clears a text field. `schema_org_type` is refused for `person` and for a type whose schema fixes the JSON-LD type.
 - `ai_crawlers.denied_purposes` replaces the whole list.
@@ -300,6 +345,8 @@ Save the final tweak and publish in one call:
 ```
 
 ## Audit log
+
+Calls made through a signed-in connection are recorded under the person's name with `via` set to `mcp`, the client name and the connection id.
 
 Every call (allowed or refused) writes a row to `hatamoto_mcp_audit`: time, key id and name, tool, success, error and the arguments (long strings shortened, capped at 4 KB). The rows also appear on the admin Audit log as source Agent. The worker prunes rows older than 90 days unless the owner raises the period under Audit log, Keep entries for.
 

@@ -55,6 +55,8 @@ var (
 	ErrUserNotFound       = errors.New("user not found")
 	ErrEmailAlreadyExists = errors.New("email already exists")
 	ErrInvalidRole        = errors.New("invalid role")
+	// ErrInvalidLanguage is returned by SetLanguage for a tag that is not BCP 47.
+	ErrInvalidLanguage = errors.New("invalid language tag")
 	// ErrLastOwner is returned when a change would leave the site without an owner.
 	ErrLastOwner = errors.New("cannot remove or demote the last owner")
 )
@@ -71,6 +73,9 @@ type User struct {
 	// AccessEndsAt is the instant from which the user can no longer sign in
 	// (nil: no end).
 	AccessEndsAt *time.Time `json:"access_ends_at,omitempty"`
+	// Language is the user's own admin language, a normalized BCP 47 tag; nil
+	// follows the site admin default. Read by GetByID only (the admin session path).
+	Language *string `json:"-"`
 	// Login-lockout state (migration 004). Never serialized to clients.
 	FailedLoginAttempts int        `json:"-"`
 	LockedUntil         *time.Time `json:"-"`

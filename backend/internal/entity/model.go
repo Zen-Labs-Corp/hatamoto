@@ -142,12 +142,15 @@ type EntityVersion struct {
 }
 
 // Version history retention. The daily prune keeps the newest versions per
-// entity (an owner setting) and every version that was live recently.
+// entity (an owner setting); a version that was ever live is kept as well,
+// unless the owner's history cap says otherwise.
 const (
 	VersionKeepDefault = 50
 	VersionKeepMin     = 10
 	VersionKeepMax     = 500
-	VersionLiveWindow  = 30 * 24 * time.Hour
+	// VersionLiveWindow is the admin "Live" badge window (display only); it is
+	// no longer a prune rule.
+	VersionLiveWindow = 30 * 24 * time.Hour
 )
 
 // CreateSchemaInput represents input for creating a new entity schema.
@@ -205,6 +208,11 @@ type UpdateEntityInput struct {
 	// compares it with the stored version under its row lock and returns a
 	// *VersionConflictError instead of writing when they differ.
 	ExpectedVersion *int `json:"-"`
+	// RefuseLive makes the write refuse with ErrNoReviewStep when the row, read
+	// under the repository's row lock, is published or scheduled. Set by the
+	// service for a limited caller (WithLiveLimit) whose write was allowed only
+	// because the entry was not live when it was read; never by callers.
+	RefuseLive bool `json:"-"`
 	// MergeAttributes makes Attributes a JSON merge patch (RFC 7396) on the
 	// stored attributes instead of their replacement. Service.UpdateEntity
 	// resolves it to the merged object before validating and clears it.

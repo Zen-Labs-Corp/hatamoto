@@ -1,7 +1,9 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"html/template"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/comment"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 type fakeUnsubscriber struct {
@@ -40,7 +43,7 @@ var unsubscribeTestKey = comment.UnsubscribeKey("unsubscribe-test-secret")
 func unsubscribeServe(store commentUnsubscriber, method, token, body string) *httptest.ResponseRecorder {
 	h := commentUnsubscribeHandler(store, unsubscribeTestKey,
 		func(context.Context) (string, string, string) { return "Site", "https://site.test", "/admin" },
-		slog.New(slog.NewTextHandler(io.Discard, nil)))
+		slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	r := httptest.NewRequest(method, commentUnsubscribePrefix+token, strings.NewReader(body))
 	if body != "" {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -153,6 +156,116 @@ func TestCommentUnsubscribeRoutes(t *testing.T) {
 	} {
 		if got := commentRoutesDo(h, c.method, c.path).Body.String(); got != c.want {
 			t.Errorf("%s %s -> %q, want %q", c.method, c.path, got, c.want)
+		}
+	}
+}
+
+// oldUnsubscribeTmpl is the page template as it was before its text became
+// catalog strings: the English output must stay byte for byte the same.
+var oldUnsubscribeTmpl = template.Must(template.New("unsubscribe").Parse(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{{if eq .State 2}}Link not valid{{else}}Comment emails{{end}}</title>
+<style>body{font:1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem}button{font:inherit;padding:.5rem 1.25rem}</style>
+</head>
+<body>
+<main>
+{{if eq .State 2}}<h1>Link not valid</h1>
+<p>This link is not valid.</p>
+{{else if eq .State 1}}<h1>You are unsubscribed</h1>
+<p>You will not get these emails from {{.SiteName}} any more.</p>
+{{if .Moderator}}<form method="post" action="{{.Action}}"><input type="hidden" name="action" value="resubscribe"><button type="submit">Turn them back on</button></form>{{end}}
+{{else}}<h1>Stop these emails?</h1>
+<p>{{.SiteName}} sends you comment emails. Confirm to stop them.</p>
+<form method="post" action="{{.Action}}"><button type="submit">Stop these emails</button></form>
+{{end}}</main>
+</body>
+</html>
+`))
+
+func unsubscribeServeText(store commentUnsubscriber, site string, text func(context.Context) i18n.Localizer, method, token, body string) *httptest.ResponseRecorder {
+	h := commentUnsubscribeHandler(store, unsubscribeTestKey,
+		func(context.Context) (string, string, string) { return site, "https://site.test", "/admin" },
+		slog.New(slog.NewTextHandler(io.Discard, nil)), text)
+	r := httptest.NewRequest(method, commentUnsubscribePrefix+token, strings.NewReader(body))
+	if body != "" {
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	r.SetPathValue("token", token)
+	w := httptest.NewRecorder()
+	h(w, r)
+	return w
+}
+
+func TestUnsubscribePageLocalized(t *testing.T) {
+	l := i18n.NewResolver(i18n.Public(), i18n.Overrides{"nl": {
+		"core.unsubscribe.ask_title": "[nl] Stop?",
+		"core.unsubscribe.ask_text":  "[nl] {site} mails",
+	}}).For("nl")
+	tok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeReplies, uuid.New())
+	w := unsubscribeServeText(&fakeUnsubscriber{}, "A & B's", func(context.Context) i18n.Localizer { return l }, http.MethodGet, tok, "")
+	body := w.Body.String()
+	for _, want := range []string{`<html lang="nl">`, `<h1>[nl] Stop?</h1>`, `[nl] A &amp; B&#39;s mails`, `>Stop these emails</button>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q in %s", want, body)
+		}
+	}
+}
+
+func TestCommentUnsubscribeErrorLocalized(t *testing.T) {
+	l := i18n.NewResolver(i18n.Public(), i18n.Overrides{"nl": {"core.error.method": "[nl] Method"}}).For("nl")
+	tok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeReplies, uuid.New())
+	text := func(context.Context) i18n.Localizer { return l }
+	if w := unsubscribeServeText(&fakeUnsubscriber{}, "Site", text, http.MethodPut, tok, ""); w.Code != http.StatusMethodNotAllowed || w.Body.String() != "[nl] Method\n" {
+		t.Errorf("localized: %d %q", w.Code, w.Body.String())
+	}
+	if w := unsubscribeServeText(&fakeUnsubscriber{}, "Site", nil, http.MethodPut, tok, ""); w.Code != http.StatusMethodNotAllowed || w.Body.String() != "Method not allowed\n" {
+		t.Errorf("English: %d %q", w.Code, w.Body.String())
+	}
+}
+
+func TestUnsubscribePageEnglishBytes(t *testing.T) {
+	const site = "A & B's"
+	noOverrides := i18n.NewResolver(i18n.Public(), nil).For("es-MX")
+	modTok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeModerator, uuid.New())
+	repTok := comment.UnsubscribeToken(unsubscribeTestKey, comment.UnsubscribeReplies, uuid.New())
+	cases := []struct {
+		name, method, token, body string
+		code                      int
+		page                      any
+	}{
+		{"invalid", http.MethodGet, "bad", "", http.StatusNotFound, nil},
+		{"ask", http.MethodGet, repTok, "", http.StatusOK, nil},
+		{"done moderator", http.MethodPost, modTok, "", http.StatusOK, nil},
+		{"resubscribed", http.MethodPost, modTok, "action=resubscribe", http.StatusOK, nil},
+	}
+	type oldPage struct {
+		SiteName, Action string
+		State            unsubscribeState
+		Moderator        bool
+	}
+	cases[0].page = oldPage{SiteName: site, State: unsubscribeInvalid}
+	cases[1].page = oldPage{SiteName: site, State: unsubscribeAsk, Action: commentUnsubscribePrefix + repTok}
+	cases[2].page = oldPage{SiteName: site, State: unsubscribeDone, Action: commentUnsubscribePrefix + modTok, Moderator: true}
+	cases[3].page = oldPage{SiteName: site, State: unsubscribeAsk, Action: commentUnsubscribePrefix + modTok, Moderator: true}
+	for _, c := range cases {
+		var want bytes.Buffer
+		if err := oldUnsubscribeTmpl.Execute(&want, c.page); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range map[string]func(context.Context) i18n.Localizer{
+			"nil":          nil,
+			"zero":         func(context.Context) i18n.Localizer { return i18n.Localizer{} },
+			"no overrides": func(context.Context) i18n.Localizer { return noOverrides },
+		} {
+			w := unsubscribeServeText(&fakeUnsubscriber{}, site, text, c.method, c.token, c.body)
+			if w.Code != c.code || w.Body.String() != want.String() {
+				t.Errorf("%s/%s: code %d\n got: %s\nwant: %s", c.name, name, w.Code, w.Body, want.String())
+			}
 		}
 	}
 }

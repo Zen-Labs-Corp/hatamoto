@@ -34,7 +34,8 @@ Every request enters the same `http.Server` and the same `ServeMux`. The mux is 
    |-- /api/v1/public/... anonymous JSON (public reads, form submit, agent log ingest)
    |-- /api/v1/auth/login, /api/v1/track   anonymous, rate limited
    |-- /api/v1/p/{plugin}/...  plugin admin routes (auth + CSRF)
-   |-- /mcp               MCP endpoint (API key bearer, scoped per tool)
+   |-- /mcp               MCP endpoint (API key or sign-in bearer, scoped per tool)
+   |-- /.well-known/oauth-*, /oauth/...   MCP sign-in (off by default, 404 while off: authorize, register, token, revoke)
    |-- <admin>/...         admin UI (nonce CSP, CSRF, session)
    |-- /p/{plugin}/...    plugin public routes (rate limited)
    |-- robots.txt, sitemap.xml, llms.txt, feed.xml, atom.xml, /theme/assets/...

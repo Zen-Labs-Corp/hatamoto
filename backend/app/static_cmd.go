@@ -11,12 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pressly/goose/v3"
-
 	"hatamoto.dev/core/internal/adminpath"
 	"hatamoto.dev/core/internal/config"
-	"hatamoto.dev/core/internal/database"
-	"hatamoto.dev/core/internal/server"
 	"hatamoto.dev/core/internal/staticexport"
 )
 
@@ -126,55 +122,13 @@ func runStatic(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// The worker must not start for a one-shot render.
-	if err := os.Setenv("HATAMOTO_WORKER", "off"); err != nil {
-		return err
-	}
-	if err := exportServerSecret(); err != nil {
-		return err
-	}
-	cfg, err := config.Load()
-	if err != nil {
-		return fmt.Errorf("load configuration: %w", err)
-	}
-	cfg.Server.EnableWorker = false
-	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
-	}
-	db, err := database.New(ctx, cfg.Database)
-	if err != nil {
-		return fmt.Errorf("connect to database: %w", err)
-	}
-	defer db.Close()
-
-	// The export never migrates: rendering needs the schema this binary expects.
-	pool, closeDirect, err := db.Direct().Pool(ctx, 2)
+	logger := slog.New(noSetupCode{slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})})
+	ip, closeIP, err := openInProcess(ctx, logger)
 	if err != nil {
 		return err
 	}
-	var pending bool
-	err = withProvider(pool, func(p *goose.Provider) error {
-		var herr error
-		pending, herr = p.HasPending(ctx)
-		return herr
-	})
-	closeDirect()
-	if err != nil {
-		return fmt.Errorf("check migrations: %w", err)
-	}
-	if pending {
-		return errors.New("database schema is behind this binary: run `hatamoto migrate` first")
-	}
-
-	admin, err := staticAdminPath(ctx, cfg, adminpath.NewStore(db.Pool()))
-	if err != nil {
-		return err
-	}
-	cfg.Admin.Resolved = admin
-	if err := config.CheckPrefixAgainstAdmin(cfg.PublicSite.APIPrefix, admin); err != nil {
-		return err
-	}
-	useNeutralCookieNames(cfg.AdminCookieSecure)
+	defer closeIP()
+	cfg, db, srv := ip.cfg, ip.db, ip.srv
 
 	store := staticexport.NewSettingsStore(db.Pool())
 	t, err := resolveStaticTarget(ctx, a, staticTargetDeps{
@@ -187,8 +141,6 @@ func runStatic(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 
-	logger := slog.New(noSetupCode{slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})})
-	srv := server.New(cfg, db, logger) // never Start()ed: no listener, no worker
 	_, err = srv.StaticExport(ctx, t, staticexport.Options{Trigger: "cli", Out: out})
 	switch {
 	case errors.Is(err, staticexport.ErrBusy):

@@ -1,12 +1,12 @@
 {{define "layouts/bare"}}<!doctype html>
-<html lang="{{.Lang}}" data-admin-theme="{{.Theme}}"{{if eq .Density "compact"}} data-admin-density="compact"{{end}}>
+<html lang="{{.Lang}}"{{if eq .Dir "rtl"}} dir="rtl"{{end}} data-admin-theme="{{.Theme}}"{{if eq .Density "compact"}} data-admin-density="compact"{{end}}>
 <head>
 {{template "layouts/head" .}}{{if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript>{{end}}
 </head>
 <body>
-<a class="hm-skip" href="#hm-main">Skip to content</a>
+<a class="hm-skip" href="#hm-main">{{tr . "admin.chrome.skip"}}</a>
 <main id="hm-main" class="hm-bare">
-<p class="hm-brand hm-bare__brand">{{if .Brand.LogoURL}}<img class="hm-brand__logo" src="{{.Brand.LogoURL}}" alt="{{.SiteName}} logo" width="20" height="20">{{else}}<span class="hm-brand__seal" aria-hidden="true">{{icon "seal"}}</span>{{end}}<span>{{.SiteName}}</span></p>
+<p class="hm-brand hm-bare__brand">{{if .Brand.LogoURL}}<img class="hm-brand__logo" src="{{.Brand.LogoURL}}" alt="{{tr . "admin.chrome.logo_alt" "name" .SiteName}}" width="20" height="20">{{else}}<span class="hm-brand__seal" aria-hidden="true">{{icon "seal"}}</span>{{end}}<span>{{.SiteName}}</span></p>
 <div class="hm-bare__panel{{if .Wide}} hm-bare__panel--wide{{end}}">
 {{if .StagingBanner}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Attrs" (attrmap "data-hm-staging-banner" ""))}}{{.StagingBanner}}{{template "hm/callout-end"}}{{end}}{{if .DemoBanner}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true)}}{{.DemoBanner}}{{template "hm/callout-end"}}{{end}}
 {{template "hm/flash" .Flash}}

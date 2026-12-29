@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/seo"
 )
 
@@ -72,6 +73,9 @@ type PageView struct {
 	// already chained by the server (locale, then default locale). The engine
 	// merges them over the theme's declared defaults; undeclared keys are ignored.
 	StringOverrides map[string]string `json:"-"`
+	// Localizer resolves public core strings for this request's locale (the
+	// "tr" func). The zero value prints the English catalog text.
+	Localizer i18n.Localizer `json:"-"`
 	// EntryAccess is set by the server for an entry with an access requirement;
 	// nil leaves the body untouched.
 	EntryAccess *EntryAccessView
@@ -595,6 +599,10 @@ type SiteView struct {
 	EmailPlain bool
 	// Language is the BCP 47 site language (default "en" when unset).
 	Language string
+	// Dir is the text direction of Language: "rtl" for a language written
+	// right to left (from its script), else "ltr". The engine sets it on every
+	// render; a value set by the caller is overwritten.
+	Dir string
 	// Phone, Hours and Address are the public contact details from the site
 	// settings; empty when unset. They also feed the Organization JSON-LD.
 	Phone, Hours string

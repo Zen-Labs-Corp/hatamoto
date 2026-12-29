@@ -9,15 +9,15 @@
 /* terms picker: nested checkboxes, depth as indentation */
 .hm-terms { border: 0; padding: 0; margin: 0; }
 .hm-terms__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.hm-depth-0 { padding-left: 0; }
-.hm-depth-1 { padding-left: var(--space-6); }
-.hm-depth-2 { padding-left: calc(var(--space-6) * 2); }
-.hm-depth-3 { padding-left: calc(var(--space-6) * 3); }
-.hm-depth-4 { padding-left: calc(var(--space-6) * 4); }
-.hm-depth-5 { padding-left: calc(var(--space-6) * 5); }
-.hm-depth-6 { padding-left: calc(var(--space-6) * 6); }
-.hm-depth-7 { padding-left: calc(var(--space-6) * 7); }
-.hm-depth-8 { padding-left: calc(var(--space-6) * 8); }
+.hm-depth-0 { padding-inline-start: 0; }
+.hm-depth-1 { padding-inline-start: var(--space-6); }
+.hm-depth-2 { padding-inline-start: calc(var(--space-6) * 2); }
+.hm-depth-3 { padding-inline-start: calc(var(--space-6) * 3); }
+.hm-depth-4 { padding-inline-start: calc(var(--space-6) * 4); }
+.hm-depth-5 { padding-inline-start: calc(var(--space-6) * 5); }
+.hm-depth-6 { padding-inline-start: calc(var(--space-6) * 6); }
+.hm-depth-7 { padding-inline-start: calc(var(--space-6) * 7); }
+.hm-depth-8 { padding-inline-start: calc(var(--space-6) * 8); }
 
 /* entity type chooser */
 .hm-choices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -94,7 +94,7 @@ form.hm-stack.hm-entityform { max-width: none; }
 .hm-picker .hm-field__control { min-width: 0; max-width: 100%; flex: 1 1 12rem; }
 #hm-media-picker { max-width: min(44rem, calc(100vw - 32px)); }
 #hm-media-picker .hm-dialog__panel, #hm-media-picker .hm-dialog__body { min-width: 0; }
-.hm-pickertile { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: left; padding: var(--space-2); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font: inherit; }
+.hm-pickertile { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-2); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font: inherit; }
 .hm-pickertile:hover { border-color: var(--color-accent); }
 .hm-pickertile:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .hm-pickertile img { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-kasumi); }
@@ -111,11 +111,11 @@ form.hm-stack.hm-entityform { max-width: none; }
 
 /* file inputs: the browser control, styled and kept inside its box */
 input[type="file"].hm-field__control { max-width: 100%; padding: var(--space-1); }
-input[type="file"]::file-selector-button { margin-right: var(--space-3); padding: var(--space-1) var(--space-3); font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
+input[type="file"]::file-selector-button { margin-inline-end: var(--space-3); padding: var(--space-1) var(--space-3); font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
 
 
 /* the long forms keep Save in reach */
-.hm-progress + .hm-muted { margin-left: var(--space-2); }
+.hm-progress + .hm-muted { margin-inline-start: var(--space-2); }
 .hm-pageheader + form, .hm-pageheader + .hm-formerrors { margin-top: var(--space-4); }
 
 /* Profile photo: a round preview beside the Upload button. */

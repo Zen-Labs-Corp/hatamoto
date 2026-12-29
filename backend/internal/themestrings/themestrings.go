@@ -36,13 +36,17 @@ func ValidKey(k string) bool { return keyRE.MatchString(k) }
 
 // ValidText checks one default or override text: 1..300 runes, plain text
 // (no <, > or &) and no control characters.
-func ValidText(s string) error {
+func ValidText(s string) error { return ValidTextMax(s, MaxTextLen) }
+
+// ValidTextMax checks text against the plain-text rules of ValidText with a
+// caller-chosen rune limit (internal/i18n allows longer public texts).
+func ValidTextMax(s string, max int) error {
 	n := utf8.RuneCountInString(s)
 	if n == 0 {
 		return errors.New("text is empty")
 	}
-	if n > MaxTextLen {
-		return fmt.Errorf("text is longer than %d characters", MaxTextLen)
+	if n > max {
+		return fmt.Errorf("text is longer than %d characters", max)
 	}
 	if strings.ContainsAny(s, "<>&") {
 		return errors.New("text must not contain <, > or &")
@@ -124,19 +128,27 @@ func ParseOverrides(extra jsontext.Value) Overrides {
 // For returns the overrides of one theme and locale tag (nil when none).
 func (o Overrides) For(theme, tag string) map[string]string { return o[theme][tag] }
 
-// Chain flattens the fallback chain for one request: the default-locale
-// overrides overlaid by the locale's own. An empty localeTag means the
-// default locale. Only valid text is kept, and only declared keys unless decl
-// is nil (the renderer ignores undeclared keys itself). The theme default is
-// not included (the renderer applies it underneath).
-func Chain(o Overrides, theme, localeTag, defaultTag string, decl Decl) map[string]string {
+// Chain flattens the fallback chain for one request, lowest priority first:
+// the default-locale overrides, then the language pack texts (pack is most
+// specific first: the locale's pack, then its base language's), then the
+// locale's own overrides. When the locale is the default one, its overrides
+// are the top layer and the default layer is not applied twice. An empty
+// localeTag means the default locale. Override text is kept only when valid.
+// Pack text was already checked by the pack rules (it may hold &), so it is
+// not filtered by ValidText. Only declared keys are kept unless decl is nil
+// (the renderer ignores undeclared keys itself). The theme default is not
+// included (the renderer applies it underneath). The inputs are not modified.
+func Chain(o Overrides, theme, localeTag, defaultTag string, decl Decl, pack ...map[string]string) map[string]string {
 	if localeTag == "" {
 		localeTag = defaultTag
 	}
 	var out map[string]string
-	layer := func(m map[string]string) {
+	layer := func(m map[string]string, check bool) {
 		for k, v := range m {
-			if _, declared := decl[k]; (decl != nil && !declared) || ValidText(v) != nil {
+			if _, declared := decl[k]; decl != nil && !declared {
+				continue
+			}
+			if check && ValidText(v) != nil {
 				continue
 			}
 			if out == nil {
@@ -145,10 +157,13 @@ func Chain(o Overrides, theme, localeTag, defaultTag string, decl Decl) map[stri
 			out[k] = v
 		}
 	}
-	layer(o.For(theme, defaultTag))
 	if localeTag != defaultTag {
-		layer(o.For(theme, localeTag))
+		layer(o.For(theme, defaultTag), true)
 	}
+	for i := len(pack) - 1; i >= 0; i-- {
+		layer(pack[i], false)
+	}
+	layer(o.For(theme, localeTag), true)
 	return out
 }
 

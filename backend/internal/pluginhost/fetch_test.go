@@ -346,3 +346,29 @@ func TestWithoutWildcardKeepsTheOtherEntries(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+// A cancelled call context ends a fetch that waits on a slow server, so an
+// unload that cancels the call is not held up by http.fetch.
+func TestFetchHonoursCallContext(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+	_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(200*time.Millisecond, cancel)
+	start := time.Now()
+	_, err := NewFetcherForTests().Do(ctx, "p", []string{"127.0.0.1:" + port}, FetchRequest{URL: srv.URL + "/", TimeoutMS: 30000})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("Do took %s after the context was cancelled", d)
+	}
+}

@@ -45,14 +45,18 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/fonts"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/hooks"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18nstore"
 	"hatamoto.dev/core/internal/idle"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/indexnow"
 	"hatamoto.dev/core/internal/installstats"
 	"hatamoto.dev/core/internal/llmstxt"
 	"hatamoto.dev/core/internal/mailsettings"
+	"hatamoto.dev/core/internal/mcpoauth"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/media/modern"
 	"hatamoto.dev/core/internal/menu"
@@ -116,10 +120,14 @@ type Server struct {
 	mediaRebuilder  *media.Rebuilder
 	mediaFormatsSvc *mediaFormatsService
 	// formatPolicy answers currentMediaFormats; nil means every format is on.
-	formatPolicy   func(context.Context) media.Formats
-	sessionStore   *session.Store
-	userTokens     *auth.UserTokens
-	siteConfig     *siteconfig.Store
+	formatPolicy func(context.Context) media.Formats
+	sessionStore *session.Store
+	userTokens   *auth.UserTokens
+	siteConfig   *siteconfig.Store
+	i18n         *i18nstore.Store // owner overrides of public core strings; nil: English only
+	historyAPI   historyReader    // nil: /api/v1/history answers 503
+	// historyYears replaces the retention-cap read of the history API (tests); nil reads siteConfig.
+	historyYears   func(context.Context) (*int, error)
 	pluginSiteInfo *pluginhost.SiteInfoCache   // site.info outside runs; cleared on settings save
 	siteDerived    atomic.Pointer[siteDerived] // buildSiteView's decodes, per site config pointer
 	// accessSettings replaces the site-config read behind the site access gate
@@ -179,13 +187,21 @@ type Server struct {
 	// publicContentAPIOn overrides the public content API switch read; a
 	// test seam (nil in production).
 	publicContentAPIOn func(context.Context) bool
-	seoLogOnce         sync.Once
-	indexNow           *indexnow.Runner // nil in demo mode
-	indexNowBaseWarn   sync.Once
-	purge              *cdnpurge.Runner // nil when no purge target is set, and in demo mode
-	purgeBaseWarn      sync.Once
-	spamVerifier       *spam.HTTPVerifier
-	emailService       *email.Service
+	// mcpOAuthOn overrides the MCP sign-in switch read; a test seam.
+	mcpOAuthOn func(context.Context) bool
+	// publicContentAsOfOn overrides the ?as_of switch read; a test seam.
+	publicContentAsOfOn func(context.Context) bool
+	// publicAsOfLastChange overrides history's LastChange for the public ?as_of; a test seam.
+	publicAsOfLastChange func(ctx context.Context, at time.Time) (time.Time, bool, error)
+	// publicAsOfSources caches the sources behind the public API's ?as_of.
+	publicAsOfSources *asOfCache
+	seoLogOnce        sync.Once
+	indexNow          *indexnow.Runner // nil in demo mode
+	indexNowBaseWarn  sync.Once
+	purge             *cdnpurge.Runner // nil when no purge target is set, and in demo mode
+	purgeBaseWarn     sync.Once
+	spamVerifier      *spam.HTTPVerifier
+	emailService      *email.Service
 	// comments is the comment store (nil without a database or server secret).
 	comments *comment.Service
 	// commentIdentity confirms commenter emails and signs hm_c (nil = confirm route 404s).
@@ -207,6 +223,7 @@ type Server struct {
 	formRates              ipFreeLimiter
 	uploadsInFlight        atomic.Int32 // multipart bodies being read, see maxConcurrentUploads
 	apiKeyService          *auth.APIKeyService
+	mcpOAuth               *mcpoauth.Store         // MCP sign-in store (ADR 0020); nil without a database
 	provisioner            *authbridge.Provisioner // user provisioning for sign-in providers; published in Start
 	// Test seams for /health and /ready; nil means the database and apiKeyService.
 	pingDB                 func(context.Context) error
@@ -323,6 +340,8 @@ type Server struct {
 	packages *packages.Manager
 	// preview signs and verifies theme-preview cookies (nil without packages).
 	preview *themePreview
+	// asOf gates as-of (past) rendering; nil disables.
+	asOf *asOfGate
 
 	// pluginSettings persists per-plugin settings (hatamoto_plugin_settings).
 	pluginSettings *pluginhost.SettingsStore
@@ -344,6 +363,7 @@ type Server struct {
 	mediaGate      *mediaGate    // nil: no media is gated
 	mediaNames     mediaNameFunc // nil: public media carry no download name
 	mediaAccess    *media.AccessIndex
+	mediaDeleted   *deletedMediaIndex // paths of deleted media history keeps; nil gates none
 	pageCache      *pageCacheService
 
 	// mediaPage serves a page whose address is under /media (see media_page.go);
@@ -406,11 +426,12 @@ func New(cfg *config.Config, db *database.DB, logger *slog.Logger) *Server {
 	applyTrustedCDN(cfg, db, logger)
 
 	s := &Server{
-		cfg:    cfg,
-		db:     db,
-		mux:    http.NewServeMux(),
-		logger: logger,
-		idle:   newIdleGate(cfg),
+		cfg:               cfg,
+		publicAsOfSources: &asOfCache{now: time.Now},
+		db:                db,
+		mux:               http.NewServeMux(),
+		logger:            logger,
+		idle:              newIdleGate(cfg),
 	}
 	s.compressOn.Store(true)
 	c := llmsFlightCap(cfg.Database.LLMsAcquireTimeout)
@@ -500,6 +521,7 @@ func (s *Server) setupDependencies() {
 	// path (every public page render) so it caches with a 60s TTL inside the
 	// store.
 	s.siteConfig = siteconfig.NewStore(s.db, s.logger)
+	s.i18n = i18nstore.New(s.db, s.logger, i18n.Public())
 
 	// Services. tenantLookupAdapter reads name from hatamoto_site_config.
 	s.authService = auth.NewService(s.userRepo, &tenantLookupAdapter{siteConfig: s.siteConfig}, s.sessionStore)
@@ -583,6 +605,9 @@ func (s *Server) setupDependencies() {
 	if s.db != nil {
 		s.mediaNames = cachedMediaName(dbMediaName(s.db), time.Now)
 		s.bundles = media.NewBundleStore(s.db)
+		s.mediaService.SetFileRefs(history.NewStore(s.db).MediaReferenced)
+		s.historyAPI = history.NewStore(s.db)
+		s.mediaDeleted = newDeletedMediaIndex(history.NewStore(s.db).DeletedMedia)
 	}
 	s.bundleSlots = make(chan struct{}, sdk.MediaBundleStreams)
 	s.mediaService.SetChangeObserver(s.onMediaChange)
@@ -678,7 +703,10 @@ func (s *Server) setupDependencies() {
 	// API key service
 	s.apiKeyService = auth.NewAPIKeyService(s.db, s.logger)
 	s.apiKeyRateLimiter = middleware.NewAPIKeyRateLimiter()
-	s.provisioner = authbridge.NewProvisioner(authbridge.ProvisionerDeps{
+	if s.db != nil {
+		s.mcpOAuth = mcpoauth.NewStore(s.db, mcpoauth.Options{})
+	}
+	provDeps := authbridge.ProvisionerDeps{
 		Users:      user.NewPostgresRepository(s.db),
 		Identities: user.NewIdentityStore(s.db),
 		Sessions:   s.sessionStore,
@@ -687,7 +715,11 @@ func (s *Server) setupDependencies() {
 		AdminPath:  s.adminPathValue,
 		Now:        time.Now,
 		Audit:      s.recordProvisionerAudit,
-	})
+	}
+	if s.mcpOAuth != nil { // never a typed nil in the interface
+		provDeps.Grants = s.mcpOAuth
+	}
+	s.provisioner = authbridge.NewProvisioner(provDeps)
 
 	// Knowledge / segmentation services deleted in Phase 6 along with
 	// the rest of the AI-Visibility platform — see notes above.
@@ -750,6 +782,7 @@ func (s *Server) setupDependencies() {
 			retention.AddPurge("email log", s.emailLog.Purge)
 			s.addFormRetention(retention)
 			s.addCommentRetention(retention)
+			s.addMCPOAuthRetention(retention)
 			s.scheduler.SetRetentionPurgeWorker(retention)
 		}
 
@@ -800,7 +833,9 @@ func (s *Server) setupDependencies() {
 
 		// Entity-version retention: coalesce identical-consecutive versions and
 		// keep the newest N per entity (Settings > Publishing > Versions, read on
-		// every run) plus every version live in the last 30 days.
+		// every run) plus every version that was ever live, unless the owner
+		// capped history in years. The cap only lifts that protection here;
+		// history rows are pruned by history_retention.
 		if s.entityRepo != nil && workerJobEnabled("entity_versions") {
 			keep := func(ctx context.Context) (int, error) {
 				if s.siteConfig == nil {
@@ -815,10 +850,21 @@ func (s *Server) setupDependencies() {
 				}
 				return c.EntityVersionsKeep, nil
 			}
-			s.scheduler.SetEntityVersionWorker(worker.NewEntityVersionWorker(s.entityRepo, keep, s.logger))
+			vw := worker.NewEntityVersionWorker(s.entityRepo, keep, s.logger)
+			if s.db != nil && s.siteConfig != nil {
+				vw.SetHistory(nil, s.siteConfig.HistoryRetentionYears)
+			}
+			s.scheduler.SetEntityVersionWorker(vw)
 			if s.demoOn() {
 				s.scheduler.SetEntityVersionInterval(10 * time.Minute)
 			}
+		}
+
+		// The owner's history cap: its own job, so turning off entity_versions does not
+		// keep history forever, and turning this off stops every history delete.
+		if s.db != nil && s.siteConfig != nil && workerJobEnabled("history_retention") {
+			s.scheduler.SetHistoryRetentionWorker(worker.NewHistoryRetentionWorker(
+				history.NewStore(s.db), s.siteConfig.HistoryRetentionYears, s.logger))
 		}
 
 		s.scheduleWebhooks()
@@ -894,7 +940,7 @@ func (s *Server) buildHandler() http.Handler {
 	chain = append(chain, s.recoveryChain()...)
 	chain = append(chain,
 		quietAgeConfirm,
-		middleware.RequestLogger(s.logger, s.redactLogPath),
+		middleware.RequestLogger(s.logger, s.redactLogPath, middleware.ShortUserAgent(s.logPathHidesSecret)),
 		requestIDMiddleware,
 		// Inside the request logger so the 404 is logged; before everything that
 		// would hand the path to code that refuses invalid UTF-8.
@@ -1071,6 +1117,7 @@ func (s *Server) setupRoutes() {
 
 	// MCP endpoint for AI agents (API key Bearer auth, scoped per tool).
 	s.mountMCP(s.routes)
+	s.mountMCPOAuth(s.routes)
 
 	// Public plugin routes (/p/<plugin>/...): fixed catch-all, rate limited.
 	s.mountPluginPublicRoutes(s.routes)

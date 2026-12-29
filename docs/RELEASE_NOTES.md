@@ -225,7 +225,7 @@
 ## Next release: Elementor sections keep their background over the site's address
 
 - **What.** Imported over the site's address, an Elementor section or container lost its background picture, its background colour and its padding: a hero with a photo became a few lines of text on the page background. These live only in the page's own Elementor stylesheet, which the import already reads for row directions. It now also reads the background picture (a single `url()`), the background colour and a padding in pixels for each section, column and container. The picture is the one imported into the media library.
-- **Compatibility.** New imports over the site's address only; an export file already carried these. Gradients, overlays, background videos and paddings in other units are still not read.
+- **Compatibility.** New imports over the site's address only; an export file already carried these. Gradients, shading layers, background videos and paddings in other units are still not read.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: the scan suggests the export file for Elementor pages
@@ -425,16 +425,158 @@
 
 - **What.** A WordPress export file that was cut short while downloading was refused as "not a WordPress export (WXR)" with an XML error. The import now says the file is cut short, where it ends, and to download it again. A ZIP or GZIP file gets the advice to unpack it. The site's RSS feed, saved by mistake in place of the export, ended on the error page "Scan report missing"; it is now named for what it is.
 - **Compatibility.** Messages only. The same files are refused as before, except an RSS feed, which was accepted and then failed.
-## Next release: pages in Arabic, Hebrew and other right-to-left languages read from the right
-
-- **What.** The default theme writes `dir="rtl"` on the page when the site language is written from right to left (Arabic, Hebrew, Persian, Urdu and others). Before, such a site, for example one imported from WordPress, had its text on the left and the full stop at the wrong end of the sentence. The hidden skip link and the hidden field of the contact form now sit on the side the page starts at, so such a page does not scroll sideways into empty space.
-- **Compatibility.** Pages in other languages are byte for byte the same. Themes can use the new template function `textDir` with `.Site.Language`; a theme with a layout of its own is not changed.
-- **Migration.** None. **Rollback floor:** unchanged.
 ## Next release: editing an imported post keeps its layout
 
 - **What.** Typing in the body of a post or page imported from WordPress flattened its layout: columns, covers and other wrappers went, and so did gallery pictures and audio players. The blog editor, the builder's **Body** box and the other rich text fields now keep every element you do not touch. Text inside a wrapper is edited in place, in a dashed frame; what cannot be edited as text is one block with an **Edit HTML** button. Classes, ids and colours of paragraphs, headings, lists and links are kept too, and a list item gets no extra paragraph, which made lists wider. A phone or mail link no longer opens a new tab after an edit. A gallery made in the blog editor no longer turns into one picture when the post is opened again.
 - **Compatibility.** A body without such markup is edited and saved as before, apart from list items: their text is saved without a paragraph around it. A body that an earlier version already flattened is not repaired: restore it from **Versions**.
 - **Migration.** None. **Rollback floor:** unchanged. An older binary flattens such a body again when it is edited.
+
+## Next release: Still AVIF originals in the media library
+
+- **What.** Upload, replace, plugin staging and the image picker accept still AVIF images. Copies are made with the existing encoder. AVIF sequences and HEIC/HEIF are unchanged. There is no fallback for browsers that cannot show AVIF, and metadata is not removed from AVIF files.
+- **Compatibility.** Sites with AVIF files in the library see them in the image picker and in the image count of the rebuild job.
+- **Plugins.** `StageBlob` and attach accept still AVIF. The signature is unchanged.
+- **Migration.** None.
+
+## Next release: Site design tokens on section-only pages
+
+- **What.** Changes to design tokens now reach theme sections even on pages that use no native builder blocks.
+- **Compatibility.** Only themes that enable `builder.tokens` and sites with custom token values are affected.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP sign-in connections act within the person's role
+
+- **What.** An MCP client connected by signing in now publishes, unpublishes or changes live content directly only for a person who may decide reviews: with the built-in roles, Owners, Editors and Reviewers. For Authors and Contributors a publish request or a change to live content waits for review when the site has a review rule, and is refused with the reason when nothing holds it. Every refusal names the role and the next step, for example `forbidden: your role (Author) cannot publish through an MCP client. Publish it in the admin, or ask an editor.` The consent screen tells Authors, Contributors and Read-only people what the connection cannot do. `tools/list` is unchanged. The MCP guide has a table of what each role may do.
+- **Compatibility.** An Author connection that published directly now gets `pending_review` or a refusal. Owner, Editor and Reviewer connections, API keys and admin rights are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Shorter first pause for failing plugin hooks
+
+- **What.** A plugin hook that traps or times out three calls in a row is now skipped for 5 seconds instead of 30. If it fails again right after the pause, the pause doubles (10, 20, then 30 seconds at most), and one successful call resets it. A short burst of timeouts on a busy host therefore blanks builder data, JSON-LD or head output for seconds, not half a minute, while a hook that stays broken is still probed only every 30 seconds. Time spent waiting for a free instance is never counted against the hook timeout.
+- **Compatibility.** Host behaviour only; no API, manifest or SDK change.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Tunable limit for public plugin routes
+
+- **What.** The limit on public plugin routes (`/p/<plugin>/...`) is set with `HATAMOTO_PLUGIN_PUBLIC_RATE` (requests per second per client address) and `HATAMOTO_PLUGIN_PUBLIC_BURST`. The defaults stay 10 and 30. Many visitors behind one address, such as a school or venue Wi-Fi, share one allowance, so raise the limit for those sites. A value that is not a number from 0.1 to 1000 (rate) or a whole number from 1 to 1000 (burst) stops the server at boot.
+- **Compatibility.** No change unless you set the variables.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: Plugin mail links hidden in the email log
+
+- **What.** A plugin mail sent without `private` no longer leaves a usable link in the email log. In the logged copy every http and https link keeps its host and the rest (path, query, fragment) is replaced by `[hidden link]`, for example `https://example.org/[hidden link]`. The mail itself is sent unchanged. An entry where something was hidden says so and has no Resend. Entries stored before the upgrade keep their bodies until the 30-day retention removes them, and plugins should send mail that carries a secret with `private`.
+- **Compatibility.** No API change. Entries written before the upgrade keep their links until the body period ends.
+- **Plugins.** None. The mail is unchanged; only the log copy differs.
+- **Migration.** None.
+
+## Next release: Connected apps lists
+
+- **What.** A person sees the MCP clients connected as them under Your profile > Connected apps, and owners see every connection under Settings > Integrations > Connected apps. Each row has Disconnect, and both lists have an empty state. The consent screen warns that "Read and edit" lets the app change content as the person. The consent audit entry now says error when the server failed, instead of reporting a refusal.
+- **Compatibility.** API keys are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP clients can finish signing in
+
+- **What.** With the switch on, the public `GET /oauth/authorize` checks an MCP client's request and shows a "Continue to sign in" page that leads to the admin sign-in and then the consent screen. MCP clients can now finish signing in end to end. The consent screen says the app chose its own name and this site has not verified it, and shows where Allow sends you. Redirect addresses whose host cannot be converted to ASCII are refused at registration.
+- **Compatibility.** API keys are unchanged. A client registered earlier with such a redirect host now gets an error page at the consent step. The switch stays off by default; turning it on lets a registered client learn the admin address, as ADR 0020 says.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP sign-in consent screen
+
+- **What.** With the switch on, a signed-in person sees a consent screen under the admin address. It names the MCP client and where it returns to, shows the person's name and role, and offers "Read only" or "Read and edit" (owner-only scopes are left out for other roles). Allowing or cancelling is written to the audit log. A refresh-token replay inside the 30-second grace window now re-checks the person's current role. Revoking a connection drops its cached tokens at once, and a rare deadlock between a re-consent and a token refresh is fixed. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
+- **Compatibility.** API keys are unchanged.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP sign-in token and revocation endpoints
+
+- **What.** With the MCP sign-in switch on, `POST /oauth/token` exchanges an authorization code (PKCE S256) for an access and a refresh token and rotates refresh tokens, and `POST /oauth/revoke` (RFC 7009) disconnects a client. Both are rate limited per address. A refresh checks the person's current role first, and connecting, disconnecting and a reused refresh token are written to the audit log. Expired sign-in rows are removed by the daily retention purge. MCP clients still cannot finish signing in: the authorize step ships in a later release, so leave the switch off until then.
+- **Compatibility.** API keys are unchanged. The admin address `/oauth` set with `HATAMOTO_ADMIN_PATH` is refused at boot, because core serves `/oauth/`; an `/oauth` address stored by `hatamoto admin-url set` only logs a warning. Choose another address before upgrading. With no `PUBLIC_BASE_URL`, Settings > Integrations > Connected apps now says that sign-in needs it.
+- **Plugins.** None.
+- **Migration.** None.
+
+## Next release: MCP sign-in switch, discovery and client registration
+
+- **What.** Settings > Integrations > Connected apps has the owner switch "Let people connect MCP clients by signing in". It is off by default. While it is on, `/.well-known/oauth-protected-resource` (also at `/.well-known/oauth-protected-resource/mcp`) and `/.well-known/oauth-authorization-server` describe the sign-in, `POST /oauth/register` registers public MCP clients (rate limited per address), and a 401 from `/mcp` points to the metadata. MCP clients cannot finish signing in yet: the authorize step ships in a later release, so leave the switch off until then. While it is off, these paths answer 404 and `/mcp` answers as before.
+- **Compatibility.** API keys are unchanged. Static same-host web server configs now pass `/oauth/` to Hatamoto: regenerate them from Settings > Hosting. Sites behind the site-access password let `/oauth/register`, `/oauth/token` and `/oauth/revoke` through.
+- **Plugins.** A plugin that declares a `request.redirect` path, a `page_paths` entry or a `page_path_prefixes` entry under `/oauth/` is now refused at load and install; core serves `/oauth/`. A compiled module may still mount `/oauth/<name>/`, except `register`, `token`, `revoke` and `authorize`.
+- **Migration.** Adds `hatamoto_site_config.mcp_oauth_enabled` (boolean, default false). **Rollback floor:** unchanged; the previous release ignores the column.
+
+## Next release: groundwork for MCP sign-in (grant tokens at /mcp)
+
+- **What.** `/mcp` can verify sign-in access tokens once the owner switch exists (a later release). Until then nothing changes: grant tokens are refused and the 401 is the same. Removing a person, ending their access, "sign out everywhere", second-factor removal and new recovery codes also end their MCP connections.
+- **Compatibility.** The new actor kind `audit.KindGrant` (`"grant"`) reaches audit sinks; its `KeyID` is the connection's id. `agentpolicy.Request` gains `Subject` (`SubjectKey`, `SubjectGrant`); for a connection `KeyName` is `mcp-grant:<grant id>`, and a change held only by the policy has that requester.
+- **Plugins.** Sinks that switch on `ActorKind` should handle `grant`. A policy that reads `KeyName` should read `Subject` too.
+- **Migration.** None (the tables shipped earlier). **Rollback floor:** unchanged.
+
+## Next release: Answers page makes a draft with better wording from a rewrite plugin
+
+- **What.** For a page with a skipped sentence, the Answers page detail shows what a draft would do. With no rewrite plugin installed it says so. With one, **Make a draft** sends the skipped sentences that can be changed in place (at most 20) and the locale to that plugin, and stages the better wording as a suggested edit; **Review the draft** opens it on the plugin's changeset page. Nothing is published until you approve it, and an undecided suggestion is deleted after 72 hours. Only a viewer with `plugin.changeset.review` sees the button. A press is refused while a suggestion for the page is open.
+- **Compatibility.** SDK 0.37.0 adds the `answers.rewrite` filter, permission and `rewrite_provider` manifest field, additive; existing plugins are unaffected.
+- **Plugins.** `^0.37` for a plugin that offers rewrites. See [answers.rewrite](site/plugins/hooks-and-events.md#answers-rewrite).
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: API keys install and activate themes over REST
+
+- **What.** `write:themes` now also unlocks `POST /api/v1/themes/upload` (a raw signed `.hmp`, `application/octet-stream`), `POST /api/v1/themes/install` (`{"name": "<theme>"}` from the registry) and `POST /api/v1/themes/{name}/activate`, with the same signature and confirmation rules as the admin. A replace that needs confirmation answers 409 until sent again with `?confirm=true`; an activation that would lose section types answers 409 until sent with `{"force":true}`. Changes are audited as the key, with `via: api`. In `PUT /api/v1/themes/{name}/settings` a `null` value now removes the stored value.
+- **Compatibility.** Owner-created `*` keys gain theme install and activate. Keys created by an editor do not. Package audit rows made over REST now carry the key id; admin and command-line rows are unchanged.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: API keys read and change theme settings over REST
+
+- **What.** New owner-only scope `write:themes`: `GET /api/v1/themes/` lists the installed themes, and `GET` and `PUT /api/v1/themes/{name}/settings` read and change a theme's setting values. `PUT` merges the sent keys and validates them against the theme's settings schema; saves made with a key are audited as the key.
+- **Compatibility.** Owner-created `*` keys gain theme listing and theme settings over REST. Keys created by an editor do not, including `*`. Sessions and the admin behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:themes` as an unknown scope when a key is created or changed.
+
+## Next release: API keys change tracking and site access over REST
+
+- **What.** `write:settings` now also unlocks `GET` and `PUT /api/v1/settings/tracking` and `GET` and `PUT /api/v1/settings/site-access`, with the same checks as the admin pages. `PUT` merges over the stored values. The site access password is write-only: responses carry `has_password` and never the password or its hash. Saves made with a key are audited as the key. REST `PATCH /api/v1/settings/site` now trims `custom_domain` and `notification_email`, and the notification email must be one address (no `,` or `;`) on both the admin form and REST.
+- **Compatibility.** Owner-created `write:settings` and `*` keys gain tracking and site access, which includes adding tracking scripts to every public page and closing the site to visitors. Keys created by an editor do not. Sessions behave as before. A comma list already stored as the notification email stays until the next save.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: API keys change site settings over REST
+
+- **What.** New owner-only scope `write:settings`: a key can read and change the site settings (`GET` and `PATCH /api/v1/settings/site/`, including `favicon_url`) and the theme design tokens (`GET` and `PUT /api/v1/settings/site/theme`). There is no read-only settings scope. Settings saves made with a key are audited as the key.
+- **Compatibility.** Owner-created `*` keys gain site-settings read and change over REST, including the domain and the notification email. Keys created by an editor do not, including `*`. Sessions behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:settings` as an unknown scope when a key is created or changed.
+
+## Next release: API keys manage forms over REST
+
+- **What.** New owner-only scope `write:forms`: a key can create, update (including notification settings) and delete forms over REST (`POST /api/v1/forms/`, `PUT` and `DELETE /api/v1/forms/{id}`). It also lists and reads forms (`GET /api/v1/forms/`, `/{id}`). It does not grant `read:forms`, so a `write:forms` key cannot list or open stored submissions over the API. It can still change where future submissions go (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions, so give it only to programs you trust with your form data.
+- **Compatibility.** Owner-created `*` keys gain form create, update and delete over REST. Keys created by an editor do not, including `*`. Deleting a form also deletes its submissions. Sessions behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged. An older release rejects `write:forms` as an unknown scope when a key is created or changed.
+
+## Next release: API keys manage terms and read schemas over REST
+
+- **What.** A key with `write:terms` can now create, update and delete terms over REST (`POST /api/v1/terms/`, `PUT` and `DELETE /api/v1/terms/{id}`). Listing terms (`GET /api/v1/terms/`) works with `read:entities` or `write:terms`, and `GET /api/v1/schemas/` and `/{id}` work with `read:entities`. A `write:terms` key can now also list terms, including MCP `terms_list`.
+- **Compatibility.** Existing `read:entities`, `write:entities` and `*` keys can list terms and read schemas over REST. Owner-created `write:terms` and `*` keys gain term writes over REST. Sessions behave as before: editors still cannot use `/api/v1/terms` or `/api/v1/schemas`.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: API keys manage menus over REST
+
+- **What.** A key with `write:menus` can now create, update and delete menus and their items over REST (`POST /api/v1/menus/`, `PUT` and `DELETE /api/v1/menus/{id}`, the item routes under `/api/v1/menus/{id}/items`). The new `PUT /api/v1/menus/{id}/items` replaces every item of a menu in one call, with the same checks and `warnings` as MCP `menus_update`. MCP gains `menus_create`. A key with `write:menus` or `write:redirects` can now also list menus or redirects.
+- **Compatibility.** Existing keys with `write:menus`, `write:redirects` or `*` gain these routes and lists; keys with `read:entities` or `write:entities` can list menus over REST. Sessions behave as before, and the new route also works for editor sessions.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: API keys manage redirects over REST
+
+- **What.** A key with `write:redirects` can now create, update and delete redirects over REST (`POST /api/v1/redirects/`, `PUT` and `DELETE /api/v1/redirects/{id}`). Listing redirects and the explain route (`GET /api/v1/redirects/`, `GET /api/v1/redirects/explain`) work with `read:entities`.
+- **Compatibility.** Existing keys with `write:redirects` or `*` can now manage redirects over REST, and keys with `read:entities` or `write:entities` can list them; sessions behave as before.
+- **Plugins.** None.
+- **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: images get 1600 and 2400 px copies
 

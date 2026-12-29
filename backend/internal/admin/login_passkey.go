@@ -9,6 +9,7 @@ import (
 
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/authstate"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/twofactor"
 )
@@ -40,19 +41,22 @@ func (a *Admin) passkeyReady(w http.ResponseWriter, r *http.Request) (PasswordSt
 	return ps, true
 }
 
+// msgPasskeyNoAddress is the passkey sign-in refusal while the site has no address.
+var msgPasskeyNoAddress = i18n.AM("admin.auth.passkey_no_address", "Set the site address first.")
+
 // passkeyError answers a refused or failed ceremony. Every refusal is the same
 // 401 text, so it never says which part failed or whether the account exists.
 func (a *Admin) passkeyError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, twofactor.ErrNoRelyingParty):
-		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Set the site address first."})
+		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": a.T(r, msgPasskeyNoAddress)})
 	case errors.Is(err, twofactor.ErrPasskeyFailed), errors.Is(err, twofactor.ErrNotFound),
 		errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrAccountLocked):
 		a.logger().Info("passkey sign-in refused", "reason", "refused")
-		a.writeJSON(w, http.StatusUnauthorized, map[string]string{"error": sudoMessage})
+		a.writeJSON(w, http.StatusUnauthorized, map[string]string{"error": a.T(r, msgSudoFailed)})
 	default:
 		a.logger().Error("passkey sign-in failed", "err", err)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": sudoUnavailableMessage})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": a.T(r, msgSudoUnavailable)})
 	}
 }
 

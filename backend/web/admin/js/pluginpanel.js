@@ -3,6 +3,8 @@
 // for the fragment of the same /about page the link points to and swaps it into #plugin-panel-body. Without
 // script, or when the request fails, the link works as a plain link. Opening, Esc, the backdrop and returning
 // focus is components.js. Each page's fragment is kept until the page reloads; writes in the panel are full-page posts.
+import { tx } from "@hm/shelllogic";
+
 const SELECTOR = 'a[data-hm-open="plugin-panel"]';
 const BODY = "plugin-panel-body";
 const FOCUS = "input, select, textarea, button, [href]";
@@ -56,7 +58,7 @@ document.addEventListener("htmx:beforeRequest", (evt) => {
   }
   const loading = document.createElement("p");
   loading.className = "hm-muted";
-  loading.textContent = "Loading...";
+  loading.textContent = tx(body, "admin.js.loading_dots", "Loading...");
   body.replaceChildren(loading);
 });
 

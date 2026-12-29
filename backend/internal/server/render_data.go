@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hatamoto.dev/core/internal/analytics"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/media/modern"
@@ -29,6 +30,8 @@ import (
 // so a slow or failing query costs a widget, never the page.
 type renderData struct {
 	s *Server
+	// src is the content source of an as-of render; nil reads live.
+	src contentsource.Source
 
 	// failures counts data lookups that failed (query error or timeout). A
 	// caller that sees it move while rendering a page must not cache the page:
@@ -80,6 +83,9 @@ func (d *renderData) resetVariants() {
 // would hide. Single-locale sites get an unscoped context.
 func (d *renderData) ctx() (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithTimeout(context.Background(), dataFuncTimeout)
+	if d.src != nil {
+		ctx = contentsource.With(ctx, d.src)
+	}
 	if set := d.s.urlSnapshot(ctx).Locales(); set.Multi() {
 		ctx = entity.WithVisibleLocales(ctx, set.Default())
 	}
@@ -506,7 +512,7 @@ func (d *renderData) PrefetchVariants(urls []string) {
 	}
 	defer conn.Release()
 	query, args := variantsQuery(patterns)
-	rows, err := conn.Query(ctx, query, args...)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), args...)
 	if err != nil {
 		return
 	}
@@ -583,11 +589,11 @@ func (d *renderData) lookupVariants(u string) (c cachedVariants, ok bool) {
 	// The stored URL equals u or ends with it (a root-relative u is stored with
 	// the CDN/base origin in front). The suffix test is a prefix range scan on
 	// the reverse(public_url) index; the exact match wins, newest otherwise.
-	err = conn.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
 		SELECT variants, width, height, file_size FROM hatamoto_media
 		WHERE reverse(public_url) LIKE $2
 		ORDER BY (public_url = $1) DESC, created_at DESC
-		LIMIT 1`, u, likeEscaper.Replace(reverseString(u))+"%").Scan(&variants, &width, &height, &size)
+		LIMIT 1`), u, likeEscaper.Replace(reverseString(u))+"%").Scan(&variants, &width, &height, &size)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cachedVariants{}, true
 	}

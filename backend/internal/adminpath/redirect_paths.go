@@ -8,11 +8,13 @@ import (
 // redirectOwned are the first segments, beyond ReservedPrefixes, that core
 // serves and a plugin may therefore not take over with a request.redirect
 // path. The icon names are served from the site icon directory; the server
-// test checks them against the live list.
+// test checks them against the live list. "oauth" is here, not in
+// ReservedPrefixes: reserving it would also refuse an existing admin address
+// or PUBLIC_API_PREFIX under /oauth, and those installs must keep booting.
 var redirectOwned = []string{
 	"admin", "mcp", "uploads", "sitemap.xsl", "-",
 	"favicon-16.png", "favicon-32.png", "apple-icon.png", "icon-192.png", "icon-512.png",
-	"locale",
+	"locale", "oauth",
 }
 
 // RedirectPathRefusal returns "" when a plugin may declare p as a

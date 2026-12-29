@@ -157,7 +157,7 @@ func (s *Server) registerVersions() {
 			if e.TookOwnership {
 				// The call's own audit row carries the arguments; this one says
 				// the plugin lost the entity.
-				s.d.Audit.Record(ctx, AuditEntry{KeyID: key.ID, KeyName: key.Name, Tool: "entities_take_over", Args: auditArgs(map[string]string{"id": in.ID})})
+				s.record(ctx, key, "entities_take_over", auditArgs(map[string]string{"id": in.ID}), nil)
 			}
 			return s.summary(ctx, e, true), nil
 		})

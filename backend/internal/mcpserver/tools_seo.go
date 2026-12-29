@@ -83,7 +83,11 @@ func (s *Server) registerSEO() {
 				}
 				patch[k] = raw
 			}
-			doc, err := sv.Update(ctx, seosvc.Actor{Via: "mcp", KeyName: key.Name, KeyID: key.ID.String()}, patch)
+			actor := seosvc.Actor{Via: "mcp", KeyName: key.Name, KeyID: key.ID.String()}
+			if g := grantFrom(ctx); g != nil && key.CreatedBy != nil {
+				actor = seosvc.Actor{Via: "mcp", UserID: key.CreatedBy.String(), Email: g.PersonName, GrantID: g.ID.String(), Client: g.ClientName}
+			}
+			doc, err := sv.Update(ctx, actor, patch)
 			if err != nil {
 				return nil, seoError(err)
 			}

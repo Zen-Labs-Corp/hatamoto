@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 	"math"
 	"regexp"
 	"strconv"
@@ -337,18 +338,18 @@ func (r *PostgresPublicRepository) ListPublishedFiltered(ctx context.Context, f 
 	from := `FROM hatamoto_entities e JOIN hatamoto_entity_schemas s ON e.schema_id = s.id WHERE ` + cond
 
 	var total int
-	if err := conn.QueryRow(ctx, "SELECT COUNT(*) "+from, args...).Scan(&total); err != nil {
+	if err := conn.QueryRow(ctx, contentsource.Shadow(ctx, "SELECT COUNT(*) "+from), args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("failed to count entities: %w", err)
 	}
 	order := rank + orderSQL(f.Order, arg) // after the count: its parameters are not part of it
 	limit, offset := arg(perPage), arg((page-1)*perPage+min(max(f.Offset, 0), MaxListOffset))
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT e.id, e.schema_id, e.name, e.slug, e.locale, e.status, e.attributes, e.metadata,
 			e.version, e.created_by, e.updated_by, e.created_at, e.updated_at, e.published_at,
 			COALESCE(e.editorial, '{}'::jsonb),
 			e.parent_id,
 			s.id, s.name, s.slug, s.description, s.schema, s.is_builtin, s.created_at, s.updated_at, s.settings
-		`+from+` ORDER BY `+order+` LIMIT `+limit+` OFFSET `+offset, args...)
+		`+from+` ORDER BY `+order+` LIMIT `+limit+` OFFSET `+offset), args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list entities: %w", err)
 	}
@@ -440,7 +441,7 @@ func (r *PostgresPublicRepository) ListAttrValues(ctx context.Context, schemaSlu
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT e.attributes->>$2::text AS v, COUNT(*)
 		FROM hatamoto_entities e JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
 		WHERE s.slug = ANY($1) AND e.status = 'published' AND e.variant_key IS NULL
@@ -448,7 +449,7 @@ func (r *PostgresPublicRepository) ListAttrValues(ctx context.Context, schemaSlu
 		  AND e.attributes ? $2::text
 		  AND jsonb_typeof(e.attributes->$2::text) = 'string'
 		  AND e.attributes->>$2::text <> ''
-		GROUP BY v ORDER BY v LIMIT $3`, schemaSlugs, attrKey, limit, VisibleLocales(ctx))
+		GROUP BY v ORDER BY v LIMIT $3`), schemaSlugs, attrKey, limit, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list attribute values: %w", err)
 	}
@@ -486,13 +487,13 @@ func (r *PostgresPublicRepository) ArchiveGroupBuckets(ctx context.Context, sche
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT n, COUNT(*), MAX(updated_at) FROM (
 			SELECT floor(`+numericAttrSQL("$2")+` / $3::numeric)::bigint AS n, e.updated_at
 			FROM hatamoto_entities e JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
 			WHERE s.slug = ANY($1) AND e.status = 'published' AND e.variant_key IS NULL
 			  AND `+HiddenPersonFor("$4")+`
-		) b WHERE n >= 0 GROUP BY n ORDER BY n DESC`, schemaSlugs, attr, divisor, VisibleLocales(ctx))
+		) b WHERE n >= 0 GROUP BY n ORDER BY n DESC`), schemaSlugs, attr, divisor, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list archive groups: %w", err)
 	}

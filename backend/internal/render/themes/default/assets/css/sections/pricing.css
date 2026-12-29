@@ -7,11 +7,11 @@
 .hm-pricing__description { color: var(--ht-fg-muted); }
 .hm-pricing__price { margin: 0.5rem 0 1.25rem; }
 .hm-pricing__amount { font-family: var(--hm-font-heading); font-size: 2.5rem; font-weight: 450; letter-spacing: -0.04em; }
-.hm-pricing__currency { font-size: 1.25rem; font-weight: 600; margin-right: 0.1rem; vertical-align: 0.6em; }
-.hm-pricing__period { color: var(--ht-fg-muted); margin-left: 0.15rem; }
+.hm-pricing__currency { font-size: 1.25rem; font-weight: 600; margin-inline-end: 0.1rem; vertical-align: 0.6em; }
+.hm-pricing__period { color: var(--ht-fg-muted); margin-inline-start: 0.15rem; }
 .hm-pricing__features { list-style: none; margin: 0 0 1.5rem; padding: 0; flex: 1; }
-.hm-pricing__feature { padding: 0.3rem 0 0.3rem 1.5rem; position: relative; }
-.hm-pricing__feature::before { content: "\2713"; position: absolute; left: 0; font-weight: 700; }
+.hm-pricing__feature { padding-block: 0.3rem; padding-inline: 1.5rem 0; position: relative; }
+.hm-pricing__feature::before { content: "\2713"; position: absolute; inset-inline-start: 0; font-weight: 700; }
 .hm-pricing__feature--excluded { color: var(--ht-fg-muted); text-decoration: line-through; }
 .hm-pricing__feature--excluded::before { content: "\2715"; }
 .hm-pricing__cta { text-align: center; }
@@ -33,6 +33,6 @@
 .hm-pricing__matrix { margin-top: 3rem; overflow-x: auto; }
 .hm-pricing__table { width: 100%; border-collapse: collapse; }
 .hm-pricing__table th, .hm-pricing__table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--ht-line); text-align: center; }
-.hm-pricing__table th[scope="row"], .hm-pricing__group th { text-align: left; }
+.hm-pricing__table th[scope="row"], .hm-pricing__group th { text-align: start; }
 .hm-pricing__mark--yes::before { content: "\2713"; font-weight: 700; }
 .hm-pricing__mark--no::before { content: "\2715"; color: var(--ht-fg-muted); }

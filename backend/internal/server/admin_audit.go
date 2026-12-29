@@ -129,7 +129,7 @@ const (
 // auditlog.KindFor for legacy rows whose actor_kind is empty.
 const auditSourceCase = `CASE
 	WHEN actor_kind = 'user' THEN 'admin'
-	WHEN actor_kind = 'api_key' THEN 'api'
+	WHEN actor_kind IN ('api_key', 'grant') THEN 'api'
 	WHEN actor_kind = 'cli' THEN 'cli'
 	WHEN actor_kind IN ('system', 'plugin') THEN 'system'
 	WHEN actor = 'cli' THEN 'cli'

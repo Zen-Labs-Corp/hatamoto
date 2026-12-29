@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // Repository defines the interface for user data operations.
@@ -110,7 +111,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, 
 	query := `
 		SELECT id, email, COALESCE(password_hash, '') AS password_hash, role, name, avatar_url,
 		       last_login_at, failed_login_attempts, locked_until,
-		       access_ends_at, created_at, updated_at
+		       access_ends_at, language, created_at, updated_at
 		FROM hatamoto_users
 		WHERE id = $1
 	`
@@ -119,7 +120,7 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, 
 	err = conn.QueryRow(ctx, query, id).Scan(
 		&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.Name,
 		&u.AvatarURL, &u.LastLoginAt, &u.FailedLoginAttempts, &u.LockedUntil,
-		&u.AccessEndsAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.AccessEndsAt, &u.Language, &u.CreatedAt, &u.UpdatedAt,
 	)
 
 	if err != nil {
@@ -398,6 +399,33 @@ func (r *PostgresRepository) UpdateLastLogin(ctx context.Context, id uuid.UUID) 
 	query := `UPDATE hatamoto_users SET last_login_at = NOW() WHERE id = $1`
 	_, err = conn.Exec(ctx, query, id)
 	return err
+}
+
+// SetLanguage stores id's admin language: tag is normalized, "" clears it (NULL).
+// It is a method of the Postgres repository only, not of Repository.
+func (r *PostgresRepository) SetLanguage(ctx context.Context, id uuid.UUID, tag string) error {
+	var val any // nil writes NULL
+	if tag != "" {
+		norm, ok := i18n.NormalizeLocale(tag)
+		if !ok {
+			return ErrInvalidLanguage
+		}
+		val = norm
+	}
+	conn, err := r.db.GetConn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+
+	res, err := conn.Exec(ctx, `UPDATE hatamoto_users SET language = $2, updated_at = NOW() WHERE id = $1`, id, val)
+	if err != nil {
+		return fmt.Errorf("set user language: %w", err)
+	}
+	if res.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }
 
 // RecordFailedLogin increments the failure counter and locks the account once

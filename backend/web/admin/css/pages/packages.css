@@ -13,7 +13,7 @@
 .hm-pluginlist__notice > :first-child { flex: 1 1 24rem; min-width: 0; }
 .hm-pluginlist__bulk { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
 .hm-pluginlist__update { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-sm); }
-.hm-pluginlist__uptodate { font-size: var(--text-sm); margin-left: var(--space-2); }
+.hm-pluginlist__uptodate { font-size: var(--text-sm); margin-inline-start: var(--space-2); }
 .hm-pluginlist__issue { text-decoration: none; }
 .hm-pluginlist__link { white-space: nowrap; }
 /* The filter row is the card's top strip, above the heading: an hm/listbar row bled to the card edges. */

@@ -55,7 +55,7 @@ func eventsWXR(t *testing.T, items ...string) *Dump {
 func TestEventsFromExportFile(t *testing.T) {
 	d := eventsWXR(t,
 		wxrEventItem("10", eventVenueType, "boat-shed", "publish", "", "_VenueAddress", "4 Slip Lane", "_VenueCity", "Kettering", "_VenueStateProvince", "TAS", "_VenueZip", "7155", "_VenueCountry", "Australia"),
-		wxrEventItem("11", eventOrganizerType, "us", "publish", ""),
+		wxrEventItem("11", eventOrganizerType, "our-crew", "publish", ""),
 		wxrEventItem("20", eventType, "pour", "publish", "<p>Tea.</p>", "_EventStartDate", "2027-02-06 10:00:00", "_EventEndDate", "2027-02-06 12:00:00", "_EventTimezone", "Australia/Hobart", "_EventVenueID", "10", "_EventCost", "15", "_EventCurrencySymbol", "$"),
 		wxrEventItem("21", eventType, "fair", "publish", "<p>Fair.</p>", "_EventStartDate", "2026-07-03 00:00:00", "_EventEndDate", "2026-07-05 23:59:59", "_EventAllDay", "yes", "_EventTimezone", "Australia/Hobart"),
 		wxrEventItem("22", eventType, "talk", "publish", "<p>Talk.</p>", "_EventStartDate", "2027-03-12 21:00:00", "_EventEndDate", "2027-03-13 01:00:00", "_EventTimezone", "Europe/London", "_EventCost", "Free", "_EventCurrencySymbol", "$", "_EventVenueID", "99"),

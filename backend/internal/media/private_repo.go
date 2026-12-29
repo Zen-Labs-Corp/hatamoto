@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/database"
 )
 
 // PrivateRepository is the optional repository capability behind private
@@ -103,7 +104,7 @@ func (r *PostgresRepository) SetLocation(ctx context.Context, m *Media) error {
 	if err != nil {
 		return fmt.Errorf("failed to marshal variants: %w", err)
 	}
-	res, err := conn.Exec(ctx, `
+	res, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_media
 		SET private = $2, storage_path = $3, filename = $4, public_url = $5,
 		    variants = $6, updated_at = now()

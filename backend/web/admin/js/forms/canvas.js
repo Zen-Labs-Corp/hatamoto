@@ -2,32 +2,40 @@
 // (role=option, roving tabindex; the screen's keymap moves the selection). The label is a plain
 // text input that commits on Enter or blur and reverts on Escape. DOM is built with h() only.
 import { h, chip, actButton } from "@hm/builder/dom";
-import { TYPES, isLayout, fileHint } from "@hm/forms/types";
+import { isLayout, fileHint, typeLabel } from "@hm/forms/types";
 import { visible } from "@hm/forms/validate";
+import { tx } from "@hm/shelllogic";
 
-const OP_TEXT = { filled: "is filled", empty: "is empty", is: "is", is_not: "is not", contains: "contains" };
+const fdT = () => globalThis.document?.querySelector?.("[data-hm-fd-t]");
 
 /** "Shows when Email is filled" / `Shows when Plan is "Pro"`: the rule of a field in words, "" when it has none. */
 export function ruleNote(f, fields = []) {
   const l = f.logic;
   if (!l) return "";
   const src = fields.find((x) => x.id === l.field_id);
-  const name = src ? src.label || src.name || "another field" : "a removed field";
-  const needs = l.op === "filled" || l.op === "empty";
-  return `Shows when ${name} ${OP_TEXT[l.op] ?? l.op}${needs ? "" : ` "${l.value ?? ""}"`}`;
+  const name = src ? src.label || src.name || tx(fdT(), "admin.js.fd_another_field", "another field") : tx(fdT(), "admin.js.fd_removed_field", "a removed field");
+  const value = l.value ?? "";
+  switch (l.op) {
+    case "filled": return tx(fdT(), "admin.js.fd_rule_filled", "Shows when {name} is filled", { name });
+    case "empty": return tx(fdT(), "admin.js.fd_rule_empty", "Shows when {name} is empty", { name });
+    case "is": return tx(fdT(), "admin.js.fd_rule_is", "Shows when {name} is \"{value}\"", { name, value });
+    case "is_not": return tx(fdT(), "admin.js.fd_rule_is_not", "Shows when {name} is not \"{value}\"", { name, value });
+    case "contains": return tx(fdT(), "admin.js.fd_rule_contains", "Shows when {name} contains \"{value}\"", { name, value });
+    default: return tx(fdT(), "admin.js.fd_rule_other", "Shows when {name} {op} \"{value}\"", { name, op: l.op, value });
+  }
 }
 
 /** "Short text · required", plus the rule note when the field has one. */
 export function fieldSummary(f, fields = []) {
-  return [TYPES[f.type]?.label ?? f.type, f.required && !isLayout(f.type) ? "required" : "", ruleNote(f, fields)].filter(Boolean).join(" · ");
+  return [typeLabel(f.type) ?? f.type, f.required && !isLayout(f.type) ? tx(fdT(), "admin.js.fd_required_tag", "required") : "", ruleNote(f, fields)].filter(Boolean).join(" · ");
 }
 
 const WIDTH = { half: "hm-fd-field--half", third: "hm-fd-field--third" };
 const ACTIONS = [
-  ["move-up", "Move up"],
-  ["move-down", "Move down"],
-  ["duplicate", "Duplicate"],
-  ["delete", "Delete"],
+  ["move-up", tx(fdT(), "admin.js.fd_move_up", "Move up")],
+  ["move-down", tx(fdT(), "admin.js.fd_move_down", "Move down")],
+  ["duplicate", tx(fdT(), "admin.js.fd_duplicate", "Duplicate")],
+  ["delete", tx(fdT(), "admin.js.fd_delete", "Delete")],
 ];
 
 const choice = (type, label, checked) => h("label", { class: "hm-field__check" }, h("input", { class: "hm-field__box", type, disabled: true, checked, tabindex: "-1" }), h("span", { text: label }));
@@ -48,15 +56,15 @@ export function rowSig(f, fields = [], error = "") {
 function control(f) {
   switch (f.type) {
     case "heading":
-      return h("div", { class: "hm-fd-field__label", role: "heading", "aria-level": "3", text: f.text || "Heading" });
+      return h("div", { class: "hm-fd-field__label", role: "heading", "aria-level": "3", text: f.text || tx(fdT(), "admin.js.fd_heading_ph", "Heading") });
     case "paragraph":
-      return h("p", { class: "hm-muted", text: f.text || "Add a few lines of text." });
+      return h("p", { class: "hm-muted", text: f.text || tx(fdT(), "admin.js.fd_paragraph_ph", "Add a few lines of text.") });
     case "divider":
       return h("hr", {});
     case "textarea":
       return h("div", { class: "hm-fd-field__ctl", text: f.placeholder || "" });
     case "select":
-      return h("div", { class: "hm-fd-field__ctl", text: f.placeholder || "Choose…" });
+      return h("div", { class: "hm-fd-field__ctl", text: f.placeholder || tx(fdT(), "admin.js.fd_choose", "Choose…") });
     case "radio":
     case "checkbox":
       // the public widget's own markup, switched off: real radios and boxes, the default ticked
@@ -66,9 +74,9 @@ function control(f) {
       return h("div", { class: "hm-fd-field__opts" }, choice("checkbox", f.label ?? "", false));
     case "file":
       // the public tile, switched off: nothing here takes a file
-      return h("div", { class: "hm-fd-field__ctl" }, h("b", { text: "Choose a file" }), " or drag it here", h("br", {}), fileHint(f));
+      return h("div", { class: "hm-fd-field__ctl" }, h("b", { text: tx(fdT(), "admin.js.fd_choose_file", "Choose a file") }), ` ${tx(fdT(), "admin.js.fd_or_drag", "or drag it here")}`, h("br", {}), fileHint(f));
     case "hidden":
-      return h("div", { class: "hm-muted", text: "Hidden value: not shown to visitors" });
+      return h("div", { class: "hm-muted", text: tx(fdT(), "admin.js.fd_hidden_note", "Hidden value: not shown to visitors") });
     default:
       return h("div", { class: "hm-fd-field__ctl", text: f.placeholder || "" });
   }
@@ -76,11 +84,11 @@ function control(f) {
 
 export function mountCanvas(root, { getDoc, getSelected, getErrors = () => ({}), onSelect, onEdit, onAction = () => {}, announce = () => {} }) {
   // A listbox needs options: with no fields the sheet is a plain drop target holding the empty note.
-  const empty = h("div", { class: "hm-fd-empty" }, h("b", { text: "Drag your first field here" }), "or pick one from Add a field.");
+  const empty = h("div", { class: "hm-fd-empty" }, h("b", { text: tx(fdT(), "admin.js.fd_empty_title", "Drag your first field here") }), tx(fdT(), "admin.js.fd_empty_body", "or pick one from Add a field."));
   const listbox = (on) => {
     if (on) {
       root.setAttribute("role", "listbox");
-      root.setAttribute("aria-label", "Form fields");
+      root.setAttribute("aria-label", tx(fdT(), "admin.js.fd_form_fields", "Form fields"));
     } else {
       root.removeAttribute("role");
       root.removeAttribute("aria-label");
@@ -97,7 +105,7 @@ export function mountCanvas(root, { getDoc, getSelected, getErrors = () => ({}),
   function build(f, fields, error) {
     const el = h("div", { role: "option", "data-id": f.id, tabindex: "-1" });
     if (!isLayout(f.type)) {
-      const input = h("input", { type: "text", class: "hm-fd-field__label hm-fd-field__edit", value: f.label, "aria-label": `Label of ${TYPES[f.type]?.label ?? f.type} field`, "aria-invalid": error ? "true" : false, "data-hm-fd-label": "", "data-label": f.label });
+      const input = h("input", { type: "text", class: "hm-fd-field__label hm-fd-field__edit", value: f.label, "aria-label": tx(fdT(), "admin.js.fd_label_of", "Label of {type} field", { type: typeLabel(f.type) ?? f.type }), "aria-invalid": error ? "true" : false, "data-hm-fd-label": "", "data-label": f.label });
       input.value = f.label;
       let start = f.label;
       input.addEventListener("focus", () => (start = input.value));
@@ -163,7 +171,7 @@ export function mountCanvas(root, { getDoc, getSelected, getErrors = () => ({}),
       el.className = ["hm-fd-field", WIDTH[f.width] ?? "", f.id === sel ? "hm-fd-field--selected" : "", f.logic && !shown[f.id] ? "hm-fd-field--hidden-by-rule" : "", error ? "hm-fd-field--invalid" : ""].filter(Boolean).join(" ");
       el.setAttribute("aria-selected", String(f.id === sel));
       el.setAttribute("tabindex", f.id === first ? "0" : "-1");
-      el.setAttribute("aria-label", `${f.label || TYPES[f.type]?.label || f.type}: ${fieldSummary(f, fields)}`);
+      el.setAttribute("aria-label", tx(fdT(), "admin.js.fd_row_aria", "{label}: {summary}", { label: f.label || typeLabel(f.type) || f.type, summary: fieldSummary(f, fields) }));
       el.querySelector("[data-hm-fd-actions]").hidden = f.id !== sel;
       if (error && said.get(f.id) !== error) announce(error);
       if (error) said.set(f.id, error);

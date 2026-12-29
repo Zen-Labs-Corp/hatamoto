@@ -38,11 +38,14 @@ const svgMIME = "image/svg+xml"
 
 // SniffUpload is the one sniff of every upload path: an svg root element
 // (after a BOM, whitespace, an xml declaration and comments) is image/svg+xml,
-// then HEIC/HEIF by ftyp brand, anything else is http.DetectContentType. AVIF
-// is not recognised here, so an AVIF original is still refused.
+// then a still AVIF (major brand avif, no avis sequence brand), then HEIC/HEIF
+// by ftyp brand, anything else is http.DetectContentType.
 func SniffUpload(head []byte) string {
 	if hasSVGRoot(head) {
 		return svgMIME
+	}
+	if mt := sniffAVIF(head); mt != "" {
+		return mt
 	}
 	if mt := sniffHEIF(head); mt != "" {
 		return mt
@@ -90,12 +93,32 @@ func mp3FrameLen(b []byte) int {
 	return samples*kbps*1000/hz + int(b[2]>>1&1)
 }
 
+// sniffAVIF names a still AVIF: major brand avif and no avis among the
+// compatible brands. A sequence is not an allowed upload.
+func sniffAVIF(head []byte) string {
+	if len(head) < 16 || string(head[4:8]) != "ftyp" || string(head[8:12]) != "avif" {
+		return ""
+	}
+	size := int(binary.BigEndian.Uint32(head[:4]))
+	// Size 0 (to end of file) and 1 (64-bit size) or a box past the head hide
+	// part of the brand list, so an avis brand could be missed: refuse.
+	if size < 16 || size > len(head) {
+		return ""
+	}
+	for i := 16; i+4 <= size; i += 4 {
+		if string(head[i:i+4]) == "avis" {
+			return ""
+		}
+	}
+	return "image/avif"
+}
+
 var heicBrands = []string{"heic", "heix", "heim", "heis", "hevc", "hevx"}
 
 // sniffHEIF names an ISO-BMFF ftyp head whose brands are HEIF's: image/heic
 // when any brand is HEVC-coded, image/heif for mif1/msf1 alone. Any avif or
-// avis brand returns "" (AVIF originals stay refused), and so does any mp4*
-// brand (Go's sniffer keeps those as video/mp4).
+// avis brand returns "" (a still AVIF is sniffed by sniffAVIF first), and so
+// does any mp4* brand (Go's sniffer keeps those as video/mp4).
 func sniffHEIF(head []byte) string {
 	if len(head) < 16 || string(head[4:8]) != "ftyp" {
 		return ""

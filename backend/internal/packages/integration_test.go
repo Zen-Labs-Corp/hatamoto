@@ -101,12 +101,13 @@ func scratchDB(t *testing.T) *pgxpool.Pool {
 }
 
 // coreChecksum is a row count and content hash of every core table: all tables
-// except the ones packages and plugins own.
+// except the ones packages and plugins own. hatamoto_history is excluded: it is
+// an audit log that legitimately grows on install/uninstall.
 func coreChecksum(t *testing.T, pool *pgxpool.Pool) map[string]string {
 	t.Helper()
 	ctx := context.Background()
 	rows, err := pool.Query(ctx, `SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-		AND tablename NOT LIKE 'hatamoto\_package%' AND tablename NOT IN ('hatamoto_theme_settings', 'hatamoto_admin_audit', 'hatamoto_registry_seen')
+		AND tablename NOT LIKE 'hatamoto\_package%' AND tablename NOT IN ('hatamoto_theme_settings', 'hatamoto_admin_audit', 'hatamoto_registry_seen', 'hatamoto_history')
 		AND tablename NOT LIKE 'hatamoto\_plugin\_%' AND tablename NOT LIKE 'goose%' ORDER BY 1`)
 	if err != nil {
 		t.Fatal(err)

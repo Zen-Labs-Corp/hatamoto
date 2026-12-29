@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/comment"
 	"hatamoto.dev/core/internal/comment/identity"
 	"hatamoto.dev/core/internal/commentsubmit"
@@ -84,13 +85,14 @@ func (f *postIdentity) RequestConfirmation(context.Context, identity.ConfirmRequ
 }
 
 type postRig struct {
-	t      *testing.T
-	srv    *Server
-	c      *postComments
-	ident  *postIdentity
-	entity uuid.UUID
-	device uuid.UUID
-	admin  uuid.UUID
+	t         *testing.T
+	srv       *Server
+	c         *postComments
+	ident     *postIdentity
+	entity    uuid.UUID
+	device    uuid.UUID
+	admin     uuid.UUID
+	adminName string // the account name the admin hook reports
 }
 
 func newPostRig(t *testing.T) *postRig {
@@ -107,7 +109,7 @@ func newPostRig(t *testing.T) *postRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &postRig{t: t, c: c, ident: ident, entity: uuid.New(), device: uuid.New(), admin: uuid.New()}
+	r := &postRig{t: t, c: c, ident: ident, entity: uuid.New(), device: uuid.New(), admin: uuid.New(), adminName: "Site"}
 	r.srv = &Server{
 		logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		renderEngine: engine,
@@ -124,7 +126,7 @@ func newPostRig(t *testing.T) *postRig {
 		commentPost: commentPostHooks{
 			entity: func(context.Context, uuid.UUID) (string, string, bool) { return "Hello", postPath, true },
 			admin: func(req *http.Request) (uuid.UUID, string, bool) {
-				return r.admin, "Site", req.Header.Get("X-Test-Admin") != ""
+				return r.admin, r.adminName, req.Header.Get("X-Test-Admin") != ""
 			},
 			device: func(_ context.Context, val string) (uuid.UUID, bool) { return r.device, val == "good" },
 		},
@@ -339,6 +341,25 @@ func TestCommentPostTrustedWithLinkIsPendingAdminIsApproved(t *testing.T) {
 	d := r.c.stored[0]
 	if d.Status != comment.StatusApproved || d.AuthorUserID == nil || *d.AuthorUserID != r.admin || d.Email != "" {
 		t.Fatalf("admin draft = %s author %v email %q", d.Status, d.AuthorUserID, d.Email)
+	}
+}
+
+func TestCommentPostStaffNameDefault(t *testing.T) {
+	for name, tc := range map[string]struct{ account, want string }{"no account name": {"", "Site team"}, "named account": {"Site", "Site"}} {
+		t.Run(name, func(t *testing.T) {
+			r := newPostRig(t)
+			r.adminName = tc.account
+			v := r.form(time.Minute)
+			n := r.names(v)
+			v.Del(n.Email)
+			v.Del(n.Name)
+			if rec := r.do(v, header("X-Test-Admin", "1")); rec.Code != http.StatusSeeOther || len(r.c.stored) != 1 {
+				t.Fatalf("status %d stored %d", rec.Code, len(r.c.stored))
+			}
+			if got := r.c.stored[0].AuthorName; got != tc.want {
+				t.Fatalf("author name %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -748,5 +769,30 @@ func TestCommentPostFallsBackToRedirectWithoutFragment(t *testing.T) {
 	rec := r.do(r.form(time.Minute), header("HX-Request", "true"))
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status %d, want the plain redirect", rec.Code)
+	}
+}
+
+func TestCommentPostAsOfViewStoresNothing(t *testing.T) {
+	r := newPostRig(t)
+	owner := uuid.New()
+	g := newTestAsOfGate(map[string]*auth.Claims{"owner": {UserID: owner, Role: "owner"}})
+	r.srv.asOf = g
+	past := func(req *http.Request) {
+		req.AddCookie(&http.Cookie{Name: asOfCookie, Value: g.sign(asOfTestNow.Add(-time.Hour), owner, asOfTestNow.Add(time.Hour))})
+		req.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: "owner"})
+	}
+	rec := r.do(r.form(time.Minute), header("Sec-Fetch-Site", "same-origin"), past)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "viewing the past") {
+		t.Fatalf("status %d body %q, want 409 viewing the past", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("Cache-Control = %q", rec.Header().Get("Cache-Control"))
+	}
+	if len(r.c.stored) != 0 {
+		t.Fatalf("stored %d comments while viewing the past", len(r.c.stored))
+	}
+	r.do(r.form(time.Minute), header("Sec-Fetch-Site", "same-origin"))
+	if len(r.c.stored) != 1 {
+		t.Fatalf("live post stored %d, want 1", len(r.c.stored))
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/middleware"
+	"hatamoto.dev/core/internal/taxonomy"
 )
 
 type routeKeyValidator struct{ key *auth.APIKey }
@@ -35,7 +36,7 @@ var paramRe = regexp.MustCompile(`\{[^}$]*\}`)
 func protectedRoutes(t *testing.T) [][2]string {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	s := &Server{logger: logger}
+	s := &Server{logger: logger, taxonomyHandlers: &taxonomy.Handlers{}}
 	mux := http.NewServeMux()
 	inner := httpx.NewGroup(mux, "")
 	{
@@ -88,6 +89,9 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"GET /api/v1/entities/{id}":                    true,
 		"GET /api/v1/entities/{id}/versions":           true,
 		"GET /api/v1/entities/{id}/versions/{version}": true,
+		"GET /api/v1/history":                          true, // write:settings (owner-created)
+		"GET /api/v1/history/{kind}/{id}":              true,
+		"GET /api/v1/timeline":                         true,
 		"GET /api/v1/render/theme":                     true,
 		"POST /api/v1/render/preview":                  true,
 		"POST /api/v1/entities/":                       true, // create (write:entities)
@@ -99,18 +103,58 @@ func TestEveryProtectedRouteDeniedForKeyUnlessAllowlisted(t *testing.T) {
 		"POST /api/v1/linking/insert":                  true, // wrap one anchor (write:entities)
 		"GET /api/v1/settings/seo/":                    true, // read:seo
 		"PATCH /api/v1/settings/seo/":                  true, // write:seo
+		"GET /api/v1/settings/site/":                   true, // write:settings (owner-created)
+		"PATCH /api/v1/settings/site/":                 true,
+		"GET /api/v1/settings/site/theme":              true,
+		"PUT /api/v1/settings/site/theme":              true,
+		"GET /api/v1/settings/tracking/":               true, // write:settings (owner-created)
+		"PUT /api/v1/settings/tracking/":               true,
+		"GET /api/v1/settings/site-access/":            true,
+		"PUT /api/v1/settings/site-access/":            true,
+		"GET /api/v1/themes/":                          true, // write:themes (owner-created)
+		"GET /api/v1/themes/{name}/settings":           true,
+		"PUT /api/v1/themes/{name}/settings":           true,
+		"POST /api/v1/themes/upload":                   true,
+		"POST /api/v1/themes/install":                  true,
+		"POST /api/v1/themes/{name}/activate":          true,
 		"GET /api/v1/media/":                           true, // read:media
 		"POST /api/v1/media/upload":                    true, // write:media
 		"GET /api/v1/forms/":                           true, // read:forms
 		"GET /api/v1/forms/{id}":                       true, // read:forms
 		"GET /api/v1/forms/{id}/submissions":           true, // read:forms
+		"POST /api/v1/forms/":                          true, // write:forms (owner-created)
+		"PUT /api/v1/forms/{id}":                       true,
+		"DELETE /api/v1/forms/{id}":                    true,
+		"GET /api/v1/redirects/":                       true, // read:entities
+		"GET /api/v1/redirects/explain":                true, // read:entities
+		"POST /api/v1/redirects/":                      true, // write:redirects
+		"PUT /api/v1/redirects/{id}":                   true, // write:redirects
+		"DELETE /api/v1/redirects/{id}":                true, // write:redirects
+		"GET /api/v1/menus/":                           true, // read:entities or write:menus
+		"GET /api/v1/menus/{id}":                       true, // read:entities or write:menus
+		"POST /api/v1/menus/":                          true, // write:menus
+		"PUT /api/v1/menus/{id}":                       true,
+		"DELETE /api/v1/menus/{id}":                    true,
+		"POST /api/v1/menus/{id}/items":                true,
+		"PUT /api/v1/menus/{id}/items":                 true,
+		"PUT /api/v1/menus/{id}/items/{itemId}":        true,
+		"DELETE /api/v1/menus/{id}/items/{itemId}":     true,
+		"POST /api/v1/menus/{id}/items/reorder":        true,
+		"GET /api/v1/terms/":                           true, // read:entities or write:terms
+		"POST /api/v1/terms/":                          true, // write:terms (owner-created)
+		"PUT /api/v1/terms/{id}":                       true,
+		"DELETE /api/v1/terms/{id}":                    true,
+		"GET /api/v1/schemas/":                         true, // read:entities; schema writes stay closed
+		"GET /api/v1/schemas/{id}":                     true,
 	}
 
 	seen := map[string]bool{}
 	for _, rt := range routes {
 		id := rt[0] + " " + strings.ReplaceAll(strings.ReplaceAll(rt[1], "{$}", ""), "/{rest...}", "")
 		seen[id] = true
-		url := paramRe.ReplaceAllString(strings.ReplaceAll(rt[1], "{$}", ""), "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90")
+		// {kind} is a history kind name; every other parameter is an id.
+		url := strings.ReplaceAll(strings.ReplaceAll(rt[1], "{$}", ""), "{kind}", "menu")
+		url = paramRe.ReplaceAllString(url, "0b6f6a52-6c1e-4d3b-9a43-2f1f5e7c8d90")
 		req := httptest.NewRequest(rt[0], url, nil)
 		req.Header.Set("X-API-Key", "nxk_test")
 		rec := httptest.NewRecorder()

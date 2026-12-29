@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 	"strings"
 	"time"
 
@@ -221,7 +222,7 @@ func (r *PostgresRepository) GetMenuByLocation(ctx context.Context, location str
 	`
 
 	var m Menu
-	err = conn.QueryRow(ctx, query, location).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), location).Scan(
 		&m.ID, &m.Name, &m.Slug, &m.Location, &m.CreatedAt, &m.UpdatedAt,
 	)
 
@@ -310,7 +311,7 @@ func (r *PostgresRepository) DeleteMenu(ctx context.Context, id uuid.UUID) error
 	}
 	defer conn.Release()
 
-	result, err := conn.Exec(ctx, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
+	result, err := database.ExecAs(ctx, conn, `DELETE FROM hatamoto_menus WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete menu: %w", err)
 	}
@@ -370,20 +371,21 @@ func (r *PostgresRepository) CreateMenuItem(ctx context.Context, menuID uuid.UUI
 
 	var item MenuItem
 	var rawAttrs []byte
-	err = conn.QueryRow(ctx, query,
-		id, menuID, input.ParentID, input.Label, input.LinkType,
-		input.EntityID, input.URL, input.SchemaSlug, position, input.OpenInNewTab,
-		input.CSSClasses, attrsJSON, now, now,
-	).Scan(
-		&item.ID, &item.MenuID, &item.ParentID, &item.Label, &item.LinkType,
-		&item.EntityID, &item.URL, &item.SchemaSlug, &item.Position, &item.OpenInNewTab,
-		&item.CSSClasses, &rawAttrs, &item.CreatedAt, &item.UpdatedAt,
-	)
-
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, query,
+			id, menuID, input.ParentID, input.Label, input.LinkType,
+			input.EntityID, input.URL, input.SchemaSlug, position, input.OpenInNewTab,
+			input.CSSClasses, attrsJSON, now, now,
+		).Scan(
+			&item.ID, &item.MenuID, &item.ParentID, &item.Label, &item.LinkType,
+			&item.EntityID, &item.URL, &item.SchemaSlug, &item.Position, &item.OpenInNewTab,
+			&item.CSSClasses, &rawAttrs, &item.CreatedAt, &item.UpdatedAt,
+		); err != nil {
+			return fmt.Errorf("failed to create menu item: %w", err)
+		}
+		return touchMenu(ctx, tx, menuID)
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to create menu item: %w", err)
-	}
-	if err := touchMenu(ctx, conn, menuID); err != nil {
 		return nil, err
 	}
 	item.Attrs = decodeAttrs(rawAttrs)
@@ -471,22 +473,23 @@ func (r *PostgresRepository) UpdateMenuItem(ctx context.Context, id uuid.UUID, i
 
 	var item MenuItem
 	var rawAttrs []byte
-	err = conn.QueryRow(ctx, query,
-		id, input.ParentID, input.Label, input.LinkType, input.EntityID,
-		input.URL, input.SchemaSlug, input.Position, input.OpenInNewTab, input.CSSClasses, attrsJSON,
-	).Scan(
-		&item.ID, &item.MenuID, &item.ParentID, &item.Label, &item.LinkType,
-		&item.EntityID, &item.URL, &item.SchemaSlug, &item.Position, &item.OpenInNewTab,
-		&item.CSSClasses, &rawAttrs, &item.CreatedAt, &item.UpdatedAt,
-	)
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrMenuItemNotFound
+	err = database.InTx(ctx, conn, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, query,
+			id, input.ParentID, input.Label, input.LinkType, input.EntityID,
+			input.URL, input.SchemaSlug, input.Position, input.OpenInNewTab, input.CSSClasses, attrsJSON,
+		).Scan(
+			&item.ID, &item.MenuID, &item.ParentID, &item.Label, &item.LinkType,
+			&item.EntityID, &item.URL, &item.SchemaSlug, &item.Position, &item.OpenInNewTab,
+			&item.CSSClasses, &rawAttrs, &item.CreatedAt, &item.UpdatedAt,
+		); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrMenuItemNotFound
+			}
+			return fmt.Errorf("failed to update menu item: %w", err)
 		}
-		return nil, fmt.Errorf("failed to update menu item: %w", err)
-	}
-	if err := touchMenu(ctx, conn, item.MenuID); err != nil {
+		return touchMenu(ctx, tx, item.MenuID)
+	})
+	if err != nil {
 		return nil, err
 	}
 	item.Attrs = decodeAttrs(rawAttrs)
@@ -506,7 +509,7 @@ func (r *PostgresRepository) DeleteMenuItem(ctx context.Context, id uuid.UUID) e
 	}
 	defer conn.Release()
 
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}
@@ -570,7 +573,7 @@ func (r *PostgresRepository) GetMenuWithItems(ctx context.Context, menuID uuid.U
 		ORDER BY mi.position ASC
 	`
 
-	rows, err := conn.Query(ctx, query, menuID)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), menuID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menu items: %w", err)
 	}
@@ -651,12 +654,12 @@ func (r *PostgresRepository) GetMenusWithItemsByLocations(ctx context.Context, l
 	}
 	defer conn.Release()
 
-	menuRows, err := conn.Query(ctx, `
+	menuRows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT DISTINCT ON (location) id, name, slug, location, created_at, updated_at
 		FROM hatamoto_menus
 		WHERE location = ANY($1)
 		ORDER BY location, created_at, id
-	`, locations)
+	`), locations)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menus: %w", err)
 	}
@@ -682,10 +685,10 @@ func (r *PostgresRepository) GetMenusWithItemsByLocations(ctx context.Context, l
 		return out, nil
 	}
 
-	rows, err := conn.Query(ctx, "SELECT "+menuItemColumns+`
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, "SELECT "+menuItemColumns+`
 		WHERE mi.menu_id = ANY($1)
 		ORDER BY mi.position ASC
-	`, ids)
+	`), ids)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get menu items: %w", err)
 	}
@@ -712,7 +715,7 @@ func (r *PostgresRepository) ReorderItems(ctx context.Context, menuID uuid.UUID,
 	}
 	defer conn.Release()
 
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}

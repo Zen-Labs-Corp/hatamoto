@@ -4,6 +4,9 @@
 import { h, actButton } from "@hm/builder/dom";
 import { validate, visible } from "@hm/forms/validate";
 import { fileHint } from "@hm/forms/types";
+import { tx, txn } from "@hm/shelllogic";
+
+const fdT = () => globalThis.document?.querySelector?.("[data-hm-fd-t]");
 
 const WIDTH = { half: "hm-fd-field--half", third: "hm-fd-field--third" };
 const isLayout = (f) => f.type === "heading" || f.type === "paragraph" || f.type === "divider";
@@ -21,7 +24,7 @@ export function mountPreview(root, { getDoc, freeEmail = [], announce = () => {}
         return { el, read: () => el.value };
       }
       case "select": {
-        const el = h("select", { class: "hm-field__control", id }, h("option", { value: "", text: f.placeholder || "Choose…" }), ...opts.map((o) => h("option", { value: o.value, text: o.label })));
+        const el = h("select", { class: "hm-field__control", id }, h("option", { value: "", text: f.placeholder || tx(fdT(), "admin.js.fd_choose", "Choose…") }), ...opts.map((o) => h("option", { value: o.value, text: o.label })));
         el.value = f.default_value ?? "";
         return { el, read: () => el.value };
       }
@@ -37,11 +40,11 @@ export function mountPreview(root, { getDoc, freeEmail = [], announce = () => {}
       }
       case "consent": {
         const input = h("input", { class: "hm-field__box", type: "checkbox", id });
-        return { el: h("label", { class: "hm-field__check", for: id }, input, h("span", { text: f.label || "I agree" })), read: () => input.checked };
+        return { el: h("label", { class: "hm-field__check", for: id }, input, h("span", { text: f.label || tx(fdT(), "admin.js.fd_consent_fallback", "I agree") })), read: () => input.checked };
       }
       case "file": {
         // nothing is sent from the preview: a switched-off tile, and no answer to read
-        const el = h("div", { class: "hm-fd-field__ctl", id }, h("b", { text: "Choose a file" }), " or drag it here", h("br", {}), fileHint(f));
+        const el = h("div", { class: "hm-fd-field__ctl", id }, h("b", { text: tx(fdT(), "admin.js.fd_choose_file", "Choose a file") }), ` ${tx(fdT(), "admin.js.fd_or_drag", "or drag it here")}`, h("br", {}), fileHint(f));
         return { el, read: () => "" };
       }
       default: {
@@ -86,7 +89,7 @@ export function mountPreview(root, { getDoc, freeEmail = [], announce = () => {}
       for (const [f, wrap] of rows) wrap.hidden = !shown[f.id];
     };
     const note = h("p", { class: "hm-muted", role: "status" });
-    const form = h("form", { class: "hm-fd__card hm-fd__sheet", novalidate: true, "aria-label": "Try the form" }, ...rows.map(([, w]) => w), h("div", { class: "hm-fd-field" }, actButton("Submit", { type: "submit" }), note));
+    const form = h("form", { class: "hm-fd__card hm-fd__sheet", novalidate: true, "aria-label": tx(fdT(), "admin.js.fd_try_form", "Try the form") }, ...rows.map(([, w]) => w), h("div", { class: "hm-fd-field" }, actButton(tx(fdT(), "admin.js.fd_submit", "Submit"), { type: "submit" }), note));
     form.addEventListener("input", sync);
     form.addEventListener("change", sync);
     form.addEventListener("submit", (e) => {
@@ -100,7 +103,7 @@ export function mountPreview(root, { getDoc, freeEmail = [], announce = () => {}
         else (el.removeAttribute("aria-invalid"), el.removeAttribute("aria-describedby"));
       }
       const msgs = Object.values(r.errors);
-      const say = msgs.length ? `${msgs.length === 1 ? "1 problem" : `${msgs.length} problems`}: ${msgs[0]}` : "Looks good. Nothing was sent: this is only a preview.";
+      const say = msgs.length ? txn(fdT(), "admin.js.fd_n_problems", msgs.length, "{n} problems: {message}", "{n} problem: {message}", { message: msgs[0] }) : tx(fdT(), "admin.js.fd_preview_ok", "Looks good. Nothing was sent: this is only a preview.");
       note.textContent = say;
       announce(say);
       if (msgs.length) form.querySelector("[aria-invalid]")?.focus?.();

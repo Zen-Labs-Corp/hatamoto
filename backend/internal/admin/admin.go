@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/starter"
 	"hatamoto.dev/core/internal/adminpagestate"
@@ -27,8 +28,10 @@ import (
 	"hatamoto.dev/core/internal/authstate"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/email"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/frameticket"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/session"
@@ -45,6 +48,11 @@ type SessionStore interface {
 	Revoke(ctx context.Context, id uuid.UUID) error
 	RevokeAllForUser(ctx context.Context, userID uuid.UUID) error
 	RevokeOthersForUser(ctx context.Context, userID, keep uuid.UUID) error
+}
+
+// GrantRevoker revokes a person's MCP connections (mcpoauth.Store). nil when not wired.
+type GrantRevoker interface {
+	RevokeGrantsForUser(ctx context.Context, userID uuid.UUID) (int64, error)
 }
 
 // UserReader loads the signed-in user.
@@ -207,6 +215,32 @@ type Mailer interface {
 	SendTrackedWith(ctx context.Context, opts email.SendOptions, to []string, subject, htmlBody, textBody string) (string, error)
 }
 
+// I18nOverrides is the owner override store of public core strings
+// (i18nstore.Store). nil answers Settings > Locales > Language texts with 503.
+type I18nOverrides interface {
+	Catalog() *i18n.Catalog
+	List(ctx context.Context, locale string) (map[string]string, error)
+	Apply(ctx context.Context, locale string, set map[string]string, clear []string) error
+}
+
+// AdminLanguages resolves the admin language over the installed language packs
+// (i18nstore.Store). nil serves English.
+type AdminLanguages interface {
+	// AdminLocalizer returns the admin localizer of pref when a pack has admin
+	// text for it, else of def, else English.
+	AdminLocalizer(ctx context.Context, pref, def string) i18n.Localizer
+	// AdminLocales lists the locales with admin text, sorted; English is implicit.
+	AdminLocales(ctx context.Context) []string
+}
+
+// AdminLanguageSaver stores admin language choices: a user's own (user store)
+// and the site default (site config). Tags are already checked; "" clears.
+// nil hides the Admin language cards.
+type AdminLanguageSaver interface {
+	SetUserLanguage(ctx context.Context, id uuid.UUID, tag string) error
+	SetSiteAdminLanguage(ctx context.Context, tag string) error
+}
+
 // Deps is everything the admin needs. Interfaces are declared here (not in the
 // services) so handler tests run on fakes without a database.
 type Deps struct {
@@ -218,6 +252,9 @@ type Deps struct {
 	// Sessions, Users and Site may be nil only in route-table builds: the
 	// handlers are never invoked there.
 	Sessions SessionStore
+	// Grants revokes MCP connections on sign-out everywhere; nil: none
+	// (route-table builds, tests).
+	Grants GrantRevoker
 	// FrameTickets keeps unspent frame tickets; nil keeps them in this
 	// process (tests, route builds). The server passes the database store so
 	// a ticket minted on one server opens on another.
@@ -264,6 +301,15 @@ type Deps struct {
 	// answers that section with 404. Set it only when non-nil: a typed nil
 	// would defeat the check.
 	Webhooks WebhookStore
+	// I18n is the store of Settings > Locales > Language texts; it must be the
+	// one the renderer reads, so a save reaches public pages at once.
+	I18n I18nOverrides
+	// AdminLanguages resolves each request's admin language; nil serves
+	// English. Set it only when non-nil: a typed nil would defeat the check.
+	AdminLanguages AdminLanguages
+	// AdminLanguageSaver stores the choices of the Admin language cards; nil
+	// hides them. Set it only when non-nil.
+	AdminLanguageSaver AdminLanguageSaver
 	// WebhookDeliveryOn is true when a job sends queued webhooks; false shows
 	// the "delivery is switched off" notice.
 	WebhookDeliveryOn bool
@@ -325,6 +371,17 @@ type Deps struct {
 	Spam SpamService
 	// PublicAPI is the switch behind Settings > Integrations > Public content API; nil answers that page with 503.
 	PublicAPI PublicAPISettings
+	// MCPSignIn is the switch behind Settings > Integrations > Connected apps; nil answers that page with 503.
+	MCPSignIn MCPSignInSettings
+	// MCPSignInNoAddress is true when the site has no public base URL: MCP sign-in then
+	// answers 404 whatever the switch says, and the Connected apps page says so.
+	MCPSignInNoAddress bool
+	// MCPConsent is the MCP sign-in store behind the consent page (mcpoauth.Store); nil = page off.
+	MCPConsent MCPConsentStore
+	// MCPGrants lists and disconnects MCP connections (mcpoauth.Store); nil hides the lists.
+	MCPGrants MCPGrantsStore
+	// MCPIssuer is the public origin used as the OAuth issuer and audience base; "" = page off.
+	MCPIssuer string
 	// Comments is the comment store behind the Comments screen and Settings >
 	// Comments; nil hides the sidebar item and the cards and answers those
 	// pages with 503.
@@ -352,6 +409,10 @@ type Deps struct {
 	// AIFiles returns the built state of /llms.txt and /llms-full.txt for the
 	// AI files tab; nil shows both as "Not built yet".
 	AIFiles func(ctx context.Context) (AIFilesStatus, error)
+	// CrawlerSheet builds the crawler version (Markdown fact sheet) of an
+	// entry exactly as the public site would serve it; nil answers the
+	// preview with 404.
+	CrawlerSheet func(r *http.Request, e *entity.Entity) (string, error)
 	// EmailSettings is the SMTP configuration behind Settings > Email and the
 	// setup wizard's Email step; nil answers those pages with 503.
 	EmailSettings EmailSettingsService
@@ -407,6 +468,12 @@ type Deps struct {
 	// AuditLog reads the audit log back; nil leaves the Audit log page
 	// unmounted. Set it only when non-nil.
 	AuditLog AuditReader
+	// History is the site history behind the History page; nil hides the page
+	// and its sidebar item.
+	History HistoryReader
+	// AsOfLink is the public address that opens the site as it was at at, then
+	// next; nil hides "View site on a date" and the "View site here" buttons.
+	AsOfLink func(at time.Time, next string) string
 	// AuditRetention saves how long audit entries are kept; nil hides the
 	// link and the retention page answers unavailable.
 	AuditRetention AuditRetentionService
@@ -599,6 +666,9 @@ func New(d Deps) (*Admin, error) {
 			return a.url("plugins", url.PathEscape(a.firstUIPlugin(v.Role)), "app")
 		}
 	})
+	if d.History != nil {
+		d.Nav.update("history", func(it *NavItem) { it.Visible = nil })
+	}
 	a.wireNavCounts()
 	if d.Dir != "" {
 		a.adminFS = os.DirFS(d.Dir)
@@ -614,6 +684,33 @@ func New(d Deps) (*Admin, error) {
 
 // Nav returns the sidebar registry (plugins register their items on it).
 func (a *Admin) Nav() *Nav { return a.nav }
+
+// AuditMCPRevokeFailed records that a person's MCP connections could not be revoked.
+const AuditMCPRevokeFailed = "mcp_oauth.revoke_failed"
+
+const msgGrantsNotRevoked = "Connected MCP clients could not be disconnected. Try again, or ask an owner."
+
+// revokeGrants revokes uid's MCP connections. A failure is logged, audited with result
+// error and returned, so the caller tells the person; it never blocks the sign-out itself.
+func (a *Admin) revokeGrants(r *http.Request, uid uuid.UUID, reason string) error {
+	if a.deps.Grants == nil {
+		return nil
+	}
+	_, err := a.deps.Grants.RevokeGrantsForUser(r.Context(), uid)
+	if err == nil {
+		return nil
+	}
+	a.logger().Error("revoke mcp connections failed", "reason", reason, "err", err)
+	if a.deps.Audit != nil {
+		e := signInAuditEvent(r, AuditMCPRevokeFailed, "", "", audit.ResultError, map[string]any{"reason": reason})
+		e.Target = uid.String()
+		if u := userFrom(r.Context()); u != nil {
+			e.ActorID, e.Actor = u.ID, u.Email
+		}
+		a.deps.Audit(r.Context(), e)
+	}
+	return err
+}
 
 func (a *Admin) logger() *slog.Logger {
 	if a.deps.Logger != nil {
@@ -673,6 +770,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountUsers(authed)
 	a.mountProfile(account)
 	a.mountSudo(account)
+	a.mountMCPConsent(account)
 	a.mountPeople(authed)
 	a.mountSettings(authed)
 	a.mountGrowth(authed)
@@ -683,12 +781,13 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountImport(authed)
 	a.mountPageEditor(content, public)
 	a.mountChangesets(authed, public)
+	a.mountHistory(authed)
 }
 
 // fallback serves unowned /admin paths: a session-gated 404 page.
 func (a *Admin) fallback() http.Handler {
 	return secureHeaders(legacyRedirectFor(a.legacy, a.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a.Error(w, r, http.StatusNotFound, "Page not found", "That address does not exist in the admin.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFound, msgErrNoAddress)
 	}))))
 }
 

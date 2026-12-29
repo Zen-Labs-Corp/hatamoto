@@ -24,6 +24,7 @@ hatamoto import <file.tar.gz> [--force]                          # --force impor
 hatamoto import wordpress (--url URL --user U --app-password P | --wxr FILE) [--scan-only] [--resume RUN] [--audit-url URL] [--seo-file FILE] [--redirects-file FILE] [--no-probe-redirects] [--form-file FILE]... [--form-entries] [--no-forms]
 hatamoto import substack|ghost|feed <file> [--author NAME|ID] [--scan-only] [--resume RUN] [--audit-url URL] [--json] [--allow-private-hosts]
 hatamoto static export [--out DIR] [--target dir|s3]       # plain files of the public site (not the archive export)
+hatamoto render --as-of TIME [--out DIR] (--all | PATH...)  # the public site's HTML as it was at TIME
 hatamoto gallery build <theme>@<version> --package F --bundle PATH --out DIR [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]
 hatamoto gallery build-kit <kit>@<version>|FILE --out DIR [--grant P,P] [--base-url URL] [--timeout D] [--max-files N] [--max-bytes SIZE]
 hatamoto gallery publish <theme>@<version> --out DIR [--kit]
@@ -41,8 +42,9 @@ hatamoto theme check <dir> | --archive F --sha256 H | --package F [--registry] [
 hatamoto plugin pack <dir> [--key F] [--out F]
 hatamoto plugin pack --list-dirs
 hatamoto theme dev <dir> [--no-activate]
-hatamoto package install <file|url|name> [--grant P,P|all] [--confirm]
+hatamoto package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
 hatamoto package list [--json]
+hatamoto package remove language-pack <tag>
 hatamoto kit check <dir|file> [--package F] [--expect-name N]
 hatamoto kit pack <dir> --key F [--out F] [--expect-name N]
 hatamoto kit apply <name|file|url> [--accept-comment-warnings] [--grant P,P] [--activate-theme] [--homepage] [--dry-run] [--dev]
@@ -89,7 +91,7 @@ Unattended installs (no admin session needed; each writes the database and a run
 - `apikey list` prints every key with id, name, prefix, scopes, state (`active`, `inactive` for a paused key that can be re-enabled, or `revoked`), last use and creation time; `--json` gives the same fields under `api_keys`; the key and its hash are never shown. `apikey revoke <id>` revokes the key as Admin > API keys does: a running server refuses it at once, the audit log records `api_key.revoked` with actor `cli`; revoking a revoked key changes nothing and exits 0; an unknown id exits 1. Logs of these commands go to stderr, so stdout holds only the data.
 - `plugin settings set` takes top-level `key=value` pairs. Values are read as the property's schema type (strings stay text; numbers, booleans, arrays and objects are JSON), merged over the stored settings (write-only values such as secrets are kept unless set), validated against the plugin's `settings_schema` as in the admin, saved and audited (key names only). Put a secret in a file or on stdin, not on the command line, where other local users can read it: `plugin settings set acme token=@/run/secrets/acme` or `... token=-`. The result is validated with the schema defaults applied, so a required property that has a default need not be set. Cached sitemaps that depend on a setting refresh with their TTL.
 - `theme check` validates a theme (theme.json, screenshot, package limits) from a directory, an author zip (`--archive F --sha256 H`) or a packed `.hmp` (`--package F`) without a key, refuses a malformed `menus` block (menu locations, see [THEMES.md](THEMES.md#menu-locations-menus)), refuses a malformed `csp.fontHosts` / `csp.styleHosts` list and prints a `warning:` line for font and stylesheet URLs the page policy would block (see [THEMES.md](THEMES.md#font-and-style-hosts-cspfonthosts-cspstylehosts)), and writes nothing except the screenshot when `--screenshot-out D` is given. `--registry` adds the rules of the theme directory: a valid screenshot is required and `default` is refused; `--expect-name N` refuses a theme with another name. `theme pack` takes the same source flags and options, for registry builders. See [THEMES_WRITE_AND_SUBMIT.md](THEMES_WRITE_AND_SUBMIT.md).
-- `package install <name>` (an argument that is not an existing file or an `http(s)` URL) installs the plugin, else the theme, with that name from the registry, or from the developer index when the registry lacks it. A developer package is refused while the owner's switch is off:
+- `package install <name>` (an argument that is not an existing file or an `http(s)` URL) installs the plugin, else the theme, with that name from the registry, or from the developer index when the registry lacks it. A name finds plugins and themes only, so install a language pack from a file or a URL, with the same trust and `--confirm` rules (the same or an older version, or another signer, needs `--confirm`; a higher version of an installed tag replaces it). A developer package is refused while the owner's switch is off:
 
   ```
   acme-seo is a developer package (signed by Acme, key 3f9a1c2b7d4e5f60, not reviewed by Hatamoto).
@@ -98,7 +100,8 @@ Unattended installs (no admin session needed; each writes the database and a run
   ```
 
   A package signed by another key than the index lists, or an update signed by another key than the installed version, is refused and `--confirm` does not change that. On success the line ends with `(developer: <author>, key <id>)`. `HATAMOTO_DEVELOPER_REGISTRY_URL=off` disables the developer index ([PACKAGES.md](PACKAGES.md#developer-packages)).
-- `package list` shows installed plugins and themes with version, source, signer and the active theme; `--json` also reports `allow_unsigned` and `allow_developer`.
+- `package remove language-pack <tag>` removes the installed pack of that tag and writes `package.uninstall` to the audit log. It prints `language-pack <name> is not installed` and exits 1 when there is none. A running server applies the change within seconds. Plugins and themes are removed in the admin.
+- `package list` shows installed plugins, themes and language packs with version, source, signer and the active theme; `--json` also reports `allow_unsigned` and `allow_developer`.
 
 - `kit check` and `kit pack` need no database and no network. `kit apply` sets a site up from a signed kit (plugins, theme, content types, pages, menus) and records it; it is audited as `kit.apply`. Comments go on only with `--accept-comment-warnings` and a site address; the community policy of a content type goes on only with the same flag (it accepts that warning too) and needs no address. Permissions the owner must tick (the "Handle with care" ones and `ui.allow:*`) are granted only when named in `--grant`, as `<plugin>:<permission>` (a bare name works when one plugin of the kit asks for it). Applying a second time changes nothing. `kit list` shows the applied kits and the registry's. `package install` refuses a kit. See [KITS.md](KITS.md).
 
@@ -156,6 +159,31 @@ hatamoto locales convert --revert 1 [--force]          # undo conversion 1
 - Apply and revert lock writes for up to 5 seconds: editors' saves wait, public pages keep serving. A running server picks the change up within the content poll interval (3 seconds, 1 second in development); no restart is needed. Like the other CLI writes it fires no plugin events.
 - Run the migrations first; a database on an older layout reports `trigger_guard_missing`.
 
+## i18n
+
+`hatamoto i18n` works with the two catalogs of core strings: public strings (IDs start with `core.`) and admin strings (IDs start with `admin.`). Each has an English text declared in the Go source next to the code that prints it.
+
+```
+hatamoto i18n extract [--root DIR] [--scope public|admin] [--out FILE|-] [--check] [--literals]   # write the English catalogs from the source
+hatamoto i18n import --locale fr [--dry-run] FILE|-           # save a translated catalog as owner overrides
+hatamoto i18n check FILE.hmp|DIR                              # list missing, stale and extra IDs of a language pack
+hatamoto i18n pack DIR [--key F] [--out F]                    # build a language pack .hmp from language-pack.json and catalog/
+```
+
+- `extract` reads the Go source, so run it in `backend/` of a checkout or pass `--root`. It writes `internal/i18n/catalog/public.en.json` and `internal/i18n/catalog/admin.en.json` only when the content changed. `--scope public` or `--scope admin` writes one of them. `--out FILE` writes elsewhere and `--out -` prints to stdout; without `--scope` it means the public catalog. `--check` writes nothing, lists the differences as `+ id`, `- id` and `~ id`, and exits 2 when a committed file is out of date. `--literals` writes nothing and prints how many admin texts bypass the catalog, per directory, with a total. It needs no database. `--literals` cannot be combined with `--scope public`.
+- `import` reads a catalog file of at most 4 MiB, from `FILE` or from stdin with `-`. The file is an object with `format` (1), `scope` (`public`), `locale` and `entries`, and each entry has `id`, `text` and, for plural strings, `plural` with a text per category. Start from the English file and translate the texts. Only format 1 is read; any other or missing `format` is refused and nothing is saved.
+- The `locale` in the file must be empty or match `--locale`, which keeps an English copy from being saved under the wrong tag.
+- Empty texts and texts equal to the English source are skipped. Every other text is checked against the catalog: the ID must exist, the placeholders must match the English text, and the text must pass the text rules. Rows are saved in one transaction, so a failure saves none of them.
+- `--dry-run` validates the file, prints how many strings it would save and opens no database.
+- Exit codes: 0 ok, 2 drift for `extract --check` or at least one refused row for `import` (every problem is printed and nothing is saved), 1 usage, IO or any other failure.
+- Import is an upsert: strings missing from the file keep their saved text. A running server picks up changes within 60 seconds. To reset a string to English, clear it under Settings > Locales > Language texts; the same page imports a catalog file.
+
+`check` and `pack` work on language packs: the format, the text rules and the limits are in [PACKAGES.md](PACKAGES.md#language-packs).
+
+- `check` takes a `.hmp` file or a pack directory, packs the directory in memory and compares the pack to this core's English catalog. It needs no database or network and does not check the signature (install does). It has no flags. It prints `<tag> (version V, format F)`, then `public: T of N translated`, with `, K outdated` appended when some entries are stale. Under that come the lines `missing <id>`, `stale <id>` and `extra <id> (dropped at install)`. A missing line may end with a note: `placeholders`, `not plural` or `plural: <form>`. A pack with `theme.default.` entries gets a `built-in theme: T of N translated` block of the same kind; one without prints `built-in theme: not covered`. A pack without `catalog/public.json` prints `public: not in this pack` and no built-in theme line. A pack with admin text gets an `admin: T of N translated` block of the same kind; while this core has no admin strings it prints `admin: N entries, not measured`.
+- Exit codes for `check`: 0 when nothing is missing, stale or extra, 2 when any ID is, 1 for a refused pack (a format outside what this core reads names both numbers, for example `catalog format 3, this core reads 1`) or an IO error.
+- `pack` packs `language-pack.json`, `catalog/public.json` and `catalog/admin.json` and nothing else, refuses links, and signs with the key file `--key` (default `$HATAMOTO_SIGNING_KEY`). The output is `<name>-<version>.hmp` unless `--out` says otherwise, where the name is the lower-case tag. Without a key it prints an `UNSIGNED` warning. Install the result with `package install`.
+
 ## static export
 
 `hatamoto static export` renders the public site to plain files in a directory or an S3-compatible bucket. It is not `hatamoto export`, which writes an archive ([EXPORT.md](EXPORT.md)). Guide, layout and known gaps: [STATIC_EXPORT.md](STATIC_EXPORT.md).
@@ -190,6 +218,42 @@ static: export failed, /srv/site-static unchanged
 - The command needs `DATABASE_URL` and never migrates: with pending migrations it asks you to run `hatamoto migrate` first. It starts no worker and no listener.
 - Run it as the service user from the service's directory (or with `HATAMOTO_DATA` and `MEDIA_UPLOAD_DIR` set) so the server secret and the media directory resolve.
 - The admin Hosting page and automatic triggers come in a later change; until then this command is the way to run an export.
+
+## render
+
+`hatamoto render` writes the public site's HTML as it was at a past time. It uses the kept history of pages, menus, redirects and settings, so it answers questions such as what a page said last March. It is an operator command with database access: it needs no admin session, and it ignores the switches of the public content API.
+
+```
+hatamoto render --as-of 2026-03-14T09:30 --out ./snap /pricing /about
+hatamoto render --as-of 2026-03-14 --all --out ./snap
+```
+
+```
+$ hatamoto render --as-of 2026-03-14T09:30 --out ./snap /pricing /about
+render: as of 2026-03-14 09:30 Europe/Stockholm (2026-03-14T08:30:00Z)
+render: 2 pages written to ./snap (0 failed), theme Kiri
+
+$ hatamoto render --as-of 2026-03-14 --all --out ./snap
+render: as of 2026-03-14 23:59 Europe/Stockholm (2026-03-14T22:59:59Z)
+render: 412 pages written to ./snap (0 failed), theme Kiri
+
+$ hatamoto render --as-of 2019-01-01 /pricing
+render: 2019-01-01 is before the kept history
+```
+
+- `--as-of TIME` is required. Use RFC 3339 (`2026-03-14T08:30:00Z`), or `YYYY-MM-DD` and `YYYY-MM-DDTHH:MM` in the site timezone. A date alone means the end of that day in the site timezone. A time in the future is a usage error.
+- `--out DIR` is where the files go. The default is `render-` plus the UTC time, for example `render-20260314T0830`.
+- `PATH...` renders the given paths. Each starts with `/` and has no `..` and no query string. Flags may come before, between or after the paths. Each page is written to the same file name that `static export` uses, for example `/pricing` becomes `pricing/index.html`.
+- `--all` renders every page of the sitemap set as it was then, together with the files those pages need. The directory must be missing or empty. Use either `--all` or paths, not both.
+- The output is the public view at that time: published content only, as a visitor saw it. It has no notice bar. Robots, sitemap, `llms.txt` and feed files are not written, because they describe the site as it is today.
+- If history starts after TIME, the command renders the earliest recorded state and prints the time it used. If the owner's history retention is shorter than the distance to TIME, the command stops with `render: TIME is before the kept history`.
+- The retention floor limits the public `?as_of`, this command and the admin history API: `/api/v1/history/{kind}/{id}` answers `410` for an `as_of` before the floor, `/api/v1/timeline` starts at the floor, and `/api/v1/history` leaves out states that ended before it.
+- The pages use the theme that is active now, because theme history is not kept yet. The summary names it. When that theme cannot load, the pages use the built-in theme and a line after the summary says so.
+- The command never records traffic. It writes no request log line, no 404 log entry, no redirect hit and no analytics, and it starts no export run. It does not touch the live caches, so a running server shows no change.
+- It refuses like `static export`: in the demo, while the site access gate is on, and when no site URL is set. The refusal is printed as `render: refused: ...`.
+- Exit codes: 0 ok, 1 a page failed to render, the time is before the kept history or the command was refused, 2 usage error. A path that did not exist at TIME fails with `render: PATH: HTTP 404`, and the other paths are still written.
+- The command needs `DATABASE_URL` and never migrates. It starts no worker and no listener.
+- Run it as the service user from the service's directory, as for `static export`.
 
 ## gallery
 

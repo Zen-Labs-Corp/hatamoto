@@ -6,7 +6,7 @@ import (
 )
 
 // liveSegments are the first path segments only Hatamoto answers in static mode.
-var liveSegments = []string{"-", "api", "auth", "f", "forms", "mcp", "p", "plugin-ui", "preview"}
+var liveSegments = []string{"-", "api", "auth", "f", "forms", "mcp", "oauth", "p", "plugin-ui", "preview"}
 
 // LiveSegment reports whether seg is a first path segment only Hatamoto
 // answers in static mode.

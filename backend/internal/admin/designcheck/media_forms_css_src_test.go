@@ -103,7 +103,7 @@ func TestPickerTileSelectedRingMatchesLibraryTile(t *testing.T) {
 }
 
 // A table's scroll box clips an absolutely positioned tooltip, so inside it the tip opens above the
-// control from its right edge (641px and up), and a card-mode table (no sideways scroll, 640px and
+// control from its end edge (641px and up), and a card-mode table (no sideways scroll, 640px and
 // below) does not clip and hangs the tip from the card row so it stays on screen.
 func TestTooltipInsideATableIsNotClipped(t *testing.T) {
 	b, err := os.ReadFile("../../../web/admin/css/partials/tooltip.css")
@@ -112,10 +112,10 @@ func TestTooltipInsideATableIsNotClipped(t *testing.T) {
 	}
 	css := string(b)
 	for _, want := range []string{
-		"top: auto; bottom: calc(100% + 6px); left: auto; right: 0; transform: none;",
+		"top: auto; bottom: calc(100% + 6px); inset-inline-start: auto; inset-inline-end: 0; transform: none;",
 		"@media (min-width: 40.0625rem) { .hm-table__scroll [data-tooltip]::after {",
 		".hm-table__scroll:has(> .hm-table--cards [data-tooltip]) { overflow: visible; }",
-		".hm-table--cards [data-tooltip]::after { left: 0; right: auto; transform: none; max-width: min(20rem, 100%); }",
+		".hm-table--cards [data-tooltip]::after { inset-inline-start: 0; inset-inline-end: auto; transform: none; max-width: min(20rem, 100%); }",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("tooltip.css lacks %q", want)

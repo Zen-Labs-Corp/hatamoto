@@ -3,6 +3,7 @@ package comment
 import (
 	"context"
 	"errors"
+	"hatamoto.dev/core/internal/contentsource"
 	"sort"
 	"strings"
 	"time"
@@ -80,7 +81,7 @@ func (s *Service) Thread(ctx context.Context, entityID uuid.UUID, page int) (Thr
 		site = SortOldest
 	}
 	offset := (page - 1) * set.PageSize
-	rows, err := s.db.Pool().Query(ctx, threadRootsSQL, entityID, set.PageSize+1, offset, string(site))
+	rows, err := s.db.Pool().Query(ctx, contentsource.Shadow(ctx, threadRootsSQL), entityID, set.PageSize+1, offset, string(site))
 	if err != nil {
 		return ThreadPage{}, err
 	}
@@ -166,8 +167,8 @@ func (s *Service) Counts(ctx context.Context, entityIDs []uuid.UUID) (map[uuid.U
 	if len(entityIDs) == 0 {
 		return out, nil
 	}
-	rows, err := s.db.Pool().Query(ctx, `SELECT entity_id, comment_count, pending_count
-		FROM hatamoto_comment_entities WHERE entity_id = ANY($1)`, entityIDs)
+	rows, err := s.db.Pool().Query(ctx, contentsource.Shadow(ctx, `SELECT entity_id, comment_count, pending_count
+		FROM hatamoto_comment_entities WHERE entity_id = ANY($1)`), entityIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -335,12 +336,12 @@ func (s *Service) EntityConfig(ctx context.Context, entityID uuid.UUID) (EntityC
 	var owner, slug string
 	var policy []byte
 	var published *time.Time
-	err = s.db.Pool().QueryRow(ctx, `SELECT s.settings->'comments'->>'mode', s.settings->'comments'->>'order',
+	err = s.db.Pool().QueryRow(ctx, contentsource.Shadow(ctx, `SELECT s.settings->'comments'->>'mode', s.settings->'comments'->>'order',
 			s.settings->'comments'->'policy', ce.mode, e.published_at, COALESCE(s.origin_plugin, ''), s.slug
 		FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
 		LEFT JOIN hatamoto_comment_entities ce ON ce.entity_id = e.id
-		WHERE e.id = $1`, entityID).Scan(&schemaMode, &schemaOrder, &policy, &entityMode, &published, &owner, &slug)
+		WHERE e.id = $1`), entityID).Scan(&schemaMode, &schemaOrder, &policy, &entityMode, &published, &owner, &slug)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return EntityConfig{Mode: ModeOff}, ErrNotFound
 	}

@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -265,6 +266,13 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 				return nil, fmt.Errorf("%s: %w", f, err)
 			}
 			e.Description = cmp.Or(k.Description, k.Title)
+		case KindLanguagePack:
+			lp, err := p.LanguagePack()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", f, err)
+			}
+			e.Tag = lp.Tag
+			e.Completeness = packCompleteness(lp, i18n.Public(), i18n.Admin())
 		}
 		idx.Packages = append(idx.Packages, e)
 	}
@@ -330,4 +338,23 @@ func applyMeta(pkgs []Entry, meta map[string]Meta, dir string) error {
 		}
 	}
 	return nil
+}
+
+// packCompleteness is the registry hint per scope: public when the pack has
+// public text, admin when it has admin text and core has admin strings.
+func packCompleteness(lp *LanguagePack, pub, adm *i18n.Catalog) map[string]int {
+	var m map[string]int
+	set := func(scope string, v int) {
+		if m == nil {
+			m = map[string]int{}
+		}
+		m[scope] = v
+	}
+	if lp.Public != nil {
+		set(i18n.ScopePublic, pub.CheckPack(lp.Public).Percent())
+	}
+	if lp.Admin != nil && adm.Len() > 0 {
+		set(i18n.ScopeAdmin, adm.CheckPack(lp.Admin).Percent())
+	}
+	return m
 }

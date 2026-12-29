@@ -11,7 +11,7 @@
 
 /* Sidebar tree */
 .hm-doc-nav { list-style: none; margin: 0; padding: 0; font-size: 0.9375rem; }
-.hm-doc-nav .hm-doc-nav { margin: 0.25rem 0 0.5rem 0.75rem; padding-left: 0.75rem; border-left: 1px solid var(--hm-hair); }
+.hm-doc-nav .hm-doc-nav { margin-block: 0.25rem 0.5rem; margin-inline: 0.75rem 0; padding-inline-start: 0.75rem; border-inline-start: 1px solid var(--hm-hair); }
 .hm-doc-nav li { margin: 0.125rem 0; }
 .hm-doc-nav a { display: block; padding: 0.25rem 0.5rem; border-radius: var(--hm-radius-sm); color: var(--hm-hai); text-decoration: none; }
 .hm-doc-nav a:hover { color: var(--hm-text); background: var(--hm-kasumi); }
@@ -33,7 +33,7 @@
 
 /* Breadcrumbs */
 .hm-doc__crumbs ol { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; font-size: 0.8125rem; color: var(--hm-label); }
-.hm-doc__crumbs li + li::before { content: "/"; margin-right: 0.5rem; }
+.hm-doc__crumbs li + li::before { content: "/"; margin-inline-end: 0.5rem; }
 .hm-doc__crumbs li + li[data-sep]::before { content: attr(data-sep); }
 .hm-doc__crumbs a { color: var(--hm-hai); text-decoration: none; }
 .hm-doc__crumbs a:hover { color: var(--hm-text); text-decoration: underline; }
@@ -46,11 +46,11 @@
 .hm-doc__pager a { display: block; padding: 0.75rem 1rem; border: 1px solid var(--hm-hair); border-radius: var(--hm-radius-md); text-decoration: none; }
 .hm-doc__pager a:hover { border-color: var(--hm-hai); }
 .hm-doc__pager span { display: block; font-size: 0.75rem; color: var(--hm-label); }
-.hm-doc__next { margin-left: auto; text-align: right; }
+.hm-doc__next { margin-inline-start: auto; text-align: end; }
 
 /* Card grids on the landing page and section indexes */
 /* Wider than the text but on its left edge: margin-left is the text column's offset. */
-.hm-doc__main > .hm-doc-cards, .hm-doc__main > .hm-doc-cards__label { max-width: 60rem; margin-left: max(0px, calc((100% - 46rem) / 2)); margin-right: 0; }
+.hm-doc__main > .hm-doc-cards, .hm-doc__main > .hm-doc-cards__label { max-width: 60rem; margin-inline-start: max(0px, calc((100% - 46rem) / 2)); margin-inline-end: 0; }
 .hm-doc-cards { list-style: none; margin-block: 0 2rem; margin-inline: auto; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .hm-doc-cards__label { margin-block: 2rem 0.75rem; font-family: var(--hm-font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-hai); }
 .hm-doc-card { position: relative; padding: 1rem; border: 1px solid var(--hm-hair); border-radius: var(--hm-radius-md); }
@@ -70,7 +70,7 @@
 .hm-doc__toc ol { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
 .hm-doc__toc a { display: block; padding: 0.2rem 0; color: var(--hm-hai); text-decoration: none; }
 .hm-doc__toc a:hover { color: var(--hm-text); text-decoration: underline; }
-.hm-doc__toc-l3 { padding-left: 0.875rem; }
+.hm-doc__toc-l3 { padding-inline-start: 0.875rem; }
 
 @media (min-width: 60rem) {
   /* Edge to edge: no container, a third track is kept (empty without a TOC) so the article stays centred. */

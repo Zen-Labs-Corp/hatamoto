@@ -197,6 +197,7 @@ func TestMCPIntegration(t *testing.T) {
 	for tool, args := range map[string]any{
 		"media_upload":     map[string]any{"filename": "a.png", "data_base64": "AA=="},
 		"terms_create":     map[string]any{"kind": "tag", "name": "x"},
+		"menus_create":     map[string]any{"name": "x"},
 		"menus_update":     map[string]any{"id": uuid.NewString()},
 		"redirects_create": map[string]any{"source_path": "/a", "target_url": "/b"},
 		"redirects_delete": map[string]any{"id": uuid.NewString()},
@@ -345,11 +346,7 @@ func TestMCPIntegration(t *testing.T) {
 	if _, err := call(rw, "terms_create", map[string]any{"kind": "Not A Kind", "name": "x"}); err == nil {
 		t.Error("invalid term kind accepted")
 	}
-	menuRow := db.Pool().QueryRow(ctx, `INSERT INTO hatamoto_menus (name, slug) VALUES ('MCP menu', $1) RETURNING id`, "mcp-menu-"+sfx)
-	var menuID uuid.UUID
-	if err := menuRow.Scan(&menuID); err != nil {
-		t.Fatal(err)
-	}
+	menuID := uuid.MustParse(mustCall(rw, "menus_create", map[string]any{"name": "MCP menu", "slug": "mcp-menu-" + sfx})["id"].(string))
 	m := mustCall(rw, "menus_update", map[string]any{"id": menuID.String(), "items": []any{
 		map[string]any{"key": "a", "label": "Page", "link_type": "entity", "entity_id": id},
 		map[string]any{"key": "b", "parent_key": "a", "label": "Out", "link_type": "external", "url": "https://example.test/"},
@@ -416,7 +413,10 @@ func TestMCPIntegration(t *testing.T) {
 		_, _ = db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_terms WHERE slug=$1`, "mcp-tag-"+sfx+"-2")
 	})
 	mustCall(connect(mkKey("menus", auth.ScopeWriteMenus)), "menus_update", map[string]any{"id": menuID.String(), "name": "MCP menu"})
-	rd2 := mustCall(connect(mkKey("redirects", auth.ScopeWriteRedirects)), "redirects_create", map[string]any{"source_path": "/mcp-old-" + sfx + "b", "target_url": "/x"})
+	redirectsKey := connect(mkKey("redirects", auth.ScopeWriteRedirects))
+	// A write scope also lists its own resource.
+	mustCall(redirectsKey, "redirects_list", map[string]any{})
+	rd2 := mustCall(redirectsKey, "redirects_create", map[string]any{"source_path": "/mcp-old-" + sfx + "b", "target_url": "/x"})
 	mustCall(connect(mkKey("redirects2", auth.ScopeWriteRedirects)), "redirects_delete", map[string]any{"id": rd2["id"]})
 
 	// Media: png bytes upload; html named .png is refused.

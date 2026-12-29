@@ -9,7 +9,9 @@
 //   outcome(status, json)              "network" | "transient" | "split" | "results" | "refused".
 //   formatSize(bytes)                  "48.2 MB" (MiB, like the server limits) or "512 KB".
 //   percent(loaded, total)             integer 0..100; 0 while the total is unknown.
-//   createQueue({send, maxFiles, maxBytes, maxInFlight, retries, onChange})
+//   createQueue({send, reasons, maxFiles, maxBytes, maxInFlight, retries, onChange})
+//     reasons {network(), answered(status), failed(status)} -> string: the texts of a failure the server gave
+//       no message for. Required: this module holds no English; mediaupload.js reads them with tx.
 //     send(files, progress) -> Promise<{status, json}>; it rejects on a network error.
 //       progress(loaded, total) may be called any number of times while the request is in flight;
 //       a send that takes one argument keeps working.
@@ -70,7 +72,7 @@ export function outcome(status, json) {
   return "refused";
 }
 
-export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFlight = 2, retries = 2, onChange = () => {} }) {
+export function createQueue({ send, reasons, maxFiles = 20, maxBytes = Infinity, maxInFlight = 2, retries = 2, onChange = () => {} }) {
   const items = [];
   let inFlight = 0;
   let stopped = false;
@@ -99,7 +101,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
   };
 
   const attempt = (batch, status, json, isNetwork) => {
-    const reason = json?.errors?.[0] ?? (isNetwork ? "Network error." : `The server answered ${status}.`);
+    const reason = json?.errors?.[0] ?? (isNetwork ? reasons.network() : reasons.answered(status));
     for (const item of batch) {
       item.attempts++;
       // A failed multi-file batch is retried file by file, so one bad file cannot sink the others.
@@ -110,7 +112,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
   };
 
   const refuse = (batch, status, json) => {
-    const reason = json?.errors?.[0] ?? `The upload failed (HTTP ${status}).`;
+    const reason = json?.errors?.[0] ?? reasons.failed(status);
     for (const item of batch) fail(item, reason, false);
     for (const item of items) if (item.state === "pending") fail(item, reason, false);
     stopped = true;
@@ -139,7 +141,7 @@ export function createQueue({ send, maxFiles = 20, maxBytes = Infinity, maxInFli
         item.id = r.id;
         item.note = r.note;
       } else {
-        fail(item, r.error || `The upload failed (HTTP ${status}).`, false);
+        fail(item, r.error || reasons.failed(status), false);
       }
     });
   };

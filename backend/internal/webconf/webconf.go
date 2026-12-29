@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -154,6 +155,16 @@ func hostOf(origin string) string {
 
 // previewName is the query parameter and cookie of a theme preview.
 const previewName = "hm_theme_preview"
+
+// asOfName is the cookie of the owner's as-of view (server/asof_gate.go asOfCookie).
+// The view is cookie-only on pages; /-/as-of?when= is under the proxied /-/ prefix.
+const asOfName = "hm_as_of"
+
+// bypassCookies are the cookies that send any page to Hatamoto instead of the folder.
+var bypassCookies = []string{previewName, asOfName}
+
+// BypassCookies returns the cookie names the generated configs pass to Hatamoto.
+func BypassCookies() []string { return slices.Clone(bypassCookies) }
 
 // hiddenFiles are the files the web server must never serve.
 var hiddenFiles = []string{"/_redirects", "/.hatamoto-static.json"}

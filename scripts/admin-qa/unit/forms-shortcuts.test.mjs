@@ -1,8 +1,17 @@
 // The inspector's shortcut key caps. Run: node --test scripts/admin-qa/unit/forms-shortcuts.test.mjs
+import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { KEYS, keyCap } = await import(new URL("../../../backend/web/admin/js/forms/shortcuts.js", import.meta.url));
+const root = new URL("../../../backend/web/admin/js/", import.meta.url).href;
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+      if (s.startsWith("@hm/")) return { url: ${JSON.stringify(root)} + s.slice(4) + ".js", shortCircuit: true };
+      return next(s, c);
+    }`),
+);
+const { KEYS, keyCap } = await import(new URL("forms/shortcuts.js", root));
 
 test("a Mac gets symbols, modifiers first, no separator", () => {
   assert.equal(keyCap(["Mod", "S"], true), "⌘S");

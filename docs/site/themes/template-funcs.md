@@ -8,7 +8,7 @@ This page lists every function you can call from a theme template, grouped by wh
 
 ## Behaviour
 
-Every function here is generic (nothing in it knows a site, a language or a schema) and fail-open: bad input gives a zero value, never a failed render. The one exception is `dict`, which returns an error for an odd number of arguments or a non-string key. None returns trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl` and `hlrich`, so `html/template` escapes every other result. This page was checked against the function maps in `backend/internal/render/funcs.go`, `funcs_extra.go` and `datafuncs.go`.
+Every function here is generic (nothing in it knows a site, a language or a schema) and fail-open: bad input gives a zero value, never a failed render. The one exception is `dict`, which returns an error for an odd number of arguments or a non-string key. None returns trusted markup except `sanitisedHTML`, `sanitisedSectionHTML`, `hl`, `hlrich` and `heading`, so `html/template` escapes every other result. This page was checked against the function maps in `backend/internal/render/funcs.go`, `funcs_extra.go` and `datafuncs.go`.
 
 ## Markers
 
@@ -81,6 +81,8 @@ To show a value that changes often, such as a price, have the plugin keep it in 
 **`hl lang source`** highlights source text for `code` fields. It HTML-escapes the source first, then wraps strings, comments and a small keyword set in `<span class="hm-tok hm-tok--k|s|c">`, so the output is built only from escaped input. `#` comments are highlighted for every language except `go`, `js`, `javascript` and `html`.
 
 **`hlrich v`** highlights code blocks in rich text for a theme that owns the markup. A `template.HTML` value is highlighted as it is; a string is sanitised with the rich-text policy first. Inside `pre > code` with a `language-x` class it wraps keywords, strings, comments, numbers and function calls in `<span class="hm-tok hm-tok--k|s|c|n|f">`, and every piece of code text is HTML-escaped again. Only plain-text code is touched, a block over 64 KB stays as it was, and so does any block that would take one entry body (one `hlrich` call) past 256 KB of highlighted output, and anything that is not a string or `template.HTML` gives an empty string. The `code.highlight` key in `theme.json` does the same for entry bodies.
+
+**`heading level text`** returns `text` as an `<hN>` element, for example `heading 2 .Content.title` gives `<h2>Title</h2>`. The level is clamped to 1-6 and the text is HTML-escaped, so the only markup is the fixed tag. A rich-text value (`template.HTML`) is reduced to plain text first. The output has no attributes, so the canvas shows no inline-edit marker for it. Use it for a heading level held in a variable, because `<{{$tag}}>` is escaped into text by `html/template`. It is for element context only.
 
 ## Navigation helpers
 
@@ -205,6 +207,33 @@ A key the theme did not declare returns the key itself, so a typo shows up on th
 <a href="{{.Pagination.NextURL}}">{{t . "next"}}</a>
 <p>{{t . "n_results" .Pagination.Total}}</p>
 ```
+
+### tr
+
+`tr . "core.consent.accept"` returns a public core string, such as a word of the consent banner, in the language of the page. The owner's text for the page's locale comes first, then the text for the site's default language, then the English text of the core. The IDs are the `core.*` entries of the core catalog. Theme strings are a separate set, read with `t`.
+
+Name and value pairs fill the placeholders of the text: `tr . "core.form.required" "label" .Label` replaces `{label}`. A leading integer is the count: `tr . "core.x" 3` picks the plural form for 3 and fills `{n}`. An ID the core does not declare returns the ID itself, so a typo shows up on the page.
+
+Pass the page data as the first argument, as with `t`: `.` in a layout, partial or section, or `$` inside a `range` or `with`. A partial called with `dict` needs a `"Localizer"` entry, for example `{{template "pager" dict "Localizer" .Localizer}}`. Any other value as the first argument prints the English text.
+
+```gotemplate
+<button>{{tr . "core.consent.accept"}}</button>
+<p>{{tr . "core.form.required" "label" .Label}}</p>
+```
+
+`tr` is new after v1.5.10. A core that old has no `tr`, so a template that calls it fails to parse there with `function "tr" not defined`. A theme has no minimum-core field. If it uses `tr`, state the oldest core it supports in its description or readme, or leave `tr` out of themes that must run on older cores.
+
+### trData
+
+`trData . "core.form.sent"` returns the owner's text for the page's locale with the placeholders unfilled, or an empty string when the English text applies. Use it for a `data-*` attribute that a script reads, so English pages print no attribute and the script keeps its English default:
+
+```gotemplate
+<script src="{{.JSHref}}"{{with trData . "core.form.sent"}} data-hm-sent="{{.}}"{{end}} defer></script>
+```
+
+`trData` needs a core release after v1.5.10, like `tr`: an older core fails to parse a template that calls it with `function "trData" not defined`. State the oldest core your theme supports, or leave `trData` out.
+
+The default `hm.js` reads four attributes from its own script tag: `data-hm-sent` (`core.form.sent`), `data-hm-not-accepted` (`core.form.not_accepted`), `data-hm-captcha-retry` (`core.form.captcha_retry`) and `data-hm-mode-light` (`core.theme.mode_light`). A theme that overrides `partials/scripts.html` without them keeps the English text in those messages.
 
 ### query
 

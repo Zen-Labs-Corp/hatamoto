@@ -29,8 +29,8 @@ func TestSettingsForRoles(t *testing.T) {
 
 	owner := sectionTabs(SettingsFor("owner"))
 	for id, want := range map[string]string{
-		"general": "general", "privacy-tracking": "tracking privacy age-confirm", "locales": "locales locale-addresses locale-business", "entity-models": "types taxonomies review",
-		"seo": "seo-general seo-titles seo-social seo-schema seo-kg seo-ai-files seo-robots seo-ads-txt seo-verification seo-sitemap seo-breadcrumbs seo-indexnow seo-404", "redirects": "redirects", "linking": "linking", "embeds": "embeds", "media": "media-limits", "comments": "comments comment-blocklists commenters", "users": "users user-sign-in", "integrations": "api subscriptions deliveries public-api",
+		"general": "general", "privacy-tracking": "tracking privacy age-confirm", "locales": "locales locale-addresses locale-business locale-texts", "entity-models": "types taxonomies review",
+		"seo": "seo-general seo-titles seo-social seo-schema seo-kg seo-ai-files seo-robots seo-ads-txt seo-verification seo-sitemap seo-breadcrumbs seo-indexnow seo-404", "redirects": "redirects", "linking": "linking", "embeds": "embeds", "media": "media-limits", "comments": "comments comment-blocklists commenters", "users": "users user-sign-in", "integrations": "api subscriptions deliveries public-api connected-apps",
 		"tools": "import export search-replace", "performance": "performance memory", "updates": "updates", "hosting": "hosting", "backups-recovery": "backups versions changes", "access-security": "site-access admin-address",
 	} {
 		if got := strings.Join(owner[id], " "); got != want {
@@ -339,6 +339,7 @@ func TestAreaLocateAnalytics(t *testing.T) {
 		"/admin/analytics/conversions":     "ai-conversions",
 		"/admin/analytics/crawlers":        "ai-crawlers",
 		"/admin/analytics/content":         "ai-content",
+		"/admin/analytics/answers":         "ai-answers",
 		"/admin/analytics/referrals":       "ai-referrals",
 		"/admin/analytics/health":          "ai-health",
 		"/admin/analytics/agents/gptbot":   "ai-crawlers",
@@ -358,7 +359,7 @@ func TestAreaNavAppendsTheCarry(t *testing.T) {
 
 	v := &View{Section: "ai-health", User: &CurrentUser{ID: "u-editor", Role: "editor"}, AreaCarry: url.Values{"from": {"2026-01-01"}, "compare": {"1"}}}
 	nav := v.AreaNav()
-	if len(nav) != 8 {
+	if len(nav) != 9 {
 		t.Fatalf("%d sections", len(nav))
 	}
 	for _, s := range nav {

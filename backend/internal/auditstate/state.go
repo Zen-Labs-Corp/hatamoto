@@ -17,7 +17,7 @@ import (
 type Event struct {
 	ActorID   string // user uuid; "" when none
 	Actor     string // display actor as stored: email, "cli", "system", "api", ...
-	ActorKind string // user|api_key|plugin|system|cli
+	ActorKind string // user|api_key|grant|plugin|system|cli
 	KeyID     string // API key uuid; "" when none
 	Action    string
 	Target    string

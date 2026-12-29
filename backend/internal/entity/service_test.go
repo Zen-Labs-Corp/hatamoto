@@ -409,7 +409,7 @@ func (m *mockEntityRepository) ListWithOffset(_ context.Context, filter *ListEnt
 	}, nil
 }
 
-func (m *mockEntityRepository) PruneVersions(_ context.Context, _ int) (int64, error) {
+func (m *mockEntityRepository) PruneVersions(_ context.Context, _ int, _ time.Time) (int64, error) {
 	return 0, nil
 }
 

@@ -50,8 +50,18 @@ const (
 	// SEO settings (Settings > SEO): write:seo implies read:seo.
 	ScopeReadSEO  APIKeyScope = "read:seo"
 	ScopeWriteSEO APIKeyScope = "write:seo"
-	// Forms and their submissions (personal data): read only.
-	ScopeReadForms APIKeyScope = "read:forms"
+	// Forms. read:forms reads forms and their submissions (personal data).
+	// write:forms creates, changes and deletes form definitions (owner-created
+	// keys only) and lists forms, but does NOT imply read:forms: it never reads
+	// submissions.
+	ScopeReadForms  APIKeyScope = "read:forms"
+	ScopeWriteForms APIKeyScope = "write:forms"
+	// Site settings (Settings > General and the theme design tokens): owner-created
+	// keys only. There is no read:settings; write:settings also reads them.
+	ScopeWriteSettings APIKeyScope = "write:settings"
+	// Themes (list installed themes, read and change theme setting values):
+	// owner-created keys only. There is no read:themes; write:themes also reads.
+	ScopeWriteThemes APIKeyScope = "write:themes"
 	// Comments moderation (commenter names and comment text; never email/IP through keys).
 	// write:comments implies read:comments.
 	ScopeReadComments  APIKeyScope = "read:comments"
@@ -77,6 +87,9 @@ func ValidScopes() []APIKeyScope {
 		ScopeReadSEO,
 		ScopeWriteSEO,
 		ScopeReadForms,
+		ScopeWriteForms,
+		ScopeWriteSettings,
+		ScopeWriteThemes,
 		ScopeReadComments,
 		ScopeWriteComments,
 		ScopeAll,
@@ -556,11 +569,15 @@ func (s *APIKeyService) RecordUsage(ctx context.Context, keyID uuid.UUID, ipAddr
 // admin. A key holds them only while its creator is an owner.
 func OwnerOnlyScope(s APIKeyScope) bool {
 	switch s {
-	case ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms:
+	case ScopeReadSEO, ScopeWriteSEO, ScopeWriteTerms, ScopeWriteForms, ScopeWriteSettings, ScopeWriteThemes:
 		return true
 	}
 	return false
 }
+
+// writeImpliesRead reports whether write:X also grants the read scope passed.
+// write:forms does not grant read:forms: submissions hold visitors' personal data.
+func writeImpliesRead(read APIKeyScope) bool { return read != ScopeReadForms }
 
 // HasScope checks if an API key has a specific scope. Owner-only scopes are
 // refused (also through "*") unless the creator's current role is owner.
@@ -575,7 +592,7 @@ func (k *APIKey) HasScope(scope APIKeyScope) bool {
 			return true
 		}
 		// Check read permission for write scope
-		if strings.HasPrefix(string(scope), "read:") {
+		if strings.HasPrefix(string(scope), "read:") && writeImpliesRead(scope) {
 			writeScope := strings.Replace(string(scope), "read:", "write:", 1)
 			if string(s) == writeScope {
 				return true

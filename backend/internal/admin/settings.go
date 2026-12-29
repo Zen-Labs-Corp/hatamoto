@@ -44,6 +44,7 @@ func (a *Admin) mountSettings(authed *httpx.Group) {
 	a.mountMediaLimitsSettings(owner)
 	a.mountReviewSettings(owner)
 	a.mountPublicAPISettings(owner)
+	a.mountConnectedApps(owner)
 	a.mountSpamSettings(owner)
 	a.mountSEOSettings(owner)
 	a.mountPrivacySettings(owner)
@@ -138,7 +139,7 @@ func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
 	if utf8.RuneCountInString(d.Tagline) > 200 {
 		errs["tagline"] = "Use at most 200 characters"
 	}
-	if strings.ContainsAny(d.Domain, " /:<>\"'") || utf8.RuneCountInString(d.Domain) > 253 {
+	if !siteconfig.ValidCustomDomain(d.Domain) {
 		errs["domain"] = "Enter a domain like www.example.com"
 	}
 	if errs["language"] == "" {
@@ -247,7 +248,7 @@ type notifyData struct {
 
 func (a *Admin) handleNotifySave(w http.ResponseWriter, r *http.Request) {
 	value := strings.TrimSpace(r.PostFormValue("notify"))
-	if value != "" && (!strings.Contains(value, "@") || strings.ContainsAny(value, " <>")) {
+	if !siteconfig.ValidNotificationEmail(value) {
 		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{Notify: &notifyData{Value: value, Error: "Enter a valid email address",
 			Summary: []ui.FieldError{{ID: "notify", Label: "Notification email", Message: "Enter a valid email address"}}}})
 		return

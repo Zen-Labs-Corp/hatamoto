@@ -90,7 +90,7 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 		if s.logger != nil {
 			s.logger.ErrorContext(r.Context(), "comment sign-in: "+what, "error", err)
 		}
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.visitorError(w, r, http.StatusInternalServerError, idErrInternal)
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -118,7 +118,7 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 		case r.Method == http.MethodGet || r.Method == http.MethodHead:
 			if isOut {
 				w.Header().Set("Allow", "POST")
-				http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+				s.visitorError(w, r, http.StatusMethodNotAllowed, idErrMethod)
 				return
 			}
 			if raw != "" {
@@ -154,7 +154,10 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 
 		case r.Method == http.MethodPost:
 			if !commentConfirmSameOrigin(r) {
-				http.Error(w, "Forbidden", http.StatusForbidden)
+				s.visitorError(w, r, http.StatusForbidden, idErrForbidden)
+				return
+			}
+			if s.refuseAsOf(w, r) {
 				return
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
@@ -196,7 +199,7 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 					v.Email, v.Error = addr, "invalid"
 					s.writeCommentSignIn(w, r, http.StatusOK, v,
 						identity.PageData{State: identity.PageSignInForm, Action: commentSignInPath, Token: tok,
-							Error: "Please enter an email address we can send to."})
+							Error: s.visitorLocalizer(ctx, "").OrEnglish().T(idCommentSignInBadEmail)})
 					return
 				}
 				if err != nil {
@@ -208,7 +211,7 @@ func (s *Server) commentSignInHandler(ci commentSignIn, d commentSignInDeps) htt
 			}
 		default:
 			w.Header().Set("Allow", "GET, HEAD, POST")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			s.visitorError(w, r, http.StatusMethodNotAllowed, idErrMethod)
 		}
 	}
 }
@@ -242,5 +245,6 @@ func (s *Server) writeCommentSignIn(w http.ResponseWriter, r *http.Request, stat
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	setCommentConfirmHeaders(w.Header())
 	w.WriteHeader(status)
+	fallback.Text = s.visitorLocalizer(r.Context(), "") // email links carry no locale: the site default
 	_ = identity.RenderPage(w, fallback)
 }

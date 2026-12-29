@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/authbridge"
 	"hatamoto.dev/core/internal/authstate"
 	"hatamoto.dev/core/internal/frameticket"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/mailsettings"
@@ -100,6 +101,11 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.sessionStore != nil {
 		d.Sessions = s.sessionStore
 	}
+	if s.mcpOAuth != nil {
+		d.Grants = s.mcpOAuth
+		d.MCPConsent = s.mcpOAuth
+		d.MCPGrants = s.mcpOAuth
+	}
 	if s.userRepo != nil {
 		d.Users = s.userRepo
 	}
@@ -145,9 +151,18 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	d.HashEmail = auditlog.NewEmailHasher(s.cfg.Secret)
 	if s.db != nil {
 		d.AuditLog = adminAuditLog{pool: s.db.Pool()}
+		d.History = history.NewStore(s.db).WithRetention(s.historyCap)
 		d.FrameTickets = frameticket.NewStore(s.db)
 		d.LocaleConvert = localeconv.NewService(s.db.Pool(), s.logger)
 		d.LocaleConvertCandidates = regionTreeCandidates(s.db.Pool())
+	}
+	// The as-of gate is built here, before the render routes mount, so the admin can link to it;
+	// mountRenderRoutes reuses it. No render engine or no secret: no gate, no link.
+	if s.asOf == nil && s.renderEngine != nil {
+		s.asOf = s.newAsOfGate()
+	}
+	if s.asOf != nil {
+		d.AsOfLink = s.asOfLink
 	}
 	if s.siteConfig != nil && s.infra != nil && s.cfg != nil {
 		s.pageCache = s.newPageCacheService()
@@ -164,7 +179,10 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	}
 	if s.siteConfig != nil {
 		d.PublicAPI = publicAPIAdmin{site: s.siteConfig}
+		d.MCPSignIn = mcpSignInAdmin{site: s.siteConfig}
+		d.MCPSignInNoAddress = publicOrigin(s.cfg) == ""
 	}
+	d.MCPIssuer = publicOrigin(s.cfg)
 	if s.spamStore != nil {
 		d.Spam = spamAdmin{store: s.spamStore, verifier: s.spamVerifier, key: s.spam.SecretKey}
 	}
@@ -189,6 +207,7 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.SiteGraph = s.siteGraphPreview
 	}
 	d.AIFiles = s.aiFilesStatus
+	d.CrawlerSheet = s.crawlerSheetPreview
 	if s.backups != nil {
 		d.Backups = s.backups
 	}
@@ -249,6 +268,13 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.Webhooks = adminWebhooks{Service: s.webhooks, deliverer: s.webhookDeliverer}
 		d.WebhookDeliveryOn = s.webhookDeliveryOn
 		d.WebhooksPluginLeft = s.webhooksPluginLeftBehind
+	}
+	if s.i18n != nil {
+		d.I18n = s.i18n           // the renderer's own store: a save invalidates the cache public pages read
+		d.AdminLanguages = s.i18n // inside the guard: a nil store must not become a typed nil
+	}
+	if pg, ok := s.userRepo.(*user.PostgresRepository); ok && pg != nil && s.siteConfig != nil {
+		d.AdminLanguageSaver = adminLanguageSaver{users: pg, site: s.siteConfig}
 	}
 	if s.db != nil {
 		d.Owners = auth.NewBootstrap(s.db)

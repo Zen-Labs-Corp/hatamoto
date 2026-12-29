@@ -131,7 +131,7 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 /* The global img rule (height: auto) overrides the height attribute, so an
    uploaded logo would print at its natural size without this. */
 .hm-logo img { display: block; height: 1.75rem; width: auto; max-width: 12rem; object-fit: contain; object-position: left center; }
-.hm-nav-wrap { margin-left: auto; }
+.hm-nav-wrap { margin-inline-start: auto; }
 /* The target of a jump link stops below the sticky header, not under it. */
 .hm-prose [id] { scroll-margin-top: 5rem; }
 .hm-nav { position: relative; font-size: 0.875rem; }
@@ -139,18 +139,18 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 .hm-nav__toggle::-webkit-details-marker { display: none; }
 .hm-nav__list, .hm-nav__sub { list-style: none; margin: 0; padding: 0; }
 .hm-nav__list {
-  position: absolute; right: 0; top: 100%; min-width: 14rem; z-index: 50;
+  position: absolute; inset-inline-end: 0; top: 100%; min-width: 14rem; z-index: 50;
   background: var(--hm-bg); border: 1px solid var(--ht-line); border-radius: var(--hm-radius-md); padding: 0.5rem;
 }
 .hm-nav__list a { display: block; padding: 0.35rem 0.5rem; color: var(--hm-hai); text-decoration: none; }
 .hm-nav__list a:hover { color: var(--hm-text); background: var(--ht-surface-2); border-radius: var(--hm-radius-sm); }
-.hm-nav__sub { padding-left: 0.75rem; }
+.hm-nav__sub { padding-inline-start: 0.75rem; }
 .hm-nav__toggle:focus-visible { outline: 2px solid var(--hm-focus); outline-offset: 2px; }
 /* Mobile: a scrim behind the open menu. The header's backdrop-filter makes it the
    containing block of fixed children, so this covers the viewport only while the
    sticky header is at the top, which it always is. z-index -1 keeps it under the header content. */
 @media (max-width: 47.99rem) {
-  .hm-nav[open]::before { content: ""; position: fixed; z-index: -1; left: 0; top: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.35); }
+  .hm-nav[open]::before { content: ""; position: fixed; z-index: -1; inset-inline-start: 0; top: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.35); }
 }
 .hm-nav a[aria-current="page"], .hm-footer a[aria-current="page"] { color: var(--hm-text); font-weight: 500; }
 
@@ -167,7 +167,7 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
   .hm-header__cta { min-height: 2.125rem; padding: 0 0.9rem; font-size: 0.8125rem; }
   .hm-nav__list > li { position: relative; }
   .hm-nav__sub {
-    display: none; position: absolute; left: 0; top: 100%; min-width: 12rem; padding: 0.5rem;
+    display: none; position: absolute; inset-inline-start: 0; top: 100%; min-width: 12rem; padding: 0.5rem;
     background: var(--hm-bg); border: 1px solid var(--ht-line); border-radius: var(--hm-radius-md);
   }
   .hm-nav__list > li:hover > .hm-nav__sub, .hm-nav__list > li:focus-within > .hm-nav__sub { display: block; }
@@ -198,13 +198,13 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 /* The plain button darkens on hover (rule above); a coloured one has the same specificity and comes later, so it needs its own hover. */
 :is(a, span, p).hm-nav__item--button[class*="hm-nav-color--"]:hover { filter: brightness(0.9); }
 .hm-nav__badge {
-  display: inline-block; margin-left: 0.35em; padding: 0 0.4em; border: 1px solid var(--hm-hair);
+  display: inline-block; margin-inline-start: 0.35em; padding: 0 0.4em; border: 1px solid var(--hm-hair);
   border-radius: var(--hm-radius-sm); font-size: 0.6875rem; font-weight: 500; line-height: 1.5; vertical-align: middle;
 }
 .hm-nav__badge--new { background: var(--hm-primary); border-color: var(--hm-primary); color: var(--hm-bg); }
 .hm-nav__badge--beta { color: var(--hm-hai); }
 .hm-nav__list [data-icon]::after, .hm-footer [data-icon]::after, .hm-menu [data-icon]::after {
-  content: ""; display: inline-block; width: 1em; height: 1em; margin-left: 0.3em; vertical-align: -0.1em;
+  content: ""; display: inline-block; width: 1em; height: 1em; margin-inline-start: 0.3em; vertical-align: -0.1em;
   background: currentColor; mask: var(--hm-menu-icon) center / contain no-repeat;
 }
 [data-icon="arrow"] { --hm-menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E"); }
@@ -241,14 +241,14 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 .hm-html-body > :last-child { margin-bottom: 0; }
 .hm-html-body h2 { margin-top: 2em; }
 .hm-html-body h3 { margin-top: 1.5em; }
-.hm-html-body ul, .hm-html-body ol { padding-left: 1.4em; margin: 0 0 1em; }
+.hm-html-body ul, .hm-html-body ol { padding-inline-start: 1.4em; margin: 0 0 1em; }
 .hm-html-body li { margin: 0.25em 0; }
-.hm-html-body blockquote { margin: 1.5em 0; padding: 0 1em; border-left: 3px solid var(--ht-line); color: var(--ht-fg-muted); }
+.hm-html-body blockquote { margin: 1.5em 0; padding: 0 1em; border-inline-start: 3px solid var(--ht-line); color: var(--ht-fg-muted); }
 .hm-html-body pre, .hm-html-body code { font-family: var(--hm-font-mono); font-size: 0.9em; }
 .hm-html-body pre { background: var(--ht-surface-2); border: 1px solid var(--ht-line); border-radius: var(--hm-radius-md); padding: 1rem; overflow-x: auto; }
 .hm-html-body :not(pre) > code { background: var(--ht-surface-2); padding: 0.1em 0.35em; border-radius: var(--hm-radius-sm); }
 .hm-html-body table { border-collapse: collapse; width: 100%; margin: 1.5em 0; }
-.hm-html-body th, .hm-html-body td { border: 1px solid var(--ht-line); padding: 0.5rem 0.75rem; text-align: left; }
+.hm-html-body th, .hm-html-body td { border: 1px solid var(--ht-line); padding: 0.5rem 0.75rem; text-align: start; }
 .hm-html-body details { border: 1px solid var(--ht-line); border-radius: var(--hm-radius-md); padding: 0.75rem 1rem; margin: 0.75rem 0; }
 .hm-html-body summary { cursor: pointer; font-weight: 600; }
 .hm-html-body hr { border: 0; border-top: 1px solid var(--ht-line); margin: 2em 0; }
@@ -287,7 +287,7 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 .hm-frame__dots { display: inline-flex; gap: 0.35rem; }
 .hm-frame__dots i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--hm-kinu); }
 .hm-frame__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hm-text); }
-.hm-frame__meta { flex-shrink: 0; margin-left: auto; white-space: nowrap; color: var(--hm-label); }
+.hm-frame__meta { flex-shrink: 0; margin-inline-start: auto; white-space: nowrap; color: var(--hm-label); }
 .hm-frame .hm-code { max-width: 100%; } /* long lines scroll inside the card instead of being clipped */
 .hm-code { margin: 0; padding: 1.25rem; overflow-x: auto; font-size: 0.8125rem; line-height: 1.65; color: var(--hm-sumi-soft); tab-size: 2; }
 .hm-code code { font-family: inherit; white-space: pre; }

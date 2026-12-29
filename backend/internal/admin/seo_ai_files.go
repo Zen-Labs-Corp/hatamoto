@@ -68,6 +68,9 @@ func aiFilesFromForm(form url.Values, stored aiFilesState) aiFilesState {
 	if form.Has("ai_full") {
 		next.Set.FullOff = form.Get("ai_full") != "true"
 	}
+	if form.Has("ai_crawler") {
+		next.Set.CrawlerVersions = form.Get("ai_crawler") == "true"
+	}
 	if form.Has("ai_summary") {
 		next.Set.Summary = strings.TrimSpace(form.Get("ai_summary"))
 		if utf8.RuneCountInString(next.Set.Summary) > seo.MaxAISummaryRunes {
@@ -109,7 +112,7 @@ func (a *Admin) handleSEOAIFilesSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	n := next.Set
-	if !a.seoSave(w, r, func(s *seo.Settings) { s.AIFiles = n }, map[string]any{"tab": "ai-files", "llms": !n.LLMsOff, "full": !n.FullOff}) {
+	if !a.seoSave(w, r, func(s *seo.Settings) { s.AIFiles = n }, map[string]any{"tab": "ai-files", "llms": !n.LLMsOff, "full": !n.FullOff, "crawler": n.CrawlerVersions}) {
 		return
 	}
 	a.SetFlash(w, r, "success", "SEO settings saved.")
@@ -146,7 +149,8 @@ func (a *Admin) aiFilesTables(r *http.Request) (files, changes ui.Table) {
 			what += " (" + fmtKB(f.Bytes) + ")"
 		}
 		files.Rows = append(files.Rows, ui.Row{ID: id, Label: id, Cells: []ui.Cell{{Text: id, Mono: true}, {Text: what}, updated},
-			Actions: []ui.Action{{Label: "View", Href: "/" + id, NewTab: true, Button: true}}})
+			Actions: []ui.Action{{Label: "View", Href: "/" + id, NewTab: true, Button: true,
+				AriaLabel: "View " + id + " (opens in a new tab)"}}})
 	}
 	row("llms.txt", "Site summary and key pages", st.LLMs, false)
 	row("llms-full.txt", "Every page as Markdown", st.Full, true)

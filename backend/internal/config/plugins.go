@@ -1,10 +1,25 @@
 package config
 
 import (
+	"errors"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+)
+
+// Defaults of the public plugin route limit.
+const (
+	DefaultPluginPublicRate  = 10.0
+	DefaultPluginPublicBurst = 30
+
+	// Bounds for the public route limit. They keep burst/rate far below the
+	// limiter's idle-duration overflow and stop a huge value switching it off.
+	minPluginPublicRate  = 0.1
+	maxPluginPublicRate  = 1000.0
+	maxPluginPublicBurst = 1000
 )
 
 // PluginConfig controls the WASM plugin runtime.
@@ -25,10 +40,22 @@ type PluginConfig struct {
 	// http.fetch requests one plugin may make per minute (0: the built-in
 	// default of 600).
 	FetchPerMinute int
+	// PublicRate is HATAMOTO_PLUGIN_PUBLIC_RATE: requests per second one client
+	// address may send to public plugin routes (/p/<plugin>/...).
+	PublicRate float64
+	// PublicBurst is HATAMOTO_PLUGIN_PUBLIC_BURST: the burst on top of that rate.
+	PublicBurst int
 	// RotateCredentials is set by the serve command only (no environment
 	// variable): plugin loads and grant changes then rotate the plugin
 	// database passwords. Any other process that builds a server reuses them.
 	RotateCredentials bool
+
+	rateErr, burstErr error
+}
+
+// Validate rejects a malformed public route limit.
+func (c PluginConfig) Validate() error {
+	return errors.Join(c.rateErr, c.burstErr)
 }
 
 // DefaultDataDir is HATAMOTO_DATA when unset: the server's writable state
@@ -59,6 +86,9 @@ func LoadPluginConfig() PluginConfig {
 		CacheDir: strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_CACHE_DIR")),
 
 		AllowPublicDBObjects: strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_DB_ALLOW_PUBLIC_OBJECTS")) == "1",
+
+		PublicRate:  DefaultPluginPublicRate,
+		PublicBurst: DefaultPluginPublicBurst,
 	}
 	switch c.CacheDir {
 	case "":
@@ -72,6 +102,22 @@ func LoadPluginConfig() PluginConfig {
 	}
 	if n, err := strconv.Atoi(strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_FETCH_PER_MINUTE"))); err == nil && n > 0 {
 		c.FetchPerMinute = n
+	}
+	if raw := strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_PUBLIC_RATE")); raw != "" {
+		f, err := strconv.ParseFloat(raw, 64)
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f < minPluginPublicRate || f > maxPluginPublicRate {
+			c.rateErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_RATE: %q is not a number from 0.1 to 1000", raw)
+		} else {
+			c.PublicRate = f
+		}
+	}
+	if raw := strings.TrimSpace(os.Getenv("HATAMOTO_PLUGIN_PUBLIC_BURST")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > maxPluginPublicBurst {
+			c.burstErr = fmt.Errorf("invalid HATAMOTO_PLUGIN_PUBLIC_BURST: %q is not a whole number from 1 to 1000", raw)
+		} else {
+			c.PublicBurst = n
+		}
 	}
 	return c
 }

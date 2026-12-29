@@ -320,7 +320,7 @@ func refusal(err error) error {
 		return nil
 	case errors.As(err, &need):
 		return &admin.Refusal{Msg: need.Error() + ". Start the install again and confirm it."}
-	case errors.As(err, &pe), errors.Is(err, packages.ErrUninstalling), errors.Is(err, packages.ErrIndexExpired), errors.Is(err, packages.ErrIndexNotFresh), errors.Is(err, packages.ErrInsecureURL),
+	case errors.As(err, &pe), errors.Is(err, packages.ErrUninstalling), errors.Is(err, packages.ErrLanguagePackNotInstallable), errors.Is(err, packages.ErrIndexExpired), errors.Is(err, packages.ErrIndexNotFresh), errors.Is(err, packages.ErrInsecureURL),
 		errors.Is(err, packages.ErrUnsigned), errors.Is(err, packages.ErrUntrustedKey), errors.Is(err, packages.ErrBadSignature),
 		errors.Is(err, packages.ErrUnsignedNotAllowed), errors.Is(err, packages.ErrSignerNotAllowed), errors.Is(err, packages.ErrDevDisabled),
 		errors.Is(err, packages.ErrReservedName), errors.Is(err, packages.ErrPermission), errors.Is(err, packages.ErrRegistryOff), errors.Is(err, packages.ErrCommunityScripts), errors.Is(err, packages.ErrCommunityTags), errors.Is(err, packages.ErrCommunityCSP),
@@ -374,12 +374,21 @@ func (p *packageAdmin) Inspect(ctx context.Context, data []byte) (admin.PackageS
 		k, _ := pkg.Kit()
 		sum.Description = k.Description
 		sum.Problem = "A kit is applied from Settings > Kits, not installed here."
+	case packages.KindLanguagePack:
+		if lp, err := pkg.LanguagePack(); err == nil {
+			sum.Description = "Language pack " + lp.Tag
+		}
+		sum.Problem = "A language pack is installed from Settings > Locales or with hatamoto package install, not here."
 	}
 	if pkg.Signature != nil {
 		sum.Signed, sum.Signer = true, pkg.Signature.Signer
 	}
 	if policyErr != nil {
 		sum.Problem = policyErr.Error()
+	}
+	// A language pack is never installed from this prompt: no community, review or store checks.
+	if pkg.Kind == packages.KindLanguagePack {
+		return sum, nil
 	}
 	if sum.Problem == "" && pkg.Kind == packages.KindPlugin {
 		if err := packages.CheckCommunityCSP(origin, pkg); err != nil {
@@ -573,7 +582,7 @@ func (p *packageAdmin) Themes(ctx context.Context) ([]admin.ThemeInfo, error) {
 		out = append(out, admin.ThemeInfo{
 			Name: r.Name, Version: r.Version, Description: meta.Description, Active: r.Name == active,
 			Signed: r.Signed(), Signer: r.SignerKeyID, Source: string(r.Source),
-			HasSettings: len(meta.SettingsSchema) > 0 && string(meta.SettingsSchema) != "null",
+			HasSettings: themeHasSettings(r.Manifest),
 			Update:      p.updateFor(ctx, packages.KindTheme, r.Name, r.Version),
 			Blocked:     p.mgr().Blocked(packages.KindTheme, r.Name),
 			Revoked:     r.DisabledReason,
@@ -615,12 +624,24 @@ func (p *packageAdmin) SaveThemeSettings(ctx context.Context, theme string, valu
 	if err != nil || len(fields) == 0 {
 		return nil, err
 	}
+	return themeFieldErrors(fields), nil
+}
+
+// themeHasSettings reports whether a theme manifest declares a settings_schema.
+func themeHasSettings(manifest jsontext.Value) bool {
+	var meta packages.ThemeMeta
+	_ = jsonx.Unmarshal(manifest, &meta, jsonx.StoredLoose)
+	return len(meta.SettingsSchema) > 0 && string(meta.SettingsSchema) != "null"
+}
+
+// themeFieldErrors maps schema problems to dotted field paths.
+func themeFieldErrors(fields []pluginhost.FieldError) schemaform.Errors {
 	errs := schemaform.Errors{}
 	for _, f := range fields {
 		path := strings.ReplaceAll(strings.Trim(f.Path, "/"), "/", ".")
 		errs[path] = append(errs[path], f.Message)
 	}
-	return errs, nil
+	return errs
 }
 
 func (p *packageAdmin) PreviewURL(theme string) string {

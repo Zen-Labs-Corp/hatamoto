@@ -111,13 +111,16 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "partials/mediatile.html", Needle: `data-hm-bulk-toolbar`, Reason: "bulk action toolbar above a media grid, not a form footer"},
 
 	// UI-10: page-level forms that edit or remove something, not a create form beside the list.
-	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `class="hm-cardform"`, Max: 4, Reason: "the four card forms of the profile page (profile, display, password, sign out everywhere) are settings and account forms, not create forms; the hidden Overview items table is the viewer's own short list with Restore buttons"},
+	{Rule: "UI-10", File: "pages/profile/index.html", Needle: `class="hm-cardform"`, Max: 5, Reason: "the five card forms of the profile page (profile, display, admin language, password, sign out everywhere) are settings and account forms, not create forms; the hidden Overview items table is the viewer's own short list with Restore buttons"},
 	{Rule: "UI-10", File: "pages/linking/rules.html", Needle: `rules/delete-source`, Reason: "removes a set of rules by source, a destructive action and not a create form"},
 	{Rule: "UI-10", File: "pages/settings/locales.html", Needle: `id="visitor-entry-form"`, Reason: "the Visitor entry settings form below the locales table, a settings form and not a create form; its Add path button re-renders the panel without saving"},
+	{Rule: "UI-10", File: "pages/settings/locales.html", Needle: `{{with .AdminLanguage}}<form`, Reason: "the Admin language default card below the locales table, a settings form and not a create form"},
 	{Rule: "UI-10", File: "pages/settings/theme-strings.html", Needle: `id="theme-strings"`, Reason: "the one settings form of the page: the table is its inputs (one text per row), saved together, and not a create form beside a list"},
+	{Rule: "UI-10", File: "pages/settings/locale-texts.html", Needle: `id="locale-texts"`, Reason: "the one settings form of the page: the table is its inputs (one text per row), saved together, and not a create form beside a list"},
 	{Rule: "UI-10", File: "pages/schemas/edit.html", Needle: `action="{{if .New}}{{adminPath}}/settings/types{{else}}`, Reason: "the one editing form of the type page, not a create form beside a list; the Used by and impact tables are read-only"},
 	{Rule: "UI-10", File: "pages/schemas/edit.html", Needle: `/comments">`, Reason: "the comment settings form of the type page, a settings form and not a create form; the Used by table is read-only"},
 	{Rule: "UI-10", File: "pages/redirects/import.html", Needle: `action="{{adminPath}}/settings/redirects/import/confirm"`, Reason: "the confirm step of the redirects import, not a create form beside a list: the table is the read-only preview of what the confirm adds"},
+	{Rule: "UI-10", File: "pages/settings/connected-apps.html", Needle: `action="{{adminPath}}/settings/connected-apps"`, Reason: "the MCP sign-in switch, a settings form and not a create form; the Connected apps table below lists existing connections with Disconnect row actions"},
 	{Rule: "UI-10", File: "pages/settings/privacy.html", Needle: `action="{{adminPath}}/settings/privacy"`, Reason: "the cookie consent settings form, a settings form and not a create form; the counts table below is read-only"},
 	{Rule: "UI-10", File: "pages/settings/privacy.html", Needle: `id="email-protection-form"`, Reason: "the Email addresses switch, a settings form and not a create form; the counts table below is read-only"},
 	{Rule: "UI-10", File: "pages/settings/seo-ai-files.html", Needle: `action="{{adminPath}}/settings/seo/ai-files"`, Reason: "the AI files settings form, a settings form and not a create form; the files and recent-changes tables below are read-only"},
@@ -159,6 +162,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-03", File: "pages/schemas/edit.html", Needle: `"confirm_breaking"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/settings/packageconfirm.html", Needle: `"confirm"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/settings/pluginprompt.html", Needle: `"confirm"`, Reason: reasonConsent},
+	{Rule: "UI-03", File: "pages/settings/language-pack-install.html", Needle: `"confirm"`, Reason: reasonConsent},
 	{Rule: "UI-03", File: "pages/plugins/permissions.html", Needle: `name="permission"`, Reason: reasonMulti},
 	{Rule: "UI-03", File: "partials/form-tracking-tag.html", Needle: `"gtm_runs"`, Reason: reasonMulti},
 	{Rule: "UI-03", File: "partials/form-apikey.html", Needle: `"scopes"`, Reason: reasonMulti},
@@ -198,8 +202,8 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-05", File: "js/editor/htmlblocks.js", Needle: `"Edit HTML"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: applyLabel`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: cancelLabel`, Reason: reasonEditor},
-	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: "Remove"`, Reason: reasonEditor},
-	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `"aria-label": "Close"`, Reason: reasonEditor},
+	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `text: tx(editorT(), "admin.js.ed_remove"`, Reason: reasonEditor},
+	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `"aria-label": tx(editorT(), "admin.js.close"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/kit.js", Needle: `"data-hm-fig-edit"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/content.js", Needle: "data-hm-picker-close", Reason: "media picker dialog buttons built in JS"},
 	{Rule: "UI-05", File: "pages/settings/theme.html", Needle: `id="theme-{{.Name}}"`, Reason: "theme card with a dynamic id, heading in the body row and an Active modifier"},
@@ -385,7 +389,7 @@ func TestUILintRulesDocumented(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, rule := range []string{"UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07", "UI-08", "UI-09", "UI-10", "UI-11"} {
+	for _, rule := range []string{"UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07", "UI-08", "UI-09", "UI-10", "UI-11", "UI-12"} {
 		if !strings.Contains(string(b), rule) {
 			t.Errorf("%s is missing from docs/ADMIN_UI_RULES.md", rule)
 		}

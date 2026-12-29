@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -318,14 +319,14 @@ func (s *GroupStore) GroupOf(ctx context.Context, id uuid.UUID) (*uuid.UUID, err
 // the published reads in public_repository.go; locales are filtered by the
 // explicit tag list, not by the request context.
 func (s *GroupStore) LiveSiblings(ctx context.Context, id uuid.UUID, tags []string) ([]Sibling, error) {
-	rows, err := s.db.Query(ctx, `
+	rows, err := s.db.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT e.id, e.locale, e.slug, s.slug, e.parent_id
 		FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
 		WHERE e.translation_group = (SELECT translation_group FROM hatamoto_entities WHERE id = $1)
 		  AND e.status = 'published' AND e.variant_key IS NULL
 		  AND e.locale = ANY($2)
-		ORDER BY e.locale`, id, tags)
+		ORDER BY e.locale`), id, tags)
 	if err != nil {
 		return nil, fmt.Errorf("list siblings: %w", err)
 	}

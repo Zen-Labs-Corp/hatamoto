@@ -53,6 +53,10 @@ type Options struct {
 	// Preview marks an engine that previews a theme: its compiles never write
 	// the shared record of refused plugin templates the admin lists.
 	Preview bool
+	// Strict makes New (and later rebuilds) refuse a theme whose templates fail the smoke
+	// render, instead of serving the built-in default in its place. A caller that validates
+	// and builds in one step (the as-of view of an old theme version) sets it.
+	Strict bool
 }
 
 // requiredTemplates must be defined by the theme's partials.
@@ -404,6 +408,9 @@ func (e *Engine) compile(chain Chain) (*compiled, error) {
 	}
 	if len(chain) > 1 {
 		if err := e.smokeRender(chain); err != nil {
+			if e.opts.Strict {
+				return nil, err
+			}
 			e.log.Error("render: theme templates failed validation, falling back to the default theme", "error", err)
 			NoteBootFault("theme-fallback:" + e.faultTheme())
 			d, derr := e.compileChain(Chain{DefaultFS()}, e.opts.Data, !e.opts.Preview)
@@ -748,6 +755,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	}
 	tmpl := le.tmpl
 	settings := *e.settings.Load()
+	v.Site.Dir = siteDir(v.Site.Language)
 	v.strs = resolveStrings(c.theme.Strings, v.StringOverrides)
 	localizeHomeCrumb(v)
 	d := &pageData{
@@ -765,6 +773,9 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.Blocks, docCSS = e.docBlocks(c, v)
 	} else {
 		d.Blocks = prepareSectionsFor(c.theme, v.Sections, v.Canvas, v)
+		if c.theme.BuilderTokens {
+			docCSS = newBuilderCSS(c, v, false)
+		}
 	}
 	// Body is expanded here, before the form island decision below.
 	d.Body = template.HTML(RewriteEntityLinks(string(e.entryBody(c, tmpl, v, settings)), v.EntityLinks)) // #nosec G203 -- sanitised, only href replaced
@@ -793,10 +804,11 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	framed := v.Preview || v.Canvas
 	editor := framed || v.Access != nil || v.CommentConfirm != nil || v.CommentSignIn != nil // access, comment-confirm and comment-signin pages run no plugin or page scripts
 	d.PluginHead, d.PluginBody = pluginAssetMarkup(!editor)
-	d.PluginHead += docCSS.head()
+	builderHead := docCSS.head()
+	d.PluginHead += builderHead
 	var islands template.HTML
 	if !editor {
-		islands = docCSS.islands()
+		islands = docCSS.islands(v.Localizer)
 	} else {
 		d.Head.Ext = dropScriptSrc(d.Head.Ext)
 	}
@@ -807,7 +819,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		d.PluginBody += track
 	}
 	var consent template.HTML
-	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx)); ok && !editor {
+	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx), v.Localizer.Locale()); ok && !editor {
 		consent = consentTag(cfg)
 	}
 	var tagsHTML template.HTML
@@ -843,8 +855,8 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 		return fmt.Errorf("render %s: %w", candidates[0], err)
 	}
 	out := buf.Bytes()
-	if docCSS.pending() && !bytes.Contains(out, []byte(docCSS.marker())) {
-		out = spliceHead(out, docCSS.head()) // the theme never printed plugin-head
+	if builderHead != "" && !bytes.Contains(out, []byte(docCSS.marker())) {
+		out = spliceHead(out, builderHead) // the theme never printed plugin-head
 	}
 	if c.preload != "" {
 		out = spliceHead(out, c.preload) // theme.json "preload": core adds the links, no theme template needed
@@ -963,7 +975,7 @@ func (e *Engine) gateMarkup(c *compiled, tmpl *template.Template, v *PageView, s
 // template reads: entity links resolved, form/submit state, theme settings.
 func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs map[string]string) {
 	p.Content, _ = rewriteLinksIn(p.Content, v.EntityLinks).(map[string]any)
-	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Links: v.LocaleLinks(), Site: &v.Site, Kind: pageKind(v)}
+	p.Page = sectionPage{Forms: v.Forms, Path: v.Path, Submitted: v.Submitted, FormError: v.FormError, PageNum: v.PageNum, Params: v.Params, Strings: strs, Localizer: v.Localizer, Links: v.LocaleLinks(), Site: &v.Site, Kind: pageKind(v)}
 	p.Settings = settings
 }
 
@@ -971,6 +983,7 @@ func finishBlock(p *preparedSection, v *PageView, settings map[string]any, strs 
 // ok is false when the section renders nothing (hidden, blank content).
 func prepareBlock(c *compiled, v *PageView, s Section, canvas bool, settings map[string]any) (p preparedSection, ok bool) {
 	s.IsVisible = nil
+	v.Site.Dir = siteDir(v.Site.Language)
 	out := prepareSectionsFor(c.theme, []Section{s}, canvas, v)
 	if len(out) == 0 {
 		return p, false
@@ -1145,7 +1158,7 @@ func (e *Engine) RenderNotFound(w io.Writer, v *PageView) error {
 	nv.Site.ContactFloat = ContactFloat{}
 	nv.Page.NoIndex, nv.Page.RobotsRaw = true, ""
 	if nv.Page.Title == "" {
-		nv.Page.Title = "Page not found"
+		nv.Page.Title = localizerOf(&nv).T(idPageNotFound)
 	}
 	err := e.execute(w, []string{"404"}, &nv, http.StatusNotFound)
 	// A loop in a theme part caps the cache age on the copy; hand it back.

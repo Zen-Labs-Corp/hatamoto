@@ -47,7 +47,8 @@ const packagesUsage = `  keys generate [--name N] [--dir D]       make an ed2551
   registry page <registry.json> [--out F] [--title T] [--intro T] [--write-url U] [--submit-url U] [--install-hint T] [--trusted-key K]
                                            render the plugins of a signed registry index as one static HTML page
   package install <file|url|name> [--grant P,P|all] [--source upload|url|dev] [--dev] [--confirm]
-                                           install a package (docs/PACKAGES.md); a running server applies it within seconds
+                                           install a package (docs/PACKAGES.md); a running server applies a plugin, theme or language pack within seconds
+  package remove language-pack <tag>       remove an installed language pack (audited); a running server applies it within seconds
 ` + kitUsage + "\n" + installOpsUsage
 
 // runPackages runs the key, pack and install commands. keys and the pack
@@ -74,6 +75,8 @@ func runPackages(ctx context.Context, args []string, logger *slog.Logger, out io
 		return runRegistryPage(args[2:], out)
 	case args[0] == "package" && len(args) > 1 && args[1] == "install":
 		return runPackageInstall(ctx, args[2:], logger, out)
+	case args[0] == "package" && len(args) > 1 && args[1] == "remove":
+		return runPackageRemove(ctx, args[2:], logger, out)
 	}
 	return fmt.Errorf("unknown command %q\n%s", strings.Join(args, " "), packagesUsage)
 }
@@ -180,12 +183,22 @@ func loadKey(path string) (*packages.Key, error) {
 	return &k, nil
 }
 
+// packCommand is the CLI command that builds a package of kind k.
+func packCommand(k packages.Kind) string {
+	if k == packages.KindLanguagePack {
+		return "hatamoto i18n pack"
+	}
+	return "hatamoto " + string(k) + " pack"
+}
+
 func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	var keyFile, outFile string
 	var listDirs bool
 	var tc themeCheckOpts
-	pos, err := flagSet(string(kind)+" pack", args, func(fs *flag.FlagSet) {
-		fs.BoolVar(&listDirs, "list-dirs", false, "print the directories a package may hold, one per line, and exit")
+	pos, err := flagSet(strings.TrimPrefix(packCommand(kind), "hatamoto "), args, func(fs *flag.FlagSet) {
+		if kind != packages.KindLanguagePack {
+			fs.BoolVar(&listDirs, "list-dirs", false, "print the directories a package may hold, one per line, and exit")
+		}
 		if kind == packages.KindTheme {
 			tc.bind(fs)
 		}
@@ -197,7 +210,7 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	}
 	if listDirs {
 		if len(pos) != 0 {
-			return fmt.Errorf("usage: hatamoto %s pack --list-dirs (no directory)", kind)
+			return fmt.Errorf("usage: %s --list-dirs (no directory)", packCommand(kind))
 		}
 		for _, d := range packages.PackTopDirs() {
 			fmt.Fprintln(out, d)
@@ -206,11 +219,11 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 	}
 	themeSrc := kind == packages.KindTheme && (tc.src.archive != "" || tc.src.pkg != "" || tc.registry || tc.expectName != "" || tc.screenshotOut != "")
 	if themeSrc {
-		if err := tc.resolve(pos, fmt.Sprintf("usage: hatamoto %s pack <dir> [--key F] [--out F]", kind)); err != nil {
+		if err := tc.resolve(pos, fmt.Sprintf("usage: %s <dir> [--key F] [--out F]", packCommand(kind))); err != nil {
 			return err
 		}
 	} else if len(pos) != 1 {
-		return fmt.Errorf("usage: hatamoto %s pack <dir> [--key F] [--out F]", kind)
+		return fmt.Errorf("usage: %s <dir> [--key F] [--out F]", packCommand(kind))
 	}
 	var key *packages.Key
 	if keyFile != "" {
@@ -239,7 +252,7 @@ func runPack(kind packages.Kind, args []string, out io.Writer) error {
 		return err
 	}
 	if p.Kind != kind {
-		return fmt.Errorf("%s holds a %s, not a %s: use `hatamoto %s pack`", pos[0], p.Kind, kind, p.Kind)
+		return fmt.Errorf("%s holds a %s, not a %s: use `%s`", pos[0], p.Kind, kind, packCommand(p.Kind))
 	}
 	tagLine, err := packages.TagSummaryLine(p)
 	if err != nil {
@@ -439,6 +452,9 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 		return fmt.Errorf("%w: %s", packages.ErrDevDisabled, why)
 	}
 	req := packages.InstallRequest{Source: packages.Source(source), Confirm: confirm}
+	if p.Kind == packages.KindLanguagePack {
+		req.AllowLanguagePack = true
+	}
 	if p.Kind == packages.KindPlugin && grant != "" {
 		man, _ := p.PluginManifest()
 		req.Grant = []string{}
@@ -465,7 +481,38 @@ func runPackageInstall(ctx context.Context, args []string, logger *slog.Logger, 
 	case packages.KindTheme:
 		fmt.Fprintln(out, "activate it in Admin > Themes")
 	}
-	fmt.Fprintln(out, "a running server applies it within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes); no restart is needed")
+	fmt.Fprintln(out, serverAppliesNote)
+	return nil
+}
+
+// serverAppliesNote is printed after a package change the CLI made: a running
+// server picks it up on its own.
+const serverAppliesNote = "a running server applies it within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes); no restart is needed"
+
+// runPackageRemove removes an installed language pack. Plugins and themes are
+// removed in the admin.
+func runPackageRemove(ctx context.Context, args []string, logger *slog.Logger, out io.Writer) error {
+	pos, err := flagSet("package remove", args, func(*flag.FlagSet) {})
+	if err != nil {
+		return err
+	}
+	if len(pos) != 2 || pos[0] != string(packages.KindLanguagePack) {
+		return errors.New("usage: hatamoto package remove language-pack <tag>")
+	}
+	name := strings.ToLower(pos[1])
+	m, db, _, _, err := packageManager(ctx, logger, false)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	ctx = packages.WithActor(ctx, packages.Actor{Email: "cli"})
+	if err := m.Uninstall(ctx, packages.KindLanguagePack, name, packages.UninstallOpts{}); err != nil {
+		if errors.Is(err, packages.ErrNotFound) {
+			return fmt.Errorf("language-pack %s is not installed", name)
+		}
+		return err
+	}
+	fmt.Fprintf(out, "removed language-pack %s\n%s\n", name, serverAppliesNote)
 	return nil
 }
 

@@ -7,7 +7,7 @@ They are enforced, not advisory:
 This page writes the admin address as `<admin>`. Tests and the QA harness pin `HATAMOTO_ADMIN_PATH=/admin`; real installs get a random address (`hatamoto admin-url`).
 
 - `make design-check` runs every static design check in a few seconds, with no
-  database: the templates, JS strings and CSS (rule ids UI-01 to UI-11), the
+  database: the templates, JS strings and CSS (rule ids UI-01 to UI-12), the
   component contract in `components.json` (DC-01 to DC-04), flash copy, literal
   colours, tokens and contrast, retired primitives, classes without a rule, and the
   single-purpose CSS guards. The checks are the tests of
@@ -330,7 +330,7 @@ the page is, or only how the same data is shown?
 
 | Choice | Row | Why |
 |---|---|---|
-| AI analytics: Overview, Traffic, Conversions, Content, Crawlers, Google, Referrals, Health | sub-sidebar (`hm/areanav`), not tabs | eight sections of one area, like Settings and Theme |
+| AI analytics: Overview, Traffic, Conversions, Content, Answers, Crawlers, Google, Referrals, Health | sub-sidebar (`hm/areanav`), not tabs | nine sections of one area, like Settings and Theme |
 | Group the chart: By operator, By purpose | pills | the same chart regrouped |
 | Date range | date picker in the page header; `ui.DateRange.Compare` adds a "Compare to previous period" switch inside it | one control for presets, custom ranges and the comparison |
 | Media: Grid, List | pills | the same files, another layout |
@@ -338,7 +338,7 @@ the page is, or only how the same data is shown?
 | Taxonomies: one tab per kind | tabs, level 2 under Entity models | a different set of terms |
 
 **AI analytics is an area, not a tab row.** Like Settings and Theme it has its own secondary sidebar
-(`hm/areanav`, a select on phones) with eight sections: Overview, Traffic, Conversions, Content, Crawlers, Google, Referrals and Health.
+(`hm/areanav`, a select on phones) with nine sections: Overview, Traffic, Conversions, Content, Answers, Crawlers, Google, Referrals and Health.
 The agent page (`<admin>/analytics/agents/{id}`) keeps Crawlers current. Add a section by registering it in
 `analyticsRegistry` (`settings_nav.go`), never by putting a tab row in the page.
 
@@ -406,7 +406,7 @@ something that just happened is a toast or an inline flash, never a callout.
 
 ### Smaller component notes
 
-Partial: `hm/stat`, `hm/empty`, `hm/steps`, `hm/table`, `hm/rowmenu`, `hm/rowbutton`  
+Partial: `hm/stat`, `hm/empty`, `hm/steps`, `hm/table`, `hm/rowmenu`, `hm/rowbutton`, `hm/viewondate`  
 Contract: not in components.json yet  
 Rules: UI-D3
 
@@ -432,6 +432,12 @@ Rules: UI-D3
   Group header rows are `tr.hm-table__group`. Under 640px rows stack as cards and each cell shows its
   column label (`data-label`); the header strip stays only when it holds select-all or a sort link. A cell can carry an inline `Bar` or `Spark`.
   A row's primary action may be a visible button: set `ui.Action{Button: true}`. It is link-only, `Href` is required (a missing one fails the render), and `AriaLabel` is required when the label repeats across rows. `Danger` renders the `danger-text` variant. Everything else stays in the row menu.
+- **Open in a new tab** (`ui.Action{NewTab: true}`, `hm/rowbutton`): the link gets `target="_blank"` and
+  `rel="noopener"`. Its `AriaLabel` starts with the visible label (Label in Name) and ends with "(opens in a new tab)".
+- **View site on a date** (`hm/viewondate`): the owner's top-bar control. A button opens a native popover
+  (`popovertarget`, `aria-expanded="false"` from the start) with a required Date and an optional Time, Cancel
+  before the primary "Open in new tab"; the GET form opens the public site as it was then. It needs no script.
+  The History page (`/history`) lists published changes with the same "View site here" row button on rows whose change has a public page (a published entry); other rows have none.
 - **Menus** track `aria-expanded` on their opener and Tab leaves an open menu.
   `hm/searchselect` supports Home and End and announces the result count.
 
@@ -637,7 +643,7 @@ a page never adds a second form or a second primary button inside the card. The 
 - **`#hm-confirm` is the one hand-written dialog.** `components.js` fills a single shared node, so it is not built with `hm/dialog-start`. A link or menu item with `data-hm-confirm` opens it; so does a submit `button[data-hm-confirm]` inside a form, which then posts that form's fields (without `_csrf`). Without script the button submits directly, so its card must already say what happens.
 - **`data-hm-carry="<input id>"`** on a link appends that input's value as `?email=` when clicked (the invite form's "Add with a password instead"); without script it is a plain link.
 - **Colophon.** Every shell page (never the bare or editor layouts) ends with `.hm-colophon` after `</main>`: one muted `--text-xs` link, "Hatamoto <version> · Stand close. Serve well.", to https://hatamoto.dev (`View.AppVersion`: `app.Version` with one leading v, or "dev build"). `.hm-shell__main` is a flex column with `.hm-content` growing, so the line sits at the foot of a short page and after the content of a long one; centred under 768px (`css/partials/colophon.css`).
-- **The sidebar** is sticky at `100dvh`; its collapsed state persists in `localStorage` (`hm-sidebar`) on desktop. The top bar above the page holds the one sidebar toggle and the breadcrumb; the toggle hides the sidebar completely (no icon rail) and the subnav stays. Under 768px the sidebar is a top bar (brand and footer on one row, the items icon over label on the next), the toggle is gone and the page top bar shows a back link to the parent crumb. Content and Plugins show their counts. Pages that are not `narrow` or `compact` fill the width beside the sidebar. The subnav (Settings, Theme, Plugins, Content, Analytics) is docked: it touches the sidebar, has a hairline on its right (drawn by the grid, to the bottom of the page) and no icons, sticks at the top and scrolls inside itself when taller than the viewport, and the page beside it is left-aligned: wide and full pages fill the column, narrow ones keep the wide column and compact ones the narrow one. Its title is visually hidden; under 640px it is a horizontal scroller of the same links. Standing notices stay inside the page column. A view strip in a results card (`.hm-entities .hm-tabs[data-variant="segmented"]`) is one shared rule: its own row, inset 16px, the filter bar's hairline above and a gap before the table header. When a subnav is shown, only the subnav item carries the active chip.
+- **The sidebar** is sticky at `100dvh`; its collapsed state persists in `localStorage` (`hm-sidebar`) on desktop. The top bar above the page holds the one sidebar toggle, the breadcrumb and, for owners, a right-aligned actions slot (`.hm-topbar__actions`) with "View site on a date"; it stays on phones. The toggle hides the sidebar completely (no icon rail) and the subnav stays. Under 768px the sidebar is a top bar (brand and footer on one row, the items icon over label on the next), the toggle is gone and the page top bar shows a back link to the parent crumb. Content and Plugins show their counts. Pages that are not `narrow` or `compact` fill the width beside the sidebar. The subnav (Settings, Theme, Plugins, Content, Analytics) is docked: it touches the sidebar, has a hairline on its right (drawn by the grid, to the bottom of the page) and no icons, sticks at the top and scrolls inside itself when taller than the viewport, and the page beside it is left-aligned: wide and full pages fill the column, narrow ones keep the wide column and compact ones the narrow one. Its title is visually hidden; under 640px it is a horizontal scroller of the same links. Standing notices stay inside the page column. A view strip in a results card (`.hm-entities .hm-tabs[data-variant="segmented"]`) is one shared rule: its own row, inset 16px, the filter bar's hairline above and a gap before the table header. When a subnav is shown, only the subnav item carries the active chip.
 
 ### Segmented
 
@@ -822,7 +828,7 @@ Label renames that touch template wording are not done here. Each is owned by th
 | Switch (`.hm-switch`) | 32px by 18px track, radius 999px, colours from tokens |
 | Dialog footer (`.hm-dialog__foot`) | same values as the card footer |
 
-## Static rules (UI-01 to UI-11, DC-01 to DC-04)
+## Static rules (UI-01 to UI-12, DC-01 to DC-04)
 
 | ID | Rule |
 |---|---|
@@ -837,6 +843,7 @@ Label renames that touch template wording are not done here. Each is owned by th
 | UI-09 | The top bar is the only place a breadcrumb trail renders, besides the editor bar. `partials/pageheader.html` mentions no `Crumbs`, and no page or layout passes `"Crumbs"` to `hm/pageheader` or writes `class="hm-crumbs"`, except the editor bar of `layouts/editor` and the editor template `blogedit.html`. Handlers set `View.Crumbs`. |
 | UI-10 | A page template that renders `hm/table`, `hm/datatable`, `hm-themes` or `hm-pluginlist` has no post form outside the span between `hm/dialog-start` and `hm/dialog-end`, and no `hm-reveal` card. Create forms live in a dialog, with a `/new` page that renders the same fields. Named allowlist entries cover edit or destructive forms (the robots policy editor, deleting rules by source), per-row registry actions (Install, Update on the theme and plugin pages) the unsigned packages setting, and the Settings > Updates forms (the update policy form, the usage stats checkbox form, and the Check now, Update now, Retry and Unpin row actions beside the read-only history table). |
 | UI-11 | `css/partials/field.css` sets `.hm-field__control` to `var(--border-field)` at rest and has a `.hm-field__control:hover` rule whose border is `var(--color-hai)` or `var(--border-control)`. No other CSS puts `--border-control` on `.hm-field__control` or `.hm-input-affix`. |
+| UI-12 | Admin CSS uses logical properties for left and right (`margin-inline-*`, `padding-inline-*`, `border-inline-*`, `inset-inline-*`, `text-align: start/end`, `float: inline-start/end`; no asymmetric 4-value `margin`/`padding`/`inset`). The check sees side property names, those `text-align`/`float`/`clear` values and 4-value shorthands, nothing else. It does not see `box-shadow` offsets, `background-position`, gradient directions, `translateX` or one-sided `border-radius`: those need a `:dir(rtl)` override written by hand. Physical sides stay only as `adminLogicalAllow` entries with a reason (centred tooltips, the page editor canvas). `TestAdminLogicalCSS`. |
 | DC-01 | In admin CSS (`tokens.css` and `.prose` rules excepted) `font-size`, `font-weight`, `line-height`, `border-radius`, `padding*`, `margin*`, `gap` and `z-index` use design tokens (`--text-*`, `--weight-*`, `--leading-*`, `--radius-*`, `--space-*` or `--page-pad*` for padding, `--z-*`). Allowed non-token values: `0`, `auto`, `inherit`, `1px` and `-1px` hairlines, `50%` radius, and `calc()` of tokens and plain numbers. The `font` shorthand is parsed. |
 | DC-02 | Only the owner file named in `components.json` may set a contract property of a component, on a selector whose subject (last compound) carries the component class. Named allowlist entries cover the known exceptions. |
 | DC-03 | The owner's base rule (and each variant rule) declares exactly the values in `components.json`; shorthands are expanded to longhands. |

@@ -3,6 +3,9 @@
 // storage just means the bar shows each visit). A non-modal note: it never takes the focus.
 // Run: node --test scripts/admin-qa/unit/builder-coachmarks.test.mjs
 import { h } from "@hm/builder/dom";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const KEY = "hm-builder-hints:";
 const LEGACY = ["select", "add"]; // the two earlier hints: both dismissed counts as the bar dismissed
@@ -34,17 +37,19 @@ export const dismiss = (storage, user) => mark(storage, user, ["bar"]);
 export const dismissAll = (storage, user) => mark(storage, user, ["bar", ...LEGACY]);
 
 const kbd = (text) => h("kbd", { class: "hm-bs-key", text });
+/** Pack text with {bar}/{key} slots as h() children: the same child sequence as the English markup. */
+const slots = (s, map) => s.split(/(\{(?:bar|key)\})/).filter(Boolean).map((p) => map[p.slice(1, -1)] ?? p);
 const ITEMS = [
-  () => h("span", { text: "Click to select" }),
-  () => h("span", { text: "Double-click text to type" }),
-  () => h("span", {}, "Drag ", h("span", { class: "hm-bs-hint__bar", "aria-hidden": "true" }), " to resize spacing, ", kbd("Shift"), " snaps to 8"),
-  () => h("span", {}, kbd("/"), " insert"),
-  () => h("span", {}, kbd("Esc"), " parent"),
+  () => h("span", { text: tx(bsT(), "admin.js.bs_hint_select", "Click to select") }),
+  () => h("span", { text: tx(bsT(), "admin.js.bs_hint_type", "Double-click text to type") }),
+  () => h("span", {}, ...slots(tx(bsT(), "admin.js.bs_hint_spacing", "Drag {bar} to resize spacing, {key} snaps to 8"), { bar: h("span", { class: "hm-bs-hint__bar", "aria-hidden": "true" }), key: kbd("Shift") })),
+  () => h("span", {}, ...slots(tx(bsT(), "admin.js.bs_hint_insert", "{key} insert"), { key: kbd("/") })),
+  () => h("span", {}, ...slots(tx(bsT(), "admin.js.bs_hint_parent", "{key} parent"), { key: kbd("Esc") })),
 ];
 
 /** The server-rendered icon-only x button <template data-hm-bs-actx>; a plain button when the template is absent. */
 function dismissButton(onclick) {
-  const e = document.querySelector?.("template[data-hm-bs-actx]")?.content.firstElementChild?.cloneNode(true) ?? h("button", { type: "button", text: "x", "aria-label": "Dismiss hints" });
+  const e = document.querySelector?.("template[data-hm-bs-actx]")?.content.firstElementChild?.cloneNode(true) ?? h("button", { type: "button", text: "x", "aria-label": tx(bsT(), "admin.js.bs_dismiss_hints", "Dismiss hints") });
   e.addEventListener("click", onclick);
   return e;
 }

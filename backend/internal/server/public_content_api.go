@@ -41,10 +41,10 @@ func (s *Server) publicContentGate(next http.Handler) http.Handler {
 
 // mountPublicContentAPI mounts the read-only content API on r (one public
 // mount; each mount gets its own limiter). Only GET routes: no CORS, no keys,
-// no writes. Order: limiter, then the switch, then the handler.
+// no writes. Order: limiter, then the switch, then ?as_of, then the handler.
 func (s *Server) mountPublicContentAPI(r *httpx.Group) {
 	lim := middleware.NewRateLimiter(10, 30).ByIPv6Prefix()
-	g := r.Group("", lim.Middleware, s.publicContentGate)
+	g := r.Group("", lim.Middleware, s.publicContentGate, s.publicAsOf)
 	g.HandleFunc("GET /content/{schema}", s.handlePublicContentList)
 	g.HandleFunc("GET /content/{schema}/{slug}", s.handlePublicContentItem)
 	g.HandleFunc("GET /terms/{kind}", s.handlePublicTermsList)

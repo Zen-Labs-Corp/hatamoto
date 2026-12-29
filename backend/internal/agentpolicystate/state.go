@@ -34,11 +34,21 @@ type Decision struct {
 // Entity describes the content a change touches.
 type Entity struct{ ID, Schema, Locale, Slug, Status string }
 
-// Request is one change an API key wants to make to live content.
+// Request is one change an API key or a person's MCP connection wants to make
+// to live content.
 type Request struct {
 	KeyID, KeyName, Via, Action string
 	Entity                      Entity
+	// Subject is SubjectKey for an API key and SubjectGrant for a person's MCP
+	// connection (KeyID is then the grant id).
+	Subject string
 }
+
+// Values of Request.Subject.
+const (
+	SubjectKey   = "key"
+	SubjectGrant = "grant"
+)
 
 // Policy decides whether a key's change is allowed.
 type Policy interface {

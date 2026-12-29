@@ -1,5 +1,5 @@
 {{/* The Backup encryption card of Settings > Backups & recovery > Backups. Dict: K (a backupKeyData), V (the page view, for the csrf field). There is no passphrase and no private key value in K: the private key only ever lives in the unnamed #backupkey-private textarea, filled by @hm/backupkey. */}}
-{{define "hm/backupkeyfields"}}<form id="backupkey-form" method="post" action="{{adminPath}}/settings/backups/encryption" class="hm-cardform" data-hm-backupkey>
+{{define "hm/backupkeyfields"}}<form id="backupkey-form" method="post" action="{{adminPath}}/settings/backups/encryption" class="hm-cardform" data-hm-backupkey{{with trScript .V "admin.js.backupkey_generated" "admin.js.backupkey_saved" "admin.js.backupkey_unsaved"}} data-hm-t="{{.}}"{{end}}>
 {{template "hm/csrf" .V}}
 {{if not .K.NeedSudo}}<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>{{end}}
 {{template "hm/card-start" dict "ID" "backupkey" "Title" "Backup encryption" "Heading" "h2" "Description" "Encrypt every backup before it is downloaded or copied off-site."}}

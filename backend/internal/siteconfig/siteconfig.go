@@ -19,8 +19,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteaccess"
 )
@@ -82,6 +84,12 @@ type Config struct {
 	// PublicContentAPI is the switch for the read-only JSON content API under
 	// /api/v1/public/content and /terms/{kind}; off answers 404.
 	PublicContentAPI bool
+	// PublicContentAPIAsOf lets the public content API answer ?as_of (Settings > Integrations).
+	// Off by default.
+	PublicContentAPIAsOf bool
+	// MCPOAuth is the owner switch "Let people connect MCP clients by signing in" (Settings >
+	// Integrations > Connected apps). Off by default; off answers 404 on the sign-in endpoints.
+	MCPOAuth bool
 	// EntityVersionsKeep is how many earlier versions of each item the daily
 	// prune keeps (10 to 500).
 	EntityVersionsKeep int
@@ -107,6 +115,10 @@ type Config struct {
 	// Language is the BCP 47 site language ("en" by default): <html lang>,
 	// JSON-LD inLanguage and feed language.
 	Language string
+	// AdminLanguage is the admin language for users who have not chosen their
+	// own, a normalized BCP 47 tag; "" is English. Unlike Language it never
+	// affects public output.
+	AdminLanguage string
 	// Locales is the full list of public locales in display order, the
 	// default included (nil = a single-locale site). The default locale is
 	// Language.
@@ -208,6 +220,9 @@ const (
 // than group or legacy (the column has no CHECK, an expand-only migration).
 var ErrInvalidSitemapNaming = errors.New("invalid sitemap naming")
 
+// ErrInvalidAdminLanguage is returned by SetAdminLanguage for a tag that is not BCP 47.
+var ErrInvalidAdminLanguage = errors.New("siteconfig: invalid admin language")
+
 // ErrInvalidPageCache is returned by Update for out-of-range page cache values.
 var ErrInvalidPageCache = errors.New("invalid page cache setting")
 
@@ -242,6 +257,12 @@ func NewStore(db *database.DB, logger *slog.Logger) *Store {
 	return &Store{db: db, logger: logger}
 }
 
+// NewStoreWithLoader is a store with no database that reads its config from
+// load, for tests of callers that need a Store.
+func NewStoreWithLoader(logger *slog.Logger, load func(context.Context) (*Config, error)) *Store {
+	return &Store{logger: logger, loader: load}
+}
+
 // Get returns the singleton site config, refreshing from the DB if the
 // cached copy is older than cacheTTL. Runs under superadmin context — the
 // table has no RLS post-Migration-A but the GUC set is harmless.
@@ -251,6 +272,20 @@ func NewStore(db *database.DB, logger *slog.Logger) *Store {
 // changes manually via admin UI (PR 2b will add the write path), never
 // via automated traffic.
 func (s *Store) Get(ctx context.Context) (*Config, error) {
+	if src := contentsource.From(ctx); src != nil {
+		// A content source reads its own copy, never through the process cache.
+		v, err := src.Memo("siteconfig", func() (any, error) {
+			load := s.loader
+			if load == nil {
+				load = s.load
+			}
+			return load(ctx)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return v.(*Config), nil
+	}
 	s.mu.RLock()
 	if s.cached != nil && time.Since(s.cachedAt) < cacheTTL {
 		c := s.cached
@@ -529,7 +564,7 @@ func (s *Store) Update(ctx context.Context, in UpdateInput) (*Config, error) {
 		preloadInterval = *in.PagePreloadIntervalSeconds
 	}
 
-	tx, err := conn.Begin(ctx)
+	tx, err := database.Begin(ctx, conn)
 	if err != nil {
 		return nil, fmt.Errorf("begin site config update: %w", err)
 	}
@@ -724,12 +759,12 @@ func (s *Store) SetLocaleProfile(ctx context.Context, tag string, raw jsontext.V
 	defer conn.Release()
 
 	if len(raw) == 0 {
-		_, err = conn.Exec(ctx, `
+		_, err = database.ExecAs(ctx, conn, `
 			UPDATE hatamoto_site_config
 			SET locale_profiles = locale_profiles - $1::text, updated_at = NOW()
 			WHERE id = TRUE`, tag)
 	} else {
-		_, err = conn.Exec(ctx, `
+		_, err = database.ExecAs(ctx, conn, `
 			UPDATE hatamoto_site_config
 			SET locale_profiles = locale_profiles || jsonb_build_object($1::text, $2::jsonb), updated_at = NOW()
 			WHERE id = TRUE`, tag, []byte(raw))
@@ -750,7 +785,7 @@ func (s *Store) SetSiteAccess(ctx context.Context, a siteaccess.Settings) error 
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET site_access_mode = $1, site_access_retry_after = $2,
 		    site_access_password_hash = $3, site_access_epoch = $4,
@@ -773,7 +808,7 @@ func (s *Store) SetEntityVersionsKeep(ctx context.Context, n int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET entity_versions_keep = $1, updated_at = NOW()
 		WHERE id = TRUE`, n); err != nil {
 		return fmt.Errorf("set entity versions keep: %w", err)
@@ -801,7 +836,7 @@ func (s *Store) SetMediaLimits(ctx context.Context, doc, av *int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET media_max_doc_mb = $1, media_max_av_mb = $2, updated_at = NOW()
 		WHERE id = TRUE`, doc, av); err != nil {
 		return fmt.Errorf("set media limits: %w", err)
@@ -818,10 +853,36 @@ func (s *Store) SetReviewEnabled(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET review_enabled = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set review enabled: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// SetAdminLanguage stores the site's admin default language and drops the
+// cached settings. The tag is normalized; "" clears it (English).
+func (s *Store) SetAdminLanguage(ctx context.Context, tag string) error {
+	var val any // nil writes NULL
+	if tag != "" {
+		norm, ok := i18n.NormalizeLocale(tag)
+		if !ok {
+			return ErrInvalidAdminLanguage
+		}
+		val = norm
+	}
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := database.ExecAs(ctx, conn, `
+		UPDATE hatamoto_site_config SET admin_language = $1, updated_at = NOW()
+		WHERE id = TRUE`, val); err != nil {
+		return fmt.Errorf("set admin language: %w", err)
 	}
 	s.Invalidate()
 	return nil
@@ -835,7 +896,7 @@ func (s *Store) SetCSPEnforce(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET csp_enforce = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set csp enforce: %w", err)
@@ -853,10 +914,45 @@ func (s *Store) SetPublicContentAPI(ctx context.Context, on bool) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config SET public_content_api = $1, updated_at = NOW()
 		WHERE id = TRUE`, on); err != nil {
 		return fmt.Errorf("set public content api: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// SetMCPOAuth stores the MCP sign-in switch and drops the cached settings.
+func (s *Store) SetMCPOAuth(ctx context.Context, on bool) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := database.ExecAs(ctx, conn, `
+		UPDATE hatamoto_site_config SET mcp_oauth_enabled = $1, updated_at = NOW()
+		WHERE id = TRUE`, on); err != nil {
+		return fmt.Errorf("set mcp oauth: %w", err)
+	}
+	s.Invalidate()
+	return nil
+}
+
+// SetPublicContentAPIAsOf switches ?as_of on the public content API and drops the
+// cached settings.
+func (s *Store) SetPublicContentAPIAsOf(ctx context.Context, on bool) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := database.ExecAs(ctx, conn, `
+		UPDATE hatamoto_site_config SET public_content_api_as_of = $1, updated_at = NOW()
+		WHERE id = TRUE`, on); err != nil {
+		return fmt.Errorf("set public content api as_of: %w", err)
 	}
 	s.Invalidate()
 	return nil
@@ -916,7 +1012,7 @@ func (s *Store) SetAuditRetention(ctx context.Context, admin, agent int) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET audit_retention_days = $1, agent_audit_retention_days = $2, updated_at = NOW()
 		WHERE id = TRUE`, admin, agent); err != nil {
@@ -939,7 +1035,7 @@ func (s *Store) PatchThemeExtra(ctx context.Context, key string, raw jsontext.Va
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET theme_extra = jsonb_set(COALESCE(theme_extra, '{}'::jsonb), ARRAY[$1::text], $2::jsonb, true),
 		    updated_at = NOW()
@@ -959,7 +1055,7 @@ func (s *Store) MarkMenusSeeded(ctx context.Context) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, `
+	if _, err := database.ExecAs(ctx, conn, `
 		UPDATE hatamoto_site_config
 		SET menus_seeded_at = COALESCE(menus_seeded_at, NOW())
 		WHERE id = TRUE`); err != nil {
@@ -998,7 +1094,7 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 	var cspEnforce sql.NullBool
 	var mediaDocMB, mediaAVMB sql.NullInt32
 
-	err = conn.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
 		SELECT company_name, logo_url, custom_domain, primary_color,
 		       theme_extra, tagline, timezone, homepage_entity_id,
 		       notification_email, postal_address, language, phone, business_hours,
@@ -1016,11 +1112,12 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		       admin_brand_name, admin_logo_url, admin_accent,
 		       admin_managed_by_text, admin_managed_by_url,
 		       visitor_entry, favicon_url, review_enabled, csp_enforce,
-		       public_content_api, media_max_doc_mb, media_max_av_mb
+		       public_content_api, public_content_api_as_of, mcp_oauth_enabled, media_max_doc_mb, media_max_av_mb,
+		       COALESCE(admin_language, '')
 		FROM hatamoto_site_config
 		WHERE id = TRUE
 		LIMIT 1
-	`).Scan(
+	`)).Scan(
 		&cfg.CompanyName, &logoURL, &customDomain, &primaryColor,
 		&themeExtra, &tagline, &timezone, &homepageEntityID,
 		&notificationEmail, &postalAddress, &cfg.Language, &phone, &businessHours,
@@ -1037,7 +1134,8 @@ func (s *Store) load(ctx context.Context) (*Config, error) {
 		&cfg.AdminBrand.Name, &cfg.AdminBrand.LogoURL, &cfg.AdminBrand.Accent,
 		&cfg.AdminBrand.ManagedText, &cfg.AdminBrand.ManagedURL,
 		&visitorEntry, &cfg.FaviconURL, &cfg.ReviewEnabled, &cspEnforce,
-		&cfg.PublicContentAPI, &mediaDocMB, &mediaAVMB,
+		&cfg.PublicContentAPI, &cfg.PublicContentAPIAsOf, &cfg.MCPOAuth, &mediaDocMB, &mediaAVMB,
+		&cfg.AdminLanguage,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotConfigured

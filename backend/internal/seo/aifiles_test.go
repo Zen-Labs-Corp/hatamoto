@@ -65,3 +65,20 @@ func TestAIFilesJSON(t *testing.T) {
 		t.Fatalf("decode = %+v %v", back.AIFiles, err)
 	}
 }
+
+func TestAIFilesCrawlerVersionsJSON(t *testing.T) {
+	var a AIFiles
+	if err := jsonx.Unmarshal([]byte(`{}`), &a); err != nil || a.CrawlerVersions {
+		t.Fatalf("{} must decode to off: %+v %v", a, err)
+	}
+	if err := jsonx.Unmarshal([]byte(`{"crawler_versions":true}`), &a); err != nil || !a.CrawlerVersions {
+		t.Fatalf("true must decode to on: %+v %v", a, err)
+	}
+	b, err := jsonx.Marshal(AIFiles{})
+	if err != nil || strings.Contains(string(b), "crawler_versions") {
+		t.Fatalf("zero value must omit the key: %s %v", b, err)
+	}
+	if (AIFiles{CrawlerVersions: true}).IsZero() {
+		t.Fatal("a saved crawler_versions must not be zero")
+	}
+}

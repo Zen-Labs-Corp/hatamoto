@@ -21,3 +21,15 @@ func TestValidationErrorListsFieldsSorted(t *testing.T) {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
 }
+
+func TestActorLabelGrant(t *testing.T) {
+	t.Parallel()
+
+	g := Actor{Via: "mcp", UserID: "u1", Email: "Ada", GrantID: "g1", Client: "Example MCP client"}
+	if got := g.Label(); got != "Ada" {
+		t.Errorf("grant label = %q, want the person", got)
+	}
+	if got := (Actor{KeyName: "deploy"}).Label(); got != "api-key:deploy" {
+		t.Errorf("key label = %q", got)
+	}
+}

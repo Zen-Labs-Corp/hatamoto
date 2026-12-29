@@ -315,8 +315,9 @@ func TestReviewGateClassifiesEveryInputField(t *testing.T) {
 		// ChangeSummary: the publish writes its own. ExpectedVersion: checked when the change is held.
 		// KeepUpdatedAt: machine writes skip the gate. TakeOwnership: the publish sets the origin.
 		// MergeAttributes: resolved to the full attributes before staging.
+		// RefuseLive: set only for a write that is not held, so it never reaches staging.
 		"ChangeSummary": notCarried, "ExpectedVersion": notCarried, "KeepUpdatedAt": notCarried, "TakeOwnership": notCarried,
-		"MergeAttributes": notCarried,
+		"MergeAttributes": notCarried, "RefuseLive": notCarried,
 	}
 	typ := reflect.TypeOf(UpdateEntityInput{})
 	for i := 0; i < typ.NumField(); i++ {

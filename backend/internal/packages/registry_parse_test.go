@@ -3,6 +3,7 @@ package packages
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -374,5 +375,94 @@ func TestParseIndexKeepsKitsAndDropsUnknownKinds(t *testing.T) {
 	}
 	if _, ok := idx.Find(KindPlugin, "community"); ok {
 		t.Error("a kit must not be found as a plugin")
+	}
+}
+
+func parseWith(t *testing.T, entries ...Entry) *Index {
+	t.Helper()
+	key := newKey(t)
+	doc := signedIndex(t, key, func(i *Index) { i.Packages = entries })
+	idx, err := ParseIndex(doc, trust(t, key), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return idx
+}
+
+func langEntry(name, tag string) Entry {
+	return Entry{Kind: KindLanguagePack, Name: name, Version: "1.0.0", URL: "p/" + name + ".hmp", SHA256: strings.Repeat("a", 64), Tag: tag}
+}
+
+func TestParseIndexKeepsLanguagePack(t *testing.T) {
+	e := langEntry("en-xa", "en-XA")
+	e.Completeness = map[string]int{"public": 98, "admin": 101, "theme": 5}
+	idx := parseWith(t, e)
+	got, ok := idx.Find(KindLanguagePack, "en-xa")
+	if !ok || got.Tag != "en-XA" || !maps.Equal(got.Completeness, map[string]int{"public": 98}) {
+		t.Errorf("entry: %+v (found %v)", got, ok)
+	}
+}
+
+func TestParseIndexDropsBadLanguagePackTag(t *testing.T) {
+	plugin := Entry{Kind: KindPlugin, Name: "alpha", Version: "v1.0.0", URL: "p/alpha.hmp", SHA256: strings.Repeat("a", 64)}
+	idx := parseWith(t, plugin, langEntry("en-xa", ""), langEntry("en-xa", "en-xa"), langEntry("en-xa", "fr"), langEntry("en-xa", "not a tag"))
+	if len(idx.Packages) != 1 || idx.Packages[0].Name != "alpha" {
+		t.Errorf("kept: %+v", idx.Packages)
+	}
+}
+
+func TestParseIndexClearsLanguageFieldsOnOtherKinds(t *testing.T) {
+	idx := parseWith(t, Entry{Kind: KindPlugin, Name: "alpha", Version: "v1.0.0", URL: "p/alpha.hmp", SHA256: strings.Repeat("a", 64), Tag: "fr", Completeness: map[string]int{"public": 5}})
+	if e := idx.Packages[0]; e.Tag != "" || e.Completeness != nil {
+		t.Errorf("not cleared: %+v", e)
+	}
+}
+
+func TestParseIndexToleratesWrongLanguageFieldTypes(t *testing.T) {
+	key := newKey(t)
+	now := time.Now().UTC()
+	body := fmt.Sprintf(`{"version":1,"issued_at":%q,"expires_at":%q,"packages":[
+{"kind":"language-pack","name":"en-xa","version":"1.0.0","url":"p/a.hmp","sha256":%q,"tag":5,"completeness":"x"},
+{"kind":"language-pack","name":"en-xa","version":"1.0.0","url":"p/a.hmp","sha256":%q,"tag":"en-XA","completeness":"x"}]}`,
+		now.Add(-time.Minute).Format(time.RFC3339), now.Add(time.Hour).Format(time.RFC3339),
+		strings.Repeat("a", 64), strings.Repeat("a", 64))
+	doc, err := SignIndex([]byte(body), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx, err := ParseIndex(doc, trust(t, key), time.Now())
+	if err != nil {
+		t.Fatalf("a wrong type made the index unreadable: %v", err)
+	}
+	if len(idx.Packages) != 1 || idx.Packages[0].Tag != "en-XA" || idx.Packages[0].Completeness != nil {
+		t.Errorf("kept: %+v", idx.Packages)
+	}
+}
+
+func TestNewIndexWithLanguagePackReadableByOldEntry(t *testing.T) {
+	type oldEntry struct {
+		Kind    Kind   `json:"kind"`
+		Name    string `json:"name"`
+		Version string `json:"version"`
+		URL     string `json:"url"`
+		SHA256  string `json:"sha256"`
+	}
+	type oldIndex struct {
+		Version  int        `json:"version"`
+		Packages []oldEntry `json:"packages"`
+	}
+	key := newKey(t)
+	e := langEntry("en-xa", "en-XA")
+	e.Completeness = map[string]int{"public": 100}
+	raw, err := trust(t, key).VerifyIndex(signedIndex(t, key, func(i *Index) { i.Packages = append(i.Packages, e) }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old oldIndex
+	if err := jsonx.Unmarshal(raw, &old); err != nil {
+		t.Fatal(err)
+	}
+	if len(old.Packages) != 4 || old.Packages[3].Kind != KindLanguagePack {
+		t.Fatalf("old parser result: %+v", old)
 	}
 }

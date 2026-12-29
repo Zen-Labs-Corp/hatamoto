@@ -74,6 +74,8 @@ export const screens = [
   { name: "analytics-crawlers", path: "/admin/analytics/crawlers", legacy: "/admin/analytics/crawlers?tab=errors", mock: null, roles: OE, primary: true },
   { name: "analytics-google", path: "/admin/analytics/google", mock: null, roles: OE, primary: true },
   { name: "analytics-content", path: "/admin/analytics/content", mock: null, roles: OE, primary: true },
+  { name: "analytics-answers", path: "/admin/analytics/answers", mock: null, roles: OE, primary: true },
+  { name: "analytics-answer-page", path: "/admin/analytics/answers?page={post}", mock: null, roles: OE },
   { name: "analytics-referrals", path: "/admin/analytics/referrals", legacy: "/admin/analytics/pageviews", mock: null, roles: OE, primary: true },
   { name: "analytics-health", path: "/admin/analytics/health", mock: null, roles: OE, primary: true },
   // Populated only with QA_SEED_ANALYTICS=1; without rows the page still answers 200 with empty cards.
@@ -92,6 +94,8 @@ export const screens = [
   { name: "settings-locale-addresses", path: "/admin/settings/locales/addresses", mock: "s1", roles: O },
   { name: "settings-locale-remove-confirm", path: "/admin/settings/locales/remove/fr", mock: null, roles: O, status: 404 }, // the default seed is single-locale, so the locale is unknown (404); with fr seeded through Add locale this is the confirm page (200)
   { name: "settings-locale-business", path: "/admin/settings/locales/business", mock: "s1", roles: O },
+  { name: "settings-locale-texts", path: "/admin/settings/locales/texts", mock: "s1", roles: O },
+  { name: "settings-locale-texts-import", path: "/admin/settings/locales/texts/import", mock: "s1", roles: O },
   { name: "settings-search-replace", path: "/admin/settings/search-replace", mock: null, roles: O },
   { name: "settings-embeds", path: "/admin/settings/embeds", mock: null, roles: O },
   { name: "settings-tracking", path: "/admin/settings/tracking", mock: null, roles: O },
@@ -262,6 +266,9 @@ screens.push(
   // The filtered page and the owner-only retention form (a separate page: no POST form beside the table, UI-10).
   { name: "audit-log-filtered", path: "/admin/audit?source=admin&q=a", mock: null, roles: O, expect: ".hm-table" },
   { name: "audit-log-retention", path: "/admin/audit/retention", mock: null, roles: O, expect: "form" },
+  // Owner-only, read-only timeline of published changes (no create action, so no UI-D10 primary).
+  { name: "history", path: "/admin/history", mock: null, roles: O, expect: ".hm-table" },
+  { name: "history-filtered", path: "/admin/history?kind=menus", mock: null, roles: O, expect: ".hm-table" },
 );
 
 import { role } from "./lib.mjs";

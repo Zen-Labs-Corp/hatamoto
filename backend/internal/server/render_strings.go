@@ -5,6 +5,8 @@ import (
 	"context"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteconfig"
 	"hatamoto.dev/core/internal/themestrings"
@@ -28,19 +30,49 @@ func stringsTheme(ctx context.Context, active string) string {
 }
 
 // applyStrings fills v.StringOverrides: the owner's theme string overrides for
-// the active theme, chained locale -> default locale (the renderer puts the
+// the active theme and, while the built-in theme renders, the language pack's
+// theme.default texts, chained as chainThemeStrings says (the renderer puts the
 // theme's own defaults underneath). Call it after applyLocale, which sets
-// v.Locale. It only writes the view it is given.
+// v.Locale. It also sets v.Localizer (see applyLocalizer). It only writes the
+// view it is given.
 func (s *Server) applyStrings(ctx context.Context, v *render.PageView) {
+	s.applyLocalizer(ctx, v)
 	if s.renderEngine == nil || s.siteConfig == nil {
 		return
 	}
 	cfg, err := s.siteConfig.Get(ctx)
-	if err != nil || !bytes.Contains(cfg.ThemeExtra, []byte(themestrings.ExtraKey)) {
+	if err != nil {
 		return
 	}
-	v.StringOverrides = themestrings.Chain(s.parsedStringOverrides(cfg), stringsTheme(ctx, s.renderEngine.ThemeName()),
-		v.Locale, defaultStringsTag(s.urlSnapshot(ctx).Locales(), siteLanguage(cfg)), nil)
+	theme := stringsTheme(ctx, s.renderEngine.ThemeName())
+	hasDoc := bytes.Contains(cfg.ThemeExtra, []byte(themestrings.ExtraKey))
+	var ov themestrings.Overrides
+	if hasDoc {
+		ov = s.parsedStringOverrides(cfg)
+	}
+	strs := chainThemeStrings(ov, v.Localizer, theme, v.Locale, func() string {
+		return defaultStringsTag(s.urlSnapshot(ctx).Locales(), siteLanguage(cfg))
+	})
+	if hasDoc || strs != nil {
+		v.StringOverrides = strs
+	}
+}
+
+// chainThemeStrings is the string chain of one page, lowest first: the default
+// locale's overrides, the pack text for the locale's base language, the pack
+// text for the locale, the locale's overrides. Only the built-in theme gets the
+// pack layers; a custom theme keeps its own strings. It returns nil when there
+// is neither an override document nor pack text, so English pages are
+// untouched. defaultTag is evaluated only when something applies.
+func chainThemeStrings(ov themestrings.Overrides, l i18n.Localizer, theme, locale string, defaultTag func() string) map[string]string {
+	var exact, base map[string]string
+	if theme == packages.DefaultTheme {
+		exact, base = l.ThemePack()
+	}
+	if ov == nil && exact == nil && base == nil {
+		return nil
+	}
+	return themestrings.Chain(ov, theme, locale, defaultTag(), nil, exact, base)
 }
 
 // stringsMemo is the parsed overrides of one config snapshot.

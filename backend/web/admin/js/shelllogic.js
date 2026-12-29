@@ -91,3 +91,34 @@ export function installCsrfFetch(g, base, token) {
     return f.call(g, i, o);
   }).c = 1;
 }
+
+// tx is the text of catalog id for a script: the pack text the server put in el's data-hm-t
+// JSON ({{trScript . "id" ...}} on the element the script owns), else en, the English
+// text. {name} placeholders take args.name. Pack text goes to textContent, never to HTML.
+export function tx(el, id, en, args) {
+  let s = en;
+  try {
+    const v = JSON.parse(el?.dataset?.hmT || "{}")[id];
+    if (typeof v === "string") s = v;
+  } catch { /* bad JSON: English */ }
+  return fill(s, args);
+}
+
+const fill = (s, args) => (args ? s.replace(/\{([a-z][a-z0-9_]{0,31})\}/g, (m, k) => (Object.hasOwn(args, k) ? String(args[k]) : m)) : s);
+
+const EN_LANG = "en";
+
+// txn is tx for a count n: the pack form of id for n's plural category in the page
+// language (data-hm-t key "id:one", "id:few", ...; "id" is other), else the English
+// one (n === 1) or other. {n} is n unless args names it.
+export function txn(el, id, n, other, one, args) {
+  let s = n === 1 ? one : other;
+  try {
+    const m = JSON.parse(el?.dataset?.hmT || "{}");
+    let cat = "other";
+    try { cat = new Intl.PluralRules(el?.ownerDocument?.documentElement?.lang || EN_LANG).select(n); } catch { /* bad lang */ }
+    const v = cat !== "other" && typeof m[`${id}:${cat}`] === "string" ? m[`${id}:${cat}`] : m[id];
+    if (typeof v === "string") s = v;
+  } catch { /* bad JSON: English */ }
+  return fill(s, { n, ...args });
+}

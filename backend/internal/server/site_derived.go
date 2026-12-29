@@ -54,7 +54,10 @@ func (s *Server) siteDerivedFor(cfg *siteconfig.Config) *siteDerived {
 		return d
 	}
 	d := newSiteDerived(cfg)
-	s.siteDerived.Store(d)
+	// A config that is not the live one (an as-of view) must not evict the live memo.
+	if s.siteConfig == nil || cfg == s.siteConfig.Cached() {
+		s.siteDerived.Store(d)
+	}
 	return d
 }
 

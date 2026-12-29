@@ -11,7 +11,16 @@ import (
 
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/logutil"
 )
+
+// nullUUID is NULL for uuid.Nil.
+func nullUUID(id uuid.UUID) *uuid.UUID {
+	if id == uuid.Nil {
+		return nil
+	}
+	return &id
+}
 
 // maxAuditArgs caps the stored arguments of one call, so a base64 upload or a
 // long page body never lands in the audit table whole.
@@ -19,11 +28,13 @@ const maxAuditArgs = 4096
 
 // AuditEntry is one tool call.
 type AuditEntry struct {
-	KeyID   uuid.UUID
-	KeyName string
-	Tool    string
-	Args    jsontext.Value
-	Err     error
+	// KeyID is the API key; uuid.Nil for a grant. GrantID is the person's MCP
+	// connection; uuid.Nil for a key. KeyName is the key's name or the person's.
+	KeyID, GrantID uuid.UUID
+	KeyName        string
+	Tool           string
+	Args           jsontext.Value
+	Err            error
 }
 
 // Auditor records tool calls.
@@ -49,7 +60,11 @@ func (a *PostgresAuditor) Record(ctx context.Context, e AuditEntry) {
 	if e.Err != nil {
 		errText = e.Err.Error()
 	}
-	a.logger.Info("mcp tool call", "tool", e.Tool, "api_key_id", e.KeyID, "api_key_name", e.KeyName, "ok", e.Err == nil)
+	attrs := []any{"tool", e.Tool, "api_key_id", e.KeyID, "api_key_name", logutil.Line(e.KeyName), "ok", e.Err == nil}
+	if e.GrantID != uuid.Nil {
+		attrs = append(attrs, "grant_id", e.GrantID)
+	}
+	a.logger.Info("mcp tool call", attrs...)
 	// The caller's context may end with the request; the row must not.
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -59,8 +74,8 @@ func (a *PostgresAuditor) Record(ctx context.Context, e AuditEntry) {
 		return
 	}
 	defer conn.Release()
-	if _, err := conn.Exec(wctx, `INSERT INTO hatamoto_mcp_audit (api_key_id, api_key_name, tool, ok, error, args)
-		VALUES ($1, $2, $3, $4, $5, $6)`, e.KeyID, e.KeyName, e.Tool, e.Err == nil, errText, []byte(e.Args)); err != nil {
+	if _, err := conn.Exec(wctx, `INSERT INTO hatamoto_mcp_audit (api_key_id, grant_id, api_key_name, tool, ok, error, args)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`, nullUUID(e.KeyID), nullUUID(e.GrantID), e.KeyName, e.Tool, e.Err == nil, errText, []byte(e.Args)); err != nil {
 		a.logger.Error("mcp audit: insert", "error", err)
 	}
 }

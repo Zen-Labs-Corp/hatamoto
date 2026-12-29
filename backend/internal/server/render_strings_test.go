@@ -9,8 +9,11 @@ import (
 	"testing/fstest"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteconfig"
+	"hatamoto.dev/core/internal/themestrings"
 )
 
 const stringsExtra = `{"colors":{},"themeStrings":{"st":{` +
@@ -115,5 +118,56 @@ func TestParsedStringOverridesParsesOncePerConfig(t *testing.T) {
 	}
 	if got := s.parsedStringOverrides(&siteconfig.Config{}); len(got) != 0 {
 		t.Errorf("a new snapshot must be re-read: %v", got)
+	}
+}
+
+// themePackLocalizer is the localizer for tag over generated packs that hold
+// theme.default texts (locale -> key -> text).
+func themePackLocalizer(t *testing.T, tag string, texts map[string]map[string]string) i18n.Localizer {
+	t.Helper()
+	cat, err := i18n.ThemeCatalog(render.BuiltinStrings())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files []*i18n.PackFile
+	for locale, kv := range texts {
+		f := &i18n.PackFile{Format: i18n.FileFormat, Scope: i18n.ScopePublic, Locale: locale}
+		for k, v := range kv {
+			f.Entries = append(f.Entries, i18n.PackEntry{ID: i18n.ThemeNamespace + k, Text: v})
+		}
+		files = append(files, f)
+	}
+	return i18n.NewPackResolver(i18n.Public(), nil, i18n.CompilePacks(i18n.Public(), cat, files)).For(tag)
+}
+
+func TestChainThemeStringsPackLayers(t *testing.T) {
+	const key = "breadcrumb_home"
+	ov := themestrings.ParseOverrides([]byte(`{"themeStrings":{"default":{"en":{"breadcrumb_home":"Default locale home"},"en-XA":{"breadcrumb_home":"Owner xa home"}}}}`))
+	def := func() string { return "en" }
+	packs := map[string]map[string]string{
+		"en-XA": {key: "[xa] Home & co"},
+		"fr":    {key: "[fr] Home"},
+	}
+	cases := []struct {
+		name, theme, locale string
+		ov                  themestrings.Overrides
+		want                string
+	}{
+		{"owner text for the locale beats the pack", packages.DefaultTheme, "en-XA", ov, "Owner xa home"},
+		{"pack text, & kept", packages.DefaultTheme, "en-XA", nil, "[xa] Home & co"},
+		{"fr-CA falls to the fr pack over the default-locale override", packages.DefaultTheme, "fr-CA", ov, "[fr] Home"},
+		{"no pack for the locale: default-locale override", packages.DefaultTheme, "es", ov, "Default locale home"},
+		{"custom theme gets no pack layer", "ct", "en-XA", nil, ""},
+	}
+	for _, c := range cases {
+		got := chainThemeStrings(c.ov, themePackLocalizer(t, c.locale, packs), c.theme, c.locale, def)
+		if got[key] != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got[key], c.want)
+		}
+	}
+	// An English install: nothing applies and the default tag is not computed.
+	english := i18n.NewPackResolver(i18n.Public(), nil, nil).For("")
+	if got := chainThemeStrings(nil, english, packages.DefaultTheme, "", func() string { t.Fatal("default tag computed"); return "" }); got != nil {
+		t.Errorf("english: %v", got)
 	}
 }

@@ -60,11 +60,11 @@ var settingsLive = map[string]bool{
 	"redirects": true, "linking": true, "embeds": true, "comments": true, "kits": true, "comment-blocklists": true, "commenters": true, "templates": true,
 	"themes": true, "blocks": true, "colours": true, "fonts": true, "additional-css": true, "design-system": true, "presets": true, "parts": true,
 	"import": true, "general": true, "branding": true, "export": true, "performance": true, "memory": true,
-	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-referrals": true, "ai-health": true,
+	"ai-overview": true, "ai-traffic": true, "ai-conversions": true, "ai-crawlers": true, "ai-google": true, "ai-content": true, "ai-answers": true, "ai-referrals": true, "ai-health": true,
 	"admin-address": true, "site-access": true, "versions": true, "api": true, "updates": true, "jobs": true, "hosting": true, "backups": true, "changes": true, "subscriptions": true, "deliveries": true, "email": true, "email-log": true,
 	"seo-general": true, "seo-titles": true, "seo-social": true, "seo-schema": true, "seo-kg": true, "seo-ai-files": true, "seo-robots": true, "seo-ads-txt": true, "seo-verification": true, "seo-sitemap": true, "seo-breadcrumbs": true, "seo-indexnow": true, "seo-404": true,
 	"privacy": true, "age-confirm": true, "tracking": true, "contact-button": true, "theme-strings": true,
-	"review": true, "media-limits": true, "public-api": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "search-replace": true,
+	"review": true, "media-limits": true, "public-api": true, "connected-apps": true, "user-sign-in": true, "locales": true, "locale-addresses": true, "locale-business": true, "locale-texts": true, "search-replace": true,
 }
 
 // adminArea is a primary nav item with a secondary sidebar of sections and
@@ -88,6 +88,7 @@ var settingsRegistry = []settingsSectionDef{
 		{ID: "locales", Label: "Locales", Final: "/settings/locales", Cap: authz.ActionSettingsManage},
 		{ID: "locale-addresses", Label: "Addresses and search engines", Final: "/settings/locales/addresses", Cap: authz.ActionSettingsManage},
 		{ID: "locale-business", Label: "Business details", Final: "/settings/locales/business", Cap: authz.ActionSettingsManage},
+		{ID: "locale-texts", Label: "Language texts", Final: "/settings/locales/texts", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "users", Label: "Users", Icon: "users", Desc: "Who can sign in and what they can do.", Group: "Site", Tabs: []settingsTabDef{
 		{ID: "users", Label: "Users", Final: "/settings/users", Cap: authz.ActionUserManage},
@@ -151,6 +152,7 @@ var settingsRegistry = []settingsSectionDef{
 		{ID: "subscriptions", Label: "Webhooks", Final: "/settings/webhooks", Cap: authz.ActionWebhookManage},
 		{ID: "deliveries", Label: "Delivery log", Final: "/settings/webhooks/deliveries", Cap: authz.ActionWebhookManage},
 		{ID: "public-api", Label: "Public content API", Final: "/settings/public-api", Cap: authz.ActionSettingsManage},
+		{ID: "connected-apps", Label: "Connected apps", Final: "/settings/connected-apps", Cap: authz.ActionSettingsManage},
 	}},
 	{ID: "performance", Label: "Performance", Icon: "database", Desc: "Page cache, size limit and preload.", Group: "System", Tabs: []settingsTabDef{
 		{ID: "performance", Label: "Performance", Final: "/settings/performance", Cap: authz.ActionSettingsManage},
@@ -236,6 +238,9 @@ var analyticsRegistry = []settingsSectionDef{
 	}},
 	{ID: "ai-content", Label: "Content", Icon: "file-text", Desc: "What are they reading?", Tabs: []settingsTabDef{
 		{ID: "ai-content", Label: "Content", Final: "/analytics/content"},
+	}},
+	{ID: "ai-answers", Label: "Answers", Icon: "quote", Desc: "What will they quote?", Tabs: []settingsTabDef{
+		{ID: "ai-answers", Label: "Answers", Final: "/analytics/answers"},
 	}},
 	{ID: "ai-crawlers", Label: "Crawlers", Icon: "bot", Desc: "Who is reading your site?", Tabs: []settingsTabDef{
 		{ID: "ai-crawlers", Label: "Crawlers", Final: "/analytics/crawlers"},

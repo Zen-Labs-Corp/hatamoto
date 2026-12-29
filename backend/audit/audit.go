@@ -16,6 +16,8 @@ type Sink = auditstate.Sink
 const (
 	KindUser   = "user"
 	KindAPIKey = "api_key"
+	// KindGrant is a person's MCP connection (ADR 0020); Event.KeyID is the grant id.
+	KindGrant  = "grant"
 	KindPlugin = "plugin"
 	KindSystem = "system"
 	KindCLI    = "cli"

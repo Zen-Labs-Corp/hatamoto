@@ -96,6 +96,11 @@ const (
 	// fields (schema property x-personal) of other plugins' events. Without it
 	// those properties are removed from the payload. A warning permission.
 	PermEventsPersonal Permission = "events.personal"
+
+	// PermAnswersRewrite (SDK 0.37.0) lets the rewrite provider answer the
+	// answers.rewrite filter. It has no host function: the filter is
+	// registered only while the permission is held. Not a warning permission.
+	PermAnswersRewrite Permission = "answers.rewrite"
 )
 
 // Permissions lists every capability, in a stable order.
@@ -108,6 +113,7 @@ var Permissions = []Permission{
 	PermClientKey, PermEntitiesWriteOwn, PermCommentsModerate,
 	PermCommentsIdentity, PermDataSeal, PermFormsFilesLink,
 	PermMediaPrivate, PermAccessRead, PermAccessIdentity, PermEventsPersonal,
+	PermAnswersRewrite,
 }
 
 // ValidPermission reports whether p is a known capability.

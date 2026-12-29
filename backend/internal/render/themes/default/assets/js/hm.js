@@ -3,6 +3,12 @@
 (function () {
   'use strict';
 
+  // Owner text rides on this tag as data-hm-* attributes; English is the default.
+  var SELF = document.currentScript;
+  function say(name, english) {
+    return (SELF && SELF.getAttribute('data-hm-' + name)) || english;
+  }
+
   // Keys left out of the JSON body: the honeypot, the redirect target and the
   // providers' own response fields (hm_captcha carries the token instead).
   // hm_ts, the timing token, is sent.
@@ -160,7 +166,7 @@
     return data;
   }
 
-  var CAPTCHA_RETRY = 'The spam check could not be completed. Please try again.';
+  var CAPTCHA_RETRY = say('captcha-retry', 'The spam check could not be completed. Please try again.');
 
   function showError(form, message) {
     var box = form.parentNode.querySelector('.hm-form__error');
@@ -275,7 +281,7 @@
               var ok = document.createElement('p');
               ok.className = 'hm-form__success';
               ok.setAttribute('role', 'status');
-              ok.textContent = (body && body.message) || 'Thank you, your message has been sent.';
+              ok.textContent = (body && body.message) || say('sent', 'Thank you, your message has been sent.');
               form.replaceWith(ok);
             });
           }
@@ -283,7 +289,7 @@
             return res.json().catch(function () { return {}; }).then(function (body) {
               sending = false;
               if (staleCachedPage(form, slug, body)) return;
-              showError(form, body.error || 'Your message could not be accepted.');
+              showError(form, body.error || say('not-accepted', 'Your message could not be accepted.'));
               if (captcha) captcha.reset();
             });
           }
@@ -393,10 +399,12 @@
   function enhanceThemeToggle() {
     var button = document.querySelector('[data-hm-theme-toggle]');
     if (!button) return;
+    var darkLabel = button.getAttribute('aria-label') || 'Switch to dark mode';
+    var lightLabel = say('mode-light', 'Switch to light mode');
     function sync() {
       var dark = root.getAttribute('data-theme') === 'dark';
       button.setAttribute('aria-pressed', dark ? 'true' : 'false');
-      button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      button.setAttribute('aria-label', dark ? lightLabel : darkLabel);
     }
     sync();
     button.hidden = false;

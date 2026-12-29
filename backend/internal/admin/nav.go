@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // NavItem is one sidebar link. Cap empty means every signed-in user.
@@ -16,6 +17,9 @@ type NavItem struct {
 	// listed together, and "" means no title. Items sharing a Group must have
 	// adjacent Order, or GroupNav splits them into separate groups.
 	Group string
+	// LabelID and GroupID are the catalog ids of Label and Group (core items
+	// only); "" keeps Label or Group as given.
+	LabelID, GroupID string
 	// Cap is the action the viewer needs to see the item; "" means every
 	// signed-in user.
 	Cap authz.Action
@@ -41,9 +45,13 @@ type NavItem struct {
 // aria-current value: "page" on the link of the page, "" otherwise.
 type NavEntry struct {
 	Label, Href, Icon, Badge string
-	BadgeLabel               string
-	Current                  string
-	Group                    string
+	// SourceLabel is Label as registered, before localizeNav translates it;
+	// the breadcrumb compares it with the (English) page title.
+	SourceLabel      string
+	BadgeLabel       string
+	Current          string
+	Group            string
+	labelID, groupID string
 }
 
 // NavGroup is a run of consecutive entries under one title ("" for none).
@@ -171,7 +179,7 @@ func (n *Nav) For(v viewer, path string) []NavEntry {
 		if !it.allows(v) {
 			continue
 		}
-		e := NavEntry{Label: it.Label, Href: it.Href, Icon: it.Icon, Group: it.Group}
+		e := NavEntry{Label: it.Label, SourceLabel: it.Label, Href: it.Href, Icon: it.Icon, Group: it.Group, labelID: it.LabelID, groupID: it.GroupID}
 		if it.HrefFor != nil {
 			e.Href = it.HrefFor(v)
 		}
@@ -204,24 +212,54 @@ func contains(ss []string, s string) bool {
 	return false
 }
 
+var (
+	msgNavOverview  = i18n.AM("admin.nav.overview", "Overview")
+	msgNavContent   = i18n.AM("admin.nav.content", "Content")
+	msgNavReview    = i18n.AM("admin.nav.review", "Review")
+	msgNavMedia     = i18n.AM("admin.nav.media", "Media")
+	msgNavForms     = i18n.AM("admin.nav.forms", "Forms")
+	msgNavComments  = i18n.AM("admin.nav.comments", "Comments")
+	msgNavAnalytics = i18n.AM("admin.nav.analytics", "Analytics")
+	msgNavHistory   = i18n.AM("admin.nav.history", "History")
+	msgNavPlugins   = i18n.AM("admin.nav.plugins", "Plugins")
+	msgNavTheme     = i18n.AM("admin.nav.theme", "Theme")
+	msgNavSettings  = i18n.AM("admin.nav.settings", "Settings")
+	msgNavSite      = i18n.AM("admin.nav.group_site", "Site")
+	msgNavCustomize = i18n.AM("admin.nav.group_customize", "Customize")
+)
+
+// localizeNav rewrites the core labels and group titles of es in l's language.
+func localizeNav(es []NavEntry, l i18n.Localizer) {
+	for i := range es {
+		if es[i].labelID != "" {
+			es[i].Label = l.T(es[i].labelID)
+		}
+		if es[i].groupID != "" {
+			es[i].Group = l.T(es[i].groupID)
+		}
+	}
+}
+
 // defaultNav registers the core sidebar under prefix: Overview, then Site
-// (Content, Media, Forms, Comments, Analytics) and Customize (Plugins, Theme, Settings). Theme and
+// (Content, Media, Forms, Comments, Analytics, History) and Customize (Plugins, Theme, Settings). Theme and
 // Settings carry a secondary sidebar of their own (see adminArea).
 func defaultNav(prefix string) *Nav {
 	n := &Nav{}
 	for i, it := range []NavItem{
-		{ID: "overview", Label: "Overview", Href: prefix, Icon: "home", Exact: true},
-		{ID: "entities", Label: "Content", Group: "Site", Href: prefix + "/entities", Icon: "file-text", Prefixes: []string{prefix + "/entities", prefix + "/people"}},
+		{ID: "overview", Label: adminEnglish.T(msgNavOverview), LabelID: msgNavOverview, Href: prefix, Icon: "home", Exact: true},
+		{ID: "entities", Label: adminEnglish.T(msgNavContent), LabelID: msgNavContent, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/entities", Icon: "file-text", Prefixes: []string{prefix + "/entities", prefix + "/people"}},
 		// Hidden until wireReviewNav finds review in use (Visible reads cached values only).
-		{ID: "review", Label: "Review", Group: "Site", Href: prefix + "/review", Icon: "check", Prefixes: []string{prefix + "/review"}, Visible: func(viewer) bool { return false }},
-		{ID: "media", Label: "Media", Group: "Site", Href: prefix + "/media", Icon: "image", Prefixes: []string{prefix + "/media"}},
-		{ID: "forms", Label: "Forms", Group: "Site", Href: prefix + "/forms", Icon: "inbox", Prefixes: []string{prefix + "/forms"}},
+		{ID: "review", Label: adminEnglish.T(msgNavReview), LabelID: msgNavReview, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/review", Icon: "check", Prefixes: []string{prefix + "/review"}, Visible: func(viewer) bool { return false }},
+		{ID: "media", Label: adminEnglish.T(msgNavMedia), LabelID: msgNavMedia, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/media", Icon: "image", Prefixes: []string{prefix + "/media"}},
+		{ID: "forms", Label: adminEnglish.T(msgNavForms), LabelID: msgNavForms, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/forms", Icon: "inbox", Prefixes: []string{prefix + "/forms"}},
 		// Hidden until wireNavCounts finds a comment service in use (Visible reads a cached count only).
-		{ID: "comments", Label: "Comments", Group: "Site", Href: prefix + "/comments", Icon: "quote", Prefixes: []string{prefix + "/comments"}, Visible: func(viewer) bool { return false }},
-		{ID: "analytics", Label: "Analytics", Group: "Site", Href: prefix + "/analytics", Icon: "analytics", Prefixes: []string{prefix + "/analytics"}},
-		{ID: pluginsID, Label: "Plugins", Group: "Customize", Href: prefix + "/plugins", Icon: "puzzle", Cap: authz.ActionPluginManage, Prefixes: []string{prefix + "/plugins"}},
-		{ID: "theme", Label: "Theme", Group: "Customize", Href: prefix + "/theme", Icon: "palette", Visible: func(v viewer) bool { return len(themeFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/theme"}},
-		{ID: "settings", Label: "Settings", Group: "Customize", Href: prefix + "/settings", Icon: "settings", Visible: func(v viewer) bool { return len(settingsFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/settings"}},
+		{ID: "comments", Label: adminEnglish.T(msgNavComments), LabelID: msgNavComments, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/comments", Icon: "quote", Prefixes: []string{prefix + "/comments"}, Visible: func(viewer) bool { return false }},
+		{ID: "analytics", Label: adminEnglish.T(msgNavAnalytics), LabelID: msgNavAnalytics, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/analytics", Icon: "analytics", Prefixes: []string{prefix + "/analytics"}},
+		// Hidden until New finds a history reader (Deps.History); Cap then keeps it to those who may read the audit log.
+		{ID: "history", Label: adminEnglish.T(msgNavHistory), LabelID: msgNavHistory, Group: adminEnglish.T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/history", Icon: "clock", Cap: authz.ActionAuditRead, Prefixes: []string{prefix + "/history"}, Visible: func(viewer) bool { return false }},
+		{ID: pluginsID, Label: adminEnglish.T(msgNavPlugins), LabelID: msgNavPlugins, Group: adminEnglish.T(msgNavCustomize), GroupID: msgNavCustomize, Href: prefix + "/plugins", Icon: "puzzle", Cap: authz.ActionPluginManage, Prefixes: []string{prefix + "/plugins"}},
+		{ID: "theme", Label: adminEnglish.T(msgNavTheme), LabelID: msgNavTheme, Group: adminEnglish.T(msgNavCustomize), GroupID: msgNavCustomize, Href: prefix + "/theme", Icon: "palette", Visible: func(v viewer) bool { return len(themeFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/theme"}},
+		{ID: "settings", Label: adminEnglish.T(msgNavSettings), LabelID: msgNavSettings, Group: adminEnglish.T(msgNavCustomize), GroupID: msgNavCustomize, Href: prefix + "/settings", Icon: "settings", Visible: func(v viewer) bool { return len(settingsFor(prefix, v)) > 0 }, Prefixes: []string{prefix + "/settings"}},
 	} {
 		it.Order = i
 		n.Register(it)

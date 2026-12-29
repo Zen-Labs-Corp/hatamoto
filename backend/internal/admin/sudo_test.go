@@ -136,7 +136,7 @@ func TestSudoWrongPasswordIsRefusedWithTheGenericMessage(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), sudoMessage) {
+	if !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
 		t.Fatal("generic message missing")
 	}
 	if g.elevated("owner-token") {
@@ -154,7 +154,7 @@ func TestSudoLockedAccountLooksLikeAWrongPassword(t *testing.T) {
 	}
 	// Locked now: even the right password is refused, with the same page.
 	locked := g.do("POST", g.a.sudoPath(), "owner-token", url.Values{"password": {"correct-horse-battery"}}, nil)
-	if locked.Code != wrong.Code || !strings.Contains(locked.Body.String(), sudoMessage) {
+	if locked.Code != wrong.Code || !strings.Contains(locked.Body.String(), adminEnglish.T(msgSudoFailed)) {
 		t.Fatalf("locked: %d", locked.Code)
 	}
 	if g.elevated("owner-token") {
@@ -225,7 +225,7 @@ func TestSudoWrongCodeIsRefusedAndRightCodeElevates(t *testing.T) {
 	g := newSudoRig(t)
 	g.a.SetSecondFactor(fakeFactor{has: true, code: "123456"})
 	rec := g.do("POST", g.a.sudoPath(), "owner-token", url.Values{"password": {"correct-horse-battery"}, "code": {"000000"}}, nil)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), sudoMessage) {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
 		t.Fatalf("wrong code: %d", rec.Code)
 	}
 	if g.elevated("owner-token") {
@@ -257,7 +257,7 @@ func TestSudoFactorLookupErrorRefuses(t *testing.T) {
 	g := newSudoRig(t)
 	g.a.SetSecondFactor(fakeFactor{hasErr: errors.New("store down")})
 	rec := g.do("POST", g.a.sudoPath(), "owner-token", url.Values{"password": {"correct-horse-battery"}}, nil)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), sudoMessage) {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
 		t.Fatalf("lookup error: %d, want 422 with the generic message", rec.Code)
 	}
 	if g.elevated("owner-token") {
@@ -296,7 +296,7 @@ func TestSudoWrongCodesLockTheSessionAndSkipThePasswordCheck(t *testing.T) {
 	}
 	callsBefore := au.calls
 	rec := post("123456")
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), sudoMessage) || g.elevated("owner-token") {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) || g.elevated("owner-token") {
 		t.Fatalf("locked session with the right code: %d, elevated %v", rec.Code, g.elevated("owner-token"))
 	}
 	if au.calls != callsBefore {
@@ -319,7 +319,7 @@ func TestSudoResubmitNoticeSurvivesAWrongPassword(t *testing.T) {
 	}
 	rec := g.do("POST", g.a.sudoPath(), "owner-token", url.Values{"password": {"nope"}, "resubmit": {"1"}, "next": {"/admin/people"}}, nil)
 	body := rec.Body.String()
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, sudoMessage) || !strings.Contains(body, notice) {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, adminEnglish.T(msgSudoFailed)) || !strings.Contains(body, notice) {
 		t.Fatalf("the re-render must show the error and keep the notice: %d\n%s", rec.Code, body)
 	}
 	if !strings.Contains(body, `name="resubmit" value="1"`) {
@@ -417,7 +417,7 @@ func TestSudoProviderErrorIsUnavailableAndDoesNotCount(t *testing.T) {
 	form := url.Values{"password": {"correct-horse-battery"}, "code": {"123456"}}
 	for i := range 2 * sudoMaxCodeFails {
 		rec := g.do("POST", g.a.sudoPath(), "owner-token", form, nil)
-		if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), sudoUnavailableMessage) {
+		if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoUnavailable)) {
 			t.Fatalf("provider error %d: %d", i, rec.Code)
 		}
 	}
@@ -525,7 +525,7 @@ func TestSudoWrongPasswordWithRightCodeNeverVerifiesTheCode(t *testing.T) {
 	verifies := new(atomic.Int32)
 	g.a.SetSecondFactor(fakeFactor{has: true, code: "123456", verifies: verifies})
 	rec := g.do("POST", g.a.sudoPath(), "owner-token", url.Values{"password": {"nope"}, "code": {"123456"}}, nil)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), sudoMessage) {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	if g.elevated("owner-token") {

@@ -6,6 +6,9 @@ import { adminURL } from "@hm/adminpath";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const uploadURL = () => adminURL("/media/upload?json=1");
 
@@ -49,8 +52,8 @@ export function uploadImage(file, { csrf = "", onProgress = () => {}, url = uplo
     x.setRequestHeader("X-CSRF-Token", csrf);
     x.setRequestHeader("Accept", "application/json");
     x.upload.addEventListener("progress", (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100)));
-    x.addEventListener("error", () => reject(new Error(`${file.name}: the upload failed. Check your connection and try again.`)));
-    x.addEventListener("abort", () => reject(new Error(`${file.name}: the upload was cancelled.`)));
+    x.addEventListener("error", () => reject(new Error(tx(editorT(), "admin.js.ed_upload_failed_conn", "{name}: the upload failed. Check your connection and try again.", { name: file.name }))));
+    x.addEventListener("abort", () => reject(new Error(tx(editorT(), "admin.js.ed_upload_cancelled", "{name}: the upload was cancelled.", { name: file.name }))));
     x.addEventListener("load", () => {
       let body = null;
       try {
@@ -60,7 +63,7 @@ export function uploadImage(file, { csrf = "", onProgress = () => {}, url = uplo
       }
       const first = body?.files?.[0];
       if (x.status >= 200 && x.status < 300 && first?.url) resolve({ url: first.url, name: first.name || file.name });
-      else reject(new Error(body?.errors?.[0] || `${file.name}: the upload failed (${x.status}). Sign in again if your session ended.`));
+      else reject(new Error(body?.errors?.[0] || tx(editorT(), "admin.js.ed_upload_failed_status", "{name}: the upload failed ({status}). Sign in again if your session ended.", { name: file.name, status: x.status })));
     });
     const form = new FormData();
     form.append("file", file, file.name);
@@ -89,10 +92,10 @@ export const ImageUpload = Extension.create({
       const bar = document.createElement("progress");
       bar.max = 100;
       bar.value = 0;
-      bar.setAttribute("aria-label", `Uploading ${name}`);
+      bar.setAttribute("aria-label", tx(editorT(), "admin.js.up_uploading", "Uploading {name}", { name }));
       const text = document.createElement("span");
       text.className = "hm-muted";
-      text.textContent = `Uploading ${name}…`;
+      text.textContent = tx(editorT(), "admin.js.ed_uploading_name", "Uploading {name}…", { name });
       wrap.append(text, bar);
       bars.set(id, bar);
       return wrap;

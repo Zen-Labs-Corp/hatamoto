@@ -260,7 +260,7 @@ func TestSameHostPassesFallbackPrefixesAndThemePreview(t *testing.T) {
 		}
 	}
 	// The static origin of a split install never sees these paths.
-	for _, bad := range []string{"hm_theme_preview", "@hatamoto", "/media/"} {
+	for _, bad := range []string{"hm_theme_preview", "hm_as_of", "@hatamoto", "/media/"} {
 		if strings.Contains(live.Caddy, bad) || strings.Contains(live.Nginx, bad) {
 			t.Errorf("live origin config must not mention %q", bad)
 		}
@@ -689,6 +689,37 @@ func TestCaddyDenyDotfiles(t *testing.T) {
 	for _, p := range []string{"/.well-known/acme-challenge/t", "/.well-known", "/"} {
 		if denied(p) {
 			t.Errorf("%s should be allowed", p)
+		}
+	}
+}
+
+// An owner's as-of view (the hm_as_of cookie) must reach Hatamoto, not the exported files.
+func TestGoldensPassAsOfCookieToHatamoto(t *testing.T) {
+	t.Parallel()
+	read := func(n string) string {
+		b, err := os.ReadFile(filepath.Join("testdata", "golden", n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	caddy := read("caddy-samehost.golden")
+	if !strings.Contains(caddy, "\t@hatamoto_as_of_cookie header_regexp Cookie (^|;\\s*)hm_as_of=\n\thandle @hatamoto_as_of_cookie {\n\t\treverse_proxy 127.0.0.1:8090\n") {
+		t.Error("caddy same host does not proxy the hm_as_of cookie to Hatamoto")
+	}
+	nginx := read("nginx-samehost.golden")
+	n := strings.Count(nginx, "if ($cookie_hm_as_of != \"\") {\n\t\t\treturn 418;")
+	if p := strings.Count(nginx, "if ($cookie_hm_theme_preview != \"\") {"); n != p || n != 5 {
+		t.Errorf("nginx hm_as_of bypasses = %d, theme preview bypasses = %d, want 5 each", n, p)
+	}
+	apache := read("apache-samehost.golden")
+	want := "RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_theme_preview=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_as_of=[^;]\n\tRewriteCond %{THE_REQUEST}"
+	if !strings.Contains(apache, want) {
+		t.Error("apache same host lacks the hm_as_of condition as the last bypass line")
+	}
+	for _, g := range []string{"caddy-liveorigin.golden", "nginx-liveorigin.golden", "apache-liveorigin.golden"} {
+		if strings.Contains(read(g), "hm_as_of") {
+			t.Errorf("%s: the static origin of a split install must not mention hm_as_of", g)
 		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // videoRef is a video the facade knows how to embed.
@@ -75,10 +76,12 @@ func localImage(u string) string { return imgSrc(sitePath(u)) }
 func init() {
 	registerWidget("video", func(w *widgetCtx) (any, error) {
 		w.Class = "hm-vid"
-		x := struct{ Href, Embed, Title, Poster string }{Title: str(w.P, "title"), Poster: localImage(str(w.P, "poster"))}
+		l := localizerOf(w.View)
+		x := struct{ Href, Embed, Title, Poster, Play string }{Title: str(w.P, "title"), Poster: localImage(str(w.P, "poster"))}
 		if x.Title == "" {
-			x.Title = "Video"
+			x.Title = l.T(idVideoTitle)
 		}
+		x.Play = l.T(idVideoPlay, i18n.A("title", x.Title))
 		raw := str(w.P, "url")
 		if ref, ok := parseVideo(raw); ok {
 			x.Href, x.Embed = ref.Watch, ref.Embed

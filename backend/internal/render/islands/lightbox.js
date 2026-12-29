@@ -1,7 +1,7 @@
 // Lightbox: image links marked data-hm-lightbox open in a modal <dialog>. Without
 // this script (or with a modified click) they are plain links to the file.
 const URL_OK = /^(\/(?!\/)|https?:\/\/)[^\s"'<>\\]*$/;
-let box, view, caption, count, say, prev, next, close, items, at, opener;
+let T, box, view, caption, count, say, prev, next, close, items, at, opener;
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -15,6 +15,7 @@ const button = (label, onclick) => {
   b.addEventListener("click", onclick);
   return b;
 };
+const fill = (s, n, m) => s.replace(/\{([nm])\}/g, (_, k) => String(k === "n" ? n : m));
 const captionOf = (link) =>
   link.closest("figure")?.querySelector("figcaption")?.textContent ||
   link.getAttribute("aria-label") ||
@@ -29,13 +30,14 @@ const show = (i) => {
   caption.hidden = !caption.textContent;
   count.textContent = items.length > 1 ? at + 1 + " / " + items.length : "";
   // screen readers hear the position, the picture and its caption, on opening and on each arrow
-  say.textContent = [items.length > 1 ? "Image " + (at + 1) + " of " + items.length : "", view.alt, caption.textContent].filter(Boolean).join(". ");
+  say.textContent = [items.length > 1 ? fill(T.hmImageOf || "Image {n} of {m}", at + 1, items.length) : "", view.alt, caption.textContent].filter(Boolean).join(". ");
   prev.hidden = next.hidden = items.length < 2;
 };
 
 const build = () => {
+  T = document.querySelector('script[data-hm-i18n="lightbox"]')?.dataset || {};
   box = el("dialog", "hm-lb");
-  box.setAttribute("aria-label", "Image viewer");
+  box.setAttribute("aria-label", T.hmViewer || "Image viewer");
   view = el("img", "hm-lb__img");
   caption = el("p", "hm-lb__cap");
   count = el("span", "hm-lb__n");
@@ -44,9 +46,9 @@ const build = () => {
   say.id = "hm-lb-say";
   say.setAttribute("aria-live", "polite");
   box.setAttribute("aria-describedby", say.id);
-  close = button("Close", () => box.close());
-  prev = button("Previous", () => show(at - 1));
-  next = button("Next", () => show(at + 1));
+  close = button(T.hmClose || "Close", () => box.close());
+  prev = button(T.hmPrevious || "Previous", () => show(at - 1));
+  next = button(T.hmNext || "Next", () => show(at + 1));
   const bar = el("div", "hm-lb__bar");
   bar.append(prev, count, next);
   const inner = el("div", "hm-lb__in");

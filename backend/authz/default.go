@@ -11,6 +11,9 @@ import (
 type rule struct {
 	editor bool
 	scope  string
+	// orScope also passes a key: the write scope of the resource a read action
+	// lists, so a write-only key can find the ids it may change. "" = none.
+	orScope string
 }
 
 // table is the default policy, one entry per catalogue action.
@@ -56,11 +59,12 @@ var table = map[Action]rule{
 	ActionEntityUnpublish:              {editor: true, scope: "write:entities"},
 	ActionEntityUpdate:                 {editor: true, scope: "write:entities"},
 	ActionEntityVersionRestore:         {editor: true, scope: "write:entities"},
-	ActionFormManage:                   {editor: true, scope: ""},
-	ActionFormRead:                     {editor: true, scope: "read:forms"},
+	ActionFormManage:                   {editor: true, scope: "write:forms"},
+	ActionFormRead:                     {editor: true, scope: "read:forms", orScope: "write:forms"},
 	ActionFormSettingsManage:           {editor: false, scope: ""},
 	ActionFormSubmissionManage:         {editor: true, scope: ""},
 	ActionFormSubmissionRead:           {editor: true, scope: "read:forms"},
+	ActionHistoryRead:                  {editor: false, scope: "write:settings"}, // owner sessions; owner-created keys with write:settings (snapshots hold settings the settings routes gate)
 	ActionImportRun:                    {editor: false, scope: ""},
 	ActionKitApply:                     {editor: false, scope: ""},
 	ActionLinkInsert:                   {editor: true, scope: "write:entities"},
@@ -72,7 +76,7 @@ var table = map[Action]rule{
 	ActionMediaUpdate:                  {editor: true, scope: ""},
 	ActionMediaUpload:                  {editor: true, scope: "write:media"},
 	ActionMenuManage:                   {editor: true, scope: "write:menus"},
-	ActionMenuRead:                     {editor: true, scope: "read:entities"},
+	ActionMenuRead:                     {editor: true, scope: "read:entities", orScope: "write:menus"},
 	ActionPersonManage:                 {editor: true, scope: ""},
 	ActionPluginChangesetReview:        {editor: false, scope: ""},
 	ActionPluginGrant:                  {editor: false, scope: ""},
@@ -83,21 +87,21 @@ var table = map[Action]rule{
 	ActionPluginView:                   {editor: true, scope: ""},
 	ActionProfileUpdate:                {editor: true, scope: ""},
 	ActionRedirectManage:               {editor: true, scope: "write:redirects"},
-	ActionRedirectRead:                 {editor: true, scope: "read:entities"},
+	ActionRedirectRead:                 {editor: true, scope: "read:entities", orScope: "write:redirects"},
 	ActionRenderPreview:                {editor: true, scope: "read:entities"},
 	ActionRobotsPolicyWrite:            {editor: false, scope: ""},
 	ActionSchemaManage:                 {editor: false, scope: ""},
 	ActionSchemaRead:                   {editor: true, scope: "read:entities"},
 	ActionSectionTemplateManage:        {editor: true, scope: ""},
-	ActionSettingsManage:               {editor: false, scope: ""},
+	ActionSettingsManage:               {editor: false, scope: "write:settings"},
 	ActionSettingsSEORead:              {editor: false, scope: "read:seo"},
 	ActionSettingsSEOWrite:             {editor: false, scope: "write:seo"},
 	ActionSetupRun:                     {editor: false, scope: ""},
 	ActionSiteReceiveOwnerMail:         {editor: false, scope: ""},
 	ActionSiteWrite:                    {editor: true, scope: ""},
 	ActionTermManage:                   {editor: false, scope: "write:terms"},
-	ActionTermRead:                     {editor: true, scope: "read:entities"},
-	ActionThemeManage:                  {editor: false, scope: ""},
+	ActionTermRead:                     {editor: true, scope: "read:entities", orScope: "write:terms"},
+	ActionThemeManage:                  {editor: false, scope: "write:themes"},
 	ActionThemePreview:                 {editor: true, scope: ""},
 	ActionUserDelete:                   {editor: false, scope: ""},
 	ActionUserManage:                   {editor: false, scope: ""},
@@ -110,17 +114,21 @@ var knownScopes = []string{
 	"read:entities", "write:entities", "read:citations", "read:reports", "write:reports",
 	"read:query_suites", "write:query_suites", "write:media", "read:media", "write:menus",
 	"write:redirects", "write:terms", "read:seo", "write:seo", "read:forms",
-	"read:comments", "write:comments",
+	"write:forms", "write:settings", "write:themes", "read:comments", "write:comments",
 }
 
 // ownerOnlyScope reports scopes a key holds only while its creator is an owner.
 func ownerOnlyScope(s string) bool {
 	switch s {
-	case "read:seo", "write:seo", "write:terms":
+	case "read:seo", "write:seo", "write:terms", "write:forms", "write:settings", "write:themes":
 		return true
 	}
 	return false
 }
+
+// writeImpliesRead reports whether write:X also grants the read scope passed.
+// write:forms does not grant read:forms: submissions hold visitors' personal data.
+func writeImpliesRead(read string) bool { return read != "read:forms" }
 
 // hasScope reports whether a key with the held scopes and creator role has
 // need: exact match or "*", and write:X implies read:X. Owner-only scopes are
@@ -132,7 +140,7 @@ func hasScope(held []string, creatorRole, need string) bool {
 	write, isRead := strings.CutPrefix(need, "read:")
 	write = "write:" + write
 	for _, s := range held {
-		if s == "*" || s == need || (isRead && s == write) {
+		if s == "*" || s == need || (isRead && writeImpliesRead(need) && s == write) {
 			return true
 		}
 	}
@@ -241,7 +249,9 @@ func (defaultAuthorizer) Can(_ context.Context, s Subject, a Action, o Object) (
 		// A valid key always has a creator (all three key entry points reject
 		// one without), so UserID is required here as well.
 		creatorOK := s.UserID != "" && roleAllows(s.CreatorRole, a, r, s, o)
-		return creatorOK && r.scope != "" && hasScope(s.Scopes, s.CreatorRole, r.scope), nil
+		held := hasScope(s.Scopes, s.CreatorRole, r.scope) ||
+			r.orScope != "" && hasScope(s.Scopes, s.CreatorRole, r.orScope)
+		return creatorOK && r.scope != "" && held, nil
 	}
 	if s.UserID == "" {
 		return false, nil

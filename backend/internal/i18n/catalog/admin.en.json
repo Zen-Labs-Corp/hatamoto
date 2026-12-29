@@ -1,0 +1,4399 @@
+{
+  "format": 1,
+  "scope": "admin",
+  "locale": "en",
+  "entries": [
+    {
+      "id": "admin.auth.accept_failed",
+      "text": "We could not create your account. Try again."
+    },
+    {
+      "id": "admin.auth.accept_joining_as",
+      "text": "You are joining as"
+    },
+    {
+      "id": "admin.auth.accept_joining_with",
+      "text": "with"
+    },
+    {
+      "id": "admin.auth.accept_repeat",
+      "text": "Repeat the password"
+    },
+    {
+      "id": "admin.auth.accept_title",
+      "text": "Accept your invitation"
+    },
+    {
+      "id": "admin.auth.account_exists_body",
+      "text": "An account with this email address already exists. Sign in to continue."
+    },
+    {
+      "id": "admin.auth.account_exists_title",
+      "text": "You already have an account"
+    },
+    {
+      "id": "admin.auth.ask_new_link",
+      "text": "Ask for a new link"
+    },
+    {
+      "id": "admin.auth.back_to_sign_in",
+      "text": "Back to sign in"
+    },
+    {
+      "id": "admin.auth.choose_password",
+      "text": "Choose a password"
+    },
+    {
+      "id": "admin.auth.code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.auth.code_failed",
+      "text": "That code did not work. Check it and try again."
+    },
+    {
+      "id": "admin.auth.code_intro",
+      "text": "Enter the 6-digit code from your authenticator app."
+    },
+    {
+      "id": "admin.auth.command",
+      "text": "Command"
+    },
+    {
+      "id": "admin.auth.continue_intro",
+      "text": "Taking you on. If nothing happens, use the button."
+    },
+    {
+      "id": "admin.auth.continue_with",
+      "text": "Continue with {name}"
+    },
+    {
+      "id": "admin.auth.create_account",
+      "text": "Create account"
+    },
+    {
+      "id": "admin.auth.demo_login",
+      "text": "Public demo login"
+    },
+    {
+      "id": "admin.auth.forgot_help",
+      "text": "We fill it into the command below."
+    },
+    {
+      "id": "admin.auth.forgot_intro",
+      "text": "Enter the email address of your account and we will send you a link."
+    },
+    {
+      "id": "admin.auth.forgot_link",
+      "text": "Forgot your password?"
+    },
+    {
+      "id": "admin.auth.forgot_no_mail",
+      "text": "Email is not set up on this site, so we cannot send a reset link. Ask an owner to run this command:"
+    },
+    {
+      "id": "admin.auth.forgot_sent_body",
+      "text": "If that address has an account, we sent a link to choose a new password. It works once and expires in an hour."
+    },
+    {
+      "id": "admin.auth.forgot_sent_title",
+      "text": "Check your email"
+    },
+    {
+      "id": "admin.auth.invite_gone_body",
+      "text": "Invitations work once and expire after seven days. Ask an owner to send a new one."
+    },
+    {
+      "id": "admin.auth.invite_gone_title",
+      "text": "This invitation no longer works"
+    },
+    {
+      "id": "admin.auth.link_dead_body",
+      "text": "Reset links work once and expire after an hour."
+    },
+    {
+      "id": "admin.auth.link_dead_title",
+      "text": "This link no longer works"
+    },
+    {
+      "id": "admin.auth.login_failed",
+      "text": "Invalid email or password."
+    },
+    {
+      "id": "admin.auth.new_password",
+      "text": "New password"
+    },
+    {
+      "id": "admin.auth.not_ready",
+      "text": "The server is not ready."
+    },
+    {
+      "id": "admin.auth.passkey_no_address",
+      "text": "Set the site address first."
+    },
+    {
+      "id": "admin.auth.password_hint",
+      "text": "At least 12 characters."
+    },
+    {
+      "id": "admin.auth.password_short",
+      "text": "Password must be at least {n} characters."
+    },
+    {
+      "id": "admin.auth.passwords_differ",
+      "text": "The passwords do not match."
+    },
+    {
+      "id": "admin.auth.provider_failed",
+      "text": "We could not sign you in with that provider. Try again."
+    },
+    {
+      "id": "admin.auth.recovery_code",
+      "text": "Recovery code"
+    },
+    {
+      "id": "admin.auth.recovery_intro",
+      "text": "Enter one of your recovery codes. Each one works once."
+    },
+    {
+      "id": "admin.auth.repeat_password",
+      "text": "Repeat the new password"
+    },
+    {
+      "id": "admin.auth.reset_failed",
+      "text": "We could not change the password. Try again."
+    },
+    {
+      "id": "admin.auth.reset_intro",
+      "text": "Use at least 12 characters. Signing in again is required on other devices."
+    },
+    {
+      "id": "admin.auth.reset_new_title",
+      "text": "Choose a new password"
+    },
+    {
+      "id": "admin.auth.reset_sign_in",
+      "text": "Password updated. Sign in with your new password."
+    },
+    {
+      "id": "admin.auth.reset_signed_in",
+      "text": "Password updated. You are signed in."
+    },
+    {
+      "id": "admin.auth.reset_title",
+      "text": "Reset your password"
+    },
+    {
+      "id": "admin.auth.save_password",
+      "text": "Save password"
+    },
+    {
+      "id": "admin.auth.send_link",
+      "text": "Send reset link"
+    },
+    {
+      "id": "admin.auth.session_expired",
+      "text": "Your session expired. Sign in again."
+    },
+    {
+      "id": "admin.auth.show_command",
+      "text": "Show the command"
+    },
+    {
+      "id": "admin.auth.sign_in_passkey",
+      "text": "Sign in with a passkey"
+    },
+    {
+      "id": "admin.auth.signed_in",
+      "text": "Signed in"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp",
+      "text": "Signed out, but MCP clients are still connected"
+    },
+    {
+      "id": "admin.auth.signed_out_mcp_body",
+      "text": "Every session ended, but connected MCP clients could not be disconnected. Sign in and try again, or ask an owner."
+    },
+    {
+      "id": "admin.auth.start_over",
+      "text": "Start over"
+    },
+    {
+      "id": "admin.auth.try_later",
+      "text": "We could not sign you in. Try again in a moment."
+    },
+    {
+      "id": "admin.auth.two_step_title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.auth.unavailable",
+      "text": "Sign-in unavailable"
+    },
+    {
+      "id": "admin.auth.use_app",
+      "text": "Use your authenticator app"
+    },
+    {
+      "id": "admin.auth.use_passkey",
+      "text": "Use a passkey instead"
+    },
+    {
+      "id": "admin.auth.use_recovery",
+      "text": "Use a recovery code"
+    },
+    {
+      "id": "admin.auth.verify",
+      "text": "Verify"
+    },
+    {
+      "id": "admin.auth.welcome",
+      "text": "Welcome. Your account is ready."
+    },
+    {
+      "id": "admin.auth.your_email",
+      "text": "Your email"
+    },
+    {
+      "id": "admin.chrome.access_mode",
+      "text": "Your site is in {mode} mode. Visitors cannot see it."
+    },
+    {
+      "id": "admin.chrome.address_choose",
+      "text": "Choose a private address"
+    },
+    {
+      "id": "admin.chrome.address_weak",
+      "text": "Your admin is at {path}, the first address bots try."
+    },
+    {
+      "id": "admin.chrome.breadcrumb",
+      "text": "Breadcrumb"
+    },
+    {
+      "id": "admin.chrome.confirm_title",
+      "text": "Are you sure?"
+    },
+    {
+      "id": "admin.chrome.dismiss",
+      "text": "Dismiss notification"
+    },
+    {
+      "id": "admin.chrome.home",
+      "text": "Home"
+    },
+    {
+      "id": "admin.chrome.hosting_link",
+      "text": "Hosting ›"
+    },
+    {
+      "id": "admin.chrome.logo_alt",
+      "text": "{name} logo"
+    },
+    {
+      "id": "admin.chrome.more_actions",
+      "text": "More actions"
+    },
+    {
+      "id": "admin.chrome.nav_label",
+      "text": "Admin"
+    },
+    {
+      "id": "admin.chrome.no_address",
+      "text": "Set your site address so password-reset and invitation emails can be sent."
+    },
+    {
+      "id": "admin.chrome.open_site",
+      "text": "Open site"
+    },
+    {
+      "id": "admin.chrome.open_site_new",
+      "text": "Open site in a new window"
+    },
+    {
+      "id": "admin.chrome.open_site_settings",
+      "text": "Open site settings"
+    },
+    {
+      "id": "admin.chrome.profile",
+      "text": "Your profile"
+    },
+    {
+      "id": "admin.chrome.profile_named",
+      "text": "{name}, your profile"
+    },
+    {
+      "id": "admin.chrome.setup_continue",
+      "text": "Continue setting up your site"
+    },
+    {
+      "id": "admin.chrome.setup_pending",
+      "text": "Setup is not finished."
+    },
+    {
+      "id": "admin.chrome.sign_out",
+      "text": "Sign out"
+    },
+    {
+      "id": "admin.chrome.site_access",
+      "text": "Site access"
+    },
+    {
+      "id": "admin.chrome.skip",
+      "text": "Skip to content"
+    },
+    {
+      "id": "admin.chrome.tagline",
+      "text": "Stand close. Serve well."
+    },
+    {
+      "id": "admin.chrome.theme_dark",
+      "text": "Dark theme"
+    },
+    {
+      "id": "admin.chrome.theme_light",
+      "text": "Light theme"
+    },
+    {
+      "id": "admin.chrome.theme_switch",
+      "text": "Switch theme"
+    },
+    {
+      "id": "admin.chrome.toggle_sidebar",
+      "text": "Toggle sidebar"
+    },
+    {
+      "id": "admin.common.cancel",
+      "text": "Cancel"
+    },
+    {
+      "id": "admin.common.confirm",
+      "text": "Confirm"
+    },
+    {
+      "id": "admin.common.continue",
+      "text": "Continue"
+    },
+    {
+      "id": "admin.common.copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.common.email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.common.name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.common.password",
+      "text": "Password"
+    },
+    {
+      "id": "admin.common.sign_in",
+      "text": "Sign in"
+    },
+    {
+      "id": "admin.error.back_admin",
+      "text": "Back to the admin"
+    },
+    {
+      "id": "admin.error.go_sign_in",
+      "text": "Go to sign in"
+    },
+    {
+      "id": "admin.error.internal",
+      "text": "internal error"
+    },
+    {
+      "id": "admin.error.no_address",
+      "text": "That address does not exist in the admin."
+    },
+    {
+      "id": "admin.error.not_allowed",
+      "text": "Not allowed"
+    },
+    {
+      "id": "admin.error.not_found",
+      "text": "Page not found"
+    },
+    {
+      "id": "admin.error.role_denied",
+      "text": "Your role does not have access to this page."
+    },
+    {
+      "id": "admin.error.something_wrong",
+      "text": "Something went wrong"
+    },
+    {
+      "id": "admin.error.try_again",
+      "text": "Try again"
+    },
+    {
+      "id": "admin.js.aia_ai_share",
+      "text": "AI share"
+    },
+    {
+      "id": "admin.js.aia_loading",
+      "text": "Loading"
+    },
+    {
+      "id": "admin.js.aia_pending",
+      "text": "{n} policy changes are not saved yet.",
+      "plural": {
+        "one": "{n} policy change is not saved yet."
+      }
+    },
+    {
+      "id": "admin.js.aia_policy_idle",
+      "text": "Save applies every choice here to robots.txt."
+    },
+    {
+      "id": "admin.js.backupkey_generated",
+      "text": "Save the private key in your password manager, then press I saved the private key."
+    },
+    {
+      "id": "admin.js.backupkey_saved",
+      "text": "Now press Save to turn on encryption."
+    },
+    {
+      "id": "admin.js.backupkey_unsaved",
+      "text": "Save the private key first. It is shown only once."
+    },
+    {
+      "id": "admin.js.be_add_categories",
+      "text": "Add categories"
+    },
+    {
+      "id": "admin.js.be_add_footnote",
+      "text": "Add footnote"
+    },
+    {
+      "id": "admin.js.be_add_tags",
+      "text": "Add tags"
+    },
+    {
+      "id": "admin.js.be_add_terms",
+      "text": "Add {name}"
+    },
+    {
+      "id": "admin.js.be_added",
+      "text": "Added {name}"
+    },
+    {
+      "id": "admin.js.be_body",
+      "text": "Body"
+    },
+    {
+      "id": "admin.js.be_callout",
+      "text": "Callout"
+    },
+    {
+      "id": "admin.js.be_categories",
+      "text": "Categories"
+    },
+    {
+      "id": "admin.js.be_conflict",
+      "text": "This draft was saved by someone else."
+    },
+    {
+      "id": "admin.js.be_copy_refused",
+      "text": "This copy could not be kept. Update the post to save your changes."
+    },
+    {
+      "id": "admin.js.be_create",
+      "text": "Create \"{name}\""
+    },
+    {
+      "id": "admin.js.be_cut",
+      "text": "Cut"
+    },
+    {
+      "id": "admin.js.be_cut_title",
+      "text": "Cut: readers without access stop here"
+    },
+    {
+      "id": "admin.js.be_draft_failed",
+      "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.js.be_embed",
+      "text": "Embed"
+    },
+    {
+      "id": "admin.js.be_embed_address",
+      "text": "Embed address"
+    },
+    {
+      "id": "admin.js.be_faq",
+      "text": "FAQ"
+    },
+    {
+      "id": "admin.js.be_faq_block",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.js.be_focus_off",
+      "text": "Focus mode off."
+    },
+    {
+      "id": "admin.js.be_focus_on",
+      "text": "Focus mode on. Press Escape to leave."
+    },
+    {
+      "id": "admin.js.be_footnote_text",
+      "text": "Footnote text"
+    },
+    {
+      "id": "admin.js.be_has_cut",
+      "text": "This entry already has a cut"
+    },
+    {
+      "id": "admin.js.be_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.be_insert_link",
+      "text": "Insert a link on “{anchor}” to {target}"
+    },
+    {
+      "id": "admin.js.be_inserting",
+      "text": "Inserting…"
+    },
+    {
+      "id": "admin.js.be_link_blocked",
+      "text": "Cannot be linked"
+    },
+    {
+      "id": "admin.js.be_linked",
+      "text": "Linked"
+    },
+    {
+      "id": "admin.js.be_linked_draft",
+      "text": "Linked “{anchor}” to {target}. It saves with the draft."
+    },
+    {
+      "id": "admin.js.be_linked_review",
+      "text": "Linked “{anchor}” to {target}. Press Send for review to save it."
+    },
+    {
+      "id": "admin.js.be_linked_update",
+      "text": "Linked “{anchor}” to {target}. Press Update to save it."
+    },
+    {
+      "id": "admin.js.be_links_looking",
+      "text": "Looking for matches in this post…"
+    },
+    {
+      "id": "admin.js.be_links_none",
+      "text": "No link rule matches this post yet. Rules live under Settings, Internal linking."
+    },
+    {
+      "id": "admin.js.be_links_ready",
+      "text": "{ready} of {n} matching rules can be linked here.",
+      "plural": {
+        "one": "{ready} of {n} matching rule can be linked here."
+      }
+    },
+    {
+      "id": "admin.js.be_links_title",
+      "text": "Link suggestions"
+    },
+    {
+      "id": "admin.js.be_links_unavailable",
+      "text": "Link suggestions are not available right now."
+    },
+    {
+      "id": "admin.js.be_min_read",
+      "text": "{n} min read",
+      "plural": {
+        "one": "{n} min read"
+      }
+    },
+    {
+      "id": "admin.js.be_not_inserted",
+      "text": "Not inserted: {reason}."
+    },
+    {
+      "id": "admin.js.be_not_linkable",
+      "text": "Not inserted: the phrase is no longer linkable."
+    },
+    {
+      "id": "admin.js.be_not_scheduled",
+      "text": "Not scheduled"
+    },
+    {
+      "id": "admin.js.be_offline",
+      "text": "You appear to be offline."
+    },
+    {
+      "id": "admin.js.be_offline_not_saved",
+      "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.be_overwrite",
+      "text": "Overwrite with my version"
+    },
+    {
+      "id": "admin.js.be_placeholder",
+      "text": "Start writing. Type / for blocks."
+    },
+    {
+      "id": "admin.js.be_press_review",
+      "text": "Press Send for review to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_press_update",
+      "text": "Press Update to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_preview_failed",
+      "text": "The preview could not be built. Save the draft and try again."
+    },
+    {
+      "id": "admin.js.be_preview_loading",
+      "text": "Loading the preview…"
+    },
+    {
+      "id": "admin.js.be_preview_title",
+      "text": "Preview of the post in your theme"
+    },
+    {
+      "id": "admin.js.be_published_review",
+      "text": "This post was published in another tab; your changes are not saved. Send for review to apply them."
+    },
+    {
+      "id": "admin.js.be_published_update",
+      "text": "This post was published in another tab; your changes are not saved. Update to apply them."
+    },
+    {
+      "id": "admin.js.be_recover_kept",
+      "text": "Unsaved changes from {when} were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_kept_undated",
+      "text": "Unsaved changes from earlier were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_stale",
+      "text": "A copy of this post from {when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_recover_stale_undated",
+      "text": "A copy of this post from earlier was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_refresh",
+      "text": "Refresh"
+    },
+    {
+      "id": "admin.js.be_reload_theirs",
+      "text": "Reload their version"
+    },
+    {
+      "id": "admin.js.be_removed",
+      "text": "Removed {name}."
+    },
+    {
+      "id": "admin.js.be_retrying",
+      "text": "{message} Retrying."
+    },
+    {
+      "id": "admin.js.be_saved_at",
+      "text": "Saved at {at}"
+    },
+    {
+      "id": "admin.js.be_session_ended",
+      "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.be_suggest",
+      "text": "Suggest links"
+    },
+    {
+      "id": "admin.js.be_suggest_title",
+      "text": "Suggest links from your link rules"
+    },
+    {
+      "id": "admin.js.be_suggestions_n",
+      "text": "{n} suggestions",
+      "plural": {
+        "one": "{n} suggestion"
+      }
+    },
+    {
+      "id": "admin.js.be_tags",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.js.be_term_suggestions",
+      "text": "{name} suggestions"
+    },
+    {
+      "id": "admin.js.be_toolbar_hidden",
+      "text": "Formatting toolbar hidden."
+    },
+    {
+      "id": "admin.js.be_toolbar_shown",
+      "text": "Formatting toolbar shown."
+    },
+    {
+      "id": "admin.js.be_upload",
+      "text": "Upload"
+    },
+    {
+      "id": "admin.js.be_upload_finished",
+      "text": "Upload finished."
+    },
+    {
+      "id": "admin.js.be_upload_image",
+      "text": "Upload image"
+    },
+    {
+      "id": "admin.js.be_uploading_images",
+      "text": "Uploading {n} images…",
+      "plural": {
+        "one": "Uploading {n} image…"
+      }
+    },
+    {
+      "id": "admin.js.be_words",
+      "text": "{n} words",
+      "plural": {
+        "one": "{n} words"
+      }
+    },
+    {
+      "id": "admin.js.be_write_note",
+      "text": "Write the note."
+    },
+    {
+      "id": "admin.js.bs_cannot_move",
+      "text": "It cannot move further that way"
+    },
+    {
+      "id": "admin.js.bs_cannot_split",
+      "text": "This text cannot be split here."
+    },
+    {
+      "id": "admin.js.bs_choose_element_at",
+      "text": "Choose an element to insert at position {n}"
+    },
+    {
+      "id": "admin.js.bs_choose_section_at",
+      "text": "Choose a ready-made section to insert at position {n}"
+    },
+    {
+      "id": "admin.js.bs_ck_commands",
+      "text": "Commands"
+    },
+    {
+      "id": "admin.js.bs_ck_components",
+      "text": "Components"
+    },
+    {
+      "id": "admin.js.bs_ck_desktop",
+      "text": "Desktop"
+    },
+    {
+      "id": "admin.js.bs_ck_desktop_hint",
+      "text": "Edit and preview at desktop width"
+    },
+    {
+      "id": "admin.js.bs_ck_elements",
+      "text": "Elements"
+    },
+    {
+      "id": "admin.js.bs_ck_history",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_ck_n_results",
+      "text": "{n} results",
+      "plural": {
+        "one": "{n} result"
+      }
+    },
+    {
+      "id": "admin.js.bs_ck_none",
+      "text": "Nothing matches."
+    },
+    {
+      "id": "admin.js.bs_ck_patterns",
+      "text": "Patterns"
+    },
+    {
+      "id": "admin.js.bs_ck_phone",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.js.bs_ck_phone_hint",
+      "text": "Edit and preview at phone width"
+    },
+    {
+      "id": "admin.js.bs_ck_preview",
+      "text": "Preview"
+    },
+    {
+      "id": "admin.js.bs_ck_preview_hint",
+      "text": "Open the page in a new tab"
+    },
+    {
+      "id": "admin.js.bs_ck_recent",
+      "text": "Recent"
+    },
+    {
+      "id": "admin.js.bs_ck_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.bs_ck_results",
+      "text": "Results"
+    },
+    {
+      "id": "admin.js.bs_ck_search",
+      "text": "Search elements, patterns and commands"
+    },
+    {
+      "id": "admin.js.bs_ck_search_ph",
+      "text": "Search elements, patterns and commands…"
+    },
+    {
+      "id": "admin.js.bs_ck_sheet",
+      "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.js.bs_ck_site_styles",
+      "text": "Site styles"
+    },
+    {
+      "id": "admin.js.bs_ck_site_styles_hint",
+      "text": "Colours and corners for the whole site"
+    },
+    {
+      "id": "admin.js.bs_ck_tablet",
+      "text": "Tablet"
+    },
+    {
+      "id": "admin.js.bs_ck_tablet_hint",
+      "text": "Edit and preview at tablet width"
+    },
+    {
+      "id": "admin.js.bs_ck_tip",
+      "text": "Enter runs. Shift+Enter adds and keeps this open. Esc closes."
+    },
+    {
+      "id": "admin.js.bs_ck_title",
+      "text": "Command palette"
+    },
+    {
+      "id": "admin.js.bs_ck_toggle_inspector",
+      "text": "Show or hide Inspector"
+    },
+    {
+      "id": "admin.js.bs_ck_toggle_nav",
+      "text": "Show or hide Navigator"
+    },
+    {
+      "id": "admin.js.bs_ck_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.bs_clip_failed",
+      "text": "Copy, paste and multi-select actions did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_cmdk_failed",
+      "text": "The command palette did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_compare_versions",
+      "text": "Compare in Versions"
+    },
+    {
+      "id": "admin.js.bs_components_tab_failed",
+      "text": "The Components tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_conflict",
+      "text": "Changed somewhere else"
+    },
+    {
+      "id": "admin.js.bs_conflict_banner",
+      "text": "Someone else saved this page while you were editing. Your changes are still here and are not saved yet."
+    },
+    {
+      "id": "admin.js.bs_conflict_reload",
+      "text": "This page was changed somewhere else. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_conflict_reply",
+      "text": "This page was changed somewhere else."
+    },
+    {
+      "id": "admin.js.bs_conflict_short",
+      "text": "Changed elsewhere"
+    },
+    {
+      "id": "admin.js.bs_copied_local_n",
+      "text": "Copied {n} elements; the system clipboard is not available, so only this page can paste them",
+      "plural": {
+        "one": "Copied {n} element; the system clipboard is not available, so only this page can paste them"
+      }
+    },
+    {
+      "id": "admin.js.bs_copied_n",
+      "text": "Copied {n} elements",
+      "plural": {
+        "one": "Copied {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_copied_style",
+      "text": "Copied the style of {name}"
+    },
+    {
+      "id": "admin.js.bs_copy_style_first",
+      "text": "Copy a style first"
+    },
+    {
+      "id": "admin.js.bs_cut_n",
+      "text": "Cut {n} elements.",
+      "plural": {
+        "one": "Cut {n} element."
+      }
+    },
+    {
+      "id": "admin.js.bs_deleted",
+      "text": "Deleted {name}."
+    },
+    {
+      "id": "admin.js.bs_deleted_n",
+      "text": "Deleted {n} elements.",
+      "plural": {
+        "one": "Deleted {n} element."
+      }
+    },
+    {
+      "id": "admin.js.bs_dismiss_hints",
+      "text": "Dismiss hints"
+    },
+    {
+      "id": "admin.js.bs_dismiss_note",
+      "text": "Dismiss note"
+    },
+    {
+      "id": "admin.js.bs_draft_saved",
+      "text": "Draft saved · not live yet"
+    },
+    {
+      "id": "admin.js.bs_drag_failed",
+      "text": "Dragging did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_drag_one",
+      "text": "Drag one element at a time"
+    },
+    {
+      "id": "admin.js.bs_duplicated",
+      "text": "Duplicated {name}"
+    },
+    {
+      "id": "admin.js.bs_duplicated_n",
+      "text": "Duplicated {n} elements",
+      "plural": {
+        "one": "Duplicated {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_editing_styles",
+      "text": "Editing {device} styles."
+    },
+    {
+      "id": "admin.js.bs_enter_name",
+      "text": "Enter a name."
+    },
+    {
+      "id": "admin.js.bs_field_guard",
+      "text": "Select the section to remove it: press Esc."
+    },
+    {
+      "id": "admin.js.bs_fmtbar_failed",
+      "text": "The formatting bar did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hidden_on",
+      "text": "{name} hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_hint_insert",
+      "text": "{key} insert"
+    },
+    {
+      "id": "admin.js.bs_hint_parent",
+      "text": "{key} parent"
+    },
+    {
+      "id": "admin.js.bs_hint_select",
+      "text": "Click to select"
+    },
+    {
+      "id": "admin.js.bs_hint_spacing",
+      "text": "Drag {bar} to resize spacing, {key} snaps to 8"
+    },
+    {
+      "id": "admin.js.bs_hint_type",
+      "text": "Double-click text to type"
+    },
+    {
+      "id": "admin.js.bs_hist_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.js.bs_hist_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_hist_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.bs_hist_h_ago",
+      "text": "{n} h ago",
+      "plural": {
+        "one": "{n} h ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_hist_just_now",
+      "text": "just now"
+    },
+    {
+      "id": "admin.js.bs_hist_list",
+      "text": "Changes, oldest first"
+    },
+    {
+      "id": "admin.js.bs_hist_min_ago",
+      "text": "{n} min ago",
+      "plural": {
+        "one": "{n} min ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_move",
+      "text": "Move"
+    },
+    {
+      "id": "admin.js.bs_hist_now",
+      "text": "now"
+    },
+    {
+      "id": "admin.js.bs_hist_original",
+      "text": "Original"
+    },
+    {
+      "id": "admin.js.bs_hist_s_ago",
+      "text": "{n} s ago",
+      "plural": {
+        "one": "{n} s ago"
+      }
+    },
+    {
+      "id": "admin.js.bs_hist_style",
+      "text": "Style"
+    },
+    {
+      "id": "admin.js.bs_hist_tip",
+      "text": "Pick a step to go back or forward to it."
+    },
+    {
+      "id": "admin.js.bs_hist_title",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_history_failed",
+      "text": "The history did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_hl_bind",
+      "text": "Bind {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change",
+      "text": "Change {prop}"
+    },
+    {
+      "id": "admin.js.bs_hl_change_at",
+      "text": "Change {prop} ({device})"
+    },
+    {
+      "id": "admin.js.bs_hl_change_style",
+      "text": "Change style"
+    },
+    {
+      "id": "admin.js.bs_hl_change_text",
+      "text": "Change Text"
+    },
+    {
+      "id": "admin.js.bs_hl_cut_n",
+      "text": "Cut {n} elements",
+      "plural": {
+        "one": "Cut {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_delete",
+      "text": "Delete {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_delete_n",
+      "text": "Delete {n} elements",
+      "plural": {
+        "one": "Delete {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate",
+      "text": "Duplicate {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_duplicate_n",
+      "text": "Duplicate {n} elements",
+      "plural": {
+        "one": "Duplicate {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_element",
+      "text": "element"
+    },
+    {
+      "id": "admin.js.bs_hl_hide",
+      "text": "Hide {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_hide_n",
+      "text": "Hide {n} elements on {device}",
+      "plural": {
+        "one": "Hide {n} element on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_insert",
+      "text": "Insert {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_insert_n",
+      "text": "Insert {n} elements",
+      "plural": {
+        "one": "Insert {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_move",
+      "text": "Move {name}"
+    },
+    {
+      "id": "admin.js.bs_hl_move_n",
+      "text": "Move {n} elements",
+      "plural": {
+        "one": "Move {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_n",
+      "text": "Paste {n} elements",
+      "plural": {
+        "one": "Paste {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_n_inside",
+      "text": "Paste {n} elements inside",
+      "plural": {
+        "one": "Paste {n} element inside"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_paste_style",
+      "text": "Paste style"
+    },
+    {
+      "id": "admin.js.bs_hl_rename",
+      "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_hl_restore",
+      "text": "Restore {name} from version {version}"
+    },
+    {
+      "id": "admin.js.bs_hl_show",
+      "text": "Show {name} on {device}"
+    },
+    {
+      "id": "admin.js.bs_hl_show_n",
+      "text": "Show {n} elements on {device}",
+      "plural": {
+        "one": "Show {n} element on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_hl_unwrap",
+      "text": "Unwrap Container"
+    },
+    {
+      "id": "admin.js.bs_hl_wrap",
+      "text": "Wrap in Container"
+    },
+    {
+      "id": "admin.js.bs_insert_tab_failed",
+      "text": "The Insert tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_inserted",
+      "text": "Inserted {name}"
+    },
+    {
+      "id": "admin.js.bs_inserted_at",
+      "text": "Inserted {name} at position {n}"
+    },
+    {
+      "id": "admin.js.bs_inserted_to",
+      "text": "Inserted {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_keep_mine",
+      "text": "Keep my version"
+    },
+    {
+      "id": "admin.js.bs_key_backspace",
+      "text": "Delete the element (on the page or in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_clipboard",
+      "text": "Copy, cut and paste elements (paste goes after the selected one)"
+    },
+    {
+      "id": "admin.js.bs_key_collapse",
+      "text": "Collapse / expand, or go to the parent / first child"
+    },
+    {
+      "id": "admin.js.bs_key_copy_style",
+      "text": "Copy the element's style"
+    },
+    {
+      "id": "admin.js.bs_key_delete",
+      "text": "Delete the element"
+    },
+    {
+      "id": "admin.js.bs_key_duplicate",
+      "text": "Duplicate the element"
+    },
+    {
+      "id": "admin.js.bs_key_edit",
+      "text": "Edit the selected element in the inspector (Navigator); on the page, edit its text (a click on selected text does too) or select its first child"
+    },
+    {
+      "id": "admin.js.bs_key_enter_search",
+      "text": "Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_enter_typing",
+      "text": "Enter while typing"
+    },
+    {
+      "id": "admin.js.bs_key_first_last",
+      "text": "Select the first / last element"
+    },
+    {
+      "id": "admin.js.bs_key_format",
+      "text": "Bold, italic, underline, link"
+    },
+    {
+      "id": "admin.js.bs_key_format_typing",
+      "text": "Ctrl/Cmd + B / I / U / K while typing"
+    },
+    {
+      "id": "admin.js.bs_key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.js.bs_key_hide",
+      "text": "Hide or show the element at the current screen width (in the Navigator)"
+    },
+    {
+      "id": "admin.js.bs_key_history",
+      "text": "Open the change history"
+    },
+    {
+      "id": "admin.js.bs_key_indent",
+      "text": "Indent: move it into the previous container"
+    },
+    {
+      "id": "admin.js.bs_key_insert_first",
+      "text": "Insert the first result shown"
+    },
+    {
+      "id": "admin.js.bs_key_insert_keep",
+      "text": "Insert it and keep the search open for the next one"
+    },
+    {
+      "id": "admin.js.bs_key_insert_section",
+      "text": "Insert a section after the selection (/); open the Insert tab (A)"
+    },
+    {
+      "id": "admin.js.bs_key_menu",
+      "text": "Open the element's actions menu"
+    },
+    {
+      "id": "admin.js.bs_key_move",
+      "text": "Move the element among its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_outdent",
+      "text": "Outdent: move it out, after its parent"
+    },
+    {
+      "id": "admin.js.bs_key_pane_edge",
+      "text": "Left / Right on a pane edge"
+    },
+    {
+      "id": "admin.js.bs_key_panes",
+      "text": "Show or hide the Navigator / Inspector pane"
+    },
+    {
+      "id": "admin.js.bs_key_paragraph",
+      "text": "New paragraph; in a Heading, ends the edit (Shift + Enter in a Text: a line break)"
+    },
+    {
+      "id": "admin.js.bs_key_parent",
+      "text": "Select the parent of the selected element"
+    },
+    {
+      "id": "admin.js.bs_key_paste_style",
+      "text": "Paste the copied style onto the element"
+    },
+    {
+      "id": "admin.js.bs_key_prev_next",
+      "text": "Select the previous / next element in the Navigator; on the page, the previous / next section"
+    },
+    {
+      "id": "admin.js.bs_key_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.bs_key_rename",
+      "text": "Rename the element in the Navigator"
+    },
+    {
+      "id": "admin.js.bs_key_resize",
+      "text": "Resize the pane (Shift for bigger steps, Home / End for the limits, Enter to reset)"
+    },
+    {
+      "id": "admin.js.bs_key_save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.bs_key_search",
+      "text": "Search elements, patterns and commands"
+    },
+    {
+      "id": "admin.js.bs_key_shift_enter_search",
+      "text": "Shift + Enter in the Insert search"
+    },
+    {
+      "id": "admin.js.bs_key_siblings",
+      "text": "Select the element and its siblings"
+    },
+    {
+      "id": "admin.js.bs_key_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.bs_key_unwrap",
+      "text": "Unwrap a container: its elements take its place"
+    },
+    {
+      "id": "admin.js.bs_key_widths",
+      "text": "Desktop / Tablet / Phone width"
+    },
+    {
+      "id": "admin.js.bs_key_wrap",
+      "text": "Wrap the selected elements in a container"
+    },
+    {
+      "id": "admin.js.bs_keys_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.bs_keys_history",
+      "text": "History"
+    },
+    {
+      "id": "admin.js.bs_keys_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.bs_keys_select",
+      "text": "Select and move"
+    },
+    {
+      "id": "admin.js.bs_keys_view",
+      "text": "View and device"
+    },
+    {
+      "id": "admin.js.bs_layout_failed",
+      "text": "The layout picker did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_load_theirs",
+      "text": "Load their version"
+    },
+    {
+      "id": "admin.js.bs_make_component",
+      "text": "Make component…"
+    },
+    {
+      "id": "admin.js.bs_menu_aria",
+      "text": "Element actions"
+    },
+    {
+      "id": "admin.js.bs_menu_copy",
+      "text": "Copy"
+    },
+    {
+      "id": "admin.js.bs_menu_copy_style",
+      "text": "Copy style"
+    },
+    {
+      "id": "admin.js.bs_menu_cut",
+      "text": "Cut"
+    },
+    {
+      "id": "admin.js.bs_menu_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.bs_menu_delete_n",
+      "text": "Delete {n} elements",
+      "plural": {
+        "one": "Delete {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_menu_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.bs_menu_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.bs_menu_failed",
+      "text": "The menu did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_menu_hide",
+      "text": "Hide on this device"
+    },
+    {
+      "id": "admin.js.bs_menu_insert_after",
+      "text": "Insert after"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_after",
+      "text": "Paste after"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_inside",
+      "text": "Paste inside"
+    },
+    {
+      "id": "admin.js.bs_menu_paste_style",
+      "text": "Paste style"
+    },
+    {
+      "id": "admin.js.bs_menu_rename",
+      "text": "Rename"
+    },
+    {
+      "id": "admin.js.bs_menu_restore",
+      "text": "Restore from an earlier version…"
+    },
+    {
+      "id": "admin.js.bs_menu_show",
+      "text": "Show on this device"
+    },
+    {
+      "id": "admin.js.bs_menu_unwrap",
+      "text": "Unwrap"
+    },
+    {
+      "id": "admin.js.bs_menu_wrap",
+      "text": "Wrap in container"
+    },
+    {
+      "id": "admin.js.bs_moved_into",
+      "text": "Moved {name} into {parent} to {position}"
+    },
+    {
+      "id": "admin.js.bs_moved_to",
+      "text": "Moved {name} to {position}"
+    },
+    {
+      "id": "admin.js.bs_n_elements",
+      "text": "{n} elements",
+      "plural": {
+        "one": "{n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_n_hidden_on",
+      "text": "{n} elements hidden on {device}",
+      "plural": {
+        "one": "{n} element hidden on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_n_shown_on",
+      "text": "{n} elements shown on {device}",
+      "plural": {
+        "one": "{n} element shown on {device}"
+      }
+    },
+    {
+      "id": "admin.js.bs_name_removed",
+      "text": "Name removed"
+    },
+    {
+      "id": "admin.js.bs_not_saved",
+      "text": "Not saved"
+    },
+    {
+      "id": "admin.js.bs_nothing_to_paste",
+      "text": "Nothing to paste here"
+    },
+    {
+      "id": "admin.js.bs_offline_not_saved",
+      "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.bs_pages_tab_failed",
+      "text": "The Pages tab did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_paste_cannot_hold",
+      "text": "This element cannot hold others"
+    },
+    {
+      "id": "admin.js.bs_paste_empty",
+      "text": "Nothing to paste. Copy an element first"
+    },
+    {
+      "id": "admin.js.bs_paste_failed",
+      "text": "That did not work. Try again."
+    },
+    {
+      "id": "admin.js.bs_pasted_missing",
+      "text": "Pasted {elements}; {n} synced blocks do not exist on this site",
+      "plural": {
+        "one": "Pasted {elements}; a synced block does not exist on this site"
+      }
+    },
+    {
+      "id": "admin.js.bs_pasted_n",
+      "text": "Pasted {n} elements",
+      "plural": {
+        "one": "Pasted {n} element"
+      }
+    },
+    {
+      "id": "admin.js.bs_pasted_style",
+      "text": "Pasted the style onto {name}"
+    },
+    {
+      "id": "admin.js.bs_pasted_style_no_hover",
+      "text": "Pasted the style onto {name}, minus Parent hover"
+    },
+    {
+      "id": "admin.js.bs_popup_blocked",
+      "text": "The browser blocked the preview tab. Allow pop-ups for this site."
+    },
+    {
+      "id": "admin.js.bs_position",
+      "text": "position {n} of {total}"
+    },
+    {
+      "id": "admin.js.bs_preview_bad",
+      "text": "The page could not render."
+    },
+    {
+      "id": "admin.js.bs_preview_behind",
+      "text": "The page preview fell behind and is reloading."
+    },
+    {
+      "id": "admin.js.bs_preview_failed",
+      "text": "The page preview could not be loaded."
+    },
+    {
+      "id": "admin.js.bs_preview_loading",
+      "text": "Loading the preview…"
+    },
+    {
+      "id": "admin.js.bs_preview_open_failed",
+      "text": "The preview could not be opened."
+    },
+    {
+      "id": "admin.js.bs_preview_save_first",
+      "text": "Save the draft first: the preview shows the saved draft."
+    },
+    {
+      "id": "admin.js.bs_preview_unavailable",
+      "text": "Preview unavailable"
+    },
+    {
+      "id": "admin.js.bs_problem",
+      "text": "Problem"
+    },
+    {
+      "id": "admin.js.bs_recover_discard",
+      "text": "Discard them"
+    },
+    {
+      "id": "admin.js.bs_recover_kept",
+      "text": "Unsaved changes from your last visit were kept for you."
+    },
+    {
+      "id": "admin.js.bs_recover_restore",
+      "text": "Restore my unsaved changes"
+    },
+    {
+      "id": "admin.js.bs_recover_stale",
+      "text": "Unsaved changes from an older version of this page were kept for you."
+    },
+    {
+      "id": "admin.js.bs_redone",
+      "text": "Redone"
+    },
+    {
+      "id": "admin.js.bs_refused",
+      "text": "Unsaved changes, not kept. Update the page to save them."
+    },
+    {
+      "id": "admin.js.bs_renamed",
+      "text": "Renamed to {name}"
+    },
+    {
+      "id": "admin.js.bs_restore_element",
+      "text": "Restore this element"
+    },
+    {
+      "id": "admin.js.bs_restore_failed",
+      "text": "The restore dialog did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_restore_load_failed",
+      "text": "Earlier versions could not be loaded. Try again."
+    },
+    {
+      "id": "admin.js.bs_restore_loading",
+      "text": "Loading earlier versions…"
+    },
+    {
+      "id": "admin.js.bs_restore_none",
+      "text": "No earlier version of this element is saved."
+    },
+    {
+      "id": "admin.js.bs_restore_refused",
+      "text": "This element cannot be restored here."
+    },
+    {
+      "id": "admin.js.bs_restore_same",
+      "text": "Nothing to restore: the element is the same as in that version."
+    },
+    {
+      "id": "admin.js.bs_restore_title",
+      "text": "Restore “{name}” from an earlier version"
+    },
+    {
+      "id": "admin.js.bs_restore_versions",
+      "text": "Earlier versions"
+    },
+    {
+      "id": "admin.js.bs_restored_from",
+      "text": "{name} restored from {when}"
+    },
+    {
+      "id": "admin.js.bs_retrying",
+      "text": "{message} Retrying…"
+    },
+    {
+      "id": "admin.js.bs_reuse_failed",
+      "text": "Templates and components did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_save_failed",
+      "text": "The page could not be saved."
+    },
+    {
+      "id": "admin.js.bs_save_template",
+      "text": "Save as template…"
+    },
+    {
+      "id": "admin.js.bs_saved",
+      "text": "Saved"
+    },
+    {
+      "id": "admin.js.bs_saved_at",
+      "text": "Saved at {at}"
+    },
+    {
+      "id": "admin.js.bs_saving_stopped",
+      "text": "Saving stopped"
+    },
+    {
+      "id": "admin.js.bs_sections_failed",
+      "text": "The section list did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_seo_failed",
+      "text": "The SEO panel did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_server_unreachable",
+      "text": "The server could not be reached. Try again."
+    },
+    {
+      "id": "admin.js.bs_session_ended",
+      "text": "Your session has ended. Reload the page to sign in again."
+    },
+    {
+      "id": "admin.js.bs_session_ended_tab",
+      "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.bs_sheet_close",
+      "text": "Close"
+    },
+    {
+      "id": "admin.js.bs_sheet_failed",
+      "text": "The shortcut list did not load. Reload the page. {error}"
+    },
+    {
+      "id": "admin.js.bs_sheet_list",
+      "text": "Shortcut list"
+    },
+    {
+      "id": "admin.js.bs_sheet_n",
+      "text": "{n} shortcuts",
+      "plural": {
+        "one": "{n} shortcut"
+      }
+    },
+    {
+      "id": "admin.js.bs_sheet_none",
+      "text": "No shortcuts match."
+    },
+    {
+      "id": "admin.js.bs_sheet_search",
+      "text": "Search shortcuts"
+    },
+    {
+      "id": "admin.js.bs_sheet_search_ph",
+      "text": "Search shortcuts…"
+    },
+    {
+      "id": "admin.js.bs_sheet_title",
+      "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.js.bs_showhide_failed",
+      "text": "Show and hide did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_shown_on",
+      "text": "{name} shown on {device}"
+    },
+    {
+      "id": "admin.js.bs_site_styles_failed",
+      "text": "Site styles did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_site_styles_saved",
+      "text": "Site styles saved."
+    },
+    {
+      "id": "admin.js.bs_spot_moved",
+      "text": "That spot has moved. Select the element and use Insert after in the More menu."
+    },
+    {
+      "id": "admin.js.bs_start_blank",
+      "text": "Start blank"
+    },
+    {
+      "id": "admin.js.bs_start_first",
+      "text": "Insert your first block, one at a time."
+    },
+    {
+      "id": "admin.js.bs_start_patterns",
+      "text": "Pick a starting point, or start blank and insert blocks one at a time."
+    },
+    {
+      "id": "admin.js.bs_start_title",
+      "text": "Start this page"
+    },
+    {
+      "id": "admin.js.bs_status_saved",
+      "text": "{status} · Saved"
+    },
+    {
+      "id": "admin.js.bs_style_clip_failed",
+      "text": "Copy and paste style did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_text_limit",
+      "text": "This text is at the 20,000-character limit. Nothing more can be added."
+    },
+    {
+      "id": "admin.js.bs_translations_failed",
+      "text": "The translations did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_try_again",
+      "text": "Try again"
+    },
+    {
+      "id": "admin.js.bs_typing_failed",
+      "text": "Text editing did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_typing_plain",
+      "text": "Text editing did not load. Typing is kept as plain text; reload to format it."
+    },
+    {
+      "id": "admin.js.bs_undone",
+      "text": "Undone"
+    },
+    {
+      "id": "admin.js.bs_unwrap_refused",
+      "text": "Select a container with elements in it to unwrap it"
+    },
+    {
+      "id": "admin.js.bs_update_unpublished",
+      "text": "{name}, unpublished changes"
+    },
+    {
+      "id": "admin.js.bs_update_unsaved",
+      "text": "{name}, unsaved changes"
+    },
+    {
+      "id": "admin.js.bs_where",
+      "text": "{name}. Click or Enter to insert, or drag onto the page."
+    },
+    {
+      "id": "admin.js.bs_where_hint",
+      "text": "{name}: {hint}. Click or Enter to insert, or drag onto the page."
+    },
+    {
+      "id": "admin.js.bs_wrap_refused",
+      "text": "Select elements side by side in the same container to wrap them"
+    },
+    {
+      "id": "admin.js.bs_zoom_aria",
+      "text": "Zoom: {zoom}"
+    },
+    {
+      "id": "admin.js.bs_zoom_fit",
+      "text": "Fit"
+    },
+    {
+      "id": "admin.js.bs_zoom_fit_said",
+      "text": "Zoom: fit to the pane."
+    },
+    {
+      "id": "admin.js.bs_zoom_said",
+      "text": "Zoom: {n}%."
+    },
+    {
+      "id": "admin.js.camera_denied",
+      "text": "Camera access was blocked. Allow it in the browser to use it here."
+    },
+    {
+      "id": "admin.js.camera_unavailable",
+      "text": "No camera is available."
+    },
+    {
+      "id": "admin.js.clear_all",
+      "text": "Clear all"
+    },
+    {
+      "id": "admin.js.close",
+      "text": "Close"
+    },
+    {
+      "id": "admin.js.confirm_action",
+      "text": "{action}?"
+    },
+    {
+      "id": "admin.js.copied",
+      "text": "Copied."
+    },
+    {
+      "id": "admin.js.copy_keys",
+      "text": "Press Ctrl+C to copy."
+    },
+    {
+      "id": "admin.js.copy_mac",
+      "text": "Press ⌘C to copy."
+    },
+    {
+      "id": "admin.js.cv_add_after",
+      "text": "Add after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_before",
+      "text": "Add before {name}"
+    },
+    {
+      "id": "admin.js.cv_add_inside_empty",
+      "text": "Add inside this empty container"
+    },
+    {
+      "id": "admin.js.cv_add_section",
+      "text": "Add section"
+    },
+    {
+      "id": "admin.js.cv_add_section_after",
+      "text": "Add section after {name}"
+    },
+    {
+      "id": "admin.js.cv_add_section_after_this",
+      "text": "Add section after this one"
+    },
+    {
+      "id": "admin.js.cv_add_section_end",
+      "text": "Add section at the end"
+    },
+    {
+      "id": "admin.js.cv_add_section_top",
+      "text": "Add section at the top"
+    },
+    {
+      "id": "admin.js.cv_clear_formatting",
+      "text": "Clear formatting"
+    },
+    {
+      "id": "admin.js.cv_click_to_edit",
+      "text": "Click or Enter to edit text"
+    },
+    {
+      "id": "admin.js.cv_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.cv_dims",
+      "text": "{px}px · {pct}%"
+    },
+    {
+      "id": "admin.js.cv_dismiss_tip",
+      "text": "Dismiss the tip"
+    },
+    {
+      "id": "admin.js.cv_drag_to_move",
+      "text": "Drag to move"
+    },
+    {
+      "id": "admin.js.cv_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.cv_edit_menus",
+      "text": "Edit menus"
+    },
+    {
+      "id": "admin.js.cv_element_path",
+      "text": "Selected element path"
+    },
+    {
+      "id": "admin.js.cv_element_toolbar",
+      "text": "Element toolbar"
+    },
+    {
+      "id": "admin.js.cv_footer_hint",
+      "text": "The site footer is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_header_hint",
+      "text": "The site header is part of the theme."
+    },
+    {
+      "id": "admin.js.cv_hide_device",
+      "text": "Hide on this device"
+    },
+    {
+      "id": "admin.js.cv_lbl_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.cv_link_applied",
+      "text": "Link applied"
+    },
+    {
+      "id": "admin.js.cv_link_form",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.cv_link_placeholder",
+      "text": "https:// or /page"
+    },
+    {
+      "id": "admin.js.cv_make_component",
+      "text": "Make component"
+    },
+    {
+      "id": "admin.js.cv_more_actions",
+      "text": "More element actions"
+    },
+    {
+      "id": "admin.js.cv_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.cv_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.cv_open_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_bottom",
+      "text": "Bottom padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_left",
+      "text": "Left padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_right",
+      "text": "Right padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_aria_top",
+      "text": "Top padding, {px}px"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom",
+      "text": "Change Padding bottom"
+    },
+    {
+      "id": "admin.js.cv_pad_change_bottom_at",
+      "text": "Change Padding bottom ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left",
+      "text": "Change Padding left"
+    },
+    {
+      "id": "admin.js.cv_pad_change_left_at",
+      "text": "Change Padding left ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right",
+      "text": "Change Padding right"
+    },
+    {
+      "id": "admin.js.cv_pad_change_right_at",
+      "text": "Change Padding right ({at})"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top",
+      "text": "Change Padding top"
+    },
+    {
+      "id": "admin.js.cv_pad_change_top_at",
+      "text": "Change Padding top ({at})"
+    },
+    {
+      "id": "admin.js.cv_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.js.cv_page_preview",
+      "text": "Page preview"
+    },
+    {
+      "id": "admin.js.cv_page_preview_loading",
+      "text": "Page preview (loading)"
+    },
+    {
+      "id": "admin.js.cv_parent",
+      "text": "parent"
+    },
+    {
+      "id": "admin.js.cv_parent_aria",
+      "text": "{name} ↑ {parent}, select parent"
+    },
+    {
+      "id": "admin.js.cv_remove_link",
+      "text": "Remove link"
+    },
+    {
+      "id": "admin.js.cv_select_parent",
+      "text": "Select parent, {parent}"
+    },
+    {
+      "id": "admin.js.cv_show_device",
+      "text": "Show on this device"
+    },
+    {
+      "id": "admin.js.cv_site_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.js.cv_text_formatting",
+      "text": "Text formatting"
+    },
+    {
+      "id": "admin.js.cv_with_shortcut",
+      "text": "{name} ({keys})"
+    },
+    {
+      "id": "admin.js.dz_remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.js.dz_try_again",
+      "text": "Try again"
+    },
+    {
+      "id": "admin.js.ed_add_an_image",
+      "text": "Add an image"
+    },
+    {
+      "id": "admin.js.ed_add_link",
+      "text": "Add link"
+    },
+    {
+      "id": "admin.js.ed_alt_hint",
+      "text": "Read aloud to people who cannot see the picture and shown when it does not load. Leave it empty for a purely decorative image."
+    },
+    {
+      "id": "admin.js.ed_alt_text",
+      "text": "Alt text"
+    },
+    {
+      "id": "admin.js.ed_apply",
+      "text": "Apply"
+    },
+    {
+      "id": "admin.js.ed_audio_card",
+      "text": "Audio: {name}. It plays on the published page."
+    },
+    {
+      "id": "admin.js.ed_bold",
+      "text": "Bold"
+    },
+    {
+      "id": "admin.js.ed_bullets",
+      "text": "Bulleted list"
+    },
+    {
+      "id": "admin.js.ed_cannot_be_empty",
+      "text": "Can't be empty."
+    },
+    {
+      "id": "admin.js.ed_caption",
+      "text": "Caption"
+    },
+    {
+      "id": "admin.js.ed_caption_hint",
+      "text": "Shown under the picture."
+    },
+    {
+      "id": "admin.js.ed_choose_image",
+      "text": "Choose image"
+    },
+    {
+      "id": "admin.js.ed_cmd_audio",
+      "text": "Audio"
+    },
+    {
+      "id": "admin.js.ed_cmd_callout",
+      "text": "Callout"
+    },
+    {
+      "id": "admin.js.ed_cmd_cut",
+      "text": "Cut: readers without access stop here"
+    },
+    {
+      "id": "admin.js.ed_cmd_divider",
+      "text": "Divider"
+    },
+    {
+      "id": "admin.js.ed_cmd_embed",
+      "text": "Embed"
+    },
+    {
+      "id": "admin.js.ed_cmd_faq",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.js.ed_cmd_file",
+      "text": "File"
+    },
+    {
+      "id": "admin.js.ed_cmd_footnote",
+      "text": "Footnote"
+    },
+    {
+      "id": "admin.js.ed_cmd_gallery",
+      "text": "Gallery"
+    },
+    {
+      "id": "admin.js.ed_cmd_heading",
+      "text": "Heading {level}"
+    },
+    {
+      "id": "admin.js.ed_cmd_html",
+      "text": "HTML block"
+    },
+    {
+      "id": "admin.js.ed_cmd_pullquote",
+      "text": "Pull quote"
+    },
+    {
+      "id": "admin.js.ed_cmd_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.ed_cmd_upload",
+      "text": "Upload image"
+    },
+    {
+      "id": "admin.js.ed_code_block",
+      "text": "Code block"
+    },
+    {
+      "id": "admin.js.ed_code_mark",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.ed_desc_bullets",
+      "text": "A simple list"
+    },
+    {
+      "id": "admin.js.ed_desc_callout",
+      "text": "Make a note stand out"
+    },
+    {
+      "id": "admin.js.ed_desc_code",
+      "text": "A snippet of code"
+    },
+    {
+      "id": "admin.js.ed_desc_cut",
+      "text": "The public part ends here"
+    },
+    {
+      "id": "admin.js.ed_desc_divider",
+      "text": "A horizontal line"
+    },
+    {
+      "id": "admin.js.ed_desc_embed",
+      "text": "From an embed provider"
+    },
+    {
+      "id": "admin.js.ed_desc_faq",
+      "text": "Questions and answers, published as FAQPage data"
+    },
+    {
+      "id": "admin.js.ed_desc_footnote",
+      "text": "A numbered note"
+    },
+    {
+      "id": "admin.js.ed_desc_gallery",
+      "text": "2 to 4 images"
+    },
+    {
+      "id": "admin.js.ed_desc_h2",
+      "text": "Section heading"
+    },
+    {
+      "id": "admin.js.ed_desc_h3",
+      "text": "Sub-section heading"
+    },
+    {
+      "id": "admin.js.ed_desc_h4",
+      "text": "Small heading"
+    },
+    {
+      "id": "admin.js.ed_desc_html",
+      "text": "Raw HTML, cleaned to the allowed tags"
+    },
+    {
+      "id": "admin.js.ed_desc_image",
+      "text": "From the media library"
+    },
+    {
+      "id": "admin.js.ed_desc_library",
+      "text": "From the library"
+    },
+    {
+      "id": "admin.js.ed_desc_numbers",
+      "text": "A list with numbers"
+    },
+    {
+      "id": "admin.js.ed_desc_pullquote",
+      "text": "Lift a line"
+    },
+    {
+      "id": "admin.js.ed_desc_quote",
+      "text": "Capture a quotation"
+    },
+    {
+      "id": "admin.js.ed_desc_table",
+      "text": "Rows and columns"
+    },
+    {
+      "id": "admin.js.ed_desc_text",
+      "text": "Plain paragraph"
+    },
+    {
+      "id": "admin.js.ed_desc_upload",
+      "text": "Choose a file from your computer"
+    },
+    {
+      "id": "admin.js.ed_describe_image",
+      "text": "Describe the image"
+    },
+    {
+      "id": "admin.js.ed_edit_html",
+      "text": "Edit HTML"
+    },
+    {
+      "id": "admin.js.ed_embed_card",
+      "text": "{title} ({id}). It plays on the published page."
+    },
+    {
+      "id": "admin.js.ed_embed_handle",
+      "text": "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is."
+    },
+    {
+      "id": "admin.js.ed_embed_unknown",
+      "text": "Use the address of a post, video or chart from a provider in {page}."
+    },
+    {
+      "id": "admin.js.ed_fields_reloaded",
+      "text": "That part of the page changed, so the fields were reloaded."
+    },
+    {
+      "id": "admin.js.ed_fig_add_alt",
+      "text": "Add alt text"
+    },
+    {
+      "id": "admin.js.ed_fig_add_caption",
+      "text": "Add caption"
+    },
+    {
+      "id": "admin.js.ed_fig_add_title",
+      "text": "Add title"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_alt",
+      "text": "Edit alt text"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_caption",
+      "text": "Edit caption"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_title",
+      "text": "Edit title"
+    },
+    {
+      "id": "admin.js.ed_fl_body",
+      "text": "Body"
+    },
+    {
+      "id": "admin.js.ed_fl_button",
+      "text": "Button"
+    },
+    {
+      "id": "admin.js.ed_fl_cell",
+      "text": "Cell"
+    },
+    {
+      "id": "admin.js.ed_fl_column_heading",
+      "text": "Column heading"
+    },
+    {
+      "id": "admin.js.ed_fl_description",
+      "text": "Description"
+    },
+    {
+      "id": "admin.js.ed_fl_heading",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.ed_fl_image_url",
+      "text": "Image URL"
+    },
+    {
+      "id": "admin.js.ed_fl_item_n",
+      "text": "Item {n}"
+    },
+    {
+      "id": "admin.js.ed_fl_items",
+      "text": "Items"
+    },
+    {
+      "id": "admin.js.ed_fl_label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.js.ed_fl_links",
+      "text": "Links"
+    },
+    {
+      "id": "admin.js.ed_fl_list",
+      "text": "List"
+    },
+    {
+      "id": "admin.js.ed_fl_list_item",
+      "text": "List item"
+    },
+    {
+      "id": "admin.js.ed_fl_numbered",
+      "text": "{label} {n}"
+    },
+    {
+      "id": "admin.js.ed_fl_question",
+      "text": "Question"
+    },
+    {
+      "id": "admin.js.ed_fl_quote",
+      "text": "Quote"
+    },
+    {
+      "id": "admin.js.ed_fl_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.js.ed_fl_subheading",
+      "text": "Subheading"
+    },
+    {
+      "id": "admin.js.ed_fl_term",
+      "text": "Term"
+    },
+    {
+      "id": "admin.js.ed_fl_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.ed_fl_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.js.ed_fl_url",
+      "text": "URL"
+    },
+    {
+      "id": "admin.js.ed_fn_aria",
+      "text": "Footnote {n} text"
+    },
+    {
+      "id": "admin.js.ed_fn_placeholder",
+      "text": "Footnote text"
+    },
+    {
+      "id": "admin.js.ed_formatting",
+      "text": "{label} formatting"
+    },
+    {
+      "id": "admin.js.ed_gallery_edit_alt",
+      "text": "Edit alt text and caption"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_alt",
+      "text": "Alt text and caption for image {n}: {alt}"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_noalt",
+      "text": "Alt text and caption for image {n} (no alt text yet)"
+    },
+    {
+      "id": "admin.js.ed_group_basic",
+      "text": "Basic"
+    },
+    {
+      "id": "admin.js.ed_group_media",
+      "text": "Media and blocks"
+    },
+    {
+      "id": "admin.js.ed_heading_n",
+      "text": "H{level} heading"
+    },
+    {
+      "id": "admin.js.ed_hide_html",
+      "text": "Hide HTML"
+    },
+    {
+      "id": "admin.js.ed_html_block_label",
+      "text": "HTML block (cleaned to the allowed tags when saved)"
+    },
+    {
+      "id": "admin.js.ed_html_how",
+      "text": "How to edit this HTML"
+    },
+    {
+      "id": "admin.js.ed_html_preview",
+      "text": "HTML preview"
+    },
+    {
+      "id": "admin.js.ed_html_preview_of",
+      "text": "Preview of this HTML"
+    },
+    {
+      "id": "admin.js.ed_images_per_row",
+      "text": "Images per row"
+    },
+    {
+      "id": "admin.js.ed_inline_code",
+      "text": "Inline code"
+    },
+    {
+      "id": "admin.js.ed_insert_block",
+      "text": "Insert block"
+    },
+    {
+      "id": "admin.js.ed_insert_image",
+      "text": "Insert image from the library"
+    },
+    {
+      "id": "admin.js.ed_insert_table",
+      "text": "Insert table"
+    },
+    {
+      "id": "admin.js.ed_italic",
+      "text": "Italic"
+    },
+    {
+      "id": "admin.js.ed_label_count",
+      "text": "{label} ({n})"
+    },
+    {
+      "id": "admin.js.ed_lbl_code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_lbl_image",
+      "text": "Image"
+    },
+    {
+      "id": "admin.js.ed_lbl_list",
+      "text": "• List"
+    },
+    {
+      "id": "admin.js.ed_lbl_numbered",
+      "text": "Numbered"
+    },
+    {
+      "id": "admin.js.ed_lbl_rule",
+      "text": "Rule"
+    },
+    {
+      "id": "admin.js.ed_lbl_table",
+      "text": "Table"
+    },
+    {
+      "id": "admin.js.ed_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.ed_link_address",
+      "text": "Link address"
+    },
+    {
+      "id": "admin.js.ed_link_bare",
+      "text": "Start with https:// for another site, or with / for a page on this site."
+    },
+    {
+      "id": "admin.js.ed_link_empty",
+      "text": "Enter an address."
+    },
+    {
+      "id": "admin.js.ed_link_placeholder",
+      "text": "https://example.com or /a-page"
+    },
+    {
+      "id": "admin.js.ed_link_scheme",
+      "text": "Use an http, https, mailto or tel address."
+    },
+    {
+      "id": "admin.js.ed_link_scheme_relative",
+      "text": "Start with https:// or a path starting with /."
+    },
+    {
+      "id": "admin.js.ed_link_spaces",
+      "text": "The address cannot contain spaces."
+    },
+    {
+      "id": "admin.js.ed_link_text",
+      "text": "Link text"
+    },
+    {
+      "id": "admin.js.ed_n_per_row",
+      "text": "{n} per row"
+    },
+    {
+      "id": "admin.js.ed_no_editable_text",
+      "text": "There is no editable text here. Use the Code tab to change the markup."
+    },
+    {
+      "id": "admin.js.ed_numbers",
+      "text": "Numbered list"
+    },
+    {
+      "id": "admin.js.ed_placeholder",
+      "text": "Start writing. Type / for blocks."
+    },
+    {
+      "id": "admin.js.ed_quote",
+      "text": "Quote"
+    },
+    {
+      "id": "admin.js.ed_raw_html",
+      "text": "Raw HTML"
+    },
+    {
+      "id": "admin.js.ed_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.ed_remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.js.ed_remove_image_n",
+      "text": "Remove image {n}"
+    },
+    {
+      "id": "admin.js.ed_rich_text",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.js.ed_rule",
+      "text": "Horizontal rule"
+    },
+    {
+      "id": "admin.js.ed_selection_formatting",
+      "text": "Selection formatting"
+    },
+    {
+      "id": "admin.js.ed_slash_choose",
+      "text": "choose"
+    },
+    {
+      "id": "admin.js.ed_slash_close",
+      "text": "close"
+    },
+    {
+      "id": "admin.js.ed_slash_insert",
+      "text": "insert"
+    },
+    {
+      "id": "admin.js.ed_start_typing",
+      "text": "Start typing..."
+    },
+    {
+      "id": "admin.js.ed_strike",
+      "text": "Strikethrough"
+    },
+    {
+      "id": "admin.js.ed_tab_code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_tab_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.js.ed_tab_preview",
+      "text": "Preview"
+    },
+    {
+      "id": "admin.js.ed_tab_visual",
+      "text": "Visual"
+    },
+    {
+      "id": "admin.js.ed_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.js.ed_title_hint",
+      "text": "Shown when the pointer rests on the picture."
+    },
+    {
+      "id": "admin.js.ed_underline",
+      "text": "Underline"
+    },
+    {
+      "id": "admin.js.ed_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.ed_update_link",
+      "text": "Update link"
+    },
+    {
+      "id": "admin.js.ed_upload_cancelled",
+      "text": "{name}: the upload was cancelled."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_conn",
+      "text": "{name}: the upload failed. Check your connection and try again."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_status",
+      "text": "{name}: the upload failed ({status}). Sign in again if your session ended."
+    },
+    {
+      "id": "admin.js.ed_uploading_name",
+      "text": "Uploading {name}…"
+    },
+    {
+      "id": "admin.js.ed_video",
+      "text": "Video"
+    },
+    {
+      "id": "admin.js.ed_visual_editor",
+      "text": "Visual editor"
+    },
+    {
+      "id": "admin.js.fd_added",
+      "text": "Added {type}"
+    },
+    {
+      "id": "admin.js.fd_allowed_files",
+      "text": "Allowed files"
+    },
+    {
+      "id": "admin.js.fd_allowed_files_help",
+      "text": "File types, separated by commas: pdf, png, docx."
+    },
+    {
+      "id": "admin.js.fd_already_first",
+      "text": "Already first"
+    },
+    {
+      "id": "admin.js.fd_already_last",
+      "text": "Already last"
+    },
+    {
+      "id": "admin.js.fd_always",
+      "text": "Always"
+    },
+    {
+      "id": "admin.js.fd_another_field",
+      "text": "another field"
+    },
+    {
+      "id": "admin.js.fd_archive",
+      "text": "Archive"
+    },
+    {
+      "id": "admin.js.fd_check_consent",
+      "text": "Asks for consent when answers are stored"
+    },
+    {
+      "id": "admin.js.fd_check_consent_hint",
+      "text": "Add a Consent field: answers are stored."
+    },
+    {
+      "id": "admin.js.fd_check_done",
+      "text": "Done:"
+    },
+    {
+      "id": "admin.js.fd_check_email",
+      "text": "Has an email field"
+    },
+    {
+      "id": "admin.js.fd_check_email_hint",
+      "text": "Add an Email field so you can reply."
+    },
+    {
+      "id": "admin.js.fd_check_names",
+      "text": "Every field name is unique"
+    },
+    {
+      "id": "admin.js.fd_check_names_hint",
+      "text": "Two fields share a name; rename one."
+    },
+    {
+      "id": "admin.js.fd_check_notify",
+      "text": "Someone is notified"
+    },
+    {
+      "id": "admin.js.fd_check_notify_hint",
+      "text": "Enter an address to notify in Settings."
+    },
+    {
+      "id": "admin.js.fd_check_replyto",
+      "text": "Reply-To is an email field"
+    },
+    {
+      "id": "admin.js.fd_check_replyto_hint",
+      "text": "The Reply-To field was renamed or removed; choose it again in Settings."
+    },
+    {
+      "id": "admin.js.fd_check_spam",
+      "text": "Spam protection is on"
+    },
+    {
+      "id": "admin.js.fd_check_spam_hint",
+      "text": "Turn on spam protection in Settings."
+    },
+    {
+      "id": "admin.js.fd_check_todo",
+      "text": "To do:"
+    },
+    {
+      "id": "admin.js.fd_choose",
+      "text": "Choose…"
+    },
+    {
+      "id": "admin.js.fd_choose_file",
+      "text": "Choose a file"
+    },
+    {
+      "id": "admin.js.fd_consent_fallback",
+      "text": "I agree"
+    },
+    {
+      "id": "admin.js.fd_days_ago",
+      "text": "{n} days ago",
+      "plural": {
+        "one": "{n} day ago"
+      }
+    },
+    {
+      "id": "admin.js.fd_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.js.fd_divider_note",
+      "text": "A line between sections. Nothing to set."
+    },
+    {
+      "id": "admin.js.fd_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.fd_empty_body",
+      "text": "or pick one from Add a field."
+    },
+    {
+      "id": "admin.js.fd_empty_title",
+      "text": "Drag your first field here"
+    },
+    {
+      "id": "admin.js.fd_field_deleted",
+      "text": "Field deleted. Press Ctrl/Cmd+Z to undo."
+    },
+    {
+      "id": "admin.js.fd_field_type",
+      "text": "Field type"
+    },
+    {
+      "id": "admin.js.fd_file_hint",
+      "text": "{types} · up to {mb} MB"
+    },
+    {
+      "id": "admin.js.fd_file_hint_none",
+      "text": "No file types chosen · up to {mb} MB"
+    },
+    {
+      "id": "admin.js.fd_find_type",
+      "text": "Find a field type"
+    },
+    {
+      "id": "admin.js.fd_form_check",
+      "text": "Form check"
+    },
+    {
+      "id": "admin.js.fd_form_fields",
+      "text": "Form fields"
+    },
+    {
+      "id": "admin.js.fd_free_email",
+      "text": "Refuse free email providers"
+    },
+    {
+      "id": "admin.js.fd_group_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.js.fd_group_choices",
+      "text": "Choices"
+    },
+    {
+      "id": "admin.js.fd_group_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.js.fd_group_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.fd_h_ago",
+      "text": "{n} h ago",
+      "plural": {
+        "one": "{n} h ago"
+      }
+    },
+    {
+      "id": "admin.js.fd_heading",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.fd_heading_ph",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.fd_help_text",
+      "text": "Help text"
+    },
+    {
+      "id": "admin.js.fd_hidden_note",
+      "text": "Hidden value: not shown to visitors"
+    },
+    {
+      "id": "admin.js.fd_hint_checkbox",
+      "text": "Pick any number of options"
+    },
+    {
+      "id": "admin.js.fd_hint_consent",
+      "text": "A box the visitor must tick"
+    },
+    {
+      "id": "admin.js.fd_hint_date",
+      "text": "A calendar date"
+    },
+    {
+      "id": "admin.js.fd_hint_divider",
+      "text": "A line between sections"
+    },
+    {
+      "id": "admin.js.fd_hint_email",
+      "text": "An email address, checked"
+    },
+    {
+      "id": "admin.js.fd_hint_file",
+      "text": "One upload per field"
+    },
+    {
+      "id": "admin.js.fd_hint_heading",
+      "text": "A title between fields"
+    },
+    {
+      "id": "admin.js.fd_hint_hidden",
+      "text": "Filled in for you, not shown"
+    },
+    {
+      "id": "admin.js.fd_hint_number",
+      "text": "A number, with an optional range"
+    },
+    {
+      "id": "admin.js.fd_hint_paragraph",
+      "text": "A few lines of explanation"
+    },
+    {
+      "id": "admin.js.fd_hint_phone",
+      "text": "A phone number"
+    },
+    {
+      "id": "admin.js.fd_hint_radio",
+      "text": "Pick one, all options visible"
+    },
+    {
+      "id": "admin.js.fd_hint_select",
+      "text": "Pick one from a list"
+    },
+    {
+      "id": "admin.js.fd_hint_text",
+      "text": "One line: a name, a subject"
+    },
+    {
+      "id": "admin.js.fd_hint_textarea",
+      "text": "Several lines: a message"
+    },
+    {
+      "id": "admin.js.fd_hint_url",
+      "text": "A link starting with http"
+    },
+    {
+      "id": "admin.js.fd_hook_delivered",
+      "text": "Delivered · {ago}"
+    },
+    {
+      "id": "admin.js.fd_hook_failed",
+      "text": "Failed · {ago}"
+    },
+    {
+      "id": "admin.js.fd_hook_none",
+      "text": "No deliveries yet"
+    },
+    {
+      "id": "admin.js.fd_hook_off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.js.fd_hook_pending",
+      "text": "Pending · {ago}"
+    },
+    {
+      "id": "admin.js.fd_in_email",
+      "text": "Include in the notification email"
+    },
+    {
+      "id": "admin.js.fd_just_now",
+      "text": "just now"
+    },
+    {
+      "id": "admin.js.fd_key_delete",
+      "text": "Delete the field"
+    },
+    {
+      "id": "admin.js.fd_key_deselect",
+      "text": "Deselect"
+    },
+    {
+      "id": "admin.js.fd_key_duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.js.fd_key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.js.fd_key_move",
+      "text": "Move the field"
+    },
+    {
+      "id": "admin.js.fd_key_move_selected",
+      "text": "Move the selected field"
+    },
+    {
+      "id": "admin.js.fd_key_prev_next",
+      "text": "Select previous / next"
+    },
+    {
+      "id": "admin.js.fd_key_redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.js.fd_key_remove",
+      "text": "Remove the field"
+    },
+    {
+      "id": "admin.js.fd_key_save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.fd_key_select_field",
+      "text": "Select previous or next field"
+    },
+    {
+      "id": "admin.js.fd_key_undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.js.fd_key_undo_redo",
+      "text": "Undo, redo"
+    },
+    {
+      "id": "admin.js.fd_keys_edit",
+      "text": "Edit"
+    },
+    {
+      "id": "admin.js.fd_keys_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.js.fd_label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.js.fd_label_of",
+      "text": "Label of {type} field"
+    },
+    {
+      "id": "admin.js.fd_leave_unsaved",
+      "text": "This form could not be saved. Leave without saving your changes?"
+    },
+    {
+      "id": "admin.js.fd_loading",
+      "text": "Loading…"
+    },
+    {
+      "id": "admin.js.fd_looks_like",
+      "text": "Looks like: {subject}"
+    },
+    {
+      "id": "admin.js.fd_max_length",
+      "text": "Longest answer"
+    },
+    {
+      "id": "admin.js.fd_max_mb",
+      "text": "Largest file (MB)"
+    },
+    {
+      "id": "admin.js.fd_max_mb_help",
+      "text": "Up to 25."
+    },
+    {
+      "id": "admin.js.fd_max_number",
+      "text": "Largest number"
+    },
+    {
+      "id": "admin.js.fd_min_ago",
+      "text": "{n} min ago",
+      "plural": {
+        "one": "{n} min ago"
+      }
+    },
+    {
+      "id": "admin.js.fd_min_length",
+      "text": "Shortest answer"
+    },
+    {
+      "id": "admin.js.fd_min_number",
+      "text": "Smallest number"
+    },
+    {
+      "id": "admin.js.fd_move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.js.fd_move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.js.fd_moved_to",
+      "text": "Moved to position {n} of {total}"
+    },
+    {
+      "id": "admin.js.fd_n_conditional",
+      "text": "{n} conditional",
+      "plural": {
+        "one": "{n} conditional"
+      }
+    },
+    {
+      "id": "admin.js.fd_n_fields",
+      "text": "{n} fields",
+      "plural": {
+        "one": "{n} field"
+      }
+    },
+    {
+      "id": "admin.js.fd_n_problems",
+      "text": "{n} problems: {message}",
+      "plural": {
+        "one": "{n} problem: {message}"
+      }
+    },
+    {
+      "id": "admin.js.fd_n_required",
+      "text": "{n} required",
+      "plural": {
+        "one": "{n} required"
+      }
+    },
+    {
+      "id": "admin.js.fd_name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.js.fd_name_follow",
+      "text": "Follow the label again"
+    },
+    {
+      "id": "admin.js.fd_name_help",
+      "text": "Used as the answer's name in emails and exports."
+    },
+    {
+      "id": "admin.js.fd_name_unlinked",
+      "text": "The name no longer follows the label."
+    },
+    {
+      "id": "admin.js.fd_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.js.fd_no_match",
+      "text": "No field matches."
+    },
+    {
+      "id": "admin.js.fd_not_saved",
+      "text": "Not saved"
+    },
+    {
+      "id": "admin.js.fd_not_saved_reason",
+      "text": "Not saved. {reason}"
+    },
+    {
+      "id": "admin.js.fd_nothing_selected",
+      "text": "Nothing selected"
+    },
+    {
+      "id": "admin.js.fd_nothing_selected_hint",
+      "text": "Click a field on the form to edit it, or drag a new one in from Add a field."
+    },
+    {
+      "id": "admin.js.fd_op_contains",
+      "text": "contains"
+    },
+    {
+      "id": "admin.js.fd_op_empty",
+      "text": "is empty"
+    },
+    {
+      "id": "admin.js.fd_op_filled",
+      "text": "is filled"
+    },
+    {
+      "id": "admin.js.fd_op_is",
+      "text": "is"
+    },
+    {
+      "id": "admin.js.fd_op_is_not",
+      "text": "is not"
+    },
+    {
+      "id": "admin.js.fd_opt_add",
+      "text": "Add an option"
+    },
+    {
+      "id": "admin.js.fd_opt_default",
+      "text": "Option {n} is selected at first"
+    },
+    {
+      "id": "admin.js.fd_opt_default_title",
+      "text": "Selected at first (click again to clear)"
+    },
+    {
+      "id": "admin.js.fd_opt_down",
+      "text": "Move option {n} down"
+    },
+    {
+      "id": "admin.js.fd_opt_group",
+      "text": "Option {n}"
+    },
+    {
+      "id": "admin.js.fd_opt_help",
+      "text": "The round button marks the option selected at first. Click it again to clear."
+    },
+    {
+      "id": "admin.js.fd_opt_label",
+      "text": "Option {n} label"
+    },
+    {
+      "id": "admin.js.fd_opt_paste",
+      "text": "Paste a list"
+    },
+    {
+      "id": "admin.js.fd_opt_paste_aria",
+      "text": "One option per line"
+    },
+    {
+      "id": "admin.js.fd_opt_paste_empty",
+      "text": "Type one option per line."
+    },
+    {
+      "id": "admin.js.fd_opt_remove",
+      "text": "Remove option {n}"
+    },
+    {
+      "id": "admin.js.fd_opt_up",
+      "text": "Move option {n} up"
+    },
+    {
+      "id": "admin.js.fd_opt_use",
+      "text": "Use this list"
+    },
+    {
+      "id": "admin.js.fd_opt_value",
+      "text": "Option {n} value"
+    },
+    {
+      "id": "admin.js.fd_or_drag",
+      "text": "or drag it here"
+    },
+    {
+      "id": "admin.js.fd_paragraph_ph",
+      "text": "Add a few lines of text."
+    },
+    {
+      "id": "admin.js.fd_parameter",
+      "text": "Parameter"
+    },
+    {
+      "id": "admin.js.fd_pattern",
+      "text": "Must match (pattern)"
+    },
+    {
+      "id": "admin.js.fd_pattern_message",
+      "text": "Message when it does not match"
+    },
+    {
+      "id": "admin.js.fd_placeholder",
+      "text": "Placeholder"
+    },
+    {
+      "id": "admin.js.fd_prefill",
+      "text": "Start with a value from the link"
+    },
+    {
+      "id": "admin.js.fd_prefill_help",
+      "text": "For example, /enquire?date=2027-05-01 uses the parameter date."
+    },
+    {
+      "id": "admin.js.fd_preview_failed",
+      "text": "The preview could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.fd_preview_ok",
+      "text": "Looks good. Nothing was sent: this is only a preview."
+    },
+    {
+      "id": "admin.js.fd_rate_invalid",
+      "text": "Enter a number from 0 to 1000"
+    },
+    {
+      "id": "admin.js.fd_reload",
+      "text": "Reload"
+    },
+    {
+      "id": "admin.js.fd_removed_field",
+      "text": "a removed field"
+    },
+    {
+      "id": "admin.js.fd_required",
+      "text": "Required"
+    },
+    {
+      "id": "admin.js.fd_required_tag",
+      "text": "required"
+    },
+    {
+      "id": "admin.js.fd_restore",
+      "text": "Restore"
+    },
+    {
+      "id": "admin.js.fd_row_aria",
+      "text": "{label}: {summary}"
+    },
+    {
+      "id": "admin.js.fd_rule_contains",
+      "text": "Shows when {name} contains \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_empty",
+      "text": "Shows when {name} is empty"
+    },
+    {
+      "id": "admin.js.fd_rule_filled",
+      "text": "Shows when {name} is filled"
+    },
+    {
+      "id": "admin.js.fd_rule_is",
+      "text": "Shows when {name} is \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_is_not",
+      "text": "Shows when {name} is not \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_rule_other",
+      "text": "Shows when {name} {op} \"{value}\""
+    },
+    {
+      "id": "admin.js.fd_save_attention",
+      "text": "Some things need attention."
+    },
+    {
+      "id": "admin.js.fd_save_conflict",
+      "text": "This form was changed in another tab. Reload to see the latest."
+    },
+    {
+      "id": "admin.js.fd_save_failed",
+      "text": "The form could not be saved. Check your connection and try again."
+    },
+    {
+      "id": "admin.js.fd_saved_ago",
+      "text": "Saved {ago}"
+    },
+    {
+      "id": "admin.js.fd_saving_off",
+      "text": "Saving is off: {reason}"
+    },
+    {
+      "id": "admin.js.fd_sec_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.js.fd_sec_choices",
+      "text": "Choices"
+    },
+    {
+      "id": "admin.js.fd_sec_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.fd_sec_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.fd_sec_rules",
+      "text": "Rules"
+    },
+    {
+      "id": "admin.js.fd_settings_failed",
+      "text": "The settings could not be loaded. Reload the page to try again."
+    },
+    {
+      "id": "admin.js.fd_shortcuts",
+      "text": "Shortcuts"
+    },
+    {
+      "id": "admin.js.fd_show_when",
+      "text": "Show when"
+    },
+    {
+      "id": "admin.js.fd_src_page",
+      "text": "The page address"
+    },
+    {
+      "id": "admin.js.fd_src_param",
+      "text": "A web address parameter"
+    },
+    {
+      "id": "admin.js.fd_src_referrer",
+      "text": "The referrer"
+    },
+    {
+      "id": "admin.js.fd_src_static",
+      "text": "A fixed value"
+    },
+    {
+      "id": "admin.js.fd_submit",
+      "text": "Submit"
+    },
+    {
+      "id": "admin.js.fd_terms_help",
+      "text": "A path like /privacy or a full address."
+    },
+    {
+      "id": "admin.js.fd_terms_link",
+      "text": "Link to the terms"
+    },
+    {
+      "id": "admin.js.fd_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.fd_try_form",
+      "text": "Try the form"
+    },
+    {
+      "id": "admin.js.fd_type_checkbox",
+      "text": "Checkboxes"
+    },
+    {
+      "id": "admin.js.fd_type_consent",
+      "text": "Consent"
+    },
+    {
+      "id": "admin.js.fd_type_date",
+      "text": "Date"
+    },
+    {
+      "id": "admin.js.fd_type_divider",
+      "text": "Divider"
+    },
+    {
+      "id": "admin.js.fd_type_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.js.fd_type_file",
+      "text": "File upload"
+    },
+    {
+      "id": "admin.js.fd_type_heading",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.js.fd_type_hidden",
+      "text": "Hidden value"
+    },
+    {
+      "id": "admin.js.fd_type_number",
+      "text": "Number"
+    },
+    {
+      "id": "admin.js.fd_type_paragraph",
+      "text": "Text block"
+    },
+    {
+      "id": "admin.js.fd_type_phone",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.js.fd_type_radio",
+      "text": "Single choice"
+    },
+    {
+      "id": "admin.js.fd_type_select",
+      "text": "Dropdown"
+    },
+    {
+      "id": "admin.js.fd_type_text",
+      "text": "Short text"
+    },
+    {
+      "id": "admin.js.fd_type_textarea",
+      "text": "Long text"
+    },
+    {
+      "id": "admin.js.fd_type_url",
+      "text": "Website"
+    },
+    {
+      "id": "admin.js.fd_value",
+      "text": "Value"
+    },
+    {
+      "id": "admin.js.fd_value_from",
+      "text": "Value comes from"
+    },
+    {
+      "id": "admin.js.fd_value_invalid",
+      "text": "That value is not valid."
+    },
+    {
+      "id": "admin.js.fd_width",
+      "text": "Width"
+    },
+    {
+      "id": "admin.js.fd_width_full",
+      "text": "Full"
+    },
+    {
+      "id": "admin.js.fd_width_half",
+      "text": "Half"
+    },
+    {
+      "id": "admin.js.fd_width_third",
+      "text": "Third"
+    },
+    {
+      "id": "admin.js.file_too_large",
+      "text": "Too large (the limit is {mb} MB)."
+    },
+    {
+      "id": "admin.js.file_type",
+      "text": "This file type is not allowed."
+    },
+    {
+      "id": "admin.js.invalid_email",
+      "text": "{value} is not a valid email address"
+    },
+    {
+      "id": "admin.js.loading_audio",
+      "text": "Loading audio…"
+    },
+    {
+      "id": "admin.js.loading_documents",
+      "text": "Loading documents…"
+    },
+    {
+      "id": "admin.js.loading_dots",
+      "text": "Loading..."
+    },
+    {
+      "id": "admin.js.loading_images",
+      "text": "Loading images…"
+    },
+    {
+      "id": "admin.js.menu_actions_for",
+      "text": "Actions for {name}"
+    },
+    {
+      "id": "admin.js.menu_add_after",
+      "text": "Add an item after {name}"
+    },
+    {
+      "id": "admin.js.menu_added",
+      "text": "Item added. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_added_n",
+      "text": "{n} items added. They are not saved yet.",
+      "plural": {
+        "one": "{n} item added. It is not saved yet."
+      }
+    },
+    {
+      "id": "admin.js.menu_all_saved",
+      "text": "All changes saved"
+    },
+    {
+      "id": "admin.js.menu_choose_target",
+      "text": "Choose where to move this item, then use Move to again."
+    },
+    {
+      "id": "admin.js.menu_duplicated",
+      "text": "Item duplicated. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_first",
+      "text": "This item is already first."
+    },
+    {
+      "id": "admin.js.menu_hide_sub",
+      "text": "Hide sub-items of {name}"
+    },
+    {
+      "id": "admin.js.menu_indented",
+      "text": "Item indented. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_inside",
+      "text": "inside {name}"
+    },
+    {
+      "id": "admin.js.menu_item_level",
+      "text": "Item {n}, level {level}"
+    },
+    {
+      "id": "admin.js.menu_items",
+      "text": "Menu items"
+    },
+    {
+      "id": "admin.js.menu_kind_archive",
+      "text": "Archive"
+    },
+    {
+      "id": "admin.js.menu_kind_entity",
+      "text": "Page or post"
+    },
+    {
+      "id": "admin.js.menu_kind_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.js.menu_last",
+      "text": "This item is already last."
+    },
+    {
+      "id": "admin.js.menu_limit",
+      "text": "A menu holds at most {max} items."
+    },
+    {
+      "id": "admin.js.menu_load_failed",
+      "text": "Could not load pages"
+    },
+    {
+      "id": "admin.js.menu_moved",
+      "text": "Item moved. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_moved_down",
+      "text": "Item moved down. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_moved_up",
+      "text": "Item moved up. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_no_indent",
+      "text": "This item cannot be indented: it needs an item above it to go under."
+    },
+    {
+      "id": "admin.js.menu_no_link",
+      "text": "No link"
+    },
+    {
+      "id": "admin.js.menu_outdented",
+      "text": "Item moved out. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_pages_selected",
+      "text": "{n} pages selected",
+      "plural": {
+        "one": "{n} page selected"
+      }
+    },
+    {
+      "id": "admin.js.menu_removed",
+      "text": "Item removed with its sub-items. It is not saved yet."
+    },
+    {
+      "id": "admin.js.menu_show_sub",
+      "text": "Show sub-items of {name}"
+    },
+    {
+      "id": "admin.js.menu_this_item",
+      "text": "this item"
+    },
+    {
+      "id": "admin.js.menu_too_deep",
+      "text": "This item has too many levels under it to move there."
+    },
+    {
+      "id": "admin.js.menu_top_level",
+      "text": "top level"
+    },
+    {
+      "id": "admin.js.menu_top_level_already",
+      "text": "This item is already at the top level."
+    },
+    {
+      "id": "admin.js.menu_under",
+      "text": "Under {name}"
+    },
+    {
+      "id": "admin.js.menu_under_self",
+      "text": "An item cannot move under itself."
+    },
+    {
+      "id": "admin.js.menu_untitled",
+      "text": "Untitled item"
+    },
+    {
+      "id": "admin.js.msel_choose",
+      "text": "Choose {name}"
+    },
+    {
+      "id": "admin.js.msel_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.msel_no_match",
+      "text": "No match"
+    },
+    {
+      "id": "admin.js.msel_none",
+      "text": "None selected"
+    },
+    {
+      "id": "admin.js.msel_search",
+      "text": "Search {name}"
+    },
+    {
+      "id": "admin.js.msel_select",
+      "text": "Select {name}"
+    },
+    {
+      "id": "admin.js.n_files",
+      "text": "{n} files",
+      "plural": {
+        "one": "{n} file"
+      }
+    },
+    {
+      "id": "admin.js.n_selected",
+      "text": "{n} selected",
+      "plural": {
+        "one": "{n} selected"
+      }
+    },
+    {
+      "id": "admin.js.no_results",
+      "text": "No results"
+    },
+    {
+      "id": "admin.js.off",
+      "text": "off"
+    },
+    {
+      "id": "admin.js.on",
+      "text": "on"
+    },
+    {
+      "id": "admin.js.order_failed",
+      "text": "{name} was not moved. {reason} Reload the page to see the saved order."
+    },
+    {
+      "id": "admin.js.order_moved",
+      "text": "{name} moved to position {pos} of {total}."
+    },
+    {
+      "id": "admin.js.order_reload",
+      "text": "Reload the page and try again."
+    },
+    {
+      "id": "admin.js.passkey_add_cancelled",
+      "text": "Adding the passkey was cancelled."
+    },
+    {
+      "id": "admin.js.passkey_cancelled",
+      "text": "Passkey sign-in was cancelled."
+    },
+    {
+      "id": "admin.js.pick_audio",
+      "text": "Choose an audio file"
+    },
+    {
+      "id": "admin.js.pick_document",
+      "text": "Choose a document"
+    },
+    {
+      "id": "admin.js.pick_image",
+      "text": "Choose an image"
+    },
+    {
+      "id": "admin.js.picker_failed",
+      "text": "The library could not be loaded. Close this and try again."
+    },
+    {
+      "id": "admin.js.range_end",
+      "text": "Start {date}. Pick the end date."
+    },
+    {
+      "id": "admin.js.range_next",
+      "text": "Next month"
+    },
+    {
+      "id": "admin.js.range_prev",
+      "text": "Previous month"
+    },
+    {
+      "id": "admin.js.range_start",
+      "text": "Pick a start date, then an end date."
+    },
+    {
+      "id": "admin.js.remove_name",
+      "text": "Remove {name}"
+    },
+    {
+      "id": "admin.js.retry",
+      "text": "Retry"
+    },
+    {
+      "id": "admin.js.run_reach",
+      "text": "It may reach {host}."
+    },
+    {
+      "id": "admin.js.run_reach_none",
+      "text": "It may reach no other site."
+    },
+    {
+      "id": "admin.js.run_start",
+      "text": "Start run {name}"
+    },
+    {
+      "id": "admin.js.run_start_ok",
+      "text": "Start"
+    },
+    {
+      "id": "admin.js.run_start_title",
+      "text": "Start run?"
+    },
+    {
+      "id": "admin.js.run_start_with",
+      "text": "Start run {name} with:"
+    },
+    {
+      "id": "admin.js.run_started",
+      "text": "Started the {name} run."
+    },
+    {
+      "id": "admin.js.save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.js.saved",
+      "text": "Saved"
+    },
+    {
+      "id": "admin.js.saving",
+      "text": "Saving…"
+    },
+    {
+      "id": "admin.js.select_all",
+      "text": "Select all"
+    },
+    {
+      "id": "admin.js.sent_review",
+      "text": "Sent for review."
+    },
+    {
+      "id": "admin.js.seo_conflict",
+      "text": "Changed elsewhere"
+    },
+    {
+      "id": "admin.js.seo_conflict_list",
+      "text": "Changed elsewhere: {list}. Retry keeps yours."
+    },
+    {
+      "id": "admin.js.seo_failed",
+      "text": "Failed: retry"
+    },
+    {
+      "id": "admin.js.seo_is_now",
+      "text": "{name} is now {value}"
+    },
+    {
+      "id": "admin.js.ss_results",
+      "text": "{n} results",
+      "plural": {
+        "one": "{n} result"
+      }
+    },
+    {
+      "id": "admin.js.try_again",
+      "text": "That did not work. Try again."
+    },
+    {
+      "id": "admin.js.unsaved",
+      "text": "Unsaved changes"
+    },
+    {
+      "id": "admin.js.untitled_field",
+      "text": "Untitled field"
+    },
+    {
+      "id": "admin.js.up_answered",
+      "text": "The server answered {status}."
+    },
+    {
+      "id": "admin.js.up_failed_http",
+      "text": "The upload failed (HTTP {status})."
+    },
+    {
+      "id": "admin.js.up_failed_some",
+      "text": "Uploaded {done} of {total}. {failed} failed.{retry}"
+    },
+    {
+      "id": "admin.js.up_network",
+      "text": "Network error."
+    },
+    {
+      "id": "admin.js.up_retry_hint",
+      "text": " Retry failed sends them again."
+    },
+    {
+      "id": "admin.js.up_sending",
+      "text": "Sending {done} of {total}"
+    },
+    {
+      "id": "admin.js.up_uploading",
+      "text": "Uploading {name}"
+    },
+    {
+      "id": "admin.js.up_with_notes",
+      "text": "Uploaded {done} of {total}, with notes."
+    },
+    {
+      "id": "admin.js.upload_failed",
+      "text": "The upload failed."
+    },
+    {
+      "id": "admin.js.upload_files",
+      "text": "Upload {n} files",
+      "plural": {
+        "one": "Upload {n} file"
+      }
+    },
+    {
+      "id": "admin.js.uploading",
+      "text": "Uploading {names}…"
+    },
+    {
+      "id": "admin.js.uploading_pct",
+      "text": "Uploading {names}… {pct}%"
+    },
+    {
+      "id": "admin.js.waiting",
+      "text": "Waiting…"
+    },
+    {
+      "id": "admin.language.english",
+      "text": "English"
+    },
+    {
+      "id": "admin.language.gone",
+      "text": "{name} has no admin text now, so {used} is used."
+    },
+    {
+      "id": "admin.language.install_hint",
+      "text": "No other language offers admin text yet? Install a language pack that includes admin text."
+    },
+    {
+      "id": "admin.language.invalid",
+      "text": "Choose one of the listed languages."
+    },
+    {
+      "id": "admin.language.label",
+      "text": "Language"
+    },
+    {
+      "id": "admin.language.packs",
+      "text": "Language packs"
+    },
+    {
+      "id": "admin.language.profile_help",
+      "text": "Applies to you only. Other users keep their own choice."
+    },
+    {
+      "id": "admin.language.save",
+      "text": "Save"
+    },
+    {
+      "id": "admin.language.saved",
+      "text": "Admin language saved."
+    },
+    {
+      "id": "admin.language.site_default",
+      "text": "Site default ({name})"
+    },
+    {
+      "id": "admin.language.site_help",
+      "text": "Default for users who have not chosen their own."
+    },
+    {
+      "id": "admin.language.title",
+      "text": "Admin language"
+    },
+    {
+      "id": "admin.nav.analytics",
+      "text": "Analytics"
+    },
+    {
+      "id": "admin.nav.comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.nav.content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.nav.forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.nav.group_customize",
+      "text": "Customize"
+    },
+    {
+      "id": "admin.nav.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.nav.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.nav.media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.nav.overview",
+      "text": "Overview"
+    },
+    {
+      "id": "admin.nav.plugins",
+      "text": "Plugins"
+    },
+    {
+      "id": "admin.nav.review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.nav.settings",
+      "text": "Settings"
+    },
+    {
+      "id": "admin.nav.theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.profile.complete_intro",
+      "text": "This is how you appear as an author on the site."
+    },
+    {
+      "id": "admin.profile.complete_title",
+      "text": "Complete your profile"
+    },
+    {
+      "id": "admin.profile.save_continue",
+      "text": "Save and continue"
+    },
+    {
+      "id": "admin.security.add_passkey",
+      "text": "Add a passkey"
+    },
+    {
+      "id": "admin.security.app_desc",
+      "text": "A 6-digit code from an app on your phone."
+    },
+    {
+      "id": "admin.security.app_title",
+      "text": "Authenticator app"
+    },
+    {
+      "id": "admin.security.cant_scan",
+      "text": "Can't scan? Type this key into the app:"
+    },
+    {
+      "id": "admin.security.code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.security.code_failed",
+      "text": "That code did not work. Check the app and try again."
+    },
+    {
+      "id": "admin.security.codes_back",
+      "text": "Back to two-step sign-in"
+    },
+    {
+      "id": "admin.security.codes_card",
+      "text": "Recovery codes"
+    },
+    {
+      "id": "admin.security.codes_desc",
+      "text": "One-time codes for when you lose your device."
+    },
+    {
+      "id": "admin.security.codes_gone",
+      "text": "These codes were shown once and can no longer be displayed. Get new codes from the Security page."
+    },
+    {
+      "id": "admin.security.codes_left",
+      "text": "{left} of {total} left."
+    },
+    {
+      "id": "admin.security.codes_new",
+      "text": "Get new codes"
+    },
+    {
+      "id": "admin.security.codes_none",
+      "text": "Recovery codes are made when you set up a method."
+    },
+    {
+      "id": "admin.security.codes_save_desc",
+      "text": "Each code works once. They will not be shown again."
+    },
+    {
+      "id": "admin.security.codes_save_title",
+      "text": "Save these codes now"
+    },
+    {
+      "id": "admin.security.codes_saved",
+      "text": "I saved them"
+    },
+    {
+      "id": "admin.security.codes_title",
+      "text": "Your recovery codes"
+    },
+    {
+      "id": "admin.security.col_added",
+      "text": "Added"
+    },
+    {
+      "id": "admin.security.col_used",
+      "text": "Last used"
+    },
+    {
+      "id": "admin.security.confirm_code",
+      "text": "Confirm the code"
+    },
+    {
+      "id": "admin.security.confirm_first",
+      "text": "Confirm your password first."
+    },
+    {
+      "id": "admin.security.intro",
+      "text": "Ask for a second proof after your password."
+    },
+    {
+      "id": "admin.security.last_factor",
+      "text": "Your site requires two-step sign-in. Add another method before removing this one."
+    },
+    {
+      "id": "admin.security.need_factor",
+      "text": "Set up an authenticator app or a passkey first."
+    },
+    {
+      "id": "admin.security.never",
+      "text": "Never"
+    },
+    {
+      "id": "admin.security.no_passkey",
+      "text": "That passkey does not exist."
+    },
+    {
+      "id": "admin.security.no_passkeys",
+      "text": "No passkeys"
+    },
+    {
+      "id": "admin.security.no_passkeys_body",
+      "text": "Add one to sign in without a password."
+    },
+    {
+      "id": "admin.security.off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.security.on",
+      "text": "On"
+    },
+    {
+      "id": "admin.security.passkey_add_button",
+      "text": "Add passkey"
+    },
+    {
+      "id": "admin.security.passkey_added",
+      "text": "Passkey {name} added."
+    },
+    {
+      "id": "admin.security.passkey_desc",
+      "text": "Use your device's fingerprint, face or screen lock, or a security key."
+    },
+    {
+      "id": "admin.security.passkey_name_help",
+      "text": "For example the device it lives on."
+    },
+    {
+      "id": "admin.security.passkey_name_title",
+      "text": "Name this passkey"
+    },
+    {
+      "id": "admin.security.passkey_needs_js",
+      "text": "Adding a passkey needs JavaScript and a browser that supports passkeys."
+    },
+    {
+      "id": "admin.security.passkey_removed",
+      "text": "Passkey removed."
+    },
+    {
+      "id": "admin.security.passkey_title",
+      "text": "Add a passkey"
+    },
+    {
+      "id": "admin.security.passkeys",
+      "text": "Passkeys"
+    },
+    {
+      "id": "admin.security.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.security.remove_passkey",
+      "text": "Remove passkey"
+    },
+    {
+      "id": "admin.security.remove_passkey_confirm",
+      "text": "{name} can no longer be used to sign in."
+    },
+    {
+      "id": "admin.security.required_body",
+      "text": "Your site asks for two-step sign-in. Keep at least one method."
+    },
+    {
+      "id": "admin.security.required_title",
+      "text": "Required on this site"
+    },
+    {
+      "id": "admin.security.scan_desc",
+      "text": "Scan the code with an authenticator app, then enter the 6-digit code it shows."
+    },
+    {
+      "id": "admin.security.scan_title",
+      "text": "Scan or type the key"
+    },
+    {
+      "id": "admin.security.set_up",
+      "text": "Set up"
+    },
+    {
+      "id": "admin.security.set_up_to_continue",
+      "text": "Set up two-step sign-in to continue."
+    },
+    {
+      "id": "admin.security.sign_in_again",
+      "text": "Sign in again."
+    },
+    {
+      "id": "admin.security.status",
+      "text": "Status:"
+    },
+    {
+      "id": "admin.security.title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.security.totp_removed",
+      "text": "Authenticator app removed."
+    },
+    {
+      "id": "admin.security.totp_title",
+      "text": "Set up an authenticator app"
+    },
+    {
+      "id": "admin.security.try_later",
+      "text": "That did not work. Try again in a moment."
+    },
+    {
+      "id": "admin.security.turn_on",
+      "text": "Turn on"
+    },
+    {
+      "id": "admin.sudo.code_label",
+      "text": "Code from your app"
+    },
+    {
+      "id": "admin.sudo.failed",
+      "text": "That did not work. Check your details and try again."
+    },
+    {
+      "id": "admin.sudo.intro",
+      "text": "You're about to change a security setting. Confirm your password to continue. You won't be asked again for 10 minutes."
+    },
+    {
+      "id": "admin.sudo.no_service",
+      "text": "Confirmation unavailable"
+    },
+    {
+      "id": "admin.sudo.resubmit",
+      "text": "Confirm your password, then submit the form again."
+    },
+    {
+      "id": "admin.sudo.signed_in_as",
+      "text": "Signed in as {email}"
+    },
+    {
+      "id": "admin.sudo.title",
+      "text": "Confirm it's you"
+    },
+    {
+      "id": "admin.sudo.unavailable",
+      "text": "We could not confirm that right now. Try again in a moment."
+    }
+  ]
+}

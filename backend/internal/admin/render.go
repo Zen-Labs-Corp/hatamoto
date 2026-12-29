@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/config"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/runenv"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -120,6 +121,10 @@ var embedded struct {
 // Crumb is one breadcrumb.
 type Crumb = ui.Crumb
 
+// ViewOnDate is the top bar's "View site on a date" control: the form's action
+// and the site's time zone name for the help text.
+type ViewOnDate struct{ Action, Zone string }
+
 // View is the root template data of every page. Partials never read it
 // implicitly: they take explicit dict arguments.
 type View struct {
@@ -128,10 +133,13 @@ type View struct {
 	// vw answers what the signed-in user may do; viewer() falls back for test-built Views.
 	vw    viewer
 	Title string
-	// ContinueTo, when set, is a same-origin address the page opens by itself
-	// (a meta refresh, which the content security policy does not govern).
+	// ContinueTo, when set, is an address the page opens by itself (a meta refresh, which the
+	// content security policy does not govern): same-origin, or the validated redirect address
+	// of an MCP client (ADR 0020 §4).
 	ContinueTo string
 	Crumbs     []Crumb
+	// ViewOnDate is the top bar's "View site on a date" control; nil hides it.
+	ViewOnDate *ViewOnDate
 	SiteName   string
 	// Brand is the admin branding (name, logo, accent, managed-by line); its
 	// Name is SiteName.
@@ -139,13 +147,17 @@ type View struct {
 	// SiteURL is the public site the sidebar's "Open site" button opens.
 	SiteURL string
 	Lang    string
-	Theme   string
+	// Dir is "ltr" or "rtl", from Lang.
+	Dir   string
+	Theme string
 	// Density is "compact" or "comfortable"; only compact renders an attribute.
 	Density string
 	Path    string
 	// adminPath is the admin URL prefix of the instance that built the view;
 	// use prefix(), which falls back to the default for a hand-made View.
 	adminPath string
+	// loc is the admin text of Lang; the zero value means English.
+	loc i18n.Localizer
 	// speculation is the instance's prebuilt speculation rules JSON; empty for a hand-made View.
 	speculation template.HTML
 	// appVersion is the running build as the colophon shows it ("v1.4.2" or
@@ -363,6 +375,9 @@ func (a *Admin) funcMap() template.FuncMap {
 	return template.FuncMap{
 		// adminPath() is the prefix; adminPath "users" .ID joins parts under it.
 		"adminPath":   func(parts ...string) string { return a.url(parts...) },
+		"tr":          adminTr,
+		"trText":      adminTrText,
+		"trScript":    adminTrScript,
 		"fmtDate":     fmtDate,
 		"fmtDateTime": fmtDateTime,
 		"fmtTime":     fmtTime,
@@ -555,7 +570,7 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 	as, _ := a.state()
 	ctx := r.Context()
 	v := &View{
-		Title: title, SiteName: a.deps.SiteNameFallback, Lang: "en", Theme: themeOf(r), Density: densityOf(r), Path: r.URL.Path, adminPath: a.adminPath, speculation: a.speculation, appVersion: a.appVersion,
+		Title: title, SiteName: a.deps.SiteNameFallback, Theme: themeOf(r), Density: densityOf(r), Path: r.URL.Path, adminPath: a.adminPath, speculation: a.speculation, appVersion: a.appVersion,
 		Nonce: Nonce(ctx), CSRF: csrfToken(ctx), Assets: as, User: userFrom(ctx), vw: a.viewerOf(ctx),
 	}
 	v.SiteNotices = v.viewer().Can(authz.ActionSettingsManage)
@@ -589,6 +604,16 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 			v.NoSiteAddress = cfg.SetupCompletedAt != nil && a.deps.BaseURL != nil && a.siteAddress(r) == ""
 		}
 	}
+	v.loc = a.adminLocalizer(ctx, cfg, v.User)
+	v.Lang = v.loc.Locale()
+	v.Dir = viewDir(v.Lang)
+	if a.deps.AsOfLink != nil && v.viewer().Can(authz.ActionAuditRead) {
+		zone := "UTC"
+		if cfg != nil && cfg.Timezone != "" {
+			zone = cfg.Timezone
+		}
+		v.ViewOnDate = &ViewOnDate{Action: a.adminPath + historyRel + "/view", Zone: zone}
+	}
 	v.Brand = brandFrom(cfg, v.SiteName, string(as.Tokens))
 	v.SiteName = v.Brand.Name
 	v.SiteURL = "/"
@@ -599,6 +624,9 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 	v.Section, v.Tab = areaLocateAmong(a.areaSet(), a.adminPath, r.URL.Path)
 	if v.User != nil {
 		v.Nav = a.nav.For(v.viewer(), r.URL.Path)
+		if v.Lang != "en" {
+			localizeNav(v.Nav, v.loc)
+		}
 		if v.Section == "" && isPluginsPath(a.adminPath, r.URL.Path) {
 			v.pluginNav = a.pluginsNavFor(v.viewer(), r.URL.Path)
 		}
@@ -623,7 +651,7 @@ var errRender = errors.New("admin: render failed")
 // block. A template error becomes a 500 page, never a half-written response.
 func (a *Admin) Render(w http.ResponseWriter, r *http.Request, status int, page string, v *View) {
 	if a.render(w, r, status, page, v) != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		a.httpErrorT(w, r, http.StatusInternalServerError, msgErrInternal)
 	}
 }
 

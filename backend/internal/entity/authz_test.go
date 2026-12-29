@@ -20,6 +20,7 @@ import (
 type scheduleRepo struct {
 	*mockEntityRepository
 	scheduled, updated int
+	last               *UpdateEntityInput // input of the latest Update
 }
 
 func (r *scheduleRepo) Schedule(_ context.Context, id uuid.UUID, _ *uuid.UUID, _ time.Time) (*Entity, error) {
@@ -31,6 +32,7 @@ func (r *scheduleRepo) Schedule(_ context.Context, id uuid.UUID, _ *uuid.UUID, _
 
 func (r *scheduleRepo) Update(ctx context.Context, id uuid.UUID, u *uuid.UUID, in *UpdateEntityInput) (*Entity, error) {
 	r.updated++
+	r.last = in
 	return r.mockEntityRepository.Update(ctx, id, u, in)
 }
 

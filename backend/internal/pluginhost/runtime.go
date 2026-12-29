@@ -410,6 +410,9 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 		if hook == sdk.AccessGate.Name && !m.AccessProvider {
 			continue // only the site's access provider answers access.gate
 		}
+		if hook == sdk.AnswersRewriteF.Name && !m.RewriteProvider {
+			continue // only the site's rewrite provider answers answers.rewrite
+		}
 		if p := filterGrant(hook); p != "" && !r.caps.grants.Has(name, p) {
 			continue // not granted: the filter is not registered
 		}
@@ -420,6 +423,8 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 				reg.AddFilter(hook, 0, r.accessVisitorFilter(m, r.filter(name, export)))
 			} else if hook == sdk.AccessGate.Name {
 				reg.AddFilter(hook, 0, r.accessGateFilter(m, r.filter(name, export)))
+			} else if hook == sdk.AnswersRewriteF.Name {
+				reg.AddFilter(hook, 0, r.answersRewriteFilter(m, r.filter(name, export)))
 			} else {
 				reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
 			}
@@ -437,6 +442,8 @@ func filterGrant(hook string) sdk.Permission {
 		return sdk.PermEntitiesFilter
 	case sdk.CommentCheckF.Name, sdk.CommentDraftF.Name:
 		return sdk.PermCommentsRead
+	case sdk.AnswersRewriteF.Name:
+		return sdk.PermAnswersRewrite
 	}
 	return ""
 }

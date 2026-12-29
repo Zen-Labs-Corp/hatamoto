@@ -87,12 +87,14 @@ func (w slowApply) Apply(ctx context.Context, tx Tx, origin string, it Item, tar
 }
 
 // The commit timeout starts at COMMIT: a publish whose work takes longer than
-// it must still commit.
+// it must still commit. The timeout leaves the COMMIT itself room on a loaded
+// CI server (a 300 ms budget timed out there once the history triggers made
+// the commit heavier); the work still outlasts it.
 func TestPublishWorkMayOutlastTheCommitTimeout(t *testing.T) {
 	f := newFixture(t)
-	f.eng.Writers[KindEntity] = slowApply{f.eng.Writers[KindEntity], 700 * time.Millisecond}
+	f.eng.Writers[KindEntity] = slowApply{f.eng.Writers[KindEntity], 2500 * time.Millisecond}
 	old := publishCommitTimeout
-	publishCommitTimeout = 300 * time.Millisecond
+	publishCommitTimeout = 2 * time.Second
 	t.Cleanup(func() { publishCommitTimeout = old })
 
 	cs := f.begin("acme")

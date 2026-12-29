@@ -1,6 +1,6 @@
 // The entity (Details) form: the save indicator beside Save, and the parent chip that follows the picker.
 // The indicator is the shared hm/savestate: only data-state and the text change.
-const SAVED = { unsaved: "Unsaved changes", saving: "Saving…" };
+import { tx } from "@hm/shelllogic";
 
 /** The label of the option a select has chosen (the picker's "Services", not its value). */
 export function selectedLabel(select) {
@@ -10,6 +10,7 @@ export function selectedLabel(select) {
 
 /** Wires one form. */
 export function mountEntityForm(form) {
+  const SAVED = { unsaved: tx(form, "admin.js.unsaved", "Unsaved changes"), saving: tx(form, "admin.js.saving", "Saving…") };
   const state = form.querySelector("[data-hm-ef-status] .hm-savestate");
   const text = state?.querySelector(".hm-savestate__text");
   const chip = form.querySelector("[data-hm-parent-chip] .hm-badge");

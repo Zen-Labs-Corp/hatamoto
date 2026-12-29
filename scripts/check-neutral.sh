@@ -56,7 +56,8 @@ ALLOW=$(printf '%s\t%s\n' \
   'deploy/channels/freshness.service'        '^(EnvironmentFile=-%h/\.config/hatamoto/freshness\.env|Environment=PATH=%h/\.local/bin:|ExecStart=%h/\.local/bin/hatamoto-check-channel-freshness )' \
   'docs/CHANGELOG_RELEASE_HOOKS.md'          '^(WorkingDirectory=%h/src/hatamoto/backend|ExecStartPre=/usr/bin/git -C %h/src/hatamoto fetch )' \
   'backend/internal/wpimport/navigation_test.go' 'wp:navigation \{.*\\?"overlay(Menu|BackgroundColor)\\?":' \
-  'backend/internal/wpimport/testdata/block-home.html' '^<!-- wp:cover \{.*"overlayColor":')
+  'backend/internal/wpimport/testdata/block-home.html' '^<!-- wp:cover \{.*"overlayColor":' \
+  'backend/internal/wpimport/testdata/shop/featured-product.html' '<div class="background-dim__overlay" ')
 # .neutral-private: "ban <ERE>" adds banned terms; "allow <file> <ERE>" adds an
 # allowed (file, line) pair; blank lines and # comments are skipped.
 PRIVATE_BANNED=""

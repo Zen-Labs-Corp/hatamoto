@@ -2,6 +2,9 @@
 // They float over the top of the canvas, so showing one never moves the page. Each is tagged data-banner
 // (conflict | recovery) so a successful save clears the conflict and nothing else.
 import { h, actButton } from "@hm/builder/dom";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** Puts node in the banner area as the one banner of its kind. */
 function show(banner, kind, node) {
@@ -18,10 +21,10 @@ export function conflict(banner, saver, { versionsUrl = "" } = {}) {
     h(
       "div",
       { class: "hm-flash hm-flash--error", role: "alert" },
-      h("span", { text: "Someone else saved this page while you were editing. Your changes are still here and are not saved yet." }),
-      actButton("Keep my version", { onclick: () => saver.resolve("overwrite") }),
-      actButton("Load their version", { onclick: () => (saver.leave(), location.reload()) }),
-      versionsUrl && h("a", { href: versionsUrl, target: "_blank", rel: "noopener", text: "Compare in Versions" }),
+      h("span", { text: tx(bsT(), "admin.js.bs_conflict_banner", "Someone else saved this page while you were editing. Your changes are still here and are not saved yet.") }),
+      actButton(tx(bsT(), "admin.js.bs_keep_mine", "Keep my version"), { onclick: () => saver.resolve("overwrite") }),
+      actButton(tx(bsT(), "admin.js.bs_load_theirs", "Load their version"), { onclick: () => (saver.leave(), location.reload()) }),
+      versionsUrl && h("a", { href: versionsUrl, target: "_blank", rel: "noopener", text: tx(bsT(), "admin.js.bs_compare_versions", "Compare in Versions") }),
     ),
   );
 }
@@ -33,9 +36,9 @@ export function recovery(banner, saver, found, restore) {
   const close = () => node.remove();
   const dismiss = () => (saver.discardLocal(), close());
   node.append(
-    h("span", { text: stale ? "Unsaved changes from an older version of this page were kept for you." : "Unsaved changes from your last visit were kept for you." }),
-    !stale && actButton("Restore my unsaved changes", { onclick: () => (restore() ? close() : dismiss()) }),
-    actButton("Discard them", { onclick: dismiss }),
+    h("span", { text: stale ? tx(bsT(), "admin.js.bs_recover_stale", "Unsaved changes from an older version of this page were kept for you.") : tx(bsT(), "admin.js.bs_recover_kept", "Unsaved changes from your last visit were kept for you.") }),
+    !stale && actButton(tx(bsT(), "admin.js.bs_recover_restore", "Restore my unsaved changes"), { onclick: () => (restore() ? close() : dismiss()) }),
+    actButton(tx(bsT(), "admin.js.bs_recover_discard", "Discard them"), { onclick: dismiss }),
   );
   show(banner, "recovery", node);
 }
@@ -53,6 +56,6 @@ export function note(banner, text) {
     if (to && !to.matches?.("a[href],button,input,select,textarea,[tabindex]")) to.setAttribute("tabindex", "-1");
     to?.focus?.();
   };
-  node.append(actButton("Dismiss note", { onclick: dismiss }));
+  node.append(actButton(tx(bsT(), "admin.js.bs_dismiss_note", "Dismiss note"), { onclick: dismiss }));
   show(banner, "note", node);
 }

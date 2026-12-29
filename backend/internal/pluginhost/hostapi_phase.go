@@ -3,6 +3,7 @@ package pluginhost
 import (
 	"context"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/sdk"
 )
 
@@ -165,11 +166,28 @@ var fetchReads = map[string]bool{
 // transform phase of a cron started run whose approval carries read_store.
 var runStoreReads = map[string]bool{sdk.FnKVGet: true, sdk.FnKVList: true, sdk.FnDBQuery: true}
 
+// readOnlyFns are the host functions a plugin may call while the site renders from a
+// read-only content source (a past view): pure reads and computation. Every other
+// function is refused there, so a hook cannot write on behalf of a view of the past.
+var readOnlyFns = map[string]bool{
+	"permissions": true, sdk.FnLog: true, sdk.FnSettingsGet: true, sdk.FnSiteInfo: true,
+	sdk.FnEntitiesGet: true, sdk.FnEntitiesList: true, sdk.FnEntitiesTranslations: true, sdk.FnEntitiesSlugTaken: true,
+	sdk.FnTermsList: true, sdk.FnTermsGet: true, sdk.FnMenusGet: true, sdk.FnMenusList: true,
+	sdk.FnMediaGet: true, sdk.FnMediaList: true, sdk.FnRedirectsList: true,
+	sdk.FnKVGet: true, sdk.FnKVList: true, sdk.FnDBQuery: true,
+	sdk.FnFormsList: true, sdk.FnFormsSubmissions: true,
+	sdk.FnCommentsThread: true, sdk.FnCommentsCounts: true, sdk.FnCommentsByAuthor: true, sdk.FnCommentsSubtree: true,
+	sdk.FnAccessVisitor: true, sdk.FnDataSeal: true, sdk.FnDataOpen: true,
+}
+
 // phaseGate is the single run/phase check every host call passes. Outside a
 // run, run-only functions are refused and everything else behaves as it
 // always did. Inside a run only the functions classified for the current
 // phase are allowed.
 func phaseGate(ctx context.Context, name string) error {
+	if contentsource.ReadOnly(ctx) && !readOnlyFns[name] {
+		return herr(sdk.ErrPhaseDenied, "%s is not available while viewing the past", name)
+	}
 	rc, inRun := RunFrom(ctx)
 	if !inRun {
 		if runOnly[name] {

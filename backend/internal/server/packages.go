@@ -8,6 +8,7 @@ import (
 
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/editionstate"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
@@ -96,7 +97,12 @@ func (s *Server) setupPackages() {
 			})
 		}
 	}
+	if s.db != nil {
+		opts.History = history.NewStore(s.db).WithRetention(s.historyCap)
+	}
+	s.wireLanguagePacks(&opts)
 	s.packages = packages.NewManager(opts)
+	s.servePacks()
 	if s.plugins != nil {
 		s.plugins.SetGrantPolicy(s.packages.CheckGrant)
 		s.plugins.SetScriptsDeny(s.packages.ScriptsRefused)
@@ -135,4 +141,13 @@ func (s *Server) onThemeChange(ctx context.Context) {
 	}
 	s.invalidateRendered(ctx)
 	s.staticTrigger.Notify("theme", true)
+}
+
+// historyCap reads the owner's history cap. setupPackages runs before siteConfig is set,
+// so it is read on each call; no site config means no cap.
+func (s *Server) historyCap(ctx context.Context) (*int, error) {
+	if s.siteConfig == nil {
+		return nil, nil
+	}
+	return s.siteConfig.HistoryRetentionYears(ctx)
 }

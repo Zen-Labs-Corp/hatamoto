@@ -11,7 +11,7 @@
 .hm-pageheader__text p { color: var(--color-hai); }
 .hm-crumbs { min-width: 0; overflow-wrap: anywhere; }
 .hm-crumbs__list { display: flex; gap: var(--space-1-5); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--color-hai); }
-.hm-crumbs__list li + li::before { content: "/"; margin-right: var(--space-1-5); }
+.hm-crumbs__list li + li::before { content: "/"; margin-inline-end: var(--space-1-5); }
 .hm-crumbs__list a { color: var(--color-hai); text-decoration: none; }
 .hm-crumbs__list a:hover { color: var(--color-sumi); text-decoration: underline; }
 .hm-crumbs__list a:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }

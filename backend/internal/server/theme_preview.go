@@ -5,12 +5,15 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"html"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/render"
@@ -147,40 +150,196 @@ func (p *themePreview) start(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// forRequest answers a preview start, or returns the handlers to use for r:
-// h itself, or a copy that renders with the preview engine and never caches.
-func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, bool) {
+// forRequest answers a preview start, or returns the handlers, writer and request to use
+// for r: the originals, or copies that render with another engine and never cache (an
+// as-of view of the past, or a theme preview; as-of wins).
+func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, http.ResponseWriter, *http.Request, bool) {
+	if h.asOfReq == nil {
+		if src := exportAsOfFrom(r.Context()); src != nil {
+			// A CLI render: the source goes on the context here, not before, because
+			// contentsource.From below would skip the engine.
+			eng, err := src.engineFor()
+			if err != nil {
+				http.Error(w, "as-of render unavailable", http.StatusInternalServerError)
+				return nil, w, r, true
+			}
+			hp := *h
+			hp.engine, hp.uncached, hp.log404, hp.asOfReq, hp.asOfPlain = eng, true, nil, src, true
+			return &hp, &asOfWriter{ResponseWriter: w}, r.WithContext(contentsource.With(r.Context(), src)), false
+		}
+	}
+	if h.asOfReq != nil || contentsource.From(r.Context()) != nil {
+		return h, w, r, false // already as-of (handleFormPage -> catch-all)
+	}
+	if src, ok := h.asOfGate.requestSource(r); ok {
+		if eng, err := src.engineFor(); err == nil {
+			hp := *h
+			hp.engine, hp.uncached, hp.log404, hp.asOfReq = eng, true, nil, src
+			ctx := contentsource.With(r.Context(), src)
+			if src.themeInfo != nil {
+				info := *src.themeInfo // a copy per request: the retry writes Fallback
+				ctx = withAsOfTheme(ctx, &info)
+			}
+			if src.old {
+				hp.asOfFallback = src.todayEngine
+				if hp.buildView != nil {
+					hp.buildView = inPreviewTheme(h.buildView, eng.ThemeName())
+				}
+			}
+			return &hp, newAsOfWriter(w), r.WithContext(ctx), false
+		} else if h.logger != nil {
+			h.logger.Warn("as-of: engine unavailable", "error", err)
+		}
+	}
 	if h.preview.start(w, r) {
-		return nil, true
+		return nil, w, r, true
 	}
 	eng := h.preview.engine(r)
 	if eng == nil {
-		return h, false
+		return h, w, r, false
 	}
 	hp := *h
 	hp.engine, hp.uncached = eng, true
 	if h.buildView != nil {
 		hp.buildView = inPreviewTheme(h.buildView, eng.ThemeName())
 	}
-	return &hp, false
+	return &hp, w, r, false
 }
 
-// overrideAssets makes the active engine serve the preview theme's assets to
-// requests carrying a preview cookie (its stylesheet is fingerprinted per theme).
-func overrideAssets(p *themePreview, active *render.Engine) {
-	if p == nil {
+// overrideAssets makes the active engine serve another theme's assets: the as-of
+// view's theme for a verified past-date request, else the preview theme's for
+// requests carrying a preview cookie (the stylesheet is fingerprinted per theme).
+func overrideAssets(p *themePreview, g *asOfGate, active *render.Engine) {
+	if p == nil && g == nil {
 		return
 	}
 	active.OverrideAssets(func(r *http.Request) http.Handler {
-		eng := p.engine(r)
+		var eng *render.Engine
+		if g != nil && asOfPresent(r) {
+			if src, ok := g.requestSource(r); ok {
+				if eng, _ = src.engineFor(); eng != nil {
+					return privateAssets(eng.AssetHandler(), func() http.Handler {
+						if te, err := src.todayEngine(); err == nil {
+							if e, ok := te.(*render.Engine); ok {
+								return e.AssetHandler()
+							}
+						}
+						return nil
+					})
+				}
+			}
+		}
+		if p != nil {
+			eng = p.engine(r)
+		}
 		if eng == nil {
 			return nil
 		}
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Cache-Control", cachePrivate)
-			eng.AssetHandler().ServeHTTP(w, r)
-		})
+		return privateAssets(eng.AssetHandler(), nil)
 	})
+}
+
+// privateAssets serves another theme's assets with private, no-store, whatever
+// the asset handler sets, so a shared cache never keeps them under a live URL.
+// A 404 from h falls through to today (when not nil): a page rendered in today's
+// theme after the old one failed links today's bundle, not the old one's. The
+// retry starts from the headers the request came in with, not the 404's.
+func privateAssets(h http.Handler, today func() http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var saved http.Header
+		if today != nil {
+			saved = w.Header().Clone()
+		}
+		pw := &privateWriter{ResponseWriter: w, out: w, hold404: today != nil}
+		h.ServeHTTP(pw, r)
+		if !pw.held {
+			return
+		}
+		if th := today(); th != nil {
+			hdr := w.Header()
+			for k := range hdr {
+				delete(hdr, k)
+			}
+			for k, v := range saved {
+				hdr[k] = v
+			}
+			pw.held, pw.hold404 = false, false
+			th.ServeHTTP(pw, r)
+			return
+		}
+		pw.release()
+	})
+}
+
+// privateWriter forces Cache-Control to private, no-store when the header is
+// written and can hold back a 404 so another handler may answer instead.
+type privateWriter struct {
+	http.ResponseWriter
+	// out receives the body; it is the same writer, held as an io.Writer.
+	out                  io.Writer
+	hold404, held, wrote bool
+	// escape is set when the handler answered with HTML (an error page or a
+	// redirect link echoing the request path); assets are never HTML.
+	escape bool
+}
+
+func (p *privateWriter) WriteHeader(code int) {
+	if p.wrote || p.held {
+		return
+	}
+	if p.hold404 && code == http.StatusNotFound {
+		p.held = true
+		return
+	}
+	p.wrote = true
+	p.ResponseWriter.Header().Set("Cache-Control", cachePrivate)
+	p.ResponseWriter.Header().Set("X-Content-Type-Options", "nosniff")
+	if !staticAssetType(p.ResponseWriter.Header().Get("Content-Type")) {
+		// Anything that is not a known static asset (error pages, redirect
+		// links echoing the request path) is served as escaped plain text.
+		p.escape = true
+		p.ResponseWriter.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		p.ResponseWriter.Header().Del("Content-Length")
+	}
+	p.ResponseWriter.WriteHeader(code)
+}
+
+func (p *privateWriter) Write(b []byte) (int, error) {
+	if p.held {
+		return len(b), nil
+	}
+	if !p.wrote {
+		p.WriteHeader(http.StatusOK)
+	}
+	if p.escape {
+		if _, err := io.WriteString(p.out, html.EscapeString(string(b))); err != nil {
+			return 0, err
+		}
+		return len(b), nil
+	}
+	return p.out.Write(b)
+}
+
+// staticAssetType reports whether ct is a non-HTML static asset type that may
+// be passed through unescaped.
+func staticAssetType(ct string) bool {
+	ct = strings.ToLower(strings.TrimSpace(strings.SplitN(ct, ";", 2)[0]))
+	switch {
+	case strings.HasPrefix(ct, "image/"), strings.HasPrefix(ct, "font/"), strings.HasPrefix(ct, "audio/"), strings.HasPrefix(ct, "video/"):
+		return ct != "image/svg+xml"
+	}
+	switch ct {
+	case "text/css", "text/javascript", "application/javascript", "application/json",
+		"application/font-woff", "application/font-woff2", "application/octet-stream", "application/wasm":
+		return true
+	}
+	return false
+}
+
+// release sends the held 404 with an empty body.
+func (p *privateWriter) release() {
+	p.held, p.hold404 = false, false
+	p.WriteHeader(http.StatusNotFound)
 }
 
 // inPreviewTheme wraps a view builder so the view is built for the previewed

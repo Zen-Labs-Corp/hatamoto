@@ -139,7 +139,7 @@ psql "$DATABASE_URL" -c "SELECT day, kind, key, count FROM hatamoto_analytics_da
 > [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
-**Analytics** in the sidebar has six sections: **Overview**, **Content**, **Crawlers** (`<admin>/analytics/crawlers`), **Google** (`<admin>/analytics/google`), **Referrals** (`<admin>/analytics/referrals`) and **Health**. Every view except **Robots policy** has a date range, the last 30 days by default and at most 366 days.
+**Analytics** in the sidebar has seven sections: **Overview**, **Content**, **Answers** (`<admin>/analytics/answers`), **Crawlers** (`<admin>/analytics/crawlers`), **Google** (`<admin>/analytics/google`), **Referrals** (`<admin>/analytics/referrals`) and **Health**. Every view except **Robots policy** has a date range, the last 30 days by default and at most 366 days.
 
 | Crawlers view | Shows |
 |---|---|
@@ -150,6 +150,21 @@ psql "$DATABASE_URL" -c "SELECT day, kind, key, count FROM hatamoto_analytics_da
 | **Errors** | Fetches with status 400 or above, grouped by page and status. A 404 row has a **Create redirect** action. |
 | **Spoofed** | Recent hits that failed verification, with the claimed agent and the masked network. |
 | **Robots policy** | The policy per purpose. See [robots.txt and llms.txt](robots-llms.md#the-admin-screen). |
+
+### The Answers section
+
+**Answers** lists the published pages AI agents fetched most and scores each one for quotable facts. Open a page to see its text sentence by sentence, each marked as likely quoted or likely skipped, with the fixes that follow from the skipped ones. The score is a rule-based estimate for English text, not a prediction of what an AI tool will quote.
+
+If you hold the review right for plugin changes (`plugin.changeset.review`, which owners have) and a page has a skipped sentence, the **Fixes** card also shows a line about better wording:
+
+- With no rewrite plugin installed, the line says so and there is no button. With more than one installed, **Make a draft** is off until you keep one.
+- With exactly one rewrite plugin, **Make a draft** sends it the locale and the skipped sentences that can be changed in place, at most 20, and nothing else from the page. Only that plugin is asked.
+- The reply becomes a suggested edit on the plugin's changeset page, opened by **Review the draft**. Nothing is published until you approve it there. If nobody decides, the suggestion is deleted after 72 hours.
+- A press is refused while a suggestion for the page is open, or while another draft for it is being made.
+- Sentences that cross a link or formatting, or that appear more than once, are left as they were, and the line says how many are sent. The same goes for any sentence the plugin does not answer. Pages built from blocks are not drafted.
+- If the plugin is missing, busy, paused, slow or gives nothing usable, the page shows an error and no draft is made.
+
+Plugins offer this through the [`answers.rewrite` filter](../plugins/hooks-and-events.md#answers-rewrite).
 
 ### Search engines on the Crawlers section
 

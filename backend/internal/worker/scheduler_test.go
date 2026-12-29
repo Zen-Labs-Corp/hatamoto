@@ -181,7 +181,7 @@ type pruneCounter struct {
 	calls atomic.Int32
 }
 
-func (p *pruneCounter) PruneVersions(context.Context, int) (int64, error) {
+func (p *pruneCounter) PruneVersions(context.Context, int, time.Time) (int64, error) {
 	p.calls.Add(1)
 	return 0, nil
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hatamoto.dev/core/internal/contentsource"
 	"slices"
 	"strconv"
 	"strings"
@@ -151,7 +152,7 @@ func (r *PostgresPublicRepository) GetPublishedBySlug(ctx context.Context, slug 
 	var e Entity
 	var s EntitySchema
 
-	err = conn.QueryRow(ctx, query, slug, VisibleLocales(ctx)).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), slug, VisibleLocales(ctx)).Scan(
 		&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
 		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt,
 		&e.Editorial,
@@ -193,7 +194,7 @@ func (r *PostgresPublicRepository) GetPublishedByID(ctx context.Context, entityI
 	var e Entity
 	var s EntitySchema
 
-	err = conn.QueryRow(ctx, query, entityID, VisibleLocales(ctx)).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), entityID, VisibleLocales(ctx)).Scan(
 		&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
 		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt,
 		&e.Editorial,
@@ -236,7 +237,7 @@ func (r *PostgresPublicRepository) GetPublishedByIDs(ctx context.Context, ids []
 		WHERE e.id = ANY($1) AND e.status = 'published' AND ` + HiddenPersonFor("$2") + `
 	`
 
-	rows, err := conn.Query(ctx, query, ids, VisibleLocales(ctx))
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), ids, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get published entities by IDs: %w", err)
 	}
@@ -289,11 +290,11 @@ func (r *PostgresPublicRepository) GetPublishedNames(ctx context.Context, ids []
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT e.id, e.name, s.name
 		FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
-		WHERE e.id = ANY($1) AND e.status = 'published' AND `+HiddenPersonFor("$2"), ids, VisibleLocales(ctx))
+		WHERE e.id = ANY($1) AND e.status = 'published' AND `+HiddenPersonFor("$2")), ids, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get published names: %w", err)
 	}
@@ -362,7 +363,7 @@ func (r *PostgresPublicRepository) listPublishedFiltered(ctx context.Context, sc
 	`
 	var total int
 	if withCount {
-		if err := conn.QueryRow(ctx, countQuery, append(append([]any{schemaSlugs}, condArgs...), VisibleLocales(ctx))...).Scan(&total); err != nil {
+		if err := conn.QueryRow(ctx, contentsource.Shadow(ctx, countQuery), append(append([]any{schemaSlugs}, condArgs...), VisibleLocales(ctx))...).Scan(&total); err != nil {
 			return nil, fmt.Errorf("failed to count published entities: %w", err)
 		}
 	}
@@ -382,7 +383,7 @@ func (r *PostgresPublicRepository) listPublishedFiltered(ctx context.Context, sc
 		LIMIT $` + strconv.Itoa(len(condArgs)+2) + ` OFFSET $` + strconv.Itoa(len(condArgs)+3) + `
 	`
 
-	rows, err := conn.Query(ctx, query, append(append([]any{schemaSlugs}, condArgs...), perPage, offset, VisibleLocales(ctx))...)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), append(append([]any{schemaSlugs}, condArgs...), perPage, offset, VisibleLocales(ctx))...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list published entities: %w", err)
 	}
@@ -445,7 +446,7 @@ func (r *PostgresPublicRepository) ListSeriesRows(ctx context.Context, schemaSlu
 		return nil, fmt.Errorf("failed to acquire connection: %w", err)
 	}
 	defer conn.Release()
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		SELECT e.id::text, e.name, e.slug, e.status, e.attributes, e.published_at
 		  FROM hatamoto_entities e
 		  JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
@@ -455,7 +456,7 @@ func (r *PostgresPublicRepository) ListSeriesRows(ctx context.Context, schemaSlu
 		   AND e.variant_key IS NULL
 		   AND `+HiddenPersonFor("$3")+`
 		 ORDER BY e.published_at, e.id
-	`, seriesSlug, schemaSlugs, VisibleLocales(ctx))
+	`), seriesSlug, schemaSlugs, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list series parts: %w", err)
 	}
@@ -534,7 +535,7 @@ func (r *PostgresPublicRepository) ListAllPublishedWithAttrs(ctx context.Context
 	if attrKeys == nil {
 		attrKeys = []string{}
 	}
-	rows, err := conn.Query(ctx, query, attrKeys, VisibleLocales(ctx))
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), attrKeys, VisibleLocales(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list published entities for sitemap: %w", err)
 	}
@@ -629,7 +630,7 @@ func (r *PostgresPublicRepository) homepageEntityID(ctx context.Context) (*uuid.
 
 	var homepageID *uuid.UUID
 	query := `SELECT homepage_entity_id FROM hatamoto_site_config WHERE id = TRUE`
-	err = conn.QueryRow(ctx, query).Scan(&homepageID)
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query)).Scan(&homepageID)
 	if err != nil || homepageID == nil {
 		return nil, ErrEntityNotFound
 	}
@@ -661,7 +662,7 @@ func (r *PostgresPublicRepository) getFirstPublishedPage(ctx context.Context) (*
 	var e Entity
 	var s EntitySchema
 
-	err = conn.QueryRow(ctx, query, VisibleLocales(ctx)).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), VisibleLocales(ctx)).Scan(
 		&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
 		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt,
 		&e.Editorial,
@@ -699,7 +700,7 @@ func (r *PostgresPublicRepository) GetAncestorSlugs(ctx context.Context, ids []u
 	}
 	defer conn.Release()
 
-	rows, err := conn.Query(ctx, `
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, `
 		WITH RECURSIVE ancestors AS (
 			SELECT id AS origin, parent_id AS anc, 1 AS depth
 			FROM hatamoto_entities
@@ -712,7 +713,7 @@ func (r *PostgresPublicRepository) GetAncestorSlugs(ctx context.Context, ids []u
 		)
 		SELECT a.origin, p.slug
 		FROM ancestors a JOIN hatamoto_entities p ON p.id = a.anc
-		ORDER BY a.origin, a.depth DESC`, ids)
+		ORDER BY a.origin, a.depth DESC`), ids)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get ancestors: %w", err)
 	}
@@ -752,7 +753,7 @@ func (r *PostgresPublicRepository) GetEntityPath(ctx context.Context, entityID u
 		ORDER BY depth DESC
 	`
 
-	rows, err := conn.Query(ctx, query, entityID)
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), entityID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get entity path: %w", err)
 	}
@@ -801,7 +802,7 @@ func (r *PostgresPublicRepository) publishedIDByPath(ctx context.Context, segmen
 	defer conn.Release()
 
 	var id uuid.UUID
-	err = conn.QueryRow(ctx, `
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, `
 		WITH RECURSIVE chain(id, depth) AS (
 			SELECT e.id, 1 FROM hatamoto_entities e
 			WHERE e.parent_id IS NULL AND e.variant_key IS NULL AND e.slug = ($1::text[])[1]
@@ -813,7 +814,7 @@ func (r *PostgresPublicRepository) publishedIDByPath(ctx context.Context, segmen
 		JOIN hatamoto_entities e ON e.id = c.id
 		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
 		WHERE c.depth = cardinality($1::text[]) AND e.status = 'published' AND s.slug = ANY($2) AND `+HiddenPersonFor("$3")+`
-		ORDER BY `+scopedLocaleFirstSQL("$3")+`, e.created_at, e.id LIMIT 1`, segments, schemaSlugs, VisibleLocales(ctx)).Scan(&id)
+		ORDER BY `+scopedLocaleFirstSQL("$3")+`, e.created_at, e.id LIMIT 1`), segments, schemaSlugs, VisibleLocales(ctx)).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrEntityNotFound
 	}
@@ -854,7 +855,7 @@ func (r *PostgresPublicRepository) GetPublishedBySlugAndSchemas(ctx context.Cont
 	var e Entity
 	var s EntitySchema
 
-	err = conn.QueryRow(ctx, query, slug, schemaSlugs, VisibleLocales(ctx)).Scan(
+	err = conn.QueryRow(ctx, contentsource.Shadow(ctx, query), slug, schemaSlugs, VisibleLocales(ctx)).Scan(
 		&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
 		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt,
 		&e.Editorial,
@@ -908,7 +909,7 @@ func (r *PostgresPublicRepository) ListPublishedByAttribute(ctx context.Context,
 		WHERE s.slug = ANY($1) AND e.status = 'published' AND e.attributes->>$2 = $3 AND ` + HiddenPersonFor("$4") + `
 	`
 	var total int
-	if err := conn.QueryRow(ctx, countQuery, schemaSlugs, attrKey, attrValue, VisibleLocales(ctx)).Scan(&total); err != nil {
+	if err := conn.QueryRow(ctx, contentsource.Shadow(ctx, countQuery), schemaSlugs, attrKey, attrValue, VisibleLocales(ctx)).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("failed to count entities by attribute: %w", err)
 	}
 
@@ -931,7 +932,7 @@ func (r *PostgresPublicRepository) ListPublishedByAttribute(ctx context.Context,
 		offset = 0
 	}
 
-	rows, err := conn.Query(ctx, query, schemaSlugs, attrKey, attrValue, limit, offset, VisibleLocales(ctx))
+	rows, err := conn.Query(ctx, contentsource.Shadow(ctx, query), schemaSlugs, attrKey, attrValue, limit, offset, VisibleLocales(ctx))
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list entities by attribute: %w", err)
 	}

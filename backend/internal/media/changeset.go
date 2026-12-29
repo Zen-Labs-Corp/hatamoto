@@ -269,6 +269,9 @@ func (s *Service) RemoveFiles(ctx context.Context, m *Media) {
 // RemoveFilesDetached is RemoveFiles for a failure path whose context may be
 // cancelled.
 func (s *Service) RemoveFilesDetached(ctx context.Context, m *Media) {
+	if s.keepFiles(ctx, m) {
+		return
+	}
 	st, _, err := s.storeFor(m.Private)
 	if err != nil {
 		s.logger.Warn("failed to remove private files", slog.String("error", err.Error()))

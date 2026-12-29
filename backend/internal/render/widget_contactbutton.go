@@ -19,6 +19,6 @@ func init() {
 		return struct {
 			Href  template.URL
 			Label string
-		}{href, contactLabel(channel, str(w.P, "label"))}, nil
+		}{href, contactLabel(localizerOf(w.View), channel, str(w.P, "label"))}, nil
 	})
 }

@@ -51,7 +51,7 @@ test("builder-inline-blur.mjs (it saves and publishes) refuses a non-loopback BA
 test("a refused Alt+Up/Down in the Navigator still reaches moveSelected, which announces why", () => {
   assert.match(src, /!acts\(action\) && !\(inTree && \(action === "moveup" \|\| action === "movedown"\)\)/);
   assert.match(src, /perform\(action, false, tr\)/);
-  assert.match(src, /if \(!op\) return announce\("It cannot move further that way"\)/);
+  assert.match(src, /if \(!op\) return announce\(tx\(bsT\(\), "admin\.js\.bs_cannot_move", "It cannot move further that way"\)\)/);
 });
 
 test("the Fit menu drives the canvas zoom, the Shortcuts item closes ⋯ before the sheet opens, device buttons keep their icon", () => {
@@ -74,7 +74,7 @@ test('"/" opens the section popover with a selection and falls back to the Inser
 test("inserting says Insert in history labels and announcements (the Add section line, pill and footer keep their name)", () => {
   assert.doesNotMatch(src, /label: "Add"|label: `Add |announce\(`Added |use Add after/);
   assert.match(src, /label: "Insert"/);
-  assert.match(src, /label: `Insert \$\{item\.name\}`/);
+  assert.match(src, /label: tx\(bsT\(\), "admin\.js\.bs_hl_insert", "Insert \{name\}", \{ name: item\.name \}\)/);
 });
 
 test("a section insert opens its Content tab before select(): insertItem (component, not keepOpen) and drop (component)", () => {

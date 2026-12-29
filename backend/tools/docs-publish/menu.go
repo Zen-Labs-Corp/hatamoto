@@ -10,8 +10,8 @@ import (
 // SidebarLocation is the menu location the docs layout reads.
 const SidebarLocation = "sidebar"
 
-// MenuItem is one item of the menus_update tool input (menuItemIn in
-// backend/internal/mcpserver/tools_content.go).
+// MenuItem is one item of the menus_update tool input (menu.ItemInput in
+// backend/internal/menu/plan.go).
 type MenuItem struct {
 	Key       string `json:"key"`
 	ParentKey string `json:"parent_key,omitempty"`

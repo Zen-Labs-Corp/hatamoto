@@ -1,6 +1,9 @@
 // Padding drag math for the canvas handles: pure (no DOM, no store). direct.js owns the gesture; this
 // turns a pointer delta into a value, the value into setStyle ops, and names the history entry.
 import { atLabel } from "@hm/builder/bp";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 export const SIDES = { top: "pt", right: "pr", bottom: "pb", left: "pl" };
 export const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
@@ -23,10 +26,20 @@ export function padWrites({ id, bp, side, px, alt }) {
 }
 
 /** "Change Padding top (Tablet)"; the base key has no suffix (same wording as the inspector's). */
-export const padLabel = (side, bp) => `Change Padding ${side}${bp === "base" ? "" : ` (${atLabel(bp)})`}`;
+export const padLabel = (side, bp) => {
+  const at = bp === "base" ? null : atLabel(bp);
+  switch (side) {
+    case "top": return at === null ? tx(editorT(), "admin.js.cv_pad_change_top", "Change Padding top") : tx(editorT(), "admin.js.cv_pad_change_top_at", "Change Padding top ({at})", { at });
+    case "right": return at === null ? tx(editorT(), "admin.js.cv_pad_change_right", "Change Padding right") : tx(editorT(), "admin.js.cv_pad_change_right_at", "Change Padding right ({at})", { at });
+    case "bottom": return at === null ? tx(editorT(), "admin.js.cv_pad_change_bottom", "Change Padding bottom") : tx(editorT(), "admin.js.cv_pad_change_bottom_at", "Change Padding bottom ({at})", { at });
+    default: // left
+      return at === null ? tx(editorT(), "admin.js.cv_pad_change_left", "Change Padding left") : tx(editorT(), "admin.js.cv_pad_change_left_at", "Change Padding left ({at})", { at });
+  }
+};
 
 /** "Top padding, 96px": the handle's accessible name. */
-export const padAria = (side, px) => `${side[0].toUpperCase()}${side.slice(1)} padding, ${px}px`;
+export const padAria = (side, px) =>
+  side === "top" ? tx(editorT(), "admin.js.cv_pad_aria_top", "Top padding, {px}px", { px }) : side === "right" ? tx(editorT(), "admin.js.cv_pad_aria_right", "Right padding, {px}px", { px }) : side === "bottom" ? tx(editorT(), "admin.js.cv_pad_aria_bottom", "Bottom padding, {px}px", { px }) : tx(editorT(), "admin.js.cv_pad_aria_left", "Left padding, {px}px", { px });
 
 /** The px a drag starts from: the frame's measured padding (`pd` of the layout node), else the authored value (px, or rem*16), else 0. */
 export function startPx(pd, side, authored) {

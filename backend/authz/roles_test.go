@@ -82,12 +82,14 @@ func TestBuiltinRoleRights(t *testing.T) {
 	}
 }
 
-// oldKey is the key predicate before the built-in roles: only owner and editor creators.
+// oldKey is the key predicate before the built-in roles: only owner and editor creators (plus orScope).
 func oldKey(s Subject, a Action) bool {
 	r := table[a]
 	// An editor-made key needs the editor right (entity.review.bypass has a scope but is not an editor right).
 	creatorOK := s.UserID != "" && (s.CreatorRole == "owner" || s.CreatorRole == "editor" && r.editor)
-	return creatorOK && r.scope != "" && hasScope(s.Scopes, s.CreatorRole, r.scope)
+	held := hasScope(s.Scopes, s.CreatorRole, r.scope) ||
+		r.orScope != "" && hasScope(s.Scopes, s.CreatorRole, r.orScope)
+	return creatorOK && r.scope != "" && held
 }
 
 func TestKeyCreatorRoleCeiling(t *testing.T) {

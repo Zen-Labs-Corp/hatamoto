@@ -12,6 +12,9 @@
 // save({version}) resolves {ok:true, version} | {conflict:true, version, message}
 // | {stop:true, message, code?} (saving can never work: stop and keep the text dirty)
 // and rejects (or resolves {ok:false, message}) when the request failed.
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 export function createAutosave({
   save,
@@ -81,7 +84,7 @@ export function createAutosave({
     try {
       res = await save({ version: q.version });
     } catch (err) {
-      res = { ok: false, message: err?.message || "The draft could not be saved." };
+      res = { ok: false, message: err?.message || tx(editorT(), "admin.js.be_draft_failed", "The draft could not be saved.") };
     }
     if (res.stop) {
       dirty = true;
@@ -99,7 +102,7 @@ export function createAutosave({
       dirty = true;
       const wait = retry[Math.min(failures, retry.length - 1)];
       failures++;
-      set("error", res.message || "The draft could not be saved.");
+      set("error", res.message || tx(editorT(), "admin.js.be_draft_failed", "The draft could not be saved."));
       if (failures <= retry.length && !stopped) schedule(wait);
       return;
     }

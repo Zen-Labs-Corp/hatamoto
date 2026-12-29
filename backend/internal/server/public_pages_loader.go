@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
@@ -90,7 +91,7 @@ func (s *Server) loadPublicPage(r *http.Request, slug string) (*PublicPageRespon
 	}
 	if err != nil {
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			if s.redirectService != nil && !isPrefetch(r) {
+			if s.redirectService != nil && !isPrefetch(r) && !contentsource.ReadOnly(ctx) {
 				s.redirectService.Log404Async("/"+slug, r.Referer(), r.UserAgent())
 			}
 			return nil, pageOutcome{Status: http.StatusNotFound, NotFound: true}, nil

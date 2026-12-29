@@ -1,10 +1,10 @@
 ---
 title: Localization
 nav_title: Localization
-description: Serve your site in one or more locales: the site language, Settings > Locales, visitor entry, theme strings and region page conversion.
+description: Serve your site in one or more locales: the site language, Settings > Locales, language texts and packs, visitor entry, theme strings and region page conversion.
 ---
 
-This page describes how one Hatamoto site serves one or more **locales**, where a locale is a language with an optional region, such as `fr` or `fr-CA`. Owners set it up. To translate the words a theme prints, follow [Translate theme strings](../themes/translate-theme-strings.md).
+This page describes how one Hatamoto site serves one or more **locales**, where a locale is a language with an optional region, such as `fr` or `fr-CA`. Owners set it up. To translate the words a theme prints, follow [Translate theme strings](../themes/translate-theme-strings.md). To install a ready-made translation of the core text, see [Language packs](#language-packs).
 
 > [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
@@ -101,6 +101,64 @@ Themes print some words of their own, such as button labels. An owner translates
 
 Each locale can have its own business details, such as an address and phone number, under **Settings > Locales > Business details**. The site name, logo and tagline are not per locale. See [JSON-LD](../ai-seo/json-ld.md) for how the details reach search engines, and [Site language](../getting-started/site-language.md) for the API.
 
+## Language texts
+
+Public pages print a few words of their own, such as the consent banner buttons and the "required" note on forms. An owner translates them under **Settings > Locales > Language texts** (`<admin>/settings/locales/texts`), one tab per locale.
+
+Each row shows the string ID, the English text and a field for your text. Leave a field blank, or type the English text again, to go back to English. Some strings hold a placeholder such as `{label}`. Your text must keep the same placeholders as the English text. A text may not contain `<`, `>` or `&`.
+
+Some strings have one text per plural form, and the page lists the forms the locale uses. For `fr` that is `one` and `other`.
+
+The **Import catalog file** page takes a catalog file of up to 4 MiB for one of your locales. The import is all or nothing: if any row is refused, the page lists the problems (up to 20) and saves nothing. An import never deletes a saved text.
+
+A saved change shows on public pages at once. Other servers pick it up within 60 seconds. Every word the core prints on public pages is in this list, except the texts under What stays English.
+
+The consent banner's saved title and text (Settings > Consent) count as the text for every locale that has no text of its own. The Language texts page shows the English default `Cookies on this site` for `core.consent.title`, while the site shows the saved title.
+
+### What stays English
+
+These texts are not in the list, because a visitor does not read them on a public page or because a program matches them.
+
+| Text | Why |
+|---|---|
+| Admin screens and their messages, including the consent settings checks | Admin text comes in a later phase |
+| The past view bar and its refusals | Only an owner sees them |
+| Draft previews, admin address pages and theme previews | Only an owner sees them |
+| Builder canvas placeholders such as "No items match" or "Form not found" | Only the builder shows them |
+| JSON error codes and messages of the form API and the consent record | Clients match the `code` and the status. Field messages and the form's 422 message are translated |
+| Plain status bodies on machine paths (feeds, sitemaps, `robots.txt`, AI files) and when no theme can draw the page | Crawlers, feed readers and monitors read them |
+| Refusals of private media, form file and preview share links | The same plain 404 every time, by design |
+| Emails: the form confirmation and comment emails | Email text is not part of the core catalog, so language packs do not cover it |
+| A new form's default success message and the starter text of form templates | They are saved into your form. Edit them there |
+
+### Notes for translated sites
+
+- A reply from a staff account with no name is stored with the "Site team" text of the page's locale at the time of posting. Match staff replies by their role, not by their name.
+- Plain error bodies follow the locale of the page the request came from (the `Referer`). Scripts and monitors should match the status code, not the text. The "password is not right" sentence on the site access page is the exception: it follows the site's default language.
+- The consent script URL carries `?v=` and `l=` and sends no `Vary` header. A cache in front of the site must keep the query string in its key.
+- Your text for `core.form.required_mark` also becomes the `title` of the `abbr` after required labels, and `core.form.honeypot` becomes the hidden spam-trap label. A stylesheet that selects `abbr[title="required"]` stops matching once you change or translate `core.form.required_mark`. Until then it keeps matching.
+- The theme switch button takes its dark label from the theme string `theme_toggle_dark` (Theme > Strings) and its light label from `core.theme.mode_light` (Language texts). Translate both.
+
+## Language packs
+
+A language pack is a file that holds the translated core text for one language. Installing one gives your public pages that language without you typing each string under Language texts. Packs are written by others; to make one, follow [Write a language pack](../themes/write-a-language-pack.md).
+
+Owners manage packs on the **Language packs** card of **Settings > Locales** (`<admin>/settings/locales`). The card lists each pack with these columns:
+
+| Column | Shows |
+|---|---|
+| Language | The language and its tag. A **Not loaded** badge means the site uses English instead. The note under it says only that English is used (or that the pack could not be read just now); the reason is in the server log as `packages: language pack not loaded`, often a signer that is no longer trusted or unsigned packages that are no longer allowed. |
+| Version | The installed version. |
+| Signed by | The signer, or an **Unsigned** badge. |
+| Public text | The share of the public core text the pack translates, with an **N outdated** badge when some entries were translated from older English text. Their text still shows. |
+| Admin text | **In use** when the pack carries admin text that matches this version, with the share it covers; **Not used** when none of it matches. Users pick their admin language on their profile, and the owner sets the default under **Settings > Locales**. |
+
+To install a pack, press **Install a pack** and upload the file (up to 8 MiB). Each row has **Update**, which takes a new file for the same language, and **Remove**. There is one pack for each language tag. Installing a higher version replaces the installed one. The same version, an older one, or a file signed by someone else asks you to confirm first. Removing a pack takes its text away: core text in that language falls back to English or to your own edits, and your pages do not change. A running server applies a change within seconds. The unsigned opt-in and the trusted signers are the same as for plugins and themes.
+
+For core text, a pack never overrides your own text. For a page in `fr-CA` the core text is the first of these that exists: your text for `fr-CA`, your text for `fr`, the pack for `fr-CA`, the pack for `fr`, English. A pack for a base language is used only when the script matches. If the locale of a page is written right to left, the page gets `dir="rtl"`; the tag decides that, not the pack. Admin pages follow the admin language: a right-to-left admin language mirrors them. The text fields of an entry (title, body, excerpt and the type's text fields) follow the entry's locale instead.
+
+A pack for the built-in theme can also carry that theme's strings. They show only while the built-in theme is active. For them your text for the page's locale wins over the pack, and the pack wins over your text for the site's default locale (see [Translate theme strings](../themes/translate-theme-strings.md)). Packs do not translate emails, admin screens or custom themes. On this card a pack is uploaded as a file; `hatamoto package install` also takes a URL. There is no install by name and no list of available packs in the admin, and the upload under Plugins or Themes refuses a language pack. The full format is in [Packages](https://github.com/Zen-Labs-Corp/hatamoto/blob/main/docs/PACKAGES.md#language-packs).
+
 ## Convert region page trees
 
 Some sites keep each region in its own page tree, such as `/fr/...` and `/it/...`, each with a region attribute on its pages. The converter turns those trees into real locales without changing any public address.
@@ -123,6 +181,8 @@ The converter is meant to run once, before the site has a locale list, and you c
 | Removing the default locale | Refused. Change the site language first. |
 | Removing the locale set as **Default for search engines** | Refused. Pick another one in **Addresses and search engines** first. |
 | Adding a locale twice | Refused with "That locale is already on your site." |
+| Installing a pack for a tag that is already installed | A higher version replaces it. The same or an older version asks you to confirm. |
+| A pack written for another catalog format | Refused. The message names both formats: "This pack is written for catalog format 3. This core reads format 1." |
 | Admin language | English only. |
 | Machine translation | Not provided. |
 | Feeds | One feed per site, in the site language. |
@@ -132,6 +192,7 @@ The converter is meant to run once, before the site has a locale list, and you c
 
 - [Site language](../getting-started/site-language.md): what the language setting changes.
 - [Translate theme strings](../themes/translate-theme-strings.md): translate a theme's own text per locale.
+- [Write a language pack](../themes/write-a-language-pack.md): build a translation of the core text for one language.
 - [Sitemaps](../ai-seo/sitemaps.md): per-locale sitemap files.
 - [JSON-LD](../ai-seo/json-ld.md): business details in structured data.
 - [Roles and permissions](roles-and-permissions.md): who may open Settings.

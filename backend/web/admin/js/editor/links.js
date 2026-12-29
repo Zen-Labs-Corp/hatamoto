@@ -1,6 +1,9 @@
 // Link policy shared by every editor (port of entity-link.ts helpers plus the
 // URL validation the link dialog applies). Pure; no Tiptap, no DOM.
 
+import { tx } from "@hm/shelllogic";
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
+
 const SAFE_SCHEMES = new Set(["http:", "https:", "mailto:", "tel:"]);
 
 /**
@@ -11,19 +14,19 @@ const SAFE_SCHEMES = new Set(["http:", "https:", "mailto:", "tel:"]);
  */
 export function validateLinkURL(raw) {
   const href = String(raw ?? "").trim();
-  if (href === "") return { ok: false, error: "Enter an address." };
+  if (href === "") return { ok: false, error: tx(editorT(), "admin.js.ed_link_empty", "Enter an address.") };
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f\s]/.test(href)) return { ok: false, error: "The address cannot contain spaces." };
-  if (href.startsWith("//") || href.startsWith("/\\")) return { ok: false, error: "Start with https:// or a path starting with /." };
+  if (/[\u0000-\u001f\u007f\s]/.test(href)) return { ok: false, error: tx(editorT(), "admin.js.ed_link_spaces", "The address cannot contain spaces.") };
+  if (href.startsWith("//") || href.startsWith("/\\")) return { ok: false, error: tx(editorT(), "admin.js.ed_link_scheme_relative", "Start with https:// or a path starting with /.") };
   if (/^[#?/]/.test(href)) return { ok: true, href };
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
   if (scheme) {
     return SAFE_SCHEMES.has(`${scheme[1].toLowerCase()}:`)
       ? { ok: true, href }
-      : { ok: false, error: "Use an http, https, mailto or tel address." };
+      : { ok: false, error: tx(editorT(), "admin.js.ed_link_scheme", "Use an http, https, mailto or tel address.") };
   }
   // No scheme: "example.com/x" is a relative path to a browser, so ask for what they meant.
-  if (/^[^/]+\.[a-z]{2,}(\/|$)/i.test(href)) return { ok: false, error: "Start with https:// for another site, or with / for a page on this site." };
+  if (/^[^/]+\.[a-z]{2,}(\/|$)/i.test(href)) return { ok: false, error: tx(editorT(), "admin.js.ed_link_bare", "Start with https:// for another site, or with / for a page on this site.") };
   return { ok: true, href };
 }
 

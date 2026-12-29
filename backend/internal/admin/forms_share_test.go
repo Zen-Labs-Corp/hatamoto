@@ -3,10 +3,12 @@ package admin
 import (
 	"context"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/analytics"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
@@ -95,5 +97,27 @@ func TestShareUsageTable(t *testing.T) {
 	tbl = a.shareUsageTable(context.Background(), ff, fm, "")
 	if c := tbl.Rows[0].Cells; c[2].Text != "—" || c[3].Text != "2" || c[4].Text != "—" {
 		t.Errorf("no traffic: %+v", c)
+	}
+}
+
+func TestShareUsageTableOpensNewTab(t *testing.T) {
+	t.Parallel()
+
+	g, ff, _ := newFormRig(t, func(d *Deps) {
+		d.BaseURL = func(*http.Request) string { return "https://site.test" }
+	})
+	fm := ff.addForm("Contact", contactFields...)
+	body := g.do("GET", "/admin/forms/design/"+fm.ID.String()+"/share", "owner-token", nil, nil).Body.String()
+	tag := regexp.MustCompile(`<a [^>]*><span>Open page</span></a>`).FindString(body)
+	if tag == "" {
+		t.Fatal("no Open page row button")
+	}
+	for _, want := range []string{`target="_blank"`, `rel="noopener"`, `aria-label="Open page /f/contact (opens in a new tab)"`} {
+		if !strings.Contains(tag, want) {
+			t.Errorf("row button %q lacks %s", tag, want)
+		}
+	}
+	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %v", issues)
 	}
 }

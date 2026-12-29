@@ -68,6 +68,12 @@ page with no secondary sidebar.
 resized copies and no preview in the admin, and the image picker does not offer them. A public
 HEIC keeps its location tags (only JPEG, PNG and WebP are stripped). Use JPEG for images shown on pages.
 
+**AVIF originals.** The media library accepts still AVIF images (not AVIF sequences or animations)
+and keeps the file as uploaded. Resized copies are AVIF, with WebP copies when they are smaller, and
+the image picker offers them. An AVIF original has no fallback for browsers that cannot show AVIF;
+upload JPEG or PNG when older browsers matter. Location and other metadata are not removed from AVIF
+files, so strip them before upload.
+
 **Private folders.** A media folder has a settings page (`<admin>/media/folder?name=`, owners only)
 with a **Private** switch. Files of a private folder are stored outside what `/media` serves, have
 no public address and are hidden from the picker, the REST media reads, sitemaps and exports.
@@ -1079,6 +1085,22 @@ version ("Hatamoto v1.4.2", or "dev build" for an unstamped or between-tags buil
 hatamoto.dev. Update status lives on Settings > Updates and in the update banner; see
 `ADMIN_UI_RULES.md`.
 
+### History
+
+`GET <admin>/history` (owners only, like the Audit log) lists the published changes to the site, newest first,
+50 a page, with kind and date filters. A change is a set of edits made together by the same person. Each row
+has **View site here**, which opens the public site as it was at that moment in a new tab. A note on the page
+says where history starts: nothing earlier is recorded.
+
+Owners also get **View site on a date** in the top bar. Pick a date and, optionally, a time (in the site time
+zone); the site opens in a new tab as it was then. A past-view bar at the top of every page shows the moment,
+steps to the **Previous change** and **Next change**, and has **Back to today**. The view is read-only: forms and
+comments are off, search shows today's results, and the pages are not indexed. It lasts a short while, kept in a
+signed short-lived cookie, and **Back to today** ends it.
+
+How long published history is kept is set in Settings > Backups & recovery > Versions: **Keep published history**
+Forever or For N years. Draft versions of an item are kept separately by the draft rule on the same page.
+
 ## Settings, users and email
 
 Users and settings are owner-only (editors have `<admin>/profile`). The six built-in roles are
@@ -1194,7 +1216,9 @@ Business details; SEO > General for the kind of organisation; General holds only
 AI files (`<admin>/settings/seo/ai-files`) is the card "Files for AI tools". It has a switch for
 `llms.txt` and one for `llms-full.txt` (both on by default; off answers 404), a summary override
 (up to 300 characters; empty uses the site tagline, then the business profile description) and
-the number of posts listed in `llms.txt` (default 20, at most 200). Below, a Files table shows
+the number of posts listed in `llms.txt` (default 20, at most 200). A third switch, Serve
+crawler versions (off by default), lets AI crawlers receive a plain Markdown fact sheet of posts
+whose Crawler version switch is on. Below, a Files table shows
 when each file was last updated, with the size of `llms-full.txt` and a View link, and "Recently
 changed" lists the five newest changes to pages, people and the summary. Both read the state
 stored when a file is built, so they move when the file is next fetched after a change. The size
@@ -1355,7 +1379,8 @@ be slower. The tab states the policy and "Closed since start: N", which counts
 the instances closed this way and resets on restart.
 
 The cache lives in the server process; each app instance has its own. Without
-`PUBLIC_BASE_URL` nothing is cached and preload is refused. With
+a fixed site address (`PUBLIC_BASE_URL` or the Site address in Settings)
+nothing is cached and preload is refused. With
 `HATAMOTO_WORKER=off` there is no scheduler, so only **Preload now** works.
 Saves, clears and manual preloads are written to the admin audit log as
 `cache.settings`, `cache.clear` and `cache.preload`.

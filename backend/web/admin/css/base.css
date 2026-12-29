@@ -45,7 +45,7 @@ ul[role="list"], ol[role="list"] { list-style: none; margin: 0; padding: 0; }
 [tabindex="-1"]:focus { outline: none; }
 
 .hm-skip {
-  position: absolute; left: var(--space-2); top: -64px; z-index: var(--z-skip);
+  position: absolute; inset-inline-start: var(--space-2); top: -64px; z-index: var(--z-skip);
   background: var(--color-sumi); color: var(--color-paper);
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);
 }
@@ -99,11 +99,13 @@ form.hm-stack { max-width: 46rem; }
 .hm-topbar { display: flex; align-items: center; gap: var(--space-2); height: var(--topbar-h); padding: 0 var(--space-4); border-bottom: 1px solid var(--border); background: var(--bg); }
 .hm-topbar__sep { width: 1px; height: 16px; background: var(--border); }
 .hm-topbar__crumbs ol { display: flex; gap: var(--space-2); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); color: var(--color-hai); }
-.hm-topbar__crumbs li + li::before { content: "\203A"; margin-right: var(--space-2); display: inline-block; transform: translateY(-1px); }
+.hm-topbar__crumbs li + li::before { content: "\203A"; margin-inline-end: var(--space-2); display: inline-block; transform: translateY(-1px); }
+:dir(rtl) .hm-topbar__crumbs li + li::before { content: "\2039"; }
 .hm-topbar__crumbs a { color: var(--color-hai); text-decoration: none; }
 .hm-topbar__crumbs a:hover { color: var(--color-sumi); text-decoration: underline; }
 .hm-topbar__crumbs a:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .hm-topbar__crumbs [aria-current] { color: var(--color-sumi); font-weight: var(--weight-medium); }
+.hm-topbar__actions { margin-inline-start: auto; display: flex; align-items: center; }
 /* Only where the toggle exists: a stored "collapsed" must not hide the phone top bar after a rotate. */
 @media (min-width: 769px) {
   .hm-shell[data-sidebar="collapsed"] { grid-template-columns: minmax(0, 1fr); }
@@ -118,7 +120,9 @@ form.hm-stack { max-width: 46rem; }
   .hm-topbar__crumbs li { display: none; }
   .hm-topbar__crumbs li:nth-last-child(2), .hm-topbar__crumbs li:only-child { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hm-topbar__crumbs li + li::before { content: none; margin: 0; }
-  .hm-topbar__crumbs li:nth-last-child(2)::before { content: "\2039"; margin-right: var(--space-2); }
+  .hm-topbar__crumbs li:nth-last-child(2)::before { content: "\2039"; margin-inline-end: var(--space-2); }
+  :dir(rtl) .hm-topbar__crumbs li + li::before { content: none; }
+  :dir(rtl) .hm-topbar__crumbs li:nth-last-child(2)::before { content: "\203A"; }
 }
 /* Page widths: <div class="hm-page" data-width="narrow|compact|wide|full"> inside
    main. narrow = one readable form column, wide = tables and charts, full =

@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/agents"
 	"hatamoto.dev/core/internal/cache"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
@@ -104,11 +105,16 @@ type renderHandlers struct {
 	// zero means config.DefaultPageCacheTTL.
 	cacheTTL time.Duration
 	logger   *slog.Logger
-	// baseURLPinned reports that PUBLIC_BASE_URL is configured. Without it
-	// the rendered canonical/OG URLs come from the request Host, so a cached
-	// page would carry whatever Host the first requester sent: such pages are
-	// never cached.
+	// baseURLPinned reports that PUBLIC_BASE_URL is configured. Without a fixed
+	// address (this, or baseURL below) the rendered canonical/OG URLs come from
+	// the request Host, so a cached page would carry whatever Host the first
+	// requester sent: such pages are never cached.
 	baseURLPinned bool
+	// baseURL returns the site address set in the admin ("" = none). Read per
+	// request like the renderer reads it; it is part of the cache key, so a
+	// changed setting never serves pages rendered for the old address. Nil =
+	// only baseURLPinned counts (tests).
+	baseURL func(ctx context.Context) string
 	// searchLimit throttles /search?q= per client: it is uncached and runs a
 	// ranked full-text query. Nil disables it (tests).
 	searchLimit func(http.Handler) http.Handler
@@ -141,6 +147,15 @@ type renderHandlers struct {
 	// owner or editor; such responses are never cached (uncached).
 	preview  *themePreview
 	uncached bool
+	// asOfGate decides whether a request renders the past; nil disables it.
+	asOfGate *asOfGate
+	// asOfReq is set only on the per-request copy that renders the past.
+	asOfReq   *asOfSource
+	asOfPlain bool // CLI render: past page without the notice
+	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
+	// engine is an old theme version: a page that fails to render is rendered again with it.
+	// nil on live handlers.
+	asOfFallback func() (pageRenderer, error)
 	// runtime carries the live cache on/off and lifetime; nil means enabled with cacheTTL.
 	runtime *pageCacheRuntime
 	// cspExtras are the origins (captcha provider, enabled tag vendors) the CSP
@@ -179,6 +194,27 @@ type renderHandlers struct {
 	// entryAccess decides gated entries (nil = every gated entry shows its
 	// teaser); a request with the provider's session cookie is never shared-cached.
 	entryAccess *entryAccess
+	// crawler serves the crawler version of switched posts to AI crawlers; nil
+	// = off. A pointer, shared by the per-request copies.
+	crawler *crawlerServe
+}
+
+// pinnedBase says whether pages are rendered with a fixed public address
+// (PUBLIC_BASE_URL, else the address saved in Settings), and returns the
+// cache-key suffix for it: empty for the environment address (fixed for the
+// process), "|base=<url>" for a Settings address, so a changed setting never
+// serves pages rendered for the old one. Without either, URLs come from the
+// request Host and nothing may be cached.
+func (h *renderHandlers) pinnedBase(ctx context.Context) (suffix string, pinned bool) {
+	if h.baseURLPinned {
+		return "", true
+	}
+	if h.baseURL != nil {
+		if b := h.baseURL(ctx); b != "" {
+			return "|base=" + b, true
+		}
+	}
+	return "", false
 }
 
 // newRenderHandlers wires the handlers to the server's services. pageCache may
@@ -199,6 +235,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		// Without PUBLIC_BASE_URL the canonical URLs come from the request
 		// Host, so such pages must never be cached (see renderHandlers).
 		baseURLPinned: s.cfg != nil && strings.TrimSpace(s.cfg.PublicSite.BaseURL) != "",
+		baseURL:       s.configuredBaseURLCtx,
 		loadHome:      func(r *http.Request) (*PublicPageResponse, pageOutcome, error) { return s.loadHomepage(r) },
 		snapshot:      s.urlSnapshotOrErr,
 		typeFeed:      s.serveTypeFeed,
@@ -210,6 +247,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		pageFilter:    pluginhost.NewPageFilter(s.plugins, s.hooks),
 		renderFailed:  func() { s.healthSink().RenderError() },
 		preview:       s.preview,
+		asOfGate:      s.asOf,
 		runtime:       s.pageRuntime,
 		slot:          s.commentSlot,
 		commentBypass: s.commentBypass,
@@ -223,6 +261,17 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		// Demo pages get their banner from a middleware that needs plain bytes.
 		encodeCached: func() bool { return s.compressOn.Load() && !s.demoOn() },
 		notFound:     newNotFoundCache(),
+		crawler: &crawlerServe{
+			on: func(ctx context.Context) bool {
+				st := s.seoSettings(ctx)
+				return st != nil && st.AIFiles.CrawlerVersions
+			},
+			match: agents.Default().Match,
+			build: s.crawlerSheetPreview,
+			noIndexType: func(ctx context.Context, slug string) bool {
+				return s.seoSettings(ctx).NoIndexType(slug)
+			},
+		},
 	}
 	// Demo pages get their banner from a middleware that rewrites the body, so
 	// an ETag of the cached bytes would not describe what goes out.
@@ -289,7 +338,7 @@ func withoutAccept(r *http.Request) *http.Request {
 
 // handleRenderHome serves "/" from the homepage.
 func (h *renderHandlers) handleRenderHome(w http.ResponseWriter, r *http.Request) {
-	h, done := h.forRequest(w, r)
+	h, w, r, done := h.forRequest(w, r)
 	if done {
 		return
 	}
@@ -426,7 +475,7 @@ func homeRoute(page *PublicPageResponse, outcome pageOutcome, err error) (*route
 // handleRenderCatchAll serves every other public path. API and media paths are
 // not pages: they keep the JSON 404 they always had.
 func (h *renderHandlers) handleRenderCatchAll(w http.ResponseWriter, r *http.Request) {
-	h, done := h.forRequest(w, r)
+	h, w, r, done := h.forRequest(w, r)
 	if done {
 		return
 	}
@@ -546,8 +595,15 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	ag := ageGateFrom(r.Context())
 	uncached := h.uncached || uncachedRequest(r.Context()) || h.commentBypass.applies(r) || sessionCookie ||
 		ageConfirmed(r.Context()) || (ag != nil && ag.Err != "")
+	cv := h.crawler.classify(r, h.hosting) // zero value when the setting is off
+	if cv.on && h.crawler.isSwitched(path) {
+		r = withCrawlerVary(r) // hit and 304 headers vary too
+	}
+	// An AI crawler never gets the stored page of a switched post.
+	skipHit := cv.ai && crawlerVary(r.Context())
 	pageN := pagedQuery(q) // 0 unless the query is exactly the canonical ?page=N, N >= 2
-	cacheable := h.cache != nil && h.baseURLPinned && h.runtime.Enabled() && (q == "" || pageN > 0) && !filtered && !uncached
+	base, pinned := h.pinnedBase(r.Context())
+	cacheable := h.cache != nil && pinned && h.runtime.Enabled() && (q == "" || pageN > 0) && !filtered && !uncached
 	key := ""
 	var gen uint64
 	var hitGen uint64
@@ -555,7 +611,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		// Read before the page itself: a purge after this point rejects the
 		// variant store below, so no stale compressed copy outlives it.
 		hitGen = h.cache.Generation()
-		scope := h.engine.Version()
+		scope := h.engine.Version() + base
 		if ag != nil {
 			scope += "|age"
 		}
@@ -564,9 +620,11 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 			key = cache.RenderedPageKey(scope, path+"?page="+strconv.Itoa(pageN))
 		}
 		// A preload refresh skips the read so the page is re-rendered and overwritten.
-		if body := h.cachedBody(r, key); len(body) > 0 {
-			h.serveCached(w, r, path, key, body, hitGen)
-			return
+		if !skipHit {
+			if body := h.cachedBody(r, key); len(body) > 0 {
+				h.serveCached(w, r, path, key, body, hitGen)
+				return
+			}
 		}
 	}
 
@@ -583,7 +641,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// the flight too: its followers would only wait to render themselves.
 	var call *flightCall
 	leader := false
-	flightEligible := cacheable && h.flight != nil && !refreshRequested(r.Context()) && !isSmokeRequest(r.Context())
+	flightEligible := cacheable && h.flight != nil && !refreshRequested(r.Context()) && !isSmokeRequest(r.Context()) && !cv.ai // a crawler never leads or follows a flight
 	// notStorable records that this key's render will not be cached.
 	notStorable := func() {
 		if flightEligible {
@@ -665,6 +723,26 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	if rr.Locale != "" {
 		r = r.WithContext(entity.WithVisibleLocales(r.Context(), rr.Locale))
 	}
+	// Only a render that can store tells what the cached page is.
+	tracks := cv.on && pageN == 0 && !uncached && h.asOfReq == nil && fallback == ""
+	if cv.on && rr.Page != nil && switchedPost(rr.Page.Entity) {
+		if !crawlerVary(r.Context()) {
+			r = withCrawlerVary(r)
+		}
+		if tracks {
+			h.crawler.remember(path, true)
+		}
+		if cv.ai && q == "" && fallback == "" && !filtered && !uncached && ag == nil && h.asOfReq == nil && !h.crawler.withheld(r.Context(), rr.Page) {
+			md, err := h.crawler.build(r, rr.Page.Entity)
+			if err == nil {
+				writeCrawlerSheet(w, r, md) // never stored
+				return
+			}
+			h.logger.WarnContext(r.Context(), "render: crawler version", "error", err, "path", logSafe(path))
+		}
+	} else if tracks {
+		h.crawler.remember(path, false)
+	}
 	v, err := h.buildView(r.Context(), r, rr)
 	var pe *pageError
 	if errors.As(err, &pe) && pe.status == http.StatusNotFound {
@@ -722,10 +800,12 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 	// sandboxed must not carry frames (a sandboxed PDF viewer is blocked).
 	v.NoFrames = h.communityScripts != nil && h.communityScripts() // such pages get sandboxCSP
 	if err := h.engine.RenderPage(&buf, v); err != nil {
-		h.countRenderFailure()
-		h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", path)
-		h.writeError(w, r, http.StatusInternalServerError, v)
-		return
+		if !h.renderAsOfFallback(r.Context(), &buf, v, err) {
+			h.countRenderFailure()
+			h.logger.ErrorContext(r.Context(), "render: page", "error", err, "path", logSafe(path))
+			h.writeError(w, r, http.StatusInternalServerError, v)
+			return
+		}
 	}
 	if ag != nil {
 		out := h.injectAgeGate(r, v, buf.Bytes())
@@ -861,6 +941,10 @@ func (h *renderHandlers) staticPage(r *http.Request, body []byte) ([]byte, bool)
 // page was cached wins, then validators (304) and the encoded variant. hitGen
 // is the cache token read before the page itself.
 func (h *renderHandlers) serveCached(w http.ResponseWriter, r *http.Request, path, key string, body []byte, hitGen uint64) {
+	// A flight follower started before the leader recorded the path: re-check.
+	if !crawlerVary(r.Context()) && h.crawler.classify(r, h.hosting).on && h.crawler.isSwitched(path) {
+		r = withCrawlerVary(r)
+	}
 	// The redirect lookup is cheap (cached in the redirect service).
 	if h.redirectIfMatched(w, r, path) {
 		return
@@ -1021,7 +1105,11 @@ func (h *renderHandlers) writeNotFoundQuiet(w http.ResponseWriter, r *http.Reque
 // stored (the same rules as a page-cache read, and any query). The snapshot
 // state is checked by the caller, on a miss only.
 func (h *renderHandlers) notFoundKey(r *http.Request) (key string, gen uint64, ok bool) {
-	if h.notFound == nil || h.cache == nil || !h.baseURLPinned || !h.runtime.Enabled() {
+	if h.notFound == nil || h.cache == nil || !h.runtime.Enabled() {
+		return "", 0, false
+	}
+	base, pinned := h.pinnedBase(r.Context())
+	if !pinned {
 		return "", 0, false
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -1035,7 +1123,7 @@ func (h *renderHandlers) notFoundKey(r *http.Request) (key string, gen uint64, o
 		h.pageFilter.Applies(path) {
 		return "", 0, false
 	}
-	return h.engine.Version() + "\x00" + path, h.cache.Generation(), true
+	return h.engine.Version() + base + "\x00" + path, h.cache.Generation(), true
 }
 
 // writeFailure maps a loader error to a themed error page.
@@ -1148,6 +1236,9 @@ func (h *renderHandlers) writeHTMLEncoded(w http.ResponseWriter, r *http.Request
 			body, packed = out, nil
 		}
 	}
+	if h.asOfReq != nil && !h.asOfPlain {
+		body, packed = h.asOfReq.decorate(r, body), nil
+	}
 	hd := w.Header()
 	h.setPageHeaders(hd, r, body, p)
 	if packed != nil {
@@ -1193,6 +1284,9 @@ func (h *renderHandlers) setPageHeaders(hd http.Header, r *http.Request, body []
 		hd.Set("Cache-Control", cachePublicDirectory)
 	} else {
 		hd.Set("Cache-Control", cachePublic)
+	}
+	if crawlerVary(r.Context()) {
+		hd.Add("Vary", "User-Agent") // after Set("Vary","Cookie") above, so both survive
 	}
 	applyRenderSecurityHeaders(hd, h.csp(), extrasOf(r.Context(), h.cspExtras).merge(pluginExtras(h.pluginCSPHosts())))
 	// A page is sandboxed when its own body links a community plugin.js, or when
@@ -1299,4 +1393,10 @@ func (s *Server) urlSnapshotOrErr(ctx context.Context) (*entity.URLSnapshot, err
 		return nil, errNoEntityService
 	}
 	return s.entityService.URLRegistry().Snapshot(ctx)
+}
+
+// logSafe strips line breaks from a request value so it cannot forge log lines.
+func logSafe(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }

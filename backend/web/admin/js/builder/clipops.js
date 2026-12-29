@@ -4,6 +4,9 @@
 import { locate, find, siblings, newId, freshCopy, unwrapOps, v1Shaped, moveSubject } from "@hm/builder/store";
 import { insertOps } from "@hm/builder/reuseops";
 import { canHold } from "@hm/builder/palette";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** What goes on the system clipboard: {"hm":"nodes","v":2,"nodes":[...],"site":origin}. */
 export const envelope = (nodes, site = "") => ({ hm: "nodes", v: 2, nodes, site });
@@ -112,9 +115,9 @@ export function removeMany(ctx, ids, name = "Delete") {
   const sib = siblings(ctx.doc, first.parentId);
   const keep = (n) => !gone.has(n.id);
   const next = sib.slice(first.index + 1).find(keep) ?? sib.slice(0, first.index).reverse().find(keep) ?? first.parent;
-  if (!ctx.run(ops, { label: name === "Cut" ? `Cut ${plural(ops.length)}` : name })) return;
+  if (!ctx.run(ops, { label: name === "Cut" ? txn(bsT(), "admin.js.bs_hl_cut_n", ops.length, "Cut {n} elements", "Cut {n} element") : name })) return;
   ctx.select(next ? next.id : null);
-  ctx.announce(`${name === "Cut" ? "Cut" : "Deleted"} ${plural(ops.length)}.`);
+  ctx.announce(name === "Cut" ? txn(bsT(), "admin.js.bs_cut_n", ops.length, "Cut {n} elements.", "Cut {n} element.") : txn(bsT(), "admin.js.bs_deleted_n", ops.length, "Deleted {n} elements.", "Deleted {n} element."));
 }
 
 /** Duplicates the selection in one history step and selects the copies. */
@@ -123,7 +126,7 @@ export function duplicateMany(ctx, ids) {
   if (!ctx.run(ops, { label: "Duplicate" })) return;
   const fresh = ops.map((o) => o.node.id).reverse(); // document order
   ctx.selectAll(fresh);
-  ctx.announce(`Duplicated ${fresh.length} elements`);
+  ctx.announce(txn(bsT(), "admin.js.bs_duplicated_n", fresh.length, "Duplicated {n} elements", "Duplicated {n} element"));
 }
 
 // ---- clipboard, wrap, siblings ---------------------------------------------------------
@@ -134,7 +137,6 @@ let held = null; // the last copied nodes
 let heldOnSystem = false; // whether that copy reached the system clipboard (if not, an older system envelope must not win)
 
 const refuse = (ctx, msg) => (ctx.refuse ?? ctx.announce)(msg);
-const plural = (n) => `${n} ${n === 1 ? "element" : "elements"}`;
 
 /** Puts the selection on the system clipboard as an envelope, and keeps it in memory. */
 export async function copy(ctx, ids) {
@@ -146,10 +148,10 @@ export async function copy(ctx, ids) {
     await navigator.clipboard.writeText(JSON.stringify(envelope(nodes, location.origin)));
     heldOnSystem = true;
   } catch {
-    ctx.announce(`Copied ${plural(nodes.length)}; the system clipboard is not available, so only this page can paste them`);
+    ctx.announce(txn(bsT(), "admin.js.bs_copied_local_n", nodes.length, "Copied {n} elements; the system clipboard is not available, so only this page can paste them", "Copied {n} element; the system clipboard is not available, so only this page can paste them"));
     return true;
   }
-  ctx.announce(`Copied ${plural(nodes.length)}`);
+  ctx.announce(txn(bsT(), "admin.js.bs_copied_n", nodes.length, "Copied {n} elements", "Copied {n} element"));
   return true;
 }
 
@@ -176,22 +178,25 @@ export async function paste(ctx, _ids, { inside = false } = {}) {
     }
   }
   nodes ??= held;
-  if (!nodes) return refuse(ctx, "Nothing to paste. Copy an element first");
+  if (!nodes) return refuse(ctx, tx(bsT(), "admin.js.bs_paste_empty", "Nothing to paste. Copy an element first"));
   const at = pastePoint(ctx.doc, ctx.selected, ctx.kinds, inside);
-  if (!at) return refuse(ctx, "This element cannot hold others");
+  if (!at) return refuse(ctx, tx(bsT(), "admin.js.bs_paste_cannot_hold", "This element cannot hold others"));
   let res;
   try {
     const r = await fetch(ctx.url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": ctx.csrf() }, body: JSON.stringify(envelope(nodes, location.origin)) });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body.error || "That did not work. Try again.");
+    if (!r.ok) throw new Error(body.error || tx(bsT(), "admin.js.bs_paste_failed", "That did not work. Try again."));
     res = body;
   } catch (err) {
-    return refuse(ctx, err instanceof TypeError ? "The server could not be reached. Try again." : err.message);
+    return refuse(ctx, err instanceof TypeError ? tx(bsT(), "admin.js.bs_server_unreachable", "The server could not be reached. Try again.") : err.message);
   }
   const ops = res.nodes.map((node, k) => ({ op: "insert", parent: at.parent, index: at.index + k, node }));
-  if (!ctx.run(ops, { label: `Paste ${plural(res.nodes.length)}${inside ? " inside" : ""}` })) return;
+  const n = res.nodes.length;
+  const label = inside ? txn(bsT(), "admin.js.bs_hl_paste_n_inside", n, "Paste {n} elements inside", "Paste {n} element inside") : txn(bsT(), "admin.js.bs_hl_paste_n", n, "Paste {n} elements", "Paste {n} element");
+  if (!ctx.run(ops, { label })) return;
   ctx.selectAll(res.nodes.map((n) => n.id));
-  ctx.announce(`Pasted ${plural(res.nodes.length)}${res.missingBlocks?.length ? `; ${res.missingBlocks.length === 1 ? "a synced block does" : res.missingBlocks.length + " synced blocks do"} not exist on this site` : ""}`);
+  const m = res.missingBlocks?.length;
+  ctx.announce(m ? txn(bsT(), "admin.js.bs_pasted_missing", m, "Pasted {elements}; {n} synced blocks do not exist on this site", "Pasted {elements}; a synced block does not exist on this site", { elements: txn(bsT(), "admin.js.bs_n_elements", n, "{n} elements", "{n} element") }) : txn(bsT(), "admin.js.bs_pasted_n", n, "Pasted {n} elements", "Pasted {n} element"));
 }
 
 const topV1 = (doc, id) => {
@@ -214,16 +219,16 @@ export function canUnwrap(doc, ids) {
 /** Wraps the selection in a new container (it must be adjacent siblings). */
 export function wrap(ctx, ids) {
   const ops = canWrap(ctx.doc, ids) && wrapManyOps(ctx.doc, ids);
-  if (!ops) return refuse(ctx, "Select elements side by side in the same container to wrap them");
-  if (ctx.run(ops, { label: "Wrap in Container" })) ctx.select(ops[0].node.id);
+  if (!ops) return refuse(ctx, tx(bsT(), "admin.js.bs_wrap_refused", "Select elements side by side in the same container to wrap them"));
+  if (ctx.run(ops, { label: tx(bsT(), "admin.js.bs_hl_wrap", "Wrap in Container") })) ctx.select(ops[0].node.id);
 }
 
 /** Replaces a selected container by its children. */
 export function unwrap(ctx, ids) {
-  if (!canUnwrap(ctx.doc, ids)) return refuse(ctx, "Select a container with elements in it to unwrap it");
+  if (!canUnwrap(ctx.doc, ids)) return refuse(ctx, tx(bsT(), "admin.js.bs_unwrap_refused", "Select a container with elements in it to unwrap it"));
   const n = find(ctx.doc, moveSubject(ctx.doc, ids[0]));
   const kids = n.c.map((c) => c.id);
-  if (ctx.run(unwrapOps(ctx.doc, n.id), { label: "Unwrap Container" })) ctx.selectAll(kids);
+  if (ctx.run(unwrapOps(ctx.doc, n.id), { label: tx(bsT(), "admin.js.bs_hl_unwrap", "Unwrap Container") })) ctx.selectAll(kids);
 }
 
 /** Selects every sibling of the selected element. */

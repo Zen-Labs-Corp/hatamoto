@@ -15,8 +15,9 @@
 //                                   those on a blocked purpose are counted into
 //   [data-aia-ignoring-count]       the number shown by the attention and compliance cards
 import { fetchJSON, forget } from "@hm/aia/load";
+import { tx, txn } from "@hm/shelllogic";
 
-// Not @hm/adminpath: the unit-test resolver maps only @hm/aia/* (aia-policy.test.mjs), so @hm/adminpath would not resolve.
+// Not @hm/adminpath: the unit-test resolver maps only @hm/aia/* and @hm/shelllogic (aia-policy.test.mjs), so @hm/adminpath would not resolve.
 // Keep this expression the same as adminpath.js.
 const adminBase = () => (globalThis.document?.querySelector?.('meta[name="admin-base"]')?.content || "/admin").replace(/\/+$/, "");
 const robots = () => adminBase() + "/analytics/data/robots.json";
@@ -25,7 +26,7 @@ const robots = () => adminBase() + "/analytics/data/robots.json";
 export const pendingCount = (sets) => sets.filter((s) => s.saved !== s.current).length;
 
 /** The bar's sentence for n pending changes. */
-export const pendingText = (n) => (n === 1 ? "1 policy change is not saved yet." : n + " policy changes are not saved yet.");
+export const pendingText = (n, el) => txn(el, "admin.js.aia_pending", n, "{n} policy changes are not saved yet.", "{n} policy change is not saved yet.");
 
 /** The ids of the purposes whose current choice is Block, from [{purpose, current}]. */
 export const blockedSet = (sets) => new Set(sets.filter((s) => s.current === "deny").map((s) => s.purpose));
@@ -44,7 +45,7 @@ export function applyPolicy(root, blocked) {
   return n;
 }
 
-const IDLE_TEXT = "Save applies every choice here to robots.txt.";
+const shell = () => globalThis.document?.querySelector?.(".hm-toasts");
 
 export function enhance(form) {
   const bar = form.querySelector("[data-aia-pending]");
@@ -72,8 +73,9 @@ export function enhance(form) {
     }
     bar.hidden = n === 0;
     if (discard) discard.hidden = n === 0;
-    count.textContent = n === 0 ? IDLE_TEXT : pendingText(n);
-    if (live) live.textContent = n === 0 ? "" : pendingText(n);
+    const el = shell();
+    count.textContent = n === 0 ? tx(el, "admin.js.aia_policy_idle", "Save applies every choice here to robots.txt.") : pendingText(n, el);
+    if (live) live.textContent = n === 0 ? "" : pendingText(n, el);
   };
 
   form.addEventListener("change", refresh);

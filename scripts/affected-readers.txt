@@ -13,6 +13,9 @@ docs/ADMIN_UI_RULES.md                                     backend  ./internal/a
 backend/web/admin/**                                       backend  ./internal/admin/designcheck
 docs/ADMIN_UI_RULES.md                                     backend  ./internal/admin/designcheck
 backend/internal/admin/*                                   backend  ./internal/admin/designcheck
+backend/testdata/i18n-literals.json                        backend  ./internal/admin/designcheck
+backend/web/admin/**                                       backend  ./internal/i18nscan
+backend/internal/admin/**                                  backend  ./internal/i18nscan
 docs/CANVAS.md                                             backend  ./internal/admin
 scripts/admin-qa/**                                        backend  ./internal/admin
 backend/internal/admin/testdata/canvas_protocol_cases.json backend  ./internal/render
@@ -71,3 +74,17 @@ backend/internal/wpimport/testdata/seo/**                  backend  ./internal/a
 backend/internal/wpimport/testdata/*.wxr.xml               backend  ./app
 backend/internal/platformimport/testdata/**                backend  ./app
 deploy/proxy/test-proxy-configs.sh                         backend  ./internal/webconf
+backend/internal/render/hm_consent.js                         backend  ./internal/admin/designcheck
+backend/internal/render/themes/default/assets/**             backend  ./internal/admin/designcheck
+backend/internal/server/*.go                                  backend  ./internal/admin/designcheck
+backend/internal/render/*.go                                  backend  ./internal/admin/designcheck
+backend/internal/render/*.js                                  backend  ./internal/admin/designcheck
+backend/internal/render/islands/**                            backend  ./internal/admin/designcheck
+backend/internal/render/widgets/**                            backend  ./internal/admin/designcheck
+backend/internal/render/themes/default/layouts/**             backend  ./internal/admin/designcheck
+backend/internal/render/themes/default/partials/**            backend  ./internal/admin/designcheck
+backend/internal/render/themes/default/sections/**            backend  ./internal/admin/designcheck
+backend/internal/render/themes/default/theme.json             backend  ./internal/admin/designcheck
+backend/internal/form/*.go                                    backend  ./internal/admin/designcheck
+backend/internal/consent/*.go                                 backend  ./internal/admin/designcheck
+backend/internal/comment/identity/*.go                        backend  ./internal/admin/designcheck

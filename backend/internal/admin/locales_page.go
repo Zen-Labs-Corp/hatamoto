@@ -25,14 +25,24 @@ func (a *Admin) mountLocaleSettings(owner *httpx.Group) {
 	owner.HandleFunc("GET /settings/locales/new", a.handleLocaleNew)
 	owner.HandleFunc("POST /settings/locales/add", a.handleLocaleAdd)
 	owner.HandleFunc("POST /settings/locales/entry", a.handleVisitorEntrySave)
+	owner.HandleFunc("POST /settings/locales/admin-language", a.handleAdminLanguageDefault)
 	owner.HandleFunc("POST /settings/locales/order", a.handleLocaleOrder)
 	owner.HandleFunc("GET /settings/locales/business", a.handleBusiness)
 	owner.HandleFunc("POST /settings/locales/business/{tag}", a.handleBusinessSave)
+	owner.HandleFunc("GET /settings/locales/texts", a.handleLocaleTexts)
+	owner.HandleFunc("POST /settings/locales/texts", a.handleLocaleTextsSave)
+	owner.HandleFunc("GET /settings/locales/texts/import", a.handleLocaleTextsImportForm)
+	owner.HandleFunc("POST /settings/locales/texts/import", a.handleLocaleTextsImport)
 	owner.HandleFunc("POST /settings/locales/organisation", a.handleOrgAddressSave)
 	owner.HandleFunc("GET /settings/locales/addresses", a.handleAddresses)
 	owner.HandleFunc("POST /settings/locales/addresses", a.handleAddressesSave)
 	owner.HandleFunc("GET /settings/locales/edit/{tag}", a.handleLocaleEdit)
 	owner.HandleFunc("POST /settings/locales/update/{tag}", a.handleLocaleUpdate)
+	owner.HandleFunc("GET /settings/locales/packs/install", a.handleLanguagePackInstallForm)
+	owner.HandleFunc("POST /settings/locales/packs/install", a.handleLanguagePackInstall)
+	owner.HandleFunc("POST /settings/locales/packs/confirm", a.handleLanguagePackConfirm)
+	owner.HandleFunc("GET /settings/locales/packs/remove/{name}", a.handleLanguagePackRemoveConfirm)
+	owner.HandleFunc("POST /settings/locales/packs/remove/{name}", a.handleLanguagePackRemove)
 	owner.HandleFunc("GET /settings/locales/remove/{tag}", a.handleLocaleRemoveConfirm)
 	owner.HandleFunc("POST /settings/locales/remove/{tag}", a.handleLocaleRemove)
 }
@@ -123,6 +133,10 @@ type localesData struct {
 	ConvertHref string
 	// Entry is the Visitor entry panel; nil on a site with one locale.
 	Entry *visitorEntryForm
+	// Packs is the Language packs card; nil without a language pack admin.
+	Packs *languagePacksCard
+	// AdminLanguage is the Admin language default card; nil without the language deps.
+	AdminLanguage *adminLanguageCard
 }
 
 // localeRowActions are the row menu entries of the locale at index i of n.
@@ -231,18 +245,26 @@ func (a *Admin) handleLocales(w http.ResponseWriter, r *http.Request) {
 // renderLocalesEntry renders the Locales tab with entry as the Visitor entry
 // panel, which only a site with two or more locales shows.
 func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm) {
+	a.renderLocales(w, r, status, cfg, entry, false)
+}
+
+// renderLocales is renderLocalesEntry, with the Admin language card showing its
+// refusal when languageInvalid is set.
+func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm, languageInvalid bool) {
 	d := localesData{
 		Table:       a.localesTable(r, cfg),
 		Form:        a.newLocaleForm(r.Context(), false),
 		Actions:     []ui.Button{{Label: "Add locale", Variant: "primary", Icon: "plus", Href: a.url("settings", "locales", "new"), Attrs: map[string]string{"data-hm-open": "add-locale"}}},
 		ShowConvert: a.convertCandidates(r, cfg),
 		ConvertHref: a.convertURL(),
+		Packs:       a.languagePacksCard(r),
 	}
 	if len(cfg.Locales) >= 2 {
 		d.Entry = &entry
 	}
 	v := a.NewView(w, r, "Locales")
 	v.Section, v.Tab = "locales", "locales"
+	d.AdminLanguage = a.adminLanguageCard(r, v, cfg, languageInvalid)
 	v.Data = d
 	a.Render(w, r, status, "settings/locales", v)
 }

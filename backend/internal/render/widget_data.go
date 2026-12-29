@@ -20,12 +20,15 @@ func init() {
 			}
 			return struct{ Slug string }{}, nil // the template shows "Form not found"
 		}
+		l := localizerOf(w.View)
 		type field struct {
 			FormField
 			ID, InputType, Href string
 		}
 		x := struct {
 			Slug, Path, Success, Submit string
+			FailText, HoneypotLabel     string
+			SelectText, RequiredTitle   string
 			Submitted, Failed           bool
 			Captcha, HasFile            bool
 			CaptchaProvider             string
@@ -34,13 +37,15 @@ func init() {
 		}{
 			Slug: f.Slug, Path: w.View.Path, Success: f.SuccessNotice, Submit: f.SubmitLabel,
 			Submitted: w.View.Submitted, Failed: w.View.FormError,
+			FailText: l.T(idFormFailed), HoneypotLabel: l.T(idFormHoneypot),
+			SelectText: l.T(idFormSelect), RequiredTitle: l.T(idFormRequiredMark),
 			Captcha: f.Captcha, HasFile: f.HasFile(), CaptchaProvider: f.CaptchaProvider, CaptchaSiteKey: f.CaptchaSiteKey,
 		}
 		if x.Success == "" {
-			x.Success = "Thank you, your message has been sent."
+			x.Success = l.T(idFormSent)
 		}
 		if x.Submit == "" {
-			x.Submit = "Send"
+			x.Submit = l.T(idFormSend)
 		}
 		for _, ff := range f.Fields {
 			fl := field{FormField: ff, ID: "hm-form-" + f.Slug + "-" + ff.Name, InputType: inputType(ff.Type)}
@@ -85,7 +90,7 @@ func init() {
 			Items           []item
 		}{Location: loc, Label: str(w.P, "label")}
 		if x.Label == "" {
-			x.Label = "Menu"
+			x.Label = localizerOf(w.View).T(idMenuLabel)
 		}
 		if ds := w.E.opts.Data; ds != nil && loc != "" {
 			x.Items = conv(ds.Menu(loc))
@@ -109,7 +114,8 @@ func init() {
 		return struct {
 			Crumbs []crumb
 			Sep    string
-		}{cs, co.Sep}, nil
+			Label  string
+		}{cs, co.Sep, localizerOf(w.View).T(idBreadcrumbsLabel)}, nil
 	})
 }
 

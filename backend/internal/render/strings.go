@@ -4,11 +4,16 @@ import (
 	"io/fs"
 	"maps"
 	"slices"
+	"sync"
 
 	"encoding/json/jsontext"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/themestrings"
 )
+
+// BuiltinStrings is the built-in theme's declared strings (theme.json), read
+// once from the embedded theme. Callers must not modify it.
+var BuiltinStrings = sync.OnceValue(func() themestrings.Decl { return chainStrings(Chain{DefaultFS()}) })
 
 // chainStrings merges the "strings" declared by theme.json of every layer,
 // lowest precedence first, so a layer's declaration wins over the same key

@@ -1,0 +1,650 @@
+{
+  "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
+  "dirs": {
+    "internal/admin": {
+      "total": 578,
+      "files": {
+        "additional_css.go": 1,
+        "address_apply.go": 3,
+        "admin.go": 1,
+        "age_settings.go": 1,
+        "analytics_robots.go": 1,
+        "analytics_traffic_settings.go": 2,
+        "apikeys.go": 6,
+        "audit_retention.go": 3,
+        "backup_key.go": 2,
+        "backups.go": 6,
+        "backups_retention.go": 4,
+        "branding.go": 2,
+        "builder_outline.go": 8,
+        "builder_render.go": 1,
+        "changes_page.go": 1,
+        "comments_commenters.go": 7,
+        "comments_entity.go": 3,
+        "comments_moderation.go": 10,
+        "comments_policy_revoke.go": 1,
+        "comments_policy_save.go": 4,
+        "comments_settings.go": 6,
+        "contact_button_settings.go": 1,
+        "csp_prompt.go": 2,
+        "dashboard.go": 1,
+        "design_presets.go": 8,
+        "design_tokens.go": 1,
+        "email_log.go": 8,
+        "email_settings.go": 7,
+        "embed_settings.go": 2,
+        "entities.go": 11,
+        "entities_bulk_copy.go": 1,
+        "entity_draft.go": 2,
+        "entity_edit.go": 19,
+        "entity_ownership.go": 3,
+        "entity_unpublish.go": 6,
+        "fonts.go": 1,
+        "formcap.go": 1,
+        "forms.go": 16,
+        "forms_duplicate.go": 3,
+        "forms_tabs.go": 1,
+        "garden_mark.go": 3,
+        "hosting_actions.go": 15,
+        "hosting_settings.go": 2,
+        "import.go": 5,
+        "import_platform.go": 3,
+        "jobs.go": 2,
+        "language_packs.go": 1,
+        "layout_parts.go": 2,
+        "linking.go": 19,
+        "locale_texts.go": 4,
+        "locale_texts_import.go": 16,
+        "locales_entry.go": 1,
+        "locales_page.go": 3,
+        "mcp_grants.go": 1,
+        "mcp_signin_settings.go": 2,
+        "media.go": 13,
+        "media_folder_settings.go": 1,
+        "media_formats.go": 4,
+        "media_limits_settings.go": 3,
+        "menus.go": 25,
+        "menus_preview.go": 5,
+        "offsite_settings.go": 5,
+        "page_editor.go": 1,
+        "people.go": 1,
+        "performance.go": 5,
+        "plugin_events.go": 2,
+        "plugins.go": 3,
+        "plugins_browse.go": 3,
+        "plugins_changeset.go": 1,
+        "plugins_install.go": 6,
+        "plugins_runs.go": 1,
+        "plugins_security.go": 4,
+        "plugins_update.go": 1,
+        "privacy_settings.go": 2,
+        "profile.go": 3,
+        "profile_overview.go": 2,
+        "public_api_settings.go": 2,
+        "redirects.go": 13,
+        "review_actions.go": 3,
+        "review_queue.go": 2,
+        "review_settings.go": 2,
+        "run_progress.go": 2,
+        "schema_impact.go": 1,
+        "schemas.go": 13,
+        "search_replace.go": 6,
+        "sections.go": 7,
+        "security_change.go": 5,
+        "security_keep.go": 1,
+        "seo_404.go": 2,
+        "seo_ads_txt.go": 1,
+        "seo_ai_files.go": 5,
+        "seo_breadcrumbs.go": 1,
+        "seo_indexnow.go": 1,
+        "seo_robots.go": 1,
+        "seo_schema.go": 5,
+        "seo_settings.go": 11,
+        "seo_sitemap.go": 5,
+        "seo_social.go": 1,
+        "seo_verification.go": 1,
+        "settings.go": 7,
+        "settings_locale_convert.go": 3,
+        "settings_locales.go": 2,
+        "settings_more.go": 1,
+        "settings_urls.go": 1,
+        "setup.go": 2,
+        "setup_address.go": 3,
+        "share_preview.go": 1,
+        "signin_oidc.go": 4,
+        "site_access_settings.go": 1,
+        "siteform.go": 5,
+        "spam.go": 1,
+        "standing_page.go": 3,
+        "stats.go": 2,
+        "taxonomies.go": 13,
+        "taxonomies_locales.go": 16,
+        "taxonomies_order.go": 3,
+        "theme_strings.go": 2,
+        "themes.go": 7,
+        "translations_actions.go": 5,
+        "translations_copy.go": 4,
+        "updates.go": 29,
+        "users.go": 15,
+        "version_retention_settings.go": 3,
+        "versions.go": 4,
+        "versions_nodes.go": 1,
+        "webhooks.go": 12
+      }
+    },
+    "internal/server": {
+      "total": 8,
+      "files": {
+        "admin_content.go": 2,
+        "admin_hosting.go": 5,
+        "admin_offsite.go": 1
+      }
+    },
+    "web/admin/js": {
+      "total": 10,
+      "files": {
+        "adminpath.js": 1,
+        "blogeditor.js": 3,
+        "content.js": 2,
+        "menutree.js": 1,
+        "pluginframe.js": 1,
+        "select.js": 2
+      }
+    },
+    "web/admin/js/aia": {
+      "total": 7,
+      "files": {
+        "fmt.js": 1,
+        "model.js": 3,
+        "timechart.js": 3
+      }
+    },
+    "web/admin/js/builder": {
+      "total": 489,
+      "files": {
+        "addtab.js": 6,
+        "boxmodel.js": 12,
+        "bp.js": 18,
+        "columnsops.js": 1,
+        "commandk.js": 5,
+        "componentdialog.js": 17,
+        "componentops.js": 1,
+        "componentstab.js": 5,
+        "controls.js": 6,
+        "controlsui.js": 12,
+        "elementsettings.js": 28,
+        "fieldjump.js": 2,
+        "fields.js": 3,
+        "inlinefield.js": 2,
+        "inlinehtml.js": 3,
+        "inspcontent.js": 77,
+        "inspctx.js": 5,
+        "inspector.js": 8,
+        "inspgroups.js": 5,
+        "inspheader.js": 12,
+        "items.js": 26,
+        "keys.js": 20,
+        "kindnames.js": 6,
+        "loopparams.js": 1,
+        "navigator.js": 13,
+        "pagestab.js": 6,
+        "palette.js": 9,
+        "patterns.js": 9,
+        "picker.js": 4,
+        "presetpanel.js": 17,
+        "propmenu.js": 3,
+        "reuse.js": 37,
+        "reuseops.js": 1,
+        "seodrawer.js": 1,
+        "sitestyles.js": 9,
+        "slashpop.js": 2,
+        "store.js": 1,
+        "style.js": 95,
+        "translationsdrawer.js": 1
+      }
+    },
+    "web/admin/js/editor": {
+      "total": 8,
+      "files": {
+        "embed.js": 7,
+        "longform.js": 1
+      }
+    },
+    "web/admin/js/forms": {
+      "total": 34,
+      "files": {
+        "inspector.js": 1,
+        "inspsections.js": 3,
+        "ops.js": 2,
+        "screen.js": 8,
+        "settingslogic.js": 3,
+        "settingspanel.js": 3,
+        "shortcuts.js": 6,
+        "types.js": 6,
+        "validate.js": 2
+      }
+    },
+    "web/admin/layouts": {
+      "total": 3,
+      "files": {
+        "base.html": 1,
+        "shell.html": 2
+      }
+    },
+    "web/admin/pages": {
+      "total": 7,
+      "files": {
+        "bulkdelete.html": 7
+      }
+    },
+    "web/admin/pages/analytics": {
+      "total": 147,
+      "files": {
+        "agent.html": 20,
+        "answer.html": 15,
+        "answers.html": 5,
+        "content.html": 16,
+        "conversions.html": 14,
+        "crawlers.html": 7,
+        "google.html": 8,
+        "health.html": 16,
+        "overview.html": 13,
+        "referrals.html": 6,
+        "traffic.html": 27
+      }
+    },
+    "web/admin/pages/audit": {
+      "total": 13,
+      "files": {
+        "index.html": 3,
+        "retention.html": 10
+      }
+    },
+    "web/admin/pages/auth": {
+      "total": 2,
+      "files": {
+        "login.html": 1,
+        "two-step.html": 1
+      }
+    },
+    "web/admin/pages/comments": {
+      "total": 22,
+      "files": {
+        "edit.html": 7,
+        "reply.html": 7,
+        "spam.html": 8
+      }
+    },
+    "web/admin/pages/dashboard": {
+      "total": 16,
+      "files": {
+        "index.html": 16
+      }
+    },
+    "web/admin/pages/dev": {
+      "total": 2,
+      "files": {
+        "styleguide.html": 2
+      }
+    },
+    "web/admin/pages/entities": {
+      "total": 343,
+      "files": {
+        "blogedit.html": 109,
+        "builder.html": 116,
+        "builderseo.html": 1,
+        "compare.html": 16,
+        "edit.html": 39,
+        "export.html": 6,
+        "list.html": 1,
+        "new.html": 2,
+        "order.html": 1,
+        "readonly.html": 8,
+        "share.html": 13,
+        "start.html": 4,
+        "translation-new.html": 3,
+        "translations.html": 10,
+        "version.html": 8,
+        "versions.html": 6
+      }
+    },
+    "web/admin/pages/forms": {
+      "total": 140,
+      "files": {
+        "design.html": 14,
+        "list.html": 14,
+        "new.html": 9,
+        "settings.html": 71,
+        "share.html": 25,
+        "submissionstab.html": 7
+      }
+    },
+    "web/admin/pages/history": {
+      "total": 5,
+      "files": {
+        "index.html": 5
+      }
+    },
+    "web/admin/pages/import": {
+      "total": 424,
+      "files": {
+        "csv-dryrun.html": 17,
+        "csv-map.html": 18,
+        "csv-report.html": 16,
+        "csv-upload.html": 10,
+        "look.html": 9,
+        "options.html": 50,
+        "platform-progress.html": 7,
+        "platform-report.html": 65,
+        "platform-scan.html": 24,
+        "platform-source.html": 16,
+        "progress.html": 11,
+        "report.html": 98,
+        "scan.html": 55,
+        "source.html": 28
+      }
+    },
+    "web/admin/pages/linking": {
+      "total": 64,
+      "files": {
+        "equity.html": 3,
+        "import.html": 8,
+        "inbound.html": 2,
+        "rule.html": 27,
+        "rules.html": 5,
+        "suggestions.html": 19
+      }
+    },
+    "web/admin/pages/media": {
+      "total": 109,
+      "files": {
+        "detail.html": 42,
+        "folder.html": 15,
+        "list.html": 27,
+        "new.html": 2,
+        "picker.html": 23
+      }
+    },
+    "web/admin/pages/menus": {
+      "total": 231,
+      "files": {
+        "edit.html": 224,
+        "list.html": 4,
+        "new.html": 3
+      }
+    },
+    "web/admin/pages/oauth": {
+      "total": 14,
+      "files": {
+        "consent.html": 11,
+        "return.html": 3
+      }
+    },
+    "web/admin/pages/people": {
+      "total": 16,
+      "files": {
+        "duplicates.html": 8,
+        "list.html": 5,
+        "new.html": 3
+      }
+    },
+    "web/admin/pages/plugins": {
+      "total": 274,
+      "files": {
+        "app.html": 3,
+        "automatic.html": 17,
+        "browse-detail.html": 16,
+        "browse.html": 31,
+        "changeset-preview.html": 13,
+        "changeset.html": 50,
+        "events.html": 16,
+        "permissions.html": 45,
+        "plugin.html": 25,
+        "run.html": 3,
+        "runs.html": 10,
+        "security.html": 31,
+        "securitydeveloper.html": 14
+      }
+    },
+    "web/admin/pages/profile": {
+      "total": 28,
+      "files": {
+        "index.html": 27,
+        "security-passkey.html": 1
+      }
+    },
+    "web/admin/pages/redirects": {
+      "total": 46,
+      "files": {
+        "edit.html": 4,
+        "explain.html": 18,
+        "import.html": 7,
+        "list.html": 14,
+        "notfound.html": 3
+      }
+    },
+    "web/admin/pages/review": {
+      "total": 37,
+      "files": {
+        "detail.html": 26,
+        "preview.html": 9,
+        "queue.html": 2
+      }
+    },
+    "web/admin/pages/schemas": {
+      "total": 104,
+      "files": {
+        "edit.html": 104
+      }
+    },
+    "web/admin/pages/sections": {
+      "total": 11,
+      "files": {
+        "edit.html": 11
+      }
+    },
+    "web/admin/pages/settings": {
+      "total": 1156,
+      "files": {
+        "additional-css.html": 5,
+        "age-confirm.html": 19,
+        "api.html": 5,
+        "apikeynew.html": 5,
+        "backups-retention.html": 4,
+        "backups.html": 13,
+        "branding.html": 22,
+        "changes.html": 3,
+        "comments-blocklists.html": 8,
+        "comments-commenter-confirm.html": 2,
+        "comments-commenters.html": 6,
+        "comments-enable.html": 9,
+        "comments-erase.html": 2,
+        "comments-policy.html": 7,
+        "comments.html": 42,
+        "connected-apps.html": 11,
+        "contactbutton.html": 12,
+        "designpresets.html": 14,
+        "designtokens.html": 5,
+        "email.html": 19,
+        "emaillog-entry.html": 12,
+        "embeds.html": 6,
+        "export.html": 17,
+        "fonts-google.html": 10,
+        "fonts-upload.html": 10,
+        "fonts.html": 2,
+        "general.html": 34,
+        "hosting.html": 79,
+        "jobs.html": 4,
+        "kits.html": 16,
+        "language-pack-install.html": 6,
+        "layoutparts.html": 7,
+        "locale-convert-confirm.html": 1,
+        "locale-convert.html": 24,
+        "locale-edit.html": 13,
+        "locale-new.html": 2,
+        "locale-texts-import.html": 8,
+        "locale-texts.html": 4,
+        "locales-addresses.html": 11,
+        "locales-business.html": 14,
+        "locales.html": 27,
+        "media-limits.html": 7,
+        "packageconfirm.html": 3,
+        "performance-memory.html": 12,
+        "performance.html": 42,
+        "pluginprompt.html": 29,
+        "pluginretired.html": 2,
+        "plugins.html": 51,
+        "pluginuninstall.html": 9,
+        "privacy.html": 14,
+        "public-api.html": 7,
+        "review.html": 5,
+        "search-replace.html": 14,
+        "security-admin-address.html": 7,
+        "security-change.html": 15,
+        "seo-404.html": 12,
+        "seo-ads-txt.html": 9,
+        "seo-ai-files.html": 14,
+        "seo-breadcrumbs.html": 15,
+        "seo-general.html": 14,
+        "seo-indexnow.html": 11,
+        "seo-knowledge-graph.html": 5,
+        "seo-robots.html": 18,
+        "seo-schema.html": 6,
+        "seo-sitemap.html": 28,
+        "seo-social.html": 27,
+        "seo-titles.html": 29,
+        "seo-verification.html": 5,
+        "site-access.html": 18,
+        "spam.html": 26,
+        "theme-strings.html": 6,
+        "theme.html": 25,
+        "themeactivate.html": 13,
+        "themedesign.html": 30,
+        "themesettings.html": 6,
+        "tracking-tag.html": 3,
+        "tracking.html": 28,
+        "updates.html": 44,
+        "upload.html": 8,
+        "versions.html": 9,
+        "webhookdeliveries.html": 1,
+        "webhooknew.html": 1,
+        "webhooks.html": 8
+      }
+    },
+    "web/admin/pages/setup": {
+      "total": 91,
+      "files": {
+        "account.html": 17,
+        "admin-address-strength.html": 1,
+        "admin-address.html": 16,
+        "content.html": 6,
+        "done.html": 11,
+        "email.html": 5,
+        "kit-progress.html": 6,
+        "kit-review.html": 1,
+        "kit.html": 8,
+        "site.html": 11,
+        "theme.html": 9
+      }
+    },
+    "web/admin/pages/taxonomies": {
+      "total": 28,
+      "files": {
+        "list.html": 5,
+        "merge.html": 5,
+        "new.html": 4,
+        "term-copy-new.html": 3,
+        "term.html": 11
+      }
+    },
+    "web/admin/pages/theme": {
+      "total": 46,
+      "files": {
+        "browse-detail.html": 13,
+        "browse.html": 33
+      }
+    },
+    "web/admin/pages/users": {
+      "total": 66,
+      "files": {
+        "delete.html": 6,
+        "edit.html": 17,
+        "invite.html": 3,
+        "link.html": 4,
+        "list.html": 6,
+        "sign-in.html": 30
+      }
+    },
+    "web/admin/partials": {
+      "total": 645,
+      "files": {
+        "aia-chart.html": 7,
+        "aia-policy.html": 10,
+        "aia-table.html": 21,
+        "aia-tracker.html": 1,
+        "backupkeyfields.html": 18,
+        "barlist.html": 1,
+        "builderoutline.html": 36,
+        "callout.html": 1,
+        "comments-card.html": 3,
+        "confirmcard.html": 1,
+        "danger-confirm.html": 1,
+        "datatable.html": 2,
+        "daterange.html": 8,
+        "dialog.html": 1,
+        "dropzone.html": 4,
+        "emailfields.html": 20,
+        "entitiesnav.html": 3,
+        "field.html": 3,
+        "filterbar.html": 10,
+        "form-apikey.html": 5,
+        "form-copy.html": 10,
+        "form-invite.html": 7,
+        "form-locale.html": 12,
+        "form-menu.html": 3,
+        "form-person.html": 2,
+        "form-redirect-import.html": 6,
+        "form-redirect.html": 6,
+        "form-term-copy.html": 13,
+        "form-term.html": 10,
+        "form-tracking-tag.html": 17,
+        "form-upload-media.html": 10,
+        "form-upload-pkg.html": 1,
+        "form-webhook.html": 20,
+        "formerrors.html": 1,
+        "formseditorbar.html": 12,
+        "formssubdrawer.html": 18,
+        "gardenrow.html": 9,
+        "kit-review.html": 33,
+        "mediatile.html": 14,
+        "offsitefields.html": 24,
+        "ownership.html": 5,
+        "pagination.html": 7,
+        "pkgconfirm.html": 82,
+        "plugincamera.html": 4,
+        "pluginhead.html": 24,
+        "pluginsnav.html": 2,
+        "profilefields.html": 13,
+        "rowmenu.html": 1,
+        "searchselect.html": 4,
+        "secretbanner.html": 3,
+        "sectionhead.html": 1,
+        "seopanel.html": 76,
+        "stat.html": 4,
+        "steps.html": 3,
+        "table.html": 12,
+        "tabs.html": 1,
+        "taginput.html": 1,
+        "translations-panel.html": 6,
+        "unpublishfields.html": 5,
+        "viewondate.html": 7
+      }
+    },
+    "web/admin/schemaform": {
+      "total": 14,
+      "files": {
+        "field.html": 14
+      }
+    }
+  }
+}

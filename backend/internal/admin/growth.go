@@ -124,6 +124,10 @@ type AgentStats interface {
 	FirstCrawls(ctx context.Context, rg agents.Range, p agents.Page) ([]agents.FirstCrawlRow, int, error)
 	FirstCrawlAggregates(ctx context.Context, rg agents.Range) (agents.FirstCrawlAgg, error)
 	PublishedPages(ctx context.Context) (int, error)
+	// TopPublishedPages is TopPages for published entities only, one row per entity.
+	TopPublishedPages(ctx context.Context, rg agents.Range, p agents.Page) ([]agents.PageRow, int, error)
+	// EntityAIFetches counts one entity's served AI fetches over the last 7 and 30 days (the population of TopPublishedPages).
+	EntityAIFetches(ctx context.Context, entityID uuid.UUID, today time.Time) (d7, d30 int64, err error)
 	FetchesBySchema(ctx context.Context, rg agents.Range) ([]agents.SeriesPoint, error)
 	HealthSeries(ctx context.Context, rg agents.Range) ([]agents.HealthDay, error)
 	NeverFetchedBySchema(ctx context.Context) ([]agents.SchemaCount, error)
@@ -308,6 +312,9 @@ type GrowthDeps struct {
 	ChangesetPreview ChangesetPreviewer
 	// Reviewer reviews, publishes and undoes changesets (nil = unavailable).
 	Reviewer ChangesetReviewer
+	// AnswerDrafts is the rewrite source behind "Make a draft" on the Answers
+	// page detail (nil = no source; reviewers see a hint).
+	AnswerDrafts AnswerDrafter
 	// RunReader reads plugin runs (nil = the run pages are unavailable).
 	RunReader RunReader
 	// Standing reads and records standing approvals (nil = no Automatic updates tab).
@@ -317,7 +324,9 @@ type GrowthDeps struct {
 	// RunLimits reports the step limits of a plugin's runs (nil = not shown).
 	RunLimits RunLimiter
 	Packages  PackageAdmin
-	FormMail  FormMailer
+	// LanguagePacks lists, installs and removes language packs (nil = no Language packs card).
+	LanguagePacks LanguagePackAdmin
+	FormMail      FormMailer
 	// AgentRegistry names the crawlers (agents.Default() when nil).
 	AgentRegistry *agents.Registry
 }

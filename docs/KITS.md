@@ -19,7 +19,7 @@ owner edits or deletes like any other.
 
 - Kind `kit`, manifest file `kit.json`, packed as a zip and signed like any
   other package (see [PACKAGES.md](PACKAGES.md)).
-- A package holds exactly one of `plugin.json`, `theme.json` or `kit.json`.
+- A package holds exactly one of `plugin.json`, `theme.json`, `kit.json` or `language-pack.json`.
 - Registry index entries may have kind `kit`. Older clients ignore a kind they
   do not know.
 

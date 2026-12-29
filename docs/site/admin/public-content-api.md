@@ -96,6 +96,26 @@ Every answer carries `Cache-Control: public, max-age=60, s-maxage=60`, so a brow
 curl -si -H 'If-None-Match: W/"abc123"' 'https://example.com/api/v1/public/terms/category'
 ```
 
+## Reading the past (as_of)
+
+A second switch lets the same routes answer as the site stood on a past date. The owner turns it on at **Settings > Integrations > Public content API** with **Allow ?as_of on the public API**. It is off by default and works only while the public content API itself is on. While it is off, a request with `as_of` answers `404`, like any address that does not exist.
+
+Add `as_of` to a route:
+
+```bash
+curl -si 'https://example.com/api/v1/public/content/page/pricing?as_of=2026-03-14T08:30:00Z'
+```
+
+`as_of` takes an RFC 3339 time such as `2026-03-14T08:30:00Z`, or `YYYY-MM-DD` and `YYYY-MM-DDTHH:MM` in the site timezone. A date alone means the end of that day. Every answer carries `Hatamoto-As-Of`, the time the answer is really for. It equals the requested time, unless the kept history starts later. Then you get the earliest recorded state and the header shows where history starts.
+
+The visibility rule is applied at that time. A page that was a draft then, or was already noindex or opted out of `llms.txt`, is not listed, even if it is public today. An entry that did not exist yet answers `404`.
+
+The rule looks at the past, not at today. A page that was public at that time is served again by `as_of`, even if you have since unpublished it, opted it out or deleted it, for as long as its history is kept. Anyone can read it while this switch is on. If content must disappear right away, turn the switch off. History is kept for at least a year, so shortening retention does not help.
+
+Some data has no history, so it shows today's values: authors, the terms an entry is assigned to and the SEO settings.
+
+Past answers use the same `Cache-Control` and `ETag` as live ones, and the same rate limit.
+
 ## What is never listed
 
 - Drafts, scheduled entries and archived entries.
@@ -123,8 +143,9 @@ Errors are JSON, `{"error": "<message>"}`.
 
 | Status | When |
 |---|---|
-| `400` | A bad paging value, for example `page=0`, `per_page=abc`, or the unknown parameter `limit` (the message says to use `per_page`). |
-| `404` | The switch is off, the content type or term kind is unknown, the entry is not listed, or the route does not exist. Also the site access modes above. |
+| `400` | A bad paging value, for example `page=0`, `per_page=abc`, the unknown parameter `limit` (the message says to use `per_page`), or an `as_of` that is not a time in one of the formats above or lies in the future. |
+| `404` | The switch is off (or, for `as_of`, its own switch), the content type or term kind is unknown, the entry is not listed, or the route does not exist. Also the site access modes above. |
+| `410` | `as_of` is older than the history the owner keeps. |
 | `429` | The rate limit was hit. |
 | `503` | Maintenance mode is on, or the site settings that decide what is public could not be read. The API then lists nothing rather than guess, and the answer is not cached. Try again. |
 | `500` | The server failed to answer. Try again. |

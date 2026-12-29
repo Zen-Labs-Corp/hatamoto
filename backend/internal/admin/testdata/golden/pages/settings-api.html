@@ -22,7 +22,7 @@
 <link rel="modulepreload" href="/admin/_/js/apikeys.HASH.js" integrity="sha256-SRI">
 <script nonce="NONCE" defer src="/admin/_/vendor/htmx-2.0.11.min.js" integrity="sha256-1v3HXyBOa976mbab8ebUrGm4o2T3eSn0XBNHa0AA9xc="></script>
 <script type="module" nonce="NONCE" src="/admin/_/js/admin.HASH.js"></script>
-<script type="module" nonce="NONCE" src="/admin/_/js/apikeys.HASH.js" integrity="sha256-t2QCzmw50KLys9tr/Wf3MPBGX6ijGTxczSGv5LZK0kE="></script>
+<script type="module" nonce="NONCE" src="/admin/_/js/apikeys.HASH.js" integrity="sha256-Tyq0OEoEPP4Do3adq5trEzjHA/TCma&#43;wgoBJIyv4NUI="></script>
 <script type="speculationrules" nonce="NONCE">{"prerender":[{"eagerness":"moderate","where":{"and":[{"href_matches":"/admin/*"},{"not":{"href_matches":["/admin/login*","/admin/logout*","/admin/forgot*","/admin/reset*","/admin/accept*","/admin/setup*","/admin/theme","/admin/_/*","/admin/preview/*","/admin/*/preview*","/admin/plugins/*/ui*","/admin/plugins/*/settings*","/admin/plugins/*/bridge*","/admin/*/delete*","/admin/*/confirm*","/admin/settings/api-keys/secret*","/admin/*/export.csv*","/admin/settings/import/csv/*","/admin/*/revoke*","/admin/*/regenerate*","/admin/*/resend*","/admin/*/activate*","/admin/*/status*","/admin/*/toggle*","/admin/*/ignore*","/admin/*/restore*","/admin/*/email*","/admin/*/bulk*","/admin/*/start*","/admin/*/resume*","/admin/*/cancel*","/admin/*/fetch*","/admin/*/upload*","/admin/*/install*","/admin/*/unsigned*","/admin/*/developer*","/admin/*/check-updates*","/admin/*/enable*","/admin/*/disable*","/admin/*/grant*","/admin/forms/submissions/*","/admin/entities/*/edit*","/admin/entities/new*","/admin/entities/drafts*","/admin/*/insert*","/admin/*/uninstall*","/admin/*/autosave*","/admin/*/analyze*"]}}]}}]}</script>
 
 </head>
@@ -115,6 +115,7 @@
 <li><a class="hm-tabs__tab" href="/admin/settings/webhooks">Webhooks</a></li>
 <li><a class="hm-tabs__tab" href="/admin/settings/webhooks/deliveries">Delivery log</a></li>
 <li><a class="hm-tabs__tab" href="/admin/settings/public-api">Public content API</a></li>
+<li><a class="hm-tabs__tab" href="/admin/settings/connected-apps">Connected apps</a></li>
 </ul></nav>
 </header>
 <section class="hm-stack">
@@ -170,13 +171,13 @@
 <p class="hm-field__help" id="scope-8-help">Upload files to the media library, over the REST API or MCP. Includes listing. Cannot delete.</p>
 </div><div class="hm-field">
 <label class="hm-field__check" for="scope-9"><input class="hm-field__box" type="checkbox" id="scope-9" name="scopes" value="write:menus" aria-describedby="scope-9-help"><span>Write menus</span><code class="hm-field__code">write:menus</code></label>
-<p class="hm-field__help" id="scope-9-help">Change navigation menus.</p>
+<p class="hm-field__help" id="scope-9-help">Create, change and delete navigation menus and their items, over the REST API or MCP. Includes listing menus.</p>
 </div><div class="hm-field">
 <label class="hm-field__check" for="scope-10"><input class="hm-field__box" type="checkbox" id="scope-10" name="scopes" value="write:redirects" aria-describedby="scope-10-help"><span>Write redirects</span><code class="hm-field__code">write:redirects</code></label>
-<p class="hm-field__help" id="scope-10-help">Create and change redirects.</p>
+<p class="hm-field__help" id="scope-10-help">Create, change and delete redirects, over the REST API or MCP. Includes listing redirects.</p>
 </div><div class="hm-field">
 <label class="hm-field__check" for="scope-11"><input class="hm-field__box" type="checkbox" id="scope-11" name="scopes" value="write:terms" aria-describedby="scope-11-help"><span>Write terms</span><code class="hm-field__code">write:terms</code></label>
-<p class="hm-field__help" id="scope-11-help">Create and change taxonomy terms.</p>
+<p class="hm-field__help" id="scope-11-help">Create, change and delete taxonomy terms, over the REST API; create and reorder them over MCP. Includes listing terms. Owner-created keys only.</p>
 </div><div class="hm-field">
 <label class="hm-field__check" for="scope-12"><input class="hm-field__box" type="checkbox" id="scope-12" name="scopes" value="read:seo" aria-describedby="scope-12-help"><span>Read SEO settings</span><code class="hm-field__code">read:seo</code></label>
 <p class="hm-field__help" id="scope-12-help">Read every Settings &gt; SEO value, the 404 log, previews and analysis.</p>
@@ -187,14 +188,23 @@
 <label class="hm-field__check" for="scope-14"><input class="hm-field__box" type="checkbox" id="scope-14" name="scopes" value="read:forms" aria-describedby="scope-14-help"><span>Read forms</span><code class="hm-field__code">read:forms</code></label>
 <p class="hm-field__help" id="scope-14-help">Read forms and their submissions. Submissions contain visitors&#39; personal data: their answers, IP address, browser, and the page and referrer they came from. Keys with * can read them too.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-15"><input class="hm-field__box" type="checkbox" id="scope-15" name="scopes" value="read:comments" aria-describedby="scope-15-help"><span>Read comments</span><code class="hm-field__code">read:comments</code></label>
-<p class="hm-field__help" id="scope-15-help">List comments in the moderation queue, with why each was held. Shows commenter names and comment text, never email addresses. Keys with * can do it too.</p>
+<label class="hm-field__check" for="scope-15"><input class="hm-field__box" type="checkbox" id="scope-15" name="scopes" value="write:forms" aria-describedby="scope-15-help"><span>Write forms</span><code class="hm-field__code">write:forms</code></label>
+<p class="hm-field__help" id="scope-15-help">Create, change and delete forms and their notification settings over the REST API. Includes listing forms. Cannot list or open submissions, but it can redirect future ones (notify email, Bcc), stop storing them or shorten retention, and deleting a form deletes its submissions. Give it only to programs you trust with your form data. Owner-created keys only.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-16"><input class="hm-field__box" type="checkbox" id="scope-16" name="scopes" value="write:comments" aria-describedby="scope-16-help"><span>Write comments</span><code class="hm-field__code">write:comments</code></label>
-<p class="hm-field__help" id="scope-16-help">Approve comments, mark them as spam, and reply as the key&#39;s creator. Includes read:comments.</p>
+<label class="hm-field__check" for="scope-16"><input class="hm-field__box" type="checkbox" id="scope-16" name="scopes" value="write:settings" aria-describedby="scope-16-help"><span>Write settings</span><code class="hm-field__code">write:settings</code></label>
+<p class="hm-field__help" id="scope-16-help">Read and change the site settings over the REST API: name, logo, favicon, colour, domain, notification email, time zone, languages, homepage and business details, the theme design tokens, tracking tags and site access (open, coming soon, maintenance or password). The notification email is also where form submissions go for forms without their own notification address, so this scope can redirect future submissions; it can also change the site&#39;s address and the public-routing fields (visitor_entry, sitemap_naming, legacy_wp_redirects), add tracking scripts to every public page, and close the site to visitors. Does not include Settings &gt; SEO. Owner-created keys only.</p>
 </div><div class="hm-field">
-<label class="hm-field__check" for="scope-17"><input class="hm-field__box" type="checkbox" id="scope-17" name="scopes" value="*" aria-describedby="scope-17-help"><span>Everything (full access)</span><code class="hm-field__code">*</code></label>
-<p class="hm-field__help" id="scope-17-help">Everything above, and anything added later. Give it only to keys you fully trust.</p>
+<label class="hm-field__check" for="scope-17"><input class="hm-field__box" type="checkbox" id="scope-17" name="scopes" value="write:themes" aria-describedby="scope-17-help"><span>Write themes</span><code class="hm-field__code">write:themes</code></label>
+<p class="hm-field__help" id="scope-17-help">Install themes (upload a signed .hmp or install one from the registry), activate a theme, and read and change theme setting values over the REST API. A theme runs templates on your public site, so give this scope only to programs you trust. Owner-created keys only.</p>
+</div><div class="hm-field">
+<label class="hm-field__check" for="scope-18"><input class="hm-field__box" type="checkbox" id="scope-18" name="scopes" value="read:comments" aria-describedby="scope-18-help"><span>Read comments</span><code class="hm-field__code">read:comments</code></label>
+<p class="hm-field__help" id="scope-18-help">List comments in the moderation queue, with why each was held. Shows commenter names and comment text, never email addresses. Keys with * can do it too.</p>
+</div><div class="hm-field">
+<label class="hm-field__check" for="scope-19"><input class="hm-field__box" type="checkbox" id="scope-19" name="scopes" value="write:comments" aria-describedby="scope-19-help"><span>Write comments</span><code class="hm-field__code">write:comments</code></label>
+<p class="hm-field__help" id="scope-19-help">Approve comments, mark them as spam, and reply as the key&#39;s creator. Includes read:comments.</p>
+</div><div class="hm-field">
+<label class="hm-field__check" for="scope-20"><input class="hm-field__box" type="checkbox" id="scope-20" name="scopes" value="*" aria-describedby="scope-20-help"><span>Everything (full access)</span><code class="hm-field__code">*</code></label>
+<p class="hm-field__help" id="scope-20-help">Everything above, and anything added later. Give it only to keys you fully trust.</p>
 </div>
 </fieldset></div>
 <div class="hm-field">

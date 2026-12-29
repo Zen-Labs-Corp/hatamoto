@@ -1,7 +1,7 @@
 // Component glue for native elements: <dialog>, toasts. Everything else
 // (popover, details) needs no script.
 import { hmDate, hmTime, hmDateTime } from "@hm/dates";
-import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, phraseMatches, safeStorage, unsignedGatesMet } from "@hm/shelllogic";
+import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, phraseMatches, safeStorage, tx, txn, unsignedGatesMet } from "@hm/shelllogic";
 
 // <button data-hm-open="dialog-id"> opens a modal dialog. Focus starts on [autofocus], else
 // the first field of the body, else its first button; on close it returns to the opener, or
@@ -51,7 +51,8 @@ window.hmDateTime = hmDateTime;
 // banner); the field is selected first so it can still be copied by hand when the clipboard
 // API is unavailable. <button data-hm-copy-url="/path"> copies the absolute address and is
 // revealed only when the clipboard API exists.
-const copyFallback = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "Press \u2318C to copy." : "Press Ctrl+C to copy.";
+const shell = () => document.querySelector(".hm-toasts");
+const copyMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 document.addEventListener("click", async (evt) => {
   const btn = evt.target.closest?.("[data-hm-copy-field],[data-hm-copy-url]");
   if (!btn) return;
@@ -66,9 +67,9 @@ document.addEventListener("click", async (evt) => {
   }
   try {
     await navigator.clipboard.writeText(text);
-    showToast({ kind: "success", message: "Copied." });
+    showToast({ kind: "success", message: tx(shell(), "admin.js.copied", "Copied.") });
   } catch {
-    showToast({ kind: "info", message: copyFallback });
+    showToast({ kind: "info", message: copyMac ? tx(shell(), "admin.js.copy_mac", "Press \u2318C to copy.") : tx(shell(), "admin.js.copy_keys", "Press Ctrl+C to copy.") });
   }
 });
 function revealCopyUrl(root) {
@@ -149,7 +150,7 @@ function syncBulk(card) {
   const bar = card.querySelector("[data-hm-bulk-toolbar]");
   if (bar) {
     bar.hidden = checked === 0;
-    bar.querySelector("[data-hm-bulk-count]").textContent = `${checked} selected`;
+    bar.querySelector("[data-hm-bulk-count]").textContent = txn(shell(), "admin.js.n_selected", checked, "{n} selected", "{n} selected");
   }
   const all = card.querySelector("[data-hm-select-all]");
   if (all) {
@@ -300,9 +301,11 @@ document.addEventListener("focusin", showTips);
 // "<okLabel>?"), the message is announced as its description, and the confirm button
 // is red only while danger is set. fields are extra hidden inputs as [name, value]
 // pairs. Focus returns to opener when the dialog closes.
-export function openConfirm({ action, message, okLabel = "Confirm", title, danger = false, fields = [], opener }) {
+export function openConfirm({ action, message, okLabel, title, danger = false, fields = [], opener }) {
   const dlg = document.getElementById("hm-confirm");
   if (!dlg || typeof dlg.showModal !== "function") return false;
+  const confirmText = tx(shell(), "admin.common.confirm", "Confirm");
+  okLabel ||= confirmText;
   const form = dlg.querySelector("form");
   form.action = action;
   form.elements._csrf.value = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
@@ -312,7 +315,7 @@ export function openConfirm({ action, message, okLabel = "Confirm", title, dange
     input.type = "hidden"; input.name = name; input.value = value; input.dataset.hmConfirmField = "";
     form.appendChild(input);
   }
-  dlg.querySelector("#hm-confirm-title").textContent = title || (okLabel === "Confirm" ? "Are you sure?" : `${okLabel}?`);
+  dlg.querySelector("#hm-confirm-title").textContent = title || (okLabel === confirmText ? tx(shell(), "admin.chrome.confirm_title", "Are you sure?") : tx(shell(), "admin.js.confirm_action", "{action}?", { action: okLabel }));
   dlg.querySelector("[data-hm-confirm-message]").textContent = message;
   const ok = dlg.querySelector("[data-hm-confirm-ok]");
   ok.querySelector("span").textContent = okLabel;
@@ -336,7 +339,7 @@ document.addEventListener("click", (evt) => {
   const post = form ? confirmPost(form, link) : { action: link.dataset.hmPost, fields: [] };
   openConfirm({
     action: post.action, fields: post.fields,
-    message: link.dataset.hmConfirm, okLabel: link.dataset.hmConfirmLabel || "Confirm",
+    message: link.dataset.hmConfirm, okLabel: link.dataset.hmConfirmLabel || undefined,
     title: link.dataset.hmConfirmTitle, danger: "hmDanger" in link.dataset, opener,
   });
 });

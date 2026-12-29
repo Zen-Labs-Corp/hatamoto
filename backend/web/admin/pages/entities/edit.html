@@ -1,17 +1,17 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/repeater @hm/content @hm/entityform @hm/seopanel{{end}}
 {{define "scripts"}}sortablejs{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" .Subtitle "CSRF" $.CSRF "Actions" .Actions "Overflow" .Overflow}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" .Subtitle "CSRF" $.CSRF "Actions" .Actions "Overflow" .Overflow "V" $}}
 {{if not .New}}{{template "hm/tabs" dict "Label" "Entity sections" "Items" .Tabs}}{{end}}
 {{template "hm/formerrors" dict "Errors" .Summary}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">Open the change</a>{{end}}{{template "hm/callout-end"}}{{end}}
-<form method="post" action="{{if .New}}{{adminPath}}/entities{{else}}{{adminPath}}/entities/{{.ID}}{{end}}" id="hm-entityform" class="hm-stack hm-entityform" novalidate>
+<form method="post" action="{{if .New}}{{adminPath}}/entities{{else}}{{adminPath}}/entities/{{.ID}}{{end}}" id="hm-entityform" class="hm-stack hm-entityform"{{with trScript $ "admin.js.unsaved" "admin.js.saving"}} data-hm-t="{{.}}"{{end}} novalidate>
 {{template "hm/csrf" $}}
 {{if .New}}<input type="hidden" name="type" value="{{.SchemaSlug}}">{{end}}
 <button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
 <div class="hm-entityform__grid">
 {{template "hm/card-start" dict "ID" "content" "Title" "Fields"}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Dir" .ContentDir "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" "Used in the address. Leave it empty to make one from the name." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .New (not .Slug) "1") "0"))}}
 {{.Attrs}}
 </div>

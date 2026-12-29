@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/author"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/user"
 )
@@ -37,8 +39,18 @@ type profileData struct {
 	// OverviewItems lists the viewer's hidden Overview items; nil hides the card.
 	OverviewItems *ui.Table
 
+	// ConnectedApps lists the viewer's MCP connections; nil hides the card, unless
+	// ConnectedAppsErr says the list could not be loaded.
+	ConnectedApps    *ui.Table
+	ConnectedAppsErr bool
+
 	// TwoFactor shows the link to Profile > Security.
 	TwoFactor bool
+
+	// Language is the Admin language card; nil hides it. LanguageInvalid marks a
+	// refused choice on the 422 re-render.
+	Language        *profileLanguage
+	LanguageInvalid bool
 
 	NameErr, PhotoErr, JobTitleErr string
 	ShortBioErr, LinkedInErr       string
@@ -47,17 +59,34 @@ type profileData struct {
 	Summary                        []ui.FieldError
 }
 
+// profileLanguage is the Admin language card; every text is already translated.
+type profileLanguage struct {
+	Title, Label, Help, Save string
+	Options                  []ui.Option
+	// Notice says the stored choice has no admin text now ("" = none).
+	Notice string
+	Error  string
+}
+
 // profileFields maps the field ids of a person.ProfileInput error to labels.
 var profileFields = []struct{ ID, Label string }{
 	{"name", "Name"}, {"photo", "Photo"}, {"job_title", "Job title"}, {"short_bio", "Short bio"}, {"linkedin", "LinkedIn"},
 }
 
+var (
+	msgProfileCompleteTitle = i18n.AM("admin.profile.complete_title", "Complete your profile")
+	_                       = i18n.AM("admin.profile.complete_intro", "This is how you appear as an author on the site.")
+	_                       = i18n.AM("admin.profile.save_continue", "Save and continue")
+)
+
 func (a *Admin) mountProfile(authed *httpx.Group) {
 	authed.HandleFunc("GET /profile", a.handleProfile)
 	authed.HandleFunc("POST /profile", a.handleProfileSave)
 	authed.HandleFunc("POST /profile/density", a.handleProfileDensity)
+	authed.HandleFunc("POST /profile/language", a.handleProfileLanguage)
 	authed.HandleFunc("POST /profile/password", a.handleProfilePassword)
 	authed.HandleFunc("POST "+profileOverviewRestorePath, a.handleProfileOverviewRestore)
+	authed.HandleFunc("POST /profile"+connectedAppDisconnect, a.handleConnectedAppDisconnectOwn)
 	authed.HandleFunc("GET /profile/complete", a.handleProfileComplete)
 	authed.HandleFunc("POST /profile/complete", a.handleProfileCompleteSave)
 	a.mountSecurity(authed)
@@ -128,15 +157,95 @@ func (a *Admin) renderProfile(w http.ResponseWriter, r *http.Request, status int
 	}
 	if page != "profile/complete" {
 		d.OverviewItems = a.overviewItemsTable(r)
+		d.ConnectedApps, d.ConnectedAppsErr = a.personAppsTable(r)
 	}
 	v := a.NewView(w, r, "Your profile")
 	if page == "profile/complete" {
-		v.Title = "Complete your profile"
+		v.Title = v.T(msgProfileCompleteTitle)
 		v.Wide = true // the gated step has no nav: it renders on the bare layout
+	}
+	if page != "profile/complete" {
+		d.Language = a.profileLanguageCard(r, v, d.LanguageInvalid)
 	}
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, page, v)
+}
+
+// profileLanguageCard builds the Admin language card. It is hidden without the
+// language deps, and when nothing but English is offered and the user has no
+// stored choice (so English-only installs look as before).
+func (a *Admin) profileLanguageCard(r *http.Request, v *View, invalid bool) *profileLanguage {
+	if !a.adminLanguagesOn() {
+		return nil
+	}
+	ctx := r.Context()
+	u := userFrom(ctx)
+	offered := a.offeredAdminLanguages(ctx)
+	if len(offered) == 0 && u.Language == "" {
+		return nil
+	}
+	shown := "en"
+	if a.deps.Site != nil {
+		if cfg, err := a.loadSite(ctx); err == nil && slices.Contains(offered, cfg.AdminLanguage) {
+			shown = cfg.AdminLanguage
+		}
+	}
+	opts := []ui.Option{
+		{Value: "", Label: v.T(msgLangSiteDef, i18n.A("name", languageName(v, shown))), Selected: u.Language == ""},
+		{Value: "en", Label: languageName(v, "en"), Selected: u.Language == "en"},
+	}
+	for _, t := range offered {
+		opts = append(opts, ui.Option{Value: t, Label: localeDisplayName(t), Selected: u.Language == t})
+	}
+	if u.Language != "" && u.Language != "en" && !slices.Contains(offered, u.Language) {
+		// Keep the stored choice selected so a plain Save does not drop it.
+		opts = append(opts, ui.Option{Value: u.Language, Label: localeDisplayName(u.Language), Selected: true})
+	}
+	c := &profileLanguage{
+		Title: v.T(msgLangTitle), Label: v.T(msgLangLabel), Help: v.T(msgLangProfile), Save: v.T(msgLangSave),
+		Options: opts, Notice: a.adminLanguageGone(ctx, v, u.Language, languageName(v, v.Lang)),
+	}
+	if invalid {
+		c.Error = v.T(msgLangInvalid)
+	}
+	return c
+}
+
+// handleProfileLanguage stores the user's own admin language. A tag whose pack
+// has no admin text is refused with 422, whatever the form offered.
+func (a *Admin) handleProfileLanguage(w http.ResponseWriter, r *http.Request) {
+	if !a.adminLanguagesOn() {
+		a.Error(w, r, http.StatusNotFound, "Page not found", "That address does not exist in the admin.")
+		return
+	}
+	ctx := r.Context()
+	tag, ok := a.adminLanguageChoice(ctx, r.PostFormValue("language"))
+	if cur := userFrom(ctx).Language; !ok && cur != "" && strings.TrimSpace(r.PostFormValue("language")) == cur {
+		tag, ok = cur, true // the unchanged stored choice, even if its pack is gone
+	}
+	if !ok {
+		d := profileData{LanguageInvalid: true}
+		if a.deps.People != nil {
+			_, _ = a.fillPerson(r, &d)
+		}
+		a.renderProfile(w, r, http.StatusUnprocessableEntity, "profile/index", d)
+		return
+	}
+	id, _ := uuid.Parse(userFrom(ctx).ID)
+	if err := a.deps.AdminLanguageSaver.SetUserLanguage(ctx, id, tag); err != nil {
+		a.logger().Error("save admin language failed", "err", err)
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "Your profile could not be saved.")
+		return
+	}
+	def := ""
+	if a.deps.Site != nil {
+		if cfg, err := a.loadSite(ctx); err == nil {
+			def = cfg.AdminLanguage
+		}
+	}
+	a.SetFlash(w, r, "success", a.deps.AdminLanguages.AdminLocalizer(ctx, tag, def).T(msgLangSaved))
+	http.Redirect(w, r, a.adminPath+"/profile", http.StatusSeeOther)
 }
 
 func (a *Admin) peopleReady(w http.ResponseWriter, r *http.Request) bool {

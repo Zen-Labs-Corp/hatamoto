@@ -142,6 +142,13 @@ var (
 	// viewer's plan and the checkout and signup actions. The host also calls it
 	// without a session cookie. Any failure keeps the gate as it was (fail open).
 	AccessGate = Filter[AccessGateValue]{"access.gate"}
+
+	// AnswersRewriteF (SDK 0.37) asks the site's rewrite provider (the single
+	// enabled plugin whose manifest sets rewrite_provider) for better wording
+	// of the sentences an editor sends from the Answers page. It is registered
+	// only for that plugin while it holds answers.rewrite. Any error, trap,
+	// timeout, open breaker or malformed answer stages nothing (fail closed).
+	AnswersRewriteF = Filter[AnswersRewriteValue]{"answers.rewrite"}
 )
 
 // ActionNames and FilterNames list every built-in hook, in a stable order.
@@ -153,7 +160,7 @@ var (
 	}
 	FilterNames = []string{
 		JSONLDEnrich.Name, SitemapURLsF.Name, RenderHead.Name, RenderPage.Name, EntityBeforeSave.Name, BuilderData.Name, RenderSiteGraph.Name, RequestRedirect.Name,
-		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name, AccessVisitor.Name, AccessGate.Name,
+		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name, AccessVisitor.Name, AccessGate.Name, AnswersRewriteF.Name,
 	}
 )
 

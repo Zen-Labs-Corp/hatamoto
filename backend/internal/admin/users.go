@@ -932,7 +932,12 @@ func (a *Admin) handleUserDelete(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Sessions != nil {
 		_ = a.deps.Sessions.RevokeAllForUser(r.Context(), u.ID)
 	}
-	a.SetFlash(w, r, "success", displayName(u)+" was deleted.")
+	// The FK cascade already removed the grants; this covers a later soft delete.
+	if a.revokeGrants(r, u.ID, "user_deleted") != nil {
+		a.SetFlash(w, r, "error", displayName(u)+" was deleted, but their MCP clients could not be disconnected.")
+	} else {
+		a.SetFlash(w, r, "success", displayName(u)+" was deleted.")
+	}
 	http.Redirect(w, r, a.adminPath+"/settings/users", http.StatusSeeOther)
 }
 

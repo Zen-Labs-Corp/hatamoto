@@ -68,3 +68,18 @@ func TestEntAuditActorFromCtxWithoutActorWritesNothing(t *testing.T) {
 type entAuditActorHandler func(ctx context.Context)
 
 func (f entAuditActorHandler) ServeHTTP(_ http.ResponseWriter, r *http.Request) { f(r.Context()) }
+
+func TestEntAuditWithActorDetail(t *testing.T) {
+	t.Parallel()
+	a := auditctx.Actor{Detail: map[string]any{"client": "Example MCP client", "grant_id": "g1"}}
+	got := withActorDetail(a, map[string]any{"client": "caller wins", "n": 1})
+	if got["client"] != "caller wins" || got["grant_id"] != "g1" || got["n"] != 1 {
+		t.Fatalf("merged = %v", got)
+	}
+	if got := withActorDetail(a, nil); got["client"] != "Example MCP client" || len(got) != 2 {
+		t.Fatalf("nil detail = %v", got)
+	}
+	if got := withActorDetail(auditctx.Actor{}, nil); got == nil || len(got) != 0 {
+		t.Fatalf("no detail = %v", got)
+	}
+}

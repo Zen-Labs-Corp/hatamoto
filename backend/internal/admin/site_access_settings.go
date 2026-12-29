@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"strings"
-	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/auth"
@@ -22,13 +20,6 @@ type SiteAccessService interface {
 	Get(ctx context.Context) (siteaccess.Settings, error)
 	Save(ctx context.Context, s siteaccess.Settings) error
 }
-
-const (
-	siteAccessMinPassword = 8
-	siteAccessMaxPassword = 128
-	siteAccessMaxHeading  = 120
-	siteAccessMaxMessage  = 1000
-)
 
 // siteAccessData is the Site access page: the saved (or, after a failed save,
 // submitted) values. The password and its hash are never part of it.
@@ -113,36 +104,35 @@ func validateSiteAccess(f map[string][]string, stored siteaccess.Settings) (next
 		}
 		return ""
 	}
-	next = stored
-	fail := func(id, label, msg string) { errs = append(errs, ui.FieldError{ID: id, Label: label, Message: msg}) }
-
-	next.Mode = siteaccess.Mode(get("mode"))
-	if !next.Mode.Valid() {
-		fail("mode", "Mode", "Choose one of the four modes.")
-		next.Mode = stored.Mode
-	}
+	mode := siteaccess.Mode(get("mode"))
 	secs, err := strconv.Atoi(get("retry_after"))
-	if err != nil || !siteaccess.ValidRetry(secs) {
-		fail("retry-after", "Visitors may retry after", "Choose one of the listed times.")
-	} else {
-		next.RetryAfter = secs
+	if err != nil {
+		secs = -1
 	}
-	next.Heading = strings.TrimSpace(get("heading"))
-	if utf8.RuneCountInString(next.Heading) > siteAccessMaxHeading {
-		fail("heading", "Heading", "Use "+strconv.Itoa(siteAccessMaxHeading)+" characters or fewer.")
-	}
-	next.Message = strings.TrimSpace(get("message"))
-	if utf8.RuneCountInString(next.Message) > siteAccessMaxMessage {
-		fail("message", "Message", "Use "+strconv.Itoa(siteAccessMaxMessage)+" characters or fewer.")
-	}
-	password = get("password")
-	switch n := utf8.RuneCountInString(password); {
-	case n == 0 && next.Mode == siteaccess.ModePassword && stored.PasswordHash == "":
-		fail("password", "Password", "Set a password to use password mode.")
-	case n > 0 && (n < siteAccessMinPassword || n > siteAccessMaxPassword):
-		fail("password", "Password", "Use "+strconv.Itoa(siteAccessMinPassword)+" to "+strconv.Itoa(siteAccessMaxPassword)+" characters.")
+	heading, message, pw := get("heading"), get("message"), get("password")
+	next, password, fieldErrs := siteaccess.Apply(stored, siteaccess.Change{
+		Mode: &mode, RetryAfter: &secs, Heading: &heading, Message: &message, Password: &pw,
+	})
+	for _, e := range fieldErrs {
+		id, label := siteAccessControl(e.Field)
+		errs = append(errs, ui.FieldError{ID: id, Label: label, Message: e.Message})
 	}
 	return next, password, errs
+}
+
+// siteAccessControl maps a siteaccess.FieldError field to its form control id and label.
+func siteAccessControl(field string) (id, label string) {
+	switch field {
+	case "retry_after":
+		return "retry-after", "Visitors may retry after"
+	case "mode":
+		return "mode", "Mode"
+	case "heading":
+		return "heading", "Heading"
+	case "message":
+		return "message", "Message"
+	}
+	return "password", "Password"
 }
 
 func (a *Admin) renderSiteAccess(w http.ResponseWriter, r *http.Request, status int, s siteaccess.Settings, errs []ui.FieldError) {

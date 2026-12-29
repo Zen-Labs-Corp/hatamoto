@@ -4,6 +4,9 @@
 // second the end and applies, submitting the picker's GET form. The From/To
 // inputs stay in the form and carry the values; without this script they are
 // the picker. Dates are UTC days ("2026-10-19"), like the server's range.
+import { tx } from "@hm/shelllogic";
+
+const shell = () => document.querySelector(".hm-toasts");
 const DAY = 864e5;
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -14,6 +17,14 @@ const parse = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? new Date(`${s}T00:00
 const addDays = (d, n) => new Date(d.getTime() + n * DAY);
 const monthOf = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 const addMonths = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
+// calHTML is the calendar markup. It holds no translatable text: the month buttons get their
+// aria-label from tx, and the weekday header stays English (#763).
+const calHTML = () =>
+  `<div class="hm-cal__head"><button type="button" class="hm-cal__nav" data-step="-1">${chevron("m15 18-6-6 6-6")}</button>` +
+  `<p class="hm-cal__month" aria-live="polite"></p>` +
+  `<button type="button" class="hm-cal__nav" data-step="1">${chevron("m9 18 6-6-6-6")}</button></div>` +
+  `<table class="hm-cal__grid"><thead><tr>${WEEKDAYS.map(([a, l]) => `<th scope="col" abbr="${l}">${a}</th>`).join("")}</tr></thead><tbody></tbody></table>` +
+  `<p class="hm-cal__hint" aria-live="polite"></p>`;
 const chevron = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
 function enhance(pop) {
@@ -44,18 +55,15 @@ function enhance(pop) {
 
   const cal = document.createElement("div");
   cal.className = "hm-cal";
-  cal.innerHTML =
-    `<div class="hm-cal__head"><button type="button" class="hm-cal__nav" data-step="-1" aria-label="Previous month">${chevron("m15 18-6-6 6-6")}</button>` +
-    `<p class="hm-cal__month" aria-live="polite"></p>` +
-    `<button type="button" class="hm-cal__nav" data-step="1" aria-label="Next month">${chevron("m9 18 6-6-6-6")}</button></div>` +
-    `<table class="hm-cal__grid"><thead><tr>${WEEKDAYS.map(([a, l]) => `<th scope="col" abbr="${l}">${a}</th>`).join("")}</tr></thead><tbody></tbody></table>` +
-    `<p class="hm-cal__hint" aria-live="polite"></p>`;
+  cal.innerHTML = calHTML();
   fields.hidden = true;
   fields.after(cal);
   const body = cal.querySelector("tbody");
   const title = cal.querySelector(".hm-cal__month");
   const hint = cal.querySelector(".hm-cal__hint");
   const [prev, next] = cal.querySelectorAll(".hm-cal__nav");
+  prev.setAttribute("aria-label", tx(shell(), "admin.js.range_prev", "Previous month"));
+  next.setAttribute("aria-label", tx(shell(), "admin.js.range_next", "Next month"));
 
   const allowed = (d) => (!min || d >= min) && (!max || d <= max);
 
@@ -100,7 +108,7 @@ function enhance(pop) {
     }
     // One tab stop in the grid (roving tabindex): the focused day, else the first enabled one.
     (focusable || body.querySelector(".hm-cal__day:not([disabled])"))?.setAttribute("tabindex", "0");
-    hint.textContent = s.pending ? `Start ${longDate.format(s.pending)}. Pick the end date.` : "Pick a start date, then an end date.";
+    hint.textContent = s.pending ? tx(shell(), "admin.js.range_end", "Start {date}. Pick the end date.", { date: longDate.format(s.pending) }) : tx(shell(), "admin.js.range_start", "Pick a start date, then an end date.");
   }
 
   function pick(d) {

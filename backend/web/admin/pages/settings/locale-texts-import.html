@@ -1,0 +1,13 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
+{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/callout" dict "Kind" "info" "ID" "locale-texts-import-help" "Title" "Import adds and replaces texts" "Body" "Texts in the file replace the saved ones. Empty texts and texts equal to the English text are skipped, so to reset a string to English, clear it on the Language texts page."}}
+<form method="post" action="{{.Action}}" enctype="multipart/form-data" class="hm-cardform" data-hm-dropzone>
+{{template "hm/csrf" $}}
+{{template "hm/card-start" dict "ID" "locale-texts-import-card" "Title" "Import catalog file"}}
+{{template "hm/field" dict "ID" "import-locale" "Name" "locale" "Label" "Locale" "Control" "select" "Options" .Locales}}
+<p class="hm-field__label" id="catalog-file-label">Catalog file</p>
+{{template "hm/dropzone" (dict "ID" "catalog-file" "Name" "file" "Accept" ".json,application/json" "MaxMB" 4 "Help" "A catalog file from hatamoto i18n extract with the texts translated. Up to 4 MiB." "Compact" true "Single" true "LabelledBy" "catalog-file-label")}}
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Cancel" "Href" .Back}}{{template "hm/button" dict "Label" "Import" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+</form>
+{{end}}{{end}}

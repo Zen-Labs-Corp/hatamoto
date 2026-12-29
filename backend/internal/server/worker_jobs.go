@@ -10,7 +10,7 @@ import (
 // workerJobEnabled reports whether a background job may be scheduled when
 // the in-process worker. WORKER_DISABLE_JOBS is a comma-separated list of job
 // names to skip (publish, retention_purge,
-// prune, entity_versions, agent_hits_partition,
+// prune, entity_versions, history_retention, agent_hits_partition,
 // agent_hits_maintenance, agent_ranges_refresh, agent_verify, agent_attribution_backfill, update_check, webhook_deliver, webhook_prune, plugin_event_deliver, plugin_event_prune, changeset_sweep, standing_digest, user_access, comment_drafts_purge, comment_notify, traffic_prune,
 // stats_ping, backup_offsite) — e.g. so an operator can adopt an
 // existing database without immediately applying new retention deletes.

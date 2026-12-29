@@ -230,10 +230,12 @@ function init() {
     starting = true;
     try {
       const { openConfirm } = await import("@hm/components");
+      const { tx } = await import("@hm/shelllogic");
       const list = entries.map(([k, v]) => `${shown(k)}: ${shown(v)}`).join("\n");
       const label = run.title || run.name;
-      const net = run.host ? `It may reach ${shown(run.host)}.` : "It may reach no other site.";
-      const ok = await askConfirm(openConfirm, { title: "Start run?", okLabel: "Start", message: `Start run ${shown(label)}${list ? ` with:\n${list}` : ""}\n${net}`, opener: frame });
+      const net = run.host ? tx(holder, "admin.js.run_reach", "It may reach {host}.", { host: shown(run.host) }) : tx(holder, "admin.js.run_reach_none", "It may reach no other site.");
+      const head = list ? tx(holder, "admin.js.run_start_with", "Start run {name} with:", { name: shown(label) }) : tx(holder, "admin.js.run_start", "Start run {name}", { name: shown(label) });
+      const ok = await askConfirm(openConfirm, { title: tx(holder, "admin.js.run_start_title", "Start run?"), okLabel: tx(holder, "admin.js.run_start_ok", "Start"), message: [head, list, net].filter(Boolean).join("\n"), opener: frame });
       if (!ok) {
         cancels++;
         coolUntil = Date.now() + COOLDOWN_MS;
@@ -247,7 +249,7 @@ function init() {
       });
       const out = await res.json().catch(() => null);
       if (!out || typeof out.ok !== "boolean") return { ok: false, error: `the run could not be started (${res.status})` };
-      if (out.ok) document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "success", message: `Started the ${label} run.` } }));
+      if (out.ok) document.dispatchEvent(new CustomEvent("hm:toast", { detail: { kind: "success", message: tx(holder, "admin.js.run_started", "Started the {name} run.", { name: label }) } }));
       return out;
     } finally {
       starting = false;
@@ -353,7 +355,8 @@ function init() {
       // Starting the camera needs a person's click (in the page or its frame), not a script.
       if (!navigator.userActivation?.isActive) throw new Error("camera needs a click on the page first");
       const { capture } = await import("@hm/plugincamera");
-      return capture(document.getElementById("plugin-camera"));
+      const { tx } = await import("@hm/shelllogic");
+      return capture(document.getElementById("plugin-camera"), { denied: tx(holder, "admin.js.camera_denied", "Camera access was blocked. Allow it in the browser to use it here."), unavailable: tx(holder, "admin.js.camera_unavailable", "No camera is available.") });
     } else if (m.op === "route") {
       if (typeof m.path !== "string" || !m.path.startsWith("/")) throw new Error("path must start with /");
       body = { op: "route", method: String(m.method || "GET").toUpperCase(), path: m.path, query: m.query || {}, body: typeof m.body === "string" ? m.body : m.body == null ? "" : JSON.stringify(m.body) };

@@ -16,7 +16,7 @@ Rendered public pages, archives, feeds and sitemaps are kept in an in-process HT
 - requests that carry a query string (a theme can branch on `?days=7` without any cache key);
 - previews;
 - pages that failed to render completely;
-- any site where `PUBLIC_BASE_URL` is not set. **Without `PUBLIC_BASE_URL` nothing is cached and preload is refused.**
+- any site with no fixed address. **Without `PUBLIC_BASE_URL` or a Site address in Settings, nothing is cached and preload is refused.** When the Site address is changed, pages cached for the old address are no longer served.
 
 The cache lives in the server process. It starts empty after a restart or deploy.
 

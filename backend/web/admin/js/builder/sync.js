@@ -15,6 +15,9 @@ import { planCommit, finish, reanchor } from "@hm/builder/bridge";
 import { find, locate, v1Shaped } from "@hm/builder/store";
 import { mapSaveReply } from "@hm/builder/savereply";
 import { createAutosave, createRecovery, jsonPost, recoveryAction } from "@hm/editor/autosave";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const MAX_OPS = 100; // the render endpoint's limits
 const MAX_IDS = 50;
@@ -57,7 +60,7 @@ export function createRenderer({ urls, csrf = () => "", canvas, getDoc, fetch: f
         if (getDoc() !== doc) restage = true;
       }
     } catch (err) {
-      onError("The page preview could not be loaded.", err);
+      onError(tx(bsT(), "admin.js.bs_preview_failed", "The page preview could not be loaded."), err);
     } finally {
       staging = false;
       if (restage) {
@@ -118,7 +121,7 @@ export function createRenderer({ urls, csrf = () => "", canvas, getDoc, fetch: f
     }
     const born = gen;
     chain = chain.then(() => job(before, after, ops, plan, born)).catch((err) => {
-      onError("The page preview fell behind and is reloading.", err);
+      onError(tx(bsT(), "admin.js.bs_preview_behind", "The page preview fell behind and is reloading."), err);
       return stage(getDoc());
     });
     return chain;
@@ -128,39 +131,63 @@ export function createRenderer({ urls, csrf = () => "", canvas, getDoc, fetch: f
 }
 
 /** What the bar adds while a published page has unsaved changes, by the state of the server copy. */
-const KEEP_LINES = {
-  kept: "Draft saved · not live yet",
-  failed: "Not saved. You appear to be offline.",
-  expired: "Your session ended: sign in again in another tab.",
-  refused: "Unsaved changes, not kept. Update the page to save them.",
+const keepLine = (k) => {
+  switch (k) {
+    case "kept":
+      return tx(bsT(), "admin.js.bs_draft_saved", "Draft saved · not live yet");
+    case "failed":
+      return tx(bsT(), "admin.js.bs_offline_not_saved", "Not saved. You appear to be offline.");
+    case "expired":
+      return tx(bsT(), "admin.js.bs_session_ended_tab", "Your session ended: sign in again in another tab.");
+    case "refused":
+      return tx(bsT(), "admin.js.bs_refused", "Unsaved changes, not kept. Update the page to save them.");
+    default:
+      return undefined;
+  }
 };
 
 /** The few words the bar keeps on a phone ("Draft · Saved"): no reason (the full line stays for a screen reader). */
-export const shortLine = (q, status = "") => ({ pending: status === "Published" && !q.keep ? "Saving…" : "Not saved", saving: "Saving…", saved: `${status ? status + " · " : ""}Saved`, error: "Not saved", conflict: "Changed elsewhere", stopped: "Not saved" })[q.state] ?? "";
+export function shortLine(q, status = "") {
+  switch (q.state) {
+    case "pending":
+      return status === "Published" && !q.keep ? tx(bsT(), "admin.js.saving", "Saving…") : tx(bsT(), "admin.js.bs_not_saved", "Not saved");
+    case "saving":
+      return tx(bsT(), "admin.js.saving", "Saving…");
+    case "saved":
+      return status ? tx(bsT(), "admin.js.bs_status_saved", "{status} · Saved", { status }) : tx(bsT(), "admin.js.bs_saved", "Saved");
+    case "error":
+    case "stopped":
+      return tx(bsT(), "admin.js.bs_not_saved", "Not saved");
+    case "conflict":
+      return tx(bsT(), "admin.js.bs_conflict_short", "Changed elsewhere");
+    default:
+      return "";
+  }
+}
 
 /** The save-state line shown in the bar. status: "Draft" or "Published" (empty for a block or part). The time of the last save is savedTime(), for the title. */
 export function stateLine(q, { draft, status = "" } = {}) {
   switch (q.state) {
     case "pending":
-      if (draft) return "Not saved";
-      return KEEP_LINES[q.keep] ?? (status === "Published" ? "Saving…" : "Unsaved changes"); // the recovery copy is on its way
+      if (draft) return tx(bsT(), "admin.js.bs_not_saved", "Not saved");
+      return keepLine(q.keep) ?? (status === "Published" ? tx(bsT(), "admin.js.saving", "Saving…") : tx(bsT(), "admin.js.unsaved", "Unsaved changes")); // the recovery copy is on its way
     case "saving":
-      return "Saving…";
+      return tx(bsT(), "admin.js.saving", "Saving…");
     case "saved":
-      return status === "Draft" ? "Draft saved · not live yet" : status ? `${status} · Saved` : "Saved";
+      return status === "Draft" ? tx(bsT(), "admin.js.bs_draft_saved", "Draft saved · not live yet") : status ? tx(bsT(), "admin.js.bs_status_saved", "{status} · Saved", { status }) : tx(bsT(), "admin.js.bs_saved", "Saved");
     case "error":
-      return `${q.message || "The page could not be saved."} Retrying…`;
+      return tx(bsT(), "admin.js.bs_retrying", "{message} Retrying…", { message: q.message || tx(bsT(), "admin.js.bs_save_failed", "The page could not be saved.") });
     case "conflict":
-      return "Changed somewhere else";
+      return tx(bsT(), "admin.js.bs_conflict", "Changed somewhere else");
     case "stopped":
-      return q.message || "Saving stopped";
+      return q.message || tx(bsT(), "admin.js.bs_saving_stopped", "Saving stopped");
     default:
       return "";
   }
 }
 
 /** The title of the save-state element: when the last save happened ("Saved at 14:02"), empty before one. */
-export const savedTime = (at) => (at ? `Saved at ${at}` : "");
+export const savedTime = (at) => (at ? tx(bsT(), "admin.js.bs_saved_at", "Saved at {at}", { at }) : "");
 
 /**
  * Whether the page carries changes the public copy does not have: only a published page can (a draft page is all draft), while the
@@ -222,7 +249,7 @@ export function createSaver({ urls, csrf = () => "", boot, getDoc, getName = () 
       res = mapSaveReply(r.status, await r.json().catch(() => ({})));
       if (res.code === "invalid_page_doc") res.message = (await import("@hm/builder/elementsettings")).nameNodes(res.message, getDoc()); // loaded only to explain a refusal
     } catch (err) {
-      res = { ok: false, message: err instanceof TypeError ? "Not saved. You appear to be offline." : err?.message || "The page could not be saved." };
+      res = { ok: false, message: err instanceof TypeError ? tx(bsT(), "admin.js.bs_offline_not_saved", "Not saved. You appear to be offline.") : err?.message || tx(bsT(), "admin.js.bs_save_failed", "The page could not be saved.") };
     }
     q.code = res.stop ? res.code || "" : "";
     q.auto = !own;

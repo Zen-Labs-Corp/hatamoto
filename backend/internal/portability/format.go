@@ -109,6 +109,8 @@ var tables = []table{
 	{name: "hatamoto_form_submissions", pii: true},
 	{name: "hatamoto_section_templates"},
 	{name: "hatamoto_internal_link_rules"},
+	// Owner translations of public core strings (Settings > Locales > Language texts).
+	{name: "hatamoto_i18n_overrides", optional: true},
 	{name: "hatamoto_agent_robots_policy", optional: true},
 	{name: "hatamoto_plugin_grants", optional: true},
 }

@@ -331,6 +331,71 @@ func TestRequireOwnerOrKeyScopeDenyAll(t *testing.T) {
 	}
 }
 
+func TestRequireCanOrKeyScope(t *testing.T) {
+	h := RequireCanOrKeyScope(authz.ActionTermManage, authz.ActionTermRead, authz.ActionTermManage)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	keyCtxAs := func(creator string, scope auth.APIKeyScope) context.Context {
+		creatorID := uuid.New()
+		ctx := context.WithValue(context.Background(), apiKeyContextKey, &auth.APIKey{ID: uuid.New(), CreatedBy: &creatorID, Scopes: []auth.APIKeyScope{scope}, CreatorRole: creator})
+		ctx = context.WithValue(ctx, authTypeContextKey, AuthTypeAPIKey)
+		return ContextWithClaims(ctx, &auth.Claims{UserID: uuid.New(), Role: "editor"})
+	}
+	session := func(role string) context.Context {
+		return ContextWithClaims(context.Background(), &auth.Claims{UserID: uuid.New(), Role: role})
+	}
+	cases := []struct {
+		name   string
+		ctx    context.Context
+		method string
+		want   int
+	}{
+		{"owner GET", session("owner"), "GET", 200},
+		{"owner POST", session("owner"), "POST", 200},
+		{"editor GET", session("editor"), "GET", 403},
+		{"editor POST", session("editor"), "POST", 403},
+		{"owner read key GET", keyCtxAs("owner", auth.ScopeReadEntities), "GET", 200},
+		{"owner read key POST", keyCtxAs("owner", auth.ScopeReadEntities), "POST", 403},
+		{"editor read key GET", keyCtxAs("editor", auth.ScopeReadEntities), "GET", 200},
+		{"editor read key POST", keyCtxAs("editor", auth.ScopeReadEntities), "POST", 403},
+		{"owner terms key GET", keyCtxAs("owner", auth.ScopeWriteTerms), "GET", 200},
+		{"owner terms key POST", keyCtxAs("owner", auth.ScopeWriteTerms), "POST", 200},
+		{"editor terms key GET", keyCtxAs("editor", auth.ScopeWriteTerms), "GET", 403},
+		{"editor terms key POST", keyCtxAs("editor", auth.ScopeWriteTerms), "POST", 403},
+		{"editor all key POST", keyCtxAs("editor", auth.ScopeAll), "POST", 403},
+		{"menus key GET", keyCtxAs("owner", auth.ScopeWriteMenus), "GET", 403},
+		{"no auth", context.Background(), "GET", 401},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(c.method, "/", nil).WithContext(c.ctx)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != c.want {
+			t.Errorf("%s: got %d want %d", c.name, rec.Code, c.want)
+		}
+	}
+}
+
+func TestRequireCanOrKeyScopeDenyAll(t *testing.T) {
+	authztest.Use(t, authztest.DenyAll)
+	h := RequireCanOrKeyScope(authz.ActionTermManage, authz.ActionTermRead, authz.ActionTermManage)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	creator := uuid.New()
+	keyCtx := context.WithValue(context.Background(), apiKeyContextKey, &auth.APIKey{ID: uuid.New(), CreatedBy: &creator, CreatorRole: "owner", Scopes: []auth.APIKeyScope{auth.ScopeAll}})
+	keyCtx = context.WithValue(keyCtx, authTypeContextKey, AuthTypeAPIKey)
+	for name, ctx := range map[string]context.Context{
+		"owner session": ContextWithClaims(context.Background(), &auth.Claims{UserID: uuid.New(), Role: "owner"}),
+		"owner * key":   keyCtx,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx))
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("%s: got %d want 403", name, rec.Code)
+		}
+	}
+}
+
 func TestRequireCan(t *testing.T) {
 	var tags []string
 	TraceHook = func(_ *http.Request, tag string) { tags = append(tags, tag) }

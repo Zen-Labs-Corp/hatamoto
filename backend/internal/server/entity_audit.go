@@ -64,6 +64,21 @@ func (s *Server) auditActorMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// withActorDetail fills detail keys the caller did not set from the actor's
+// extra detail (an MCP connection's client and grant id). It returns detail,
+// allocated when nil.
+func withActorDetail(a auditctx.Actor, detail map[string]any) map[string]any {
+	if detail == nil {
+		detail = map[string]any{}
+	}
+	for k, v := range a.Detail {
+		if _, set := detail[k]; !set {
+			detail[k] = v
+		}
+	}
+	return detail
+}
+
 // auditFromCtx is the content services' hook (taxonomy, menu, redirect, media):
 // one pool row, best-effort, only when ctx carries an actor (REST, MCP). The
 // admin sets none: it writes its own rows.
@@ -72,9 +87,7 @@ func (s *Server) auditFromCtx(ctx context.Context, action, target string, detail
 	if !ok || s.db == nil {
 		return
 	}
-	if detail == nil {
-		detail = map[string]any{}
-	}
+	detail = withActorDetail(a, detail)
 	if a.Via != "" {
 		detail["via"] = a.Via
 	}

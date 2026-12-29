@@ -11,14 +11,22 @@ import (
 
 // fakePublicAPI is a PublicAPISettings that records the saves.
 type fakePublicAPI struct {
-	on    bool
-	saved []bool
+	on, asOf  bool
+	saved     []bool
+	savedAsOf []bool
 }
 
 func (f *fakePublicAPI) Enabled(context.Context) bool { return f.on }
 func (f *fakePublicAPI) SetEnabled(_ context.Context, on bool) error {
 	f.saved = append(f.saved, on)
 	f.on = on
+	return nil
+}
+
+func (f *fakePublicAPI) AsOfEnabled(context.Context) bool { return f.asOf }
+func (f *fakePublicAPI) SetAsOfEnabled(_ context.Context, on bool) error {
+	f.savedAsOf = append(f.savedAsOf, on)
+	f.asOf = on
 	return nil
 }
 
@@ -45,10 +53,13 @@ func TestPublicAPISettingsPage(t *testing.T) {
 	if issues := a11y.Check(body, a11y.Options{Page: true}); len(issues) > 0 {
 		t.Errorf("a11y: %v", issues)
 	}
-	for _, want := range []string{`name="public_content_api"`, `role="switch"`, ` checked`} {
+	for _, want := range []string{`name="public_content_api"`, `name="public_content_api_as_of"`, `role="switch"`, ` checked`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
+	}
+	if n := strings.Count(body, `role="switch"`); n != 2 {
+		t.Errorf("switches = %d, want 2", n)
 	}
 }
 
@@ -57,23 +68,29 @@ func TestPublicAPISettingsSave(t *testing.T) {
 
 	svc := &fakePublicAPI{}
 	p := newPublicAPIRig(t, svc)
-	rec := p.do("POST", publicAPISettingsURL, "owner-token", url.Values{"public_content_api": {"1"}}, nil)
+	rec := p.do("POST", publicAPISettingsURL, "owner-token", url.Values{"public_content_api": {"1"}, "public_content_api_as_of": {"0"}}, nil)
 	if rec.Code != 303 || rec.Header().Get("Location") != publicAPISettingsURL {
 		t.Fatalf("save = %d %s", rec.Code, rec.Header().Get("Location"))
 	}
 	if len(svc.saved) != 1 || !svc.saved[0] {
 		t.Fatalf("saved = %v", svc.saved)
 	}
-	if len(p.events) != 1 || p.events[0].Action != "settings.public_api" || p.events[0].Detail["enabled"] != true {
+	if len(p.events) != 1 || p.events[0].Action != "settings.public_api" || p.events[0].Detail["enabled"] != true || p.events[0].Detail["as_of"] != false {
 		t.Fatalf("audit = %+v", p.events)
+	}
+	if len(svc.savedAsOf) != 1 || svc.savedAsOf[0] {
+		t.Fatalf("savedAsOf = %v", svc.savedAsOf)
 	}
 
 	// The off value posted by the switch turns it off again.
-	if rec := p.do("POST", publicAPISettingsURL, "owner-token", url.Values{"public_content_api": {"0"}}, nil); rec.Code != 303 {
+	if rec := p.do("POST", publicAPISettingsURL, "owner-token", url.Values{"public_content_api": {"0"}, "public_content_api_as_of": {"1"}}, nil); rec.Code != 303 {
 		t.Fatalf("off = %d", rec.Code)
 	}
 	if len(svc.saved) != 2 || svc.saved[1] {
 		t.Errorf("saved = %v, want on then off", svc.saved)
+	}
+	if len(svc.savedAsOf) != 2 || !svc.savedAsOf[1] {
+		t.Errorf("savedAsOf = %v, want off then on", svc.savedAsOf)
 	}
 }
 

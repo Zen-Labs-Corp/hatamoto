@@ -293,7 +293,7 @@ func (s *Server) registerBuilderDocs() {
 				return nil, err
 			}
 			if res.TookOwnership {
-				s.d.Audit.Record(ctx, AuditEntry{KeyID: key.ID, KeyName: key.Name, Tool: "entities_take_over", Args: auditArgs(map[string]string{"id": t.e.ID.String()})})
+				s.record(ctx, key, "entities_take_over", auditArgs(map[string]string{"id": t.e.ID.String()}), nil)
 			}
 			saved := res.Entity
 			if fresh, err := s.store().GetEntity(ctx, t.e.ID); err == nil {

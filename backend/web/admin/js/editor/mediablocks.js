@@ -5,6 +5,9 @@
 import { Node } from "@tiptap/core";
 import { gallerySpec, audioSpec, fileSpec, clampColumns, CLASSES } from "@hm/editor/longform";
 import { openImageDetails } from "@hm/editor/kit";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const MAX_IMAGES = 12;
 
@@ -80,11 +83,11 @@ export const Gallery = Node.create({
         dom.replaceChildren();
         const columns = document.createElement("select");
         columns.className = "hm-field__control";
-        columns.setAttribute("aria-label", "Images per row");
+        columns.setAttribute("aria-label", tx(editorT(), "admin.js.ed_images_per_row", "Images per row"));
         for (const n of [2, 3, 4]) {
           const o = document.createElement("option");
           o.value = String(n);
-          o.textContent = `${n} per row`;
+          o.textContent = tx(editorT(), "admin.js.ed_n_per_row", "{n} per row", { n });
           o.selected = n === clampColumns(current.attrs.columns);
           columns.append(o);
         }
@@ -100,8 +103,8 @@ export const Gallery = Node.create({
           const open = document.createElement("button");
           open.type = "button";
           open.className = "hm-ed__gallery-img";
-          open.setAttribute("aria-label", `Alt text and caption for image ${i + 1}${im.alt ? `: ${im.alt}` : " (no alt text yet)"}`);
-          open.title = "Edit alt text and caption";
+          open.setAttribute("aria-label", im.alt ? tx(editorT(), "admin.js.ed_gallery_img_alt", "Alt text and caption for image {n}: {alt}", { n: i + 1, alt: im.alt }) : tx(editorT(), "admin.js.ed_gallery_img_noalt", "Alt text and caption for image {n} (no alt text yet)", { n: i + 1 }));
+          open.title = tx(editorT(), "admin.js.ed_gallery_edit_alt", "Edit alt text and caption");
           open.append(img);
           open.addEventListener("click", () =>
             openImageDetails({
@@ -124,12 +127,12 @@ export const Gallery = Node.create({
             item.append(cap);
           }
           item.append(
-            blockButton(`Remove image ${i + 1}`, () => set({ images: current.attrs.images.filter((_, j) => j !== i) })),
+            blockButton(tx(editorT(), "admin.js.ed_remove_image_n", "Remove image {n}", { n: i + 1 }), () => set({ images: current.attrs.images.filter((_, j) => j !== i) })),
           );
           dom.append(item);
         });
         if (current.attrs.images.length < MAX_IMAGES) {
-          dom.append(blockButton("Add an image", () => pickImage?.((url) => set({ images: [...current.attrs.images, { src: url, alt: "", caption: "" }] }))));
+          dom.append(blockButton(tx(editorT(), "admin.js.ed_add_an_image", "Add an image"), () => pickImage?.((url) => set({ images: [...current.attrs.images, { src: url, alt: "", caption: "" }] }))));
         }
       };
       build();
@@ -172,7 +175,7 @@ export const Audio = Node.create({
       const dom = document.createElement("div");
       dom.className = "hm-ed__mediacard";
       dom.setAttribute("contenteditable", "false");
-      dom.textContent = `Audio: ${node.attrs.name || node.attrs.src}. It plays on the published page.`;
+      dom.textContent = tx(editorT(), "admin.js.ed_audio_card", "Audio: {name}. It plays on the published page.", { name: node.attrs.name || node.attrs.src });
       return { dom };
     };
   },
@@ -204,7 +207,7 @@ export const FileBlock = Node.create({
       dom.setAttribute("contenteditable", "false");
       const meta = document.createElement("span");
       meta.textContent = `(${node.attrs.meta})`;
-      const name = textField("Link text", node.attrs.name, "Link text", (v) => patchAttrs(editor, getPos, current, { name: v }));
+      const name = textField(tx(editorT(), "admin.js.ed_link_text", "Link text"), node.attrs.name, tx(editorT(), "admin.js.ed_link_text", "Link text"), (v) => patchAttrs(editor, getPos, current, { name: v }));
       dom.append(name, meta);
       return {
         dom,

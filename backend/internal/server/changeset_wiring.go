@@ -92,6 +92,7 @@ func (s *Server) changesetAuditTx(ctx context.Context, tx pgx.Tx, action, target
 		// The request's principal (an API key with its id, an MCP agent, the CLI)
 		// wins over the database user, which for a key is only its creator.
 		ev.ActorID, ev.Actor, ev.ActorKind, ev.KeyID = a.ID, a.Name, a.Kind, a.KeyID
+		ev.Detail = withActorDetail(a, ev.Detail)
 	} else if id, ok := database.GetUserID(ctx); ok {
 		ev.ActorID, ev.Actor, ev.ActorKind = id.String(), id.String(), audit.KindUser
 		if email := userEmailInTx(ctx, tx, id); email != "" {

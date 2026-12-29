@@ -61,36 +61,56 @@ func versionNumbers(t *testing.T, ctx context.Context, repo *PostgresEntityRepos
 }
 
 func TestPruneVersionsKeepsLiveIntegration(t *testing.T) {
-	ctx, _, repo, _, newEntity := versionPruneFixture(t)
-	pool := repo.db.Pool()
-	id := newEntity("draft")
-	for v := 1; v <= 12; v++ {
-		live := "NULL"
-		switch v {
-		case 2:
-			live = "now() - interval '5 days'" // protected
-		case 1:
-			live = "now() - interval '40 days'" // live long ago: prunable
-		}
-		if _, err := pool.Exec(ctx, fmt.Sprintf(
-			`INSERT INTO hatamoto_entity_versions (entity_id, version, attributes, live_at) VALUES ($1, $2, $3, %s)`, live),
-			id, v, fmt.Sprintf(`{"n":%d}`, v+100)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := repo.PruneVersions(ctx, 5); err != nil {
-		t.Fatal(err)
-	}
-	got := versionNumbers(t, ctx, repo, id)
-	for _, v := range []int{8, 9, 10, 11, 12, 2} {
-		if !got[v] {
-			t.Errorf("version %d was pruned, want kept", v)
-		}
-	}
-	for _, v := range []int{1, 3, 4, 5, 6, 7} {
-		if got[v] {
-			t.Errorf("version %d kept, want pruned", v)
-		}
+	// v1 was live 40 days ago, v2 5 days ago; the rest are drafts.
+	for name, tc := range map[string]struct {
+		liveBefore func() time.Time
+		kept       []int
+		pruned     []int
+	}{
+		"no cap keeps every live version": {
+			liveBefore: func() time.Time { return time.Time{} },
+			kept:       []int{8, 9, 10, 11, 12, 2, 1},
+			pruned:     []int{3, 4, 5, 6, 7},
+		},
+		"cap prunes versions that stopped being live before it": {
+			liveBefore: func() time.Time { return time.Now().Add(-30 * 24 * time.Hour) },
+			kept:       []int{8, 9, 10, 11, 12, 2},
+			pruned:     []int{1, 3, 4, 5, 6, 7},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, _, repo, _, newEntity := versionPruneFixture(t)
+			pool := repo.db.Pool()
+			id := newEntity("draft")
+			for v := 1; v <= 12; v++ {
+				live := "NULL"
+				switch v {
+				case 2:
+					live = "now() - interval '5 days'"
+				case 1:
+					live = "now() - interval '40 days'"
+				}
+				if _, err := pool.Exec(ctx, fmt.Sprintf(
+					`INSERT INTO hatamoto_entity_versions (entity_id, version, attributes, live_at) VALUES ($1, $2, $3, %s)`, live),
+					id, v, fmt.Sprintf(`{"n":%d}`, v+100)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := repo.PruneVersions(ctx, 5, tc.liveBefore()); err != nil {
+				t.Fatal(err)
+			}
+			got := versionNumbers(t, ctx, repo, id)
+			for _, v := range tc.kept {
+				if !got[v] {
+					t.Errorf("version %d was pruned, want kept", v)
+				}
+			}
+			for _, v := range tc.pruned {
+				if got[v] {
+					t.Errorf("version %d kept, want pruned", v)
+				}
+			}
+		})
 	}
 }
 
@@ -111,7 +131,7 @@ func TestPruneVersionsLiveDoNotUseKeepSlotsIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := repo.PruneVersions(ctx, 5); err != nil {
+	if _, err := repo.PruneVersions(ctx, 5, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	got := versionNumbers(t, ctx, repo, id)
@@ -138,7 +158,7 @@ func TestPruneVersionsCoalesceSparesLiveIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := repo.PruneVersions(ctx, 50); err != nil {
+	if _, err := repo.PruneVersions(ctx, 50, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	got := versionNumbers(t, ctx, repo, id)

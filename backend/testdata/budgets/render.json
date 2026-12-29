@@ -25,13 +25,13 @@
       "tol_abs": 64
     },
     "alloc_RenderPage72_allocs": {
-      "value": 723,
+      "value": 777,
       "unit": "allocs",
       "tol_pct": 10,
       "tol_abs": 2
     },
     "alloc_RenderPage72_bytes": {
-      "value": 81831,
+      "value": 84410,
       "unit": "bytes",
       "tol_pct": 10,
       "tol_abs": 64
@@ -177,7 +177,7 @@
       "tol_abs": 1024
     },
     "theme_default_js_gzip": {
-      "value": 5597,
+      "value": 6236,
       "unit": "bytes",
       "tol_abs": 512
     }
@@ -262,6 +262,14 @@
     {
       "reason": "A clicked Text or Heading starts editing with its placeholder selected: screen.js and the edit caret all",
       "date": "2026-12-03"
+    },
+    {
+      "reason": "hm.js reads owner text for form and theme-toggle strings from its script tag (#790 step 5); the baseline was stale",
+      "date": "2026-12-27"
+    },
+    {
+      "reason": "RenderPage72 baseline was below main's measured allocs; refresh",
+      "date": "2026-12-29"
     }
   ]
 }

@@ -2,6 +2,7 @@ package entity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/urlpattern"
 )
@@ -258,6 +260,9 @@ func (r *URLRegistry) Invalidate() {
 // Snapshot returns the cached snapshot, reloading when missing or expired.
 // Concurrent callers on a miss share one reload.
 func (r *URLRegistry) Snapshot(ctx context.Context) (*URLSnapshot, error) {
+	if src := contentsource.From(ctx); src != nil {
+		return r.asOfSnapshot(ctx, src)
+	}
 	r.mu.Lock()
 	if r.snap != nil && r.now().Sub(r.loadedAt) < urlRegistryTTL {
 		snap := r.snap
@@ -266,6 +271,33 @@ func (r *URLRegistry) Snapshot(ctx context.Context) (*URLSnapshot, error) {
 	}
 	r.mu.Unlock()
 	return r.flight.DoCommit(ctx, r.build, r.store)
+}
+
+var errDegradedSnapshot = errors.New("url snapshot degraded")
+
+// asOfSnapshot returns the snapshot built under src, kept by src for its
+// lifetime. It never touches the live cache or flight. A degraded snapshot is
+// served but not kept.
+func (r *URLRegistry) asOfSnapshot(ctx context.Context, src contentsource.Source) (*URLSnapshot, error) {
+	var degraded *URLSnapshot
+	v, err := src.Memo("entity.url_snapshot", func() (any, error) {
+		snap, err := r.build(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if snap.degraded {
+			degraded = snap
+			return nil, errDegradedSnapshot
+		}
+		return snap, nil
+	})
+	if degraded != nil {
+		return degraded, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return v.(*URLSnapshot), nil
 }
 
 // store caches a freshly built snapshot unless it is degraded. The flight

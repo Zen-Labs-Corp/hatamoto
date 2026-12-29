@@ -2,9 +2,12 @@
 // No store, saver or history of its own: every edit is a setSettings op through the screen's commit,
 // so Undo, Redo, Ctrl+S, the leave guard and the conflict state are the Build tab's. Lazy chunk of screen.js.
 import { mountTagInput } from "@hm/ui/taginput";
+import { tx } from "@hm/shelllogic";
 import { confirmationPreview, controlValue, fillTokens, joinRecipients, sameList, sampleData, settingsPatch, whenMatches } from "@hm/forms/settingslogic";
 
-const RATE_MESSAGE = "Enter a number from 0 to 1000";
+const fdT = () => globalThis.document?.querySelector?.("[data-hm-fd-t]");
+
+const rateMessage = () => tx(fdT(), "admin.js.fd_rate_invalid", "Enter a number from 0 to 1000");
 const MAX_RATE = 1000;
 
 /**
@@ -47,7 +50,7 @@ export function mountSettings(root, { getDoc, commit, boot, save, ago }) {
     const patch = settingsPatch(key, value);
     if (patch === undefined || (key === "rate_limit_per_hour" && patch > MAX_RATE)) {
       local.set(key, true);
-      setError(key, key === "rate_limit_per_hour" ? RATE_MESSAGE : "That value is not valid.");
+      setError(key, key === "rate_limit_per_hour" ? rateMessage() : tx(fdT(), "admin.js.fd_value_invalid", "That value is not valid."));
       return;
     }
     if (local.delete(key)) setError(key, "");
@@ -117,7 +120,18 @@ export function mountSettings(root, { getDoc, commit, boot, save, ago }) {
     li.querySelector(".hm-fs-hook__name").textContent = w.name;
     const dot = li.querySelector(".hm-fs-hook__dot");
     dot.dataset.state = !w.active ? "" : w.lastStatus === "delivered" ? "ok" : w.lastStatus === "failed" ? "bad" : "";
-    const last = !w.active ? "Off" : w.lastStatus ? `${w.lastStatus[0].toUpperCase()}${w.lastStatus.slice(1)} · ${ago(Date.now() - Date.parse(w.lastAt))}` : "No deliveries yet";
+    const at = w.active && w.lastStatus ? ago(Date.now() - Date.parse(w.lastAt)) : "";
+    const last = !w.active
+      ? tx(fdT(), "admin.js.fd_hook_off", "Off")
+      : w.lastStatus === "delivered"
+        ? tx(fdT(), "admin.js.fd_hook_delivered", "Delivered · {ago}", { ago: at })
+        : w.lastStatus === "failed"
+          ? tx(fdT(), "admin.js.fd_hook_failed", "Failed · {ago}", { ago: at })
+          : w.lastStatus === "pending"
+            ? tx(fdT(), "admin.js.fd_hook_pending", "Pending · {ago}", { ago: at })
+            : w.lastStatus
+              ? `${w.lastStatus[0].toUpperCase()}${w.lastStatus.slice(1)} · ${at}`
+              : tx(fdT(), "admin.js.fd_hook_none", "No deliveries yet");
     li.querySelector(".hm-fs-hook__last").textContent = last;
     hookList.append(li);
   }
@@ -151,7 +165,7 @@ export function mountSettings(root, { getDoc, commit, boot, save, ago }) {
       for (const b of group.querySelectorAll("button[data-value]")) b.setAttribute("aria-pressed", String(b.dataset.value === now));
     }
     for (const el of root.querySelectorAll("[data-hm-fs-when]")) el.hidden = !whenMatches(el.dataset.hmFsWhen, settings, ui);
-    archive.querySelector("span").textContent = d.status === "archived" ? "Restore" : "Archive";
+    archive.querySelector("span").textContent = d.status === "archived" ? tx(fdT(), "admin.js.fd_restore", "Restore") : tx(fdT(), "admin.js.fd_archive", "Archive");
 
     const p = confirmationPreview(d, boot.sample);
     mail.to.textContent = p.to;
@@ -159,7 +173,7 @@ export function mountSettings(root, { getDoc, commit, boot, save, ago }) {
     mail.body.textContent = p.message;
     if (subjectPreview) {
       const filled = fillTokens(settings.notify_subject, d.fields, sampleData(d.fields, boot.sample));
-      subjectPreview.textContent = filled ? `Looks like: ${filled}` : "";
+      subjectPreview.textContent = filled ? tx(fdT(), "admin.js.fd_looks_like", "Looks like: {subject}", { subject: filled }) : "";
       subjectPreview.hidden = !filled;
     }
   }

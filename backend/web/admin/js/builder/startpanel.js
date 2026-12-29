@@ -3,6 +3,9 @@
 // Run: node --test scripts/admin-qa/unit/builder-startpanel.test.mjs
 import { h, actButton } from "@hm/builder/dom";
 import { shapeOf, startersFirst, templateShapes, thumb } from "@hm/builder/patterns";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 export const MAX = 6;
 
@@ -27,10 +30,10 @@ export function mountStart(canvasEl, { patterns = [], urls = null, onPattern, on
   const box = h(
     "section",
     { class: "hm-bs__start", "aria-labelledby": "hm-bs-start-h" },
-    h("h2", { class: "hm-bs-start__h", id: "hm-bs-start-h", text: "Start this page" }),
-    h("p", { class: "hm-muted", text: shown.length ? "Pick a starting point, or start blank and insert blocks one at a time." : "Insert your first block, one at a time." }),
+    h("h2", { class: "hm-bs-start__h", id: "hm-bs-start-h", text: tx(bsT(), "admin.js.bs_start_title", "Start this page") }),
+    h("p", { class: "hm-muted", text: shown.length ? tx(bsT(), "admin.js.bs_start_patterns", "Pick a starting point, or start blank and insert blocks one at a time.") : tx(bsT(), "admin.js.bs_start_first", "Insert your first block, one at a time.") }),
     shown.length ? h("ul", { class: "hm-bs-start__list" }, ...shown.map(tile)) : null,
-    actButton("Start blank", { onclick: () => (destroy(), onBlank()) }),
+    actButton(tx(bsT(), "admin.js.bs_start_blank", "Start blank"), { onclick: () => (destroy(), onBlank()) }),
   );
   canvasEl.append(box);
   const templates = urls?.template ? shown.filter((i) => i.kind === "template") : [];

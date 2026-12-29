@@ -7,6 +7,7 @@
 //	hatamoto admin-url [set PATH [--i-understand-weak] | random]
 //	hatamoto gallery build|publish|list|gc   static theme demos (docs/THEME_GALLERY.md)
 //	hatamoto routes | version | plugins list
+//	hatamoto i18n extract|import       public core strings catalog (docs/CLI.md)
 //
 // Everything lives in package app.
 package main

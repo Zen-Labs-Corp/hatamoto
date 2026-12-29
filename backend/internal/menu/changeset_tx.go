@@ -19,10 +19,10 @@ import (
 
 // Limits of the menu and item columns.
 const (
-	maxMenuSlugLen = 100
-	maxMenuNameLen = 100
-	maxLabelLen    = 100
-	maxItemURLLen  = 500
+	MaxSlugLen    = 100
+	MaxNameLen    = 100
+	maxLabelLen   = 100
+	maxItemURLLen = 500
 )
 
 // Changeset write errors.
@@ -109,8 +109,8 @@ func (s *Service) NotifyChanged(ctx context.Context) { s.notifyChanged(ctx) }
 // cleanOp validates and normalises the name and items like Service.ReplaceMenu.
 func cleanOp(op MenuOp) (string, []ReplaceItem, error) {
 	name := strings.TrimSpace(op.Name)
-	if name == "" || utf8.RuneCountInString(name) > maxMenuNameLen {
-		return "", nil, fmt.Errorf("%w: name must be 1-%d characters", ErrInvalidMenu, maxMenuNameLen)
+	if name == "" || utf8.RuneCountInString(name) > MaxNameLen {
+		return "", nil, fmt.Errorf("%w: name must be 1-%d characters", ErrInvalidMenu, MaxNameLen)
 	}
 	clean := make([]ReplaceItem, len(op.Items))
 	for i, it := range op.Items {
@@ -151,8 +151,8 @@ func createTx(ctx context.Context, tx pgx.Tx, op MenuOp) (MenuTxResult, error) {
 	if base == "" {
 		return MenuTxResult{}, fmt.Errorf("%w: empty slug", ErrInvalidMenu)
 	}
-	if len(base) > maxMenuSlugLen {
-		base = strings.TrimRight(base[:maxMenuSlugLen], "-")
+	if len(base) > MaxSlugLen {
+		base = strings.TrimRight(base[:MaxSlugLen], "-")
 	}
 	origin := op.Origin
 	if origin == "" {
@@ -201,8 +201,8 @@ func suffixed(base string, n int) string {
 		return base
 	}
 	suffix := "-" + strconv.Itoa(n)
-	if len(base)+len(suffix) > maxMenuSlugLen {
-		base = strings.TrimRight(base[:maxMenuSlugLen-len(suffix)], "-")
+	if len(base)+len(suffix) > MaxSlugLen {
+		base = strings.TrimRight(base[:MaxSlugLen-len(suffix)], "-")
 	}
 	return base + suffix
 }

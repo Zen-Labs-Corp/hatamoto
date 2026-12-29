@@ -12,6 +12,7 @@ register(
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s.startsWith("@tiptap/")) return { url: ${JSON.stringify(stub)}, shortCircuit: true };
       if (s === "@hm/editor/longform") return { url: ${JSON.stringify(new URL("longform.js", root).href)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../shelllogic.js", root).href)}, shortCircuit: true };
       return next(s, c);
     }`),
 );

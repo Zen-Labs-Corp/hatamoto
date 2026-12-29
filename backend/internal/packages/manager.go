@@ -53,7 +53,10 @@ var (
 	ErrUninstalling         = errors.New("this package is being uninstalled; finish the uninstall first")
 	ErrKitNotInstallable    = errors.New("a kit is applied with `hatamoto kit apply` or Settings > Kits, not installed")
 	ErrNotAKit              = errors.New("not a kit package")
-	ErrSignerNotAllowed     = errors.New("only first-party packages can be installed here (public demo)")
+	// ErrLanguagePackNotInstallable refuses a language pack at every install
+	// site that did not opt in (InstallRequest.AllowLanguagePack).
+	ErrLanguagePackNotInstallable = errors.New("language packs are installed with the hatamoto package install command")
+	ErrSignerNotAllowed           = errors.New("only first-party packages can be installed here (public demo)")
 )
 
 // ReservedPluginName is the name of the former first-party webhooks plugin.
@@ -232,6 +235,10 @@ type Options struct {
 	Engine  ThemeEngine
 	// NewPreview builds a second engine for previewing an installed theme.
 	NewPreview func(layers []fs.FS, settings map[string]any) (*render.Engine, error)
+	// History reads past states (theme_active, theme_settings) for as-of
+	// rendering. nil: as-of requests render with today's theme. *history.Store
+	// satisfies it.
+	History ThemeHistory
 	// Idle stretches Run's polling to the shared idle beat while the install is
 	// idle. nil: a plain timer.
 	Idle *idle.Gate
@@ -251,6 +258,10 @@ type Options struct {
 	// OnChange runs after what the site shows changed (theme, settings,
 	// plugins): the server clears its page cache.
 	OnChange func(ctx context.Context)
+	// OnLanguagePacks runs after the set of installed language packs changed
+	// (install, update, removal, here or in another process): the server
+	// reloads its packs. nil does nothing.
+	OnLanguagePacks func(ctx context.Context)
 	// DropTagSettings removes the owner's saved state for the plugin's tag pack
 	// tags and returns the keys removed, so a reinstall starts off. Uninstall
 	// stops, unfinished, when it fails. nil clears nothing.
@@ -274,9 +285,12 @@ type Manager struct {
 	loaded     map[string]loadedPlugin
 	theme      appliedTheme
 	preview    map[string]previewEntry
+	asOf       asOfCache // as-of engines (asof_cache.go)
 	// blocked maps kind/name to why an installed package is not loaded (dev
 	// package in production, signer no longer trusted); rebuilt on reconcile.
 	blocked map[string]string
+	// langPackPrint fingerprints the language-pack rows the last reconcile saw.
+	langPackPrint string
 	// themeNote is why the active theme is not the one selected ("" when fine).
 	themeNote string
 	// origins maps plugin name to whose code it is; rebuilt on reconcile.
@@ -351,6 +365,10 @@ type InstallRequest struct {
 	// Confirm is the owner's answer to a ConfirmationRequired: replace the
 	// installed package anyway.
 	Confirm bool
+	// AllowLanguagePack lets Install store a language pack. Without it a
+	// language pack is refused (ErrLanguagePackNotInstallable) before any
+	// policy or store access, so paths built for plugins and themes stay closed.
+	AllowLanguagePack bool
 }
 
 // Installed is the outcome of an install.
@@ -382,6 +400,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}
 	if p.Kind == KindKit {
 		return nil, ErrKitNotInstallable
+	}
+	if p.Kind == KindLanguagePack && !req.AllowLanguagePack {
+		return nil, ErrLanguagePackNotInstallable
 	}
 	grant, err := m.checkPolicy(ctx, p, req.Source)
 	if err != nil {
@@ -599,6 +620,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}
 	sum := p.SHA256()
 	detail := map[string]any{"version": p.Version, "sha256": hex.EncodeToString(sum[:]), "signer": signerOf(p), "source": string(req.Source)}
+	if p.Kind == KindLanguagePack {
+		addLanguagePackDetail(detail, p.Manifest)
+	}
 	action := "package.install"
 	if updating {
 		action = "package.update"
@@ -644,6 +668,15 @@ func changedRelease(prev Row, p *Package) bool {
 	a, errA := standing.ManifestHash(prev.Manifest)
 	b, errB := standing.ManifestHash(p.Manifest)
 	return errA != nil || errB != nil || a != b
+}
+
+// addLanguagePackDetail records the tag and catalog format of a language pack
+// manifest in an audit detail; an unreadable manifest adds nothing.
+func addLanguagePackDetail(detail map[string]any, manifest []byte) {
+	var meta LanguagePackMeta
+	if jsonx.Unmarshal(manifest, &meta, jsonx.StoredLoose) == nil {
+		detail["tag"], detail["format"] = meta.Tag, meta.Format
+	}
 }
 
 func signerOf(p *Package) string {
@@ -964,6 +997,9 @@ func CheckDeveloperPin(prev Row, p *Package, developerKey string) error {
 // lists.
 var ErrNotListed = errors.New("package not listed")
 
+// RegistryConfigured reports whether a main registry is set up.
+func (m *Manager) RegistryConfigured() bool { return m.Registry != nil }
+
 // FetchFromRegistry downloads kind/name from the registry, checked against the
 // hash the signed index lists and against the name it was listed under (a
 // registry that serves another package under a listed name is lying).
@@ -1062,6 +1098,16 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		delete(m.preview, name)
 		m.reconcile(ctx)
 		m.Audit(ctx, "package.uninstall", "theme:"+name, map[string]any{"version": row.Version, "signer": row.SignerKeyID})
+		return nil
+	}
+	if kind == KindLanguagePack {
+		if err := m.store.Delete(ctx, kind, name); err != nil {
+			return err
+		}
+		m.reconcile(ctx)
+		detail := map[string]any{"version": row.Version, "signer": row.SignerKeyID}
+		addLanguagePackDetail(detail, row.Manifest)
+		m.Audit(ctx, "package.uninstall", string(KindLanguagePack)+":"+name, detail)
 		return nil
 	}
 	nwidgets, ntags := m.widgetCount(name), tagPackCount(name)
@@ -1389,11 +1435,16 @@ func (m *Manager) declLocations(theme string, manifest jsontext.Value) []menu.De
 	return locs
 }
 
-// newDeclLocations is the locations of next that prev did not declare.
+// newDeclLocations is the locations of next that an update seeds: those prev
+// did not declare, and those prev declared without default items that next now
+// ships defaults for. A location prev already gave defaults is left out, so a
+// menu the owner deleted is not brought back by an update. Seeding never
+// touches a location a menu already holds.
 func newDeclLocations(prev, next []menu.DeclLocation) []menu.DeclLocation {
 	var out []menu.DeclLocation
 	for _, l := range next {
-		if !slices.ContainsFunc(prev, func(p menu.DeclLocation) bool { return p.Name == l.Name }) {
+		i := slices.IndexFunc(prev, func(p menu.DeclLocation) bool { return p.Name == l.Name })
+		if i < 0 || (len(prev[i].Default) == 0 && len(l.Default) > 0) {
 			out = append(out, l)
 		}
 	}
@@ -1687,6 +1738,24 @@ func (m *Manager) PreviewEngine(ctx context.Context, name string) (*render.Engin
 	return eng, nil
 }
 
+// ActiveThemeInputs returns what an engine needs to render the active theme: its layers,
+// settings and a key that changes with the package or its settings.
+func (m *Manager) ActiveThemeInputs(ctx context.Context) (layers []fs.FS, settings map[string]any, key string, err error) {
+	name := m.ActiveTheme()
+	layers, row, err := m.themeLayers(ctx, name)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	settings, err = m.ThemeSettings(ctx, name)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	m.mu.Lock()
+	stamp := m.theme.stamp
+	m.mu.Unlock()
+	return layers, settings, name + "|" + row.SHA256 + "|" + stamp, nil
+}
+
 // --- reconcile ----------------------------------------------------------------
 
 // Reconcile makes the running process match the database: plugins that are
@@ -1785,6 +1854,12 @@ func (m *Manager) reconcile(ctx context.Context) {
 	changed = m.reconcileTagPacks(ctx, rows) || changed
 	if m.Engine != nil {
 		changed = m.reconcileTheme(ctx, rows) || changed
+	}
+	if m.reconcileLanguagePacks(rows) {
+		if m.OnLanguagePacks != nil {
+			m.OnLanguagePacks(ctx)
+		}
+		changed = true
 	}
 	if changed {
 		m.refreshTemplates()

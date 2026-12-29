@@ -31,6 +31,7 @@ func auditCapture(a *Admin) func() []AuditEvent {
 // auditDetailKeys is the allow-list of detail keys per action. An action that
 // is not here fails assertAuditSafe.
 var auditDetailKeys = map[string][]string{
+	"mcp_oauth.revoke":         {"by"},
 	"session.sign_in":          {"method", "via", "provider", "step"},
 	"session.sign_in_failed":   {"reason", "method", "via", "provider"},
 	"session.sign_out":         {"all", "via"},

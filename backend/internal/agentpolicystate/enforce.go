@@ -68,17 +68,18 @@ func Changes(ctx context.Context, keyID string, since time.Time) ([]Change, erro
 	return r.Changes(ctx, keyID, since, MaxChanges)
 }
 
-// KeyActor returns the actor in ctx when it is an API key with a key id.
+// KeyActor returns the actor in ctx when it is an API key or an MCP
+// connection with a key id.
 func KeyActor(ctx context.Context) (auditctx.Actor, bool) {
 	a, ok := auditctx.From(ctx)
-	if !ok || a.Kind != audit.KindAPIKey || a.KeyID == "" {
+	if !ok || (a.Kind != audit.KindAPIKey && a.Kind != audit.KindGrant) || a.KeyID == "" {
 		return auditctx.Actor{}, false
 	}
 	return a, true
 }
 
 // AsksFor reports whether a write under ctx is one the policy decides: one is
-// registered and the write is made with an API key, known from the audit actor
+// registered and the write is made with an API key or MCP connection, known from the audit actor
 // or from the authorization subject.
 func AsksFor(ctx context.Context) bool {
 	if !Active() {
@@ -96,15 +97,19 @@ func subjectIsKey(ctx context.Context) bool {
 	return ok && s.KeyID != ""
 }
 
-// RequestFor builds the policy request for a key's change.
+// RequestFor builds the policy request for a key's or connection's change.
 func RequestFor(a auditctx.Actor, action string, e Entity) Request {
-	return Request{
+	r := Request{
 		KeyID: a.KeyID, KeyName: strings.TrimPrefix(a.Name, "api-key:"),
-		Via: a.Via, Action: action, Entity: e,
+		Via: a.Via, Action: action, Entity: e, Subject: SubjectKey,
 	}
+	if a.Kind == audit.KindGrant {
+		r.Subject, r.KeyName = SubjectGrant, "mcp-grant:"+a.KeyID
+	}
+	return r
 }
 
-// Enforce asks the policy for a key's change. Not active, or not a key: Allow,
+// Enforce asks the policy for an API key's or MCP connection's change. Not active, or neither: Allow,
 // no work. A key (by its authorization subject) with no audit actor on ctx
 // cannot be named to the policy: it fails closed with ErrPolicy. A Deny records agent_policy.deny and returns a *DeniedError.
 // A policy failure records the row (outcome error) and returns ErrPolicy.

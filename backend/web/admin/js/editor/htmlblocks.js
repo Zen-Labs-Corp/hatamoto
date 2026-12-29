@@ -10,6 +10,9 @@ import { Node, getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { DOMParser as PMDOMParser, DOMSerializer, Node as PMNode } from "@tiptap/pm/model";
 import { EntityLink } from "@hm/editor/entitylink";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 // ---- DOM normalisation: everything goes through a scratch <template> so our
 // output is byte-identical to what innerHTML produces.
@@ -309,7 +312,7 @@ export function rawHtmlView() {
     let editing = false;
     const dom = el("div", { class: "hm-ed__raw", contenteditable: "false", "data-raw-html-view": "" });
     const head = el("div", { class: "hm-ed__rawhead" }, el("span", { text: "HTML" }));
-    const toggle = el("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost", "aria-expanded": "false", text: "Edit HTML" });
+    const toggle = el("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost", "aria-expanded": "false", text: tx(editorT(), "admin.js.ed_edit_html", "Edit HTML") });
     head.append(toggle);
     const body = el("div", { class: "hm-ed__rawbody" });
     dom.append(head, body);
@@ -322,7 +325,7 @@ export function rawHtmlView() {
       dom.setAttribute("data-raw-html-view", blank ? "ws" : "");
       body.replaceChildren();
       if (editing) {
-        const ta = el("textarea", { class: "hm-ed__rawsrc", "aria-label": "Raw HTML", spellcheck: "false" });
+        const ta = el("textarea", { class: "hm-ed__rawsrc", "aria-label": tx(editorT(), "admin.js.ed_raw_html", "Raw HTML"), spellcheck: "false" });
         ta.value = h;
         ta.addEventListener("input", () => {
           const pos = getPos();
@@ -331,11 +334,11 @@ export function rawHtmlView() {
         body.append(ta);
       } else {
         // No scripts run in the preview: sandboxed without allow-scripts, and the admin CSP forbids inline script anyway.
-        const frame = el("iframe", { class: "hm-ed__rawpreview", sandbox: "", title: "Preview of this HTML", tabindex: "-1" });
+        const frame = el("iframe", { class: "hm-ed__rawpreview", sandbox: "", title: tx(editorT(), "admin.js.ed_html_preview_of", "Preview of this HTML"), tabindex: "-1" });
         frame.srcdoc = h;
         body.append(frame);
       }
-      toggle.textContent = editing ? "Hide HTML" : "Edit HTML";
+      toggle.textContent = editing ? tx(editorT(), "admin.js.ed_hide_html", "Hide HTML") : tx(editorT(), "admin.js.ed_edit_html", "Edit HTML");
       toggle.setAttribute("aria-expanded", String(editing));
     };
     toggle.addEventListener("click", () => {

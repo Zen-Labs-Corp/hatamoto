@@ -1,7 +1,16 @@
 // The entity form's save indicator and parent chip. Run: node --test scripts/admin-qa/unit/entity-form.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { register } from "node:module";
 
+// entityform.js imports @hm/shelllogic: resolve it to the source file.
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../../../backend/web/admin/js/shelllogic.js", import.meta.url).href)}, shortCircuit: true };
+      return next(s, c);
+    }`),
+);
 const { selectedLabel, mountEntityForm } = await import(new URL("../../../backend/web/admin/js/entityform.js", import.meta.url));
 
 function rig() {

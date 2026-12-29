@@ -1,0 +1,446 @@
+{
+  "format": 1,
+  "scope": "public",
+  "locale": "en",
+  "entries": [
+    {
+      "id": "core.access.wrong_password",
+      "text": "That password is not right. Try again."
+    },
+    {
+      "id": "core.breadcrumbs.label",
+      "text": "Breadcrumb"
+    },
+    {
+      "id": "core.comment.signin_bad_email",
+      "text": "Please enter an email address we can send to."
+    },
+    {
+      "id": "core.comment.site_team",
+      "text": "Site team"
+    },
+    {
+      "id": "core.comment_page.confirm",
+      "text": "Confirm"
+    },
+    {
+      "id": "core.comment_page.confirm_heading",
+      "text": "Confirm your comment on {site}"
+    },
+    {
+      "id": "core.comment_page.confirm_title",
+      "text": "Confirm your comment"
+    },
+    {
+      "id": "core.comment_page.confirming",
+      "text": "You are confirming your comment on \"{title}\"."
+    },
+    {
+      "id": "core.comment_page.email_label",
+      "text": "Email address"
+    },
+    {
+      "id": "core.comment_page.expired_text",
+      "text": "This link has expired or was already used. If you still want to comment, post it again and we will send a new link."
+    },
+    {
+      "id": "core.comment_page.expired_title",
+      "text": "Link expired"
+    },
+    {
+      "id": "core.comment_page.link_heading",
+      "text": "Sign in to {site}"
+    },
+    {
+      "id": "core.comment_page.send_link",
+      "text": "Send sign-in link"
+    },
+    {
+      "id": "core.comment_page.sent_text",
+      "text": "If this address can be used, we sent a sign-in link to it. The link works once and expires in 24 hours."
+    },
+    {
+      "id": "core.comment_page.sent_title",
+      "text": "Check your email"
+    },
+    {
+      "id": "core.comment_page.sign_in",
+      "text": "Sign in"
+    },
+    {
+      "id": "core.comment_page.sign_out",
+      "text": "Sign out"
+    },
+    {
+      "id": "core.comment_page.signed_in_text",
+      "text": "You are signed in on this browser."
+    },
+    {
+      "id": "core.comment_page.signed_in_title",
+      "text": "You are signed in"
+    },
+    {
+      "id": "core.comment_page.signed_out_text",
+      "text": "You are signed out on this browser."
+    },
+    {
+      "id": "core.comment_page.signed_out_title",
+      "text": "You are signed out"
+    },
+    {
+      "id": "core.comment_page.signin_expired_text",
+      "text": "This link has expired or was already used. Request a new sign-in link to comment."
+    },
+    {
+      "id": "core.comment_page.signin_heading",
+      "text": "Sign in to comment on {site}"
+    },
+    {
+      "id": "core.comment_page.signin_intro",
+      "text": "Enter your email address and we will send you a sign-in link."
+    },
+    {
+      "id": "core.comment_page.signin_title",
+      "text": "Sign in to comment"
+    },
+    {
+      "id": "core.consent.accept",
+      "text": "Accept all"
+    },
+    {
+      "id": "core.consent.analytics",
+      "text": "Analytics"
+    },
+    {
+      "id": "core.consent.analytics_desc",
+      "text": "Helps us understand how the site is used."
+    },
+    {
+      "id": "core.consent.banner_label",
+      "text": "Cookie notice"
+    },
+    {
+      "id": "core.consent.close",
+      "text": "Close"
+    },
+    {
+      "id": "core.consent.dialog_title",
+      "text": "Cookie preferences"
+    },
+    {
+      "id": "core.consent.functional",
+      "text": "Functional"
+    },
+    {
+      "id": "core.consent.functional_desc",
+      "text": "Remembers your settings and preferences."
+    },
+    {
+      "id": "core.consent.marketing",
+      "text": "Marketing"
+    },
+    {
+      "id": "core.consent.marketing_desc",
+      "text": "Used to show relevant ads and measure them."
+    },
+    {
+      "id": "core.consent.necessary",
+      "text": "Necessary"
+    },
+    {
+      "id": "core.consent.necessary_desc",
+      "text": "Needed for the site to work. Always on."
+    },
+    {
+      "id": "core.consent.preferences",
+      "text": "Preferences"
+    },
+    {
+      "id": "core.consent.reject",
+      "text": "Reject all"
+    },
+    {
+      "id": "core.consent.reopen",
+      "text": "Cookie preferences"
+    },
+    {
+      "id": "core.consent.save",
+      "text": "Save choices"
+    },
+    {
+      "id": "core.consent.text",
+      "text": "We use cookies to measure how the site is used and to improve it. You can accept all, reject all or choose."
+    },
+    {
+      "id": "core.consent.title",
+      "text": "Cookies on this site"
+    },
+    {
+      "id": "core.contact.call",
+      "text": "Call us"
+    },
+    {
+      "id": "core.contact.email",
+      "text": "Send an email"
+    },
+    {
+      "id": "core.contact.sms",
+      "text": "Send a text"
+    },
+    {
+      "id": "core.contact.whatsapp",
+      "text": "Chat on WhatsApp"
+    },
+    {
+      "id": "core.error.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "core.error.forbidden",
+      "text": "Forbidden"
+    },
+    {
+      "id": "core.error.internal",
+      "text": "Something went wrong"
+    },
+    {
+      "id": "core.error.method",
+      "text": "Method not allowed"
+    },
+    {
+      "id": "core.error.too_large",
+      "text": "Request too large"
+    },
+    {
+      "id": "core.error.too_many",
+      "text": "Too many attempts"
+    },
+    {
+      "id": "core.form.bad_format",
+      "text": "{label} is not in the expected format"
+    },
+    {
+      "id": "core.form.captcha_required",
+      "text": "Please complete the spam check and try again."
+    },
+    {
+      "id": "core.form.captcha_retry",
+      "text": "The spam check could not be completed. Please try again."
+    },
+    {
+      "id": "core.form.choose_listed",
+      "text": "Choose only the listed options for {label}"
+    },
+    {
+      "id": "core.form.choose_one",
+      "text": "Choose one of the listed options for {label}"
+    },
+    {
+      "id": "core.form.failed",
+      "text": "Sorry, your message could not be sent. Please check the form and try again."
+    },
+    {
+      "id": "core.form.file_busy",
+      "text": "{label} can't be accepted right now. Try again later."
+    },
+    {
+      "id": "core.form.file_kind",
+      "text": "{label} does not look like a {kind} file."
+    },
+    {
+      "id": "core.form.file_size",
+      "text": "{label} must be smaller than {n} MB."
+    },
+    {
+      "id": "core.form.file_type",
+      "text": "{label} is not an accepted file type. Allowed: {types}."
+    },
+    {
+      "id": "core.form.honeypot",
+      "text": "Leave this empty"
+    },
+    {
+      "id": "core.form.not_accepted",
+      "text": "Your message could not be accepted."
+    },
+    {
+      "id": "core.form.not_date",
+      "text": "{label} must be a date like 2026-01-31"
+    },
+    {
+      "id": "core.form.not_email",
+      "text": "{label} must be a valid email address"
+    },
+    {
+      "id": "core.form.not_file",
+      "text": "{label} must be a file upload"
+    },
+    {
+      "id": "core.form.not_number",
+      "text": "{label} must be a number"
+    },
+    {
+      "id": "core.form.not_text",
+      "text": "{label} must be text"
+    },
+    {
+      "id": "core.form.not_url",
+      "text": "{label} must be a web address starting with http:// or https://"
+    },
+    {
+      "id": "core.form.not_yes_no",
+      "text": "{label} must be yes or no"
+    },
+    {
+      "id": "core.form.out_of_range",
+      "text": "{label} is out of range"
+    },
+    {
+      "id": "core.form.required",
+      "text": "{label} is required"
+    },
+    {
+      "id": "core.form.required_mark",
+      "text": "required"
+    },
+    {
+      "id": "core.form.select",
+      "text": "Select…"
+    },
+    {
+      "id": "core.form.send",
+      "text": "Send"
+    },
+    {
+      "id": "core.form.sent",
+      "text": "Thank you, your message has been sent."
+    },
+    {
+      "id": "core.form.too_long",
+      "text": "{label} is too long"
+    },
+    {
+      "id": "core.form.too_short",
+      "text": "{label} must be at least {n} characters",
+      "plural": {
+        "one": "{label} must be at least {n} characters"
+      }
+    },
+    {
+      "id": "core.form.work_email",
+      "text": "{label} must be a work email address"
+    },
+    {
+      "id": "core.gallery.close",
+      "text": "Close"
+    },
+    {
+      "id": "core.gallery.image_of",
+      "text": "Image {n} of {m}"
+    },
+    {
+      "id": "core.gallery.next",
+      "text": "Next"
+    },
+    {
+      "id": "core.gallery.previous",
+      "text": "Previous"
+    },
+    {
+      "id": "core.gallery.viewer",
+      "text": "Image viewer"
+    },
+    {
+      "id": "core.menu.label",
+      "text": "Menu"
+    },
+    {
+      "id": "core.page.not_found",
+      "text": "Page not found"
+    },
+    {
+      "id": "core.pager.current",
+      "text": "Page {n}, current page"
+    },
+    {
+      "id": "core.pager.label",
+      "text": "Pagination"
+    },
+    {
+      "id": "core.pager.next",
+      "text": "Next"
+    },
+    {
+      "id": "core.pager.page",
+      "text": "Page {n}"
+    },
+    {
+      "id": "core.pager.previous",
+      "text": "Previous"
+    },
+    {
+      "id": "core.pdf.cant_see",
+      "text": "Can't see it?"
+    },
+    {
+      "id": "core.pdf.document",
+      "text": "PDF document"
+    },
+    {
+      "id": "core.pdf.download",
+      "text": "Download PDF"
+    },
+    {
+      "id": "core.pdf.download_named",
+      "text": "Download PDF: {title}"
+    },
+    {
+      "id": "core.theme.mode_light",
+      "text": "Switch to light mode"
+    },
+    {
+      "id": "core.unsubscribe.ask_text",
+      "text": "{site} sends you comment emails. Confirm to stop them."
+    },
+    {
+      "id": "core.unsubscribe.ask_title",
+      "text": "Stop these emails?"
+    },
+    {
+      "id": "core.unsubscribe.done_text",
+      "text": "You will not get these emails from {site} any more."
+    },
+    {
+      "id": "core.unsubscribe.done_title",
+      "text": "You are unsubscribed"
+    },
+    {
+      "id": "core.unsubscribe.invalid_text",
+      "text": "This link is not valid."
+    },
+    {
+      "id": "core.unsubscribe.invalid_title",
+      "text": "Link not valid"
+    },
+    {
+      "id": "core.unsubscribe.resubscribe",
+      "text": "Turn them back on"
+    },
+    {
+      "id": "core.unsubscribe.stop",
+      "text": "Stop these emails"
+    },
+    {
+      "id": "core.unsubscribe.title",
+      "text": "Comment emails"
+    },
+    {
+      "id": "core.video.play",
+      "text": "Play video: {title}"
+    },
+    {
+      "id": "core.video.title",
+      "text": "Video"
+    }
+  ]
+}

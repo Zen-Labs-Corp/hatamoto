@@ -35,6 +35,10 @@ var routePrefix = regexp.MustCompile(`^/[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9._-]
 // against the live route table.
 var CoreAuthPaths = []string{"login", "register"}
 
+// CoreOAuthPaths are the second segments core serves under /oauth/ (MCP
+// sign-in). A module may mount any other /oauth/<name>/.
+var CoreOAuthPaths = []string{"register", "token", "revoke", "authorize"}
+
 func init() { onReset(func() { routes = nil }) }
 
 // RouteRefusal reports why prefix may not be mounted, or "" when it may.
@@ -53,6 +57,11 @@ func RouteRefusal(prefix string) string {
 		}
 		if slices.Contains(CoreAuthPaths, segs[1]) {
 			return "core serves /auth/" + segs[1]
+		}
+		return ""
+	case seg == "oauth":
+		if len(segs) < 2 || slices.Contains(CoreOAuthPaths, segs[1]) {
+			return "core serves /oauth/" + strings.Join(segs[1:], "/")
 		}
 		return ""
 	}

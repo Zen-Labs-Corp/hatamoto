@@ -3,8 +3,9 @@
 // page: a modal shows a live preview, a person presses Capture, and the plugin
 // gets ONE JPEG. The camera is stopped on every way out, never left running.
 //
-//   capture(dialog) -> {ok:true, image:"data:image/jpeg;base64,...", width, height}
+//   capture(dialog, texts) -> {ok:true, image:"data:image/jpeg;base64,...", width, height}
 //                    | {ok:false, error:"cancelled"|"denied"|"unavailable"}
+// texts: {denied, unavailable}, the error lines (the caller reads them with tx).
 export const MAX_SIDE = 1280;
 export const MAX_BYTES = 1000000;
 const QUALITIES = [0.85, 0.7, 0.55, 0.4];
@@ -49,7 +50,7 @@ let busy = false; // one capture at a time, held until its cleanup has run
 export const COOLDOWN_MS = 5000;
 let coolUntil = 0;
 
-export async function capture(dlg) {
+export async function capture(dlg, texts) {
   if (!navigator.mediaDevices?.getUserMedia || !dlg) return { ok: false, error: "unavailable" };
   if (busy || dlg.open || Date.now() < coolUntil) return { ok: false, error: "cancelled" };
   busy = true;
@@ -92,7 +93,7 @@ export async function capture(dlg) {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch (err) {
       const error = errorCode(err);
-      say(error === "denied" ? "Camera access was blocked. Allow it in the browser to use it here." : "No camera is available.");
+      say(error === "denied" ? texts.denied : texts.unavailable);
       // Keep the dialog open so the person can read why; Capture stays disabled.
       await done;
       return { ok: false, error };

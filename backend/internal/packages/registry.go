@@ -19,6 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/tags"
 )
@@ -69,6 +70,12 @@ type Entry struct {
 	// can show hosts and consent category before any download. Optional:
 	// servers that predate it ignore the key.
 	Tags []TagSummary `json:"tags,omitempty"`
+	// Tag (BCP 47, canonical) and Completeness (scope -> percent 0-100,
+	// computed by the index builder against its own English catalog) describe a
+	// language-pack entry. Both are hints: core recomputes after install.
+	// Servers that predate them ignore the keys.
+	Tag          string         `json:"tag,omitempty"`
+	Completeness map[string]int `json:"completeness,omitempty"`
 }
 
 // TagSummary is one tag of a tag pack as a registry lists it: the display
@@ -108,7 +115,7 @@ func cleanTags(in []TagSummary) []TagSummary {
 }
 
 // UnmarshalJSON decodes an entry, dropping a site_type or flags value of the
-// wrong JSON type (and tags of one) instead of failing the whole index.
+// wrong JSON type (and tags, tag and completeness of one) instead of failing the whole index.
 func (e *Entry) UnmarshalJSON(data []byte) error {
 	type plain Entry
 	aux := struct {
@@ -116,6 +123,9 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 		SiteType jsontext.Value `json:"site_type"`
 		Flags    jsontext.Value `json:"flags"`
 		Tags     jsontext.Value `json:"tags"`
+
+		Tag          jsontext.Value `json:"tag"`
+		Completeness jsontext.Value `json:"completeness"`
 	}{plain: (*plain)(e)}
 	if err := jsonx.UnmarshalPinned(data, &aux); err != nil {
 		return err
@@ -129,7 +139,28 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 	if jsonx.UnmarshalPinned(aux.Tags, &e.Tags) != nil {
 		e.Tags = nil
 	}
+	e.Tag = ""
+	_ = jsonx.UnmarshalPinned(aux.Tag, &e.Tag)
+	e.Completeness = nil
+	if jsonx.UnmarshalPinned(aux.Completeness, &e.Completeness) != nil {
+		e.Completeness = nil
+	}
 	return nil
+}
+
+// cleanCompleteness keeps the public and admin hints with a value of 0-100;
+// nil when none.
+func cleanCompleteness(in map[string]int) map[string]int {
+	var out map[string]int
+	for _, scope := range []string{i18n.ScopePublic, i18n.ScopeAdmin} {
+		if v, ok := in[scope]; ok && v >= 0 && v <= 100 {
+			if out == nil {
+				out = map[string]int{}
+			}
+			out[scope] = v
+		}
+	}
+	return out
 }
 
 // Categories is the fixed list of package categories, exact case.
@@ -420,7 +451,8 @@ func (r *Registry) Fetch(ctx context.Context) (*Index, error) {
 // ParseIndex verifies a signed registry.json document against trust, checks
 // its version and freshness at now and drops entries that are malformed. An
 // unsigned, tampered, expired or untrusted index is refused. An unknown tier is
-// cleared, and so is an unknown category; the entry stays.
+// cleared, and so is an unknown category; the entry stays. A language-pack
+// entry needs a canonical tag that matches its name.
 func ParseIndex(doc []byte, trust TrustSet, now time.Time) (*Index, error) {
 	raw, err := trust.VerifyIndex(doc)
 	if err != nil {
@@ -438,7 +470,7 @@ func ParseIndex(doc []byte, trust TrustSet, now time.Time) (*Index, error) {
 	}
 	valid := idx.Packages[:0]
 	for _, e := range idx.Packages {
-		if (e.Kind == KindPlugin || e.Kind == KindTheme || e.Kind == KindKit) && namePattern.MatchString(e.Name) && len(e.SHA256) == 64 && e.URL != "" {
+		if (e.Kind == KindPlugin || e.Kind == KindTheme || e.Kind == KindKit || e.Kind == KindLanguagePack) && namePattern.MatchString(e.Name) && len(e.SHA256) == 64 && e.URL != "" {
 			if e.Tier != TierFirstParty && e.Tier != TierCommunity && e.Tier != TierDeveloper {
 				e.Tier = ""
 			}
@@ -463,6 +495,14 @@ func ParseIndex(doc []byte, trust TrustSet, now time.Time) (*Index, error) {
 				e.Tags = cleanTags(e.Tags)
 			} else {
 				e.Tags = nil
+			}
+			if e.Kind == KindLanguagePack {
+				if loc, ok := i18n.NormalizeLocale(e.Tag); !ok || loc != e.Tag || strings.ToLower(e.Tag) != e.Name {
+					continue
+				}
+				e.Completeness = cleanCompleteness(e.Completeness)
+			} else {
+				e.Tag, e.Completeness = "", nil
 			}
 			valid = append(valid, e)
 		}

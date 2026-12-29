@@ -125,3 +125,21 @@ func TestInstalledReservedNameStillUpdatesAndUninstalls(t *testing.T) {
 		t.Fatalf("new install after removal: err = %v, want ErrReservedName", err)
 	}
 }
+
+func TestAuditRecordsAPIKeyActor(t *testing.T) {
+	r := newRig(t)
+	keyID := uuid.New().String()
+	ctx := WithActor(context.Background(), Actor{ID: uuid.New(), Email: "api-key:ci", Kind: "api_key", KeyID: keyID, Via: "api", IP: "192.0.2.1"})
+	if err := r.mgr.Activate(ctx, DefaultTheme, false); err != nil {
+		t.Fatal(err)
+	}
+	var kind, gotKey, actor, via string
+	err := r.pool.QueryRow(ctx, `SELECT actor_kind, actor_key_id::text, actor, detail->>'via'
+		FROM hatamoto_admin_audit WHERE action = 'package.activate'`).Scan(&kind, &gotKey, &actor, &via)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kind != "api_key" || gotKey != keyID || actor != "api-key:ci" || via != "api" {
+		t.Fatalf("row = %q %q %q %q", kind, gotKey, actor, via)
+	}
+}
