@@ -162,6 +162,17 @@ func (f *fake) publish(kind packages.Kind, name, version string, raw []byte) {
 	f.blobs[string(kind)+"/"+name] = raw
 }
 
+// publishOlder lists an older version of an already published package in the
+// entry's versions list, as a registry that keeps the last versions does.
+func (f *fake) publishOlder(kind packages.Kind, name, version string, raw []byte) {
+	for i := range f.registry {
+		if e := &f.registry[i]; e.Kind == kind && e.Name == name {
+			e.Versions = append(e.Versions, packages.VersionRef{Version: version})
+		}
+	}
+	f.blobs[string(kind)+"/"+name+"@"+version] = raw
+}
+
 func (f *fake) write(format string, a ...any) { f.writes = append(f.writes, fmt.Sprintf(format, a...)) }
 
 func (f *fake) deps() Deps {
@@ -222,12 +233,15 @@ func (f *fake) Registry(context.Context) (*packages.Index, error) {
 	f.registryCalls++
 	return &packages.Index{Packages: f.registry}, nil
 }
-func (f *fake) Fetch(_ context.Context, kind packages.Kind, name string) ([]byte, error) {
+func (f *fake) Fetch(_ context.Context, kind packages.Kind, name, version string) ([]byte, error) {
 	f.fetches++
 	if f.fetchErr != nil {
 		return nil, f.fetchErr
 	}
-	raw, ok := f.blobs[string(kind)+"/"+name]
+	raw, ok := f.blobs[string(kind)+"/"+name+"@"+version]
+	if !ok {
+		raw, ok = f.blobs[string(kind)+"/"+name]
+	}
 	if !ok {
 		return nil, packages.ErrNotListed
 	}

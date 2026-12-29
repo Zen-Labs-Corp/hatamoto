@@ -1004,6 +1004,12 @@ func (m *Manager) RegistryConfigured() bool { return m.Registry != nil }
 // hash the signed index lists and against the name it was listed under (a
 // registry that serves another package under a listed name is lying).
 func (m *Manager) FetchFromRegistry(ctx context.Context, kind Kind, name string) ([]byte, error) {
+	return m.FetchVersionFromRegistry(ctx, kind, name, "")
+}
+
+// FetchVersionFromRegistry is FetchFromRegistry for one listed version: ""
+// is the newest, anything else must be in the entry's versions list.
+func (m *Manager) FetchVersionFromRegistry(ctx context.Context, kind Kind, name, version string) ([]byte, error) {
 	reg := m.Registry
 	idx, err := m.Registry.Fetch(ctx)
 	if err != nil && !errors.Is(err, ErrRegistryOff) {
@@ -1030,6 +1036,13 @@ func (m *Manager) FetchFromRegistry(ctx context.Context, kind Kind, name string)
 		default:
 			return nil, fmt.Errorf("%w: the registry has no %s %q", ErrNotListed, kind, name)
 		}
+	}
+	if version != "" && version != e.Version {
+		at, listed := e.At(version)
+		if !listed {
+			return nil, fmt.Errorf("%w: the registry lists no %s %q version %s", ErrNotListed, kind, name, version)
+		}
+		e = at
 	}
 	// With the install limited to some signers (the public demo), only the
 	// registry's first-party tier can qualify: say no before downloading

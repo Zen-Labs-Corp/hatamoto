@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -279,6 +280,9 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 	if err := applyMeta(idx.Packages, opts.Meta, dir); err != nil {
 		return nil, err
 	}
+	if err := listOlderVersions(idx.Packages, dir, urlPrefix); err != nil {
+		return nil, err
+	}
 	sort.Slice(idx.Packages, func(i, j int) bool { return idx.Packages[i].Name < idx.Packages[j].Name })
 	body, err := jsonx.MarshalPinned(idx)
 	if err != nil {
@@ -288,6 +292,60 @@ func BuildIndexWith(dir, urlPrefix string, key Key, now time.Time, validity time
 		return nil, fmt.Errorf("registry: url prefix is empty")
 	}
 	return SignIndex(body, key)
+}
+
+// OlderVersionsDir is the directory under the packages directory that holds
+// the older versions of each package, as versions/<name>/<file>.hmp. The
+// builder lists them in Entry.Versions; the top level keeps one file per
+// package, the newest, which the single-version fields describe.
+const OlderVersionsDir = "versions"
+
+// listOlderVersions fills Entry.Versions of every package that has older
+// versions in dir/versions: the newest MaxListedVersions, the current one
+// included, newest first. A package without older versions gets no list.
+func listOlderVersions(pkgs []Entry, dir, urlPrefix string) error {
+	files, err := filepath.Glob(filepath.Join(dir, OlderVersionsDir, "*", "*"+Extension))
+	if err != nil {
+		return err
+	}
+	slices.Sort(files)
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+		p, err := ParseNew(raw, DefaultLimits)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f, err)
+		}
+		i := slices.IndexFunc(pkgs, func(e Entry) bool { return e.Kind == p.Kind && e.Name == p.Name })
+		if i < 0 {
+			return fmt.Errorf("%s: %s %q is not in %s", f, p.Kind, p.Name, dir)
+		}
+		e := &pkgs[i]
+		if !ValidSemver(p.Version) || !ValidSemver(e.Version) || !Newer(e.Version, p.Version) {
+			return fmt.Errorf("%s: version %s must be a valid version older than the listed %s", f, p.Version, e.Version)
+		}
+		if len(e.Versions) == 0 {
+			e.Versions = []VersionRef{{Version: e.Version, URL: e.URL, SHA256: e.SHA256, Size: e.Size}}
+		}
+		if slices.ContainsFunc(e.Versions, func(v VersionRef) bool { return v.Version == p.Version }) {
+			return fmt.Errorf("%s: %s %q %s is listed twice", f, p.Kind, p.Name, p.Version)
+		}
+		sum := p.SHA256()
+		e.Versions = append(e.Versions, VersionRef{
+			Version: p.Version,
+			URL:     urlPrefix + OlderVersionsDir + "/" + filepath.Base(filepath.Dir(f)) + "/" + filepath.Base(f),
+			SHA256:  hex.EncodeToString(sum[:]),
+			Size:    int64(len(raw)),
+		})
+	}
+	for i := range pkgs {
+		v := pkgs[i].Versions
+		slices.SortFunc(v, func(a, b VersionRef) int { return CompareVersions(b.Version, a.Version) })
+		pkgs[i].Versions = v[:min(len(v), MaxListedVersions)]
+	}
+	return nil
 }
 
 // KitMetaPrefix keys the meta of a kit that shares its name with a plugin or

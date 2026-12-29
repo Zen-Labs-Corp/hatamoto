@@ -95,6 +95,55 @@ func TestPlanExistingSiteListsWhatIsKept(t *testing.T) {
 	}
 }
 
+// A kit pinned to an older minor keeps installing after the plugin moves on,
+// when the registry lists the older version.
+func TestPlanPicksNewestVersionInRange(t *testing.T) {
+	f := newFake(t)
+	f.publish(packages.KindPlugin, "community-plug", "0.10.0", pluginZip(t, "community-plug", "0.10.0", ""))
+	f.publishOlder(packages.KindPlugin, "community-plug", "0.9.0", pluginZip(t, "community-plug", "0.9.0", ""))
+	f.publishOlder(packages.KindPlugin, "community-plug", "0.9.3", pluginZip(t, "community-plug", "0.9.3", ""))
+	f.publish(packages.KindTheme, "community-look", "1.0.0", themeZip(t, "community-look", "1.0.0", ""))
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Plugins[0].Range = "^0.9" }))
+	if len(pl.Refusals) != 0 {
+		t.Fatalf("refusals: %v", pl.Refusals)
+	}
+	st := pl.Plugins[0]
+	if st.Version != "0.9.3" || st.Action != ActionInstall {
+		t.Errorf("plugin step: %s %s", st.Action, st.Version)
+	}
+	p, err := packages.ParseNew(st.Raw, packages.DefaultLimits)
+	if err != nil || p.Version != "0.9.3" {
+		t.Errorf("planned package: %v %v", p, err)
+	}
+
+	// The newest still wins when the range allows it.
+	pl = mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Plugins[0].Range = ">=0.9" }))
+	if pl.Plugins[0].Version != "0.10.0" {
+		t.Errorf("wide range: %s", pl.Plugins[0].Version)
+	}
+
+	// No listed version in range: refused.
+	pl = mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Plugins[0].Range = "^0.8" }))
+	if !hasText(pl.Refusals, "outside the range ^0.8") {
+		t.Errorf("refusals: %v", pl.Refusals)
+	}
+}
+
+// An index without a versions list (a v1.5.11 registry) offers its one version.
+func TestPlanIndexWithoutVersionsList(t *testing.T) {
+	f := newFake(t)
+	f.publish(packages.KindPlugin, "community-plug", "0.10.0", pluginZip(t, "community-plug", "0.10.0", ""))
+	f.publish(packages.KindTheme, "community-look", "1.0.0", themeZip(t, "community-look", "1.0.0", ""))
+	pl := mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Plugins[0].Range = "^0.10" }))
+	if len(pl.Refusals) != 0 || pl.Plugins[0].Version != "0.10.0" {
+		t.Fatalf("refusals %v, plugin %+v", pl.Refusals, pl.Plugins[0])
+	}
+	pl = mustPlan(t, f, kitPackage(t, func(k *packages.Kit) { k.Plugins[0].Range = "^0.9" }))
+	if !hasText(pl.Refusals, "outside the range ^0.9") {
+		t.Errorf("refusals: %v", pl.Refusals)
+	}
+}
+
 func TestPlanRefusals(t *testing.T) {
 	tests := []struct {
 		name  string

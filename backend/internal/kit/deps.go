@@ -20,7 +20,8 @@ import (
 // Packages is the package manager as a kit sees it.
 type Packages interface {
 	Registry(ctx context.Context) (*packages.Index, error)
-	Fetch(ctx context.Context, kind packages.Kind, name string) ([]byte, error)
+	// Fetch downloads one listed version of a package ("" is the newest).
+	Fetch(ctx context.Context, kind packages.Kind, name, version string) ([]byte, error)
 	Installed(ctx context.Context, kind packages.Kind, name string) (version string, ok bool, err error)
 	// Install stores a package; grant is the permissions approved for a plugin.
 	Install(ctx context.Context, raw []byte, grant []string) error

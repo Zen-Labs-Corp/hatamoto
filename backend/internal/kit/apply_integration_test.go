@@ -158,7 +158,7 @@ func (r *kitRig) publishFixture(menus string, edit func(*packages.Kit)) {
 func (r *kitRig) apply(a Accepts) (*Plan, *Result) {
 	r.t.Helper()
 	ctx := context.Background()
-	raw, err := r.d.Packages.Fetch(ctx, packages.KindKit, "community")
+	raw, err := r.d.Packages.Fetch(ctx, packages.KindKit, "community", "")
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -423,7 +423,7 @@ func TestPlanFreshSiteWithoutExplicitHomepage(t *testing.T) {
 		t.Fatal(err)
 	}
 	plan := func() *Plan {
-		raw, err := r.d.Packages.Fetch(ctx, packages.KindKit, "community")
+		raw, err := r.d.Packages.Fetch(ctx, packages.KindKit, "community", "")
 		if err != nil {
 			t.Fatal(err)
 		}

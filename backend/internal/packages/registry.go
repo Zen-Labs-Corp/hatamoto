@@ -76,6 +76,53 @@ type Entry struct {
 	// Servers that predate them ignore the keys.
 	Tag          string         `json:"tag,omitempty"`
 	Completeness map[string]int `json:"completeness,omitempty"`
+	// Versions lists the last MaxListedVersions versions of the package, the
+	// newest included, so a kit pinned to an older range can still install.
+	// Optional: servers that predate it ignore the key and use the
+	// single-version fields above, which always describe the newest version.
+	Versions []VersionRef `json:"versions,omitempty"`
+}
+
+// MaxListedVersions is how many versions of a package the registry keeps.
+const MaxListedVersions = 5
+
+// VersionRef is one downloadable version of a package: the fields of Entry
+// that differ from one version to the next.
+type VersionRef struct {
+	Version string `json:"version"`
+	URL     string `json:"url"`
+	SHA256  string `json:"sha256"`
+	Size    int64  `json:"size,omitzero"`
+}
+
+// NewestMatching returns the highest listed version that ok accepts. The
+// single-version fields count as listed, so an entry without a versions list
+// offers its one version.
+func (e Entry) NewestMatching(ok func(version string) bool) (string, bool) {
+	best, found := "", false
+	for _, v := range e.allVersions() {
+		if ok(v.Version) && (!found || Newer(v.Version, best)) {
+			best, found = v.Version, true
+		}
+	}
+	return best, found
+}
+
+// At returns e with the single-version fields describing version, so
+// Registry.Download fetches that version. It is false when version is not
+// listed.
+func (e Entry) At(version string) (Entry, bool) {
+	for _, v := range e.allVersions() {
+		if v.Version == version {
+			e.Version, e.URL, e.SHA256, e.Size = v.Version, v.URL, v.SHA256, v.Size
+			return e, true
+		}
+	}
+	return e, false
+}
+
+func (e Entry) allVersions() []VersionRef {
+	return append([]VersionRef{{Version: e.Version, URL: e.URL, SHA256: e.SHA256, Size: e.Size}}, e.Versions...)
 }
 
 // TagSummary is one tag of a tag pack as a registry lists it: the display
@@ -126,6 +173,7 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 
 		Tag          jsontext.Value `json:"tag"`
 		Completeness jsontext.Value `json:"completeness"`
+		Versions     jsontext.Value `json:"versions"`
 	}{plain: (*plain)(e)}
 	if err := jsonx.UnmarshalPinned(data, &aux); err != nil {
 		return err
@@ -144,6 +192,10 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 	e.Completeness = nil
 	if jsonx.UnmarshalPinned(aux.Completeness, &e.Completeness) != nil {
 		e.Completeness = nil
+	}
+	e.Versions = nil
+	if jsonx.UnmarshalPinned(aux.Versions, &e.Versions) != nil {
+		e.Versions = nil
 	}
 	return nil
 }
