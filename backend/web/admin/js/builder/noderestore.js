@@ -5,6 +5,9 @@ import { hmDate, hmTime } from "@hm/dates";
 import { clone } from "@hm/builder/savedialog";
 import { locate } from "@hm/builder/store";
 import { restoreOps } from "@hm/builder/restoreops";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** "Today 16:02", "Yesterday 16:02", else "12 Oct 2026 16:02" (the admin's house format, @hm/dates). */
 export function when(iso, now = new Date()) {
@@ -25,7 +28,7 @@ export function sample(node, kindName) {
 export const defaultVersion = (rows, now) => Math.max(0, rows.findIndex((r) => now && restoreOps(now.node, r.node, now).length));
 
 /** The dialog title: the element's outline name when it has one. */
-export const restoreTitle = (label, kind) => `Restore “${label || kind}” from an earlier version`;
+export const restoreTitle = (label, kind) => tx(bsT(), "admin.js.bs_restore_title", "Restore “{name}” from an earlier version", { name: label || kind });
 
 /**
  * openRestore({id, doc(), url, kindName, label(id), commit(ops, {label}) -> bool, announce, returnFocus(id)}). The dialog
@@ -36,9 +39,9 @@ export function openRestore({ id, doc, url, kindName, label = () => "", commit, 
   const start = locate(doc(), id);
   if (!start) return;
   const name = kindName(start.node.t);
-  const cancel = clone("act", "Cancel", { type: "button" });
-  const ok = clone("actp", "Restore this element", { type: "submit", disabled: "" });
-  const status = h("div", { role: "status", class: "hm-bs__skeleton" }, h("span"), h("span"), h("span"), h("span", { class: "hm-visually-hidden", text: "Loading earlier versions…" }));
+  const cancel = clone("act", tx(bsT(), "admin.common.cancel", "Cancel"), { type: "button" });
+  const ok = clone("actp", tx(bsT(), "admin.js.bs_restore_element", "Restore this element"), { type: "submit", disabled: "" });
+  const status = h("div", { role: "status", class: "hm-bs__skeleton" }, h("span"), h("span"), h("span"), h("span", { class: "hm-visually-hidden", text: tx(bsT(), "admin.js.bs_restore_loading", "Loading earlier versions…") }));
   const body = h("div", { class: "hm-dialog__body" }, status);
   const problem = h("p", { class: "hm-field__error", role: "alert", hidden: true });
   const form = h("form", { method: "dialog", class: "hm-dialog__panel" }, h("h2", { class: "hm-dialog__title", id: "hm-bs-rs-t", text: restoreTitle(label(id), name) }), body, problem, h("div", { class: "hm-dialog__foot" }, cancel, ok));
@@ -58,16 +61,16 @@ export function openRestore({ id, doc, url, kindName, label = () => "", commit, 
     if (!row || !cur) return;
     const ops = restoreOps(cur.node, row.node, cur);
     if (!ops.length) {
-      problem.textContent = "Nothing to restore: the element is the same as in that version.";
+      problem.textContent = tx(bsT(), "admin.js.bs_restore_same", "Nothing to restore: the element is the same as in that version.");
       problem.hidden = false;
       return;
     }
     if (!commit(ops, { label: `Restore ${name} from version ${row.version}` })) {
-      problem.textContent = "This element cannot be restored here.";
+      problem.textContent = tx(bsT(), "admin.js.bs_restore_refused", "This element cannot be restored here.");
       problem.hidden = false;
       return;
     }
-    announce(`${name} restored from ${when(row.saved)}`);
+    announce(tx(bsT(), "admin.js.bs_restored_from", "{name} restored from {when}", { name, when: when(row.saved) }));
     dlg.close();
     returnFocus(id);
   });
@@ -78,15 +81,15 @@ export function openRestore({ id, doc, url, kindName, label = () => "", commit, 
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .then((list) => {
       rows = list;
-      if (!rows.length) return say("No earlier version of this element is saved.");
+      if (!rows.length) return say(tx(bsT(), "admin.js.bs_restore_none", "No earlier version of this element is saved."));
       const first = defaultVersion(rows, locate(doc(), id));
       const items = rows.map((r, i) =>
         h("label", { class: "hm-radiocard" }, h("input", { class: "hm-radiocard__input", type: "radio", name: "version", value: String(i), checked: i === first }),
           h("span", { class: "hm-radiocard__body" }, h("span", { class: "hm-radiocard__title", text: `${when(r.saved)}${r.by ? ` · ${r.by}` : ""}` }), h("span", { class: "hm-muted", text: sample(r.node, kindName) }))),
       );
-      body.replaceChildren(h("fieldset", { class: "hm-radiocards" }, h("legend", { class: "hm-visually-hidden", text: "Earlier versions" }), ...items));
+      body.replaceChildren(h("fieldset", { class: "hm-radiocards" }, h("legend", { class: "hm-visually-hidden", text: tx(bsT(), "admin.js.bs_restore_versions", "Earlier versions") }), ...items));
       ok.removeAttribute("disabled");
       items[first].querySelector("input").focus();
     })
-    .catch(() => say("Earlier versions could not be loaded. Try again."));
+    .catch(() => say(tx(bsT(), "admin.js.bs_restore_load_failed", "Earlier versions could not be loaded. Try again.")));
 }

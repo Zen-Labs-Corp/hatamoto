@@ -42,7 +42,7 @@ test("More menu order: Versions, Page settings, Site styles, Keyboard shortcuts,
 test("the device chip is gone (the inspector context line is the one place) and the width change is still announced", () => {
   assert.doesNotMatch(html, /data-hm-bs-device-chip/);
   assert.doesNotMatch(screen, /device-chip/);
-  assert.match(screen, /announce\(`Editing \$\{BP_NAME\[d\]\} styles\.`\)/);
+  assert.match(screen, /announce\(tx\(bsT\(\), "admin\.js\.bs_editing_styles", "Editing \{device\} styles\.", \{ device: BP_NAME\[d\] \}\)\)/);
   assert.match(html, /<h2 class="hm-bs__h hm-visually-hidden">Inspector<\/h2>/);
   assert.match(html, /<span data-hm-bs-status>/);
 });

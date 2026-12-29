@@ -18,6 +18,9 @@ import { createRenderer, createSaver, stateLine, shortLine, updateState, savedTi
 import { mountPanes, mountLeftTabs } from "@hm/builder/panes";
 import { createPreviewState, mountDock, mountToolItems, shouldOpenInspector } from "@hm/builder/phone";
 import { h, $, $$ } from "@hm/builder/dom";
+import { tx, txn } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const CLIP = { copynode: "copy", cutnode: "cut", pastenode: "paste", wrap: "wrap", unwrap: "unwrap", selectsiblings: "selectSiblings" };
 const WIDTHS = { base: 1280, md: 768, sm: 390 };
@@ -89,7 +92,7 @@ function start(root, boot) {
     announce(msg);
     say.textContent = msg;
     savestate.dataset.state = "error";
-    savestate.dataset.short = "Problem";
+    savestate.dataset.short = tx(bsT(), "admin.js.bs_problem", "Problem");
   };
   let sheet = null;
   const designOps = lazy(() => import("@hm/builder/designops"));
@@ -122,7 +125,7 @@ function start(root, boot) {
   setChildKinds(boot.kinds);
   const design = boot.design ?? { tokens: false, presets: [], canCreate: false };
 
-  const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: "Rename" }) && announce(value ? `Renamed to ${value}` : "Name removed");
+  const rename = (id, value, inner) => run([{ op: "setProp", id, key: "navlabel", value: value || null }, ...(inner ? [{ op: "setProp", id: inner, key: "navlabel", value: null }] : [])], { label: "Rename" }) && announce(value ? tx(bsT(), "admin.js.bs_renamed", "Renamed to {name}", { name: value }) : tx(bsT(), "admin.js.bs_name_removed", "Name removed"));
 
   // Templates and blocks: only when the site can use them (boot.reuse.available).
   const reuse = boot.reuse?.available ? boot.reuse : null;
@@ -207,7 +210,7 @@ function start(root, boot) {
   };
   let quiet = false; // a canvas text edit just ended: single keys do nothing until a fresh selection or Esc
   let ui = {}; // the inline session and the formatting bar, once loaded
-  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => (select(id), (quiet = true)), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn("This text cannot be split here."), announce }))));
+  const inline = lazy(() => import("@hm/builder/inlinehtml").then((m) => (ui.i = m.mountInline({ run, doc: () => st.doc, renderer, kinds: boot.kinds, select: (id) => (select(id), (quiet = true)), edit: (id) => canvas.edit(id, "node", { caret: "start" }), refused: () => warn(tx(bsT(), "admin.js.bs_cannot_split", "This text cannot be split here.")), announce }))));
   const repatch = (id) => inline().then((i) => i.repatch(id)).catch(() => renderer.stage());
   const fieldJump = lazy(() => import("@hm/builder/fieldjump"));
   /** Selects a content field of a component (a Navigator field row); keys: arrowing onto it, so focus stays in the tree. */
@@ -239,11 +242,11 @@ function start(root, boot) {
     return import("@hm/canvas/fmtbar").then((m) => (ui.b = m.mountBar(canvas, { announce, pages: () => (linkPages ? linkPages(st.doc, boot.options?.pages, boot.kinds) : []) })));
   });
   setTimeout(() => fmtBar().catch(() => {}));
-  const withBar = (f) => fmtBar().then(f).catch(() => warn("The formatting bar did not load. Reload the page."));
+  const withBar = (f) => fmtBar().then(f).catch(() => warn(tx(bsT(), "admin.js.bs_fmtbar_failed", "The formatting bar did not load. Reload the page.")));
   // The text chunk did not load: say so, keep what was typed as plain text.
   const textLost = (id, prop, v) => {
     run([{ op: "setProp", id, key: "text", value: prop === "html" ? new DOMParser().parseFromString(v.replace(/<br>/g, "\n"), "text/html").body.textContent : v }, { op: "setProp", id, key: "html", value: null }], { coalesce: "lost" + id }, { inline: true });
-    warn("Text editing did not load. Typing is kept as plain text; reload to format it.");
+    warn(tx(bsT(), "admin.js.bs_typing_plain", "Text editing did not load. Typing is kept as plain text; reload to format it."));
   };
   // focus or a click in the host UI also ends the edit (a browser may not blur the frame's editor)
   for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, () => flushLoopText(), true);
@@ -259,7 +262,7 @@ function start(root, boot) {
       onSelectNode: (id, mods) => select(id, true, mods),
       getSelection: () => [...selection].map((id) => frameRef(find(st.doc, id), locate(st.doc, id)).key), // the frame's keys
       onHandleDown: (e, id) => {
-        if (selection.size > 1) return warn("Drag one element at a time");
+        if (selection.size > 1) return warn(tx(bsT(), "admin.js.bs_drag_one", "Drag one element at a time"));
         const spec = { id: moveSubject(st.doc, id) };
         if (drag) drag.start(e, spec);
         else handleDown = { e, spec }; // pressed before the drag chunk arrived: it starts when it does, if still held
@@ -275,11 +278,11 @@ function start(root, boot) {
       onEditText: typedText,
       onRichOpen: (id, path) => jumpTo(id, path),
       onSelection: (m) => withBar((b) => b.show(m)),
-      onNodeTextLimit: () => warn("This text is at the 20,000-character limit. Nothing more can be added."),
-      onSplit: (id, prop, before, after) => inline().then((i) => i.split(id, prop, before, after)).catch(() => (warn("Text editing did not load. Reload the page."), renderer.stage())),
+      onNodeTextLimit: () => warn(tx(bsT(), "admin.js.bs_text_limit", "This text is at the 20,000-character limit. Nothing more can be added.")),
+      onSplit: (id, prop, before, after) => inline().then((i) => i.split(id, prop, before, after)).catch(() => (warn(tx(bsT(), "admin.js.bs_typing_failed", "Text editing did not load. Reload the page.")), renderer.stage())),
       onNodeTextEnd: (id) => {
         quiet = selected === id; // a pick elsewhere ended this edit: that selection is fresh
-        inline().then((i) => (flushLoopText(id), i.end(id))).catch(() => (flushLoopText(id), warn("Text editing did not load. Reload the page.")));
+        inline().then((i) => (flushLoopText(id), i.end(id))).catch(() => (flushLoopText(id), warn(tx(bsT(), "admin.js.bs_typing_failed", "Text editing did not load. Reload the page."))));
         withBar((b) => b.hide());
       },
       onContextMenu: (id, _k, x, y) => showMenu(id, x, y, true),
@@ -326,7 +329,7 @@ function start(root, boot) {
       onAdd: (pt, btn) => {
         const pos = docPos(st.doc, pt);
         if (pos) addAt(pos, btn);
-        else announce("That spot has moved. Select the element and use Insert after in the More menu.");
+        else announce(tx(bsT(), "admin.js.bs_spot_moved", "That spot has moved. Select the element and use Insert after in the More menu."));
       }, // the "+" between elements and inside empty containers
     },
     { v2: true, minScale: () => (dock.stacked() ? 0.1 : undefined), onZoom: () => zoomSync() }, // the phone shell has no room to scroll a 0.5 stage: Fit may go lower
@@ -392,7 +395,7 @@ function start(root, boot) {
       return palette;
     }),
   );
-  const openPalette = (patterns = false) => paletteChunk().then((p) => (patterns ? p.showPatterns() : p.open())).catch(() => warn("The Insert tab did not load. Reload the page."));
+  const openPalette = (patterns = false) => paletteChunk().then((p) => (patterns ? p.showPatterns() : p.open())).catch(() => warn(tx(bsT(), "admin.js.bs_insert_tab_failed", "The Insert tab did not load. Reload the page.")));
   // Phone: the dock opens the left pane (on its Layers, Insert, Components or Pages tab) or the Inspector as a sheet over the page.
   const dock = mountDock(root, (name) => name !== "insp" && leftTabs.pick(name));
   const phonePane = (name) => dock.stacked() && dock.pick(name);
@@ -403,15 +406,15 @@ function start(root, boot) {
     root,
     (name) => {
       if (!dock.stacked()) panes.toggle("nav", true); // a pick always shows its panel
-      if (name === "add") paletteChunk().catch(() => warn("The Insert tab did not load. Reload the page."));
+      if (name === "add") paletteChunk().catch(() => warn(tx(bsT(), "admin.js.bs_insert_tab_failed", "The Insert tab did not load. Reload the page.")));
       if (name === "pages" && !pagesUI)
         import("@hm/builder/pagestab")
           .then((m) => (pagesUI ??= m.mountPages($(root, "[data-hm-bs-pages]"), { pages: boot.pageList ?? [], announce })))
-          .catch(() => warn("The Pages tab did not load. Reload the page."));
+          .catch(() => warn(tx(bsT(), "admin.js.bs_pages_tab_failed", "The Pages tab did not load. Reload the page.")));
       if (name === "comps" && !compsUI)
         import("@hm/builder/componentstab")
           .then((m) => (compsUI ??= m.mountComponents($(root, "[data-hm-bs-comps]"), { items: () => (reuse ? paletteExtra(reuse, boot.entity).filter((i) => i.kind === "block") : []), onInsert: insertFrom, announce })))
-          .catch(() => warn("The Components tab did not load. Reload the page."));
+          .catch(() => warn(tx(bsT(), "admin.js.bs_components_tab_failed", "The Components tab did not load. Reload the page.")));
       if (dock.stacked() && ["nav", "add", "comps", "pages"].includes(root.dataset.hmBsTab)) dock.show(name); // the tab inside the sheet follows the dock
     },
     { onActive: () => !dock.stacked() && panes.toggle("nav") }, // the selected rail tab hides or shows the panel
@@ -425,7 +428,7 @@ function start(root, boot) {
   $(root, "[data-hm-bs-addbtn]")?.addEventListener("click", () => dispatch("palette"));
   // The reuse UI is a lazy chunk, mounted on arrival; the palette's groups come from reusecore.js.
   let reuseUI = null;
-  const RELOAD_REUSE = "Templates and components did not load. Reload the page.";
+  const RELOAD_REUSE = tx(bsT(), "admin.js.bs_reuse_failed", "Templates and components did not load. Reload the page.");
   const reuseReady = reuse
     ? import("@hm/builder/reuse")
         .then((m) => {
@@ -463,7 +466,7 @@ function start(root, boot) {
       dragSource($(root, "[data-hm-bs-tree]"), {
         pick: (e) => {
           const row = e.target.closest?.("input, [data-field], [data-hm-bs-eye], [data-hm-bs-more], [data-hm-bs-gap]") ? null : e.target.closest?.("[data-id]"); // the hover controls are clicks, not drag handles
-          if (row && selection.size > 1) return warn("Drag one element at a time"), null;
+          if (row && selection.size > 1) return warn(tx(bsT(), "admin.js.bs_drag_one", "Drag one element at a time")), null;
           return row ? () => ({ id: row.dataset.id }) : null;
         },
         start: drag.start,
@@ -471,7 +474,7 @@ function start(root, boot) {
     })
     .catch((err) => {
       console.error("hatamoto builder: drag", err);
-      warn("Dragging did not load. Reload the page.");
+      warn(tx(bsT(), "admin.js.bs_drag_failed", "Dragging did not load. Reload the page."));
     });
 
   // The inline style preview needs the style table; until it loads (or for a value it
@@ -553,11 +556,11 @@ function start(root, boot) {
       say.title = say.textContent; // the bar may cut the line short with an ellipsis
       savestate.title = q.state === "saved" ? savedTime(hmTime(new Date())) : "";
       savestate.dataset.short = shortLine(q, status); // the phone bar shows this, not the full line
-      savestate.dataset.state = SAVE_STATE[q.state] || "saved";
+      savestate.dataset.state = SAVE_STATE[q.state] ?? "saved";
       if (updateBtn && status !== "Draft") {
         const open = status ? updateState(q, { status, dirty: saver.dirty }).unpublished : q.state !== "saved" && saver.dirty;
         updateBtn.toggleAttribute("data-hm-bs-dirty", open);
-        if (open) updateBtn.setAttribute("aria-label", `${updateName}, ${status ? "unpublished" : "unsaved"} changes`);
+        if (open) updateBtn.setAttribute("aria-label", status ? tx(bsT(), "admin.js.bs_update_unpublished", "{name}, unpublished changes", { name: updateName }) : tx(bsT(), "admin.js.bs_update_unsaved", "{name}, unsaved changes", { name: updateName }));
         else updateBtn.removeAttribute("aria-label");
       }
       if (q.state === "conflict") showConflict(q.conflict?.message);
@@ -591,7 +594,7 @@ function start(root, boot) {
     clearBanner("problem");
     banners()
       .then((m) => m.conflict(banner, saver, { versionsUrl: boot.urls.versions }))
-      .catch(() => showSaveProblem(message || "This page was changed somewhere else. Reload the page."));
+      .catch(() => showSaveProblem(message || tx(bsT(), "admin.js.bs_conflict_reload", "This page was changed somewhere else. Reload the page.")));
   }
 
   // A note (not published, slug taken) stays until it is dismissed or the next save; plain text if the chunk cannot load.
@@ -644,7 +647,7 @@ function start(root, boot) {
     } catch (err) {
       say.textContent = err.message;
       savestate.dataset.state = "error";
-      savestate.dataset.short = "Problem";
+      savestate.dataset.short = tx(bsT(), "admin.js.bs_problem", "Problem");
       return false;
     }
     afterChange(before, syncOpts);
@@ -673,7 +676,7 @@ function start(root, boot) {
     const add = (node, name) => {
       if (!run([{ op: "insert", parent: pos.parent, index: pos.index, node }], { label: addLabel(pos, name) })) return;
       select(node.id);
-      announce(`Inserted ${name} at position ${pos.index + 1}`);
+      announce(tx(bsT(), "admin.js.bs_inserted_at", "Inserted {name} at position {n}", { name, n: pos.index + 1 }));
     };
     pickChunk()
       .then((P) =>
@@ -683,12 +686,12 @@ function start(root, boot) {
           onPick: (l) => add(l.make(), l.name),
           onChoose: (r) => {
             addTarget = pos; // the next insert from the Insert tab goes here
-            announce(`Choose ${r.mode === "pattern" ? "a ready-made section" : "an element"} to insert at position ${pos.index + 1}`);
+            announce(r.mode === "pattern" ? tx(bsT(), "admin.js.bs_choose_section_at", "Choose a ready-made section to insert at position {n}", { n: pos.index + 1 }) : tx(bsT(), "admin.js.bs_choose_element_at", "Choose an element to insert at position {n}", { n: pos.index + 1 }));
             showAdd(r.mode === "pattern");
           },
         }),
       )
-      .catch(() => warn("The layout picker did not load. Reload the page."));
+      .catch(() => warn(tx(bsT(), "admin.js.bs_layout_failed", "The layout picker did not load. Reload the page.")));
   }
 
   /** keepOpen (Shift+Enter in the Insert tab): the search keeps the focus and the filter, ready for the next one. */
@@ -700,7 +703,7 @@ function start(root, boot) {
     if (item.kind === "component" && !keepOpen) inspector.openContent(node.id); // a theme section: Content tab, first field focused
     select(node.id);
     settle(keepOpen, wasEmpty);
-    announce(`Inserted ${label(node.id)} to ${position(node.id)}`);
+    announce(tx(bsT(), "admin.js.bs_inserted_to", "Inserted {name} to {position}", { name: label(node.id), position: position(node.id) }));
     return true;
   }
 
@@ -727,7 +730,7 @@ function start(root, boot) {
     if (!run(pos ? insertAll(pos.parent, pos.index, nodes) : insertOps(st.doc, selected, nodes, boot.kinds), { label: `Insert ${item.name}` })) return false;
     select(nodes[0].id);
     settle(keepOpen, wasEmpty);
-    announce(`Inserted ${item.name}`);
+    announce(tx(bsT(), "admin.js.bs_inserted", "Inserted {name}", { name: item.name }));
     return true;
   }
 
@@ -737,13 +740,13 @@ function start(root, boot) {
       if (!at || (at.parentId === target.parent && at.index === target.index)) return;
       if (run([target.op], { label: "Move" })) {
         select(spec.id);
-        announce(`Moved ${label(spec.id)} to ${position(spec.id)}`);
+        announce(tx(bsT(), "admin.js.bs_moved_to", "Moved {name} to {position}", { name: label(spec.id), position: position(spec.id) }));
       }
     } else if (run([target.op], { label: "Insert" })) {
       palette?.used(spec.key); // a dragged item counts for Recent too
       if (spec.node.t === "component") inspector.openContent(spec.node.id);
       select(spec.node.id);
-      announce(`Inserted ${label(spec.node.id)} to ${position(spec.node.id)}`);
+      announce(tx(bsT(), "admin.js.bs_inserted_to", "Inserted {name} to {position}", { name: label(spec.node.id), position: position(spec.node.id) }));
     }
   }
 
@@ -795,14 +798,14 @@ function start(root, boot) {
 
   const position = (id) => {
     const at = locate(st.doc, id);
-    return at ? `position ${at.index + 1} of ${siblings(st.doc, at.parentId).length}` : "";
+    return at ? tx(bsT(), "admin.js.bs_position", "position {n} of {total}", { n: at.index + 1, total: siblings(st.doc, at.parentId).length }) : "";
   };
 
   /** The clipops chunk, or null after announcing that it did not load. */
   const loadClip = () =>
     clipChunk().catch((err) => {
       console.error("hatamoto builder: clipops", err);
-      warn("Copy, paste and multi-select actions did not load. Reload the page.");
+      warn(tx(bsT(), "admin.js.bs_clip_failed", "Copy, paste and multi-select actions did not load. Reload the page."));
       return null;
     });
 
@@ -822,7 +825,7 @@ function start(root, boot) {
     const name = label(target);
     if (run([{ op: "remove", id: target }], { label: "Delete" })) {
       select(next ? next.id : null);
-      announce(`Deleted ${name}.`);
+      announce(tx(bsT(), "admin.js.bs_deleted", "Deleted {name}.", { name }));
     }
   }
 
@@ -832,7 +835,7 @@ function start(root, boot) {
     const ops = duplicateOps(st.doc, target);
     if (run(ops, { label: "Duplicate" })) {
       select(ops[0].node.id);
-      announce(`Duplicated ${label(target)}`);
+      announce(tx(bsT(), "admin.js.bs_duplicated", "Duplicated {name}", { name: label(target) }));
     }
   }
 
@@ -841,14 +844,14 @@ function start(root, boot) {
     if (!selection.has(id)) select(id, false, {}, !fromCanvas); // the pointer is on it: do not scroll the pane away
     menuChunk()
       .then((M) => M.openMenu({ items: M.menuItems({ doc: st.doc, selection: [...selection], selected, kinds: boot.kinds, reuse: !!reuse, device }), x, y, onPick: (action) => dispatch(action, fromCanvas), restore: () => tree.focus() }))
-      .catch(() => warn("The menu did not load. Reload the page."));
+      .catch(() => warn(tx(bsT(), "admin.js.bs_menu_failed", "The menu did not load. Reload the page.")));
   }
 
   /** The designops chunk, or null after announcing that it did not load. */
   const loadDesignOps = () =>
     designOps().catch((err) => {
       console.error("hatamoto builder: designops", err);
-      warn("Copy and paste style did not load. Reload the page.");
+      warn(tx(bsT(), "admin.js.bs_style_clip_failed", "Copy and paste style did not load. Reload the page."));
       return null;
     });
 
@@ -858,7 +861,7 @@ function start(root, boot) {
     const n = D && id && find(st.doc, id);
     if (!n) return;
     D.copyStyle(n);
-    announce(`Copied the style of ${label(id)}`);
+    announce(tx(bsT(), "admin.js.bs_copied_style", "Copied the style of {name}", { name: label(id) }));
   }
 
   async function pasteSelected() {
@@ -866,13 +869,13 @@ function start(root, boot) {
     const D = await loadDesignOps();
     const n = D && id && find(st.doc, id);
     if (!n) return;
-    if (!clipboard.has()) return announce("Copy a style first");
+    if (!clipboard.has()) return announce(tx(bsT(), "admin.js.bs_copy_style_first", "Copy a style first"));
     const parent = locate(st.doc, id)?.parent;
     const parentHover = takesParentHover(parent);
     const ops = D.pasteOps(n, st.doc, { parentHover });
-    if (!ops.length) return announce("Nothing to paste here");
+    if (!ops.length) return announce(tx(bsT(), "admin.js.bs_nothing_to_paste", "Nothing to paste here"));
     if (!run(ops, { label: "Paste style" })) return;
-    announce(`Pasted the style onto ${label(id)}${!parentHover && clipboard.hasParentHover() ? ", minus Parent hover" : ""}`);
+    announce(!parentHover && clipboard.hasParentHover() ? tx(bsT(), "admin.js.bs_pasted_style_no_hover", "Pasted the style onto {name}, minus Parent hover", { name: label(id) }) : tx(bsT(), "admin.js.bs_pasted_style", "Pasted the style onto {name}", { name: label(id) }));
   }
 
   /** The restore dialog (noderestore.js, lazy): the versions that held id, put back as one commit. */
@@ -880,14 +883,14 @@ function start(root, boot) {
     if (!id || !boot.urls.nodeVersions) return;
     import("@hm/builder/noderestore")
       .then((M) => M.openRestore({ id, doc: () => st.doc, url: `${boot.urls.nodeVersions}?node=${encodeURIComponent(id)}`, kindName, label, commit: (ops, o) => run(ops, o), announce, returnFocus: (nid) => requestAnimationFrame(() => root.querySelector(`[data-hm-bs-tree] [role="treeitem"][data-id="${nid}"]`)?.focus()) }))
-      .catch(() => warn("The restore dialog did not load. Reload the page."));
+      .catch(() => warn(tx(bsT(), "admin.js.bs_restore_failed", "The restore dialog did not load. Reload the page.")));
   }
 
   /** Hides or shows id on the device (the whole selection on a multi-selection). */
   async function toggleHide(picked) {
     const id = hideTarget(st.doc, picked, device) ?? picked; // a collapsed section row: its container, or its component when only that is hidden
     const M = await showOnChunk().catch(() => {
-      warn("Show and hide did not load. Reload the page.");
+      warn(tx(bsT(), "admin.js.bs_showhide_failed", "Show and hide did not load. Reload the page."));
       return null;
     });
     const n = M && find(st.doc, id);
@@ -896,15 +899,25 @@ function start(root, boot) {
     const ids = selection.size > 1 && (selection.has(id) || selection.has(picked)) ? flat(st.doc).filter((x) => selection.has(x.id)) : [n];
     const ops = ids.flatMap((x) => M.showOnWrites(x, device, !on, boot.kinds.find((k) => k.kind === x.t)?.display).map(({ bp, key, value }) => ({ op: "setStyle", id: x.id, bp, key, value })));
     const what = ids.length > 1 ? ids.length + " elements" : kindName(n.t);
-    if (run(ops, { label: `${on ? "Hide" : "Show"} ${what} on ${BP_NAME[device]}` })) announce(`${ids.length > 1 ? ids.length + " elements" : label(id)} ${on ? "hidden" : "shown"} on ${BP_NAME[device]}`);
+    if (run(ops, { label: `${on ? "Hide" : "Show"} ${what} on ${BP_NAME[device]}` })) {
+      const where = BP_NAME[device];
+      announce(
+        ids.length > 1
+          ? on
+            ? txn(bsT(), "admin.js.bs_n_hidden_on", ids.length, "{n} elements hidden on {device}", "{n} element hidden on {device}", { device: where })
+            : txn(bsT(), "admin.js.bs_n_shown_on", ids.length, "{n} elements shown on {device}", "{n} element shown on {device}", { device: where })
+          : on
+            ? tx(bsT(), "admin.js.bs_hidden_on", "{name} hidden on {device}", { name: label(id), device: where })
+            : tx(bsT(), "admin.js.bs_shown_on", "{name} shown on {device}", { name: label(id), device: where }),
+      );
+    }
   }
 
   function moveSelected(action) {
     const op = moveOp(st.doc, selectionInfo(st.doc, selected)?.subject ?? selected, action, boot.kinds); // a collapsed section moves whole
-    if (!op) return announce("It cannot move further that way");
+    if (!op) return announce(tx(bsT(), "admin.js.bs_cannot_move", "It cannot move further that way"));
     if (run([op], { label: "Move" })) {
-      const into = op.parent && (action === "indent" || action === "outdent") ? ` into ${label(op.parent)}` : "";
-      announce(`Moved ${label(selected)}${into} to ${position(selected)}`);
+      announce(op.parent && (action === "indent" || action === "outdent") ? tx(bsT(), "admin.js.bs_moved_into", "Moved {name} into {parent} to {position}", { name: label(selected), parent: label(op.parent), position: position(selected) }) : tx(bsT(), "admin.js.bs_moved_to", "Moved {name} to {position}", { name: label(selected), position: position(selected) }));
     }
   }
 
@@ -927,7 +940,7 @@ function start(root, boot) {
     if (!items.length) return showAdd(); // nothing to list here: the Insert tab says why
     slashChunk()
       .then((M) => M.openSlashPopover({ anchorRect: pick.getBoundingClientRect(), items, onPick: (item) => insertFrom(item, {}), restore: () => tree.focus() }))
-      .catch(() => warn("The section list did not load. Reload the page."));
+      .catch(() => warn(tx(bsT(), "admin.js.bs_sections_failed", "The section list did not load. Reload the page.")));
   }
 
   /** A command picked in the palette: the same actions as the buttons and keys. */
@@ -946,25 +959,25 @@ function start(root, boot) {
     if (u.previewLink) {
       if (previewing) return;
       const w = window.open("about:blank", "_blank"); // before any await: a popup needs the click
-      if (!w) return warn("The browser blocked the preview tab. Allow pop-ups for this site.");
+      if (!w) return warn(tx(bsT(), "admin.js.bs_popup_blocked", "The browser blocked the preview tab. Allow pop-ups for this site."));
       w.opener = null;
       previewing = true;
       try {
         if (saver.dirty || saver.q.state === "saving") {
           const res = await saver.save("save");
-          if (res.conflict) return w.close(); // the status line already says "Changed somewhere else"
+          if (res.conflict) return w.close(); // the status line already shows the conflict
           if (res.ok && res.status === "pending_review") {
             // held for review: the stored page is unchanged, so do what Save does
             w.close();
             if (res.note) rememberNote(noteKey, res.note);
             return location.reload();
           }
-          if (!res.ok) throw new Error(res.message || "Save the draft first: the preview shows the saved draft.");
+          if (!res.ok) throw new Error(res.message || tx(bsT(), "admin.js.bs_preview_save_first", "Save the draft first: the preview shows the saved draft."));
           if (res.note) showNote(res.note);
         }
         const r = await fetch(u.previewLink, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: "{}" });
         const out = await r.json().catch(() => ({}));
-        if (!r.ok || !out.url) throw new Error(out.error || "The preview could not be opened.");
+        if (!r.ok || !out.url) throw new Error(out.error || tx(bsT(), "admin.js.bs_preview_open_failed", "The preview could not be opened."));
         w.location.href = out.url;
       } catch (err) {
         w.close();
@@ -994,10 +1007,10 @@ function start(root, boot) {
         return saveNow("save");
       case "undo":
         doUndo();
-        return announce("Undone");
+        return announce(tx(bsT(), "admin.js.bs_undone", "Undone"));
       case "redo":
         doRedo();
-        return announce("Redone");
+        return announce(tx(bsT(), "admin.js.bs_redone", "Redone"));
       case "duplicate":
         return duplicateSelected();
       case "history":
@@ -1007,7 +1020,7 @@ function start(root, boot) {
             historyBtn?.setAttribute("aria-expanded", "true");
             historyUI = M.openHistory({ anchor: historyBtn, getStore: () => st, onJump: (n) => step((s) => jump(s, n)), onClose: () => (historyUI = null, historyBtn?.setAttribute("aria-expanded", "false")) });
           })
-          .catch(() => warn("The history did not load. Reload the page."));
+          .catch(() => warn(tx(bsT(), "admin.js.bs_history_failed", "The history did not load. Reload the page.")));
       case "menu": {
         const r = tree.rect(selected) ?? canvasEl.getBoundingClientRect();
         return showMenu(selected, r.left + 24, r.bottom);
@@ -1045,7 +1058,7 @@ function start(root, boot) {
       case "commandk":
         return commandChunk()
           .then((m) => (cmdk ??= m.createCommandK({ getItems: () => [...itemsOf(boot.kinds, boot.sections, { slot: !!reuse && wantsSlot(reuse) }), ...(reuse ? paletteExtra(reuse, boot.entity) : [])], canStyle: !!boot.canStyle, preview: !!(boot.urls.view || boot.urls.previewLink), user: boot.user ?? "", onInsert: insertFrom, onRun: runCommand, announce })).open())
-          .catch(() => warn("The command palette did not load. Reload the page."));
+          .catch(() => warn(tx(bsT(), "admin.js.bs_cmdk_failed", "The command palette did not load. Reload the page.")));
       case "palette":
         return showAdd();
       case "slash":
@@ -1059,7 +1072,7 @@ function start(root, boot) {
       case "sheet":
         return sheetChunk()
           .then((m) => (sheet ??= m.createSheet()).open())
-          .catch((err) => announce(`The shortcut list did not load. Reload the page. ${err.message}`));
+          .catch((err) => announce(tx(bsT(), "admin.js.bs_sheet_failed", "The shortcut list did not load. Reload the page. {error}", { error: err.message })));
       case "moveup":
       case "movedown":
       case "outdent":
@@ -1199,11 +1212,11 @@ function start(root, boot) {
   const zoomItems = $$(bar, "#bs-zoom [data-zoom]");
   const showZoom = () => {
     const z = String(canvas.zoom);
-    const text = z === "fit" ? "Fit" : `${z}%`;
+    const text = z === "fit" ? tx(bsT(), "admin.js.bs_zoom_fit", "Fit") : `${z}%`;
     zoomItems.forEach((i) => i.setAttribute("aria-checked", String(i.dataset.zoom === z)));
     const label = $(zoomTrigger, "span");
     if (label) label.textContent = text;
-    zoomTrigger?.setAttribute("aria-label", `Zoom: ${text}`);
+    zoomTrigger?.setAttribute("aria-label", tx(bsT(), "admin.js.bs_zoom_aria", "Zoom: {zoom}", { zoom: text }));
   };
   zoomSync = showZoom;
   zoomItems.forEach((i) =>
@@ -1211,7 +1224,7 @@ function start(root, boot) {
       const m = i.dataset.zoom;
       canvas.setZoom(m === "fit" ? "fit" : Number(m));
       i.closest("[popover]")?.hidePopover?.();
-      announce(m === "fit" ? "Zoom: fit to the pane." : `Zoom: ${m}%.`);
+      announce(m === "fit" ? tx(bsT(), "admin.js.bs_zoom_fit_said", "Zoom: fit to the pane.") : tx(bsT(), "admin.js.bs_zoom_said", "Zoom: {n}%.", { n: m }));
     }),
   );
   const siteBtn = $(bar, "[data-hm-bs-sitestyles]");
@@ -1223,10 +1236,10 @@ function start(root, boot) {
       railStyles.addEventListener("click", () => siteBtn.click());
     }
     // a save re-stages the page and refreshes the colour swatches the Inspector shows
-    const saved = (colours) => (design.palette && Object.assign(design.palette.colors, colours), renderer.stage(), inspector.draw(), announce("Site styles saved."));
+    const saved = (colours) => (design.palette && Object.assign(design.palette.colors, colours), renderer.stage(), inspector.draw(), announce(tx(bsT(), "admin.js.bs_site_styles_saved", "Site styles saved.")));
     siteBtn.addEventListener("click", () => {
       siteBtn.closest("[popover]")?.hidePopover?.();
-      siteChunk().then((m) => m.open({ boot, csrf: csrf(), onSaved: saved })).catch(() => warn("Site styles did not load. Reload the page."));
+      siteChunk().then((m) => m.open({ boot, csrf: csrf(), onSaved: saved })).catch(() => warn(tx(bsT(), "admin.js.bs_site_styles_failed", "Site styles did not load. Reload the page.")));
     });
   }
   if (seoBtn && seoRoot) {
@@ -1247,16 +1260,16 @@ function start(root, boot) {
               seoState = v;
               saver.changed();
             },
-            onError: () => warn("The SEO panel did not load. Reload the page."),
+            onError: () => warn(tx(bsT(), "admin.js.bs_seo_failed", "The SEO panel did not load. Reload the page.")),
           });
           return seoDrawer.open();
         })
-        .catch(() => warn("The SEO panel did not load. Reload the page.")),
+        .catch(() => warn(tx(bsT(), "admin.js.bs_seo_failed", "The SEO panel did not load. Reload the page."))),
     );
   }
   let trDrawer = null;
   if (trBtn && trRoot) {
-    const bad = () => warn("The translations did not load. Reload the page.");
+    const bad = () => warn(tx(bsT(), "admin.js.bs_translations_failed", "The translations did not load. Reload the page."));
     trBtn.addEventListener("click", () => trChunk().then((m) => (trDrawer ??= m.mountTranslationsDrawer({ btn: trBtn, root: trRoot, url: boot.urls.translations, onError: bad })).toggle()).catch(bad));
   }
   undoBtn?.addEventListener("click", doUndo);
@@ -1280,7 +1293,7 @@ function start(root, boot) {
     b.addEventListener("click", () => {
       device = d;
       root.dataset.hmDevice = d;
-      announce(`Editing ${BP_NAME[d]} styles.`);
+      announce(tx(bsT(), "admin.js.bs_editing_styles", "Editing {device} styles.", { device: BP_NAME[d] }));
       $$(bar, "[data-hm-bs-device]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       canvas.setViewport(WIDTHS[device], paneWidth());
       canvas.setDevice(d);

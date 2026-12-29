@@ -51,7 +51,7 @@ test("builder-inline-blur.mjs (it saves and publishes) refuses a non-loopback BA
 test("a refused Alt+Up/Down in the Navigator still reaches moveSelected, which announces why", () => {
   assert.match(src, /!acts\(action\) && !\(inTree && \(action === "moveup" \|\| action === "movedown"\)\)/);
   assert.match(src, /perform\(action, false, tr\)/);
-  assert.match(src, /if \(!op\) return announce\("It cannot move further that way"\)/);
+  assert.match(src, /if \(!op\) return announce\(tx\(bsT\(\), "admin\.js\.bs_cannot_move", "It cannot move further that way"\)\)/);
 });
 
 test("the Fit menu drives the canvas zoom, the Shortcuts item closes ⋯ before the sheet opens, device buttons keep their icon", () => {

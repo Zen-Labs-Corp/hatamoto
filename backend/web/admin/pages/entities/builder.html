@@ -24,7 +24,7 @@
 <span class="hm-bs__ptoggle">{{template "hm/button" (dict "Label" "Inspector" "AriaLabel" "Inspector" "IconOnly" true "Icon" "panel-right" "Variant" "ghost" "Attrs" (attrmap "data-hm-bs-toggle" "insp" "aria-expanded" "true" "aria-controls" "hm-bs-inspector" "title" "Show or hide the inspector pane (Ctrl/Cmd+Alt+])"))}}</span>
 </span>
 {{else}}<span class="hm-editor-bar__title">{{.Name}}</span>{{end}}{{end}}{{end}}
-{{define "main"}}<h1 class="hm-visually-hidden">Edit {{.Data.Name}}</h1>
+{{define "main"}}{{template "hm/builder-strings" .}}<h1 class="hm-visually-hidden">Edit {{.Data.Name}}</h1>
 {{if .Data.Shell}}<div class="hm-bs" id="hm-builder" data-hm-builder data-hm-entity="{{.Data.ID}}" data-hm-bs-tab="canvas">
 <template data-hm-bs-badge>{{template "hm/badge" (dict "Label" "" "Mono" true)}}</template>
 <template data-hm-bs-chip>{{template "hm/badge" (dict "Label" "" "Plain" true)}}</template>

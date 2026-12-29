@@ -3,6 +3,9 @@
 // it by its component id. Every function accepts either and normalises with rowIdOf. locate() is O(n): call these once per draw.
 import { locate, moveSubject } from "@hm/builder/store";
 import { hiddenAt } from "@hm/builder/bp";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** Row-collapse predicate (presentation only). Looser than store.v1Shaped: styles are allowed. The Navigator applies it to top-level rows only: a nested container(tag=section) stays two rows. */
 export const isCollapsed = (n) => !!n && n.t === "container" && n.p?.tag === "section" && (n.c ?? []).length === 1 && n.c[0].t === "component";
@@ -93,4 +96,4 @@ export function parseFieldId(s) {
 export const escapeTarget = (doc, selected, field) => (field ? field.componentId : parentOf(doc, selected));
 
 /** What a field selection says instead of removing: the note for Delete and Cut (they never take the section along), null for any other action or without a field. */
-export const fieldGuard = (action, field) => (field && (action === "remove" || action === "cutnode") ? "Select the section to remove it: press Esc." : null);
+export const fieldGuard = (action, field) => (field && (action === "remove" || action === "cutnode") ? tx(bsT(), "admin.js.bs_field_guard", "Select the section to remove it: press Esc.") : null);

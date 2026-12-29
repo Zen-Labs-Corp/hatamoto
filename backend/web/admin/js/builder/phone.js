@@ -1,14 +1,17 @@
 // The builder's phone-facing pieces: the preview loading and unavailable panel and the dock (Layers, Insert, Components, Pages, Inspector). DOM-light (dom.js only) so node can unit test them.
 import { h, actButton, $, $$ } from "@hm/builder/dom";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 export const PREVIEW_TIMEOUT = 8000;
 
 /** The panel laid over the canvas for the first render: loading, then ready (removed) or unavailable. */
 export function createPreviewState(canvasEl, retry) {
   const loading = h("div", { class: "hm-bs__skeleton", "aria-hidden": "true" }, h("span"), h("span"), h("span"));
-  const text = h("p", { class: "hm-muted", text: "Loading the preview…" });
-  const title = h("p", { class: "hm-empty__title", hidden: true, text: "Preview unavailable" });
-  const again = actButton("Try again", { hidden: true });
+  const text = h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_preview_loading", "Loading the preview…") });
+  const title = h("p", { class: "hm-empty__title", hidden: true, text: tx(bsT(), "admin.js.bs_preview_unavailable", "Preview unavailable") });
+  const again = actButton(tx(bsT(), "admin.js.bs_try_again", "Try again"), { hidden: true });
   const box = h("div", { class: "hm-bs__preview-state", role: "status", "data-hm-bs-preview-state": "loading" }, loading, title, text, again);
   canvasEl.append(box);
   let timer = 0;
@@ -19,7 +22,7 @@ export function createPreviewState(canvasEl, retry) {
     loading.hidden = bad;
     title.hidden = !bad;
     again.hidden = !bad;
-    text.textContent = bad ? "The page could not render." : "Loading the preview…";
+    text.textContent = bad ? tx(bsT(), "admin.js.bs_preview_bad", "The page could not render.") : tx(bsT(), "admin.js.bs_preview_loading", "Loading the preview…");
   };
   const start = () => {
     clearTimeout(timer);
