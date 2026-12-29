@@ -1,7 +1,7 @@
 /* media library: upload form */
 .hm-upload { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-4) 0; }
 .hm-progress { width: 12rem; height: 8px; accent-color: var(--color-accent); }
-.hm-progress + .hm-muted { margin-left: var(--space-2); }
+.hm-progress + .hm-muted { margin-inline-start: var(--space-2); }
 .hm-upload__status:empty { display: none; }
 
 /* media library: grid, toolbar, detail */
@@ -44,10 +44,10 @@
 .hm-picker .hm-field__control { min-width: 0; max-width: 100%; flex: 1 1 12rem; }
 #hm-media-picker { max-width: min(44rem, calc(100vw - 32px)); }
 #hm-media-picker .hm-dialog__panel, #hm-media-picker .hm-dialog__body { min-width: 0; }
-.hm-pickertile { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: left; padding: var(--space-2); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font: inherit; }
+.hm-pickertile { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; text-align: start; padding: var(--space-2); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font: inherit; }
 .hm-pickertile { position: relative; }
 .hm-pickertile .hm-muted { font-family: var(--font-mono); font-size: var(--text-xs); }
-.hm-pickertile__check { display: none; position: absolute; top: var(--space-3); right: var(--space-3); padding: var(--space-0-5); border-radius: var(--radius-full); background: var(--color-sumi); color: var(--color-paper); }
+.hm-pickertile__check { display: none; position: absolute; top: var(--space-3); inset-inline-end: var(--space-3); padding: var(--space-0-5); border-radius: var(--radius-full); background: var(--color-sumi); color: var(--color-paper); }
 .hm-pickertile[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--text); } /* the library tile's ring (mediatile.css) */
 .hm-pickertile[aria-pressed="true"] .hm-pickertile__check { display: inline-flex; }
 .hm-pickertile__check .hm-icon { width: 14px; height: 14px; }
@@ -61,7 +61,7 @@
 .hm-pickertile img { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-kasumi); }
 
 /* tiles: extension badge, New badge, storage bar */
-.hm-mediatile__badge { position: absolute; top: var(--space-2); right: var(--space-2); }
+.hm-mediatile__badge { position: absolute; top: var(--space-2); inset-inline-end: var(--space-2); }
 .hm-media-storage { margin: 0; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-kinu); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .hm-media-storage > .hm-catbar { flex: 1 1 24rem; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .hm-media-storage .hm-catbar__bar { flex: 1 1 10rem; width: auto; height: 8px; }
