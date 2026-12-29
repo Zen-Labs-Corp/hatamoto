@@ -8,4 +8,4 @@
 .hm-gardenrow__actions { display: flex; flex: none; align-items: center; gap: var(--space-2); }
 .hm-gardenrow__actions form { margin: 0; }
 .hm-gardenrow--done .hm-gardenrow__title { color: var(--text-muted); text-decoration: line-through; }
-@media (max-width: 640px) { .hm-gardenrow { flex-wrap: wrap; } .hm-gardenrow__actions { flex-wrap: wrap; margin-left: auto; } }
+@media (max-width: 640px) { .hm-gardenrow { flex-wrap: wrap; } .hm-gardenrow__actions { flex-wrap: wrap; margin-inline-start: auto; } }
