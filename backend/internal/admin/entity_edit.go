@@ -783,12 +783,29 @@ func (a *Admin) entityTabs(id, active string) []ui.Tab {
 }
 
 // renderAttrs renders the schema's own fields. SEO keys are shown by the SEO panel.
-func renderAttrs(sc *entity.EntitySchema, values map[string]any, errs schemaform.Errors, loc *time.Location, dir string) (template.HTML, error) {
+func renderAttrs(sc *entity.EntitySchema, values map[string]any, opt schemaform.Options) (template.HTML, error) {
 	schema, err := schemaform.WithoutProperties(sc.Schema, slices.Concat(seoKeys, seoSchemaKeys, seoSitemapKeys, seoCrumbKeys)...)
 	if err != nil {
 		return "", err
 	}
-	return schemaform.Render(schema, values, schemaform.Options{Prefix: attrPrefix, Errors: errs, Location: loc, Dir: dir})
+	return schemaform.Render(schema, values, opt)
+}
+
+// attrFormOptions are the schemaform options of an entry's own fields: the site zone, the content
+// direction, and the reference picker (names of stored entries, search limited to the referenced type).
+func (a *Admin) attrFormOptions(r *http.Request, errs schemaform.Errors, dir string) schemaform.Options {
+	ctx := r.Context()
+	return schemaform.Options{
+		Prefix: attrPrefix, Errors: errs, Location: a.siteLocation(ctx), Dir: dir,
+		EntityPickURL: a.adminPath + "/pick/entities",
+		EntityLabel: func(id string) string {
+			u, err := uuid.Parse(id)
+			if err != nil || a.deps.Growth.Pickers == nil {
+				return ""
+			}
+			return a.deps.Growth.Pickers.EntityName(ctx, u)
+		},
+	}
 }
 
 // entryDir is the content direction of the entry f edits: its form locale, else
@@ -813,7 +830,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 	}
 	a.fill(r, f, sc, e, parentID, authorID, picked)
 	f.ContentDir = a.entryDir(r, f, e, sc)
-	html, err := renderAttrs(sc, values, errs, a.siteLocation(r.Context()), f.ContentDir)
+	html, err := renderAttrs(sc, values, a.attrFormOptions(r, errs, f.ContentDir))
 	if err != nil {
 		a.serverError(w, r, "The form for this entity type could not be built", err)
 		return

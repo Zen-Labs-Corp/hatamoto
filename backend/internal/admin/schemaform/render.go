@@ -69,6 +69,11 @@ type Options struct {
 	// be read (sealed under another server secret). Such a field asks for the
 	// value again; nil changes nothing.
 	Unreadable map[string]bool
+	// EntityPickURL is the entity search endpoint (GET, answers [{value,label,hint}]); an entityref field then
+	// renders a picker whose search is limited to its x-entity-schema. "" keeps the plain ID box.
+	EntityPickURL string
+	// EntityLabel names a stored entity id for the picker's chips; nil or "" shows the id.
+	EntityLabel func(id string) string
 	// Sections wraps each x-hm-group in a section of two-column pairs with a
 	// hairline above its heading. Off, a group is only a heading.
 	Sections bool
@@ -116,9 +121,14 @@ type fld struct {
 	AddIcon                                        template.HTML
 	ItemLabel                                      string // x-hm-item-label: what the Add button of a repeater adds
 	EntitySchema                                   string
+	PickSrc                                        string // entityref picker: search URL limited to EntitySchema; "" renders the plain ID box
+	Refs                                           []ref  // entityref picker: the stored entries, named
 	Preview                                        string // image field: current URL
 	Secret, SecretSet, SecretLost                  bool   // writeOnly: never shown; SecretSet when a value is stored
 }
+
+// ref is one stored entity reference shown as a chip.
+type ref struct{ ID, Label string }
 
 type item struct {
 	Index   int
@@ -500,6 +510,19 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		f.Value = strings.Join(f.Values, ", ")
 		f.EntitySchema = n.XEntitySchema
 		f.Multiple = n.XMultiple == nil || *n.XMultiple
+		if b.opt.EntityPickURL != "" {
+			f.PickSrc = b.opt.EntityPickURL + "?schema=" + url.QueryEscape(n.XEntitySchema)
+			for _, id := range f.Values {
+				label := ""
+				if b.opt.EntityLabel != nil {
+					label = b.opt.EntityLabel(id)
+				}
+				if label == "" {
+					label = id
+				}
+				f.Refs = append(f.Refs, ref{ID: id, Label: label})
+			}
+		}
 	case "object-synth":
 		// A string-typed property holding an object (WordPress-imported "author"):
 		// edit its sub-properties as strings instead of printing [object Object].
