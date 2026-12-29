@@ -1,6 +1,8 @@
 // Client for plugin admin pages: <script src="/plugin-ui/_sdk/bridge.js"></script>
 // Defines window.hatamoto:
-//   hatamoto.ready                     resolves with {plugin, functions}
+//   hatamoto.ready                     resolves with {plugin, functions, camera, timeZone}
+//   hatamoto.timeZone                  the site time zone (IANA name, e.g. "Europe/Berlin"); also in the ready value;
+//                                      undefined on a core that predates it
 //   hatamoto.route(method, path, body, query)  call one of the plugin's own routes
 //                                      -> {status, content_type, body} (body is text)
 //   hatamoto.host(fn, args)            call a host function the owner granted
@@ -45,7 +47,9 @@
     if (m.type === "hello") {
       nonce = m.nonce || "";
       window.hatamoto.camera.available = m.camera === true;
-      hello({ plugin: m.plugin, functions: m.functions, camera: m.camera === true });
+      const timeZone = typeof m.timeZone === "string" ? m.timeZone : undefined;
+      window.hatamoto.timeZone = timeZone;
+      hello({ plugin: m.plugin, functions: m.functions, camera: m.camera === true, timeZone });
       reportHeight();
     }
     if (m.type === "result" && pending.has(m.id)) {

@@ -149,6 +149,8 @@ type pluginUIData struct {
 	// Camera: the manifest asks for ui.allow camera and the owner granted it.
 	// The page then carries data-camera and core's capture dialog.
 	Camera bool
+	// Zone is the site time zone (IANA name), handed to the page as ready.timeZone.
+	Zone string
 	// Runs is a JSON list of the runs the owner may start from the page
 	// ([{name,title,inputs,start}]); empty for anyone else.
 	Runs string
@@ -197,7 +199,7 @@ func (a *Admin) pluginUIFor(r *http.Request, p PluginInfo, role string) *pluginU
 	if tok == "" {
 		return nil
 	}
-	d := &pluginUIData{Camera: p.UI.Camera, Name: p.Name, Title: screenLabel(p), Src: "/plugin-ui/" + p.Name + "/" + entry + "?t=" + tok, Bridge: a.adminPath + "/plugins/" + p.Name + "/bridge"}
+	d := &pluginUIData{Camera: p.UI.Camera, Name: p.Name, Title: screenLabel(p), Src: "/plugin-ui/" + p.Name + "/" + entry + "?t=" + tok, Bridge: a.adminPath + "/plugins/" + p.Name + "/bridge", Zone: a.siteLocation(r.Context()).String()}
 	if a.canObj(r.Context(), authz.ActionPluginUIHost, pluginObject(p.Name)) { // host functions are the owner's (see handlePluginBridge)
 		d.Functions = strings.Join(p.UI.Functions, ",")
 	}

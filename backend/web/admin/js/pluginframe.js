@@ -4,7 +4,7 @@
 // to the bridge endpoint, which runs as the signed-in user and enforces the
 // plugin's granted permissions again on the server.
 //
-//   iframe -> {hm:1, id, op:"ready"}                         -> {hm:1, type:"hello", plugin, functions, camera, nonce}
+//   iframe -> {hm:1, id, op:"ready"}                         -> {hm:1, type:"hello", plugin, functions, timeZone, camera, nonce}
 //   iframe -> {hm:1, id, nonce, op:"route", method, path, query, body}  (the plugin's own routes)
 //   iframe -> {hm:1, id, nonce, op:"host", fn, args}                    (a granted host function; owner only)
 //   iframe -> {hm:1, id, nonce, op:"inputs", values}                    (run inputs, kept in core's start form; no request is made)
@@ -41,6 +41,7 @@ function init() {
   const plugin = holder.dataset.plugin;
   const bridge = holder.dataset.bridge;
   const camera = holder.dataset.camera === "1";
+  const zone = holder.dataset.zone || undefined; // the site time zone (IANA name), for the page's own dates; absent when the host names none
   const fit = holder.dataset.fit === "1"; // only the screen tab sizes its frame to the page
   const functions = new Set((holder.dataset.functions || "").split(",").filter(Boolean));
   let runs = new Map();
@@ -377,7 +378,7 @@ function init() {
 
   // The frame may announce itself before its load event, so the host greets it
   // on "ready" and again when the first load has finished.
-  const hello = () => reply({ type: "hello", plugin, functions: [...functions], camera, nonce });
+  const hello = () => reply({ type: "hello", plugin, functions: [...functions], timeZone: zone, camera, nonce });
 
   frame.addEventListener("load", () => {
     loads++;

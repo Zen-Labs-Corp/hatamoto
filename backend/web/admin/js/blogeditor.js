@@ -162,16 +162,34 @@ export function alertToast(message, doc = document) {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
-const stamp = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+const UTC_ZONE = "Etc/UTC"; // the zone of a site that names none
+const DAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const stamp = (y, m, d, h, min) => `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}`;
 
-/** The "Publish at" presets as the UTC datetime-local value each stands for ("" clears the schedule). */
-export function schedulePresets(now = new Date()) {
+/** Wall-clock parts of d in zone (an IANA name); an unknown zone falls back to UTC. */
+export function zoneParts(d, zone) {
+  const make = (timeZone) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short" });
+  let f;
+  try {
+    f = make(zone || UTC_ZONE);
+  } catch {
+    f = make(UTC_ZONE);
+  }
+  const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
+  return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour, min: +p.minute, dow: DAYS[p.weekday] };
+}
+
+/** The "Publish at" presets as the datetime-local value each stands for in the site zone ("" clears the schedule). */
+export function schedulePresets(now = new Date(), zone = UTC_ZONE) {
+  const t = zoneParts(now, zone);
   const at9 = (days) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days, 9, 0));
-    return stamp(d);
+    const d = new Date(Date.UTC(t.y, t.m - 1, t.d + days)); // calendar arithmetic only: rolls month ends
+    return stamp(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), 9, 0);
   };
-  const toMonday = ((8 - now.getUTCDay()) % 7) || 7;
-  return { now: stamp(now), tomorrow: at9(1), monday: at9(toMonday), week: stamp(new Date(now.getTime() + 7 * 864e5)), clear: "" };
+  const w = zoneParts(new Date(now.getTime() + 7 * 864e5), zone);
+  const toMonday = ((8 - t.dow) % 7) || 7;
+  return { now: stamp(t.y, t.m, t.d, t.h, t.min), tomorrow: at9(1), monday: at9(toMonday), week: stamp(w.y, w.m, w.d, w.h, w.min), clear: "" };
 }
 
 /** The picker's button text for a datetime-local value. */
@@ -541,7 +559,7 @@ export class BlogEditor {
     pop.addEventListener("toggle", (e) => e.newState === "open" && fill(native.value));
     root.addEventListener("click", (e) => {
       const preset = e.target.closest("[data-hm-be-sched-preset]");
-      if (preset) fill(schedulePresets()[preset.dataset.hmBeSchedPreset]);
+      if (preset) fill(schedulePresets(new Date(), zone)[preset.dataset.hmBeSchedPreset]);
     });
     $(root, "[data-hm-be-sched-apply]").addEventListener("click", () => {
       native.value = date.value ? `${date.value}T${time.value || "09:00"}` : "";
