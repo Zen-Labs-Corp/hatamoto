@@ -44,11 +44,23 @@ func TestUsageWarnListRows(t *testing.T) {
 	body := c.get(t, "owner-token", "/admin/entities?type=service&status=published", "")
 	alpha := rowOf(t, body, "Alpha service")
 	has(t, alpha, `is used in 2 places. Unpublishing removes it from those pages.`, `is used in 2 places. “Alpha service” and its version history will be deleted.`)
-	if f.calls != 1 {
+	if f.calls != 2 { // the counts, then the uses of the published row
 		t.Errorf("%d usage queries for the page, want 1", f.calls)
 	}
 	body = c.get(t, "owner-token", "/admin/entities?type=service", "")
 	lacks(t, rowOf(t, body, "Beta service"), `is used in`)
+}
+
+// The list-row Unpublish confirm names the uses, five at most, then "and N more".
+func TestUsageWarnListRowListsUses(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	uses := []refindex.UseView{pageUse(12), pageUse(13), {Kind: refindex.KindMenuItem, UserID: "main", Name: "Main menu", Detail: "Hours"}}
+	f := usageCounts(map[int]int{11: 7})
+	f.uses, f.total = uses, 7
+	c.a.deps.Content.EntryRefs = f
+	body := c.get(t, "owner-token", "/admin/entities?type=service&status=published", "")
+	has(t, rowOf(t, body, "Alpha service"), `is used in 7 places: Page Page, Page Page, Menu Main menu (Hours) and 4 more. Unpublishing removes it from those pages.`)
 }
 
 func TestUsageWarnNoDep(t *testing.T) {

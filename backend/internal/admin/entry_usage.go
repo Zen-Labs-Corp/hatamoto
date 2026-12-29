@@ -18,6 +18,8 @@ const (
 	usageVisible = 5
 	// usageCap bounds the uses listed (the total is always exact).
 	usageCap = 100
+	// usageListed bounds the uses named in a list-row confirmation.
+	usageListed = 5
 )
 
 // usageRow is one place an entry is used.
@@ -159,6 +161,33 @@ func (a *Admin) entryRefCounts(ctx context.Context, ids []uuid.UUID) map[uuid.UU
 // usedIn is "“Name” is used in 3 places." for the row confirmations.
 func usedIn(name string, n int) string {
 	return fmt.Sprintf("“%s” is used in %d %s.", name, n, plural(n, "place", "places"))
+}
+
+// usedInList is usedIn followed by the uses themselves ("Page Contact, Menu Main
+// and 2 more"), for the list-row confirmation. Without a lookup it is usedIn alone.
+func (a *Admin) usedInList(ctx context.Context, id uuid.UUID, name string, n int) string {
+	head := usedIn(name, n)
+	if a.deps.Content.EntryRefs == nil {
+		return head
+	}
+	uses, total, err := a.deps.Content.EntryRefs.Uses(ctx, id, usageListed)
+	if err != nil || len(uses) == 0 {
+		return head
+	}
+	items := make([]string, len(uses))
+	for i, u := range uses {
+		items[i] = a.usageRow(u).Kind + " " + u.Name
+		if u.Kind == refindex.KindMenuItem && u.Detail != "" {
+			items[i] += " (" + u.Detail + ")"
+		}
+	}
+	list := strings.Join(items, ", ")
+	if more := total - len(items); more > 0 {
+		list += fmt.Sprintf(" and %d more", more)
+	} else if len(items) > 1 {
+		list = strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+	}
+	return strings.TrimSuffix(head, ".") + ": " + list + "."
 }
 
 // withUsage puts the usage sentence of p before msg; msg alone when p is nil.

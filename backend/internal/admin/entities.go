@@ -523,7 +523,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 					// Without script the link opens the Details form, where Status can be changed.
 					unpublish.Href = a.adminPath + "/entities/" + id
 					unpublish.ConfirmLabel = "Unpublish"
-					unpublish.Confirm = usedIn(e.Name, n) + " Unpublishing removes it from those pages."
+					unpublish.Confirm = a.usedInList(ctx, e.ID, e.Name, n) + " Unpublishing removes it from those pages."
 				}
 				row.Actions = append(row.Actions, unpublish)
 			}
