@@ -86,6 +86,58 @@
     {
       "id": "admin.language.title",
       "text": "Admin language"
+    },
+    {
+      "id": "admin.nav.analytics",
+      "text": "Analytics"
+    },
+    {
+      "id": "admin.nav.comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.nav.content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.nav.forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.nav.group_customize",
+      "text": "Customize"
+    },
+    {
+      "id": "admin.nav.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.nav.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.nav.media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.nav.overview",
+      "text": "Overview"
+    },
+    {
+      "id": "admin.nav.plugins",
+      "text": "Plugins"
+    },
+    {
+      "id": "admin.nav.review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.nav.settings",
+      "text": "Settings"
+    },
+    {
+      "id": "admin.nav.theme",
+      "text": "Theme"
     }
   ]
 }
