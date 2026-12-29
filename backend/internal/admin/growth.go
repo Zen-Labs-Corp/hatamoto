@@ -109,6 +109,13 @@ type Pickers interface {
 	EntityName(ctx context.Context, id uuid.UUID) string
 }
 
+// SchemaPickers is the optional extension of Pickers that searches the entries of
+// one entity type (by schema slug); an unknown slug answers no entries. The reference
+// picker of the entity and post editors needs it; a Pickers without it answers none.
+type SchemaPickers interface {
+	SearchEntitiesOfSchema(ctx context.Context, schema, q string, limit int) ([]PickOption, error)
+}
+
 // SectionStore is sectiontemplate.Service as the section template screens use it.
 type SectionStore interface {
 	List(ctx context.Context, f *sectiontemplate.ListFilter, limit, offset int) (*sectiontemplate.ListResult, error)

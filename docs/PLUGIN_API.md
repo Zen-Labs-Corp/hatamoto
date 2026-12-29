@@ -115,7 +115,7 @@ static files and need no ticket. Everything the page does goes through the bridg
 <script src="app.js"></script>   <!-- app.js: -->
 ```
 ```js
-await hatamoto.ready;                                   // {plugin, functions}
+await hatamoto.ready;                                   // {plugin, functions, camera, timeZone}
 const r = await hatamoto.route("GET", "/leads", null, {page: 1});
 //   -> {status, content_type, body}  one of the plugin's own routes
 const h = await hatamoto.host("kv.get", {key: "last"});
@@ -136,6 +136,8 @@ runs only if the plugin holds its permission (checked in the admin script and
 again on the server); functions it was not granted answer `capability_denied`.
 The bridge is rate limited per user and plugin. Nothing else crosses: the page
 cannot read the user, the session, the CSRF token or other plugins.
+
+**Site time zone.** `ready` also carries `timeZone`, the site's time zone as an IANA name (also `hatamoto.timeZone`). Show schedules and dates in it with `Intl.DateTimeFormat(undefined, {timeZone})` and say which zone, so the page agrees with the admin's own schedule fields. A core older than this release leaves it `undefined`: fall back to "UTC" and label it.
 
 **Run inputs.** `hatamoto.runInputs` has two forms.
 

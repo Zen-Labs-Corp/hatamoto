@@ -1,4 +1,4 @@
-// The blog editor's "Publish at" presets (UTC) and the picker button text.
+// The blog editor's "Publish at" presets (site zone) and the picker button text.
 // Run: node --test scripts/admin-qa/unit/blog-schedule.test.mjs
 import { register } from "node:module";
 import { test } from "node:test";
@@ -13,10 +13,10 @@ register(
       return next(s, c);
     }`),
 );
-const { schedulePresets, scheduleLabel } = await import("../../../backend/web/admin/js/blogeditor.js");
+const { schedulePresets, scheduleLabel, zoneParts } = await import("../../../backend/web/admin/js/blogeditor.js");
 
 test("presets from a Friday afternoon", () => {
-  const p = schedulePresets(new Date("2026-10-16T15:42:00Z"));
+  const p = schedulePresets(new Date("2026-10-16T15:42:00Z"), "UTC");
   assert.equal(p.now, "2026-10-16T15:42");
   assert.equal(p.tomorrow, "2026-10-17T09:00");
   assert.equal(p.monday, "2026-10-19T09:00");
@@ -27,6 +27,32 @@ test("presets from a Friday afternoon", () => {
 test("next Monday is a week away on a Monday and crosses month ends", () => {
   assert.equal(schedulePresets(new Date("2026-10-19T08:00:00Z")).monday, "2026-10-26T09:00");
   assert.equal(schedulePresets(new Date("2026-12-31T23:00:00Z")).tomorrow, "2027-01-01T09:00");
+});
+
+test("presets are wall clock in the site zone", () => {
+  const p = schedulePresets(new Date("2026-10-16T15:42:00Z"), "Europe/Berlin");
+  assert.equal(p.now, "2026-10-16T17:42");
+  assert.equal(p.tomorrow, "2026-10-17T09:00");
+  assert.equal(p.monday, "2026-10-19T09:00");
+});
+
+test("a week across the end of daylight saving keeps the instant", () => {
+  // 12:00 CEST on Fri 23 Oct; +7 days of time is 11:00 CET after the clocks went back.
+  const p = schedulePresets(new Date("2026-10-23T10:00:00Z"), "Europe/Berlin");
+  assert.equal(p.now, "2026-10-23T12:00");
+  assert.equal(p.week, "2026-10-30T11:00");
+});
+
+test("the zone's date, not UTC's, decides tomorrow", () => {
+  const p = schedulePresets(new Date("2026-12-31T20:00:00Z"), "Australia/Sydney");
+  assert.equal(p.now, "2027-01-01T07:00");
+  assert.equal(p.tomorrow, "2027-01-02T09:00");
+  assert.equal(p.monday, "2027-01-04T09:00");
+});
+
+test("an unknown or empty zone falls back to UTC", () => {
+  assert.equal(schedulePresets(new Date("2026-10-16T15:42:00Z"), "Not/AZone").now, "2026-10-16T15:42");
+  assert.equal(zoneParts(new Date("2026-10-16T15:42:00Z"), "").h, 15);
 });
 
 test("label", () => {

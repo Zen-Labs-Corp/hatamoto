@@ -321,6 +321,7 @@ var markupHooks = []struct {
 	{`data-hm-sortable`, []string{"@hm/repeater"}, []string{"sortablejs"}},
 	{`data-hm-orderlist`, []string{"@hm/ordering"}, []string{"sortablejs"}},
 	{`data-hm-repeater`, []string{"@hm/repeater"}, nil},
+	{`data-hm-entityref`, []string{"@hm/entityref"}, nil},
 	{`data-hm-media-picker`, []string{"@hm/content"}, nil},
 	{`data-hm-pluginframe`, []string{"@hm/pluginframe"}, nil},
 }

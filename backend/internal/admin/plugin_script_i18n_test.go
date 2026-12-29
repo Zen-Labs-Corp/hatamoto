@@ -13,6 +13,7 @@ var pluginFrameDataHMT = regexp.MustCompile(`data-hm-pluginframe[^>]*data-hm-t="
 var pluginFrameScriptIDs = []string{
 	"admin.js.run_reach", "admin.js.run_reach_none", "admin.js.run_start_with", "admin.js.run_start", "admin.js.run_start_title",
 	"admin.js.run_start_ok", "admin.js.run_started", "admin.js.camera_denied", "admin.js.camera_unavailable",
+	"admin.js.bridge_signed_out", "admin.js.bridge_expired", "admin.js.bridge_failed",
 }
 
 func TestPluginFrameScriptStrings(t *testing.T) {

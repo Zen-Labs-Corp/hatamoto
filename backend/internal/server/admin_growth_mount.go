@@ -155,6 +155,19 @@ func (p pickers) SearchEntities(ctx context.Context, q string, limit int) ([]adm
 			}
 		}
 	}
+	return p.listEntities(ctx, f, limit)
+}
+
+// SearchEntitiesOfSchema searches the entries of the type with the given schema slug; an unknown slug has none.
+func (p pickers) SearchEntitiesOfSchema(ctx context.Context, schema, q string, limit int) ([]admin.PickOption, error) {
+	sc, err := p.s.entityService.GetSchemaBySlug(ctx, schema)
+	if err != nil || sc == nil {
+		return []admin.PickOption{}, nil
+	}
+	return p.listEntities(ctx, &entity.ListEntitiesFilter{Search: q, SchemaID: &sc.ID}, limit)
+}
+
+func (p pickers) listEntities(ctx context.Context, f *entity.ListEntitiesFilter, limit int) ([]admin.PickOption, error) {
 	res, err := p.s.entityService.ListEntitiesWithOffset(ctx, f, &entity.OffsetPage{Page: 1, Limit: limit})
 	if err != nil {
 		return nil, err

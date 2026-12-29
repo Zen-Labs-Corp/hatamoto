@@ -1034,6 +1034,17 @@ type pickJSON struct {
 }
 
 func (a *Admin) handlePickEntities(w http.ResponseWriter, r *http.Request) {
+	if schema := strings.TrimSpace(r.URL.Query().Get("schema")); schema != "" {
+		sp, ok := a.deps.Growth.Pickers.(SchemaPickers)
+		if !ok && a.deps.Growth.Pickers != nil {
+			a.writeJSON(w, http.StatusOK, []pickJSON{})
+			return
+		}
+		a.pick(w, r, func(ctx context.Context, q string) ([]PickOption, error) {
+			return sp.SearchEntitiesOfSchema(ctx, schema, q, 10)
+		})
+		return
+	}
 	a.pick(w, r, func(ctx context.Context, q string) ([]PickOption, error) {
 		return a.deps.Growth.Pickers.SearchEntities(ctx, q, 10)
 	})

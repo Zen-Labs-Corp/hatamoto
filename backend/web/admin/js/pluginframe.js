@@ -4,7 +4,7 @@
 // to the bridge endpoint, which runs as the signed-in user and enforces the
 // plugin's granted permissions again on the server.
 //
-//   iframe -> {hm:1, id, op:"ready"}                         -> {hm:1, type:"hello", plugin, functions, camera, nonce}
+//   iframe -> {hm:1, id, op:"ready"}                         -> {hm:1, type:"hello", plugin, functions, timeZone, camera, nonce}
 //   iframe -> {hm:1, id, nonce, op:"route", method, path, query, body}  (the plugin's own routes)
 //   iframe -> {hm:1, id, nonce, op:"host", fn, args}                    (a granted host function; owner only)
 //   iframe -> {hm:1, id, nonce, op:"inputs", values}                    (run inputs, kept in core's start form; no request is made)
@@ -30,6 +30,25 @@
 // The camera module is loaded only for a page that holds the grant, so an
 // ungranted page fetches nothing extra.
 
+/**
+ * bridgeAnswer turns the bridge's HTTP answer into the value the page gets. A JSON body is the
+ * bridge's own answer and passes through unchanged; anything else (core's "Request blocked" page
+ * after the session or form token expired, a sign-in page after a redirect, a proxy's error page)
+ * becomes a readable Error instead of a JSON parse failure. Neither the body nor the address
+ * reaches the page. messages = {signedOut, expired, failed}: the texts for a redirect, a 403 and
+ * any other status.
+ */
+export function bridgeAnswer({ status, contentType, text, redirected }, messages) {
+  if (/\bjson\b/i.test(contentType || "")) {
+    try {
+      return JSON.parse(text);
+    } catch { /* not the bridge's JSON: fall through to the status message */ }
+  }
+  if (redirected) throw new Error(messages.signedOut);
+  if (status === 403) throw new Error(messages.expired);
+  throw new Error(messages.failed);
+}
+
 function init() {
   const holder = document.querySelector("[data-hm-pluginframe]");
   if (!holder || holder.dataset.bound) return;
@@ -41,6 +60,7 @@ function init() {
   const plugin = holder.dataset.plugin;
   const bridge = holder.dataset.bridge;
   const camera = holder.dataset.camera === "1";
+  const zone = holder.dataset.zone || undefined; // the site time zone (IANA name), for the page's own dates; absent when the host names none
   const fit = holder.dataset.fit === "1"; // only the screen tab sizes its frame to the page
   const functions = new Set((holder.dataset.functions || "").split(",").filter(Boolean));
   let runs = new Map();
@@ -372,12 +392,18 @@ function init() {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
       body: JSON.stringify(body),
     });
-    return res.json();
+    const { tx } = await import("@hm/shelllogic");
+    const messages = {
+      signedOut: tx(holder, "admin.js.bridge_signed_out", "You are signed out of the admin. Reload the page to sign in again."),
+      expired: tx(holder, "admin.js.bridge_expired", "Your admin session ended or this page is out of date. Reload the page and try again."),
+      failed: tx(holder, "admin.js.bridge_failed", "The admin could not answer (HTTP {status}). Reload the page and try again.", { status: res.status }),
+    };
+    return bridgeAnswer({ status: res.status, contentType: res.headers.get("Content-Type"), text: await res.text(), redirected: res.redirected }, messages);
   }
 
   // The frame may announce itself before its load event, so the host greets it
   // on "ready" and again when the first load has finished.
-  const hello = () => reply({ type: "hello", plugin, functions: [...functions], camera, nonce });
+  const hello = () => reply({ type: "hello", plugin, functions: [...functions], timeZone: zone, camera, nonce });
 
   frame.addEventListener("load", () => {
     loads++;
@@ -417,5 +443,7 @@ function init() {
   tpl.replaceWith(frame);
 }
 
-init();
-document.addEventListener("htmx:afterSettle", init);
+if (typeof document !== "undefined") {
+  init();
+  document.addEventListener("htmx:afterSettle", init);
+}

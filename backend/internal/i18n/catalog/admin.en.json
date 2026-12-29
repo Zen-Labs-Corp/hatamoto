@@ -770,6 +770,18 @@
       "text": "Write the note."
     },
     {
+      "id": "admin.js.bridge_expired",
+      "text": "Your admin session ended or this page is out of date. Reload the page and try again."
+    },
+    {
+      "id": "admin.js.bridge_failed",
+      "text": "The admin could not answer (HTTP {status}). Reload the page and try again."
+    },
+    {
+      "id": "admin.js.bridge_signed_out",
+      "text": "You are signed out of the admin. Reload the page to sign in again."
+    },
+    {
       "id": "admin.js.bs_blurb_cta",
       "text": "Call to action band"
     },
