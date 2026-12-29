@@ -3,6 +3,9 @@
 // authored here. The server is authoritative: its sanitiser keeps an iframe only when the
 // src matches an enabled provider (or HATAMOTO_EMBED_HOSTS), so a src it refuses is dropped.
 import { playerRegExp, linkRegExp, fillTemplate } from "@hm/editor/longform";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 const P = (name, link, player) => ({ name, link, player, enabled: true });
 // Fallback when the page gave no list (unit tests, other editors). Mirrors the server defaults.
@@ -118,8 +121,8 @@ function handleForDid(input) {
 /** Validator for askRow: {ok, value} or {ok:false, error}. */
 export function validateEmbedURL(input) {
   if (handleForDid(input)) {
-    return { ok: false, error: "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is." };
+    return { ok: false, error: tx(editorT(), "admin.js.ed_embed_handle", "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is.") };
   }
   const e = parseEmbedURL(input);
-  return e ? { ok: true, value: e.src } : { ok: false, error: "Use the address of a post, video or chart from a provider in Settings > Embeds." };
+  return e ? { ok: true, value: e.src } : { ok: false, error: tx(editorT(), "admin.js.ed_embed_unknown", "Use the address of a post, video or chart from a provider in {page}.", { page: "Settings > Embeds" }) };
 }

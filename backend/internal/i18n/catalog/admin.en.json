@@ -1022,6 +1022,10 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.ed_add_an_image",
+      "text": "Add an image"
+    },
+    {
       "id": "admin.js.ed_add_link",
       "text": "Add link"
     },
@@ -1036,6 +1040,10 @@
     {
       "id": "admin.js.ed_apply",
       "text": "Apply"
+    },
+    {
+      "id": "admin.js.ed_audio_card",
+      "text": "Audio: {name}. It plays on the published page."
     },
     {
       "id": "admin.js.ed_bold",
@@ -1222,6 +1230,18 @@
       "text": "Edit HTML"
     },
     {
+      "id": "admin.js.ed_embed_card",
+      "text": "{title} ({id}). It plays on the published page."
+    },
+    {
+      "id": "admin.js.ed_embed_handle",
+      "text": "This link names the account by handle, and the embed needs its did:plc: address. Put the did:plc: address in the link where the handle is."
+    },
+    {
+      "id": "admin.js.ed_embed_unknown",
+      "text": "Use the address of a post, video or chart from a provider in {page}."
+    },
+    {
       "id": "admin.js.ed_fields_reloaded",
       "text": "That part of the page changed, so the fields were reloaded."
     },
@@ -1330,8 +1350,28 @@
       "text": "URL"
     },
     {
+      "id": "admin.js.ed_fn_aria",
+      "text": "Footnote {n} text"
+    },
+    {
+      "id": "admin.js.ed_fn_placeholder",
+      "text": "Footnote text"
+    },
+    {
       "id": "admin.js.ed_formatting",
       "text": "{label} formatting"
+    },
+    {
+      "id": "admin.js.ed_gallery_edit_alt",
+      "text": "Edit alt text and caption"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_alt",
+      "text": "Alt text and caption for image {n}: {alt}"
+    },
+    {
+      "id": "admin.js.ed_gallery_img_noalt",
+      "text": "Alt text and caption for image {n} (no alt text yet)"
     },
     {
       "id": "admin.js.ed_group_basic",
@@ -1350,6 +1390,10 @@
       "text": "Hide HTML"
     },
     {
+      "id": "admin.js.ed_html_block_label",
+      "text": "HTML block (cleaned to the allowed tags when saved)"
+    },
+    {
       "id": "admin.js.ed_html_how",
       "text": "How to edit this HTML"
     },
@@ -1360,6 +1404,10 @@
     {
       "id": "admin.js.ed_html_preview_of",
       "text": "Preview of this HTML"
+    },
+    {
+      "id": "admin.js.ed_images_per_row",
+      "text": "Images per row"
     },
     {
       "id": "admin.js.ed_inline_code",
@@ -1446,6 +1494,10 @@
       "text": "Link text"
     },
     {
+      "id": "admin.js.ed_n_per_row",
+      "text": "{n} per row"
+    },
+    {
       "id": "admin.js.ed_no_editable_text",
       "text": "There is no editable text here. Use the Code tab to change the markup."
     },
@@ -1472,6 +1524,10 @@
     {
       "id": "admin.js.ed_remove",
       "text": "Remove"
+    },
+    {
+      "id": "admin.js.ed_remove_image_n",
+      "text": "Remove image {n}"
     },
     {
       "id": "admin.js.ed_rich_text",
@@ -1540,6 +1596,26 @@
     {
       "id": "admin.js.ed_update_link",
       "text": "Update link"
+    },
+    {
+      "id": "admin.js.ed_upload_cancelled",
+      "text": "{name}: the upload was cancelled."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_conn",
+      "text": "{name}: the upload failed. Check your connection and try again."
+    },
+    {
+      "id": "admin.js.ed_upload_failed_status",
+      "text": "{name}: the upload failed ({status}). Sign in again if your session ended."
+    },
+    {
+      "id": "admin.js.ed_uploading_name",
+      "text": "Uploading {name}…"
+    },
+    {
+      "id": "admin.js.ed_video",
+      "text": "Video"
     },
     {
       "id": "admin.js.ed_visual_editor",
