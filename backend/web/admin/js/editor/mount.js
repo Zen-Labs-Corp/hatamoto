@@ -2,6 +2,9 @@
 // every richtext and html textarea of a schemaform gets its editor (js/editor/*,
 // loaded on demand). The code lives here so the builder can mount editors on the
 // forms it fetches without loading the page editor.
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 const $ = (root, sel) => root.querySelector(sel);
 const $$ = (root, sel) => Array.from(root.querySelectorAll(sel));
 
@@ -27,7 +30,7 @@ function mountQuietRichText(kit, ta, opts) {
   ctl = kit.mountRichText(ta, {
     ...opts,
     bar: "hidden",
-    placeholder: "Start writing. Type / for blocks.",
+    placeholder: tx(editorT(), "admin.js.ed_placeholder", "Start writing. Type / for blocks."),
     extensions: [kit.slash.SlashMenu.configure({ ctx, commands: kit.slash.SLASH_COMMANDS.filter((c) => !SLASH_SKIP.has(c.id)) }), kit.bubble.BubbleMenu.configure({ ctx })],
   });
   ctl.element.addEventListener("keydown", (e) => {
@@ -64,7 +67,7 @@ export async function enhanceEditors(root, { canvasMode = false } = {}) {
   }
   for (const ta of targets) {
     if (editors.has(ta) || !ta.isConnected) continue;
-    const label = ta.labels?.[0]?.textContent?.replace(/\s*\*?\s*\(required\)\s*$/i, "").trim() || "Content";
+    const label = ta.labels?.[0]?.textContent?.replace(/\s*\*?\s*\(required\)\s*$/i, "").trim() || tx(editorT(), "admin.js.ed_content", "Content");
     try {
       if (ta.dataset.hmEditor === "tiptap") editors.set(ta, mountQuietRichText(kit, ta, { label }));
       else if (ta.dataset.hmEditor === "html") editors.set(ta, kit.mountHtmlSection(ta, canvasMode ? { fields: kit.mountFieldsView } : {}));

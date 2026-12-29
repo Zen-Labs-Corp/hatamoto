@@ -89,15 +89,15 @@ const CLOSE_ICON = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
  * placeholder, validate(value) => {ok, value} | {ok: false, error}, second (a second, optional
  * field whose label, hint and value open() sets; onApply(value, second value)).
  */
-export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel = "Apply", cancelLabel = "Cancel", hint = "", placeholder = "", second = false } = {}) {
+export function askRow(label, { validate, onApply, onRemove, onClose, applyLabel = tx(editorT(), "admin.js.ed_apply", "Apply"), cancelLabel = tx(editorT(), "admin.common.cancel", "Cancel"), hint = "", placeholder = "", second = false } = {}) {
   const id = nextId("hm-ed-ask");
   const input = h("input", { class: "hm-field__control", type: "text", id, autocomplete: "off", spellcheck: "false", placeholder: placeholder || false, "aria-describedby": hint ? `${id}-hint` : false });
   const err = h("p", { class: "hm-ed__error", role: "alert", id: `${id}-err` });
   err.hidden = true;
   const apply = h("button", { type: "submit", class: "hm-btn hm-btn--sm hm-btn--primary", text: applyLabel });
   const cancel = h("button", { type: "button", class: "hm-btn hm-btn--sm", text: cancelLabel });
-  const remove = onRemove ? h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost hm-ed__askremove", text: "Remove" }) : null;
-  const x = h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost hm-ed__askclose", "aria-label": "Close", title: "Close" });
+  const remove = onRemove ? h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost hm-ed__askremove", text: tx(editorT(), "admin.js.ed_remove", "Remove") }) : null;
+  const x = h("button", { type: "button", class: "hm-btn hm-btn--sm hm-btn--ghost hm-ed__askclose", "aria-label": tx(editorT(), "admin.js.close", "Close"), title: tx(editorT(), "admin.js.close", "Close") });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [k, v] of Object.entries({ class: "hm-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" })) svg.setAttribute(k, v);
   svg.innerHTML = CLOSE_ICON; // a constant, never user input
@@ -274,9 +274,9 @@ export function linkPopover(editor) {
     const b = editor.view.coordsAtPos(r.to, -1);
     return { left: a.left, top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
   };
-  const row = askRow("Link address", {
-    applyLabel: "Add link",
-    placeholder: "https://example.com or /a-page",
+  const row = askRow(tx(editorT(), "admin.js.ed_link_address", "Link address"), {
+    applyLabel: tx(editorT(), "admin.js.ed_add_link", "Add link"),
+    placeholder: tx(editorT(), "admin.js.ed_link_placeholder", "https://example.com or /a-page"),
     validate: validateLinkURL,
     onApply: (href) => {
       const r = range();
@@ -301,7 +301,7 @@ export function linkPopover(editor) {
       }
       setRange({ from, to });
       const href = editor.getAttributes("link").href ?? "";
-      row.open(href, () => editor.commands.focus(), rect, { applyLabel: href ? "Update link" : "Add link" });
+      row.open(href, () => editor.commands.focus(), rect, { applyLabel: href ? tx(editorT(), "admin.js.ed_update_link", "Update link") : tx(editorT(), "admin.js.ed_add_link", "Add link") });
     },
   };
 }
@@ -311,7 +311,12 @@ export function linkPopover(editor) {
 // selects it and shows a small bar on it ("Add alt text", "Add caption"); a double-click,
 // or Enter while it is selected, opens the same popover with both fields.
 
-const SECOND = { caption: ["Caption", "Shown under the picture."], title: ["Title", "Shown when the pointer rests on the picture."] };
+const secondField = (k) =>
+  k === "caption"
+    ? [tx(editorT(), "admin.js.ed_caption", "Caption"), tx(editorT(), "admin.js.ed_caption_hint", "Shown under the picture.")]
+    : k === "title"
+      ? [tx(editorT(), "admin.js.ed_title", "Title"), tx(editorT(), "admin.js.ed_title_hint", "Shown when the pointer rests on the picture.")]
+      : null;
 let details = null;
 let detailsSave = null;
 
@@ -320,15 +325,15 @@ let detailsSave = null;
  * null; focus: "alt" or second; anchor() => rect | null; onSave({alt, [second]}); restoreFocus().
  */
 export function openImageDetails({ attrs, second, focus, anchor, onSave, restoreFocus }) {
-  details ??= askRow("Alt text", {
-    applyLabel: "Save",
+  details ??= askRow(tx(editorT(), "admin.js.ed_alt_text", "Alt text"), {
+    applyLabel: tx(editorT(), "admin.js.save", "Save"),
     second: true,
-    placeholder: "Describe the image",
-    hint: "Read aloud to people who cannot see the picture and shown when it does not load. Leave it empty for a purely decorative image.",
+    placeholder: tx(editorT(), "admin.js.ed_describe_image", "Describe the image"),
+    hint: tx(editorT(), "admin.js.ed_alt_hint", "Read aloud to people who cannot see the picture and shown when it does not load. Leave it empty for a purely decorative image."),
     onApply: (alt, more) => detailsSave?.(alt.trim(), (more ?? "").trim()),
   });
   detailsSave = (alt, more) => onSave(second ? { alt, [second]: more } : { alt });
-  const s = SECOND[second];
+  const s = secondField(second);
   details.open(attrs.alt ?? "", restoreFocus, anchor, { second: s && { label: s[0], hint: s[1], value: attrs[second], focus: focus === second } });
 }
 
@@ -336,6 +341,13 @@ const rectOf = (el) => () => {
   const r = el.isConnected ? el.getBoundingClientRect() : null;
   return r && { left: r.left, top: r.top, bottom: r.bottom };
 };
+
+const figLabel = (key, has) =>
+  key === "alt"
+    ? has ? tx(editorT(), "admin.js.ed_fig_edit_alt", "Edit alt text") : tx(editorT(), "admin.js.ed_fig_add_alt", "Add alt text")
+    : key === "caption"
+      ? has ? tx(editorT(), "admin.js.ed_fig_edit_caption", "Edit caption") : tx(editorT(), "admin.js.ed_fig_add_caption", "Add caption")
+      : has ? tx(editorT(), "admin.js.ed_fig_edit_title", "Edit title") : tx(editorT(), "admin.js.ed_fig_add_title", "Add title");
 
 /**
  * Node view of an image in the text: the picture, its bar and (second "caption") the caption
@@ -355,7 +367,10 @@ export function imageNodeView(second) {
       if (img.getAttribute("src") !== a.src) img.src = a.src;
       img.alt = a.alt ?? "";
       if (second === "title") img.title = a.title ?? "";
-      btns.forEach((b, i) => (b.textContent = `${a[i ? second : "alt"] ? "Edit" : "Add"} ${i ? second : "alt text"}`));
+      const keys = ["alt", second];
+      btns.forEach((b, i) => {
+        b.textContent = figLabel(keys[i], !!a[keys[i]]);
+      });
       cap.textContent = a.caption ?? "";
       cap.hidden = !a.caption;
     };
@@ -421,7 +436,7 @@ const DescribedImage = Image.extend({
  */
 export function mediaBridge(root, onPick, { type } = {}) {
   const input = h("input", { type: "hidden", id: nextId("hm-ed-media") });
-  const button = h("button", { type: "button", "data-hm-media-picker": input.id, hidden: true, tabindex: "-1", "aria-hidden": "true", text: "Choose image" });
+  const button = h("button", { type: "button", "data-hm-media-picker": input.id, hidden: true, tabindex: "-1", "aria-hidden": "true", text: tx(editorT(), "admin.js.ed_choose_image", "Choose image") });
   if (type) button.dataset.hmMediaType = type;
   input.addEventListener("change", () => {
     const meta = { size: Number(input.dataset.hmPickSize) || 0, mime: input.dataset.hmPickMime ?? "", name: input.dataset.hmPickName ?? "", alt: input.dataset.hmPickAlt ?? "" };
@@ -565,7 +580,7 @@ function mountVisual(textarea, host) {
     element: host,
     extensions,
     content: htmlToDoc(textarea.value, ctx),
-    editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Visual editor", class: "prose" } },
+    editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": tx(editorT(), "admin.js.ed_visual_editor", "Visual editor"), class: "prose" } },
     onUpdate: ({ editor: ed }) => {
       const html = docToHtml(ed.state.doc, ed.schema);
       lastHtml = html;
@@ -599,10 +614,10 @@ function mountVisual(textarea, host) {
  */
 export function mountHtmlSection(textarea, opts = {}) {
   const id = nextId("hm-hs");
-  const tabs = [{ key: "code", label: "Code" }, { key: "visual", label: "Visual" }, { key: "preview", label: "Preview" }];
-  if (opts.fields) tabs.unshift({ key: "fields", label: "Fields" });
+  const tabs = [{ key: "code", label: tx(editorT(), "admin.js.ed_tab_code", "Code") }, { key: "visual", label: tx(editorT(), "admin.js.ed_tab_visual", "Visual") }, { key: "preview", label: tx(editorT(), "admin.js.ed_tab_preview", "Preview") }];
+  if (opts.fields) tabs.unshift({ key: "fields", label: tx(editorT(), "admin.js.ed_tab_fields", "Fields") });
   const wrap = h("div", { class: "hm-ed hm-ed--html" });
-  const list = h("div", { class: "hm-ed__tabs", role: "tablist", "aria-label": "How to edit this HTML" });
+  const list = h("div", { class: "hm-ed__tabs", role: "tablist", "aria-label": tx(editorT(), "admin.js.ed_html_how", "How to edit this HTML") });
   const panels = {};
   const tabEls = {};
   for (const t of tabs) {
@@ -636,7 +651,7 @@ export function mountHtmlSection(textarea, opts = {}) {
     } else if (key === "preview") {
       if (!preview) {
         // Sandboxed without allow-scripts, and the admin CSP forbids inline script: the page's own scripts never run here.
-        preview = h("iframe", { class: "hm-ed__preview", sandbox: "", title: "HTML preview" });
+        preview = h("iframe", { class: "hm-ed__preview", sandbox: "", title: tx(editorT(), "admin.js.ed_html_preview", "HTML preview") });
         panels.preview.append(preview);
       }
       preview.srcdoc = textarea.value;

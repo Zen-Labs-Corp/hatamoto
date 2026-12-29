@@ -230,7 +230,7 @@
       }
     },
     "web/admin/js/editor": {
-      "total": 97,
+      "total": 83,
       "files": {
         "blocks.js": 2,
         "embed.js": 8,
@@ -238,10 +238,8 @@
         "footnotes.js": 2,
         "htmlblocks.js": 5,
         "htmlfields.js": 9,
-        "kit.js": 12,
         "longform.js": 1,
         "mediablocks.js": 9,
-        "mount.js": 2,
         "slash.js": 39,
         "upload.js": 5
       }

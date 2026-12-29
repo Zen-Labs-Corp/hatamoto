@@ -810,12 +810,40 @@
       "text": "Try again"
     },
     {
+      "id": "admin.js.ed_add_link",
+      "text": "Add link"
+    },
+    {
+      "id": "admin.js.ed_alt_hint",
+      "text": "Read aloud to people who cannot see the picture and shown when it does not load. Leave it empty for a purely decorative image."
+    },
+    {
+      "id": "admin.js.ed_alt_text",
+      "text": "Alt text"
+    },
+    {
+      "id": "admin.js.ed_apply",
+      "text": "Apply"
+    },
+    {
       "id": "admin.js.ed_bold",
       "text": "Bold"
     },
     {
       "id": "admin.js.ed_bullets",
       "text": "Bulleted list"
+    },
+    {
+      "id": "admin.js.ed_caption",
+      "text": "Caption"
+    },
+    {
+      "id": "admin.js.ed_caption_hint",
+      "text": "Shown under the picture."
+    },
+    {
+      "id": "admin.js.ed_choose_image",
+      "text": "Choose image"
     },
     {
       "id": "admin.js.ed_code_block",
@@ -826,12 +854,52 @@
       "text": "Code"
     },
     {
+      "id": "admin.js.ed_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.js.ed_describe_image",
+      "text": "Describe the image"
+    },
+    {
+      "id": "admin.js.ed_fig_add_alt",
+      "text": "Add alt text"
+    },
+    {
+      "id": "admin.js.ed_fig_add_caption",
+      "text": "Add caption"
+    },
+    {
+      "id": "admin.js.ed_fig_add_title",
+      "text": "Add title"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_alt",
+      "text": "Edit alt text"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_caption",
+      "text": "Edit caption"
+    },
+    {
+      "id": "admin.js.ed_fig_edit_title",
+      "text": "Edit title"
+    },
+    {
       "id": "admin.js.ed_formatting",
       "text": "{label} formatting"
     },
     {
       "id": "admin.js.ed_heading_n",
       "text": "H{level} heading"
+    },
+    {
+      "id": "admin.js.ed_html_how",
+      "text": "How to edit this HTML"
+    },
+    {
+      "id": "admin.js.ed_html_preview",
+      "text": "HTML preview"
     },
     {
       "id": "admin.js.ed_inline_code",
@@ -878,12 +946,20 @@
       "text": "Link"
     },
     {
+      "id": "admin.js.ed_link_address",
+      "text": "Link address"
+    },
+    {
       "id": "admin.js.ed_link_bare",
       "text": "Start with https:// for another site, or with / for a page on this site."
     },
     {
       "id": "admin.js.ed_link_empty",
       "text": "Enter an address."
+    },
+    {
+      "id": "admin.js.ed_link_placeholder",
+      "text": "https://example.com or /a-page"
     },
     {
       "id": "admin.js.ed_link_scheme",
@@ -902,12 +978,20 @@
       "text": "Numbered list"
     },
     {
+      "id": "admin.js.ed_placeholder",
+      "text": "Start writing. Type / for blocks."
+    },
+    {
       "id": "admin.js.ed_quote",
       "text": "Quote"
     },
     {
       "id": "admin.js.ed_redo",
       "text": "Redo"
+    },
+    {
+      "id": "admin.js.ed_remove",
+      "text": "Remove"
     },
     {
       "id": "admin.js.ed_rich_text",
@@ -930,12 +1014,44 @@
       "text": "Strikethrough"
     },
     {
+      "id": "admin.js.ed_tab_code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_tab_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.js.ed_tab_preview",
+      "text": "Preview"
+    },
+    {
+      "id": "admin.js.ed_tab_visual",
+      "text": "Visual"
+    },
+    {
+      "id": "admin.js.ed_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.js.ed_title_hint",
+      "text": "Shown when the pointer rests on the picture."
+    },
+    {
       "id": "admin.js.ed_underline",
       "text": "Underline"
     },
     {
       "id": "admin.js.ed_undo",
       "text": "Undo"
+    },
+    {
+      "id": "admin.js.ed_update_link",
+      "text": "Update link"
+    },
+    {
+      "id": "admin.js.ed_visual_editor",
+      "text": "Visual editor"
     },
     {
       "id": "admin.js.file_too_large",
