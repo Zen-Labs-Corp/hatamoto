@@ -37,6 +37,11 @@ func (d *renderData) Refs(values []string) []render.RelatedItem {
 		return nil
 	}
 	rows := orderRefRows(values, byID, bySlug)
+	if d.src == nil {
+		if miss := unresolvedRefValues(values, byID, bySlug); len(miss) > 0 {
+			d.warnMissing(ctx, miss)
+		}
+	}
 	if len(rows) == 0 {
 		return nil
 	}
@@ -123,4 +128,65 @@ func orderRefRows(values []string, byID, bySlug []*entity.Entity) []*entity.Enti
 		out = append(out, e)
 	}
 	return out
+}
+
+// unresolvedRefValues returns the values, in order and once each, that picked
+// no row in byID or bySlug (the rules of orderRefRows).
+func unresolvedRefValues(values []string, byID, bySlug []*entity.Entity) []string {
+	ids := make(map[uuid.UUID]bool, len(byID))
+	for _, e := range byID {
+		ids[e.ID] = true
+	}
+	slugs := make(map[string]bool, len(bySlug))
+	for _, e := range bySlug {
+		slugs[e.Slug] = true
+	}
+	var out []string
+	seen := make(map[string]bool, len(values))
+	for _, v := range values {
+		if seen[v] {
+			continue
+		}
+		seen[v] = true
+		if id, err := uuid.Parse(v); err == nil {
+			if !ids[id] {
+				out = append(out, v)
+			}
+		} else if !slugs[v] {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// warnMissing logs each value that names no entry at all. A value whose entry
+// exists but is not published (a draft) is expected and stays quiet. It runs
+// only after a miss, never fails the page, and ignores a failed query.
+func (d *renderData) warnMissing(ctx context.Context, miss []string) {
+	ids, slugs := splitRefValues(miss)
+	rows, err := d.s.db.Pool().Query(ctx,
+		`SELECT id::text, slug FROM hatamoto_entities WHERE id = ANY($1) OR slug = ANY($2)`, ids, slugs)
+	if err != nil {
+		d.s.logger.Debug("render: refs: missing entry lookup", "error", err)
+		return
+	}
+	defer rows.Close()
+	found := make(map[string]bool, len(miss))
+	for rows.Next() {
+		var id, slug string
+		if err := rows.Scan(&id, &slug); err != nil {
+			d.s.logger.Debug("render: refs: missing entry lookup", "error", err)
+			return
+		}
+		found[id], found[slug] = true, true
+	}
+	if rows.Err() != nil {
+		d.s.logger.Debug("render: refs: missing entry lookup", "error", rows.Err())
+		return
+	}
+	for _, v := range miss {
+		if !found[v] {
+			d.s.logger.Warn("render: refs: missing entry", "value", v)
+		}
+	}
 }

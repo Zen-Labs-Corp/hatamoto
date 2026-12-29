@@ -3,6 +3,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -137,6 +139,32 @@ func TestEntryRefs_Integration(t *testing.T) {
 		t.Errorf("query ref_to B = %v, want %v", got, want)
 	}
 
+	// Missing-target warning: one line per value naming no entry; a draft is
+	// quiet, an as-of source is quiet, the page stays cacheable.
+	var logs bytes.Buffer
+	srv.logger = slog.New(slog.NewTextHandler(&logs, nil))
+	missing := uuid.New()
+	if got := rd.Refs([]string{missing.String(), missing.String()}); got != nil {
+		t.Errorf("Refs of a missing id = %v, want nil", got)
+	}
+	if got := strings.Count(logs.String(), "missing entry"); got != 1 || !strings.Contains(logs.String(), missing.String()) {
+		t.Errorf("missing-entry lines = %d: %s", got, logs.String())
+	}
+	logs.Reset()
+	if got := rd.Refs([]string{d.String()}); got != nil {
+		t.Errorf("Refs of a draft = %v, want nil", got)
+	}
+	asOf := newRenderData(srv)
+	asOf.src = liveStubSource{}
+	asOf.Refs([]string{missing.String()})
+	if logs.Len() != 0 {
+		t.Errorf("unexpected log for a draft or as-of source: %s", logs.String())
+	}
+	if got := rd.Failures() + asOf.Failures(); got != 0 {
+		t.Errorf("failures = %d", got)
+	}
+	srv.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+
 	// A3: a cached page is dropped when a referenced entry is published.
 	get := func(path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
@@ -162,3 +190,12 @@ func TestEntryRefs_Integration(t *testing.T) {
 		t.Errorf("Refs after publish = %v, want %v", got, want)
 	}
 }
+
+// liveStubSource is an as-of marker that leaves every table live.
+type liveStubSource struct{}
+
+func (liveStubSource) At() (time.Time, bool)                                 { return time.Time{}, false }
+func (liveStubSource) ReadOnly() bool                                        { return true }
+func (liveStubSource) Relation(string) string                                { return "" }
+func (liveStubSource) Tables() []string                                      { return nil }
+func (liveStubSource) Memo(_ string, build func() (any, error)) (any, error) { return build() }
