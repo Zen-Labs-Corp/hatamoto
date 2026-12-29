@@ -29,3 +29,25 @@ func TestPluginFrameScriptStrings(t *testing.T) {
 		wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), pluginFrameDataHMT), pluginFrameScriptIDs...)
 	}
 }
+
+var pluginPanelDataHMT = regexp.MustCompile(`id="plugin-panel-body"[^>]*data-hm-t="([^"]*)"`)
+
+func TestPluginPanelScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g, pk, _ := newPackageRig(t)
+	pk.registry = RegistryView{Host: "registry.example", Entries: []RegistryEntry{
+		{Kind: "plugin", Name: "hello", Title: "Hello", Version: "1.1.0"},
+		{Kind: "theme", Name: "hanshi", Title: "Hanshi", Version: "1.0.0"},
+	}}
+	paths := []string{"/admin/plugins/browse", "/admin/theme/browse"}
+	for _, path := range paths {
+		if body := g.do("GET", path, "owner-token", nil, nil).Body.String(); !strings.Contains(body, `id="plugin-panel-body"`) || strings.Contains(body, "data-hm-t=") {
+			t.Errorf("english %s:\n%s", path, firstLines(body, 12))
+		}
+	}
+	pseudoDefault(t, g)
+	for _, path := range paths {
+		wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), pluginPanelDataHMT), "admin.js.loading_dots")
+	}
+}

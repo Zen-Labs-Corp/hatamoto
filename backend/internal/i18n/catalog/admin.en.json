@@ -803,6 +803,10 @@
       "text": "Loading documents…"
     },
     {
+      "id": "admin.js.loading_dots",
+      "text": "Loading..."
+    },
+    {
       "id": "admin.js.loading_images",
       "text": "Loading images…"
     },
