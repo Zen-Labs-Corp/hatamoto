@@ -151,6 +151,9 @@ function stateSaid(id) {
   }
 }
 
+/** The Width button names. */
+const widthName = (k) => (k === "full" ? tx(bsT(), "admin.js.bs_st_width_full", "Full") : k === "wide" ? tx(bsT(), "admin.js.bs_st_width_wide", "Wide") : tx(bsT(), "admin.js.bs_st_width_text", "Text"));
+
 /** Whether any breakpoint of node positions it (offsets and stack order only matter then). */
 export const positioned = (node) => Object.values(node.s ?? {}).some((s) => s?.pos && s.pos !== "static");
 
@@ -232,6 +235,7 @@ let refocus = false; // a State choice remounts the panel: the new State select 
  */
 export function mountStyle({ node, parent = null, table, bp: device, state = "", onState = () => {}, onDevice = null, display, presets = [], palette: bootPalette = null, only = "", user = "", size = () => null, onEditSiteColours = null, commit: commitStyle, commitMany, announce = () => {} }) {
   if (!table) return h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_st_loading", "Loading style options…") });
+  const notSet = tx(bsT(), "admin.js.bs_st_not_set", "Not set"); // read once per mount: field() runs per entry
   const bp = state ? `${device}:${state}` : device; // the style-map key every control reads and writes
   const sizesMenu = onDevice ? import("@hm/builder/propmenu") : null; // the per-row sizes menu is a lazy chunk, loaded once per mount
   const lab = (k) => (state && !k.includes(":") ? tx(bsT(), "admin.js.bs_st_normal_at", "Normal, {at}", { at: atLabel(k) }) : atLabel(k));
@@ -444,8 +448,8 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   /** Full | Wide | Text: three buttons writing the existing maxw key (Full = full, Wide = container, Text = 45rem); pressing the active one unsets it. */
   function widthRow(entry) {
     const id = `hm-bs-s${++uid}`;
-    const buttons = Object.keys(WIDTH_PRESETS).map((k) => h("button", { type: "button", class: "hm-bs-opt", "data-v": k, "aria-pressed": "false", text: k[0].toUpperCase() + k.slice(1) }));
-    const el = h("div", { class: "hm-field hm-bs-field hm-bs-width" }, h("span", { class: "hm-field__label hm-bs-lbl", id: `${id}-l`, text: "Width" }), h("div", { class: "hm-bs-opts", role: "group", "aria-labelledby": `${id}-l` }, ...buttons));
+    const buttons = Object.keys(WIDTH_PRESETS).map((k) => h("button", { type: "button", class: "hm-bs-opt", "data-v": k, "aria-pressed": "false", text: widthName(k) }));
+    const el = h("div", { class: "hm-field hm-bs-field hm-bs-width" }, h("span", { class: "hm-field__label hm-bs-lbl", id: `${id}-l`, text: NAMES.w }), h("div", { class: "hm-bs-opts", role: "group", "aria-labelledby": `${id}-l` }, ...buttons));
     const paint = () => {
       const now = widthOf(stateFor(entry.key).value);
       for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.v === now));
@@ -469,7 +473,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const added = want.map((e) => field(e));
     position.fs.append(...added);
     position.boxes.push(...added);
-    if (added.length) announce("Offsets added to Position");
+    if (added.length) announce(tx(bsT(), "admin.js.bs_st_offsets_added", "Offsets added to Position"));
   }
 
   /** The where-from state of a key, as the row's dot and source label read it. */
@@ -510,14 +514,14 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   /** Show on: one switch per width (on = shown there), independent of each other; the width being edited is ringed. */
   function showOnRow() {
     const id = `hm-bs-s${++uid}`;
-    const box = h("div", { class: "hm-field hm-bs-field hm-bs-showon", role: "group", "aria-labelledby": `${id}-l` }, h("span", { class: "hm-field__label", id: `${id}-l`, text: "Show on" }));
+    const box = h("div", { class: "hm-field hm-bs-field hm-bs-showon", role: "group", "aria-labelledby": `${id}-l` }, h("span", { class: "hm-field__label", id: `${id}-l`, text: tx(bsT(), "admin.js.bs_st_show_on", "Show on") }));
     const rows = BPS.map((b) => {
       const cb = h("input", { id: `${id}-${b}`, type: "checkbox", class: "hm-field__box", role: "switch", "aria-current": b === device ? "true" : false });
       cb.addEventListener("change", () => {
         const on = cb.checked;
         const writes = showOnWrites(cur, b, on, display);
-        if (!commitBatch(writes, device, { label: `${on ? "Show" : "Hide"} on ${BP_NAME[b]}` })) cb.checked = !on;
-        else announce(`${on ? "Shown" : "Hidden"} on ${BP_NAME[b]}`);
+        if (!commitBatch(writes, device, { label: on ? tx(bsT(), "admin.js.bs_st_hl_show_on", "Show on {device}", { device: BP_NAME[b] }) : tx(bsT(), "admin.js.bs_st_hl_hide_on", "Hide on {device}", { device: BP_NAME[b] }) })) cb.checked = !on;
+        else announce(on ? tx(bsT(), "admin.js.bs_st_shown_on", "Shown on {device}", { device: BP_NAME[b] }) : tx(bsT(), "admin.js.bs_st_hidden_on", "Hidden on {device}", { device: BP_NAME[b] }));
         paint();
       });
       box.append(h("label", { class: "hm-field__check hm-switch", for: cb.id }, cb, h("span", { text: BP_NAME[b] })));
@@ -556,10 +560,10 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const inh = unsetSrc.source === "inherited" ? unsetSrc : null;
     const grouped = c.kind === "buttons";
     const status = h("span", { class: "hm-visually-hidden hm-bs-status", id: `${id}-s` }); // the source chip says it on screen; this is the full sentence for a screen reader
-    const note = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: `That value is not allowed here. ${errorHint(entry)}` });
+    const note = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: tx(bsT(), "admin.js.bs_st_not_allowed", "That value is not allowed here. {hint}", { hint: errorHint(entry) }) });
     const describe = `${id}-s ${id}-e`;
     const fromPreset = unsetSrc.source === "preset" ? unsetSrc.value : null;
-    const unset = inh ? `Inherited: ${inh.value}` : "Not set";
+    const unset = inh ? tx(bsT(), "admin.js.bs_st_inherited_value", "Inherited: {value}", { value: inh.value }) : notSet;
     let el; // the select or text input, or the row of a button group
     let fld = null; // the 28px field around an inline select
     let num = null; // the number field of a count group
@@ -571,10 +575,10 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     let pills = null; // the Fill group's theme colour pills (the background only)
 
     if (c.kind === "select") {
-      el = h("select", { id, class: "hm-field__control hm-bs-ctl", "aria-describedby": describe }, h("option", { value: "", text: inline && fromPreset !== null ? `From class: ${c.options.find(([v]) => v === fromPreset)?.[1] ?? fromPreset}` : unset })); // the inline field has no source chip: the empty option says where the value comes from
+      el = h("select", { id, class: "hm-field__control hm-bs-ctl", "aria-describedby": describe }, h("option", { value: "", text: inline && fromPreset !== null ? tx(bsT(), "admin.js.bs_st_from_class_value", "From class: {value}", { value: c.options.find(([v]) => v === fromPreset)?.[1] ?? fromPreset }) : unset })); // the inline field has no source chip: the empty option says where the value comes from
       for (const [v, label] of c.options) el.append(h("option", { value: v, text: label }));
       sync = () => {
-        if (own !== null && !c.options.some(([v]) => v === own) && !el.querySelector(`option[value="${CSS.escape(own)}"]`)) el.append(h("option", { value: own, text: `${own} (custom)` }));
+        if (own !== null && !c.options.some(([v]) => v === own) && !el.querySelector(`option[value="${CSS.escape(own)}"]`)) el.append(h("option", { value: own, text: tx(bsT(), "admin.js.bs_st_custom_value", "{value} (custom)", { value: own }) }));
         el.value = own ?? "";
         stops?.sync(own, inh?.value ?? fromPreset);
       };
@@ -592,7 +596,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
         if (ico) (b.setAttribute("title", aria), b.append(tplIcon(ico)));
         return b;
       });
-      num = c.number ? h("input", { id, class: "hm-field__control hm-bs-ctl hm-bs-num", type: "number", min: String(c.min), max: String(c.max), step: "1", "aria-label": c.options.length ? `${name}, other number` : name, "aria-describedby": describe }) : null;
+      num = c.number ? h("input", { id, class: "hm-field__control hm-bs-ctl hm-bs-num", type: "number", min: String(c.min), max: String(c.max), step: "1", "aria-label": c.options.length ? tx(bsT(), "admin.js.bs_st_other_number", "{name}, other number", { name }) : name, "aria-describedby": describe }) : null;
       sync = () => {
         for (const b of buttons) {
           b.setAttribute("aria-pressed", String((own ?? "") === b.dataset.v));
@@ -626,7 +630,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
         pills?.sync(own);
       };
     } else {
-      el = h("input", { id, class: "hm-field__control", type: "text", autocomplete: "off", spellcheck: "false", list: `${id}-l`, placeholder: inh ? String(inh.value) : fromPreset !== null ? String(fromPreset) : (HINTS[entry.key] ?? "Not set"), "aria-describedby": describe });
+      el = h("input", { id, class: "hm-field__control", type: "text", autocomplete: "off", spellcheck: "false", list: `${id}-l`, placeholder: inh ? String(inh.value) : fromPreset !== null ? String(fromPreset) : (HINTS[entry.key] ?? notSet), "aria-describedby": describe });
       sync = () => {
         el.value = own ?? "";
       };
@@ -639,7 +643,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
       const inherits = own === null && inh;
       el.classList.toggle("hm-bs-inherited", !!inherits);
       view.paint(stateFor(entry.key, own));
-      status.textContent = own !== null ? `Set on ${atLabel(bp)}.` : inh ? `Inherited from ${inh.from}: ${inh.value}.` : fromPreset !== null ? `From class ${preset.label || preset.name}: ${fromPreset}.` : "";
+      status.textContent = own !== null ? tx(bsT(), "admin.js.bs_st_set_on", "Set on {at}.", { at: atLabel(bp) }) : inh ? tx(bsT(), "admin.js.bs_st_inherited_from", "Inherited from {from}: {value}.", { from: inh.from, value: inh.value }) : fromPreset !== null ? tx(bsT(), "admin.js.bs_st_from_class", "From class {name}: {value}.", { name: preset.label || preset.name, value: fromPreset }) : "";
     }
     /** Validates v (null clears) against the table, flags a refused one, commits and repaints; opts is the commit option (a drag session). */
     function apply(v, opts) {

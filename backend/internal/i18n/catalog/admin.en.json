@@ -3605,6 +3605,10 @@
       "text": "Custom"
     },
     {
+      "id": "admin.js.bs_st_custom_value",
+      "text": "{value} (custom)"
+    },
+    {
       "id": "admin.js.bs_st_ease",
       "text": "Ease"
     },
@@ -3661,6 +3665,14 @@
       "text": "Use a length like 80px or 5rem."
     },
     {
+      "id": "admin.js.bs_st_from_class",
+      "text": "From class {name}: {value}."
+    },
+    {
+      "id": "admin.js.bs_st_from_class_value",
+      "text": "From class: {value}"
+    },
+    {
       "id": "admin.js.bs_st_gap_hint",
       "text": "Space between blocks comes from the section's Gap."
     },
@@ -3669,8 +3681,28 @@
       "text": "Space between blocks comes from the section's Gap ({gap})."
     },
     {
+      "id": "admin.js.bs_st_hidden_on",
+      "text": "Hidden on {device}"
+    },
+    {
       "id": "admin.js.bs_st_hint_border",
       "text": "A width shows only once a border style is set."
+    },
+    {
+      "id": "admin.js.bs_st_hl_hide_on",
+      "text": "Hide on {device}"
+    },
+    {
+      "id": "admin.js.bs_st_hl_show_on",
+      "text": "Show on {device}"
+    },
+    {
+      "id": "admin.js.bs_st_inherited_from",
+      "text": "Inherited from {from}: {value}."
+    },
+    {
+      "id": "admin.js.bs_st_inherited_value",
+      "text": "Inherited: {value}"
     },
     {
       "id": "admin.js.bs_st_large",
@@ -3701,8 +3733,28 @@
       "text": "Normal, {at}"
     },
     {
+      "id": "admin.js.bs_st_not_allowed",
+      "text": "That value is not allowed here. {hint}"
+    },
+    {
+      "id": "admin.js.bs_st_not_set",
+      "text": "Not set"
+    },
+    {
+      "id": "admin.js.bs_st_offsets_added",
+      "text": "Offsets added to Position"
+    },
+    {
+      "id": "admin.js.bs_st_other_number",
+      "text": "{name}, other number"
+    },
+    {
       "id": "admin.js.bs_st_right",
       "text": "Right"
+    },
+    {
+      "id": "admin.js.bs_st_set_on",
+      "text": "Set on {at}."
     },
     {
       "id": "admin.js.bs_st_shadow_l",
@@ -3715,6 +3767,14 @@
     {
       "id": "admin.js.bs_st_shadow_s",
       "text": "S"
+    },
+    {
+      "id": "admin.js.bs_st_show_on",
+      "text": "Show on"
+    },
+    {
+      "id": "admin.js.bs_st_shown_on",
+      "text": "Shown on {device}"
     },
     {
       "id": "admin.js.bs_st_small",
@@ -3775,6 +3835,18 @@
     {
       "id": "admin.js.bs_st_value_set_here",
       "text": "A value is set here"
+    },
+    {
+      "id": "admin.js.bs_st_width_full",
+      "text": "Full"
+    },
+    {
+      "id": "admin.js.bs_st_width_text",
+      "text": "Text"
+    },
+    {
+      "id": "admin.js.bs_st_width_wide",
+      "text": "Wide"
     },
     {
       "id": "admin.js.bs_start_blank",

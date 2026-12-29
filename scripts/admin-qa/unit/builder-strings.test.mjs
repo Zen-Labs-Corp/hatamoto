@@ -63,6 +63,7 @@ const pack = {
   "admin.js.bs_fg_more_layout": "[p] more layout",
   "admin.js.bs_short_gap": "[p] gap",
   "admin.js.bs_cx_state": "[p] state",
+  "admin.js.bs_st_inherited_from": "[p] from {from} {value}",
   "admin.js.bs_sn_ml": "[p] ml",
   "admin.js.bs_st_ease_in": "[p] ease in",
   "admin.js.bs_st_ms": "[p] {n}ms",
@@ -333,6 +334,15 @@ test("the State select and the State announcement read the pack", () => {
   assert.match(src, /case "hover": return tx\(bsT\(\), "admin\.js\.bs_st_state_hover", "State: Hover\. Canvas shows hover\."\)/);
   assert.match(src, /querySelector\("select\[data-hm-bs-ctx-state\]"\)/);
   assert.equal(pack["admin.js.bs_cx_state"], "[p] state");
+});
+
+test("the Style tab status sentences and Show on labels read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_st_set_on", "Set on {at}."], ["bs_st_inherited_from", "Inherited from {from}: {value}."], ["bs_st_not_allowed", "That value is not allowed here. {hint}"], ["bs_st_hl_show_on", "Show on {device}"]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)}`), id);
+  }
+  assert.ok(!/\$\{on \? "Show"/.test(src));
+  assert.equal(pack["admin.js.bs_st_inherited_from"], "[p] from {from} {value}");
 });
 
 const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];
