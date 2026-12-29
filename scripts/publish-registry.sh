@@ -7,7 +7,9 @@
 # Run after `make registry-pull-archive` and `make registry`. Uploads, in order:
 #   1. registry/archive/   (append-only: a file already on the host with a
 #                           different sha256 aborts before anything is uploaded)
-#   2. registry/packages/  3. registry/screenshots/ (only when it exists: theme
+#   2. registry/packages/  (the newest .hmp of each package, plus versions/<name>/ with the
+#                           older ones the index lists in "versions")
+#   3. registry/screenshots/ (only when it exists: theme
 #                           screenshots from build-community-themes.sh)
 #   4. registry/plugins/ (only when it exists: the static directory page from
 #                           `hatamoto registry page` is optional, a site can

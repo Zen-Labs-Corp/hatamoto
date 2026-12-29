@@ -133,6 +133,7 @@ registry: registry-guard
 	env -u HATAMOTO_ALLOW_FILE_REPOS -u HATAMOTO_ALLOW_FILE_ARCHIVES -u HATAMOTO_SDK_REPLACE -u HATAMOTO_TEST_BUILDER_REV COMMUNITY_SKIP="$(COMMUNITY_SKIP)" FIRST_PARTY_OWNERS="$(FIRST_PARTY_OWNERS)" ARCHIVE_DIR="$(ARCHIVE_DIR)" HATAMOTO_MIRROR_BASE="$(MIRROR_BASE)" HATAMOTO_TRUST_MIRROR_VENDOR="$(TRUST_MIRROR_VENDOR)" HATAMOTO_BUILD_GOTOOLCHAIN="$(BUILD_GOTOOLCHAIN)" registry/build-community.sh "$(COMMUNITY_DIR)" registry/.hatamoto "$(HATAMOTO_REGISTRY_KEY_FILE)" registry/packages registry/meta.json || exit 1
 	env -u HATAMOTO_ALLOW_FILE_REPOS -u HATAMOTO_ALLOW_FILE_ARCHIVES HATAMOTO_THEMES_SKIP="$(THEMES_SKIP)" registry/build-community-themes.sh "$(COMMUNITY_DIR)" registry/.hatamoto "$(HATAMOTO_REGISTRY_KEY_FILE)" registry/packages registry/meta.json registry/screenshots "$(ARCHIVE_DIR)" || exit 1
 	env -u HATAMOTO_ALLOW_FILE_REPOS -u HATAMOTO_ALLOW_FILE_ARCHIVES HATAMOTO_KITS_SKIP="$(KITS_SKIP)" registry/build-community-kits.sh "$(COMMUNITY_DIR)" registry/.hatamoto "$(HATAMOTO_REGISTRY_KEY_FILE)" registry/packages registry/meta.json "$(ARCHIVE_DIR)" || exit 1
+	registry/keep-versions.sh "$(ARCHIVE_DIR)" registry/packages || exit 1
 	registry/.hatamoto registry index registry/packages --meta registry/meta.json --key "$(HATAMOTO_REGISTRY_KEY_FILE)" --out registry/registry.json --url-prefix packages/
 	@if [ "$(REGISTRY_PAGE)" = 1 ]; then \
 	pub="$(HATAMOTO_REGISTRY_KEY_FILE:.key=.pub)"; trust=""; if [ "$$REGISTRY_PAGE_TRUST_SIGNER" = 1 ] && [ -f "$$pub" ]; then trust=$$(jq -r .public "$$pub") || exit 1; fi; \

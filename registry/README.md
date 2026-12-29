@@ -300,6 +300,27 @@ is data: the script fetches the pinned commit, runs `hatamoto kit pack` and
 - **Test.** `registry/test-build-community-kits.sh` is the offline test, run in CI with a
   throwaway key.
 
+## Older versions
+
+The registry keeps the last 5 versions of every package, so a kit pinned to an older
+range (`^0.9`) still installs after its plugin moves to 0.10.
+
+- **Layout.** `packages/<name>.hmp` (kits `<name>.kit.hmp`) stays the newest version.
+  The older ones sit in `packages/versions/<name>/<name>-<version>.hmp`
+  (`.kit.hmp` for a kit).
+- **Index.** Each entry keeps its single-version fields (`version`, `url`, `sha256`,
+  `size`), always the newest, and gains a `versions` list, newest first, of
+  `{version, url, sha256, size}`; the newest is in the list too. An entry with no older
+  version has no list. Servers up to v1.5.11 ignore the key and install the newest;
+  `kit apply` from the next release installs the newest version in the kit's range.
+- **Build.** `registry/keep-versions.sh` (run by `make registry` before `registry index`)
+  copies the 4 next older versions out of `ARCHIVE_DIR`: only builds signed with the same
+  key as the newest, with a matching sidecar sha256 and a plain `x.y.z` version.
+  `registry index` refuses an older file that is not older than the listed version and
+  lists at most 5. Pull the archive first (`make registry-pull-archive`): a version that
+  is not in it cannot be kept.
+- **Test.** `registry/test-keep-versions.sh`.
+
 ## Key rotation, 2026-10-16
 
 The previous first-party private key was not available, so the key was
