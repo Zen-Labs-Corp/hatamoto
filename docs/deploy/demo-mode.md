@@ -107,22 +107,25 @@ Run them only on a machine and database that exist for the demo.
 
 ## Several demos on one machine
 
-One machine can run several demos side by side, for example a blog, a kit-built community (`hn`), a
-hotel (`hotel`), a publication (`publisher`), a small shop (`retail`) and a yoga and pilates studio (`studio`) a restaurant (`restaurant`), an estate agent (`realty`) and a small charity (`charity`) and a local directory (`directory`), each at its own address and all reset every hour. They share the demo's Postgres
+One machine can run several demos side by side, for example a blog and a kit-built community (`hn`), each at its own address and all reset every hour. They share the demo's Postgres
 cluster and the binary; everything else is per demo. The first demo keeps `hatamoto-demo.service`; a
 further one is an instance of the template units.
 
+The charity, directory, hotel, publisher, realty, restaurant, retail and studio kit demos are retired. Kit demos are now
+static exports in the theme gallery (`https://themes.hatamoto.dev/k/<kit>/`), and the old demo hosts answer a permanent
+redirect there. Only the blog and `hn` demos still run. The machine keeps its Postgres connection limit and filesystem size for now.
+
 | Per demo | Where |
 |---|---|
-| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`), 8093 (`hotel`), 8094 (`publisher`), 8095 (`retail`), 8096 (`studio`), 8097 (`restaurant`), 8098 (`realty`), 8099 (`charity`), 8100 (`directory`); the blog stays on 8091 |
+| unit | `hatamoto-demo@<name>.service`, port 8092 (`hn`); the blog stays on 8091 |
 | OS user | `hatamoto-demo-<name>`; its directory `/etc/hatamoto-demo/<name>` is `root:hatamoto-demo-<name>` 0750, so one demo cannot read another's secrets or data; the parents `/etc/hatamoto-demo` and `/var/lib/hatamoto-demo` must be traversable (`o+x`) by every demo user |
 | config | `/etc/hatamoto-demo/<name>/{demo.env,reset.env,pgpass,pitch.json}`; examples in `deploy/demo/<name>/`, with the pitch file in the format above |
 | data | `/var/lib/hatamoto-demo/<name>/{data,template-data}`; the directory and `template-data` are `root:hatamoto-demo-<name>` 0750, only `data` belongs to `hatamoto-demo-<name>`, ballast `.ballast-<name>`, reset lock `/run/hatamoto-demo-reset-<name>.lock` |
 | database | `hatamoto_demo_<name>`, copied from `hatamoto_demo_<name>_template` |
 | roles | `hatamoto_demo_<name>` and `hatamoto_demo_<name>_reset`, made by `setup.sql -v demo=<name>`; the reset role is a member of its own demo's login only |
 | connect rights | `CONNECT` is revoked from `PUBLIC` on the demo's database and template (see below) |
-| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `publisher` at :10, `hn` at :20, `retail` at :30, `hotel` at :40, `studio` at :50, `restaurant` at :05 `realty` at :15 and `charity` at :25 and `directory` at :35, the blog at :00 |
-| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`), 04:30 (`hotel`, drop-in `deploy/demo/hotel/rebuild-timer.conf`), 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`), 05:30 (`publisher`, drop-in `deploy/demo/publisher/rebuild-timer.conf`), 06:00 (`retail`, drop-in `deploy/demo/retail/rebuild-timer.conf`) and 06:30 (`studio`, drop-in `deploy/demo/studio/rebuild-timer.conf`) and 07:00 (`restaurant`, drop-in `deploy/demo/restaurant/rebuild-timer.conf`) and 07:30 (`realty`, drop-in `deploy/demo/realty/rebuild-timer.conf`) and 08:00 (`charity`, drop-in `deploy/demo/charity/rebuild-timer.conf`) and 08:30 (`directory`, drop-in `deploy/demo/directory/rebuild-timer.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`, 8193 `hotel`, 8194 `publisher`, 8195 `retail`, 8196 `studio`, 8197 `restaurant`, 8198 `realty`, 8199 `charity`, 8200 `directory`) |
+| reset | `hatamoto-demo-reset@<name>.timer`; a drop-in (`deploy/demo/<name>/reset-timer.conf`) puts `hn` at :20 and the blog at :00 |
+| rebuild | `hatamoto-demo-rebuild@<name>.timer`, Sundays 04:00 UTC (`hn`) and 05:00 (blog: drop-ins `deploy/demo/rebuild-timer-blog.conf` and `deploy/demo/rebuild-blog.conf`); the seed server's port is `DEMO_SEED_PORT` in `reset.env` (8191 blog, 8192 `hn`) |
 | address | one Caddy file per host, `deploy/demo/<name>.demo.hatamoto.dev.caddy` |
 
 Database access: `pg_hba.conf` lets every demo's plugin roles (`hm_p_<id>_*`) in by a per-name pattern, so
@@ -174,9 +177,8 @@ refused):
    reads. `DATABASE_URL` must have the form
    `postgresql://USER:PASSWORD@127.0.0.1:<pgport>/hatamoto_demo_<name>_template?sslmode=disable`; the seed
    refuses anything else, so keep `@ / ? #` out of the password. The kit's sample content comes from `deploy/demo/<kit>/seed.sh`; the script prints a
-   `note:` on stderr for what it skipped. The hotel seed also reads `deploy/demo/hotel/pages.json` and uploads
-   `deploy/demo/hotel/media/*.jpg`, so the source copy on the machine must include that folder and the seed
-   needs python3. The publisher seed reads `deploy/demo/publisher/site/` (`seed.json` and `site/media/`, 15 photos, each under 512 KB) and needs python3 and `psql` (the PostgreSQL client). The retail seed reads `deploy/demo/retail/content.json` and draws its images with `deploy/demo/retail/seed.py` the same way (21 images, each under 200 KB). The studio seed reads `deploy/demo/studio/content.json` and draws its images with `deploy/demo/studio/seed.py` the same way. The realty seed reads `deploy/demo/realty/site/` (`seed.json` and `site/media/`, 26 drawn images, each under 200 KB) and `deploy/demo/realty/content.json`, and needs python3 and `psql`; the listings plugin indexes the homes about a minute after they are made, and the seed waits for that. `MEDIA_MAX_SIZE_MB` must be at least the largest image (the publisher photos are each under 512 KB, the other images under 200 KB; the example env sets 2). Stop the server.
+   `note:` on stderr for what it skipped.
+   `MEDIA_MAX_SIZE_MB` must be at least the largest image (the example env sets 2). Stop the server.
 6. Remove the temporary `pg_hba.conf` line and reload.
 7. Run the first reset by hand, then enable the timer and its drop-in, and the weekly rebuild timer
    (below).
@@ -189,7 +191,7 @@ the capped filesystem for `/var/lib/hatamoto-demo` is 11 GiB, not the 2 GiB one 
 
 `deploy/demo/rebuild.sh --config <reset.env> (--kit <kit> | --blog)` builds a demo's template again from
 scratch, so the template follows the release, and replaces the old one only when the new one is good. Run
-it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`, `hotel`, `publisher`, `retail`, `studio`, `restaurant`, `realty`, `charity`, `directory`), `--blog` with
+it as root; `--kit` seeds with `scripts/demo-seed-kit.sh <kit>` (`hn`), `--blog` with
 `scripts/demo-seed.sh`. In order:
 
 1. It runs `reset.sh --dry-run --config <reset.env>`, so every refusal of the reset (the config, the names,
@@ -238,26 +240,13 @@ calls `systemctl`. Bounding the capabilities (`CAP_CHOWN`, `CAP_DAC_OVERRIDE`, `
 `CAP_SETGID` and what `systemctl` needs) is left for a try on the box. The demo user must be able to read
 the binary and `scripts/` and `deploy/` of the source tree.
 
-The publisher seed needs `psql` on the box, as `reset.sh` and `rebuild.sh` already do. It runs one transaction for the
-publication dates, menus, theme settings and the header button. A change to a demo's seed content needs only `deploy/`
-and `scripts/` of `/opt/hatamoto-demo/src` refreshed from a commit that has it, and no new binary. That is the one
-exception to the rule below: for a binary upgrade, copy the `deploy/` and `scripts/` of the release that matches the binary.
-
 It needs the source tree at `/opt/hatamoto-demo/src` (the units run `deploy/demo/rebuild.sh` from there; copy
 `deploy/` and `scripts/` of the release that matches `/opt/hatamoto-demo/bin/hatamoto` at each upgrade), the
 binary, and the registry reachable from the box, because the kit installs its plugins from it. The hn seed
 takes about ten minutes (it posts every story at a gentle pace) and the unit allows an hour.
 
 Install: copy `hatamoto-demo-rebuild@.service` and `hatamoto-demo-rebuild@.timer` to
-`/etc/systemd/system`; copy `deploy/demo/hotel/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@hotel.timer.d/stagger.conf`, `deploy/demo/publisher/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@publisher.timer.d/stagger.conf`, `deploy/demo/retail/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@retail.timer.d/stagger.conf`, `deploy/demo/studio/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@studio.timer.d/stagger.conf`, `deploy/demo/restaurant/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@restaurant.timer.d/stagger.conf`, `deploy/demo/realty/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@realty.timer.d/stagger.conf`, `deploy/demo/charity/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@charity.timer.d/stagger.conf`, `deploy/demo/directory/rebuild-timer.conf` to
-`/etc/systemd/system/hatamoto-demo-rebuild@directory.timer.d/stagger.conf` and, for the blog,
+`/etc/systemd/system`; and, for the blog,
 `deploy/demo/rebuild-timer-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.timer.d/stagger.conf`
 and `deploy/demo/rebuild-blog.conf` to `/etc/systemd/system/hatamoto-demo-rebuild@blog.service.d/blog.conf`
 (the first line of each file names its path). On an existing box, also run once
@@ -291,155 +280,4 @@ while it posts and puts the old value back on every way out, and it pins item 1,
 refused or misnumbered story ends the seed with an error, so a weekly rebuild then keeps the old template.
 The pace between writes is `HN_SEED_PAUSE` seconds (default 2).
 
-## What the hotel demo shows
-
-The hotel template is Kumo Ryokan, a fictional Japanese inn: its name, address, phone number and email are made
-up (the email uses the reserved `.example` domain). It has three room types of six rooms each, 18 in all, so a few
-abandoned holds never empty it, one flexible rate paid at the inn, and five bookings made on the public pages at
-dates counted from the build day. The weekly rebuild keeps them in the future. One guest has completed online
-check-in from the link on the confirmation page.
-
-The page copy is `deploy/demo/hotel/pages.json`. The photos are in `deploy/demo/hotel/media/`; each keeps its own
-licence, listed with its author and source in `media/NOTICE.md`, and none is covered by the repository's licence.
-The seed uploads them through the admin, writes the pages through the REST API with a short-lived key and revokes
-that key before it ends. It stops with an error when a photo does not show, so a rebuild then keeps the old template.
-
-## What the publisher demo shows
-
-The publisher template is The Roast Ledger, an invented coffee newsletter on the publisher kit. The articles and the
-names are made up. The content is the publisher site type of the themes repository, vendored in
-`deploy/demo/publisher/site/` at the commit named in `deploy/demo/publisher/site.pin`. To bump it, replace `site/` from
-the new commit, update `site.pin` and run
-`HATAMOTO_THEMES_DIR=<checkout> deploy/demo/publisher/check-site-sync.sh`, which compares the copy with the pinned
-commit (without a checkout it prints `skip:` and exits 0).
-
-The photos keep their own licences (CC0, CC BY and CC BY-SA), listed with creator and source in
-`deploy/demo/publisher/site/media/CREDITS.md`; none is covered by the repository's licence. The seed lists the credits
-on the About page. `test-demo.sh` fails when a committed publisher image has no `CREDITS.md` row with a licence, or is
-over 512 KB.
-
-It has 12 posts dated over about four months (free, members-only and paid; each gated post has its cut), 3 podcast
-episodes at `/podcast`, three authors on the team, the kit's pages filled in place (its plugin blocks stay), the
-header, footer and start menus, the kazahana theme settings, the Subscribe button in the header and one paid tier next
-to the free one.
-
-The seed makes the people, posts and episodes with the command line, writes the bylines and pages through the REST
-API with a short-lived key and revokes that key before it ends, uses the admin forms for the site name, the
-categories and the tier, and writes what no route offers (dates, menus, theme settings, the header button) in one
-`psql` transaction. It stops with an error when a gated post shows what follows its cut to a visitor, when
-`/subscribe` does not answer with the "not set up" notice, or when an upload or the SQL fails, so a rebuild then keeps
-the old template.
-
-The kit needs core v1.5.1 or newer, so the shared binary must be at least that before this demo is built.
-
-What the `hn`, `hotel`, `publisher`, `retail`, `studio`, `restaurant`, `realty`, `charity` and `directory` demos cannot show: paid checkout (the hotel's rate plan is pay at the
-hotel, and a demo makes no outbound request, so no payment keys are set). On the publisher demo payments are not set
-up: checkout is off and the pricing page shows the notice. No sign-in email and no newsletter leaves the demo. On the studio demo card payment is not set up (no Stripe keys, and the demo makes no outbound request), so the pricing page says "Buy at the studio desk." and desk sales are the payment path; sign-in links and booking emails do not leave the demo, so a visitor cannot book online or open an account, and a membership can only be bought online. The front desk in the admin is what shows the booking.
-
-## What the retail demo shows
-
-The retail template is Harrow Lane Goods, an invented homeware and larder shop on the retail kit. Everything in it
-is made up: the products and the page copy are in `deploy/demo/retail/content.json`, and the images are drawn by
-`deploy/demo/retail/seed.py` at seed time, so no third-party licence applies and no image file is committed. It has 16
-products in four categories at `/shop` (with variants, a collection-only product, one that needs a confirmation and
-one without a right of withdrawal), the kit's 13 pages with the shop's copy, stock counted for every variant (a few
-low, so the product page says "Only N left", and one sold out), two delivery zones (the United Kingdom, free over
-50 pounds, and Europe) and one collection point, the shop's own address.
-
-The cart sells nothing until a variant is counted, so the seed sets every count through the plugin's own admin routes,
-and the zones, the collection point and the shop settings the same way (country GB, currency GBP). It makes the
-products with the command line, writes the pages through the REST API with a short-lived key and revokes that key
-before it ends, and uses the admin forms for the categories. It stops with an error when a product page has no buy box,
-when `/shop` lists fewer than 16 products, when a page keeps placeholder text, or when the checkout offers no delivery
-or collection, so a rebuild then keeps the old template. Products are dated the day of the build.
-
-Stripe stays in test mode. The seed fills the plugin's two Stripe settings with placeholder values in test format
-(`sk_test_` and `whsec_` followed by random letters and digits, made when the seed runs and never written to a file),
-so the pages show "Test mode: no real payments." and the checkout works up to the payment. The demo mode turns
-plugins' outbound requests off, so "Continue to payment" ends in the plugin's own message "Payment is not available
-right now. Nothing was charged." and nothing reaches Stripe. Order emails, reviews and the social feeds are off too.
-
-## What the studio demo shows
-
-The studio template is Fernhill Studio, an invented reformer pilates and yoga studio on the studio kit (the
-class-booking plugin and the kasumi theme). Everything in it is made up: the copy is taken from the studio site
-type's sample content and is in `deploy/demo/studio/content.json`, and the images are drawn by
-`deploy/demo/studio/seed.py` at seed time, so no third-party licence applies and no image file is committed. It has
-7 classes, 4 teachers, 2 rooms (Studio 1 with 12 reformers, Studio 2 with 20 mats), a weekly timetable of 15
-classes that the plugin lays out 28 days ahead, four products (drop-in, 10-class pack, intro offer and unlimited
-membership), one customer who bought the intro offer at the front desk and one booking made with its credit, so
-`/schedule` shows a space taken ("11 left").
-
-The seed makes the teachers and classes with the command line, sets the plugin's settings with `hatamoto plugin
-settings set`, writes the text of the kit's pages through the REST API with a short-lived key (revoked before it
-ends, and only the placeholder text of each page is replaced, every plugin block stays), and reaches the plugin's
-rooms, weekly classes, products, customer, desk sale and booking through the admin's plugin bridge, because the
-plugin has no admin forms. It stops with an error unless the customer has two credits left, the booked class counts
-one booking, `/schedule` lists every class and the space taken and `/pricing` lists the four products, so a rebuild
-then keeps the old template. The timetable is laid out when the template is built, so it is replaced every week by
-the rebuild.
-
-The kit needs SDK 0.30 or newer, which is core v1.4.7 or newer; the shared binary on the box (v1.5.3, SDK 0.31)
-is enough.
-
-## What the restaurant demo shows
-
-The restaurant template is Sumi Table, an invented charcoal-cooking restaurant on the restaurant kit (the table-booking
-plugin and the itadakimasu theme). Everything in it is made up: the copy and the menus are in
-`deploy/demo/restaurant/content.json`, and the images are drawn by `deploy/demo/restaurant/seed.py` at seed time, so no
-third-party licence applies and no image file is committed. It has three menus of about 25 dishes with diet tags and
-allergens (one dish sold out), two experiences (an eight-course evening and a counter menu with price options), two
-private rooms, five areas with 14 tables, a lunch and a dinner sitting, a deposit rule for parties of six or more, one
-closed date, six phone bookings on the next open days (so the desk's Today tab has an evening to show), and one gift
-card. A table for fewer than six guests is free, so visitors can book one end to end on `/reserve`.
-
-The seed makes the menus, experiences and rooms with the command line, sets the plugin's settings with `hatamoto plugin
-settings set` (the seed needs `HATAMOTO_SECRETS_DIR` to point at the template's `secrets` directory, as `rebuild.sh` sets
-it), writes the text of the kit's pages through the REST API with a short-lived key (revoked before it ends, and only the
-placeholder text of each page is replaced, every plugin block stays), and reaches the plugin's areas, tables, sittings,
-experiences, rule, closed date, bookings and gift card through the admin's plugin bridge. The two Stripe settings hold
-placeholder values in test format, made at run time, so the plugin shows its test mode; the demo makes no outbound
-request, so a deposit, an experience or a gift card ends at the plugin's own pay-step message and nothing is charged. No
-email leaves the demo. The seed stops with an error unless the menus, experiences, rooms and the booking page show, so a
-rebuild then keeps the old template. Bookings are dated from the build day, so the rebuild renews them every week.
-
-## What the realty demo shows
-
-The realty template is Harbour & Vale, an invented estate and letting agency on the realty kit (the listings,
-appointments and reviews plugins, four helpers and the hinata theme). The agents, areas, 14 homes and their drawn
-photos are the realty site type of the themes repository, vendored in `deploy/demo/realty/site/` (`site.pin` names the
-commit; `check-site-sync.sh` compares the copy with the themes checkout named by `HATAMOTO_THEMES_DIR`). The text of
-the kit's pages is `deploy/demo/realty/content.json`. The homes cover every status: available, under offer, sold subject
-to contract, let agreed, sold and let.
-
-The seed makes the agents, areas and homes with the command line (the homes after the agents and areas they link to),
-sets the listings settings with `hatamoto plugin settings set`, adds the enquiry form to every open home's text (the
-theme shows it only when the page names the form), dates the entries in one `psql` transaction, and writes the text of
-the kit's pages through the REST API with a short-lived key that is revoked before it ends. It waits until the search
-page lists the homes, since the plugin indexes command-line entries about a minute later, and stops with an error unless
-every page answers, none has placeholder text and the search pages, team, areas and sold list show their entries.
-
-On the realty demo no mail leaves the demo, as everywhere (demo mode switches all mail off). A viewing or valuation
-request is stored and shows in the listings plugin's Enquiries tab and under Forms > submissions; its mail is dropped
-with a line in the server log. A property alert cannot be confirmed, because the confirmation is a mail. The map
-tiles come from a third-party server, which the demo's content policy blocks, so the tiles do not load.
-
-The kit needs SDK 0.32 or newer; the shared binary on the box (v1.5.5, SDK 0.33) is enough.
-
-## What the charity demo shows
-
-The charity template is the charity kit as applied to a fresh install: the donations plugin, four small helpers (form
-alerts, subscriber sync, share buttons, popups), the omotenashi theme, the content types for causes, campaigns, impact
-reports and volunteer roles, and the kit's pages, forms and menus. No sample campaigns are seeded yet. A gift needs
-Stripe, which the demo's outbound block stops, and no mail leaves the demo, so receipts and form alerts are dropped. The
-kit needs core v1.5.5 or newer.
-
-## What the directory demo shows
-
-The directory template is Meridian Bay, an invented coastal town, on the directory kit (the listings plugin, three
-helpers and the hinata theme): 4 areas, 6 categories and 12 businesses made with the command line. The kit brings its own
-pages, menus and forms. The seed waits until the search page lists the businesses, since the plugin indexes
-command-line entries about a minute later. No photos, reviews or claims are seeded, a claim or featured spot that takes
-payment needs Stripe, and no mail leaves the demo. Map tiles come from a third-party server, which the demo's content
-policy blocks. The kit sets theme settings, so it needs core v1.5.6 or newer; the shared binary must be at least that before
-this demo is built.
+The `hn` demo cannot show paid checkout or mail: it makes no outbound request, so no payment keys are set, and no sign-in email leaves the demo.
