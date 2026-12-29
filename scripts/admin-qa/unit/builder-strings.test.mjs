@@ -73,6 +73,7 @@ const pack = {
   "admin.js.bs_es_anchor_taken": "[p] taken {anchor}",
   "admin.js.bs_es_gallery_unnamed_n": "[p] {n} unnamed",
   "admin.js.bs_es_link_interactive": "[p] inside {name}",
+  "admin.js.bs_es_anchor_hint": "[p] anchor hint",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -274,6 +275,17 @@ test("element settings errors and warnings read the pack", async () => {
   const img = { t: "image", p: {} };
   assert.equal(lightboxWarning({ t: "gallery", p: { lightbox: true }, c: [img, img] }, null), "[p] 2 unnamed");
   assert.match(linkProblem({ t: "container", p: {}, c: [{ id: "b", t: "button", p: {} }] }, { button: { ia: true } }), /^\[p\] inside /);
+});
+
+// advancedExtras needs the DOM stub of builder-elementsettings-dom (no shared helper file), so the Advanced tab is checked at the source:
+// each field reads its name, hint and history label through tx; the id and English sit on one call.
+test("the Advanced tab fields read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/elementsettings.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_es_anchor", "Anchor"], ["bs_es_anchor_hint", "Lowercase letters, digits and hyphens. Link to it with #anchor."], ["bs_es_aria", "Accessible name"], ["bs_es_tip", "Tooltip"], ["bs_es_tip_hint", "Shown when the pointer rests on the element."]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)})`), id);
+  }
+  assert.ok(src.includes('{ prop: tx(bsT(), "admin.js.bs_es_tip", "Tooltip") }'));
+  assert.equal(pack["admin.js.bs_es_anchor_hint"], "[p] anchor hint");
 });
 
 const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings"];

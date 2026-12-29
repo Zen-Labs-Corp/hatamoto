@@ -267,27 +267,27 @@ export function advancedExtras(node, panel, { api, commit }) {
   };
   const out = [];
   if (keys.includes("anchor")) {
-    const a = text("anchor", "Anchor", 64, "Lowercase letters, digits and hyphens. Link to it with #anchor.");
+    const a = text("anchor", tx(bsT(), "admin.js.bs_es_anchor", "Anchor"), 64, tx(bsT(), "admin.js.bs_es_anchor_hint", "Lowercase letters, digits and hyphens. Link to it with #anchor."));
     const err = fieldError(a.el, `${a.id}-e`, `${a.id}-h`);
-    const copy = actButton("Copy #anchor", { hidden: !node.p?.anchor });
+    const copy = actButton(tx(bsT(), "admin.js.bs_es_copy_anchor", "Copy #anchor"), { hidden: !node.p?.anchor });
     a.el.addEventListener("input", () => {
       const v = (a.el.value = a.el.value.toLowerCase());
       const msg = anchorProblem(v, node, doc(), api.options?.reserved, api.kinds);
       err.set(msg);
       if (msg) return; // not stored: the save would refuse it
-      set("anchor", v || null, "Change Anchor", { coalesce: true });
+      set("anchor", v || null, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_anchor", "Anchor") }), { coalesce: true });
       copy.hidden = v === "";
     });
     copy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(`#${find(doc(), node.id)?.p?.anchor ?? ""}`);
-        api.announce("Anchor link copied");
+        api.announce(tx(bsT(), "admin.js.bs_es_anchor_copied", "Anchor link copied"));
       } catch {
-        api.announce("Could not copy; select the anchor and copy it");
+        api.announce(tx(bsT(), "admin.js.bs_es_copy_failed", "Could not copy; select the anchor and copy it"));
       }
     });
     out.push(h("div", { class: "hm-bs-anchor" }, a.row, copy));
-    if (node.p?.v1) out.push(h("p", { class: "hm-muted", text: "Setting an anchor makes this page use the free-form layout." }));
+    if (node.p?.v1) out.push(h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_es_anchor_v1", "Setting an anchor makes this page use the free-form layout.") }));
   }
   const parent = locate(doc(), node.id)?.parent ?? null;
   const nameable = {
@@ -297,13 +297,13 @@ export function advancedExtras(node, panel, { api, commit }) {
   };
   const linked = node.t in nameable ? nameable[node.t] : true;
   if (keys.includes("aria") && linked) {
-    const a = text("aria", "Accessible name", 200, "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text.");
-    a.el.addEventListener("input", () => set("aria", a.el.value.trim() === "" ? null : a.el.value, "Change Accessible name", { coalesce: true }));
+    const a = text("aria", tx(bsT(), "admin.js.bs_es_aria", "Accessible name"), 200, tx(bsT(), "admin.js.bs_es_aria_hint", "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text."));
+    a.el.addEventListener("input", () => set("aria", a.el.value.trim() === "" ? null : a.el.value, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_aria", "Accessible name") }), { coalesce: true }));
     out.push(a.row);
   }
   if (keys.includes("tip")) {
-    const t = text("tip", "Tooltip", 200, "Shown when the pointer rests on the element.");
-    t.el.addEventListener("input", () => set("tip", t.el.value.trim() === "" ? null : t.el.value, "Change Tooltip", { coalesce: true }));
+    const t = text("tip", tx(bsT(), "admin.js.bs_es_tip", "Tooltip"), 200, tx(bsT(), "admin.js.bs_es_tip_hint", "Shown when the pointer rests on the element."));
+    t.el.addEventListener("input", () => set("tip", t.el.value.trim() === "" ? null : t.el.value, tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_es_tip", "Tooltip") }), { coalesce: true }));
     out.push(t.row);
   }
   panel.append(...out);

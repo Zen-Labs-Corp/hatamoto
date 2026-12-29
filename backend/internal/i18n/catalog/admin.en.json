@@ -1254,8 +1254,20 @@
       "text": "Enter a name."
     },
     {
+      "id": "admin.js.bs_es_anchor",
+      "text": "Anchor"
+    },
+    {
+      "id": "admin.js.bs_es_anchor_copied",
+      "text": "Anchor link copied"
+    },
+    {
       "id": "admin.js.bs_es_anchor_grammar",
       "text": "Start with a letter; use lowercase letters, digits and hyphens."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_hint",
+      "text": "Lowercase letters, digits and hyphens. Link to it with #anchor."
     },
     {
       "id": "admin.js.bs_es_anchor_node_id",
@@ -1268,6 +1280,26 @@
     {
       "id": "admin.js.bs_es_anchor_taken",
       "text": "“{anchor}” is already used on this page."
+    },
+    {
+      "id": "admin.js.bs_es_anchor_v1",
+      "text": "Setting an anchor makes this page use the free-form layout."
+    },
+    {
+      "id": "admin.js.bs_es_aria",
+      "text": "Accessible name"
+    },
+    {
+      "id": "admin.js.bs_es_aria_hint",
+      "text": "Read by screen readers instead of the visible text; start it with that text. Leave empty to use the text."
+    },
+    {
+      "id": "admin.js.bs_es_copy_anchor",
+      "text": "Copy #anchor"
+    },
+    {
+      "id": "admin.js.bs_es_copy_failed",
+      "text": "Could not copy; select the anchor and copy it"
     },
     {
       "id": "admin.js.bs_es_gallery_unnamed_n",
@@ -1327,6 +1359,14 @@
     {
       "id": "admin.js.bs_es_rel_ugc",
       "text": "User generated content"
+    },
+    {
+      "id": "admin.js.bs_es_tip",
+      "text": "Tooltip"
+    },
+    {
+      "id": "admin.js.bs_es_tip_hint",
+      "text": "Shown when the pointer rests on the element."
     },
     {
       "id": "admin.js.bs_field_guard",
