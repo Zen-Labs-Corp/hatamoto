@@ -92,7 +92,9 @@ func allowedExtraPattern(pattern string, expected map[string]bool) bool {
 		return method == "GET"
 	case "/p/{slug}": // one segment under /p: stored redirects (imported addresses), else the page 404
 		return method == "GET"
-	case "/preview/{token}": // shared draft preview links
+	case "/preview/{token}": // shared draft preview links; POST takes a preview site's password
+		return method == "GET" || method == "POST"
+	case "/preview/exit": // leave a shared preview site
 		return method == "GET"
 	case "/-/ff/{token}": // form file links minted by a plugin
 		return method == "GET"

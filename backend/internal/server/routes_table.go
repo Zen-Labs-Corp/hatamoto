@@ -54,6 +54,8 @@ func routeShell() (*Server, error) {
 		authorHandlers:    &author.Handlers{},
 		apiKeyRateLimiter: &middleware.APIKeyRateLimiter{},
 		infra:             NewInfrastructure(logger),
+		// Only so the preview password and exit routes are mounted and listed.
+		previewSiteGate: &previewSiteGate{},
 	}
 	engine, err := render.New(render.Options{})
 	if err != nil {
