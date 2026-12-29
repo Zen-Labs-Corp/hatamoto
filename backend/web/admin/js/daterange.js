@@ -4,6 +4,9 @@
 // second the end and applies, submitting the picker's GET form. The From/To
 // inputs stay in the form and carry the values; without this script they are
 // the picker. Dates are UTC days ("2026-10-19"), like the server's range.
+import { tx } from "@hm/shelllogic";
+
+const shell = () => document.querySelector(".hm-toasts");
 const DAY = 864e5;
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -100,7 +103,7 @@ function enhance(pop) {
     }
     // One tab stop in the grid (roving tabindex): the focused day, else the first enabled one.
     (focusable || body.querySelector(".hm-cal__day:not([disabled])"))?.setAttribute("tabindex", "0");
-    hint.textContent = s.pending ? `Start ${longDate.format(s.pending)}. Pick the end date.` : "Pick a start date, then an end date.";
+    hint.textContent = s.pending ? tx(shell(), "admin.js.range_end", "Start {date}. Pick the end date.", { date: longDate.format(s.pending) }) : tx(shell(), "admin.js.range_start", "Pick a start date, then an end date.");
   }
 
   function pick(d) {

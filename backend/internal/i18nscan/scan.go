@@ -234,15 +234,16 @@ func Scan(root string) ([]i18n.Entry, error) {
 // Result is everything the extractor reads from the core tree.
 type Result struct {
 	Public, Admin []i18n.Entry
-	Literals      []Literal // templates and Go carriers, sorted
+	Literals      []Literal // templates, scripts and Go carriers, sorted
 	Refs          []Ref
+	Scripts       []Decl // tx declarations in web/admin/js, sorted by Pos
 }
 
 // LiteralRoots names what ScanLiterals covers.
-var LiteralRoots = []string{TemplateRoot, "internal/admin", ServerAdminGlob}
+var LiteralRoots = []string{TemplateRoot, ScriptRoot, "internal/admin", ServerAdminGlob}
 
 // ScanLiterals returns the user-facing literals that bypass the catalog: the
-// admin templates plus the Go message carriers, sorted. It is what the static
+// admin templates and scripts plus the Go message carriers, sorted. It is what the static
 // literal check counts.
 func ScanLiterals(root string) ([]Literal, error) {
 	lits, _, err := ScanTemplates(root)
@@ -253,7 +254,12 @@ func ScanLiterals(root string) ([]Literal, error) {
 	if err != nil {
 		return nil, err
 	}
+	jslits, _, err := ScanScripts(root)
+	if err != nil {
+		return nil, err
+	}
 	lits = append(lits, golits...)
+	lits = append(lits, jslits...)
 	sortLiterals(lits)
 	return lits, nil
 }
@@ -267,6 +273,12 @@ func ScanAll(root string) (*Result, error) {
 	}
 	res := &Result{}
 	var errs []error
+	jslits, sdecls, err := ScanScripts(root)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	slices.SortFunc(sdecls, func(a, b Decl) int { return strings.Compare(a.Pos, b.Pos) })
+	decls = append(decls, sdecls...)
 	if res.Public, err = Merge(decls); err != nil {
 		errs = append(errs, err)
 	}
@@ -296,7 +308,8 @@ func ScanAll(root string) (*Result, error) {
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
-	res.Literals = append(lits, golits...)
+	res.Literals = append(append(lits, golits...), jslits...)
+	res.Scripts = sdecls
 	sortLiterals(res.Literals)
 	res.Refs = refs
 	return res, nil

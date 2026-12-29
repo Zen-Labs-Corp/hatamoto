@@ -1,4 +1,5 @@
 import { adminURL } from "@hm/adminpath";
+import { tx } from "@hm/shelllogic";
 
 // Passkey sign-in. Progressive enhancement: the button is hidden in the HTML and
 // shown only when the browser can do WebAuthn; the password and code forms work without it.
@@ -60,7 +61,7 @@ async function signIn(button, status) {
     if (!fin.ok) throw new Error(out.error);
     location.assign(out.redirect);
   } catch (e) {
-    status.textContent = e?.name === "NotAllowedError" ? "Passkey sign-in was cancelled." : (e?.message || "That did not work. Check your details and try again.");
+    status.textContent = e?.name === "NotAllowedError" ? tx(status, "admin.js.passkey_cancelled", "Passkey sign-in was cancelled.") : (e?.message || tx(status, "admin.sudo.failed", "That did not work. Check your details and try again."));
     button.disabled = false;
   }
 }

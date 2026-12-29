@@ -14,7 +14,7 @@
 </form>
 {{if .Passkey}}<div class="hm-bare__alt">
 {{template "hm/button" dict "Label" (tr $ "admin.auth.use_passkey") "Variant" "secondary" "Type" "button" "Attrs" (attrmap "data-passkey" "1" "hidden" "hidden")}}
-<p id="passkey-status" class="hm-muted" role="status" aria-live="polite"></p>
+<p id="passkey-status" class="hm-muted" role="status" aria-live="polite"{{with trScript $ "admin.js.passkey_cancelled" "admin.sudo.failed"}} data-hm-t="{{.}}"{{end}}></p>
 </div>{{end}}
 <p class="hm-bare__links hm-bare__links--start">{{if .Recovery}}<a href="{{adminPath}}/login/2fa">{{tr $ "admin.auth.use_app"}}</a>{{else}}<a href="{{adminPath}}/login/2fa?recovery=1">{{tr $ "admin.auth.use_recovery"}}</a>{{end}} · <a href="{{adminPath}}/login">{{tr $ "admin.auth.start_over"}}</a></p>
 {{end}}{{end}}

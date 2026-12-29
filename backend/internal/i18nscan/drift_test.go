@@ -66,7 +66,7 @@ func TestLiteralCountsDeterministic(t *testing.T) {
 	if !reflect.DeepEqual(ca, cb) {
 		t.Fatal("literal counts differ between two runs")
 	}
-	if ca["web/admin/partials"] == 0 || ca["internal/admin"] == 0 {
+	if ca["web/admin/partials"] == 0 || ca["web/admin/js"] == 0 || ca["internal/admin"] == 0 {
 		t.Fatalf("expected literals in web/admin/partials and internal/admin, got %v", ca)
 	}
 	t.Logf("%d literals in %d directories", len(a), len(ca))
@@ -86,5 +86,25 @@ func TestScanAllChecksRefs(t *testing.T) {
 	}
 	if len(res.Admin) != 1 || len(res.Refs) != 1 || len(res.Public) != 0 {
 		t.Fatalf("result = %+v", res)
+	}
+}
+
+func TestScanAllScripts(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "web/admin/js/x.js", `el.textContent = tx(el, "admin.t.a", "Saved it.");`)
+	write(t, root, "web/admin/pages/x.html", `<p{{with trScript . "admin.t.a"}} data-hm-t="{{.}}"{{end}}></p>`)
+	res, err := ScanAll(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Scripts) != 1 || len(res.Admin) != 1 || res.Admin[0].ID != "admin.t.a" || len(res.Refs) != 1 || !res.Refs[0].Script {
+		t.Fatalf("result = %+v", res)
+	}
+	if len(res.Literals) != 0 {
+		t.Fatalf("a tx declaration is not a literal: %+v", res.Literals)
+	}
+	write(t, root, "web/admin/pages/y.html", `{{with trScript . "admin.t.b"}}{{end}}`)
+	if _, err := ScanAll(root); err == nil || !strings.Contains(err.Error(), "web/admin/pages/y.html:1") {
+		t.Fatalf("undeclared script ref: %v", err)
 	}
 }

@@ -140,6 +140,159 @@
         "admin_offsite.go": 1
       }
     },
+    "web/admin/js": {
+      "total": 158,
+      "files": {
+        "adminpath.js": 1,
+        "apikeys.js": 2,
+        "blogeditor.js": 64,
+        "components.js": 1,
+        "content.js": 20,
+        "daterange.js": 1,
+        "entityform.js": 1,
+        "mediaupload.js": 4,
+        "menuadd.js": 4,
+        "menudrag.js": 2,
+        "menukeys.js": 2,
+        "menutree.js": 27,
+        "multiselect.js": 1,
+        "ordering.js": 2,
+        "plugincamera.js": 2,
+        "pluginframe.js": 6,
+        "pluginpanel.js": 1,
+        "searchselect.js": 4,
+        "select.js": 2,
+        "seobulk.js": 2,
+        "seobulklogic.js": 5,
+        "uploadqueue.js": 4
+      }
+    },
+    "web/admin/js/aia": {
+      "total": 12,
+      "files": {
+        "fmt.js": 1,
+        "model.js": 3,
+        "page.js": 2,
+        "policy.js": 3,
+        "timechart.js": 3
+      }
+    },
+    "web/admin/js/builder": {
+      "total": 701,
+      "files": {
+        "addtab.js": 6,
+        "banners.js": 9,
+        "boxmodel.js": 12,
+        "bp.js": 18,
+        "clipops.js": 14,
+        "coachmarks.js": 3,
+        "columnsops.js": 1,
+        "commandk.js": 21,
+        "componentdialog.js": 17,
+        "componentops.js": 1,
+        "componentstab.js": 5,
+        "controls.js": 6,
+        "controlsui.js": 12,
+        "ctxmenu.js": 13,
+        "elementsettings.js": 28,
+        "fieldjump.js": 2,
+        "fields.js": 3,
+        "history.js": 4,
+        "historylabel.js": 6,
+        "inlinefield.js": 2,
+        "inlinehtml.js": 3,
+        "inspcontent.js": 77,
+        "inspctx.js": 5,
+        "inspector.js": 8,
+        "inspgroups.js": 5,
+        "inspheader.js": 12,
+        "items.js": 26,
+        "keys.js": 64,
+        "kindnames.js": 6,
+        "loopparams.js": 1,
+        "navigator.js": 13,
+        "noderestore.js": 9,
+        "pagestab.js": 6,
+        "palette.js": 9,
+        "patterns.js": 9,
+        "phone.js": 5,
+        "picker.js": 4,
+        "presetpanel.js": 17,
+        "propmenu.js": 3,
+        "reuse.js": 37,
+        "reuseops.js": 1,
+        "savedialog.js": 1,
+        "savereply.js": 4,
+        "screen.js": 60,
+        "sectioncard.js": 1,
+        "selinfo.js": 1,
+        "seodrawer.js": 1,
+        "sitestyles.js": 9,
+        "slashpop.js": 2,
+        "startpanel.js": 4,
+        "store.js": 1,
+        "style.js": 95,
+        "sync.js": 18,
+        "translationsdrawer.js": 1
+      }
+    },
+    "web/admin/js/canvas": {
+      "total": 37,
+      "files": {
+        "chrome.js": 9,
+        "chromemodel.js": 8,
+        "direct.js": 4,
+        "fmtbar.js": 6,
+        "host.js": 9,
+        "padding.js": 1
+      }
+    },
+    "web/admin/js/editor": {
+      "total": 120,
+      "files": {
+        "autosave.js": 2,
+        "blocks.js": 2,
+        "bubble.js": 2,
+        "embed.js": 8,
+        "extensions.js": 1,
+        "fieldsview.js": 3,
+        "footnotes.js": 2,
+        "htmlblocks.js": 5,
+        "htmlfields.js": 9,
+        "kit.js": 24,
+        "links.js": 5,
+        "longform.js": 1,
+        "mediablocks.js": 9,
+        "mount.js": 3,
+        "slash.js": 39,
+        "upload.js": 5
+      }
+    },
+    "web/admin/js/forms": {
+      "total": 154,
+      "files": {
+        "canvas.js": 13,
+        "check.js": 12,
+        "inspector.js": 8,
+        "inspsections.js": 42,
+        "ops.js": 2,
+        "palette.js": 3,
+        "preview.js": 5,
+        "save.js": 3,
+        "screen.js": 23,
+        "settingslogic.js": 3,
+        "settingspanel.js": 9,
+        "shortcuts.js": 15,
+        "types.js": 14,
+        "validate.js": 2
+      }
+    },
+    "web/admin/js/ui": {
+      "total": 1,
+      "files": {
+        "taginput.js": 1
+      }
+    },
     "web/admin/layouts": {
       "total": 3,
       "files": {

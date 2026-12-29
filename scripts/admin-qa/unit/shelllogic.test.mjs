@@ -2,7 +2,7 @@
 // Run: node --test scripts/admin-qa/unit/shelllogic.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, photoFailed, photoFallback, phraseMatches, rememberSidebar, rememberedSidebar, safeStorage, unsignedGatesMet } from "../../../backend/web/admin/js/shelllogic.js";
+import { ackGateMet, carryHref, confirmPost, isDismissed, markDismissed, photoFailed, photoFallback, phraseMatches, rememberSidebar, rememberedSidebar, safeStorage, tx, unsignedGatesMet } from "../../../backend/web/admin/js/shelllogic.js";
 
 // A form whose controls are named like the bulk toolbar: a field called "action" shadows form.action.
 const attrs = (o) => ({ getAttribute: (k) => o[k] ?? null });
@@ -178,4 +178,23 @@ test("unsigned gates: the acknowledgement must be exactly true", () => {
 test("ackGateMet needs a real true", () => {
   assert.equal(ackGateMet(true), true);
   for (const v of [false, undefined, "true", 1]) assert.equal(ackGateMet(v), false);
+});
+
+test("tx reads pack text from data-hm-t and falls back to English", () => {
+  const el = (hmT) => ({ dataset: { hmT } });
+  const pack = el('{"admin.js.x":"P"}');
+  assert.equal(tx(null, "admin.js.x", "Copied."), "Copied.");
+  assert.equal(tx({}, "admin.js.x", "E"), "E");
+  assert.equal(tx(pack, "admin.js.x", "E"), "P");
+  assert.equal(tx(pack, "admin.js.y", "E"), "E");
+  assert.equal(tx(el("{bad"), "admin.js.x", "E"), "E");
+  assert.equal(tx(el('{"admin.js.x":3}'), "admin.js.x", "E"), "E");
+});
+
+test("tx fills {name} placeholders from own args only", () => {
+  assert.equal(tx(null, "admin.js.x", "Choose {name}", { name: "tags" }), "Choose tags");
+  assert.equal(tx(null, "admin.js.x", "A {other}", { name: "tags" }), "A {other}");
+  assert.equal(tx(null, "admin.js.x", "A {Bad}", { Bad: "x" }), "A {Bad}");
+  assert.equal(tx(null, "admin.js.x", "A {name}", Object.create({ name: "x" })), "A {name}");
+  assert.equal(tx(null, "admin.js.x", "{a} {b}", { a: "{b}", b: "z" }), "{b} z");
 });

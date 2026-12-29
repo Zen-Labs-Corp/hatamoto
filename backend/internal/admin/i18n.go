@@ -8,6 +8,7 @@ import (
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -161,4 +162,30 @@ func adminLocalizerOf(v any) i18n.Localizer {
 		}
 	}
 	return adminEnglish
+}
+
+// adminTrScript is the "trScript" template func: the strings a script reads
+// with tx, for the element it owns: {{with trScript . "admin.js.x" "admin.js.y"}}
+// data-hm-t="{{.}}"{{end}}. It is the JSON object of the ids whose text in the
+// view's language comes from a pack, or "" when there is none, so an English
+// page carries no attribute. Plain text: html/template escapes it.
+func adminTrScript(v any, ids ...string) string {
+	l := adminLocalizerOf(v)
+	var m map[string]string
+	for _, id := range ids {
+		if s, ok := l.Text(id); ok {
+			if m == nil {
+				m = make(map[string]string, len(ids))
+			}
+			m[id] = s
+		}
+	}
+	if m == nil {
+		return ""
+	}
+	b, err := jsonx.Marshal(m) // Deterministic: sorted keys
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
