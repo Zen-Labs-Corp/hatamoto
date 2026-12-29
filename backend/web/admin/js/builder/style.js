@@ -12,7 +12,10 @@ import { row, lengthControl, colourControl, stopSlider, tplIcon, shortLabel } fr
 import { boxModel } from "@hm/builder/boxmodel";
 import { presetOf, presetValueAt, presetStateValueAt } from "@hm/builder/presetsrc";
 import { swatchRow } from "@hm/builder/swatches";
+import { tx } from "@hm/shelllogic";
 import { figmaGroups, groupHasValue, moreHasValue, initialOpen, canScrub, isTextKind, SHORT, WIDTH_PRESETS, widthOf } from "@hm/builder/inspgroups";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 // Labels of the keys added by StyleSpec v2. They live here, in the lazy chunk, so first paint does not carry them;
 // the first-paint inspector reads NAMES[key] ?? key and runs after this chunk has loaded.
@@ -46,7 +49,7 @@ function errorHint(entry) {
   return ERRORS[entry.kind] ?? "Use a suggestion or a valid length.";
 }
 const HINTS = { grad: "linear-180-000-accent", bgimg: "/media/photo.jpg", gtc: "1fr 2fr" };
-const GROUP_HINTS = { "Corners & border": "A width shows only once a border style is set." };
+const GROUP_HINTS = { Corners: tx(bsT(), "admin.js.bs_st_hint_border", "A width shows only once a border style is set.") };
 // Labels of the options whose value is not readable as it is (the docs name these).
 const OPTION_NAMES = {
   shadow: { none: "None", sm: "Small", md: "Medium", lg: "Large" },
@@ -77,29 +80,29 @@ const OFFSETS = ["top", "right", "bottom", "left", "z", "scrollmt"];
 /** Whether any breakpoint of node positions it (offsets and stack order only matter then). */
 export const positioned = (node) => Object.values(node.s ?? {}).some((s) => s?.pos && s.pos !== "static");
 
-// Group name, keys (a list, or a function of node and parent), and whether it applies.
+// Group id (the stable key), title, keys (a list, or a function of node and parent), and whether it applies.
 const GROUPS = [
-  ["Layout", (n) => (n.p?.layout === "grid" ? GRID : FLEX), (n) => n.t === "container"],
-  ["In its parent", (_n, parent) => (parent.t === "columns" || parent.p?.layout === "grid" ? ["span", "cs", "rs", "as", "js", "order"] : ["as", "order"]), (_n, parent) => !!parent && HOSTS.has(parent.t)],
-  ["Spacing", ["pt", "pb", "pl", "pr", "mt", "mb", "ml", "mr"], () => true],
-  ["Size", ["w", "minw", "maxw", "h", "minh", "maxh", "aspect", "fit", "objpos", "overflow"], () => true],
-  ["Position", (n) => ["pos", ...(positioned(n) ? OFFSETS : [])], () => true],
-  ["Typography", ["ff", "fs", "fw", "lh", "ls", "ta", "tt", "td", "fst", "color"], () => true],
-  ["Background", ["bg", "bgimg", "grad", "bgsize", "bgpos", "bgrep", "bgatt"], () => true],
-  ["Border", ["radius", "rtl", "rtr", "rbr", "rbl", "bw", "bwt", "bwr", "bwb", "bwl", "bs", "bc"], () => true],
-  ["Effects", ["shadow", "op", "tx", "ty", "sc"], () => true],
-  ["Transform", ["rot", "skx", "sky", "torigin"], () => true],
-  ["Filter", ["blur", "bright", "contrast", "sat", "gray", "hue", "blend", "bblur"], () => true],
-  ["Transition", ["trans", "tdur", "tease", "tdelay"], () => true], // states:false in the table, so only the Normal view lists them
-  ["Visibility", ["display"], () => true],
+  ["Layout", tx(bsT(), "admin.js.bs_sg_layout", "Layout"), (n) => (n.p?.layout === "grid" ? GRID : FLEX), (n) => n.t === "container"],
+  ["Parent", tx(bsT(), "admin.js.bs_sg_parent", "In its parent"), (_n, parent) => (parent.t === "columns" || parent.p?.layout === "grid" ? ["span", "cs", "rs", "as", "js", "order"] : ["as", "order"]), (_n, parent) => !!parent && HOSTS.has(parent.t)],
+  ["Spacing", tx(bsT(), "admin.js.bs_sg_spacing", "Spacing"), ["pt", "pb", "pl", "pr", "mt", "mb", "ml", "mr"], () => true],
+  ["Size", tx(bsT(), "admin.js.bs_sg_size", "Size"), ["w", "minw", "maxw", "h", "minh", "maxh", "aspect", "fit", "objpos", "overflow"], () => true],
+  ["Position", tx(bsT(), "admin.js.bs_sg_position", "Position"), (n) => ["pos", ...(positioned(n) ? OFFSETS : [])], () => true],
+  ["Typography", tx(bsT(), "admin.js.bs_sg_typography", "Typography"), ["ff", "fs", "fw", "lh", "ls", "ta", "tt", "td", "fst", "color"], () => true],
+  ["Background", tx(bsT(), "admin.js.bs_sg_background", "Background"), ["bg", "bgimg", "grad", "bgsize", "bgpos", "bgrep", "bgatt"], () => true],
+  ["Border", tx(bsT(), "admin.js.bs_sg_border", "Border"), ["radius", "rtl", "rtr", "rbr", "rbl", "bw", "bwt", "bwr", "bwb", "bwl", "bs", "bc"], () => true],
+  ["Effects", tx(bsT(), "admin.js.bs_sg_effects", "Effects"), ["shadow", "op", "tx", "ty", "sc"], () => true],
+  ["Transform", tx(bsT(), "admin.js.bs_sg_transform", "Transform"), ["rot", "skx", "sky", "torigin"], () => true],
+  ["Filter", tx(bsT(), "admin.js.bs_sg_filter", "Filter"), ["blur", "bright", "contrast", "sat", "gray", "hue", "blend", "bblur"], () => true],
+  ["Transition", tx(bsT(), "admin.js.bs_sg_transition", "Transition"), ["trans", "tdur", "tease", "tdelay"], () => true], // states:false in the table, so only the Normal view lists them
+  ["Visibility", tx(bsT(), "admin.js.bs_sg_visibility", "Visibility"), ["display"], () => true],
 ];
 
-/** [{name, entries}] of the table entries that apply to node (inside parent, or null at the top), in display order.
+/** [{id, name, entries}] of the table entries that apply to node (inside parent, or null at the top), in display order.
  * In a state (hover, focus, active, parent-hover) only the entries the table flags `states` are listed. `skip` is a set of keys left out. */
 export function groupsFor(table, node, parent = null, state = "", skip = new Set()) {
   const by = new Map(table.filter((e) => (!state || e.states) && !skip.has(e.key)).map((e) => [e.key, e]));
-  return GROUPS.filter(([, , when]) => when(node, parent))
-    .map(([name, keys]) => ({ name, entries: (typeof keys === "function" ? keys(node, parent) : keys).map((k) => by.get(k)).filter(Boolean) }))
+  return GROUPS.filter(([, , , when]) => when(node, parent))
+    .map(([id, name, keys]) => ({ id, name, entries: (typeof keys === "function" ? keys(node, parent) : keys).map((k) => by.get(k)).filter(Boolean) }))
     .filter((g) => g.entries.length);
 }
 
@@ -236,8 +239,8 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const dot = h("span", { class: "hm-bs-dot", "data-dot": "set", hidden: true, "aria-hidden": "true" });
     const vh = h("span", { class: "hm-visually-hidden", hidden: true, text: "A value is set here" });
     const gid = `hm-bs-g${++uid}`;
-    const memo = `${cur.id}:${g.name}`;
-    const open = openGroups.get(memo) ?? initialOpen(g.name, groupHasValue(g.entries, (k) => ownValue(cur, bp, k)), cur);
+    const memo = `${cur.id}:${g.id}`;
+    const open = openGroups.get(memo) ?? initialOpen(g.id, groupHasValue(g.entries, (k) => ownValue(cur, bp, k)), cur);
     const head = h("button", { type: "button", class: "hm-bs-grp__t", id: `${gid}-t`, "aria-expanded": String(open), "aria-controls": `${gid}-r` }, h("span", { text: g.name }), dot, vh);
     const body = h("div", { class: "hm-bs-grp__b", id: `${gid}-r`, hidden: !open }); // collapsed, not removed: the controls keep painting, so a closed header's dot stays right
     head.addEventListener("click", () => {
@@ -248,12 +251,12 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     });
     root.append(h("div", { class: "hm-bs-grp" }, h("div", { class: "hm-bs-grp__h" }, h("h4", { class: "hm-bs-grp__hd" }, head)), body)); // plain blocks: six named regions would crowd the landmark list
     groups.push({ entries: g.entries, dot, vh });
-    const boxed = g.name === "Spacing" && !isTextKind(cur); // the box model shows every side: nothing goes behind More
+    const boxed = g.id === "Spacing" && !isTextKind(cur); // the box model shows every side: nothing goes behind More
     body.append(...primaryRows(g, boxed));
     const more = boxed ? [] : g.more;
     const again = boxed ? [] : g.primary.filter((e) => ALSO_IN_MORE.has(e.key));
     if (more.length || again.length) body.append(moreBlock(g, more, gid, again));
-    else if (GROUP_HINTS[g.name]) body.append(h("p", { class: "hm-muted", text: GROUP_HINTS[g.name] }));
+    else if (GROUP_HINTS[g.id]) body.append(h("p", { class: "hm-muted", text: GROUP_HINTS[g.id] }));
   }
   paintGroups();
   if (refocus) {
@@ -271,12 +274,12 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
       const fields = keys.flatMap((k) => one(k, undefined, { inline: true }));
       return fields.length ? [h("div", { class: "hm-bs-r2" }, ...fields)] : [];
     };
-    switch (g.name) {
+    switch (g.id) {
       case "Layout": {
         const maxw = one("maxw", undefined, { inline: true }); // before the buttons: they write through its apply
         return [...(maxw.length ? [widthRow(by.get("maxw")), labelled("Max width", maxw[0])] : []), ...one("ai", "Align", { buttons: BUTTON_ROWS.ai }), ...pair("gap", "minh")];
       }
-      case "Corners & border":
+      case "Corners":
         return pair("radius", "bw");
       case "Effects":
         return one("shadow", undefined, { buttons: BUTTON_ROWS.shadow });
@@ -333,24 +336,24 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   /** The legacy full rows of the keys behind a group's More toggle, shown or hidden by the toggle (closed, not removed: the controls keep painting). */
   function moreBlock(g, entries, gid, again = []) {
     const keep = new Set([...entries, ...again]); // `again`: primary keys shown here in full too; a value of theirs the icon row cannot show opens it too
-    const key = `${cur.id}:${g.name}:more`;
+    const key = `${cur.id}:${g.id}:more`;
     // A value only More can show (or that the icon row has no button for) opens it, whatever was closed by hand before.
     const hidden = moreHasValue({ more: entries }, (k) => ownValue(cur, bp, k)) || again.some((e) => { const v = ownValue(cur, bp, e.key); return v !== null && !BUTTON_ROWS[e.key].some(([b]) => b === v); });
     const open = hidden || (openGroups.get(key) ?? false);
-    const toggle = h("button", { type: "button", class: "hm-bs-morebtn", "aria-expanded": String(open), "aria-controls": `${gid}-m`, text: `More ${g.name.toLowerCase()} options` });
-    const box = h("div", { class: "hm-bs-grp__more", id: `${gid}-m`, hidden: !open }, ...(GROUP_HINTS[g.name] ? [h("p", { class: "hm-muted", text: GROUP_HINTS[g.name] })] : [])); // the hint sits with the rows it is about (border style and sides)
+    const toggle = h("button", { type: "button", class: "hm-bs-morebtn", "aria-expanded": String(open), "aria-controls": `${gid}-m`, text: g.moreLabel });
+    const box = h("div", { class: "hm-bs-grp__more", id: `${gid}-m`, hidden: !open }, ...(GROUP_HINTS[g.id] ? [h("p", { class: "hm-muted", text: GROUP_HINTS[g.id] })] : [])); // the hint sits with the rows it is about (border style and sides)
     toggle.addEventListener("click", () => {
       const now = toggle.getAttribute("aria-expanded") !== "true";
       toggle.setAttribute("aria-expanded", String(now));
       box.hidden = !now;
       openGroups.set(key, now);
     });
-    const subs = g.sub.map((sub) => ({ name: sub.name, entries: sub.entries.filter((e) => keep.has(e)) })).filter((sub) => sub.entries.length);
+    const subs = g.sub.map((sub) => ({ id: sub.id, name: sub.name, entries: sub.entries.filter((e) => keep.has(e)) })).filter((sub) => sub.entries.length);
     for (const sub of subs) {
       const boxes = sub.entries.map((e) => field(e));
-      const block = h("div", { class: "hm-bs-grp__sub" }, ...(subs.length > 1 && sub.name !== g.name ? [h("h4", { class: "hm-bs-subhead", text: sub.name })] : []), ...boxes);
+      const block = h("div", { class: "hm-bs-grp__sub" }, ...(subs.length > 1 && sub.id !== g.id ? [h("h4", { class: "hm-bs-subhead", text: sub.name })] : []), ...boxes);
       box.append(block);
-      if (sub.name === "Position") position = { fs: block, boxes };
+      if (sub.id === "Position") position = { fs: block, boxes };
     }
     return h("div", { class: "hm-bs-more__w" }, toggle, box);
   }
@@ -383,7 +386,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
 
   function showOffsets() {
     if (!position) return;
-    const want = groupsFor(table, cur, parent).find((g) => g.name === "Position").entries.slice(1);
+    const want = groupsFor(table, cur, parent).find((g) => g.id === "Position").entries.slice(1);
     if ((want.length > 0) === (position.boxes.length > 1)) return;
     for (const b of position.boxes.splice(1)) b.remove();
     const added = want.map((e) => field(e));

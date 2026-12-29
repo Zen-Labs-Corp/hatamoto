@@ -1369,6 +1369,38 @@
       "text": "Shown when the pointer rests on the element."
     },
     {
+      "id": "admin.js.bs_fg_corners",
+      "text": "Corners & border"
+    },
+    {
+      "id": "admin.js.bs_fg_fill",
+      "text": "Fill"
+    },
+    {
+      "id": "admin.js.bs_fg_more_corners",
+      "text": "More corners & border options"
+    },
+    {
+      "id": "admin.js.bs_fg_more_effects",
+      "text": "More effects options"
+    },
+    {
+      "id": "admin.js.bs_fg_more_fill",
+      "text": "More fill options"
+    },
+    {
+      "id": "admin.js.bs_fg_more_layout",
+      "text": "More layout options"
+    },
+    {
+      "id": "admin.js.bs_fg_more_spacing",
+      "text": "More spacing options"
+    },
+    {
+      "id": "admin.js.bs_fg_more_typography",
+      "text": "More typography options"
+    },
+    {
       "id": "admin.js.bs_field_guard",
       "text": "Select the section to remove it: press Esc."
     },
@@ -3102,6 +3134,58 @@
       "text": "Your session ended: sign in again in another tab."
     },
     {
+      "id": "admin.js.bs_sg_background",
+      "text": "Background"
+    },
+    {
+      "id": "admin.js.bs_sg_border",
+      "text": "Border"
+    },
+    {
+      "id": "admin.js.bs_sg_effects",
+      "text": "Effects"
+    },
+    {
+      "id": "admin.js.bs_sg_filter",
+      "text": "Filter"
+    },
+    {
+      "id": "admin.js.bs_sg_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.js.bs_sg_parent",
+      "text": "In its parent"
+    },
+    {
+      "id": "admin.js.bs_sg_position",
+      "text": "Position"
+    },
+    {
+      "id": "admin.js.bs_sg_size",
+      "text": "Size"
+    },
+    {
+      "id": "admin.js.bs_sg_spacing",
+      "text": "Spacing"
+    },
+    {
+      "id": "admin.js.bs_sg_transform",
+      "text": "Transform"
+    },
+    {
+      "id": "admin.js.bs_sg_transition",
+      "text": "Transition"
+    },
+    {
+      "id": "admin.js.bs_sg_typography",
+      "text": "Typography"
+    },
+    {
+      "id": "admin.js.bs_sg_visibility",
+      "text": "Visibility"
+    },
+    {
       "id": "admin.js.bs_sheet_close",
       "text": "Close"
     },
@@ -3135,6 +3219,42 @@
     {
       "id": "admin.js.bs_sheet_title",
       "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.js.bs_short_b",
+      "text": "B"
+    },
+    {
+      "id": "admin.js.bs_short_gap",
+      "text": "Gap"
+    },
+    {
+      "id": "admin.js.bs_short_h",
+      "text": "H"
+    },
+    {
+      "id": "admin.js.bs_short_lh",
+      "text": "LH"
+    },
+    {
+      "id": "admin.js.bs_short_ls",
+      "text": "LS"
+    },
+    {
+      "id": "admin.js.bs_short_r",
+      "text": "R"
+    },
+    {
+      "id": "admin.js.bs_short_sz",
+      "text": "Sz"
+    },
+    {
+      "id": "admin.js.bs_short_w",
+      "text": "W"
+    },
+    {
+      "id": "admin.js.bs_short_wt",
+      "text": "Wt"
     },
     {
       "id": "admin.js.bs_showhide_failed",
@@ -3171,6 +3291,10 @@
     {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
+    },
+    {
+      "id": "admin.js.bs_st_hint_border",
+      "text": "A width shows only once a border style is set."
     },
     {
       "id": "admin.js.bs_start_blank",

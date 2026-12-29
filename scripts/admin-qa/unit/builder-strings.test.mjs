@@ -58,6 +58,10 @@ const pack = {
   "admin.js.bs_ref_missing_name": "[p] gone",
   "admin.js.bs_kind_grid": "[p] grid",
   "admin.js.bs_pm_use_data": "[p] data…",
+  "admin.js.bs_sg_parent": "[p] parent",
+  "admin.js.bs_fg_corners": "[p] corners",
+  "admin.js.bs_fg_more_layout": "[p] more layout",
+  "admin.js.bs_short_gap": "[p] gap",
   "admin.js.bs_pm_scope_set": "[p] {scope} set",
   "admin.js.bs_hdr_section_n": "[p] sec {n}",
   "admin.js.bs_pn_count": "[p] cols",
@@ -288,7 +292,22 @@ test("the Advanced tab fields read the pack", () => {
   assert.equal(pack["admin.js.bs_es_anchor_hint"], "[p] anchor hint");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings"];
+test("the Style tab groups read the pack and keep their ids", async () => {
+  const { groupsFor } = await import(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url));
+  const { figmaGroups, SHORT, PRIMARY } = await import(new URL("../../../backend/web/admin/js/builder/inspgroups.js", import.meta.url));
+  const spec = JSON.parse(readFileSync(new URL("../../../backend/testdata/stylespec/table.json", import.meta.url), "utf8"));
+  const groups = groupsFor(spec, { id: "c", t: "text" }, { id: "p", t: "container" });
+  assert.equal(groups.find((g) => g.id === "Parent").name, "[p] parent");
+  const fg = figmaGroups(groupsFor(spec, { id: "c", t: "container" }, null), { t: "container" });
+  assert.equal(fg.find((g) => g.id === "Corners").name, "[p] corners");
+  assert.deepEqual(fg.find((g) => g.id === "Corners").primary.map((e) => e.key), PRIMARY.Corners);
+  assert.equal(fg.find((g) => g.id === "Layout").moreLabel, "[p] more layout");
+  assert.ok(figmaGroups(groups, { t: "text" }).find((g) => g.id === "Layout").sub.some((s) => s.id === "Parent"));
+  assert.equal(SHORT.gap, "[p] gap");
+  assert.equal(SHORT.mt, "↑");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

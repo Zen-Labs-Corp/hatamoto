@@ -33,7 +33,7 @@ const old = [
   ["Filter", ["blur"]],
   ["Transition", ["trans"]],
   ["Visibility", ["display"]],
-].map(([name, keys]) => ({ name, entries: by(keys) }));
+].map(([name, keys]) => ({ id: name === "In its parent" ? "Parent" : name, name, entries: by(keys) }));
 const keysOf = (gs) => gs.flatMap((g) => g.entries.map((e) => e.key));
 
 test("the six Figma groups in order, every key exactly once", () => {
@@ -70,7 +70,7 @@ test("a text kind lists Typography, Spacing and Effects first and opens the firs
     assert.deepEqual(gs.map((g) => g.name), ["Typography", "Spacing", "Effects", "Layout", "Fill", "Corners & border"], t);
     assert.equal(initialOpen("Typography", false, { t }), true, t);
     assert.equal(initialOpen("Spacing", false, { t }), true, t);
-    for (const closed of ["Effects", "Layout", "Fill", "Corners & border"]) assert.equal(initialOpen(closed, false, { t }), false, `${closed} starts closed`);
+    for (const closed of ["Effects", "Layout", "Fill", "Corners"]) assert.equal(initialOpen(closed, false, { t }), false, `${closed} starts closed`);
   }
   for (const t of ["container", "image", "divider"]) {
     assert.deepEqual(figmaGroups(old, { t }).map((g) => g.name), ["Layout", "Spacing", "Fill", "Corners & border", "Effects", "Typography"], t);
@@ -88,8 +88,8 @@ test("open state: a value set here opens a group, none starts it closed, a secti
   assert.equal(initialOpen("Fill", false, { t: "container" }), false);
   assert.equal(initialOpen("Layout", false, { t: "container" }), true);
   assert.equal(initialOpen("Spacing", false, { t: "container" }), true);
-  assert.equal(initialOpen("Corners & border", false, { t: "container" }), true, "a section opens Corners & border");
-  assert.equal(initialOpen("Corners & border", false, { t: "heading" }), false);
+  assert.equal(initialOpen("Corners", false, { t: "container" }), true, "a section opens Corners & border");
+  assert.equal(initialOpen("Corners", false, { t: "heading" }), false);
   assert.equal(initialOpen("Spacing", false, { t: "heading" }), true, "a text block opens Spacing (margins and the Gap note)");
   assert.equal(initialOpen("Spacing", false, { t: "image" }), false);
   assert.equal(initialOpen("Effects", false, null), false);
