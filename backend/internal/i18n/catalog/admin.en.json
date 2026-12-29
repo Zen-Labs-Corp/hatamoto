@@ -4,6 +4,42 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.error.back_admin",
+      "text": "Back to the admin"
+    },
+    {
+      "id": "admin.error.go_sign_in",
+      "text": "Go to sign in"
+    },
+    {
+      "id": "admin.error.internal",
+      "text": "internal error"
+    },
+    {
+      "id": "admin.error.no_address",
+      "text": "That address does not exist in the admin."
+    },
+    {
+      "id": "admin.error.not_allowed",
+      "text": "Not allowed"
+    },
+    {
+      "id": "admin.error.not_found",
+      "text": "Page not found"
+    },
+    {
+      "id": "admin.error.role_denied",
+      "text": "Your role does not have access to this page."
+    },
+    {
+      "id": "admin.error.something_wrong",
+      "text": "Something went wrong"
+    },
+    {
+      "id": "admin.error.try_again",
+      "text": "Try again"
+    },
+    {
       "id": "admin.language.english",
       "text": "English"
     },

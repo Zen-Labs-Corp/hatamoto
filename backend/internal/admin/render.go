@@ -646,7 +646,7 @@ var errRender = errors.New("admin: render failed")
 // block. A template error becomes a 500 page, never a half-written response.
 func (a *Admin) Render(w http.ResponseWriter, r *http.Request, status int, page string, v *View) {
 	if a.render(w, r, status, page, v) != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		a.httpErrorT(w, r, http.StatusInternalServerError, msgErrInternal)
 	}
 }
 

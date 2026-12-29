@@ -151,7 +151,7 @@ func (a *Admin) RequireCan(act authz.Action) func(http.Handler) http.Handler {
 				if a.fetchError(w, r, http.StatusForbidden, "Your role does not have access to this page.") {
 					return
 				}
-				a.Error(w, r, http.StatusForbidden, "Not allowed", "Your role does not have access to this page.")
+				a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgErrRoleDenied)
 				return
 			}
 			next.ServeHTTP(w, r)
