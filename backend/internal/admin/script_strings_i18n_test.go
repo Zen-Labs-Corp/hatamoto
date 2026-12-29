@@ -172,3 +172,37 @@ func TestAPIKeyFormScriptStrings(t *testing.T) {
 	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/settings/api-keys/new", "owner-token", nil, nil).Body.String(), apiKeyFormDataHMT), "admin.js.clear_all", "admin.js.select_all")
 	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/settings/api-keys", "owner-token", nil, nil).Body.String(), apiKeyListDataHMT), "admin.js.clear_all", "admin.js.select_all")
 }
+
+var (
+	orderListDataHMT  = regexp.MustCompile(`data-hm-orderlist[^>]*data-hm-t="([^"]*)"`)
+	entityFormDataHMT = regexp.MustCompile(`hm-entityform"[^>]*data-hm-t="([^"]*)"`)
+	tagInputDataHMT   = regexp.MustCompile(`data-hm-ti [^>]*data-hm-t="([^"]*)"`)
+)
+
+func TestOrderAndEntityFormScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	order, edit := "/admin/entities/order?type=page", "/admin/entities/"+fid(11).String()
+	for _, p := range []string{order, edit} {
+		if body := c.do("GET", p, "owner-token", nil, nil).Body.String(); strings.Contains(body, "data-hm-t=") {
+			t.Errorf("english %s carries data-hm-t", p)
+		}
+	}
+	pseudoDefault(t, c.rig)
+	wantScriptStrings(t, scriptStrings(t, c.do("GET", order, "owner-token", nil, nil).Body.String(), orderListDataHMT), "admin.js.order_reload", "admin.js.order_failed", "admin.js.order_moved")
+	wantScriptStrings(t, scriptStrings(t, c.do("GET", edit, "owner-token", nil, nil).Body.String(), entityFormDataHMT), "admin.js.unsaved", "admin.js.saving")
+}
+
+func TestTagInputScriptStrings(t *testing.T) {
+	t.Parallel()
+
+	g, ff, _ := newFormRig(t)
+	fm := ff.addForm("Contact", contactFields...)
+	path := "/admin/forms/design/" + fm.ID.String() + "/settings"
+	if body := g.do("GET", path, "owner-token", nil, nil).Body.String(); !strings.Contains(body, "data-hm-ti") || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english forms settings page:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g)
+	wantScriptStrings(t, scriptStrings(t, g.do("GET", path, "owner-token", nil, nil).Body.String(), tagInputDataHMT), "admin.js.remove_name")
+}

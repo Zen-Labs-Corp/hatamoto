@@ -141,18 +141,16 @@
       }
     },
     "web/admin/js": {
-      "total": 124,
+      "total": 121,
       "files": {
         "adminpath.js": 1,
         "blogeditor.js": 64,
         "content.js": 2,
-        "entityform.js": 1,
         "mediaupload.js": 4,
         "menuadd.js": 4,
         "menudrag.js": 2,
         "menukeys.js": 2,
         "menutree.js": 27,
-        "ordering.js": 2,
         "plugincamera.js": 2,
         "pluginframe.js": 6,
         "pluginpanel.js": 1,
@@ -278,12 +276,6 @@
         "shortcuts.js": 15,
         "types.js": 14,
         "validate.js": 2
-      }
-    },
-    "web/admin/js/ui": {
-      "total": 1,
-      "files": {
-        "taginput.js": 1
       }
     },
     "web/admin/layouts": {

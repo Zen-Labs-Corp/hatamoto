@@ -527,6 +527,18 @@
       "text": "on"
     },
     {
+      "id": "admin.js.order_failed",
+      "text": "{name} was not moved. {reason} Reload the page to see the saved order."
+    },
+    {
+      "id": "admin.js.order_moved",
+      "text": "{name} moved to position {pos} of {total}."
+    },
+    {
+      "id": "admin.js.order_reload",
+      "text": "Reload the page and try again."
+    },
+    {
       "id": "admin.js.passkey_add_cancelled",
       "text": "Adding the passkey was cancelled."
     },

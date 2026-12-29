@@ -3,6 +3,8 @@
 // form (the buttons), so nothing here is needed to reorder; the page without
 // this module works the same. Dragging is offered for flat lists only: a tree
 // is moved with the indent and outdent buttons.
+import { tx } from "@hm/shelllogic";
+
 const ROW = /^row-/;
 
 function rows(body) {
@@ -31,7 +33,7 @@ function restoreFocus(root) {
   }
 }
 
-async function post(url, token, id, position) {
+async function post(root, url, token, id, position) {
   const body = new URLSearchParams({ position: String(position) });
   const res = await fetch(`${url}${id}/move`, {
     method: "POST",
@@ -42,7 +44,7 @@ async function post(url, token, id, position) {
   });
   // The server answers 204 when the move worked and an error status with the
   // reason otherwise; a redirect (opaque, status 0) is never a success.
-  return res.ok ? "" : (await res.text().catch(() => "")).trim() || "Reload the page and try again.";
+  return res.ok ? "" : (await res.text().catch(() => "")).trim() || tx(root, "admin.js.order_reload", "Reload the page and try again.");
 }
 
 function drag(root) {
@@ -60,8 +62,13 @@ function drag(root) {
       const tr = evt.item;
       const name = (tr.querySelector("th, td")?.textContent ?? "").replace(/^\s*::/, "").trim();
       const all = rows(body);
-      const err = await post(root.dataset.hmOrderUrl, token, tr.id.replace(ROW, ""), all.indexOf(tr) + 1);
-      say(root, err ? `${name} was not moved. ${err} Reload the page to see the saved order.` : `${name} moved to position ${all.indexOf(tr) + 1} of ${all.length}.`);
+      const err = await post(root, root.dataset.hmOrderUrl, token, tr.id.replace(ROW, ""), all.indexOf(tr) + 1);
+      say(
+        root,
+        err
+          ? tx(root, "admin.js.order_failed", "{name} was not moved. {reason} Reload the page to see the saved order.", { name, reason: err })
+          : tx(root, "admin.js.order_moved", "{name} moved to position {pos} of {total}.", { name, pos: all.indexOf(tr) + 1, total: all.length }),
+      );
     },
   });
 }

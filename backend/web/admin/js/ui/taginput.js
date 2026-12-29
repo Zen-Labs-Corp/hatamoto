@@ -1,5 +1,6 @@
 // Behaviour for the hm/taginput partial: email chips with an inline error and a live region.
 // Nested module (preload only). The caller owns the list; onChange fires for user edits only.
+import { tx } from "@hm/shelllogic";
 import { parseAddresses } from "@hm/ui/emailaddr";
 
 export function mountTagInput(root, { list = [], onChange } = {}) {
@@ -40,7 +41,7 @@ export function mountTagInput(root, { list = [], onChange } = {}) {
       const li = tpl.content.firstElementChild.cloneNode(true);
       li.querySelector("[data-hm-ti-text]").textContent = addr;
       const rm = li.querySelector("[data-hm-ti-remove]");
-      rm.setAttribute("aria-label", "Remove " + addr);
+      rm.setAttribute("aria-label", tx(root, "admin.js.remove_name", "Remove {name}", { name: addr }));
       rm.addEventListener("click", () => {
         remove(addr);
         input.focus();
