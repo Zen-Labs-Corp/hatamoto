@@ -227,7 +227,7 @@ func TestSEOLiveFollowsApexToWWWRedirect(t *testing.T) {
 			srv = httptest.NewServer(mux)
 			defer srv.Close()
 			base := "http://" + tc.start + ":" + portOf(srv.URL)
-			c, err := NewClient(ClientOptions{URL: base, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep, MaxRetries: 0})
+			c, err := NewClient(ClientOptions{URL: base, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep, MaxRetries: 0, Lookup: loopbackLookup})
 			if err != nil {
 				t.Fatal(err)
 			}
