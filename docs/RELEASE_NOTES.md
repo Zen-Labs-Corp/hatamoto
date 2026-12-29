@@ -29,6 +29,11 @@
 - **Compatibility.** Reports of earlier imports keep their old text and badge. In `--json` output a failed file has `"unreachable": true` when the old site did not answer.
 - **Migration.** None. **Rollback floor:** unchanged.
 
+## Next release: a plugin that traps once is tried again on a new instance
+
+- **What.** When a plugin's code traps in a filter, a template function or a `GET` or `HEAD` route, the call now runs once more on a new instance before it fails, so a rare crash of the plugin's runtime no longer shows as a 502 or a missing part of a page. The trapped instance is dropped as before. A timeout is not repeated, and actions and `POST` routes are never run twice. A trap that the retry cures does not count towards the 30-second pause of a failing hook.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: guides that match the screens, and Hobart as a time zone
 
 - **What.** The backup guide shows how to restore with Docker. The first-run guide names the **Finish setup** button, and the redirect guide the **Save redirect** button. Australia/Hobart is in the list of time zones.

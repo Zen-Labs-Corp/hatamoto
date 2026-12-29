@@ -239,6 +239,10 @@ func (g *RouteRegistry) Serve(w http.ResponseWriter, r *http.Request, plugin, re
 			return c.Value, true
 		})
 	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		// A safe method may be run again on a new instance if the guest traps.
+		ctx = wasmhost.WithRetrySafe(ctx)
+	}
 	out, err := g.call(ctx, plugin, routeExport, in)
 	if err != nil {
 		status := http.StatusBadGateway
