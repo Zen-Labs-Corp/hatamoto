@@ -35,6 +35,14 @@
 .hm-usage li:last-child { border-bottom: 0; }
 .hm-usage li > :first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .hm-usage__type { font-size: var(--text-xs); color: var(--text-muted); }
+/* The Used in card leads each row with its kind: a fixed column, the name takes the rest. */
+.hm-usage li > .hm-usage__type { flex: none; min-width: 6ch; }
+.hm-usage__type + a { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+/* "Show all" rows line up with the first five: the card already pads the content. */
+.hm-usage-more > summary, .hm-usage-more .hm-disclosure__body { padding-inline: 0; }
+.hm-usage-more .hm-disclosure__body { padding-block-end: 0; }
+.hm-usage-more[open] > summary { margin-block-end: var(--space-2); }
+.hm-usage-more .hm-usage { border-top: 1px solid var(--border); }
 .hm-usage__go { display: inline-flex; color: var(--text-muted); }
 .hm-usage__go .hm-icon { width: 16px; height: 16px; }
 
