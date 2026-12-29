@@ -460,6 +460,26 @@
       "text": "Press ⌘C to copy."
     },
     {
+      "id": "admin.js.file_too_large",
+      "text": "Too large (the limit is {mb} MB)."
+    },
+    {
+      "id": "admin.js.file_type",
+      "text": "This file type is not allowed."
+    },
+    {
+      "id": "admin.js.loading_audio",
+      "text": "Loading audio…"
+    },
+    {
+      "id": "admin.js.loading_documents",
+      "text": "Loading documents…"
+    },
+    {
+      "id": "admin.js.loading_images",
+      "text": "Loading images…"
+    },
+    {
       "id": "admin.js.msel_choose",
       "text": "Choose {name}"
     },
@@ -499,6 +519,22 @@
       "text": "Passkey sign-in was cancelled."
     },
     {
+      "id": "admin.js.pick_audio",
+      "text": "Choose an audio file"
+    },
+    {
+      "id": "admin.js.pick_document",
+      "text": "Choose a document"
+    },
+    {
+      "id": "admin.js.pick_image",
+      "text": "Choose an image"
+    },
+    {
+      "id": "admin.js.picker_failed",
+      "text": "The library could not be loaded. Close this and try again."
+    },
+    {
       "id": "admin.js.range_end",
       "text": "Start {date}. Pick the end date."
     },
@@ -515,8 +551,39 @@
       "text": "Pick a start date, then an end date."
     },
     {
+      "id": "admin.js.remove_name",
+      "text": "Remove {name}"
+    },
+    {
       "id": "admin.js.try_again",
       "text": "That did not work. Try again."
+    },
+    {
+      "id": "admin.js.untitled_field",
+      "text": "Untitled field"
+    },
+    {
+      "id": "admin.js.upload_failed",
+      "text": "The upload failed."
+    },
+    {
+      "id": "admin.js.upload_files",
+      "text": "Upload {n} files",
+      "plural": {
+        "one": "Upload {n} file"
+      }
+    },
+    {
+      "id": "admin.js.uploading",
+      "text": "Uploading {names}…"
+    },
+    {
+      "id": "admin.js.uploading_pct",
+      "text": "Uploading {names}… {pct}%"
+    },
+    {
+      "id": "admin.js.waiting",
+      "text": "Waiting…"
     },
     {
       "id": "admin.language.english",

@@ -11,10 +11,10 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 114125,
+      "value": 114544,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 114265
+      "cap": 114684
     },
     "editor_js_total_gzip": {
       "value": 328640,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "post-insert edit focus guard no longer needs the clicked tile: editor_js_first_gzip 111336 -> 111507, cap 111476 -> 111647; editor_js_total_gzip 306577 -> 306748, cap 306643 -> 306888 (140 B headroom kept), measured",
-      "date": "2026-12-03"
-    },
     {
       "reason": "post editor cut block and Who can read this card: editor_js_first_gzip 111507 -> 111523, editor_js_total_gzip 306748 -> 306880, admin_css_gzip 72242 -> 72389, measured; caps unchanged",
       "date": "2026-12-07"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7a): the shell, passkey and backup key strings read through tx; editor_js_first_gzip 113855 -> 114125, editor_js_total_gzip 328370 -> 328640, caps move with them",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7b): txn plural helper, shell and content strings read through tx/txn: editor_js_first_gzip 114125 -> 114544, cap 114265 -> 114684 (140 B headroom kept), measured",
       "date": "2026-12-29"
     }
   ]

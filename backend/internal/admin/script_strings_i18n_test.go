@@ -56,6 +56,7 @@ var shellScriptIDs = []string{
 	"admin.chrome.confirm_title", "admin.js.confirm_action", "admin.js.msel_choose", "admin.js.msel_search",
 	"admin.js.msel_no_match", "admin.js.msel_clear", "admin.js.msel_select", "admin.js.msel_none",
 	"admin.js.range_start", "admin.js.range_end", "admin.js.n_selected", "admin.js.range_prev", "admin.js.range_next",
+	"admin.common.cancel", "admin.js.untitled_field", "admin.js.pick_document", "admin.js.pick_audio", "admin.js.pick_image", "admin.js.loading_documents", "admin.js.loading_audio", "admin.js.loading_images", "admin.js.picker_failed", "admin.js.file_type", "admin.js.file_too_large", "admin.js.remove_name", "admin.js.upload_files", "admin.js.uploading", "admin.js.waiting", "admin.js.uploading_pct", "admin.js.upload_failed",
 }
 
 func TestShellScriptStringsEnglishHasNoAttribute(t *testing.T) {
