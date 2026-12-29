@@ -3,6 +3,9 @@
 import { h, focusKept } from "@hm/builder/dom";
 import { sectionCard } from "@hm/builder/sectioncard";
 import { shapeOf, startersFirst } from "@hm/builder/patterns";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /**
  * openSlashPopover({anchorRect, items, onPick, restore}): items are the section items of the palette. anchorRect is the
@@ -14,7 +17,7 @@ export function openSlashPopover({ anchorRect, items, onPick, restore }) {
   const cards = startersFirst(items).map((i) => sectionCard(i, shapeFor, h));
   const byKey = new Map(items.map((i) => [i.key, i]));
   const buttons = () => cards.map((c) => c.firstElementChild);
-  const m = h("div", { class: "hm-bs-slashpop", popover: "auto", role: "dialog", "aria-label": "Insert a section" }, h("p", { class: "hm-bs-slashpop__t", text: "Insert section" }), h("ul", { class: "hm-bs-pal__list hm-bs-slashpop__list" }, ...cards));
+  const m = h("div", { class: "hm-bs-slashpop", popover: "auto", role: "dialog", "aria-label": tx(bsT(), "admin.js.bs_slash_aria", "Insert a section") }, h("p", { class: "hm-bs-slashpop__t", text: tx(bsT(), "admin.js.bs_slash_title", "Insert section") }), h("ul", { class: "hm-bs-pal__list hm-bs-slashpop__list" }, ...cards));
   m.addEventListener("click", (e) => {
     const item = byKey.get(e.target.closest?.("[data-pal]")?.dataset.pal);
     if (!item) return;

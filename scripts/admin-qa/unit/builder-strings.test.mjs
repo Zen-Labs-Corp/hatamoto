@@ -35,6 +35,24 @@ const pack = {
   "admin.js.bs_hist_original": "[p] Original",
   "admin.js.bs_hist_insert": "[p] Insert",
   "admin.js.bs_hist_min_ago": "[p] {n}m",
+  "admin.js.bs_hl_insert_section": "[p] sec {name}",
+  "admin.js.bs_hint_spacer": "[p] space",
+  "admin.js.bs_blurb_hero": "[p] hero",
+  "admin.js.bs_pick_element": "[p] el",
+  "admin.js.bs_pick_n_columns": "[p] {n} cols",
+  "admin.js.bs_nav_n_blocks": "[p] {n} b",
+  "admin.js.bs_nav_hidden": "[p] hid",
+  "admin.js.bs_nav_hidden_on": "[p] hid on {devices}",
+  "admin.js.bs_nav_hidden_on_device": "[p] hid on {device}",
+  "admin.js.bs_nav_on_device": "[p] on {device}",
+  "admin.js.bs_nav_bound": "[p] {name} bound",
+  "admin.js.bs_ck_tablet": "[p] Tab",
+  "admin.js.bs_ck_phone": "[p] Ph",
+  "admin.js.bs_used_on_n": "[p] used {n}",
+  "admin.js.bs_component_hint": "[p] comp",
+  "admin.js.bs_cols_refuse": "[p] refuse",
+  "admin.js.bs_hl_split_text": "[p] split",
+  "admin.js.bs_hl_change_text": "[p] Change text",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -109,7 +127,60 @@ test("history labels and the History panel rows read the pack", async () => {
   assert.equal(ago(300000), "[p] 5m");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history"];
+test("the Insert tab hints, pattern blurbs and picker names read the pack", async () => {
+  const { addLabel, itemsOf } = await import(new URL("../../../backend/web/admin/js/builder/palette.js", import.meta.url));
+  assert.equal(addLabel({ parent: "", index: 0 }, "Hero"), "[p] sec Hero");
+  assert.equal(itemsOf([{ kind: "spacer" }], []).find((i) => i.key === "spacer").hint, "[p] space");
+  const { BLURB } = await import(new URL("../../../backend/web/admin/js/builder/patterns.js", import.meta.url));
+  assert.equal(BLURB.hero, "[p] hero");
+  const { MORE, LAYOUTS } = await import(new URL("../../../backend/web/admin/js/builder/picker.js", import.meta.url));
+  assert.equal(MORE[0].label, "[p] el");
+  assert.equal(LAYOUTS[1].name, "[p] 2 cols");
+});
+
+test("the Layers meta line reads the pack", async () => {
+  const { metaOf } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  const node = { id: "s", t: "container", c: [{ id: "a", t: "text" }, { id: "b", t: "text" }] };
+  assert.ok(metaOf({ section: true, node }).startsWith("[p] 2 b"));
+  assert.equal(metaOf({ section: true, node: { ...node, s: { base: { hide: true } } } }), "[p] 2 b · [p] hid");
+});
+
+test("the Layers hidden badge, device names and bound label read the pack", async () => {
+  const { metaOf, hiddenBadge, label } = await import(new URL("../../../backend/web/admin/js/builder/navigator.js", import.meta.url));
+  const node = { id: "s", t: "container", c: [], s: { md: { hide: true } } };
+  assert.ok(metaOf({ section: true, node }).includes("[p] hid on [p] Tab, [p] Ph"), "device names come from the pack");
+  const mk = () => ({ kids: [], attrs: {}, setAttribute() {}, append(...k) { this.kids.push(...k); }, set textContent(v) { this.kids = [v]; } });
+  const real = globalThis.document.createElement;
+  globalThis.document.createElement = mk;
+  let pill;
+  try {
+    pill = hiddenBadge(null, "sm");
+  } finally {
+    globalThis.document.createElement = real;
+  }
+  assert.equal(pill.kids[0], "[p] hid");
+  assert.equal(pill.kids.at(-1).kids.join(""), " [p] on [p] Ph");
+  assert.equal(label({ t: "text", p: {}, b: { text: "x" } }, [], () => "Text", []), "[p] Text bound");
+});
+
+test("the component usage line and the component palette hint read the pack", async () => {
+  const { usageSummary } = await import(new URL("../../../backend/web/admin/js/builder/reuse.js", import.meta.url));
+  assert.equal(usageSummary(2, false), "[p] used 2");
+  const { reuseItems } = await import(new URL("../../../backend/web/admin/js/builder/reuseops.js", import.meta.url));
+  assert.equal(reuseItems({ blocks: [{ id: "b", name: "B" }] })[0].hint, "[p] comp");
+});
+
+test("the columns refusal and the inline text history label read the pack", async () => {
+  const { REFUSE } = await import(new URL("../../../backend/web/admin/js/builder/columnsops.js", import.meta.url));
+  assert.equal(REFUSE, "[p] refuse");
+  const { mountInline } = await import(new URL("../../../backend/web/admin/js/builder/inlinehtml.js", import.meta.url));
+  let seen = "";
+  const i = mountInline({ run: (ops, o) => ((seen = o.label), true), doc: () => ({ v: 2, nodes: [] }), renderer: {} });
+  i.text("x", "text", "a", true);
+  assert.equal(seen, "[p] Change text");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

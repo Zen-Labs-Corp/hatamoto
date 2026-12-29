@@ -1,7 +1,7 @@
 {
   "metrics": {
     "admin_css_gzip": {
-      "value": 76524,
+      "value": 75661,
       "unit": "bytes",
       "tol_abs": 1024
     },
@@ -11,16 +11,16 @@
       "tol_abs": 512
     },
     "editor_js_first_gzip": {
-      "value": 116203,
+      "value": 116843,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 116220
+      "cap": 116983
     },
     "editor_js_total_gzip": {
-      "value": 343700,
+      "value": 346256,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 344724
+      "cap": 347280
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -125,7 +125,11 @@
       "date": "2026-12-29"
     },
     {
-      "reason": "WordPress import fixes: the rich text editor keeps imported layout markup (editor/keephtml, in the lazy Tiptap kit), editor_js_total_gzip 336214 -> 343700, cap 337238 -> 344724 (1 KiB headroom kept), measured",
+      "reason": "admin script strings (#792 step 7c6): builder Insert tab, palette, patterns, picker, Layers, Pages and Components tabs, component panel and dialog, inline text ops read through tx; editor_js_first_gzip 116080 -> 116601, cap 116220 -> 116741 (140 B headroom kept); editor_js_total_gzip 336214 -> 338651, cap 337238 -> 339675 (1 KiB headroom kept), measured",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "WordPress import fixes: the rich text editor keeps imported layout markup (editor/keephtml, in the lazy Tiptap kit) and the editor's first click no longer scrolls the page; editor_js_first_gzip 116601 -> 116843, cap 116741 -> 116983 (140 B headroom kept); editor_js_total_gzip 338651 -> 346256, cap 339675 -> 347280 (1 KiB headroom kept), measured",
       "date": "2026-12-29"
     }
   ]

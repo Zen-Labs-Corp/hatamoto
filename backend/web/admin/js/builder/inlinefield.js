@@ -3,10 +3,13 @@
 // writes the same props as the canvas editor (html, with the plain text kept in step) through inlineOps.
 import { h, warnNote } from "@hm/builder/dom";
 import { canonHTML, inlineOps, textOf } from "@hm/builder/inlinehtml";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const MARKS = ["underline", "code"]; // on top of the region's bold, italic, strike and link
 const MAX_TEXT = 20000; // the schema's maxLength of a heading/text value
-const LIMIT_MSG = "This text is over the 20,000-character limit. The extra was not kept.";
+const LIMIT_MSG = tx(bsT(), "admin.js.bs_text_over_limit", "This text is over the 20,000-character limit. The extra was not kept.");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The inner html the editor opens with: the marked-up html when there is some, else the plain text. */
@@ -66,7 +69,7 @@ export async function upgrade(field, node, { commit, label, live, current, annou
         ed.setHTML(innerOf(current?.() ?? node)); // back to the stored text: the doc never gets more than the schema allows
         return;
       }
-      commit(ops, { label: "Change Text", coalesce: session.key() });
+      commit(ops, { label: tx(bsT(), "admin.js.bs_hl_change_text", "Change Text"), coalesce: session.key() });
     },
   });
   if (lab) {

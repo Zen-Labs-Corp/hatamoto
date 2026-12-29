@@ -5,13 +5,16 @@
 import { locate, newId, v1Shaped } from "@hm/builder/store";
 import { refName } from "@hm/builder/kindnames";
 import { insertPoint } from "@hm/builder/palette";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** A ref node pointing at a block. */
 export const refNode = (blockId, id = newId()) => ({ id, t: "ref", p: { block: blockId } });
 
 const must = (doc, id) => {
   const loc = locate(doc, id);
-  if (!loc) throw new Error("Element not found.");
+  if (!loc) throw new Error(tx(bsT(), "admin.js.bs_element_not_found", "Element not found."));
   return loc;
 };
 
@@ -39,7 +42,7 @@ export function insertOps(doc, selectedId, nodes, kinds) {
 export function reuseItems(reuse) {
   const items = [
     ...(reuse?.templates ?? []).map((t) => ({ key: `tpl:${t.id}`, name: t.name, hint: t.hint ?? "", group: "Patterns", kind: "template" })),
-    ...(reuse?.blocks ?? []).map((b) => ({ key: `blk:${b.id}`, name: b.name, hint: b.hint ?? "Component", group: "Components", kind: "block" })),
+    ...(reuse?.blocks ?? []).map((b) => ({ key: `blk:${b.id}`, name: b.name, hint: b.hint ?? tx(bsT(), "admin.js.bs_component_hint", "Component"), group: "Components", kind: "block" })),
   ];
   return items.map(({ kind, ...i }) => i);
 }
