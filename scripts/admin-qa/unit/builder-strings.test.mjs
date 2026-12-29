@@ -21,6 +21,7 @@ const pack = {
   "admin.js.bs_field_guard": "[p] guard",
   "admin.js.bs_where": "[p] {name}",
   "admin.js.saving": "[p] Saving",
+  "admin.js.bs_restore_title": "[p] {name}",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -46,12 +47,17 @@ test("mapSaveReply finds the builder owner and the forms owner", () => {
   owner = "[data-hm-bs-t]";
 });
 
+test("the restore title reads the pack", async () => {
+  const nr = await import(new URL("../../../backend/web/admin/js/builder/noderestore.js", import.meta.url));
+  assert.equal(nr.restoreTitle("", "Heading"), "[p] Heading");
+});
+
 test("the field guard and the card tooltip read the pack", () => {
   assert.equal(selinfo.fieldGuard("remove", {}), "[p] guard");
   assert.equal(card.whereText({ name: "Hero" }), "[p] Hero");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen"];
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

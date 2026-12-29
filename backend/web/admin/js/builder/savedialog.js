@@ -2,6 +2,9 @@
 // modal with the name field focused, Cancel then the primary action, Enter submits, Esc cancels.
 // Focus goes back to the opener (native <dialog>). Buttons are clones of the server templates.
 import { h } from "@hm/builder/dom";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 export const clone = (name, text, props) => {
   const b = document.querySelector(`template[data-hm-bs-${name}]`)?.content.firstElementChild?.cloneNode(true);
@@ -21,7 +24,7 @@ export function ask({ title, label, ok, initial = "", onSubmit }) {
     let result = null;
     const input = h("input", { type: "text", class: "hm-field__control", id: "hm-bs-save-name", maxlength: "255", autocomplete: "off", value: initial });
     const problem = h("p", { class: "hm-field__error", role: "alert", hidden: true });
-    const cancel = clone("act", "Cancel", { type: "button" });
+    const cancel = clone("act", tx(bsT(), "admin.common.cancel", "Cancel"), { type: "button" });
     const save = clone("actp", ok, { type: "submit" });
     const form = h(
       "form",
@@ -44,7 +47,7 @@ export function ask({ title, label, ok, initial = "", onSubmit }) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = input.value.trim();
-      if (!name) return fail("Enter a name.");
+      if (!name) return fail(tx(bsT(), "admin.js.bs_enter_name", "Enter a name."));
       problem.hidden = true;
       input.removeAttribute("aria-invalid");
       busy(true);

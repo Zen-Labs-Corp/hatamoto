@@ -794,12 +794,20 @@
       "text": "The command palette did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_compare_versions",
+      "text": "Compare in Versions"
+    },
+    {
       "id": "admin.js.bs_components_tab_failed",
       "text": "The Components tab did not load. Reload the page."
     },
     {
       "id": "admin.js.bs_conflict",
       "text": "Changed somewhere else"
+    },
+    {
+      "id": "admin.js.bs_conflict_banner",
+      "text": "Someone else saved this page while you were editing. Your changes are still here and are not saved yet."
     },
     {
       "id": "admin.js.bs_conflict_reload",
@@ -826,6 +834,14 @@
       "text": "Deleted {name}."
     },
     {
+      "id": "admin.js.bs_dismiss_hints",
+      "text": "Dismiss hints"
+    },
+    {
+      "id": "admin.js.bs_dismiss_note",
+      "text": "Dismiss note"
+    },
+    {
       "id": "admin.js.bs_draft_saved",
       "text": "Draft saved · not live yet"
     },
@@ -846,6 +862,10 @@
       "text": "Editing {device} styles."
     },
     {
+      "id": "admin.js.bs_enter_name",
+      "text": "Enter a name."
+    },
+    {
       "id": "admin.js.bs_field_guard",
       "text": "Select the section to remove it: press Esc."
     },
@@ -856,6 +876,26 @@
     {
       "id": "admin.js.bs_hidden_on",
       "text": "{name} hidden on {device}"
+    },
+    {
+      "id": "admin.js.bs_hint_insert",
+      "text": "{key} insert"
+    },
+    {
+      "id": "admin.js.bs_hint_parent",
+      "text": "{key} parent"
+    },
+    {
+      "id": "admin.js.bs_hint_select",
+      "text": "Click to select"
+    },
+    {
+      "id": "admin.js.bs_hint_spacing",
+      "text": "Drag {bar} to resize spacing, {key} snaps to 8"
+    },
+    {
+      "id": "admin.js.bs_hint_type",
+      "text": "Double-click text to type"
     },
     {
       "id": "admin.js.bs_history_failed",
@@ -878,8 +918,16 @@
       "text": "Inserted {name} to {position}"
     },
     {
+      "id": "admin.js.bs_keep_mine",
+      "text": "Keep my version"
+    },
+    {
       "id": "admin.js.bs_layout_failed",
       "text": "The layout picker did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_load_theirs",
+      "text": "Load their version"
     },
     {
       "id": "admin.js.bs_menu_failed",
@@ -944,12 +992,20 @@
       "text": "position {n} of {total}"
     },
     {
+      "id": "admin.js.bs_preview_bad",
+      "text": "The page could not render."
+    },
+    {
       "id": "admin.js.bs_preview_behind",
       "text": "The page preview fell behind and is reloading."
     },
     {
       "id": "admin.js.bs_preview_failed",
       "text": "The page preview could not be loaded."
+    },
+    {
+      "id": "admin.js.bs_preview_loading",
+      "text": "Loading the preview…"
     },
     {
       "id": "admin.js.bs_preview_open_failed",
@@ -960,8 +1016,28 @@
       "text": "Save the draft first: the preview shows the saved draft."
     },
     {
+      "id": "admin.js.bs_preview_unavailable",
+      "text": "Preview unavailable"
+    },
+    {
       "id": "admin.js.bs_problem",
       "text": "Problem"
+    },
+    {
+      "id": "admin.js.bs_recover_discard",
+      "text": "Discard them"
+    },
+    {
+      "id": "admin.js.bs_recover_kept",
+      "text": "Unsaved changes from your last visit were kept for you."
+    },
+    {
+      "id": "admin.js.bs_recover_restore",
+      "text": "Restore my unsaved changes"
+    },
+    {
+      "id": "admin.js.bs_recover_stale",
+      "text": "Unsaved changes from an older version of this page were kept for you."
     },
     {
       "id": "admin.js.bs_redone",
@@ -976,8 +1052,44 @@
       "text": "Renamed to {name}"
     },
     {
+      "id": "admin.js.bs_restore_element",
+      "text": "Restore this element"
+    },
+    {
       "id": "admin.js.bs_restore_failed",
       "text": "The restore dialog did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_restore_load_failed",
+      "text": "Earlier versions could not be loaded. Try again."
+    },
+    {
+      "id": "admin.js.bs_restore_loading",
+      "text": "Loading earlier versions…"
+    },
+    {
+      "id": "admin.js.bs_restore_none",
+      "text": "No earlier version of this element is saved."
+    },
+    {
+      "id": "admin.js.bs_restore_refused",
+      "text": "This element cannot be restored here."
+    },
+    {
+      "id": "admin.js.bs_restore_same",
+      "text": "Nothing to restore: the element is the same as in that version."
+    },
+    {
+      "id": "admin.js.bs_restore_title",
+      "text": "Restore “{name}” from an earlier version"
+    },
+    {
+      "id": "admin.js.bs_restore_versions",
+      "text": "Earlier versions"
+    },
+    {
+      "id": "admin.js.bs_restored_from",
+      "text": "{name} restored from {when}"
     },
     {
       "id": "admin.js.bs_retrying",
@@ -1044,6 +1156,22 @@
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
     {
+      "id": "admin.js.bs_start_blank",
+      "text": "Start blank"
+    },
+    {
+      "id": "admin.js.bs_start_first",
+      "text": "Insert your first block, one at a time."
+    },
+    {
+      "id": "admin.js.bs_start_patterns",
+      "text": "Pick a starting point, or start blank and insert blocks one at a time."
+    },
+    {
+      "id": "admin.js.bs_start_title",
+      "text": "Start this page"
+    },
+    {
       "id": "admin.js.bs_status_saved",
       "text": "{status} · Saved"
     },
@@ -1058,6 +1186,10 @@
     {
       "id": "admin.js.bs_translations_failed",
       "text": "The translations did not load. Reload the page."
+    },
+    {
+      "id": "admin.js.bs_try_again",
+      "text": "Try again"
     },
     {
       "id": "admin.js.bs_typing_failed",
