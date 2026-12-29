@@ -88,6 +88,15 @@ func TestPasskeySignInScriptStrings(t *testing.T) {
 	}
 	pseudoDefault(t, g.rig)
 	wantScriptStrings(t, scriptStrings(t, g.do("GET", "/admin/login", "", nil, nil).Body.String(), passkeyStatusDataHMT), "admin.js.passkey_cancelled", "admin.sudo.failed")
+
+	g, _ = newPasskeyRig(t)
+	g.tf.passkeys = 1
+	p := g.password(t)
+	if body := g.withPending("GET", "/admin/login/2fa", p, nil).Body.String(); !strings.Contains(body, `id="passkey-status"`) || strings.Contains(body, "data-hm-t=") {
+		t.Errorf("english two-step page:\n%s", firstLines(body, 12))
+	}
+	pseudoDefault(t, g.rig)
+	wantScriptStrings(t, scriptStrings(t, g.withPending("GET", "/admin/login/2fa", p, nil).Body.String(), passkeyStatusDataHMT), "admin.js.passkey_cancelled", "admin.sudo.failed")
 }
 
 func TestPasskeyAddScriptStrings(t *testing.T) {
