@@ -1,9 +1,17 @@
 // The legacy copy purge, the server recovery client and recoveryAction.
 // Run: node --test scripts/admin-qa/unit/recovery.test.mjs
+import { register } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const js = new URL("../../../backend/web/admin/js/", import.meta.url);
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`export async function resolve(s, c, next) {
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("shelllogic.js", js).href)}, shortCircuit: true };
+      return next(s, c);
+    }`),
+);
 const { purgeLegacyCopies } = await import(new URL("recovery.js", js));
 const { createRecovery, recoveryAction } = await import(new URL("editor/autosave.js", js));
 

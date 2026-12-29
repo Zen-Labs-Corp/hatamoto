@@ -3,6 +3,7 @@
 // Fields regions, v1-13's blog editor) builds the same structure. StarterKit
 // runs with link:false so its bundled Link does not collide with EntityLink
 // (both are named "link"): exactly one link mark is registered.
+import { tx } from "@hm/shelllogic";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -11,6 +12,8 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { EntityLink } from "@hm/editor/entitylink";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 /**
  * opts: {placeholder, linkClass, imageClass, siteHosts, entityLinkClass, siteRel,
@@ -24,7 +27,7 @@ import { EntityLink } from "@hm/editor/entitylink";
  */
 export function createEditorExtensions(opts = {}) {
   const {
-    placeholder = "Start typing...",
+    placeholder = tx(editorT(), "admin.js.ed_start_typing", "Start typing..."),
     linkClass = null,
     imageClass = null,
     siteHosts = [],

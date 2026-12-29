@@ -11,11 +11,12 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, next) {
       if (s.startsWith("@tiptap/")) return { url: ${JSON.stringify(stub)}, shortCircuit: true };
+      if (s === "@hm/shelllogic") return { url: ${JSON.stringify(new URL("../shelllogic.js", root).href)}, shortCircuit: true };
       if (s === "@hm/editor/slash") return { url: ${JSON.stringify(new URL("slash.js", root).href)}, shortCircuit: true };
       return next(s, c);
     }`),
 );
-const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands } = await import(new URL("slash.js", root));
+const { SLASH_COMMANDS, SLASH_GROUPS, filterCommands, groupCommands, groupTitle } = await import(new URL("slash.js", root));
 const { BUBBLE_ITEMS } = await import(new URL("bubble.js", root));
 
 test("every slash command has a group, icon and label", () => {
@@ -43,6 +44,14 @@ test("groupCommands keeps each group contiguous", () => {
   assert.deepEqual(seen, SLASH_GROUPS);
 });
 
+test("slash groups are keys and English titles, labels and search are unchanged", () => {
+  assert.deepEqual(SLASH_GROUPS, ["basic", "media"]);
+  assert.equal(groupTitle("basic"), "Basic");
+  assert.equal(groupTitle("media"), "Media and blocks");
+  assert.equal(SLASH_COMMANDS.find((c) => c.id === "h3").label, "Heading 3");
+  assert.equal(filterCommands("bul")[0].id, "bullets");
+});
+
 test("bubble order and labels", () => {
   assert.deepEqual(BUBBLE_ITEMS.map((i) => i.title), ["Bold", "Italic", "Inline code", "Link"]);
   assert.ok(BUBBLE_ITEMS[3].separatorBefore);
@@ -55,6 +64,9 @@ test("the blog editor mounts a hidden toolbar and the kit can show it", async ()
   assert.match(blog, /bar: "hidden"/);
   assert.match(blog, /altKey && e\.shiftKey && !mod && \(e\.code === "KeyT" \|\| e\.key\?\.toLowerCase\(\) === "t"\)/); // Ctrl+Shift+T is the browsers' own
   assert.match(kit, /setBar\(on\)/);
+  assert.match(kit, /button: \(key\) =>/);
+  assert.doesNotMatch(readFileSync(new URL("mount.js", root), "utf8"), /aria-label="\$\{/);
+  assert.doesNotMatch(blog, /aria-label="Link"|Insert image from the library"\]|title === "Insert table"/);
 });
 
 test("sidebar tabs move with the arrow keys and wrap", async () => {

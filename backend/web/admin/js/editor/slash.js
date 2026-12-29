@@ -8,6 +8,9 @@
 import { Extension } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 import { PluginKey, TextSelection } from "@tiptap/pm/state";
+import { tx } from "@hm/shelllogic";
+
+const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
 // 24x24 outline glyphs (Lucide, ISC licence): the same drawing the server icons use, as the editor
 // menus are built in the browser. bubble.js shares glyph().
@@ -56,41 +59,44 @@ const caretInto = (type) => ({ tr, dispatch }) => {
 
 /** ctx supplies what only the page knows: ctx.pickImage(), ctx.uploadImage(), ctx.askEmbed(), ctx.pickGallery(), ctx.pickAudio(), ctx.pickFile(), ctx.askFootnote(). */
 export const SLASH_COMMANDS = [
-  { id: "text", label: "Text", group: "Basic", icon: "text", hint: "", description: "Plain paragraph", keywords: "paragraph p", run: (c) => c.setParagraph() },
-  { id: "h2", label: "Heading 2", group: "Basic", icon: "heading", hint: "##", description: "Section heading", keywords: "title h2 heading", run: (c) => c.setHeading({ level: 2 }) },
-  { id: "h3", label: "Heading 3", group: "Basic", icon: "heading", hint: "###", description: "Sub-section heading", keywords: "h3 heading subtitle", run: (c) => c.setHeading({ level: 3 }) },
-  { id: "h4", label: "Heading 4", group: "Basic", icon: "heading", hint: "####", description: "Small heading", keywords: "h4 heading", run: (c) => c.setHeading({ level: 4 }) },
-  { id: "bullets", label: "Bulleted list", group: "Basic", icon: "list", hint: "-", description: "A simple list", keywords: "ul list unordered bullet", run: (c) => c.toggleBulletList() },
-  { id: "numbers", label: "Numbered list", group: "Basic", icon: "list-ordered", hint: "1.", description: "A list with numbers", keywords: "ol list ordered number", run: (c) => c.toggleOrderedList() },
-  { id: "quote", label: "Quote", group: "Basic", icon: "quote", hint: ">", description: "Capture a quotation", keywords: "blockquote citation", run: (c) => c.toggleBlockquote() },
-  { id: "code", label: "Code block", group: "Basic", icon: "code", hint: "```", description: "A snippet of code", keywords: "pre snippet", run: (c) => c.toggleCodeBlock() },
-  { id: "table", label: "Table", group: "Basic", icon: "table", hint: "", description: "Rows and columns", keywords: "grid", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
-  { id: "image", label: "Image", group: "Media and blocks", icon: "image", hint: "", description: "From the media library", keywords: "picture photo library media", run: (c, ctx) => (ctx.pickImage?.(), c) },
-  { id: "upload", label: "Upload image", group: "Media and blocks", icon: "upload", hint: "", description: "Choose a file from your computer", keywords: "picture photo file", run: (c, ctx) => (ctx.uploadImage?.(), c) },
-  { id: "embed", label: "Embed", group: "Media and blocks", icon: "video", hint: "", description: "From an embed provider", keywords: "youtube vimeo video spotify soundcloud bluesky tweet chart apple music bandcamp", run: (c, ctx) => (ctx.askEmbed?.(), c) },
-  { id: "gallery", label: "Gallery", group: "Media and blocks", icon: "gallery", hint: "", description: "2 to 4 images", keywords: "images photos pictures", run: (c, ctx) => (ctx.pickGallery?.(), c) },
-  { id: "audio", label: "Audio", group: "Media and blocks", icon: "audio", hint: "", description: "From the library", keywords: "podcast sound mp3", run: (c, ctx) => (ctx.pickAudio?.(), c) },
-  { id: "file", label: "File", group: "Media and blocks", icon: "file", hint: "", description: "From the library", keywords: "pdf download document", run: (c, ctx) => (ctx.pickFile?.(), c) },
-  { id: "footnote", label: "Footnote", group: "Media and blocks", icon: "footnote", hint: "", description: "A numbered note", keywords: "note reference", run: (c, ctx) => (ctx.askFootnote?.(), c) },
-  { id: "pullquote", label: "Pull quote", group: "Media and blocks", icon: "pull-quote", hint: "", description: "Lift a line", keywords: "quote", run: (c) => c.insertContent({ type: "pullQuote", content: [{ type: "paragraph" }] }) },
-  { id: "divider", label: "Divider", group: "Basic", icon: "minus", hint: "---", description: "A horizontal line", keywords: "hr rule line separator", run: (c) => c.setHorizontalRule() },
-  { id: "cut", label: "Cut: readers without access stop here", group: "Media and blocks", icon: "minus", hint: "", description: "The public part ends here", run: (c) => c.insertCut() },
-  { id: "callout", label: "Callout", group: "Media and blocks", icon: "info", hint: "", description: "Make a note stand out", keywords: "note info tip warning aside", run: (c) => c.insertContent({ type: "callout", content: [{ type: "paragraph" }] }) },
+  { id: "text", label: tx(editorT(), "admin.js.ed_cmd_text", "Text"), group: "basic", icon: "text", hint: "", description: tx(editorT(), "admin.js.ed_desc_text", "Plain paragraph"), keywords: "paragraph p", run: (c) => c.setParagraph() },
+  { id: "h2", label: tx(editorT(), "admin.js.ed_cmd_heading", "Heading {level}", { level: 2 }), group: "basic", icon: "heading", hint: "##", description: tx(editorT(), "admin.js.ed_desc_h2", "Section heading"), keywords: "title h2 heading", run: (c) => c.setHeading({ level: 2 }) },
+  { id: "h3", label: tx(editorT(), "admin.js.ed_cmd_heading", "Heading {level}", { level: 3 }), group: "basic", icon: "heading", hint: "###", description: tx(editorT(), "admin.js.ed_desc_h3", "Sub-section heading"), keywords: "h3 heading subtitle", run: (c) => c.setHeading({ level: 3 }) },
+  { id: "h4", label: tx(editorT(), "admin.js.ed_cmd_heading", "Heading {level}", { level: 4 }), group: "basic", icon: "heading", hint: "####", description: tx(editorT(), "admin.js.ed_desc_h4", "Small heading"), keywords: "h4 heading", run: (c) => c.setHeading({ level: 4 }) },
+  { id: "bullets", label: tx(editorT(), "admin.js.ed_bullets", "Bulleted list"), group: "basic", icon: "list", hint: "-", description: tx(editorT(), "admin.js.ed_desc_bullets", "A simple list"), keywords: "ul list unordered bullet", run: (c) => c.toggleBulletList() },
+  { id: "numbers", label: tx(editorT(), "admin.js.ed_numbers", "Numbered list"), group: "basic", icon: "list-ordered", hint: "1.", description: tx(editorT(), "admin.js.ed_desc_numbers", "A list with numbers"), keywords: "ol list ordered number", run: (c) => c.toggleOrderedList() },
+  { id: "quote", label: tx(editorT(), "admin.js.ed_quote", "Quote"), group: "basic", icon: "quote", hint: ">", description: tx(editorT(), "admin.js.ed_desc_quote", "Capture a quotation"), keywords: "blockquote citation", run: (c) => c.toggleBlockquote() },
+  { id: "code", label: tx(editorT(), "admin.js.ed_code_block", "Code block"), group: "basic", icon: "code", hint: "```", description: tx(editorT(), "admin.js.ed_desc_code", "A snippet of code"), keywords: "pre snippet", run: (c) => c.toggleCodeBlock() },
+  { id: "table", label: tx(editorT(), "admin.js.ed_lbl_table", "Table"), group: "basic", icon: "table", hint: "", description: tx(editorT(), "admin.js.ed_desc_table", "Rows and columns"), keywords: "grid", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
+  { id: "image", label: tx(editorT(), "admin.js.ed_lbl_image", "Image"), group: "media", icon: "image", hint: "", description: tx(editorT(), "admin.js.ed_desc_image", "From the media library"), keywords: "picture photo library media", run: (c, ctx) => (ctx.pickImage?.(), c) },
+  { id: "upload", label: tx(editorT(), "admin.js.ed_cmd_upload", "Upload image"), group: "media", icon: "upload", hint: "", description: tx(editorT(), "admin.js.ed_desc_upload", "Choose a file from your computer"), keywords: "picture photo file", run: (c, ctx) => (ctx.uploadImage?.(), c) },
+  { id: "embed", label: tx(editorT(), "admin.js.ed_cmd_embed", "Embed"), group: "media", icon: "video", hint: "", description: tx(editorT(), "admin.js.ed_desc_embed", "From an embed provider"), keywords: "youtube vimeo video spotify soundcloud bluesky tweet chart apple music bandcamp", run: (c, ctx) => (ctx.askEmbed?.(), c) },
+  { id: "gallery", label: tx(editorT(), "admin.js.ed_cmd_gallery", "Gallery"), group: "media", icon: "gallery", hint: "", description: tx(editorT(), "admin.js.ed_desc_gallery", "2 to 4 images"), keywords: "images photos pictures", run: (c, ctx) => (ctx.pickGallery?.(), c) },
+  { id: "audio", label: tx(editorT(), "admin.js.ed_cmd_audio", "Audio"), group: "media", icon: "audio", hint: "", description: tx(editorT(), "admin.js.ed_desc_library", "From the library"), keywords: "podcast sound mp3", run: (c, ctx) => (ctx.pickAudio?.(), c) },
+  { id: "file", label: tx(editorT(), "admin.js.ed_cmd_file", "File"), group: "media", icon: "file", hint: "", description: tx(editorT(), "admin.js.ed_desc_library", "From the library"), keywords: "pdf download document", run: (c, ctx) => (ctx.pickFile?.(), c) },
+  { id: "footnote", label: tx(editorT(), "admin.js.ed_cmd_footnote", "Footnote"), group: "media", icon: "footnote", hint: "", description: tx(editorT(), "admin.js.ed_desc_footnote", "A numbered note"), keywords: "note reference", run: (c, ctx) => (ctx.askFootnote?.(), c) },
+  { id: "pullquote", label: tx(editorT(), "admin.js.ed_cmd_pullquote", "Pull quote"), group: "media", icon: "pull-quote", hint: "", description: tx(editorT(), "admin.js.ed_desc_pullquote", "Lift a line"), keywords: "quote", run: (c) => c.insertContent({ type: "pullQuote", content: [{ type: "paragraph" }] }) },
+  { id: "divider", label: tx(editorT(), "admin.js.ed_cmd_divider", "Divider"), group: "basic", icon: "minus", hint: "---", description: tx(editorT(), "admin.js.ed_desc_divider", "A horizontal line"), keywords: "hr rule line separator", run: (c) => c.setHorizontalRule() },
+  { id: "cut", label: tx(editorT(), "admin.js.ed_cmd_cut", "Cut: readers without access stop here"), group: "media", icon: "minus", hint: "", description: tx(editorT(), "admin.js.ed_desc_cut", "The public part ends here"), run: (c) => c.insertCut() },
+  { id: "callout", label: tx(editorT(), "admin.js.ed_cmd_callout", "Callout"), group: "media", icon: "info", hint: "", description: tx(editorT(), "admin.js.ed_desc_callout", "Make a note stand out"), keywords: "note info tip warning aside", run: (c) => c.insertContent({ type: "callout", content: [{ type: "paragraph" }] }) },
   {
     id: "faq",
-    label: "FAQ block", group: "Media and blocks", icon: "help", hint: "",
-    description: "Questions and answers, published as FAQPage data",
+    label: tx(editorT(), "admin.js.ed_cmd_faq", "FAQ block"), group: "media", icon: "help", hint: "",
+    description: tx(editorT(), "admin.js.ed_desc_faq", "Questions and answers, published as FAQPage data"),
     keywords: "questions answers faqpage schema",
     run: (c) =>
       c
         .insertContent({ type: "faq", content: [{ type: "faqItem", content: [{ type: "faqQuestion" }, { type: "faqAnswer", content: [{ type: "paragraph" }] }] }] })
         .command(caretInto("faqQuestion")),
   },
-  { id: "html", label: "HTML block", group: "Media and blocks", icon: "code", hint: "", description: "Raw HTML, cleaned to the allowed tags", keywords: "raw code markup", run: (c) => c.insertContent([{ type: "htmlBlock", attrs: { html: "<p></p>" } }, { type: "paragraph" }]) },
+  { id: "html", label: tx(editorT(), "admin.js.ed_cmd_html", "HTML block"), group: "media", icon: "code", hint: "", description: tx(editorT(), "admin.js.ed_desc_html", "Raw HTML, cleaned to the allowed tags"), keywords: "raw code markup", run: (c) => c.insertContent([{ type: "htmlBlock", attrs: { html: "<p></p>" } }, { type: "paragraph" }]) },
 ];
 
-/** The group titles in display order. */
-export const SLASH_GROUPS = ["Basic", "Media and blocks"];
+/** The group keys in display order. */
+export const SLASH_GROUPS = ["basic", "media"];
+
+/** The title shown for a group key. */
+export const groupTitle = (g) => (g === "basic" ? tx(editorT(), "admin.js.ed_group_basic", "Basic") : tx(editorT(), "admin.js.ed_group_media", "Media and blocks"));
 
 /** Items reordered so each group is contiguous (groups by first appearance), keeping their order inside a group. */
 export function groupCommands(items) {
@@ -161,9 +167,9 @@ function createListbox(editor) {
       list.id = "hm-slash-list";
       list.setAttribute("role", "listbox");
       list.setAttribute("tabindex", "-1"); // a scrolling list needs a focusable stop for axe; real focus stays in the editor
-      list.setAttribute("aria-label", "Insert block");
+      list.setAttribute("aria-label", tx(editorT(), "admin.js.ed_insert_block", "Insert block"));
       const foot = el("div", "hm-slash__foot");
-      for (const [keys, what] of [[["↑", "↓"], "choose"], [["Enter"], "insert"], [["Esc"], "close"]]) {
+      for (const [keys, what] of [[["↑", "↓"], tx(editorT(), "admin.js.ed_slash_choose", "choose")], [["Enter"], tx(editorT(), "admin.js.ed_slash_insert", "insert")], [["Esc"], tx(editorT(), "admin.js.ed_slash_close", "close")]]) {
         const hint = el("span", "");
         for (const k of keys) hint.append(el("kbd", "", k));
         hint.append(` ${what}`);
@@ -183,7 +189,7 @@ function createListbox(editor) {
         box = el("div", "hm-slash__group");
         box.setAttribute("role", "group");
         box.setAttribute("aria-labelledby", gid);
-        const title = el("div", "hm-slash__grouptitle", group);
+        const title = el("div", "hm-slash__grouptitle", groupTitle(group));
         title.id = gid;
         box.append(title);
         list.append(box);

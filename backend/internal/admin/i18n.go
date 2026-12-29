@@ -4,6 +4,7 @@ import (
 	"context"
 	"html/template"
 	"net/http"
+	"slices"
 	"strings"
 
 	"hatamoto.dev/core/internal/entity"
@@ -205,4 +206,13 @@ func adminTrScript(v any, ids ...string) string {
 		return ""
 	}
 	return string(b)
+}
+
+// EditorPage reports whether the page loads the shared editing surface (editor/ and
+// canvas/ scripts): its strings are rendered once, on the hidden [data-hm-editor-t]
+// element in layouts/toasts. A new page that mounts the kit is covered here.
+func (v *View) EditorPage() bool {
+	return slices.ContainsFunc(v.Modules, func(m string) bool {
+		return m == "@hm/editors" || m == "@hm/builder/screen" || strings.HasPrefix(m, "@hm/editor/")
+	})
 }
