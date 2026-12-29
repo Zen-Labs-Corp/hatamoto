@@ -113,6 +113,22 @@ func loneChoice(f *form.FormField, labelled bool) {
 	f.Options = nil
 }
 
+// consentWording makes the sentence next to a consent box the field's label:
+// the label is all a visitor sees. A sentence too long for one goes under the box.
+func consentWording(f *form.FormField) {
+	own := strings.TrimSpace(stripTags(f.Text))
+	switch {
+	case f.Type != form.FieldTypeConsent || own == "":
+	case utf8.RuneCountInString(own) <= maxFormLabel:
+		f.Label = own
+	case f.HelpText == "":
+		f.HelpText = own
+	}
+}
+
+// maxFormLabel is the longest field label, in characters.
+const maxFormLabel = 200
+
 func applyNotification(m *MappedForm, n notification) {
 	var to []string
 	for _, a := range n.To {
@@ -200,6 +216,22 @@ func fieldLogic(show bool, rules []rule, ids map[string]string) (*form.FieldLogi
 		return &form.FieldLogic{FieldID: id, Op: op}, true
 	}
 	return nil, false
+}
+
+// captchaNote is the report note of a form that had a captcha in WordPress.
+// The keys cannot come across (they live in the plugin's settings, which
+// neither the REST API nor an export file holds), so the owner adds them.
+const captchaNote = "had a captcha: the spam check is switched on here, and it runs once captcha keys are set under Forms > Spam protection"
+
+// markCaptcha switches on the spam check of a form that had a captcha. Without
+// captcha keys on the site the form still takes submissions, unchecked, and the
+// form's settings and Spam protection say that keys are missing; once they are
+// set the form asks for the check, as it did in WordPress.
+func markCaptcha(m *MappedForm) {
+	m.Settings.EnableCaptcha = true
+	if !hasString(m.Notes, captchaNote) {
+		m.Notes = append(m.Notes, captchaNote)
+	}
 }
 
 // applyConfirmation sets the success message (text only) and the redirect

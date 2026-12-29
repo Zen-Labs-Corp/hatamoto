@@ -1,6 +1,8 @@
 package server
 
 import (
+	"archive/zip"
+	"bytes"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -39,6 +41,32 @@ func TestServeMedia_HTMLOnDiskIsAnAttachment(t *testing.T) {
 	w = serveMediaFrom(t, dir, "p.png")
 	if w.Header().Get("Content-Type") != "image/png" || w.Header().Get("Content-Disposition") != "" {
 		t.Errorf("an allowlisted image must stay inline: %v", w.Header())
+	}
+}
+
+// An Office document or a ZIP archive is served as a download under its own
+// type, with nothing in it allowed to run in the site's origin.
+func TestServeMedia_DocumentsAreDownloads(t *testing.T) {
+	dir := t.TempDir()
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for _, name := range []string{"[Content_Types].xml", "word/document.xml"} {
+		w, _ := zw.Create(name)
+		w.Write([]byte("<x/>"))
+	}
+	zw.Close()
+	os.WriteFile(filepath.Join(dir, "form.docx"), b.Bytes(), 0o644)
+	os.WriteFile(filepath.Join(dir, "routes.zip"), b.Bytes(), 0o644)
+	for file, want := range map[string]string{
+		"form.docx":  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+		"routes.zip": "application/zip",
+	} {
+		w := serveMediaFrom(t, dir, file)
+		h := w.Header()
+		if w.Code != 200 || h.Get("Content-Type") != want || h.Get("Content-Disposition") != "attachment" ||
+			h.Get("Content-Security-Policy") != "sandbox" || h.Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s served wrong: %d %v", file, w.Code, h)
+		}
 	}
 }
 

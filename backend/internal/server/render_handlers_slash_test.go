@@ -61,7 +61,7 @@ func TestSlashRedirectRouteKinds(t *testing.T) {
 
 func TestSlashRedirectIneligible(t *testing.T) {
 	f := slashFixture(t, true, nil)
-	for _, p := range []string{"/feed.xml", "/api/x", "/media/x"} {
+	for _, p := range []string{"/feed.xml", "/api/x", "/media/x.png", "/media/2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3/x"} {
 		if w := f.get(p); w.Code == http.StatusMovedPermanently {
 			t.Errorf("%s redirected to %q", p, w.Header().Get("Location"))
 		}

@@ -39,6 +39,10 @@ You can upload SVG files (up to 512 KB). Hatamoto cleans every SVG before it sto
 
 A file that cannot be made safe is refused with the reason and, where known, the line: a `DOCTYPE` or entity declaration, broken XML, a root element that is not `svg`, or a file that is empty once cleaned. Pages show an SVG only through an image tag, and the file is served with a policy that blocks scripts if someone opens its address directly.
 
+### Documents and archives
+
+You can upload Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`), OpenDocument files (`.odt`, `.ods`, `.odp`) and ZIP archives, for a booking form or a price list that visitors download. Hatamoto checks that each file is the document its name says, and always sends it as a download, never opened in the browser. Older Office files (`.doc`, `.xls`, `.ppt`) and macro-enabled ones (`.docm` and the like) are not accepted: save them as a PDF or in a current format first. To link one from a page, open the file in the library, press **Copy address** and paste it as the link. The **Documents** tab of the library lists PDF files; other documents are under **All files**.
+
 ### Replace a file
 
 Open a file and use **Replace file** to put new bytes at the same address. The id, file name and address stay the same, so pages and links keep working, and resized copies are rebuilt. The new file must be the same kind and have the same extension (a PNG replaces a PNG). The size difference counts against your storage limit. Public pages are refreshed at once, but browsers and a CDN in front of the site may show the old file for up to a day, so purge the CDN if you need it sooner.

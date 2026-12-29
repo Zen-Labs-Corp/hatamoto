@@ -166,7 +166,7 @@ func TestSEOMapAIOSEO(t *testing.T) {
 	if strings.Join(s.Robots.ExtraLines, "; ") != "User-agent: *; Disallow: /quote-tool/; Disallow: /*?filter=; User-agent: GPTBot; Disallow: /private-gallery/" {
 		t.Errorf("robots = %q", s.Robots.ExtraLines)
 	}
-	for _, want := range []string{"#custom_field-subtitle in Title template: post", "nofollow settings", "#post_content in Description template: page is approximated"} {
+	for _, want := range []string{"#custom_field-subtitle in Title template: post", "nofollow settings", "#post_content can show something slightly different here"} {
 		if !anyHas(append(p.NotMapped, p.Notes...), want) {
 			t.Errorf("missing %q in %v %v", want, p.NotMapped, p.Notes)
 		}

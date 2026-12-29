@@ -188,9 +188,10 @@
       }
     },
     "web/admin/js/editor": {
-      "total": 8,
+      "total": 12,
       "files": {
         "embed.js": 7,
+        "keephtml.js": 4,
         "longform.js": 1
       }
     },
@@ -310,7 +311,7 @@
       }
     },
     "web/admin/pages/import": {
-      "total": 424,
+      "total": 444,
       "files": {
         "csv-dryrun.html": 17,
         "csv-map.html": 18,
@@ -323,9 +324,9 @@
         "platform-scan.html": 24,
         "platform-source.html": 16,
         "progress.html": 11,
-        "report.html": 98,
-        "scan.html": 55,
-        "source.html": 28
+        "report.html": 118,
+        "scan.html": 56,
+        "source.html": 27
       }
     },
     "web/admin/pages/linking": {
@@ -428,7 +429,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1156,
+      "total": 1158,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -456,7 +457,7 @@
         "fonts-google.html": 10,
         "fonts-upload.html": 10,
         "fonts.html": 2,
-        "general.html": 34,
+        "general.html": 36,
         "hosting.html": 79,
         "jobs.html": 4,
         "kits.html": 16,

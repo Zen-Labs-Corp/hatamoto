@@ -142,14 +142,21 @@ type convertOpts struct {
 	// panels are the widgets of the item's SiteOrigin layout by their panel
 	// index (WithPanels).
 	panels map[int]map[string]any
-	raw    bool // the body is raw (paragraphs not wrapped yet)
+	// footnotes is the list of the item's footnotes as HTML (WithFootnotes).
+	footnotes string
+	// bare are shortcode names seen in a Shortcode block: a shortcode without
+	// attributes that is no word in brackets.
+	bare map[string]bool
+	raw  bool // the body is raw (paragraphs not wrapped yet)
 	// forms maps an id-map key ("cf7:7", "gf:3") to the slug of the imported
 	// form; Contact Form 7 also by its bare id or hash.
 	forms map[string]string
 	// diviNonce marks the form placeholders the Divi pass of this conversion
 	// wrote; a data-divi-form element without it is source markup and stays inert.
 	diviNonce string
-	lang      string // site language for texturize (WithSiteLanguage)
+	// post is the WordPress id of the body's post (WithPost).
+	post string
+	lang string // site language for texturize (WithSiteLanguage)
 }
 
 // vcBreak is the block boundary written where a container tag was removed.

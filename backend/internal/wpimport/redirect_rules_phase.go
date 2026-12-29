@@ -106,6 +106,9 @@ func (r *Runner) prepareRedirectRules(ctx context.Context) error {
 	if r.st == nil {
 		return nil
 	}
+	if err := r.loadOwnerChoices(ctx); err != nil {
+		return err
+	}
 	if f := r.opts.RedirectsFile; f != nil {
 		site, err := r.siteLanguage(ctx)
 		if err != nil {

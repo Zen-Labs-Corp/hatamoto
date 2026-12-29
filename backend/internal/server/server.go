@@ -366,6 +366,10 @@ type Server struct {
 	mediaDeleted   *deletedMediaIndex // paths of deleted media history keeps; nil gates none
 	pageCache      *pageCacheService
 
+	// mediaPage serves a page whose address is under /media (see media_page.go);
+	// nil without the rendered site.
+	mediaPage http.Handler
+
 	// staticTrigger turns content changes into debounced static exports. Nil
 	// unless static export is wired (worker process); every call is nil-safe.
 	staticTrigger *statictrigger.Trigger
@@ -662,6 +666,7 @@ func (s *Server) setupDependencies() {
 	} else {
 		s.emailService = emailSvc
 		emailSvc.SetSiteNameSource(s.siteName)
+		emailSvc.SetSiteLocationSource(s.siteLocation)
 		emailSvc.SetRecorder(s.emailLog)
 		s.formConfirmationSender = emailSvc
 		bootCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

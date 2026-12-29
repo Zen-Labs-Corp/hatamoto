@@ -56,6 +56,10 @@ func DesignSection(r *Result) *ReportSection {
 		sec.Lines = append(sec.Lines, ReportLine{Status: LineImported, Label: "Colours", Detail: strings.Join(colours, ", ")})
 	}
 
+	if r.Report != nil && r.Report.ThemeColours != "" {
+		sec.Lines = append(sec.Lines, ReportLine{Status: LineNote, Label: "Colours of blocks", Detail: r.Report.ThemeColours})
+	}
+
 	var fonts []string
 	if f := designText(d.Profile.BodyFont.Family); f != "" {
 		fonts = append(fonts, f+" (body)")

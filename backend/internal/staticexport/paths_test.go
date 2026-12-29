@@ -37,6 +37,8 @@ func TestIsAssetPath(t *testing.T) {
 		"/theme/assets/a.css":              true,
 		"/fonts/a.woff2":                   true,
 		"/media/x.png":                     true,
+		"/media/press":                     false,
+		"/media":                           false,
 		"/p/listings/assets/map.css":       true,
 		"/p/listings/assets/leaflet/l.css": true,
 		"/p/listings/assets/":              false,

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/render"
 )
@@ -43,14 +44,39 @@ func linkIDs(values ...any) []uuid.UUID {
 	return ids
 }
 
-// entityLinkTargets resolves the links in a view's section content and body.
+// entityLinkTargets resolves the links in a view's section content, its body
+// and the props of its builder layout's nodes (a rich text block keeps the
+// <a data-entity-id> links the editor and the importers write).
 func (s *Server) entityLinkTargets(ctx context.Context, v *render.PageView) map[string]string {
 	var contents []any
 	for _, sec := range viewSections(v.Sections, v.Doc) {
 		contents = append(contents, sec.Content)
 	}
 	contents = append(contents, v.Attrs["content"])
+	contents = append(contents, docNodeProps(v.Doc)...)
 	return s.resolveEntityLinks(ctx, linkIDs(contents...))
+}
+
+// docNodeProps is the props map of every node of doc, in document order.
+func docNodeProps(doc *builder.Doc) []any {
+	if doc == nil {
+		return nil
+	}
+	var out []any
+	var walk func([]*builder.Node)
+	walk = func(ns []*builder.Node) {
+		for _, n := range ns {
+			if n == nil {
+				continue
+			}
+			if n.P != nil {
+				out = append(out, n.P)
+			}
+			walk(n.C)
+		}
+	}
+	walk(doc.Nodes)
+	return out
 }
 
 // resolveEntityLinks maps entity ids to their current public paths in one

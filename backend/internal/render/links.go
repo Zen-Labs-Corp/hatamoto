@@ -47,7 +47,7 @@ func EntityLinkIDs(htmlStr string) []string {
 }
 
 // RewriteEntityLinks sets the href of every <a data-entity-id="X"> whose X is a
-// key of hrefs. Everything else in html is copied through byte for byte. The
+// key of hrefs, keeping the stored link's #fragment. Everything else in html is copied through byte for byte. The
 // hrefs come from the URL registry and are root-relative paths; a value that
 // is not (no leading "/", or "//") is ignored.
 func RewriteEntityLinks(htmlStr string, hrefs map[string]string) string {
@@ -82,7 +82,11 @@ func RewriteEntityLinks(htmlStr string, hrefs map[string]string) string {
 		replaced := false
 		for i := range tok.Attr {
 			if tok.Attr[i].Key == "href" {
-				tok.Attr[i].Val, replaced = href, true
+				target := href
+				if _, frag, ok := strings.Cut(tok.Attr[i].Val, "#"); ok && frag != "" && !strings.Contains(href, "#") {
+					target += "#" + frag
+				}
+				tok.Attr[i].Val, replaced = target, true
 			}
 		}
 		if !replaced {

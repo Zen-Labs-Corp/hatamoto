@@ -54,7 +54,33 @@ func (r *Runner) importContentAndComments(ctx context.Context) error {
 	if err := r.importContent(ctx); err != nil {
 		return err
 	}
+	if err := r.keepClosedComments(ctx); err != nil {
+		r.res.Warnings = append(r.res.Warnings, "comments: could not keep them closed where WordPress has them closed: "+err.Error())
+	}
 	return r.importComments(ctx)
+}
+
+// keepClosedComments carries over "no new comments here", so turning comments
+// on does not put a form on every imported page. An item that shows comments is
+// closed; one without any is hidden, as WordPress shows nothing there. An item
+// that has a comment setting of its own already is left as it is.
+func (r *Runner) keepClosedComments(ctx context.Context) error {
+	modes := map[uuid.UUID]comment.Mode{}
+	for i := range r.dump.Items {
+		it := &r.dump.Items[i]
+		info := r.infos[it.ID]
+		if !it.CommentsClosed || info == nil || info.ent == nil {
+			continue
+		}
+		modes[info.ent.ID] = comment.ModeHidden
+		for _, c := range it.Comments {
+			if st, _ := mapWPStatus(c.Approved); st == comment.StatusApproved && isPlainComment(c.Type) {
+				modes[info.ent.ID] = comment.ModeClosed
+				break
+			}
+		}
+	}
+	return comment.SetImportedModes(ctx, r.d.DB, modes)
 }
 
 // mapWPStatus maps a WordPress comment_approved value; known is false for a

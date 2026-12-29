@@ -18,7 +18,7 @@
     {
       "index": 3,
       "tag": "span",
-      "text": "Magna \u0026 exercitation"
+      "text": "Magna & exercitation"
     },
     {
       "index": 4,
@@ -38,7 +38,7 @@
     {
       "index": 7,
       "tag": "span",
-      "text": "Aliquip \u0026 voluptate"
+      "text": "Aliquip & voluptate"
     },
     {
       "index": 8,
@@ -58,7 +58,7 @@
     {
       "index": 11,
       "tag": "span",
-      "text": "Culpa \u0026 elit reprehenderit"
+      "text": "Culpa & elit reprehenderit"
     },
     {
       "index": 12,
@@ -140,12 +140,12 @@
     {
       "index": 0,
       "expect": "Enim laboris",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
           "tag": "span",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 1,
@@ -160,7 +160,7 @@
         {
           "index": 3,
           "tag": "span",
-          "text": "Magna \u0026 exercitation"
+          "text": "Magna & exercitation"
         },
         {
           "index": 4,
@@ -180,7 +180,7 @@
         {
           "index": 7,
           "tag": "span",
-          "text": "Aliquip \u0026 voluptate"
+          "text": "Aliquip & voluptate"
         },
         {
           "index": 8,
@@ -200,7 +200,7 @@
         {
           "index": 11,
           "tag": "span",
-          "text": "Culpa \u0026 elit reprehenderit"
+          "text": "Culpa & elit reprehenderit"
         },
         {
           "index": 12,
@@ -282,7 +282,7 @@
     {
       "index": 13,
       "expect": "178% occaecat et cillum commodo",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -302,7 +302,7 @@
         {
           "index": 3,
           "tag": "span",
-          "text": "Magna \u0026 exercitation"
+          "text": "Magna & exercitation"
         },
         {
           "index": 4,
@@ -322,7 +322,7 @@
         {
           "index": 7,
           "tag": "span",
-          "text": "Aliquip \u0026 voluptate"
+          "text": "Aliquip & voluptate"
         },
         {
           "index": 8,
@@ -342,7 +342,7 @@
         {
           "index": 11,
           "tag": "span",
-          "text": "Culpa \u0026 elit reprehenderit"
+          "text": "Culpa & elit reprehenderit"
         },
         {
           "index": 12,
@@ -352,7 +352,7 @@
         {
           "index": 13,
           "tag": "p",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         },
         {
           "index": 14,
@@ -424,7 +424,7 @@
     {
       "index": 26,
       "expect": "Duis elit velit",
-      "value": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀",
+      "value": "Edited <b>&</b> \"q\" 'q' 日本 😀",
       "nodesAfter": [
         {
           "index": 0,
@@ -444,7 +444,7 @@
         {
           "index": 3,
           "tag": "span",
-          "text": "Magna \u0026 exercitation"
+          "text": "Magna & exercitation"
         },
         {
           "index": 4,
@@ -464,7 +464,7 @@
         {
           "index": 7,
           "tag": "span",
-          "text": "Aliquip \u0026 voluptate"
+          "text": "Aliquip & voluptate"
         },
         {
           "index": 8,
@@ -484,7 +484,7 @@
         {
           "index": 11,
           "tag": "span",
-          "text": "Culpa \u0026 elit reprehenderit"
+          "text": "Culpa & elit reprehenderit"
         },
         {
           "index": 12,
@@ -559,7 +559,7 @@
         {
           "index": 26,
           "tag": "span",
-          "text": "Edited \u003cb\u003e\u0026\u003c/b\u003e \"q\" 'q' 日本 😀"
+          "text": "Edited <b>&</b> \"q\" 'q' 日本 😀"
         }
       ]
     }

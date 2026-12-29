@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -306,5 +307,54 @@ func TestParseSitemapBudgetAndDepth(t *testing.T) {
 	deep := "<urlset>" + strings.Repeat("<a>", 1000)
 	if _, _, err := ParseSitemap([]byte(deep), 10); err == nil {
 		t.Fatal("deep sitemap parsed")
+	}
+}
+
+// An answer cut off in the middle is asked for again, for the API and for files.
+func TestClientRetriesCutAnswers(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1)%2 == 1 {
+			w.Header().Set("Content-Length", "11")
+			fmt.Fprint(w, `{"ok"`)
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		fmt.Fprint(w, `{"ok":true}`)
+	}))
+	defer srv.Close()
+	c, err := NewClient(ClientOptions{URL: srv.URL, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct{ OK bool }
+	if _, err := c.JSON(t.Context(), "/x", nil, &out); err != nil || !out.OK {
+		t.Errorf("API: %v %+v", err, out)
+	}
+	dir := t.TempDir()
+	if _, size, _, err := c.Download(t.Context(), srv.URL+"/a.jpg", dir, 1<<20); err != nil || size != 11 {
+		t.Errorf("file: %d bytes, %v", size, err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 1 {
+		t.Errorf("%d files left, want the finished one only", len(left))
+	}
+}
+
+// A 503 that asks for an hour is a maintenance page: it is not waited for.
+func TestClientDoesNotWaitOutMaintenance(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Retry-After", "3600")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+	c, err := NewClient(ClientOptions{URL: srv.URL, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = c.Do(t.Context(), srv.URL+"/", 1<<10)
+	if he, ok := errors.AsType[*HTTPError](err); !ok || he.Status != http.StatusServiceUnavailable || hits.Load() != 1 {
+		t.Errorf("%d requests, %v; want one and its 503", hits.Load(), err)
 	}
 }

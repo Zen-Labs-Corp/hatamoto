@@ -114,7 +114,10 @@ func aioseoValues(s map[string]any) map[string]any {
 	f.str("separator", global["separator"])
 	f.str("home_title", global["siteTitle"])
 	if strings.EqualFold(strOf(at(global, "schema", "siteRepresents")), "organization") {
-		f.str("org_name", at(global, "schema", "organizationName"))
+		// The default is the tag #site_title: the site's own name, which needs no value here.
+		if name := strOf(at(global, "schema", "organizationName")); !aioseoTagRe.MatchString(name) {
+			f.str("org_name", name)
+		}
 		f.str("org_logo", at(global, "schema", "organizationLogo"))
 	}
 	archives := objAt(s, "searchAppearance", "archives")

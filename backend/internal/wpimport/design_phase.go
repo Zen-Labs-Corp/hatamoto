@@ -179,6 +179,14 @@ func (r *Runner) importLogoIcon(ctx context.Context, res *DesignResult, in *Desi
 		func(u string) siteconfig.UpdateInput { return siteconfig.UpdateInput{FaviconURL: &u} })
 }
 
+// brandSetting is the setting key and admin name of the logo or the site icon.
+func brandSetting(what string) (key, name string) {
+	if what == "icon" {
+		return "site.icon", "Favicon (Settings > General)"
+	}
+	return settingLogo, "Logo (Settings > General)"
+}
+
 // copyBrandImage returns the status of one image: "imported", "kept" or "not found".
 func (r *Runner) copyBrandImage(ctx context.Context, res *DesignResult, what, raw, mime string,
 	current func(*siteconfig.Config) string, update func(string) siteconfig.UpdateInput) string {
@@ -195,6 +203,12 @@ func (r *Runner) copyBrandImage(ctx context.Context, res *DesignResult, what, ra
 	if cfg, err := r.d.Site.Get(ctx); err != nil || current(cfg) != "" {
 		return "kept"
 	}
+	key, name := brandSetting(what)
+	if was, ok := r.settingPrints[key]; ok && was != settingPrint("") {
+		// Set by an earlier run and removed here since: not put back.
+		r.res.KeptSettings = append(r.res.KeptSettings, KeptSetting{Name: name, Here: settingShown(""), WordPress: settingShown(raw)})
+		return "kept"
+	}
 	m, _, _, err := r.download(ctx, raw, mime, what)
 	if err != nil || m.PublicURL == nil {
 		res.Notes = append(res.Notes, "the "+what+" could not be copied")
@@ -204,5 +218,6 @@ func (r *Runner) copyBrandImage(ctx context.Context, res *DesignResult, what, ra
 		res.Notes = append(res.Notes, "the "+what+" could not be saved")
 		return "not found"
 	}
+	r.settingSet(ctx, key, *m.PublicURL)
 	return "imported"
 }

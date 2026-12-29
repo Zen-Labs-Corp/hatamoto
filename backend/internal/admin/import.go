@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -194,6 +195,9 @@ func importTrend(rows []importRunRow, runs []importjob.Run) ui.Tracker {
 		switch runs[i].Status {
 		case importjob.StatusCompleted:
 			kind = "success"
+			if runs[i].Incomplete {
+				kind = "warning"
+			}
 		case importjob.StatusFailed:
 			kind = "danger"
 		case importjob.StatusCanceled, importjob.StatusInterrupted:
@@ -221,6 +225,34 @@ type importSourceData struct {
 	// Failed is the scan that did not finish, shown on this step so the
 	// owner can fix the address or password and scan again.
 	Failed *failedScan
+	// Resync is the note of a re-sync: what was filled in from the last
+	// import and what the owner has to give again. Nil on a first import.
+	Resync *importResync
+	// PasswordHelp is the help of the application password field.
+	PasswordHelp string
+}
+
+// importResync is the callout of a re-sync on the source step.
+type importResync struct{ Title, Text string }
+
+// sourcePasswordHelp is the help of the application password field.
+const sourcePasswordHelp = "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+
+// resyncNote says what a re-sync from run needs from the owner: the
+// application password, or a fresh export file, is never kept after an import.
+func resyncNote(run importjob.Run) (*importResync, string) {
+	n := &importResync{Title: "Re-sync from " + runSource(run)}
+	help := sourcePasswordHelp
+	switch {
+	case run.Kind == importjob.KindWXR:
+		n.Text = "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
+	case run.User != "":
+		n.Text = "The address and username of the last import are filled in. Enter the application password again: it is kept only until an import completes, so it is not stored any more."
+		help = "Enter it again for this re-sync. If you no longer have it, create a new one under Users, Profile, Application Passwords in WordPress. It is used for this import only and never shown again."
+	default:
+		n.Text = "The address of the last import is filled in. Scan the site to see what changed."
+	}
+	return n, help
 }
 
 // importWaiting is the callout that leads back to a run in progress.
@@ -274,6 +306,15 @@ func (a *Admin) renderFailedScan(w http.ResponseWriter, r *http.Request, svc Imp
 	a.renderImportSource(w, r, svc, http.StatusOK, importSourceData{Kind: run.Kind, URL: run.URL, User: run.User, Failed: f})
 }
 
+// importRunBadge is importStatusBadge that tells an import with files missing
+// because the old site did not answer from a complete one.
+func importRunBadge(run *importjob.Run) ui.Badge {
+	if run.Status == importjob.StatusCompleted && run.Incomplete {
+		return ui.Badge{Label: "Incomplete", Kind: "warning"}
+	}
+	return importStatusBadge(run.Status)
+}
+
 func importStatusBadge(status string) ui.Badge {
 	switch status {
 	case importjob.StatusCompleted:
@@ -307,9 +348,12 @@ func (a *Admin) renderImportSource(w http.ResponseWriter, r *http.Request, svc I
 	if d.Kind == "" {
 		d.Kind = importjob.KindREST
 	}
+	if d.PasswordHelp == "" {
+		d.PasswordHelp = sourcePasswordHelp
+	}
 	if runs, err := svc.Recent(r.Context(), 10); err == nil {
 		for _, run := range runs {
-			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(run.Status)})
+			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importRunBadge(&run)})
 		}
 		d.Trend = importTrend(d.Recent, runs)
 		if len(runs) > 0 && d.Failed == nil {
@@ -336,6 +380,7 @@ func (a *Admin) handleImportSource(w http.ResponseWriter, r *http.Request) {
 	if from, err := uuid.Parse(r.URL.Query().Get("from")); err == nil {
 		if run, err := svc.Get(r.Context(), from); err == nil {
 			d.Kind, d.URL, d.User = run.Kind, run.URL, run.User
+			d.Resync, d.PasswordHelp = resyncNote(*run)
 		}
 	}
 	a.renderImportSource(w, r, svc, http.StatusOK, d)
@@ -538,6 +583,7 @@ type importScanData struct {
 	Rep                 *wpimport.Report
 	Existing            bool
 	ModeTitle           string
+	ModeBadge           ui.Badge
 	ModeText            string
 	Stats               []ui.Stat
 	Fidelity            ui.CategoryBar
@@ -547,6 +593,7 @@ type importScanData struct {
 	Permalink           string
 	Detected            []countRow // unused label/value pairs are rendered by name below
 	SEO                 string
+	SEOTitlesOnly       bool // the source holds no canonical and noindex
 	Shortcodes          []countRow
 	ShortcodesConverted []countRow // shortcodes the import turns into blocks, by name
 	FormSources         []formSourceView
@@ -650,13 +697,16 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		return
 	}
 	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
-	if d.Existing {
-		d.ModeTitle = "This site already has content"
-	} else {
-		d.ModeTitle = "This site is empty"
+		SEO: seoName(rep.SEOPlugin), SEOTitlesOnly: rep.SEOTitlesOnly, OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
+	switch {
+	case d.Existing:
+		d.ModeTitle, d.ModeBadge = "This site already has content", ui.Badge{Label: "Site with content", Kind: "warning"}
+	case rep.ImportedItems > 0:
+		d.ModeTitle, d.ModeBadge = "This is a re-sync of your earlier import", ui.Badge{Label: "Re-sync", Kind: "info"}
+	default:
+		d.ModeTitle, d.ModeBadge = "This site is empty", ui.Badge{Label: "Empty site", Kind: "success"}
 	}
-	d.ModeText = importModeText(d.Existing)
+	d.ModeText = importModeText(d.Existing, rep.ImportedItems)
 	d.Shortcodes = shortcodeRows(rep.Shortcodes)
 	d.ShortcodesConverted = shortcodeRows(rep.ShortcodesConverted)
 	for i, n := range rep.LowFidelity {
@@ -672,8 +722,14 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 	a.Render(w, r, http.StatusOK, "import/scan", v)
 }
 
-// importModeText explains the two ways an import treats the target site.
-func importModeText(existing bool) string {
+// importModeText explains the two ways an import treats the target site, and
+// a re-sync of a site that holds only what earlier imports brought in.
+func importModeText(existing bool, imported int) string {
+	if !existing && imported > 0 {
+		return fmt.Sprintf("Your Hatamoto site holds what an earlier import brought from this WordPress site (%d %s) and no content of its own. "+
+			"This run updates those items in place and never makes duplicates, and adds what is new in WordPress. "+
+			"Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step.", imported, plural(imported, "item", "items"))
+	}
 	if existing {
 		return "Your Hatamoto site already has published content, so the import changes nothing about how it works: your URL patterns, site settings and home page stay as they are. " +
 			"Imported pages and posts follow your patterns, and every old WordPress address that moves gets a permanent (301) redirect. " +
@@ -743,9 +799,28 @@ func formSourceViews(src []wpimport.FormSource) []formSourceView {
 		case wpimport.ViaWXR:
 			how = "in the export file"
 		}
+		if fs.Captcha > 0 {
+			how += "; " + captchaFormsLine(fs.Captcha, fs.Count)
+		}
 		out = append(out, formSourceView{Plugin: formPluginName(fs.Plugin), Count: fs.Count, How: how})
 	}
 	return out
+}
+
+// captchaFormsLine tells the owner that n of a plugin's count forms had a
+// captcha: the import switches their spam check on, and it needs keys here.
+func captchaFormsLine(n, count int) string {
+	who, its := "they had", "their"
+	switch {
+	case n < count:
+		who = fmt.Sprintf("%d of them had", n)
+		if n == 1 {
+			its = "its"
+		}
+	case n == 1:
+		who, its = "it had", "its"
+	}
+	return who + " a captcha, so " + its + " spam check is switched on here; it runs once captcha keys are set under Forms > Spam protection"
 }
 
 type importOptionsData struct {
@@ -866,12 +941,13 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		want[t] = true
 	}
 	all := o.Types == nil
-	// A plugin's own content type (wpimport.DefaultOffType) starts unchecked.
+	// A plugin's own content type starts unchecked.
+	off := func(slug string) bool { return wpimport.DefaultOffType(slug) || slices.Contains(rep.OffTypes, slug) }
 	add := func(slug, label string, n int) {
 		if n == 0 {
 			return
 		}
-		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !wpimport.DefaultOffType(slug)) || want[slug]})
+		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !off(slug)) || want[slug]})
 	}
 	add("post", "Posts", rep.Posts)
 	add("page", "Pages", rep.Pages)
@@ -892,9 +968,15 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		label = fmt.Sprintf("Forms (%d)", forms)
 	}
 	d.Types = append(d.Types, optionRow{ID: "opt-forms-on", Name: "forms", Label: label, Value: "1", Checked: !o.NoForms})
-	keep := o.KeepPatterns || existing || rep.PermalinkPattern == ""
+	keep := o.KeepPatterns || existing
+	same := "Most old addresses keep working as they are."
+	if rep.PermalinkPattern == "" {
+		// Post ids, categories and authors cannot be part of a pattern, but the
+		// pages and the page that lists the posts still keep their addresses.
+		same = "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect."
+	}
 	d.Patterns = []ui.RadioCardItem{
-		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: "Most old addresses keep working as they are.", Checked: !keep},
+		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: same, Checked: !keep},
 		{Value: "keep", Title: "Keep this site's URL patterns", Description: "Every moved address gets a 301 redirect.", Checked: keep},
 	}
 	v := a.NewView(w, r, "Import options")
@@ -1264,6 +1346,10 @@ type editGroup struct {
 
 type issueRow struct{ Kind, Item, Message string }
 
+// leftRow is a wp-content address left in an imported item: the item's title
+// and edit link, or only the stored line for runs from before titles were kept.
+type leftRow struct{ Title, Edit, URL string }
+
 type linkRow struct {
 	Path, Note string
 	Link       string // a path on this site, "" when it is not safe to link
@@ -1285,7 +1371,11 @@ type importReportData struct {
 	Warnings  []string
 	Conflicts []linkRow
 	Edits     []editGroup // the overwritten edits, the kept ones, then the kept deletions
-	Left      []string
+	// Kept are the site settings changed here that a re-sync left alone.
+	Kept []wpimport.KeptSetting
+	Left []leftRow
+	// Gone are items of an earlier import that WordPress no longer has.
+	Gone      []string
 	Redirects []linkRow
 	// RuleRedirects counts the redirect rules the run added; they are listed
 	// in their own section, not under Redirects.
@@ -1301,9 +1391,15 @@ type importReportData struct {
 	Low         []lowRow
 	MoreLow     int
 	SiteMode    string
-	SEO         *seoReportView
-	Analytics   *analyticsReportView
-	Comments    *commentsReportView
+	// ModeLine says how the run found the site: empty, with content, or
+	// holding what earlier imports brought in (a re-sync).
+	ModeLine  string
+	SEO       *seoReportView
+	Analytics *analyticsReportView
+	Comments  *commentsReportView
+	// AuditLeftOut are old addresses of form plugin records the import
+	// leaves out on purpose.
+	AuditLeftOut []linkRow
 	// Extra are the custom field and form cards.
 	Extra []extraSectionView
 	// Design is the card of the old site's look; LookURL opens the Pick your look step
@@ -1317,6 +1413,7 @@ type importReportData struct {
 	// (a completed run only); MediaLine is the one-line media summary above them.
 	RetryMedia int
 	MediaLine  string
+	NoAnswer   string // files missing because the old site did not answer, in words
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1358,7 +1455,7 @@ type commentsReportView struct {
 func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
 	v := &commentsReportView{Off: !c.Enabled, Rows: []commentsRow{
 		{"Comments imported", c.Imported, ""}, {"Approved", c.Approved, ""}, {"Waiting for review", c.Pending, ""}, {"Spam", c.Spam, ""}, {"Trash", c.Trash, ""},
-		{"Commenters created", c.CommentersCreated, "(trust capped at known)"}, {"Pingbacks and trackbacks skipped", c.PingsTotal, ""},
+		{"Commenters created", c.CommentersCreated, "(marked as known at most, never as trusted)"}, {"Pingbacks and trackbacks skipped", c.PingsTotal, ""},
 		{"Skipped without an email address", c.SkippedNoEmail, ""}, {"Skipped (page not imported)", c.SkippedNoPost, ""},
 		{"Skipped (empty or too long)", c.SkippedBody, ""}, {"Moved to the top level", c.Reparented, ""},
 		{"Author website addresses dropped", c.URLsDropped, "(not stored)"}}}
@@ -1438,13 +1535,22 @@ func sitePath(p string) string {
 }
 
 func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
-	d := importReportData{Steps: importStepList(4), Run: run, Res: run.Result, Badge: importStatusBadge(run.Status),
+	d := importReportData{Steps: importStepList(4), Run: run, Res: run.Result, Badge: importRunBadge(run),
 		ResyncURL: a.adminPath + importBase + "?from=" + run.ID.String(), ResumeTo: a.runURL(run.ID) + "/resume"}
 	d.Failed = run.Status != importjob.StatusCompleted
 	d.Resumable = d.Failed
 	d.Title = "Import report"
 	if res := run.Result; res != nil {
 		d.SiteMode = string(res.SiteMode)
+		switch {
+		case res.SiteMode == wpimport.ModeExisting:
+			d.ModeLine = "Target site was a site with content when the import began."
+		case res.Report != nil && res.Report.ImportedItems > 0 && res.RunNumber != 1:
+			// A resumed first import (run 1) finds its own items: not a re-sync.
+			d.ModeLine = "This run updated what earlier imports brought from this WordPress site."
+		case res.SiteMode != "":
+			d.ModeLine = "Target site was empty when the import began."
+		}
 		// Redirects counts every redirect the run added: its own for moved
 		// addresses, and the rules from a file, the old site or the link check.
 		if rr := res.RedirectRules; rr != nil {
@@ -1461,6 +1567,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			if n := len(wpimport.FailedMedia(res)); n > 0 {
 				d.RetryMedia = n
 				d.MediaLine = fmt.Sprintf("Media: %d imported, %d not imported.", res.MediaImported+res.MediaReused, n)
+			}
+			if n := res.Unreachable(); n > 0 {
+				d.NoAnswer = fmtNum(int64(n)) + " " + plural(n, "file is", "files are")
 			}
 		}
 		if res.MediaRetried > 0 {
@@ -1488,10 +1597,20 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		if len(res.KeptEdits) > 0 {
 			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
 		}
+		d.Kept = res.KeptSettings
 		if len(res.KeptDeleted) > 0 {
 			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:", Items: res.KeptDeleted})
 		}
-		d.Left = res.WPContentLeft
+		if res.WPContentLeftIn != nil {
+			for _, l := range res.WPContentLeftIn {
+				d.Left = append(d.Left, leftRow{Title: firstOf(l.Title, "(untitled)"), Edit: a.adminPath + "/entities/" + l.EntityID.String() + "/edit", URL: l.URL})
+			}
+		} else {
+			for _, l := range res.WPContentLeft {
+				d.Left = append(d.Left, leftRow{URL: l})
+			}
+		}
+		d.Gone = res.GoneAtSource
 		d.Audit = res.Audit
 		if au := res.Audit; au != nil {
 			for _, f := range append(append([]wpimport.AuditFailure(nil), au.Failures...), au.Unresolved...) {
@@ -1508,6 +1627,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 				{Label: "Do not resolve", Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
 			for _, f := range au.Hidden {
 				d.AuditHidden = append(d.AuditHidden, linkRow{Path: f.URL, Note: f.Reason})
+			}
+			if n := len(au.LeftOut); n > 0 {
+				d.AuditBar.Segments = append(d.AuditBar.Segments, ui.CategorySegment{Label: "Left out on purpose", Value: fmtNum(int64(n)), Kind: "neutral", N: float64(n)})
+			}
+			for _, f := range au.LeftOut {
+				d.AuditLeftOut = append(d.AuditLeftOut, linkRow{Path: f.URL, Note: f.Reason})
 			}
 		}
 		if sr := res.SEO; sr != nil {

@@ -67,7 +67,7 @@ func TestBuilderSectionLines(t *testing.T) {
 		"/: Elementor · 12 mapped · 0 dropped",
 		"/about/: Elementor* · 4 mapped · 1 dropped: Testimonial Carousel (text kept)",
 		"layout left alone",
-		"* rendered HTML only",
+		"* rebuilt from the finished page",
 		"Posts (no builder on type): 3, text kept as clean HTML",
 	} {
 		if !strings.Contains(all, want) {

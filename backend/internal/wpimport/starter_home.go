@@ -44,8 +44,8 @@ func (r *Runner) adoptStarterHome(ctx context.Context) {
 		}
 	}
 	pageSchema, ok := r.schemaOf["page"]
-	if front == nil || front.Type != "page" || front.Status != wpPublish || front.ParentID != "" || !ok {
-		return
+	if front == nil || front.Type != "page" || front.Status != wpPublish || front.ParentID != "" || front.ShopRole != "" || !ok {
+		return // a WooCommerce page on the front is a draft here: the starter home stays (finish)
 	}
 	home, err := r.d.Entities.GetEntityByParentSlug(ctx, nil, "home", pageSchema)
 	if err != nil {

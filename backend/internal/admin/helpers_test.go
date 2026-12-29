@@ -133,6 +133,9 @@ func (f *fakeSite) Update(_ context.Context, in siteconfig.UpdateInput) (*siteco
 	if in.Language != nil {
 		f.cfg.Language = *in.Language
 	}
+	if in.LegacyWPRedirects != nil {
+		f.cfg.LegacyWPRedirects = *in.LegacyWPRedirects
+	}
 	if in.Locales != nil {
 		f.cfg.Locales = *in.Locales
 	}

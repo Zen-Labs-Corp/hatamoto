@@ -63,6 +63,12 @@ type CF7Form struct {
 	HasMail  bool   // mail settings were present
 	// Mail holds the first mail template (_mail) when present.
 	Mail CF7Mail `json:"mail,omitzero"`
+	// Sent is the message the form shows once it has sent (the "mail_sent_ok"
+	// message), "" when the source has none.
+	Sent string `json:"sent,omitzero"`
+	// Mail2 is true when the form's second mail (Mail (2), _mail_2) is on:
+	// usually a receipt to the visitor.
+	Mail2 bool `json:"mail2,omitzero"`
 }
 
 // CF7Mail is the notification mail template of a Contact Form 7 form.

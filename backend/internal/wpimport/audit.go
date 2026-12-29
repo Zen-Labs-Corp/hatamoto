@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+
+	"hatamoto.dev/core/internal/siteaccess"
 )
 
 // Prober asks the new site for a path without following redirects.
@@ -37,13 +39,14 @@ func (p HandlerProber) Hosts() []string {
 	return []string{p.Host}
 }
 
-// Probe implements Prober.
+// Probe implements Prober. It sees the site as it will be once open, also while
+// visitors get a coming soon, maintenance or password page.
 func (p HandlerProber) Probe(ctx context.Context, path string) (int, string, error) {
 	host := p.Host
 	if host == "" {
 		host = "example.test"
 	}
-	req := httptest.NewRequest(http.MethodGet, "http://"+host+path, nil).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodGet, "http://"+host+path, nil).WithContext(siteaccess.WithAudit(ctx))
 	rec := httptest.NewRecorder()
 	p.Handler.ServeHTTP(rec, req)
 	return rec.Code, rec.Header().Get("Location"), nil
@@ -53,6 +56,9 @@ func (p HandlerProber) Probe(ctx context.Context, path string) (int, string, err
 type HTTPProber struct {
 	Base   string
 	Client *http.Client
+	// Again is called with the number of failed addresses after the first pass,
+	// and those are asked for once more when it returns nil. Nil: one pass.
+	Again func(ctx context.Context, failed int) error
 }
 
 // Hosts implements HostedProber.
@@ -105,6 +111,28 @@ type AuditResult struct {
 	// imported for that author is not public yet. Making the person public
 	// gives them a page; a re-run then redirects the old URL to it.
 	Hidden []AuditFailure `json:"hidden,omitempty"`
+	// LeftOut are old URLs of records the import leaves out on purpose (a
+	// form plugin's own post type the old sitemap listed) that answer 404.
+	LeftOut []AuditFailure `json:"left_out,omitempty"`
+}
+
+// leaveOut moves the 404 failures of old URLs the import leaves out on purpose
+// (leftOut: normPath of the old path -> what it is, "MetForm form") into
+// LeftOut.
+func (a *AuditResult) leaveOut(leftOut map[string]string) {
+	if a == nil || len(leftOut) == 0 {
+		return
+	}
+	kept := a.Failures[:0]
+	for _, f := range a.Failures {
+		if w, ok := leftOut[normPath(pathOf(f.URL))]; ok && f.Status == http.StatusNotFound {
+			f.Reason = w + ", not a page: form plugins keep their forms and entries at such addresses, and the import leaves them out on purpose"
+			a.LeftOut = append(a.LeftOut, f)
+			continue
+		}
+		kept = append(kept, f)
+	}
+	a.Failures = kept
 }
 
 // hideAuthors moves the 404 failures of old author archives whose person is
@@ -165,10 +193,11 @@ func Audit(ctx context.Context, siteURL string, oldURLs []string, p Prober) *Aud
 		case err != nil:
 			fail(0, "", err.Error())
 		case status == http.StatusOK && wpQueryAddress(raw):
-			// A redirect rule matches the path only: the site forwards the ?p=
-			// and ?page_id= addresses of imported items by their WordPress id,
-			// and any other WordPress query address is the page at /.
-			fail(status, "", "shows the page at "+u.Path+", not the old page: only the ?p= and ?page_id= addresses of imported posts and pages are forwarded")
+			// A redirect rule matches the path only: the site forwards the ?p=,
+			// ?page_id=, ?cat= and ?tag= addresses of imported items and terms
+			// by their WordPress id, and any other WordPress query address is
+			// the page at /.
+			fail(status, "", "shows the page at "+u.Path+", not the old page: only the ?p=, ?page_id=, ?cat= and ?tag= addresses of imported posts, pages, categories and tags are forwarded")
 		case status == http.StatusOK:
 			res.OK++
 		case status == http.StatusMovedPermanently || status == http.StatusPermanentRedirect:
@@ -190,6 +219,7 @@ func Audit(ctx context.Context, siteURL string, oldURLs []string, p Prober) *Aud
 			fail(status, loc, fmt.Sprintf("answers %d", status))
 		}
 	}
+	res.askAgain(ctx, siteURL, p)
 	return res
 }
 

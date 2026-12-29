@@ -105,6 +105,9 @@ func (r *Runner) seoSitemapExcludes(ctx context.Context, file *SEOFile, existing
 			res.Would = append(res.Would, SEORow{Key: key, Label: label, Current: "No", Value: "Yes"})
 			continue
 		}
+		if !r.settingOpen(seoSettingKey(key), label+" (Settings > SEO)", "No", "Yes") {
+			continue
+		}
 		patch := entity.SchemaSEOPatch{Sitemap: &entity.SchemaSitemapPatch{Exclude: true, Priority: prio, ChangeFreq: freq}}
 		err = r.d.DB.WithTx(ctx, func(tx pgx.Tx) error { return r.d.Entities.PatchSchemaSEOTx(ctx, tx, sc.ID, patch) })
 		var se *entity.SettingsError
@@ -116,6 +119,7 @@ func (r *Runner) seoSitemapExcludes(ctx context.Context, file *SEOFile, existing
 		default:
 			r.d.Entities.SchemaChanged()
 			delete(r.schemas, slug)
+			r.settingSet(ctx, seoSettingKey(key), "Yes")
 			res.Applied = append(res.Applied, SEORow{Key: key, Label: label, Value: "Yes"})
 		}
 	}
@@ -158,6 +162,7 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 
 	var in siteconfig.UpdateInput
 	var rows []SEORow
+	var sets [][2]string // setting keys and the values written
 	wouldRows := func(key, label, current, value string) {
 		if existing && value != "" && value != current {
 			res.Would = append(res.Would, SEORow{Key: key, Label: label, Current: current, Value: value})
@@ -171,13 +176,15 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		// that is a placeholder the organization name may replace.
 		if !existing && (cur.CompanyName == "" || cur.CompanyName == strings.TrimSpace(r.dump.Site.Title)) && name != cur.CompanyName {
 			in.CompanyName = &name
+			sets = append(sets, [2]string{settingName, name})
 			rows = append(rows, SEORow{Key: "kg.name", Label: "Site name (from the organization name)", Value: siteNameValue(name, cur.CompanyName)})
 		}
 	}
 	if logo != "" {
 		wouldRows("kg.logo", "Organization logo", cur.LogoURL, logo)
-		if !existing && cur.LogoURL == "" {
+		if !existing && r.logoOpen(ctx, settingLogo, "Logo (Settings > General)", cur.LogoURL, logo) {
 			in.LogoURL = &logo
+			sets = append(sets, [2]string{settingLogo, logo})
 			rows = append(rows, SEORow{Key: "kg.logo", Label: "Organization logo", Value: logo})
 		}
 	}
@@ -189,8 +196,13 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 		case len(added) > 0 && existing:
 			res.Would = append(res.Would, SEORow{Key: "kg.same_as", Label: "Organization profile links", Current: strings.Join(before, ", "), Value: strings.Join(append(append([]string(nil), before...), added...), ", ")})
 		case len(added) > 0:
+			after := strings.Join(append(append([]string(nil), before...), added...), ", ")
+			if !r.settingOpen(settingSameAs, "Profile addresses (Settings > Locales > Business details)", strings.Join(before, ", "), after) {
+				break
+			}
 			in.BusinessProfile = merged
-			rows = append(rows, SEORow{Key: "kg.same_as", Label: "Organization profile links", Value: strings.Join(append(append([]string(nil), before...), added...), ", ")})
+			sets = append(sets, [2]string{settingSameAs, after})
+			rows = append(rows, SEORow{Key: "kg.same_as", Label: "Organization profile links", Value: after})
 		}
 	}
 	if len(rows) == 0 {
@@ -199,6 +211,9 @@ func (r *Runner) seoOrganization(ctx context.Context, file *SEOFile, live *seoLi
 	if _, err := r.d.Site.Update(ctx, in); err != nil {
 		res.NotMapped = append(res.NotMapped, "Organization details: "+err.Error())
 		return
+	}
+	for _, kv := range sets {
+		r.settingSet(ctx, kv[0], kv[1])
 	}
 	res.Applied = append(res.Applied, rows...)
 }

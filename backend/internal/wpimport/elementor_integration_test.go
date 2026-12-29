@@ -221,7 +221,7 @@ func TestImportElementorREST_Integration(t *testing.T) {
 		t.Fatalf("builder page = %+v, want layout via html", p)
 	}
 	rep := reportText(res)
-	for _, w := range []string{"Elementor*", "approximated"} {
+	for _, w := range []string{"Elementor*", "rebuilt from the finished page"} {
 		if !strings.Contains(rep, w) {
 			t.Errorf("report lacks %q:\n%s", w, rep)
 		}

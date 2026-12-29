@@ -53,7 +53,7 @@ In this guide you claim your new Hatamoto site in the browser. A wizard of seven
 
 7. On **Look**, pick a **Brand colour** for the built-in theme and select **Continue**. It is a six-digit colour code and starts as `#0060df`.
 
-8. On **Content**, choose what your site starts with and select **Continue**:
+8. On **Content**, choose what your site starts with and select **Finish setup** (the button reads **Continue** when the page offers a kit):
 
    - **Start empty**: keep only the starter home page.
    - **Install starter content**: adds a sample home page, About and Contact pages, two blog posts, header and footer menus and a contact form. If it stops part way, choose it again: finished items are skipped.

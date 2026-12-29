@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json/jsontext"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -365,5 +366,111 @@ func TestWordPressImportSEOCLIText_Integration(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("output lacks %q:\n%s", want, text)
 		}
+	}
+}
+
+// A second run of the same source is a re-sync, and the report says so in
+// words an owner reads: the scan names the earlier import instead of "the
+// target site is empty", the line about edited items names the wizard's
+// switch instead of JSON keys, and a wp-content address left in the text comes
+// with the title of its page, not only an id.
+func TestWordPressResyncSaysWhatItIs_Integration(t *testing.T) {
+	r := newWPRig(t, modesSite)
+	dump := modesDump()
+	const chart = modesSite + "/wp-content/uploads/2026/12/downpipe-chart.pdf"
+	dump.Items[3].Content = "<p>Our printed size chart is at " + chart + " if you want a copy.</p>"
+	dump.Items[3].Excerpt = "Our printed size chart is at " + chart + " if you want a copy." // a public read's teaser repeats it
+
+	first := r.run(dump, false)
+	if first.Report.ImportedItems != 0 || strings.Contains(first.Report.ModeNote, "earlier imports") {
+		t.Errorf("first run: %d imported before, note %q", first.Report.ImportedItems, first.Report.ModeNote)
+	}
+	if len(first.WPContentLeftIn) != 1 || first.WPContentLeftIn[0].Title != "Team" || first.WPContentLeftIn[0].URL != chart ||
+		first.WPContentLeftIn[0].EntityID == uuid.Nil {
+		t.Errorf("wp-content left with titles = %+v, want the Team page and the chart", first.WPContentLeftIn)
+	}
+	if len(first.WPContentLeft) != 1 || !strings.HasSuffix(first.WPContentLeft[0], ": "+chart) {
+		t.Errorf("wp-content left = %q, want the id line kept for the command's JSON", first.WPContentLeft)
+	}
+
+	// The owner edits the Hello post here.
+	id := uuid.MustParse(r.str(`SELECT id::text FROM hatamoto_entities WHERE metadata->>'import_key' = 'wp:old.example.test:10'`))
+	name := "Hello, edited here"
+	if _, err := r.deps.Entities.UpdateEntity(r.ctx, id, nil, &entity.UpdateEntityInput{Name: &name}); err != nil {
+		t.Fatal(err)
+	}
+	second := r.run(dump, false)
+	if second.SiteMode != wpimport.ModeEmpty || second.Report.ImportedItems != 4 ||
+		!strings.Contains(second.Report.ModeNote, "holds only what earlier imports of this WordPress site brought in (4 items)") {
+		t.Errorf("re-sync: mode %q, %d imported before, note %q", second.SiteMode, second.Report.ImportedItems, second.Report.ModeNote)
+	}
+	var edits string
+	for _, w := range second.Warnings {
+		if strings.Contains(w, "since the last import") {
+			edits = w
+		}
+	}
+	if edits == "" || strings.Contains(edits, "overwritten_edits") || !strings.Contains(edits, "1 item you edited here since the last import was overwritten") ||
+		!strings.Contains(edits, "Keep my edits on re-import") {
+		t.Errorf("edits line %q, want one in the owner's words that names the wizard switch", edits)
+	}
+}
+
+// What was deleted in WordPress between two imports stays, and the report says so.
+func TestWordPressImportNamesItemsGoneAtSource_Integration(t *testing.T) {
+	r := newWPRig(t, modesSite)
+	if res := r.run(modesDump(), false); len(res.GoneAtSource) != 0 {
+		t.Fatalf("first import: %q", res.GoneAtSource)
+	}
+	d := modesDump()
+	d.Items = append(d.Items[:1:1], d.Items[2:]...) // the post "Other" is gone
+	d.Items[2].Status = "trash"                     // the page "Team" is in the bin
+	res := r.run(d, false)
+	if want := []string{`post "Other" (11)`, `page "Team" (21)`}; !slices.Equal(res.GoneAtSource, want) {
+		t.Errorf("gone = %q, want %q", res.GoneAtSource, want)
+	}
+	if got := r.str(`SELECT status FROM hatamoto_entities WHERE slug='other'`); got != "published" {
+		t.Errorf("other is %s: the import must not touch it", got)
+	}
+	d.Items = d.Items[:1] // an export of posts only says nothing about pages
+	if res = r.run(d, false); !slices.Equal(res.GoneAtSource, []string{`post "Other" (11)`}) {
+		t.Errorf("posts only: gone = %q", res.GoneAtSource)
+	}
+}
+
+// A site moved with one export file for the pages and one for the posts ends up
+// with the settings of both, whichever comes first, and what the owner changed
+// in between stays.
+func TestWordPressImportSplitExports_Integration(t *testing.T) {
+	part := func(typ string) *wpimport.Dump {
+		d := modesDump()
+		d.Items = slices.DeleteFunc(d.Items, func(it wpimport.Item) bool { return it.Type != typ })
+		d.OldURLs = nil
+		if typ == "page" {
+			d.Site.Permalink, d.Site.ShowOnFront, d.Site.FrontPageID = "", "page", 21
+		}
+		return d
+	}
+	const pattern = `SELECT coalesce(settings->>'url_pattern', '') FROM hatamoto_entity_schemas WHERE slug='post'`
+	const home = `SELECT coalesce((SELECT e.name FROM hatamoto_entities e WHERE e.id = c.homepage_entity_id), '') FROM hatamoto_site_config c`
+	for _, order := range [][2]string{{"page", "post"}, {"post", "page"}} {
+		r := newWPRig(t, modesSite)
+		r.run(part(order[0]), false)
+		res := r.run(part(order[1]), false)
+		if got := r.str(pattern); got != "/{year}/{month}/{slug}" {
+			t.Errorf("%v: post pattern %q, want the WordPress one; kept %+v", order, got, res.KeptSettings)
+		}
+		if got := r.str(home); got != "Team" {
+			t.Errorf("%v: home page %q, want Team; kept %+v", order, got, res.KeptSettings)
+		}
+	}
+	r := newWPRig(t, modesSite)
+	r.run(part("page"), false)
+	if _, err := r.db.Pool().Exec(r.ctx, `UPDATE hatamoto_entity_schemas SET settings = settings || '{"url_pattern":"/stories/{slug}"}' WHERE slug='post'`); err != nil {
+		t.Fatal(err)
+	}
+	r.deps.Entities.URLRegistry().Invalidate()
+	if res := r.run(part("post"), false); r.str(pattern) != "/stories/{slug}" || len(res.KeptSettings) == 0 {
+		t.Errorf("the owner's pattern became %q, kept %+v", r.str(pattern), res.KeptSettings)
 	}
 }

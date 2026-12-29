@@ -99,7 +99,7 @@ Rejected:
 
 Link to other pages with a relative path to the Markdown file, for example `[Template functions](../themes/template-funcs.md)`. The publisher rewrites it to the site path, such as `/docs/themes/template-funcs`, and fragments are kept. The lint runs the converter over every page, so raw HTML and the other rejected constructs fail it, and it checks each relative link: a target that is not in the manifest fails, and so does a `#fragment` that matches no heading of the target page (ids are computed the way the layout does). External links are left as they are.
 
-Headings get their `id` attributes **at render time only**, by the layout, from the heading text, with duplicates numbered. The stored content never has ids, because the sanitiser strips them. You therefore cannot hand-write anchors, but a link to `#some-heading` works once the id exists.
+Headings get their `id` attributes **at render time only**, by the layout, from the heading text, with duplicates numbered. The Markdown converter writes no ids, so you cannot hand-write anchors in these docs, but a link to `#some-heading` works once the id exists.
 
 ## House style
 

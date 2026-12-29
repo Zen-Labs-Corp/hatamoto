@@ -157,7 +157,8 @@ func importPlatform(ctx context.Context, deps *wpimport.Deps, f *platformFlags, 
 	}
 	if f.auditURL != "" {
 		// The audit target is the operator's own new site: trusted, unlike the source.
-		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second})}
+		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second}),
+			Again: wpimport.WaitForRedirects(func(msg string) { say("audit", msg) })}
 	}
 	runner, err := platformimport.NewRunner(deps, st, exp, opts)
 	if err != nil {

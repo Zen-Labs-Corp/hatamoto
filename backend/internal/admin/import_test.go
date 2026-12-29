@@ -662,6 +662,27 @@ func TestImportPagesEscapeHostileSourceStrings(t *testing.T) {
 	}
 }
 
+// A form plugin's record the import leaves out on purpose is not counted among
+// the addresses that do not resolve: the report lists it apart.
+func TestImportReportListsLeftOutAddresses(t *testing.T) {
+	g, f, ids := importRig(t)
+	r := f.runs[ids["done"]]
+	res := *r.Result
+	res.Audit = &wpimport.AuditResult{Checked: 3, OK: 2, LeftOut: []wpimport.AuditFailure{
+		{URL: "/metform-form/tree-pruning-enquiry/", Status: 404, Reason: "MetForm form, not a page: left out on purpose"}}}
+	r.Result = &res
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["done"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Left out on purpose", "<h3>Addresses left out on purpose</h3>",
+		"<li>/metform-form/tree-pruning-enquiry/ <span class=\"hm-muted\">MetForm form, not a page: left out on purpose</span></li>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if strings.Contains(body, "Addresses that do not resolve") {
+		t.Error("the left-out address is listed as not resolving")
+	}
+}
+
 // The import wizard's multipart forms never take the CSRF token from the URL.
 func TestImportWizardCSRFNeverFromQuery(t *testing.T) {
 	g, _, ids := importRig(t)
@@ -1015,7 +1036,8 @@ func TestImportTypesPluginTypeUncheckedByDefault(t *testing.T) {
 	g, f, ids := importRig(t)
 	run := f.runs[ids["scanned"]]
 	rep := *run.Report
-	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12}
+	rep.CustomTypes = map[string]int{"portfolio": 2, "3d-flip-book": 12, "venue": 3}
+	rep.OffTypes = []string{"venue"}
 	run.Report = &rep
 	run.Options.Types = nil
 	base := "/admin/settings/import/wordpress/" + ids["scanned"].String()
@@ -1079,6 +1101,28 @@ func TestImportScanListsUnsupportedFormPluginsAndCF7Hint(t *testing.T) {
 	}
 	if strings.Contains(body, "Contact Form 7 (1): needs an export file") || strings.Contains(body, "Contact Form 7: form markup is removed") {
 		t.Error("Contact Form 7 is a form source, not an unsupported plugin, and has no export upload")
+	}
+}
+
+// The scan's Forms row says which forms had a captcha and that their spam
+// check needs keys here.
+func TestImportScanSaysWhichFormsHadACaptcha(t *testing.T) {
+	g, f, ids := importRig(t)
+	rep := *f.runs[ids["scanned"]].Report
+	rep.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginCF7, Count: 2, Via: wpimport.ViaREST, Captcha: 2},
+		{Plugin: wpimport.PluginWPForms, Count: 3, Via: wpimport.ViaREST, Captcha: 1}}
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{
+		"Contact Form 7 (2): read with the app password; they had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms &gt; Spam protection",
+		"WPForms (3): read with the app password; 1 of them had a captcha, so its spam check is switched on here",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("scan page lacks %q", want)
+		}
+	}
+	if got := captchaFormsLine(1, 1); !strings.HasPrefix(got, "it had a captcha, so its spam check") {
+		t.Errorf("one form: %q", got)
 	}
 }
 
@@ -1161,6 +1205,23 @@ func TestImportReportCountsRuleRedirects(t *testing.T) {
 	}
 	if !strings.Contains(body, `<dt class="hm-statcard__label">Redirects</dt><dd class="hm-statcard__value">2</dd>`) {
 		t.Error("Redirects tile does not count the rules")
+	}
+}
+
+// A site with WooCommerce gets a Shop row that says plainly what does not come
+// across; a site without one shows none.
+func TestImportScanShowsShopRow(t *testing.T) {
+	g, f, ids := importRig(t)
+	plain := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if strings.Contains(plain, "<dt>Shop</dt>") {
+		t.Error("Shop row shown for a site without a shop")
+	}
+	rep := *f.runs[ids["scanned"]].Report
+	rep.Shop = "WooCommerce: shop functions do not come across, Hatamoto has no shop."
+	f.runs[ids["scanned"]].Report = &rep
+	body := g.do("GET", "/admin/settings/import/wordpress/"+ids["scanned"].String(), "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, "<dt>Shop</dt><dd>WooCommerce: shop functions do not come across, Hatamoto has no shop.</dd>") {
+		t.Error("scan page lacks the Shop row")
 	}
 }
 

@@ -5,6 +5,8 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"os"
+	"regexp"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -51,6 +53,11 @@ func (m *Manager) record(ctx context.Context, id uuid.UUID, source string) (*rec
 	return r, nil
 }
 
+// unreachableRe finds an ItemError marked Unreachable in a stored report
+// without decoding it, which can take megabytes. Quotes inside a JSON string
+// are escaped, so text of the old site cannot match.
+var unreachableRe = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`"unreachable"\s*:\s*true`) })
+
 func (r *record) hasReport() bool { return len(r.report) > 2 }
 
 // effective is the status the wizard shows: a run that says it is running but
@@ -87,8 +94,11 @@ type Run struct {
 	Platform       *platformimport.Report
 	PlatformResult *platformimport.Result
 	Error          string
-	Started        time.Time
-	Finished       *time.Time
+	// Incomplete: a WordPress import ran to its end, but files are missing
+	// because the old site did not answer. Set by Recent too.
+	Incomplete bool
+	Started    time.Time
+	Finished   *time.Time
 	// NeedsCredentials: resuming asks for the password or the file again.
 	NeedsCredentials bool
 	Progress         []string
@@ -166,6 +176,7 @@ func (m *Manager) view(rec *record, j *job) *Run {
 	if rec.st.Options != nil {
 		run.Options = *rec.st.Options
 	}
+	run.Incomplete = run.Status == StatusCompleted && unreachableRe().Match(rec.report)
 	if j != nil {
 		run.Progress = j.tail()
 	}

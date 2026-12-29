@@ -58,8 +58,8 @@ func (r *Runner) selectItems() []*Item {
 
 // itemStatus maps a WordPress status; members-only content becomes a draft.
 func itemStatus(it *Item) entity.EntityStatus {
-	if it.Protected {
-		return entity.StatusDraft
+	if it.Protected || it.ShopRole != "" {
+		return entity.StatusDraft // a WooCommerce page does nothing without the shop
 	}
 	switch it.Status {
 	case wpPublish:
@@ -76,7 +76,7 @@ func itemStatus(it *Item) entity.EntityStatus {
 // body converts an item's HTML and rewrites its links. withEntities resolves
 // internal links to imported entities (the second pass).
 func (r *Runner) body(ctx context.Context, it *Item, withEntities bool) (string, Converted, RewriteStats) {
-	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]))
+	out, conv, st := r.bodyOf(ctx, it.Content, withEntities, WithPanels(it.Meta[siteOriginPanelsKey]), WithPost(it.ID), WithFootnotes(it.Meta[footnotesKey]))
 	if !withEntities {
 		r.countFormRefs(conv)
 		r.recordDeviceRows(it, conv)
@@ -117,6 +117,7 @@ func (r *Runner) newRewriter(ctx context.Context, withEntities bool) *Rewriter {
 		// lookup error nothing resolves, which leaves the links as they were.
 		site, _ := r.siteLanguage(ctx)
 		rw.Entity = func(p string, q url.Values) (EntityRef, bool) { return r.entityFor(site, p, q) }
+		rw.Attachment = r.attachmentFile(ctx)
 	}
 	return rw
 }
@@ -276,7 +277,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 		}
 	}
 	if s := it.SEO; s.Title != "" || s.Description != "" || s.NoIndex || s.NoFollow || s.OGImage != "" || s.Canonical != "" {
-		putSEOTitle(attrs, s)
+		defaults, sep, renamed := r.titleDefaults(ctx, it)
+		title, exact := ownTitle(s, it.Title, r.dump.Site.Title, sep, renamed, defaults)
+		putSEOTitle(attrs, SEO{Title: title, TitleExact: exact})
 		if s.Description != "" {
 			attrs["meta_description"] = s.Description
 		}
@@ -345,6 +348,9 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 	if it.Lang != "" {
 		wp["lang"] = it.Lang
 	}
+	if it.Sticky {
+		wp["sticky"] = true // kept with the post: Hatamoto has no pinned posts to map it to
+	}
 	meta, _ := jsonx.Marshal(map[string]any{"wordpress": wp})
 	site, err := r.siteLanguage(ctx)
 	if err != nil {
@@ -383,6 +389,7 @@ func (r *Runner) buildItem(ctx context.Context, it *Item, withEntities bool) (en
 			ii.ParentKey = r.key(it.ParentID)
 		}
 	}
+	ii.Slug = r.slugOffServerPaths(ctx, it, ii, site)
 	if id, ok := r.authorIDs[it.AuthorKey]; ok {
 		ii.BylinePersonID = &id
 	}
@@ -469,17 +476,49 @@ func (r *Runner) importContent(ctx context.Context) error {
 	if err := flush(); err != nil {
 		return err
 	}
+	if err := r.listGoneAtSource(ctx); err != nil {
+		return err
+	}
 	if w := renamedWarning(r.renamed); w != "" {
 		r.res.Warnings = append(r.res.Warnings, w)
 	}
-	if n := len(r.res.OverwrittenEdits); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were overwritten with the WordPress version (see overwritten_edits; use --keep-edited to leave them alone)", n))
-	}
-	if n := len(r.res.KeptEdits); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items edited in Hatamoto since the last import were left as they are (see kept_edits)", n))
+	if w := editsWarning(len(r.res.OverwrittenEdits), len(r.res.KeptEdits)); w != "" {
+		r.res.Warnings = append(r.res.Warnings, w)
 	}
 	if r.orphans > 0 {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items were imported without their parent page, which you deleted here after an earlier import", r.orphans))
+	}
+	return nil
+}
+
+// listGoneAtSource notes the published items of an earlier run that the source
+// no longer has. The import never deletes, so without this list a post deleted
+// in WordPress stays public with nobody told. Only content types this source
+// brought items of are compared: an export of posts alone says nothing about
+// pages.
+func (r *Runner) listGoneAtSource(ctx context.Context) error {
+	seen, schemas := map[string]bool{}, map[string]bool{}
+	for i := range r.dump.Items {
+		it := &r.dump.Items[i]
+		if it.Status == wpTrash {
+			continue
+		}
+		seen[it.ID] = true
+		if slug, ok := r.schemaOf[it.Type]; ok {
+			schemas[slug] = true
+		}
+	}
+	live, err := r.st.PublishedEntities(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range live {
+		if !seen[e.SourceID] && schemas[e.Schema] {
+			r.res.GoneAtSource = append(r.res.GoneAtSource, fmt.Sprintf("%s %q (%s)", e.Schema, e.Name, e.SourceID))
+		}
+	}
+	if n := len(r.res.GoneAtSource); n > 0 {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items of an earlier import are not in WordPress any more but still public here. The report lists them under Not in WordPress any more; the import never deletes", n))
 	}
 	return nil
 }
@@ -627,7 +666,8 @@ func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResul
 	r.assignTerms(ctx, it, ent)
 }
 
-// assignTerms replaces the entity's terms with the item's categories and custom terms.
+// assignTerms replaces the entity's terms with the item's categories and custom
+// terms, unless the owner chose others and they are to be kept.
 func (r *Runner) assignTerms(ctx context.Context, it *Item, ent *entity.Entity) {
 	var ids []uuid.UUID
 	for _, t := range it.Terms {
@@ -638,8 +678,15 @@ func (r *Runner) assignTerms(ctx context.Context, it *Item, ent *entity.Entity) 
 	if len(ids) > 64 {
 		ids = ids[:64]
 	}
+	if r.keepTerms(it, ids) {
+		return
+	}
 	if err := r.d.Taxonomy.ReplaceEntityTerms(ctx, ent.ID, ids); err != nil {
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("terms of %q: %v", it.Title, err))
+		return
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindEntityTerms, it.ID, ent.ID, termsHash(ids)); err != nil {
+		r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 	}
 }
 
@@ -747,4 +794,22 @@ func attrOf(ii entity.ImportItem, key string) string {
 	}
 	s, _ := m[key].(string)
 	return s
+}
+
+// editsWarning is the report line about the items edited here since the last
+// import: how many this run overwrote and how many it left alone. It names
+// the wizard's option and the command's flag, since both front doors show it.
+func editsWarning(overwritten, kept int) string {
+	var parts []string
+	if overwritten == 1 {
+		parts = append(parts, "1 item you edited here since the last import was overwritten with the WordPress version. To leave edited items alone, turn on Keep my edits on re-import when you re-sync (--keep-edited on the command line).")
+	} else if overwritten > 1 {
+		parts = append(parts, fmt.Sprintf("%d items you edited here since the last import were overwritten with the WordPress version. To leave edited items alone, turn on Keep my edits on re-import when you re-sync (--keep-edited on the command line).", overwritten))
+	}
+	if kept == 1 {
+		parts = append(parts, "1 item you edited here since the last import was left as it is, so its changes in WordPress are not here.")
+	} else if kept > 1 {
+		parts = append(parts, fmt.Sprintf("%d items you edited here since the last import were left as they are, so their changes in WordPress are not here.", kept))
+	}
+	return strings.Join(parts, " ")
 }

@@ -297,3 +297,21 @@ func (im *Importer) refreshImported(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	_, err = tx.Exec(ctx, `UPDATE hatamoto_commenters SET trust_level = $2 WHERE id = $1`, id, string(next))
 	return err
 }
+
+// SetImportedModes gives entities the comment mode they had on the site they
+// come from. An entity that already has a row keeps it: the owner's choice, or
+// an earlier import's, stands.
+func SetImportedModes(ctx context.Context, db *database.DB, modes map[uuid.UUID]Mode) error {
+	if len(modes) == 0 {
+		return nil
+	}
+	ids, vals := make([]uuid.UUID, 0, len(modes)), make([]string, 0, len(modes))
+	for id, m := range modes {
+		ids, vals = append(ids, id), append(vals, string(m))
+	}
+	_, err := db.Pool().Exec(ctx, `
+		INSERT INTO hatamoto_comment_entities (entity_id, mode)
+		SELECT * FROM unnest($1::uuid[], $2::text[])
+		ON CONFLICT (entity_id) DO NOTHING`, ids, vals)
+	return err
+}

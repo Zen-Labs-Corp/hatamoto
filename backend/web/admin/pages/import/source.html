@@ -4,6 +4,7 @@
 {{template "hm/formerrors" dict "Errors" .Summary}}
 {{with .Failed}}{{template "hm/callout-start" (dict "Kind" "danger" "Title" .Title "ID" "import-scan-failed")}}{{with .Error}}<p>{{.}}</p>{{end}}<p>{{.Hint}}</p>{{template "hm/callout-end"}}
 {{end}}{{with .Waiting}}{{template "hm/callout-start" (dict "Kind" "info" "Title" .Title "ID" "import-waiting")}}<p>{{.Text}}</p>{{template "hm/button" dict "Label" .Label "Href" .Href "Variant" "secondary" "Size" "sm"}}{{template "hm/callout-end"}}
+{{end}}{{with .Resync}}{{template "hm/callout-start" (dict "Kind" "info" "Title" .Title "ID" "import-resync")}}<p>{{.Text}}</p>{{template "hm/callout-end"}}
 {{end}}<form method="post" action="{{adminPath}}/settings/import/wordpress" enctype="multipart/form-data" class="hm-stack">
 {{template "hm/csrf" $}}
 <div class="hm-import__source hm-stack">
@@ -12,7 +13,7 @@
 <div class="hm-stack">
 {{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .URL "Placeholder" "https://old-site.example.com" "Help" "The address visitors use today." "Error" (index .Errors "url") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "user" "Name" "user" "Label" "WordPress username" "Value" .User "Help" "Optional. With an application password the scan also sees drafts and private posts." "Error" (index .Errors "user") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Application password" "Type" "password" "Help" "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again." "Error" (index .Errors "password") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Application password" "Type" "password" "Help" .PasswordHelp "Error" (index .Errors "password") "Attrs" (attrmap "autocomplete" "off")}}
 </div>
 {{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the site" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
 {{template "hm/card-start" dict "Title" "From an export file" "ID" "wxr-card" "Heading" "h2"}}

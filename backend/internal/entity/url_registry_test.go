@@ -521,3 +521,35 @@ func TestURLRoutingIgnoresFeed(t *testing.T) {
 		t.Error("feed must not count as a URL routing change")
 	}
 }
+
+// The post path is empty when the URL pattern needs more than the slug.
+func TestURLSnapshot_PostPath(t *testing.T) {
+	for pattern, want := range map[string]string{
+		"/news/{slug}":           "/news/hello",
+		"/{year}/{month}/{slug}": "",
+	} {
+		snap, err := BuildURLSnapshot([]*EntitySchema{schemaWith("post", `{"url_pattern":"`+pattern+`"}`)}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snap.PostPath("hello"); got != want {
+			t.Errorf("%s: %q, want %q", pattern, got, want)
+		}
+	}
+}
+
+func TestURLSnapshot_HasPostArchive(t *testing.T) {
+	for settings, want := range map[string]bool{
+		`{}`: true, // the built-in /blog
+		`{"url_pattern":"/{year}/{month}/{slug}"}`:            false,
+		`{"url_pattern":"/{slug}","archive_path":"/journal"}`: true,
+	} {
+		snap, err := BuildURLSnapshot([]*EntitySchema{schemaWith("post", settings)}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snap.HasPostArchive(); got != want {
+			t.Errorf("%s: %v, want %v", settings, got, want)
+		}
+	}
+}

@@ -75,3 +75,15 @@ func TestMenuItemOfDeletedPageIsLeftOut(t *testing.T) {
 		t.Errorf("warnings %q: the child of a left-out item is not a broken parent", r.res.Warnings)
 	}
 }
+
+// The page that lists the posts is not imported as a page: its menu item, which
+// shows that page's title, links to the post archive.
+func TestMenuItemOfThePostsPage(t *testing.T) {
+	r := &Runner{dump: &Dump{Site: Site{PostsPageID: 7}, Items: []Item{{ID: "7", Type: "page", Title: "Logbook"}}}}
+	for title, want := range map[string]string{"": "Logbook", "News": "News"} {
+		ri, ok := r.menuItem(context.Background(), MenuItem{ID: "1", Title: title, Type: "post_type", ObjectID: "7"})
+		if !ok || ri.Label != want || ri.URL == nil || *ri.URL != "/blog" || ri.LinkType != menu.LinkTypeCustom {
+			t.Errorf("title %q: ok=%v %+v", title, ok, ri)
+		}
+	}
+}

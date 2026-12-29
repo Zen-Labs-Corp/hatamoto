@@ -41,9 +41,9 @@ Public contact details sit beside the language in the same site settings and app
 | `phone` | A contact phone number. |
 | `business_hours` | Opening hours as text. |
 | `address` | A postal address. |
-| `legacy_wp_redirects` | Switch on the built-in WordPress redirects. Default off. API only, not a switch in the admin. |
+| `legacy_wp_redirects` | Switch on the built-in WordPress redirects. Default off. In the admin: **Forward old WordPress addresses** in Settings > General > URLs. |
 
-Owners can read and change these over the API with `GET` and `PATCH` on `/api/v1/settings/site`, as well as in the admin, except `legacy_wp_redirects`, which is API only.
+Owners can read and change these over the API with `GET` and `PATCH` on `/api/v1/settings/site`, as well as in the admin.
 
 ### Business details over the API
 
@@ -99,7 +99,7 @@ If your database came from an earlier Hatamoto that used language or region path
 
 To keep region prefixes as real locales instead, see the region page conversion in [Localization](../admin/localization.md).
 
-For a site imported from WordPress, turn on `legacy_wp_redirects` to enable the built-in rules for old WordPress URL shapes. It is off by default so a fresh install carries no surprise redirects.
+For a site imported from WordPress, the built-in rules for old WordPress URL shapes (`legacy_wp_redirects`) are on after the first import into an empty site; switch them with **Forward old WordPress addresses** in Settings > General > URLs. They are off by default so a fresh install carries no surprise redirects.
 
 ## A second language
 

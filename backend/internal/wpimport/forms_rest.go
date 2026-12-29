@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"encoding/json/jsontext"
 
@@ -40,7 +42,8 @@ func formAccessDenied(err error) bool {
 }
 
 // loadCF7 reads the Contact Form 7 forms: the list, then each form's detail
-// for its template and mail settings.
+// for its template and mail settings, and whether the site's captcha guards
+// them.
 func (s *RESTSource) loadCF7(ctx context.Context, d *Dump) {
 	const base = "/contact-form-7/v1/contact-forms"
 	var raw jsontext.Value
@@ -53,6 +56,7 @@ func (s *RESTSource) loadCF7(ctx context.Context, d *Dump) {
 		d.Warnings = append(d.Warnings, "could not read the Contact Form 7 forms: "+err.Error())
 		return
 	}
+	start := len(d.Forms)
 	for i, item := range list {
 		if i >= maxExportForms {
 			d.Warnings = append(d.Warnings, fmt.Sprintf("only the first %d Contact Form 7 forms were read", maxExportForms))
@@ -75,6 +79,29 @@ func (s *RESTSource) loadCF7(ctx context.Context, d *Dump) {
 		}
 		d.Forms = append(d.Forms, cf7SourceForm(f, ViaREST))
 	}
+	if len(d.Forms) > start && s.cf7SiteCaptcha(ctx, d) {
+		for i := start; i < len(d.Forms); i++ {
+			markCaptcha(&d.Forms[i].Mapped)
+		}
+	}
+}
+
+// cf7CaptchaRe finds what Contact Form 7 prints on every page of the site when
+// its reCAPTCHA (v3) or Turnstile integration is on: the wpcf7_recaptcha
+// settings and their script, or the line that resets Turnstile after a send.
+var cf7CaptchaRe = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`var\s+wpcf7_recaptcha\s*=|id=["']?wpcf7-recaptcha-js\b|wpcf7submit["']\s*,\s*e\s*=>\s*turnstile\.reset`)
+})
+
+// cf7SiteCaptcha reports whether the site runs Contact Form 7's reCAPTCHA or
+// Turnstile integration. It guards every form of the plugin but lives in the
+// plugin's settings, which the REST API does not serve, so the home page is
+// read for the scripts the plugin adds to every page. A page that cannot be
+// read counts as no captcha.
+func (s *RESTSource) cf7SiteCaptcha(ctx context.Context, d *Dump) bool {
+	home := strings.TrimRight(firstNonEmpty(d.Site.URL, s.c.Base.String()), "/") + "/"
+	body, _, err := s.c.Do(ctx, home, 2<<20)
+	return err == nil && cf7CaptchaRe().Match(body)
 }
 
 // gfRESTSummary is one member of the /gf/v2/forms listing.

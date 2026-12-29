@@ -276,7 +276,8 @@ func runnerOptions(f *wpFlags, client *wpimport.Client, say func(phase, msg stri
 	if f.auditURL != "" {
 		// The audit target is the operator's own new site: trusted, unlike the
 		// source, so --allow-private-hosts does not decide whether it may be local.
-		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second})}
+		opts.Audit = wpimport.HTTPProber{Base: f.auditURL, Client: safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: true, Timeout: 30 * time.Second}),
+			Again: wpimport.WaitForRedirects(func(msg string) { say("audit", msg) })}
 	}
 	return opts
 }
@@ -367,6 +368,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	fmt.Fprintf(out, "  items: %d created, %d updated, %d failed\n", r.Created, r.Updated, r.Failed)
 	fmt.Fprintf(out, "  terms %d, authors %d, menus %d, redirects %d\n", r.Terms, r.Authors, r.Menus, r.Redirects)
 	fmt.Fprintf(out, "  media: %d imported, %d reused, %d failed; %d links rewritten, %d media URLs rewritten\n", r.MediaImported, r.MediaReused, r.MediaFailed, r.LinksRewritten, r.MediaRewritten)
+	if n := r.Unreachable(); n > 0 {
+		fmt.Fprintf(out, "  INCOMPLETE: %d files are missing because the old site did not answer. Check that it is online, then run the same command again\n", n)
+	}
 	for _, e := range r.Errors {
 		fmt.Fprintf(out, "  error: %s %s %q: %s\n", e.Kind, e.ID, e.Title, e.Err)
 	}
@@ -385,6 +389,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 	}
 	for _, e := range r.KeptDeleted {
 		fmt.Fprintf(out, "  kept deleted: %s\n", e)
+	}
+	for _, e := range r.GoneAtSource {
+		fmt.Fprintf(out, "  not in WordPress any more, still public here: %s\n", e)
 	}
 	for _, w := range r.Warnings {
 		fmt.Fprintf(out, "  warning: %s\n", w)
@@ -408,6 +415,9 @@ func printImportResult(out io.Writer, r *wpimport.Result, took time.Duration, as
 		fmt.Fprintf(out, "  URL audit: %d checked, %d answer 200, %d answer one 301, %d failed\n", a.Checked, a.OK, a.Redirected, len(a.Failures))
 		for _, fl := range a.Failures {
 			fmt.Fprintf(out, "    %s: %s\n", fl.URL, fl.Reason)
+		}
+		for _, fl := range a.LeftOut {
+			fmt.Fprintf(out, "    left out on purpose: %s: %s\n", fl.URL, fl.Reason)
 		}
 	} else {
 		fmt.Fprintln(out, "  URL audit skipped: pass --audit-url https://your-new-site to check every old URL")

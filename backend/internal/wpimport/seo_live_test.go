@@ -77,7 +77,7 @@ func TestSEOLiveReadsPublicPages(t *testing.T) {
 	}
 
 	live = readSEOLive(context.Background(), c, srv.URL+"/", srv.URL+"/broken/", "")
-	if len(live.Warnings) != 1 || !strings.Contains(live.Warnings[0], "SEO live read: "+srv.URL+"/broken/") {
+	if len(live.Warnings) != 1 || !strings.Contains(live.Warnings[0], "SEO live read: the old site failed to answer "+srv.URL+"/broken/") {
 		t.Errorf("warnings %v", live.Warnings)
 	}
 }
@@ -227,7 +227,7 @@ func TestSEOLiveFollowsApexToWWWRedirect(t *testing.T) {
 			srv = httptest.NewServer(mux)
 			defer srv.Close()
 			base := "http://" + tc.start + ":" + portOf(srv.URL)
-			c, err := NewClient(ClientOptions{URL: base, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep, MaxRetries: 0})
+			c, err := NewClient(ClientOptions{URL: base, AllowPrivate: true, RatePerSec: 1000, Sleep: noSleep, MaxRetries: 0, Lookup: loopbackLookup})
 			if err != nil {
 				t.Fatal(err)
 			}

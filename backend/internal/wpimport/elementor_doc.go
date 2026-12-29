@@ -26,11 +26,12 @@ const (
 	elMaxTabLabel  = 100   // tabpanel label
 	elMaxStatValue = 40    // stat value
 	elMaxStatAffix = 20    // stat prefix/suffix
-	elMaxHref      = 2048  // href/src
-	elMaxSlug      = 100   // form slug
-	elMaxColumns   = 6     // columns kind takes 2..6
-	elFrTotal      = 12    // gtc fr values are 1..12: column sizes are scaled to this total
-	elDefaultSpace = 50    // Elementor's default spacer height, px
+	elMaxCaption   = 300
+	elMaxHref      = 2048 // href/src
+	elMaxSlug      = 100  // form slug
+	elMaxColumns   = 6    // columns kind takes 2..6
+	elFrTotal      = 12   // gtc fr values are 1..12: column sizes are scaled to this total
+	elDefaultSpace = 50   // Elementor's default spacer height, px
 	// elNodeReserve is left under layoutMaxNodes when the budget counts as spent: open
 	// ancestors, the rest of a composite widget and the overflow richtext are added after.
 	elNodeReserve = 40
@@ -68,6 +69,9 @@ func elementorLayout(els []elElement, route string, postID string, env layoutEnv
 	if m.missing > 0 {
 		m.note(strconv.Itoa(m.missing) + " image(s) not imported and left out")
 	}
+	if m.bullets > 0 {
+		m.note(strconv.Itoa(m.bullets) + " icon list(s) show plain bullets instead of their icons")
+	}
 	if len(nodes) == 0 {
 		res.Note = strings.Join(m.notes, "; ")
 		return res
@@ -93,6 +97,7 @@ type elMapper struct {
 	dropped  []string // widget display names without a native node, once each
 	notes    []string
 	missing  int      // wp-content images that could not be imported and were left out
+	bullets  int      // icon lists whose icons could not be shown: they have plain bullets
 	overflow []string // text of elements met after the node budget ran out
 }
 
@@ -289,7 +294,10 @@ func columnsGTC(cols []elElement) string {
 	sizes := make([]float64, len(cols))
 	total := 0.0
 	for i, c := range cols {
-		s := setNum(c.Settings, "_column_size")
+		s := setNum(c.Settings, "_inline_size") // a width the owner dragged
+		if s <= 0 {
+			s = setNum(c.Settings, "_column_size")
+		}
 		if s <= 0 {
 			s = setNum(setObj(c.Settings, "width"), "size")
 		}
@@ -375,6 +383,29 @@ func (m *elMapper) styles(set map[string]any) map[string]map[string]string {
 	return out
 }
 
+// textColour gives nodes the text colour an Elementor setting holds (a heading's
+// title_color, a text's text_color): a palette token for a global colour, else
+// the colour itself. White text over a section's photo stayed the theme's dark
+// text colour.
+func (m *elMapper) textColour(nodes []*builder.Node, s map[string]any, key string) {
+	c := globalColorToken(s, key)
+	if c == "" {
+		c = snapColor(setStr(s, key), m.env.palette)
+	}
+	if c == "" {
+		return
+	}
+	for _, n := range nodes {
+		if n.S == nil {
+			n.S = map[string]map[string]string{}
+		}
+		if n.S["base"] == nil {
+			n.S["base"] = map[string]string{}
+		}
+		n.S["base"]["color"] = c
+	}
+}
+
 // globalColorToken reads a "globals/colors?id=primary" reference of a setting.
 func globalColorToken(set map[string]any, key string) string {
 	ref := setStr(setObj(set, "__globals__"), key)
@@ -397,6 +428,7 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	switch e.WidgetType {
 	case "heading":
 		nodes = m.heading(id, s)
+		m.textColour(nodes, s, "title_color")
 	case "text-editor":
 		h := setStr(s, "editor")
 		if h == "" {
@@ -408,8 +440,15 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 				n.S = st
 			}
 		}
+		m.textColour(nodes, s, "text_color")
 	case "image":
 		nodes = m.imageNode(id, setObj(s, "image"), setStr(setObj(s, "link"), "url"))
+		if st := elImageBox(s); st != nil && len(nodes) == 1 {
+			nodes[0].S = st
+		}
+		if c := html.UnescapeString(strings.TrimSpace(stripTags(setStr(s, "caption")))); setStr(s, "caption_source") == "custom" && c != "" && !over(c, elMaxCaption) && len(nodes) == 1 {
+			nodes[0].P["caption"] = c
+		}
 	case "button":
 		nodes = m.button(id, setStr(s, "text"), setObj(s, "link"))
 		if st := alignStyle(s, "as", elSelfAlign); st != nil && len(nodes) == 1 {
@@ -447,9 +486,9 @@ func (m *elMapper) widget(e elElement, depth int) []*builder.Node {
 	case "call-to-action":
 		nodes, ok = m.card(id, s, depth, "title", "description", "", setObj(s, "link"), setStr(s, "button"))
 	case "icon-box":
-		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "", nil, "")
+		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "", setObj(s, "link"), "")
 	case "image-box":
-		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "image", nil, "")
+		nodes, ok = m.card(id, s, depth, "title_text", "description_text", "image", setObj(s, "link"), "")
 	case "counter":
 		nodes, ok = m.counter(id, s)
 	case "form":
@@ -752,6 +791,39 @@ func (m *elMapper) imageNode(id string, img map[string]any, link string) []*buil
 	return []*builder.Node{m.mk(id, "image", p, nil)}
 }
 
+// elImageWidths are the widths of WordPress's default image sizes: medium and
+// large fit in a square of that side, thumbnail is cropped to one.
+var elImageWidths = map[string]float64{"thumbnail": 150, "medium": 300, "medium_large": 768, "large": 1024}
+
+// elImageBox keeps an image the owner set to a size smaller than its column
+// (image_size "medium", say) at that width, at most the column's, placed as
+// Elementor places it: centred unless aligned left or right. Over the site's
+// address the width is the one the page rendered (_rendered_width). A full
+// size image gets no style.
+func elImageBox(s map[string]any) map[string]map[string]string {
+	w := elImageWidths[setStr(s, "image_size")]
+	if setStr(s, "image_size") == "custom" {
+		w = setNum(setObj(s, "image_custom_dimension"), "width")
+	}
+	if r := setNum(s, "_rendered_width"); r > 0 {
+		w = r
+	}
+	if w < 1 || w > 4000 {
+		return nil
+	}
+	// width, not max-width: the image keeps the builder's max-width:100%, so a
+	// Large picture is never wider than its column or a phone.
+	base := map[string]string{"w": strconv.Itoa(int(w)) + "px"}
+	align := setStr(s, "align")
+	if align == "" {
+		align = "center" // the image widget's default
+	}
+	if a := elSelfAlign(align); a == "center" || a == "end" {
+		base["as"] = a
+	}
+	return map[string]map[string]string{"base": base}
+}
+
 func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node {
 	if text == "" {
 		return nil
@@ -766,8 +838,20 @@ func (m *elMapper) button(id, text string, link map[string]any) []*builder.Node 
 	return []*builder.Node{m.mk(id, "button", p, nil)}
 }
 
+// iconList maps an icon list. The list kind holds one icon for every item and
+// no links: a list without links keeps its icon when every item shows the same
+// one and it has a match in the list's icon set. A list with a link on any
+// item becomes rich text, a plain list whose items keep their links. Icons that
+// cannot be shown are counted for the page's note.
 func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
-	var items []string
+	type item struct {
+		text, href string
+		blank      bool
+	}
+	var items []item
+	var texts []string
+	icons := map[string]bool{} // the matched icon of each item, "" when none matches
+	anyIcon, linked := false, false
 	for _, it := range setList(s, "icon_list") {
 		t := setStr(it, "text")
 		if strings.Contains(t, "<") {
@@ -775,18 +859,108 @@ func (m *elMapper) iconList(id string, s map[string]any) []*builder.Node {
 		} else {
 			t = html.UnescapeString(t)
 		}
-		if t = strings.Join(strings.Fields(t), " "); t != "" {
-			items = append(items, t)
+		if t = strings.Join(strings.Fields(t), " "); t == "" {
+			continue
 		}
+		raw, has := elIconValue(it)
+		anyIcon = anyIcon || has
+		icons[elIconName(raw)] = true
+		link := setObj(it, "link")
+		i := item{text: t, href: strings.TrimSpace(setStr(link, "url"))}
+		if v := setStr(link, "is_external"); v == "on" || v == "true" || v == "1" {
+			i.blank = true
+		}
+		linked = linked || i.href != ""
+		items = append(items, i)
+		texts = append(texts, t)
 	}
-	joined := strings.Join(items, "\n")
-	if joined == "" {
+	if len(items) == 0 {
 		return nil
 	}
-	if len(joined) > 20000 {
-		return m.rich(harvestHTML(items), id)
+	icon := ""
+	if len(icons) == 1 && !linked {
+		for k := range icons {
+			icon = k
+		}
 	}
-	return []*builder.Node{m.mk(id, "list", map[string]any{"items": joined}, nil)}
+	if anyIcon && icon == "" {
+		m.bullets++
+	}
+	joined := strings.Join(texts, "\n")
+	if !linked && len(joined) <= 20000 {
+		p := map[string]any{"items": joined}
+		if icon != "" {
+			p["icon"] = icon
+		}
+		return []*builder.Node{m.mk(id, "list", p, nil)}
+	}
+	if !linked {
+		return m.rich(harvestHTML(texts), id)
+	}
+	var b strings.Builder
+	b.WriteString("<ul>")
+	for _, i := range items {
+		b.WriteString("<li>")
+		if i.href != "" && len(i.href) <= elMaxHref {
+			b.WriteString(`<a href="` + html.EscapeString(i.href) + `"`)
+			if i.blank {
+				b.WriteString(` target="_blank" rel="noopener"`)
+			}
+			b.WriteString(">" + html.EscapeString(i.text) + "</a>")
+		} else {
+			b.WriteString(html.EscapeString(i.text))
+		}
+		b.WriteString("</li>")
+	}
+	b.WriteString("</ul>")
+	return m.rich(b.String(), id)
+}
+
+// elIconValue is an icon list item's icon ("fas fa-check"); has is false when
+// the item shows none. An uploaded SVG has no class: it counts as an icon with
+// no match.
+func elIconValue(it map[string]any) (string, bool) {
+	if ic := setObj(it, "selected_icon"); ic != nil {
+		switch v := ic["value"].(type) {
+		case string:
+			return strings.TrimSpace(v), strings.TrimSpace(v) != ""
+		case map[string]any:
+			return "", setStr(v, "url") != ""
+		}
+		return "", false
+	}
+	v := setStr(it, "icon") // Elementor before 2.6
+	return v, v != ""
+}
+
+// elIconName is the list widget's icon for a Font Awesome class list, "" when
+// it has no close match.
+func elIconName(v string) string {
+	for _, c := range strings.Fields(v) {
+		if name, ok := strings.CutPrefix(c, "fa-"); ok {
+			if n, ok := elIconNames[name]; ok {
+				return n
+			}
+		}
+	}
+	return ""
+}
+
+// elIconNames maps Font Awesome names to the icons of the list widget
+// (render/widgets/icon/icons.json).
+var elIconNames = map[string]string{
+	"check": "check", "check-circle": "check-circle", "check-double": "check",
+	"arrow-right": "arrow-right", "long-arrow-alt-right": "arrow-right", "arrow-circle-right": "arrow-right", "arrow-alt-circle-right": "arrow-right",
+	"chevron-right": "chevron-right", "angle-right": "chevron-right", "angle-double-right": "chevron-right", "caret-right": "chevron-right", "chevron-circle-right": "chevron-right",
+	"calendar": "calendar", "calendar-alt": "calendar", "calendar-check": "calendar", "calendar-day": "calendar",
+	"clock": "clock", "cloud": "cloud", "code": "code", "download": "download",
+	"external-link-alt": "external", "external-link": "external",
+	"globe": "globe", "globe-americas": "globe", "globe-europe": "globe", "globe-asia": "globe",
+	"question-circle": "help", "question": "help", "home": "home", "house": "home",
+	"info": "info", "info-circle": "info", "key": "key", "link": "link", "lock": "lock",
+	"envelope": "mail", "envelope-open": "mail", "search": "search", "shield-alt": "shield-check",
+	"user": "user", "user-alt": "user", "user-circle": "user",
+	"exclamation-triangle": "alert", "exclamation-circle": "alert-circle",
 }
 
 func harvestHTML(items []string) string {
@@ -844,7 +1018,14 @@ func (m *elMapper) gallery(id string, s map[string]any, depth int) ([]*builder.N
 	if !fits(depth, 2) {
 		return nil, false
 	}
-	return m.pictures(id, setList(s, "gallery"), nil, depth)
+	list := setList(s, "wp_gallery") // Elementor's own Basic Gallery
+	if len(list) == 0 {
+		list = setList(s, "gallery")
+	}
+	if len(list) == 0 {
+		return nil, false // not mapped: the report names the widget
+	}
+	return m.pictures(id, list, nil, depth)
 }
 
 // pictures is a gallery of the pictures in list; st sets its columns.
@@ -967,11 +1148,20 @@ func (m *elMapper) card(id string, s map[string]any, depth int, titleKey, descKe
 	if !fits(depth, 2) {
 		return nil, false
 	}
+	box := "" // the link of a box without a button is on its picture and its title
+	if buttonText == "" {
+		box = setStr(link, "url")
+	}
 	var kids []*builder.Node
 	if imageKey != "" {
-		kids = append(kids, m.imageNode(m.sub(id, "m"), setObj(s, imageKey), "")...)
+		kids = append(kids, m.imageNode(m.sub(id, "m"), setObj(s, imageKey), box)...)
 	}
 	if t := setStr(s, titleKey); t != "" {
+		if h := m.href(box); h != "" && !strings.Contains(t, "<") {
+			if linked := `<a href="` + html.EscapeString(h) + `">` + html.EscapeString(html.UnescapeString(t)) + `</a>`; !over(linked, elMaxHeading) {
+				t = linked
+			}
+		}
 		if over(t, elMaxHeading) {
 			kids = append(kids, m.rich("<h3>"+html.EscapeString(t)+"</h3>", m.sub(id, "h"))...)
 		} else {
@@ -1080,6 +1270,8 @@ func setNum(set map[string]any, key string) float64 {
 	switch v := set[key].(type) {
 	case float64:
 		return v
+	case int: // settings read from a rendered page (elementor-col-66)
+		return float64(v)
 	case string:
 		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
 		if err == nil {

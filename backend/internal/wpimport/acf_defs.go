@@ -50,7 +50,7 @@ func keepMeta(meta map[string]string, k, v string) bool {
 	if k == elementorDataKey {
 		return len(v) <= maxElementorDataBytes
 	}
-	if k == siteOriginPanelsKey {
+	if k == siteOriginPanelsKey || k == footnotesKey {
 		return len(v) <= phpMaxLen
 	}
 	if len(v) < 2048 {
@@ -73,6 +73,13 @@ func cf7FromWXR(w wxrItem) CF7Form {
 		if _, ok := set.(*phpArray); ok {
 			f.Mail = cf7MailFromMap(func(k string) string { return phpText(set, k) }, phpGet(set, "active"))
 		}
+	}
+	if set, err := phpUnserialize(w.meta["_messages"]); err == nil {
+		f.Sent = phpText(set, cf7SentKey)
+	}
+	if set, err := phpUnserialize(w.meta["_mail_2"]); err == nil {
+		on, _ := phpScalar(phpGet(set, "active"))
+		f.Mail2 = on != "" && on != "0"
 	}
 	return f
 }

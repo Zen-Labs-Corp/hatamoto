@@ -2,6 +2,8 @@ package wpimport
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
@@ -34,24 +36,60 @@ func (r *Runner) importSettings(ctx context.Context) error {
 	if _, err := r.d.DB.Pool().Exec(ctx, `INSERT INTO hatamoto_site_config (company_name) VALUES ($1) ON CONFLICT (id) DO NOTHING`, firstNonEmpty(s.Title, "Site")); err != nil {
 		return fmt.Errorf("site config row: %w", err)
 	}
-	in := siteconfig.UpdateInput{}
-	if s.Title != "" {
-		in.CompanyName = &s.Title
-	}
-	if s.Tagline != "" {
-		in.Tagline = &s.Tagline
-	}
-	if s.Timezone != "" {
-		in.Timezone = &s.Timezone
-	}
-	if lang, err := entity.NormalizeLocale(s.Language); err == nil {
-		in.Language = &lang
-	}
-	if _, err := r.d.Site.Update(ctx, in); err != nil {
+	r.d.Site.Invalidate()
+	cur, err := r.d.Site.Get(ctx)
+	if err != nil {
 		// A site setting must not stop the content import.
 		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
+		return nil
 	}
-	r.importCustomCSS(ctx)
+	lang, langErr := entity.NormalizeLocale(s.Language)
+	if langErr != nil {
+		lang = ""
+	}
+	// A setting changed here since the import last wrote it is left alone
+	// (settingOpen); the others take the WordPress value, or keep theirs
+	// when WordPress has none.
+	fields := []struct {
+		key, name, want string
+		have            func(*siteconfig.Config) string
+		set             func(*siteconfig.UpdateInput, *string)
+	}{
+		{"site.name", "Site name (Settings > General)", s.Title, func(c *siteconfig.Config) string { return c.CompanyName },
+			func(in *siteconfig.UpdateInput, v *string) { in.CompanyName = v }},
+		{"site.tagline", "Tagline (Settings > General)", s.Tagline, func(c *siteconfig.Config) string { return c.Tagline },
+			func(in *siteconfig.UpdateInput, v *string) { in.Tagline = v }},
+		{"site.timezone", "Time zone (Settings > General)", s.Timezone, func(c *siteconfig.Config) string { return c.Timezone },
+			func(in *siteconfig.UpdateInput, v *string) { in.Timezone = v }},
+		{"site.language", "Language (Settings > General)", lang, func(c *siteconfig.Config) string { return c.Language },
+			func(in *siteconfig.UpdateInput, v *string) { in.Language = v }},
+	}
+	in := siteconfig.UpdateInput{}
+	var open []int
+	for i, f := range fields {
+		if f.want != "" && !r.settingOpen(f.key, f.name, f.have(cur), f.want) {
+			continue
+		}
+		if f.want != "" {
+			f.set(&in, &fields[i].want)
+		}
+		open = append(open, i)
+	}
+	turnOn, legacyLine := legacyWPDecision(r.state.Mode, r.res.RunNumber <= 1, cur.LegacyWPRedirects)
+	if turnOn {
+		in.LegacyWPRedirects = &turnOn
+	}
+	if after, err := r.d.Site.Update(ctx, in); err != nil {
+		r.res.Warnings = append(r.res.Warnings, "site settings not fully imported: "+err.Error())
+	} else {
+		for _, i := range open {
+			r.settingSet(ctx, fields[i].key, fields[i].have(after))
+		}
+		if legacyLine != "" {
+			r.res.Warnings = append(r.res.Warnings, legacyLine)
+		}
+	}
+	r.importStyles(ctx)
 	return nil
 }
 
@@ -74,6 +112,7 @@ func (r *Runner) reportSettingDiffs(ctx context.Context) error {
 		r.setCustomCSSStatus(note)
 		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("site settings kept: WordPress has custom CSS (%s), %s", cssSize(css), note))
 	}
+	r.reportPaletteKept(render.AdditionalCSS(cur.ThemeExtra))
 	for _, d := range []struct{ name, wp, have string }{
 		{"site title", s.Title, cur.CompanyName}, {"tagline", s.Tagline, cur.Tagline},
 		{"time zone", s.Timezone, cur.Timezone}, {"language", s.Language, cur.Language},
@@ -81,6 +120,9 @@ func (r *Runner) reportSettingDiffs(ctx context.Context) error {
 		if d.wp != "" && d.wp != d.have {
 			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("site settings kept: %s is %q here, %q in WordPress", d.name, d.have, d.wp))
 		}
+	}
+	if _, line := legacyWPDecision(ModeExisting, r.res.RunNumber <= 1, cur.LegacyWPRedirects); line != "" {
+		r.res.Warnings = append(r.res.Warnings, line)
 	}
 	return nil
 }
@@ -113,8 +155,12 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 		// Each key is checked on its own with the rule of the schema service:
 		// the values come from the remote site, and one bad value must not
 		// take the others (or, at load time, the whole schema) down with it.
+		// A key changed here since the import last wrote it is left alone.
 		good := map[string]any{}
 		for _, k := range sortedKeys(set) {
+			if !r.settingOpen(schemaSettingKey(slug, k), schemaSettingName(sc.Name, k), schemaSetting(sc.Settings, k), fmt.Sprint(set[k])) {
+				continue
+			}
 			cand := map[string]any{k: set[k]}
 			for gk, gv := range good {
 				cand[gk] = gv
@@ -143,18 +189,13 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 			return err
 		}
 		delete(r.schemas, slug)
+		for k, v := range good {
+			r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
+		}
 		return nil
 	}
 	r.schemaOf["post"], r.schemaOf["page"] = "post", "page"
-	turnOn, line := trailingSlashDecision(r.state.Mode, r.opts.NoPermalinks, r.dump.Site.Permalink)
-	if turnOn && r.d.Site != nil {
-		if err := r.d.Site.SetTrailingSlash(ctx, true); err != nil {
-			line = "trailing slash not set: " + err.Error()
-		}
-	}
-	if line != "" && (!turnOn || r.d.Site != nil) {
-		r.res.Warnings = append(r.res.Warnings, line)
-	}
+	r.applyTrailingSlash(ctx)
 	switch {
 	case r.opts.NoPermalinks:
 	case r.state.Mode == ModeExisting:
@@ -193,6 +234,32 @@ func (r *Runner) prepareSchemas(ctx context.Context) error {
 	return nil
 }
 
+// applyTrailingSlash turns the trailing slash setting on when the WordPress
+// permalinks end in "/" (an empty site only), unless it was turned off here
+// after an earlier run turned it on, and reports the outcome.
+func (r *Runner) applyTrailingSlash(ctx context.Context) {
+	turnOn, line := trailingSlashDecision(r.state.Mode, r.opts.NoPermalinks, r.dump.Site.Permalink)
+	if turnOn && r.d.Site != nil {
+		have := false
+		if cfg, err := r.d.Site.Get(ctx); err == nil {
+			have = cfg.TrailingSlash()
+		}
+		switch {
+		case !r.settingOpen(settingSlash, "Trailing slash (Settings > General > URLs)", onOff(have), onOff(true)):
+			line = "" // listed with the settings kept
+		default:
+			if err := r.d.Site.SetTrailingSlash(ctx, true); err != nil {
+				line = "trailing slash not set: " + err.Error()
+				break
+			}
+			r.settingSet(ctx, settingSlash, onOff(true))
+		}
+	}
+	if line != "" && (!turnOn || r.d.Site != nil) {
+		r.res.Warnings = append(r.res.Warnings, line)
+	}
+}
+
 func truncateRunes(s string, n int) string {
 	if r := []rune(strings.TrimSpace(s)); len(r) > n {
 		return string(r[:n])
@@ -200,8 +267,18 @@ func truncateRunes(s string, n int) string {
 	return strings.TrimSpace(s)
 }
 
+// postArchivePath is where this site lists its posts.
+func (r *Runner) postArchivePath(ctx context.Context) string {
+	if r.d != nil && r.d.Entities != nil {
+		if snap, err := r.d.Entities.URLRegistry().Snapshot(ctx); err == nil {
+			return snap.PostArchivePath()
+		}
+	}
+	return "/blog"
+}
+
 func (r *Runner) postsPage() *Item {
-	if r.dump.Site.PostsPageID == 0 {
+	if r.dump == nil || r.dump.Site.PostsPageID == 0 {
 		return nil
 	}
 	id := fmt.Sprint(r.dump.Site.PostsPageID)
@@ -304,12 +381,23 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 		if existing.IsBuiltin || r.state.Mode == ModeExisting {
 			return slug, nil // never change the patterns of a schema that exists on a site with content
 		}
+		for _, k := range sortedKeys(settings) {
+			if !r.settingOpen(schemaSettingKey(slug, k), schemaSettingName(existing.Name, k), schemaSetting(existing.Settings, k), fmt.Sprint(settings[k])) {
+				delete(settings, k)
+			}
+		}
+		if len(settings) == 0 {
+			return slug, nil
+		}
 		merged, err := settingsPatch(existing.Settings, settings)
 		if err != nil {
 			return "", err
 		}
 		if _, err := r.d.Entities.UpdateSchema(ctx, existing.ID, &entity.UpdateSchemaInput{Settings: &merged}); err != nil {
 			return "", err
+		}
+		for k, v := range settings {
+			r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 		}
 		noteGuess()
 		return slug, nil
@@ -331,6 +419,9 @@ func (r *Runner) customSchema(ctx context.Context, ct CustomType) (string, error
 	desc := "Imported from WordPress"
 	if _, err := r.d.Entities.CreateSchema(ctx, &entity.CreateSchemaInput{Name: name, Slug: slug, Description: &desc, Schema: jsontext.Value(body), Settings: rawSettings}); err != nil {
 		return "", err
+	}
+	for k, v := range settings {
+		r.settingSet(ctx, schemaSettingKey(slug, k), fmt.Sprint(v))
 	}
 	noteGuess()
 	return slug, nil
@@ -362,7 +453,7 @@ func (r *Runner) importAuthors(ctx context.Context) error {
 		if a.Link != "" && p.Public {
 			if ent, err := r.d.Entities.GetEntity(ctx, p.ID); err == nil {
 				if snap, err := r.d.Entities.URLRegistry().Snapshot(ctx); err == nil {
-					r.termPaths[normPath(pathOf(a.Link))] = snap.EntityPath(ent, nil)
+					r.mapOldArchive(a.Link, snap.EntityPath(ent, nil))
 				}
 			}
 		} else if a.Link != "" {
@@ -469,6 +560,7 @@ func termSlug(t Term) string {
 func (r *Runner) importTerms(ctx context.Context) error {
 	pending := append([]Term(nil), r.dump.Terms...)
 	done := map[string]bool{}
+	warned := map[string]bool{} // one warning per taxonomy, not per term
 	key := func(t Term) string { return t.Taxonomy + ":" + t.Slug }
 	for len(pending) > 0 {
 		var next []Term
@@ -480,8 +572,11 @@ func (r *Runner) importTerms(ctx context.Context) error {
 			}
 			progressed = true
 			done[key(t)] = true
-			if !taxonomy.ValidKind(termKind(t.Taxonomy)) {
-				r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("taxonomy %q cannot be a Hatamoto term kind: its terms are not imported", t.Taxonomy))
+			if !taxonomy.ValidKind(r.kindOf(t.Taxonomy)) {
+				if !warned[t.Taxonomy] {
+					warned[t.Taxonomy] = true
+					r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("taxonomy %q cannot be a Hatamoto term kind: its terms are not imported", t.Taxonomy))
+				}
 				continue
 			}
 			if err := r.importTerm(ctx, t, key(t)); err != nil {
@@ -499,7 +594,7 @@ func (r *Runner) importTerms(ctx context.Context) error {
 }
 
 func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
-	kind := termKind(t.Taxonomy)
+	kind := r.kindOf(t.Taxonomy)
 	var parent *uuid.UUID
 	if t.ParentSlug != "" {
 		if id, ok := r.termIDs[t.Taxonomy+":"+t.ParentSlug]; ok {
@@ -507,12 +602,31 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 		}
 	}
 	slug := termSlug(t)
-	id, ok, err := r.st.Lookup(ctx, KindTerm, k)
+	id, hash, ok, err := r.st.LookupWithHash(ctx, KindTerm, k)
 	if err != nil {
 		return err
 	}
 	var term *taxonomy.Term
+	kept, own := false, false
 	if ok {
+		label := fmt.Sprintf("%s %q", kind, t.Name)
+		now, gerr := r.d.Taxonomy.GetTerm(ctx, id)
+		switch {
+		case gerr == nil && hash != "" && termHash(now) != hash && r.opts.KeepEdited:
+			r.res.KeptEdits = append(r.res.KeptEdits, label)
+			term, kept = now, true
+		case gerr == nil && hash != "" && termHash(now) != hash:
+			r.res.OverwrittenEdits = append(r.res.OverwrittenEdits, label)
+		case errors.Is(gerr, taxonomy.ErrTermNotFound) && !r.opts.RestoreDeleted:
+			r.res.KeptDeleted = append(r.res.KeptDeleted, label)
+			return nil // the id map row stays: the next run still knows
+		case errors.Is(gerr, taxonomy.ErrTermNotFound):
+			ok = false // created again below; Put repoints the row
+		}
+	}
+	if kept {
+		// As the owner left it.
+	} else if ok {
 		desc := t.Description
 		in := taxonomy.UpdateTermInput{ID: id, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil}
 		term, err = r.d.Taxonomy.UpdateTerm(ctx, in)
@@ -522,7 +636,7 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 			// A term of that name exists already (a re-run without the map): adopt it.
 			if existing, gerr := r.d.Taxonomy.GetTermBySlug(ctx, kind, slug); gerr == nil {
 				if r.state.Mode == ModeExisting {
-					term, err = existing, nil // the site's own term: used as is
+					term, err, own = existing, nil, true // the site's own term: used as is
 				} else {
 					desc := t.Description
 					term, err = r.d.Taxonomy.UpdateTerm(ctx, taxonomy.UpdateTermInput{ID: existing.ID, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil})
@@ -533,17 +647,51 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	if err != nil {
 		return err
 	}
+	if !own && !kept {
+		r.setTermSEO(ctx, t, term)
+	}
 	r.termIDs[k] = term.ID
 	r.res.Terms++
-	if err := r.st.Put(ctx, r.run.ID, KindTerm, k, term.ID, ""); err != nil {
+	if !kept {
+		hash = termHash(term)
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindTerm, k, term.ID, hash); err != nil {
 		return err
+	}
+	if t.ID != "" {
+		if err := r.st.Put(ctx, r.run.ID, KindTermID, t.Taxonomy+":"+t.ID, term.ID, ""); err != nil {
+			return err
+		}
 	}
 	if t.Link != "" {
 		if err := taxonomy.FillPaths(ctx, r.d.TermRepo, term); err == nil {
-			r.termPaths[normPath(pathOf(t.Link))] = taxonomy.ArchivePrefix(term.Kind) + term.Path
+			r.mapOldArchive(t.Link, taxonomy.ArchivePrefix(term.Kind)+term.Path)
 		}
 	}
 	return nil
+}
+
+// mapOldArchive records that the old term or author archive at link now lives
+// at to, for the link rewrite, menus and redirects. On plain permalinks that
+// link names the archive in its query (/?cat=3, /?author=1) and its path is
+// "/", the home page: recording it sent every link to the home page to the
+// last archive mapped. Those addresses are left as they are; the site
+// forwards ?cat= and ?tag= by the WordPress id the import records.
+func (r *Runner) mapOldArchive(link, to string) {
+	if p := normPath(pathOf(link)); p != "/" && !wpQueryAddress(link) {
+		r.termPaths[p] = to
+	}
+}
+
+// termHash is the state of a term as an import left it. A term that has another
+// one on the next run was edited here in between.
+func termHash(t *taxonomy.Term) string {
+	parent := ""
+	if t.ParentID != nil {
+		parent = t.ParentID.String()
+	}
+	sum := sha256.Sum256([]byte(strings.Join([]string{t.Name, t.Slug, t.Description, parent}, "\x00")))
+	return hex.EncodeToString(sum[:8])
 }
 
 // importMenus replaces each menu's items with the WordPress menu. Locations
@@ -586,9 +734,30 @@ func (r *Runner) importMenus(ctx context.Context) error {
 }
 
 func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []string, n int, held string, err error) {
-	id, ok, err := r.st.Lookup(ctx, KindMenu, m.ID)
+	id, print, ok, err := r.st.LookupWithHash(ctx, KindMenu, m.ID)
 	if err != nil {
 		return nil, 0, "", err
+	}
+	if ok && print != "" {
+		// A menu changed here since the import last wrote it is an edit like
+		// any other: kept with KeepEdited, else overwritten and listed.
+		cur, err := r.d.Menus.GetMenuWithItems(ctx, id)
+		if err != nil && !errors.Is(err, menu.ErrMenuNotFound) {
+			return nil, 0, "", err
+		}
+		if err == nil && menuPrint(cur) != print {
+			label := fmt.Sprintf("menu %q", cur.Name)
+			if r.opts.KeepEdited {
+				r.res.KeptEdits = append(r.res.KeptEdits, label)
+				r.res.Warnings = append(r.res.Warnings, label+" was changed here since the last import and was left as it is")
+				if cur.Location != nil {
+					held = *cur.Location
+				}
+				return nil, countMenuItems(cur.Items), held, nil
+			}
+			r.res.OverwrittenEdits = append(r.res.OverwrittenEdits, label)
+			r.res.Warnings = append(r.res.Warnings, label+" was changed here since the last import and was overwritten with the WordPress version")
+		}
 	}
 	if !ok {
 		slug := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(m.Slug), "-"), "-")
@@ -626,6 +795,13 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 	}
 	if loc == "" && mm != nil && mm.Location != nil {
 		held = *mm.Location
+	}
+	written, err := r.d.Menus.GetMenuWithItems(ctx, id)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	if err := r.st.Put(ctx, r.run.ID, KindMenu, m.ID, id, menuPrint(written)); err != nil {
+		return nil, 0, "", err
 	}
 	return removed, len(items), held, nil
 }
@@ -682,6 +858,31 @@ func (r *Runner) menuItem(ctx context.Context, it MenuItem) (menu.ReplaceItem, b
 	// A menu item WordPress shows with its target's title has an empty title of
 	// its own (the usual case for pages and terms): the label is that title.
 	ri := menu.ReplaceItem{Label: strings.TrimSpace(it.Title), OpenInNewTab: it.NewTab}
+	if page, ok := leftOutShopPage(r.dump, it.ObjectID); ok && it.Type == "post_type" {
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q left out: it links a WooCommerce page that is not imported", firstNonEmpty(ri.Label, page.Title)))
+		return menu.ReplaceItem{}, false
+	}
+	if info, ok := r.infos[it.ObjectID]; ok && it.Type == "post_type" && info.item != nil && info.item.ShopRole != "" {
+		// A WooCommerce page is a draft here: the shop page links the
+		// products instead, a menu item for the others would be a dead link.
+		path, keep := shopMenuItem(info.item.ShopRole, productArchive(r.dump))
+		if !keep {
+			r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("menu item %q left out: it links the WooCommerce %s, which is a draft here", firstNonEmpty(ri.Label, info.item.Title), shopRoleLabel[info.item.ShopRole]))
+			return menu.ReplaceItem{}, false
+		}
+		if ri.Label == "" {
+			ri.Label = info.item.Title
+		}
+		ri.URL, ri.LinkType = &path, menu.LinkTypeCustom
+		return ri, true
+	}
+	if pp := r.postsPage(); pp != nil && it.Type == "post_type" && it.ObjectID == pp.ID {
+		// The page that lists the posts is the post archive here, not a page.
+		path := r.postArchivePath(ctx)
+		ri.Label = firstNonEmpty(ri.Label, strings.TrimSpace(pp.Title), "Blog")
+		ri.URL, ri.LinkType = &path, menu.LinkTypeCustom
+		return ri, true
+	}
 	if it.Type == "post_type" {
 		if r.deleted[it.ObjectID] {
 			r.menuDeleted++
@@ -775,11 +976,14 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 	if id, ok, err := r.st.Lookup(ctx, KindRedirect, from); err != nil {
 		return err
 	} else if ok {
+		if kept, err := r.keepRedirect(ctx, id, from, to); kept || err != nil {
+			return err
+		}
 		status := 301
-		_, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
+		rd, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
 		switch {
 		case err == nil:
-			return nil
+			return r.st.Put(ctx, r.run.ID, KindRedirect, from, id, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 		case !errors.Is(err, redirect.ErrRedirectNotFound):
 			return err
 		case !r.opts.RestoreDeleted:
@@ -795,7 +999,7 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		return err
 	}
 	r.res.Redirects++
-	return r.st.Put(ctx, r.run.ID, KindRedirect, from, rd.ID, "")
+	return r.st.Put(ctx, r.run.ID, KindRedirect, from, rd.ID, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 }
 
 // livePaths maps the public path of every published entity to its id.
@@ -819,21 +1023,35 @@ func (r *Runner) livePaths(ctx context.Context) (map[string]uuid.UUID, error) {
 
 // importRedirects writes a 301 for every old URL whose new URL differs, unless
 // a live page answers at the old URL (live pages always win: the clash is
-// reported instead). Redirects of an earlier run that are no longer wanted are
-// removed, so a re-sync cannot leave one in front of a live page.
+// reported instead). A redirect of an earlier run is removed when a live page
+// now answers at its path.
 func (r *Runner) importRedirects(ctx context.Context) error {
 	r.loadSlash(ctx)
 	live, err := r.livePaths(ctx)
 	if err != nil {
 		return err
 	}
+	answers, err := r.answeringPaths(ctx, live)
+	if err != nil {
+		return err
+	}
+	// The owner may have renamed an item that this run named back: the redirect
+	// of that rename would send visitors away from the item.
+	if err := r.d.Redirects.RetireEntityMoves(ctx, r.importedPaths(answers)); err != nil {
+		return err
+	}
 	want := map[string]bool{}
 	for old := range r.deletedPaths {
 		want[old] = true // the owner's redirect for a deleted page stays as it is
 	}
+	r.wantChangedRedirects(want, live)
 	redirectTo := func(old, to, title string, self uuid.UUID) {
 		if r.heldPaths[old] != "" {
 			return // a redirect rule answers here and wins; its stale row is pruned below
+		}
+		if c, ok := r.serverPathConflict(old, to); ok {
+			r.res.URLConflicts = append(r.res.URLConflicts, c)
+			return
 		}
 		if owner, ok := live[old]; ok && owner != self {
 			r.res.URLConflicts = append(r.res.URLConflicts, URLConflict{URL: old, Target: to, Reason: "an existing page answers at this URL, so no redirect was made; the imported content lives at " + to})
@@ -868,7 +1086,13 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			continue
 		}
 		old := normPath(pathOf(it.Link))
-		if old == "/" || info.newPath == "" || old == normPath(info.newPath) {
+		if old == "/" || info.newPath == "" {
+			continue
+		}
+		if old == normPath(info.newPath) {
+			if c, ok := r.serverPathConflict(old, info.newPath); ok {
+				r.res.URLConflicts = append(r.res.URLConflicts, c)
+			}
 			continue
 		}
 		redirectTo(old, info.newPath, it.Title, info.ent.ID)
@@ -879,6 +1103,16 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 	for old, to := range r.termPaths {
 		if old != normPath(to) && old != "/" {
 			redirectTo(old, to, "", uuid.Nil)
+		}
+	}
+	// The attachment pages the content linked to answer with their file, as
+	// they do on WordPress 6.4 and later.
+	for _, old := range sortedKeys(r.attachLinked) {
+		redirectTo(old, r.attachLinked[old].file, r.attachLinked[old].title, uuid.Nil)
+	}
+	for _, o := range r.oldSlugPaths(site, live) {
+		if !want[o.old] {
+			redirectTo(o.old, o.info.newPath, o.info.item.Title, o.info.ent.ID)
 		}
 	}
 	if home := r.dump.Site.HomePath; home != "" {
@@ -893,23 +1127,79 @@ func (r *Runner) importRedirects(ctx context.Context) error {
 			}
 		}
 	}
-	if err := r.removeStaleRedirects(ctx, want); err != nil {
+	if err := r.removeStaleRedirects(ctx, want, answers); err != nil {
 		return err
 	}
 	if n := len(r.res.KeptDeleted); n > 0 {
-		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back (see kept_deleted)", n))
+		r.res.Warnings = append(r.res.Warnings, fmt.Sprintf("%d items you deleted in Hatamoto after an earlier import were not brought back", n))
 	}
-	return nil
+	return r.listReplacedRedirects(ctx)
 }
 
-func (r *Runner) removeStaleRedirects(ctx context.Context, want map[string]bool) error {
+// answeringPaths is every path the site answers itself: the published entities,
+// the terms of this run and the archives.
+func (r *Runner) answeringPaths(ctx context.Context, live map[string]uuid.UUID) (map[string]bool, error) {
+	snap, err := r.d.Entities.URLRegistry().Snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{"/": true, normPath(snap.PostArchivePath()): true}
+	for p := range live {
+		out[p] = true
+	}
+	for _, p := range r.termPaths {
+		out[normPath(p)] = true
+	}
+	for _, c := range snap.Configs() {
+		if c.ArchivePath != "" {
+			out[normPath(c.ArchivePath)] = true
+		}
+	}
+	return out, nil
+}
+
+// importedPaths is the public path of each item and term of this run that
+// answers, without those a redirect rule takes.
+func (r *Runner) importedPaths(answers map[string]bool) []string {
+	var out []string
+	add := func(p string) {
+		if p = normPath(p); p != "/" && answers[p] && r.heldPaths[p] == "" {
+			out = append(out, p)
+		}
+	}
+	for _, info := range r.infos {
+		if info.ent != nil && info.newPath != "" {
+			add(info.newPath)
+		}
+	}
+	for _, p := range r.termPaths {
+		add(p)
+	}
+	return out
+}
+
+// removeStaleRedirects removes the redirects of earlier runs that this run does
+// not want: those in front of a path the site answers, those a redirect rule
+// replaced, and those to an item or term of this run, whose address on the old
+// site changed. A redirect to anything else stays: this may be an import of the
+// pages only, which says nothing about the posts.
+func (r *Runner) removeStaleRedirects(ctx context.Context, want, answers map[string]bool) error {
 	owned, err := r.st.All(ctx, KindRedirect)
 	if err != nil {
 		return err
 	}
+	mine := map[string]bool{}
+	for _, p := range r.importedPaths(answers) {
+		mine[p] = true
+	}
 	for from, id := range owned {
 		if want[from] {
 			continue
+		}
+		if !answers[from] && r.heldPaths[from] == "" {
+			if rd, err := r.d.Redirects.GetRedirect(ctx, id); err == nil && !mine[normPath(pathOf(rd.TargetURL))] {
+				continue
+			}
 		}
 		if err := r.d.Redirects.DeleteRedirect(ctx, id); err != nil && !errors.Is(err, redirect.ErrRedirectNotFound) {
 			r.res.Errors = append(r.res.Errors, ItemError{Kind: "redirect", ID: from, Err: "stale redirect not removed: " + err.Error()})
@@ -931,41 +1221,73 @@ func (r *Runner) finish(ctx context.Context) error {
 			r.res.Warnings = append(r.res.Warnings, "home page kept: WordPress shows a static page on the front, the site keeps its own home page")
 		}
 	} else if r.dump.Site.ShowOnFront == "page" && r.dump.Site.FrontPageID != 0 {
-		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil {
+		if info, ok := r.infos[fmt.Sprint(r.dump.Site.FrontPageID)]; ok && info.ent != nil && info.item != nil && info.item.ShopRole != "" {
+			// A draft cannot be the home page: the site keeps its own.
+			r.res.Warnings = append(r.res.Warnings, frontShopLine(info.item.ShopRole, productArchive(r.dump)))
+		} else if ok && info.ent != nil {
 			id := info.ent.ID
-			if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
-				r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())
+			have := uuid.Nil
+			if cfg, err := r.d.Site.Get(ctx); err == nil {
+				have = cfg.HomepageEntityID
+			}
+			if have == id || r.homepageOpen(ctx, have, id, info.ent.Name) {
+				if _, err := r.d.Site.Update(ctx, siteconfig.UpdateInput{HomepageEntityID: &id}); err != nil {
+					r.res.Warnings = append(r.res.Warnings, "home page not set: "+err.Error())
+				} else {
+					r.settingSet(ctx, settingHomepage, id.String())
+				}
 			}
 		}
+	}
+	r.recordUntouchedSettings(ctx)
+	if w := keptSettingsWarning(r.res.KeptSettings); w != "" {
+		r.res.Warnings = append(r.res.Warnings, w)
 	}
 	r.d.Entities.URLRegistry().Invalidate()
 	if r.opts.Purge != nil {
 		r.opts.Purge(ctx)
 	}
-	left, err := r.wpContentLeft(ctx)
+	left, at, err := r.wpContentLeft(ctx)
 	if err != nil {
 		return err
 	}
-	r.res.WPContentLeft = left
+	r.res.WPContentLeft, r.res.WPContentLeftIn = left, at
 	return nil
 }
 
-func (r *Runner) wpContentLeft(ctx context.Context) ([]string, error) {
-	rows, err := r.d.DB.Pool().Query(ctx, `SELECT id, attributes::text FROM hatamoto_entities WHERE metadata->>'import_key' LIKE $1`, r.keyPrefix()+"%")
+// LeftURL is a wp-content address left in the text of one imported item.
+type LeftURL struct {
+	EntityID uuid.UUID `json:"entity_id"`
+	Title    string    `json:"title"`
+	URL      string    `json:"url"`
+}
+
+// wpContentLeft lists the wp-content addresses left in imported items, as
+// "<entity id>: <address>" lines and with the item's title, each address once
+// per item.
+func (r *Runner) wpContentLeft(ctx context.Context) ([]string, []LeftURL, error) {
+	rows, err := r.d.DB.Pool().Query(ctx, `SELECT id, name, attributes::text FROM hatamoto_entities WHERE metadata->>'import_key' LIKE $1 ORDER BY name, id`, r.keyPrefix()+"%")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	var out []string
+	var at []LeftURL
 	for rows.Next() {
 		var id uuid.UUID
-		var attrs string
-		if err := rows.Scan(&id, &attrs); err != nil {
-			return nil, err
+		var name, attrs string
+		if err := rows.Scan(&id, &name, &attrs); err != nil {
+			return nil, nil, err
 		}
+		seen := map[string]bool{} // the body and the excerpt may hold the same address
 		for _, u := range WPContentURLs(attrs) {
+			if seen[u] {
+				continue
+			}
+			seen[u] = true
 			out = append(out, id.String()+": "+u)
+			at = append(at, LeftURL{EntityID: id, Title: name, URL: u})
 		}
 	}
-	return out, rows.Err()
+	return out, at, rows.Err()
 }

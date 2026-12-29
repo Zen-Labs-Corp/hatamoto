@@ -151,10 +151,10 @@ func captureStderr(t *testing.T, fn func()) string {
 func TestRenderCLI_AllReportsFailedPage(t *testing.T) {
 	pool, _ := renderCLISite(t)
 	ctx := context.Background()
-	// A page with slug "media" is listed in the sitemap, but /media is the media route and
-	// answers 404, which Build reports as a failed page.
+	// A page with slug "mcp" is listed in the sitemap, but /mcp is the MCP endpoint and
+	// refuses the request, which Build reports as a failed page.
 	if _, err := pool.Exec(ctx, `INSERT INTO hatamoto_entities (id,schema_id,name,slug,status,published_at,attributes)
-		SELECT $1,id,'Media','media','published','2026-01-01T00:00:00Z','{"content":"<p>Body.</p>"}'::jsonb
+		SELECT $1,id,'MCP','mcp','published','2026-01-01T00:00:00Z','{"content":"<p>Body.</p>"}'::jsonb
 		FROM hatamoto_entity_schemas WHERE slug='page'`, uuid.New()); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestRenderCLI_AllReportsFailedPage(t *testing.T) {
 	if !strings.Contains(buf.String(), "(1 failed)") {
 		t.Errorf("output = %s", buf.String())
 	}
-	if !strings.Contains(stderr, "render: /media: render 404") {
+	if !strings.Contains(stderr, "render: /mcp: render 401") {
 		t.Errorf("stderr = %s", stderr)
 	}
 	for _, f := range []string{"index.html", "pricing/index.html", "later/index.html"} {
@@ -182,7 +182,7 @@ func TestRenderCLI_AllReportsFailedPage(t *testing.T) {
 			t.Errorf("missing %s: %v", f, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(out, "media", "index.html")); err == nil {
+	if _, err := os.Stat(filepath.Join(out, "mcp", "index.html")); err == nil {
 		t.Error("the failed page left a file")
 	}
 }

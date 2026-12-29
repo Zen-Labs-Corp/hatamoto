@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -419,6 +420,11 @@ func TestLanguageAndTimezoneOptions(t *testing.T) {
 	}
 	if !de || len(languages) != 28 {
 		t.Errorf("language list: %d entries, german=%v", len(languages), de)
+	}
+	// An owner looks for the city of the site, also when a neighbour on the
+	// list keeps the same clock.
+	if !slices.Contains(timezones, "Australia/Hobart") {
+		t.Error("Australia/Hobart is not offered")
 	}
 	for _, z := range timezones {
 		if f := (siteForm{Name: "x", Language: "en", Timezone: z}); f.validate()["timezone"] != "" {

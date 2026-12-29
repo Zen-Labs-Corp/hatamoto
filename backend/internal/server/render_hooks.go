@@ -126,6 +126,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		commentFormLive:    s.handleCommentFormLive,
 		formPage:           s.handleFormPage,
 		favicon:            s.siteFavicon,
+		mediaPage:          &s.mediaPage,
 
 		acquireBound:     s.cfg.Database.PublicAcquireTimeout,
 		llmsAcquireBound: s.cfg.Database.LLMsAcquireTimeout,
@@ -216,6 +217,9 @@ type renderRoutes struct {
 	// favicon (optional) returns the owner's favicon address ("" = none); the
 	// root icon paths then redirect to it instead of serving the theme's icons.
 	favicon func(context.Context) string
+	// mediaPage (optional) receives the page handler, for the pages whose
+	// address is under the /media file route.
+	mediaPage *http.Handler
 }
 
 func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
@@ -365,6 +369,9 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 
 	r.Group("", capture).HandleFunc("GET /", rt.pages.handleRenderHome)
 	page := capture(http.HandlerFunc(rt.pages.handleRenderCatchAll))
+	if rt.mediaPage != nil {
+		*rt.mediaPage = page
+	}
 	pages := r.Group("", capture)
 	// Own limiter: every unknown child name costs a lookup, so children are
 	// throttled per client, outside capture. The index and pages are not.

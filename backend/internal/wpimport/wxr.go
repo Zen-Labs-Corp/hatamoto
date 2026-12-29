@@ -1,6 +1,8 @@
 package wpimport
 
 import (
+	"bufio"
+	"bytes"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -148,6 +150,12 @@ func wxrError(err error, o WXROptions, item string) error {
 	if errors.Is(err, ErrTooLarge) {
 		return fmt.Errorf("%w (%d MB): split the export or raise the limit", ErrTooLarge, o.MaxBytes>>20)
 	}
+	if se, ok := errors.AsType[*xml.SyntaxError](err); ok && strings.Contains(se.Msg, "unexpected EOF") {
+		if item != "" {
+			item = " in the middle of " + item
+		}
+		return fmt.Errorf("the export file is cut short: it ends%s (line %d). The download or upload was interrupted: export and download it again", item, se.Line)
+	}
 	if item != "" {
 		return fmt.Errorf("not a WordPress export (WXR): %s: %w", item, err)
 	}
@@ -169,10 +177,12 @@ func itemLabel(n int, it wxrItem) string {
 type wxrItem struct {
 	fields map[string]string
 	terms  []TermRef
+	names  []string // the names of terms, in the same order
 	meta   map[string]string
 	nav    string // nav_menu slug
 	// comments are the flat wp:comment children; comment_author_url is dropped in buildFromWXR.
 	comments []map[string]string
+	oldSlugs []string // _wp_old_slug, one row per rename
 }
 
 // ParseWXR reads a WordPress export as a stream and returns the Dump. The file
@@ -188,14 +198,18 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	if o.MaxElements <= 0 {
 		o.MaxElements = DefaultMaxWXRElements
 	}
-	dec := &wxrDecoder{Decoder: xml.NewDecoder(&xmlCharFilter{r: &capReader{r: r, n: o.MaxBytes}}), maxElems: o.MaxElements}
+	br := bufio.NewReader(r)
+	if head, _ := br.Peek(4); bytes.HasPrefix(head, []byte("PK\x03\x04")) || bytes.HasPrefix(head, []byte{0x1f, 0x8b}) {
+		return nil, errors.New("this is a compressed file (ZIP or GZIP): unpack it first and choose the .xml file inside")
+	}
+	dec := &wxrDecoder{Decoder: xml.NewDecoder(&xmlCharFilter{r: &capReader{r: br, n: o.MaxBytes}}), maxElems: o.MaxElements}
 	dec.Strict = false
 	d := &Dump{RawBodies: true}
 	var lang, home string
 	termByID := map[string]TermRef{}
 	var navNames = map[string]string{}
 	var raw []wxrItem
-	sawChannel := false
+	sawChannel, sawExport := false, false // sawExport: an element of WordPress's export format, which a feed has none of
 	for {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
@@ -208,6 +222,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 		if !ok {
 			continue
 		}
+		sawExport = sawExport || st.Name.Space == "wp" || strings.Contains(st.Name.Space, "wordpress.org/export/")
 		switch st.Name.Local {
 		case "channel":
 			sawChannel = true
@@ -246,6 +261,7 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 				return nil, err
 			}
 			t := wxrTerm(st.Name.Local, f)
+			t.ID = f["term_id"]
 			if t.Slug == "" {
 				continue
 			}
@@ -276,6 +292,9 @@ func ParseWXR(r io.Reader, o WXROptions) (*Dump, error) {
 	}
 	if !sawChannel {
 		return nil, errors.New("not a WordPress export (WXR): no <channel> found")
+	}
+	if !sawExport && !slices.ContainsFunc(raw, func(it wxrItem) bool { return it.fields["post_type"] != "" }) {
+		return nil, errors.New("this is an RSS feed, not a WordPress export: a feed holds only the newest posts. Make the export file in WordPress under Tools > Export")
 	}
 	d.Site.Language = lang
 	// wp:base_blog_url is the exported site's address. wp:base_site_url is the
@@ -397,6 +416,7 @@ func readItem(dec *wxrDecoder, start xml.StartElement) (wxrItem, error) {
 				case "":
 				default:
 					it.terms = append(it.terms, TermRef{domain, nice})
+					it.names = append(it.names, name)
 				}
 			case "postmeta":
 				f, err := flat(dec, t)
@@ -405,6 +425,9 @@ func readItem(dec *wxrDecoder, start xml.StartElement) (wxrItem, error) {
 				}
 				if k := f["meta_key"]; k != "" {
 					it.meta[k] = f["meta_value"]
+					if k == "_wp_old_slug" { // one row per rename
+						it.oldSlugs = append(it.oldSlugs, f["meta_value"])
+					}
 				}
 			case "comment":
 				f, err := flat(dec, t)
@@ -475,12 +498,13 @@ func commentsFromWXR(raw []map[string]string, postDate time.Time) []Comment {
 
 func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames map[string]string) {
 	library := elTemplates{} // Elementor's saved templates
+	terms := newItemTerms(d.Terms)
 	menus := map[string]*Menu{}
 	var menuOrder []string
 	seen := map[string]bool{}
 	patterns := map[string]wxrPattern{}
 	polylangItems := false
-	cssModified := ""
+	cssModified, stylesModified := "", ""
 	formData := map[string]int{}
 	diviLayouts := map[string]int{} // published Divi Theme Builder layouts, by type
 	var acfGroups, acfFields []wxrItem
@@ -501,8 +525,13 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			if url == "" {
 				continue
 			}
-			d.Media = append(d.Media, Media{ID: id, URL: url, Title: html.UnescapeString(f["title"]), Alt: w.meta["_wp_attachment_image_alt"],
-				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"])})
+			m := Media{ID: id, URL: url, Title: html.UnescapeString(f["title"]), Alt: w.meta["_wp_attachment_image_alt"],
+				Caption: stripTags(f["excerpt"]), Date: parseWXRTime(f["post_date_gmt"]), Link: f["link"]}
+			if p := f["post_parent"]; p != "0" {
+				m.Parent = p
+			}
+			fmt.Sscanf(f["menu_order"], "%d", &m.MenuOrder)
+			d.Media = append(d.Media, m)
 			continue
 		case typ == "nav_menu_item":
 			m := menus[w.nav]
@@ -597,8 +626,16 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 				}
 			}
 			continue
+		case typ == "wp_global_styles":
+			// Colours the owner added in the Site Editor; the newest item wins.
+			if m := f["post_modified_gmt"]; status == wpPublish && m >= stylesModified {
+				if p := paletteFromStyles([]byte(f["content"])); !p.empty() {
+					stylesModified, d.Palette = m, p
+				}
+			}
+			continue
 		case typ == "" || skipType(typ):
-			if formPluginType[typ] && (status == wpPublish || status == wpPrivate) {
+			if formPluginType[typ] != "" && (status == wpPublish || status == wpPrivate) {
 				formData[typ]++
 			}
 			if diviThemeLayout[typ] != "" && status == wpPublish && strings.TrimSpace(f["content"]) != "" {
@@ -628,7 +665,7 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			Content: f["content"], Raw: f["content"], Excerpt: f["excerpt"], Link: f["link"],
 			Date: parseWXRTime(f["post_date_gmt"]), Modified: parseWXRTime(f["post_modified_gmt"]),
 			AuthorKey: f["creator"], Protected: f["post_password"] != "", Meta: map[string]string{},
-			Lang: itemLang(w.meta, polylang),
+			Lang: itemLang(w.meta, polylang), Sticky: typ == "post" && f["is_sticky"] == "1",
 		}
 		if p := f["post_parent"]; p != "" && p != "0" {
 			it.ParentID = p
@@ -637,9 +674,10 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		if th := w.meta["_thumbnail_id"]; th != "" {
 			it.FeaturedMedia = th
 		}
-		for _, t := range w.terms {
+		for i, t := range w.terms {
 			if t.Taxonomy != "language" && !skipTaxonomy(t.Taxonomy) {
 				it.Terms = append(it.Terms, t)
+				terms.add(t, w.names[i])
 			}
 		}
 		for k, v := range w.meta {
@@ -648,7 +686,9 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 			}
 		}
 		it.SEO = seoFromMeta(w.meta, d.Site, it)
+		it.OldSlugs = w.oldSlugs
 		it.Comments = commentsFromWXR(w.comments, it.Date)
+		it.CommentsClosed = f["comment_status"] == "closed"
 		d.Items = append(d.Items, it)
 		if typ != "post" && typ != "page" && !hasCustomType(d.Detect.CustomTypes, typ) {
 			d.Detect.CustomTypes = append(d.Detect.CustomTypes, CustomType{Slug: typ, Name: typ, ArchiveGuess: true})
@@ -682,12 +722,21 @@ func buildFromWXR(d *Dump, raw []wxrItem, termByID map[string]TermRef, navNames 
 		d.Warnings = append(d.Warnings, fmt.Sprintf("%s in the file left out: entries are not pages", plural(n, "form entry", "form entries")))
 	}
 	expandSyncedPatterns(d, patterns)
+	wxrEvents(d)
 	dropUnroutedTypes(d)
+	markShop(d, nil)
+	noteSticky(d)
 	detectFromMeta(d)
 	d.OldURLs = append(d.OldURLs, publishedLinks(d.Items)...)
+	placeEvents(d)
 	leaveOutByDefault(d)
+	if len(terms.added) > 0 {
+		d.Terms = append(d.Terms, terms.added...)
+		d.Warnings = append(d.Warnings, terms.warning())
+	}
 	d.Site.Permalink = inferStructure(d.Items, d.Terms)
 	d.Site.Permalink = underHome(d.Site.Permalink, d.Site.HomePath)
+	setTermLinks(d)
 	if d.Site.URL == "" {
 		for _, it := range d.Items {
 			if u := originOf(it.Link); u != "" {
@@ -810,8 +859,15 @@ func detectFromMeta(d *Dump) {
 		d.Detect.SEOPlugin = "seopress"
 	case has("_aioseo_"):
 		d.Detect.SEOPlugin = "aioseo"
+		d.Warnings = append(d.Warnings, aioseoFileNote)
+	case has("slim_seo"):
+		d.Detect.SEOPlugin = "slimseo"
 	case has("_genesis_"), has("_tsf_"):
 		d.Detect.SEOPlugin = "tsf"
+	}
+	if d.Detect.SEOPlugin != "" && d.RawBodies && slices.ContainsFunc(d.Terms, func(t Term) bool { return t.Taxonomy != "nav_menu" }) {
+		d.Warnings = append(d.Warnings, "an import from an export file does not bring the search titles, descriptions and noindex settings of categories and tags: "+
+			"look them up in your SEO plugin and enter them again on each category and tag here")
 	}
 	if has("_elementor_") {
 		d.Detect.PageBuilders = appendUnique(d.Detect.PageBuilders, "Elementor")
@@ -869,20 +925,29 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	case meta["_yoast_wpseo_title"] != "" || meta["_yoast_wpseo_metadesc"] != "" || meta["_yoast_wpseo_canonical"] != "" || meta["_yoast_wpseo_meta-robots-noindex"] != "" || meta["_yoast_wpseo_meta-robots-nofollow"] != "":
 		s = SEO{Source: "yoast", Title: meta["_yoast_wpseo_title"], Description: meta["_yoast_wpseo_metadesc"], Canonical: meta["_yoast_wpseo_canonical"],
 			NoIndex: meta["_yoast_wpseo_meta-robots-noindex"] == "1", NoFollow: meta["_yoast_wpseo_meta-robots-nofollow"] == "1", OGImage: meta["_yoast_wpseo_opengraph-image"]}
-	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "":
+	case meta["rank_math_title"] != "" || meta["rank_math_description"] != "" || meta["rank_math_robots"] != "" || meta["rank_math_canonical_url"] != "":
 		s = SEO{Source: "rankmath", Title: meta["rank_math_title"], Description: meta["rank_math_description"], Canonical: meta["rank_math_canonical_url"],
 			NoIndex: phpStrRe.MatchString(meta["rank_math_robots"]), NoFollow: phpNofollowRe.MatchString(meta["rank_math_robots"]), OGImage: meta["rank_math_facebook_image"]}
-	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "":
+	case meta["_seopress_titles_title"] != "" || meta["_seopress_titles_desc"] != "" || meta["_seopress_robots_index"] != "" || meta["_seopress_robots_follow"] != "" || meta["_seopress_robots_canonical"] != "":
 		s = SEO{Source: "seopress", Title: meta["_seopress_titles_title"], Description: meta["_seopress_titles_desc"], Canonical: meta["_seopress_robots_canonical"],
 			NoIndex: meta["_seopress_robots_index"] == "yes", NoFollow: meta["_seopress_robots_follow"] == "yes", OGImage: meta["_seopress_social_fb_img"]}
 	case meta["_aioseo_title"] != "" || meta["_aioseo_description"] != "":
 		s = SEO{Source: "aioseo", Title: meta["_aioseo_title"], Description: meta["_aioseo_description"]}
+	case meta["slim_seo"] != "":
+		s = slimSEOFromMeta(meta["slim_seo"])
 	default:
 		// The SEO Framework, or no SEO plugin values (the zero SEO). TSF titles
 		// take no variables, so nothing below applies to them.
 		return seoFromTSFMeta(meta)
 	}
 	rawTitle := s.Title
+	switch s.Source {
+	case "aioseo":
+		s.Title, s.Description = aioseoTemplate(s.Title), aioseoTemplate(s.Description)
+	case "slimseo":
+		s.Title, s.Description = slimSEOTemplate(s.Title), slimSEOTemplate(s.Description)
+		rawTitle = s.Title
+	}
 	s.Title = expandTemplate(s.Title, site, it)
 	// An AIOSEO #tag is not expanded here, so such a title is not the final text.
 	s.TitleExact = s.Title != "" && !titleHasSiteToken(rawTitle) && !(s.Source == "aioseo" && aioseoTagRe.MatchString(rawTitle))
@@ -897,6 +962,18 @@ func seoFromMeta(meta map[string]string, site Site, it Item) SEO {
 	if k, ok := ogKeys[s.Source]; ok {
 		s.OGTitle = expandTemplate(meta[k[0]], site, it)
 		s.OGDescription = expandTemplate(meta[k[1]], site, it)
+	}
+	// The X (Twitter) title, description and image are post meta too. Rank
+	// Math uses them only with "Use Data from Facebook Tab" off.
+	xKeys := map[string][3]string{
+		"yoast":    {"_yoast_wpseo_twitter-title", "_yoast_wpseo_twitter-description", "_yoast_wpseo_twitter-image"},
+		"rankmath": {"rank_math_twitter_title", "rank_math_twitter_description", "rank_math_twitter_image"},
+		"seopress": {"_seopress_social_twitter_title", "_seopress_social_twitter_desc", "_seopress_social_twitter_img"},
+	}
+	if k, ok := xKeys[s.Source]; ok && (s.Source != "rankmath" || meta["rank_math_twitter_use_facebook"] == "off") {
+		s.XTitle = apartFrom(expandTemplate(meta[k[0]], site, it), s.OGTitle)
+		s.XDescription = apartFrom(expandTemplate(meta[k[1]], site, it), s.OGDescription)
+		s.XImage = apartFrom(meta[k[2]], s.OGImage)
 	}
 	return s
 }

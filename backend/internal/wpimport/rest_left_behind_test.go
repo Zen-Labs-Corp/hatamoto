@@ -12,6 +12,11 @@ import (
 // leftWP is a WordPress with comments and Advanced Custom Fields. acfInREST
 // shows the field group in the REST API; otherwise only the plugin list tells.
 func leftWP(t *testing.T, acfInREST bool) *httptest.Server {
+	return leftWPComments(t, acfInREST, 8)
+}
+
+// leftWPComments is leftWP with n published comments.
+func leftWPComments(t *testing.T, acfInREST bool, comments int) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		route := r.URL.Query().Get("rest_route")
@@ -35,7 +40,7 @@ func leftWP(t *testing.T, acfInREST bool) *httptest.Server {
 			fmt.Fprintf(w, `[{"id":1,"slug":"a","status":"publish","link":"http://x/a/","title":{"rendered":"A"},"content":{"rendered":"<p>x</p>"},"acf":%s},`+
 				`{"id":2,"slug":"b","status":"publish","link":"http://x/b/","title":{"rendered":"B"},"content":{"rendered":"<p>x</p>"},"acf":[]}]`, acf)
 		case "/wp/v2/comments":
-			w.Header().Set("X-WP-Total", "8")
+			w.Header().Set("X-WP-Total", fmt.Sprint(comments))
 			fmt.Fprint(w, `[{"id":3}]`)
 		case "/wp/v2/plugins":
 			fmt.Fprint(w, `[{"plugin":"advanced-custom-fields/acf","status":"active"},{"plugin":"akismet/akismet","status":"inactive"}]`)
@@ -74,5 +79,13 @@ func TestRESTScanSaysCommentsAndACFStayBehind(t *testing.T) {
 	w = leftWarnings(t, leftWP(t, false), "owner", "abcd efgh")
 	if !strings.Contains(w, "Advanced Custom Fields is active") {
 		t.Errorf("warnings %q lack the ACF plugin line", w)
+	}
+}
+
+// One comment is "1 published comment is", not "1 published comments are".
+func TestRESTScanOneCommentWording(t *testing.T) {
+	w := leftWarnings(t, leftWPComments(t, false, 1), "", "")
+	if !strings.Contains(w, "1 published comment is not read over the site's address: to keep it, import an export file") {
+		t.Errorf("warnings %q", w)
 	}
 }

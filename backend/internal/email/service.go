@@ -88,6 +88,7 @@ func (s Security) Valid() bool {
 type Service struct {
 	cfg       atomic.Pointer[Config]
 	siteName  atomic.Pointer[func(context.Context) string]
+	siteLoc   atomic.Pointer[func(context.Context) *time.Location]
 	recorder  atomic.Pointer[Recorder]
 	logger    *slog.Logger
 	templates *template.Template
@@ -197,6 +198,23 @@ func (s *Service) SetSiteNameSource(fn func(context.Context) string) {
 	s.siteName.Store(&fn)
 }
 
+// SetSiteLocationSource installs the lookup for the site's time zone. Form
+// notifications show the submission time in it; without a lookup, or when it
+// returns nil, they show UTC.
+func (s *Service) SetSiteLocationSource(fn func(context.Context) *time.Location) {
+	s.siteLoc.Store(&fn)
+}
+
+// inSiteZone is t in the site's time zone, or unchanged without a lookup.
+func (s *Service) inSiteZone(ctx context.Context, t time.Time) time.Time {
+	if fn := s.siteLoc.Load(); fn != nil && *fn != nil {
+		if loc := (*fn)(ctx); loc != nil {
+			return t.In(loc)
+		}
+	}
+	return t
+}
+
 // siteFromName is the send-time From name for FromNameFromSite configs, or ""
 // to keep Config.FromName.
 func (s *Service) siteFromName(ctx context.Context, c Config) string {
@@ -283,6 +301,7 @@ func (s *Service) SendFormSubmission(ctx context.Context, to []string, data Form
 		s.logger.Debug("no recipients for form submission email, skipping")
 		return nil
 	}
+	data.SubmittedAt = s.inSiteZone(ctx, data.SubmittedAt)
 
 	// Render HTML body
 	var htmlBuf bytes.Buffer
@@ -307,6 +326,7 @@ func (s *Service) SendFormSubmissionForward(ctx context.Context, to []string, da
 	if len(to) == 0 {
 		return nil
 	}
+	data.SubmittedAt = s.inSiteZone(ctx, data.SubmittedAt)
 
 	var htmlBuf bytes.Buffer
 	if err := s.templates.ExecuteTemplate(&htmlBuf, "form_submission.html", data); err != nil {

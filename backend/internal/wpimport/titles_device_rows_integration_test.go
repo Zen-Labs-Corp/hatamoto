@@ -44,7 +44,10 @@ func TestImportTitlesDeviceRows_Integration(t *testing.T) {
 	if got := e.attrs("41"); got["meta_title"] != "About Our Team" || got["meta_title_exact"] != true {
 		t.Errorf("page 41 title attrs = %v / %v", got["meta_title"], got["meta_title_exact"])
 	}
-	if got := e.attrs("42"); got["meta_title"] == nil || got["meta_title_exact"] != nil {
+	// "Services %%sep%% %%sitename%%" on the page "Services" is the default
+	// template, but this site has another name than "Titles Site": the title
+	// the old site printed is kept whole and exact (see ownTitle).
+	if got := e.attrs("42"); got["meta_title"] != "Services - Titles Site" || got["meta_title_exact"] != true {
 		t.Errorf("page 42 title attrs = %v / %v", got["meta_title"], got["meta_title_exact"])
 	}
 

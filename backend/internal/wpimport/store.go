@@ -17,8 +17,11 @@ import (
 
 // Kinds of the id map.
 const (
-	KindEntity   = "entity" // posts, pages and custom post types
-	KindTerm     = "term"
+	KindEntity = "entity" // posts, pages and custom post types
+	KindTerm   = "term"
+	// KindTermID maps a WordPress term id ("category:3") to the term, for the
+	// plain-permalink addresses that name a term by its id (/?cat=3).
+	KindTermID   = "term_id"
 	KindAuthor   = "author"
 	KindMedia    = "media"
 	KindMenu     = "menu"
@@ -204,6 +207,31 @@ func (s *Store) All(ctx context.Context, kind string) (map[string]uuid.UUID, err
 	return out, rows.Err()
 }
 
+// Hashes returns the stored hash of every mapping of a kind (source id to hash).
+func (s *Store) Hashes(ctx context.Context, kind string) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT source_id, hash FROM hatamoto_import_map WHERE source = $1 AND kind = $2`, s.ref, kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, h string
+		if err := rows.Scan(&k, &h); err != nil {
+			return nil, err
+		}
+		out[k] = h
+	}
+	return out, rows.Err()
+}
+
+// OtherCompletedRuns counts the completed runs of this source other than id.
+func (s *Store) OtherCompletedRuns(ctx context.Context, id uuid.UUID) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_import_runs WHERE source_ref = $1 AND status = $2 AND id <> $3`, s.ref, RunCompleted, id).Scan(&n)
+	return n, err
+}
+
 // Delete forgets a mapping.
 func (s *Store) Delete(ctx context.Context, kind, sourceID string) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM hatamoto_import_map WHERE source = $1 AND kind = $2 AND source_id = $3`, s.ref, kind, sourceID)
@@ -234,6 +262,24 @@ func (s *Store) EditedEntities(ctx context.Context) (map[string]bool, error) {
 		}
 	}
 	return out, rows.Err()
+}
+
+// PublishedEntity is an imported entity that is public now.
+type PublishedEntity struct{ SourceID, Schema, Name string }
+
+// PublishedEntities returns the imported entities of this source that are
+// published, by name.
+func (s *Store) PublishedEntities(ctx context.Context) ([]PublishedEntity, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT m.source_id, c.slug, e.name FROM hatamoto_import_map m
+		JOIN hatamoto_entities e ON e.id = m.target_id
+		JOIN hatamoto_entity_schemas c ON c.id = e.schema_id
+		WHERE m.source = $1 AND m.kind = $2 AND e.status = 'published' AND e.variant_key IS NULL
+		ORDER BY e.name, m.source_id`, s.ref, KindEntity)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[PublishedEntity])
 }
 
 // DeletedEntities returns the source ids of imported entities that no longer

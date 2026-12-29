@@ -28,6 +28,11 @@ type Rewriter struct {
 	Entity func(path string, query url.Values) (EntityRef, bool)
 	// Path maps any other old-site path to its new one (terms, authors); nil keeps it.
 	Path func(path string) (string, bool)
+	// Attachment maps the attachment page of a library file (/gallery-chain/,
+	// /?attachment_id=40) to the imported file. A classic gallery links each
+	// image there by default; the page is not imported, and WordPress 6.4 and
+	// later itself answers it with the file. nil leaves such links alone.
+	Attachment func(path string, query url.Values) (string, bool)
 	// Public gives a path the rewrite resolved to this site (an entity or a
 	// mapped term path) the form the site answers at, with the trailing slash
 	// when that setting is on; nil keeps it. Bodies do not need it (the page
@@ -170,6 +175,13 @@ func (r *Rewriter) anchor(n *xhtml.Node, st *RewriteStats, unwrap *[]*xhtml.Node
 	if r.Path != nil {
 		if np, ok := r.Path(u.Path); ok {
 			path, mapped = r.public(np), true
+		}
+	}
+	if !mapped && r.Attachment != nil {
+		if file, ok := r.Attachment(u.Path, u.Query()); ok {
+			setAttr(n, "href", file)
+			st.LinksRewritten++
+			return
 		}
 	}
 	if r.Entity != nil && !mapped && u.Path != "" && u.Path != "/" && !strings.HasPrefix(u.Path, "/wp-") && u.RawQuery == "" {
