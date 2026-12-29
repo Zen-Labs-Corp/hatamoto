@@ -180,13 +180,13 @@ still navigate itself once, so a plugin UI can leak what it can read (what the
 bridge returned to it) through that navigation; the CSP cannot stop it. Install
 only plugins you trust with what their page can see.
 
-The contract is the Go module `hatamoto.dev/sdk` (version `0.37.0`; plugins built for `^0.5` to `^0.36` still load, unless they request a removed write permission):
+The contract is the Go module `hatamoto.dev/sdk` (version `0.38.0`; plugins built for `^0.5` to `^0.37` still load, unless they request a removed write permission):
 hook names, payload types and the manifest. Its subpackage `sdk/guest` is the
 Go guest layer. Any language with an [Extism PDK](https://extism.org/docs/concepts/pdk)
 can write a plugin from this document alone.
 
 ```sh
-go get hatamoto.dev/sdk@v0.37.0
+go get hatamoto.dev/sdk@v0.38.0
 ```
 
 SDK 0.19.0 ships with Hatamoto `v1.1.0`, which serves every range back to `^0.5`. Declare the oldest range your plugin needs, so it also loads on older servers. The `site.scripts` permission belongs to SDK 0.12.0, but the range you declare does not gate it: hosts from v0.30.0 accept it under any range and enforce it, older hosts reject it as unknown.
@@ -593,7 +593,7 @@ Caps (the whole result is dropped when broken): at most 16 requests per render, 
 |---|---|
 | `name` | `^[a-z][a-z0-9-]{1,39}$`; equals the directory name. `browse`, `security`, `webhooks`, `gtm` and `google-analytics` are reserved: a new install under them is refused (the admin serves `/plugins/browse` and `/plugins/security`), while a plugin already installed as `browse` or `security` can still be updated and uninstalled, and one already installed as `webhooks`, `gtm` or `google-analytics` can only be uninstalled |
 | `version` | the plugin's own semver |
-| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.37.0 and also serves `^0.5` to `^0.36` plugins |
+| `sdk` | SDK range the plugin was built against (`^0.8`, `>=0.5 <0.9`); the host refuses a plugin whose range does not contain its SDK version. This SDK is 0.38.0 and also serves `^0.5` to `^0.37` plugins |
 | `license` | `""` (default) or `"commercial"` (SDK 0.26). A commercial plugin installs and runs only on a host whose edition registered a plugin key (`edition.RegisterPluginKey`), is signed by that key and is entitled (`edition.PluginEntitled`). Declare `"sdk": "^0.26"` or later: an older host ignores the field, so install refuses a range that admits one. A new install refuses any other value (`"Commercial"`, `"MIT"`, an object); a plugin already installed with one keeps loading as a normal plugin, because only the exact string `"commercial"` has meaning when a manifest is loaded |
 | `description` | optional |
 | `config` | string map readable in the guest (`pdk.GetConfig`) |
@@ -641,7 +641,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `redirects.read` | `redirects.list` |
 | removed in 0.17 | `entities.write`, `terms.write`, `menus.write`, `media.write`, `redirects.write`: no longer exist. Use a run and the `changeset.*` functions (no permission needed). A manifest that lists one is refused at load. `entities.write` stays removed; `entities.create\|update\|delete` return under `entities.write.own` (SDK 0.27) |
 | `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` action |
-| `media.private` | `media.sign`, `media.bundle` (SDK 0.34, declare `^0.34`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
+| `media.private` | `media.sign`, `media.bundle` (SDK 0.34, declare `^0.34`), and `private: true` on `changeset.media.attach` (SDK 0.38, declare `^0.38`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
 | `forms.files.link` | `forms.file_link` (SDK 0.34, declare `^0.34`). A warning permission; the manifest must also ask for `forms.read`, else it is refused at load. See [Links to uploaded form files](#links-to-uploaded-form-files-sdk-032) |
 | `access.read` | `access.visitor` fields `level` and `tiers` (SDK 0.34, declare `^0.34`). Not a warning permission. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
 | `access.identity` | `access.visitor` fields `subject` and `email` (SDK 0.34, declare `^0.34`). A warning permission. It works only when the access provider declares `shares_identity`, and calling the function still needs `access.read`. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
@@ -977,6 +977,21 @@ SDK 0.32.0 defines these functions; declare `"sdk": "^0.32"`. A manifest that as
 - `unavailable` when the host has no server secret, or private media storage is not available (see the operator guide on object storage).
 - `rate_limited` for `media.bundle` after 60 bundles in a minute, per plugin.
 
+#### Creating a private file (SDK 0.38)
+
+A plugin marks an upload private when it attaches it: pass `"private": true` to `changeset.media.attach`. The flow is the one for any import: `media.import_url` in the fetch phase gives a handle, `changeset.media.attach` in the transform phase stages the item, and the owner publishes the changeset. At publish the file is written to the private store and nowhere else. Until then the imported bytes wait as a staged copy under `<tenant>/staged/` in the media store; `/media` answers 404 for that path, but when the media prefix of an object-storage bucket is public-read (or a CDN serves the bucket directly), anyone who knows the staged key can fetch it, so keep that prefix private on a site that stages private media. The record has `private: true` and no `public_url`, `/media/<path>` answers 404 for it, and it stays out of the picker, the sitemap, feeds and exports. An item already imported under the same `source_key` is left as it is, so a file that was attached public earlier stays public. Files published before 0.38 are not changed. Do not roll the core back below 0.38 while changesets with private media are staged: an older core ignores the `private` member and would publish the file as a public one, with a `public_url`. Publish or reject those changesets first.
+
+The call needs the `media.private` permission and a manifest that declares `^0.38`:
+
+- `capability_denied` without the `media.private` grant.
+- `invalid_argument` when the manifest also admits SDK 0.37.
+- `unavailable` when the host has no private media store.
+- `phase_denied` in the fetch phase, like the rest of `changeset.media.attach`.
+
+A file attached to a private folder is private as well, with or without the member.
+
+To play or download the file, mint a link at request time. Run `media.sign` from a route or a render hook, not from a run (inside a run it answers `phase_denied`), with `size: "original"` and a short `ttl_s`, and put the returned `/-/pm/<token>` URL in the page, for example as the `src` of an `<audio>` element. The link serves `Range`, so a browser can seek: `bytes=a-b` and `bytes=-n` answer `206` with `Content-Range`, and an unsatisfiable range answers `416`. Audio types (`audio/mpeg`, `audio/wave`, `audio/mp4`, `application/ogg`) are served inline with `Accept-Ranges: bytes`. The response is `Cache-Control: private, no-store` and `X-Robots-Tag: noindex`, and the request log records the path as `/-/pm/<token>`, never the token. Mint a new link for each page view that needs one, so a shared link dies within its lifetime.
+
 ## Visitor and commenter keys (SDK 0.27)
 
 Plugins that hold `client.key` or `comments.read` get pseudonymous keys instead of addresses or emails: `addr_key` (the visitor's address), `net_key` (the visitor's network), `area_key` (the same network key, under the name the comment payloads use) and `commenter_key` (a commenter). Each is
@@ -1181,7 +1196,7 @@ All run in the transform phase and stage an item; each returns `{ "source_key", 
 | `changeset.media.alt` | `{ "media_id", "alt" }` (SDK 0.18): stages a new alt text for media the owner uploaded; the run must declare `proposes: ["media_alt"]`; media another source owns is `not_owned`, a missing one `not_found`; publish applies it and revert restores the old text |
 | `changeset.entity.suggest` | `{ "entity_id", "fields" }` (SDK 0.32): stages new values for top-level attributes of an entry the plugin does not own; the run must declare the entry's type and the keys in `suggests`. Result `{ "source_key": "suggest:<entity_id>", "created": false }` (`created` is always false). Needs `entities.read`. See [Suggested edits](#suggested-edits-sdk-032) |
 | `changeset.entity.suggestions` | `{ "entity_ids" }` (SDK 0.32, 1 to 100 ids): where the plugin's latest suggestion for each entry stands, `{ "states": [ { "entity_id", "state" } ] }` in the order asked; `state` is `open`, `accepted`, `declined` or `none`. Callable in both phases. Needs `entities.read` |
-| `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18) }`; the handle comes from this run's `media.import_url` |
+| `changeset.media.attach` | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? (stored on the media record at publish; SDK 0.18), "private"? (SDK 0.38; needs `media.private`, see [Private media links](#private-media-links-sdk-032)) }`; the handle comes from this run's `media.import_url` |
 | `changeset.menu.upsert` | `{ "source_key", "slug", "name", "items"? }`, items `{ "label", "url"?, "entity_key"?, "children"? }`; the plugin's own menus, never a menu location |
 | `changeset.redirect.upsert` | `{ "source_key", "from", "to", "status_code"? }`; the target is on the same site, and `from` may not be a live path |
 | `changeset.delete` | `{ "kind", "source_key" }`; `kind` is `entity`, `term`, `menu`, `media` or `redirect`; only objects a run created |

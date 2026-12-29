@@ -57,8 +57,12 @@ func (m Manifest) validateAnswersRewrite() error {
 	return nil
 }
 
-// admitsBelow reports whether rng admits a served version older than floor (the
-// current Version included).
+// AdmitsBelow reports whether rng admits a served version older than floor (the
+// current Version included). A host uses it to refuse a manifest that sends a
+// member only hosts at floor or above understand.
+func AdmitsBelow(rng, floor string) bool { return admitsBelow(rng, floor) }
+
+// admitsBelow is AdmitsBelow.
 func admitsBelow(rng, floor string) bool {
 	f, _, err := parseSemver(floor)
 	if err != nil {

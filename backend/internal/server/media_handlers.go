@@ -287,6 +287,13 @@ func (s *Server) handleServeMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Staged changeset files are not published: no reader of /media may get one,
+	// on disk or in object storage, and no gate decides it.
+	if media.IsStagedKey(filepath.ToSlash(cleanPath)) {
+		writeError(w, http.StatusNotFound, "file not found")
+		return
+	}
+
 	w, ok := s.gateMedia(w, r, cleanPath)
 	if !ok {
 		return

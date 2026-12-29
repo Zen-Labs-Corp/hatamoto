@@ -673,6 +673,7 @@ type mediaPayload struct {
 	Caption  *string `json:"caption"`
 	Credit   *string `json:"credit"`
 	Folder   string  `json:"folder"`
+	Private  bool    `json:"private"`
 }
 
 func (w MediaWriter) Apply(ctx context.Context, tx Tx, origin string, it Item, target string) (Outcome, error) {
@@ -687,9 +688,12 @@ func (w MediaWriter) Apply(ctx context.Context, tx Tx, origin string, it Item, t
 		return Outcome{}, ErrUnsupportedOp
 	}
 	m, err := w.Svc.AttachStagedTx(ctx, tx, media.MediaOp{StagedKey: it.BlobKeys[0], Filename: p.Filename,
-		Origin: origin, AltText: p.AltText, Caption: p.Caption, Credit: p.Credit, Folder: p.Folder})
+		Origin: origin, AltText: p.AltText, Caption: p.Caption, Credit: p.Credit, Folder: p.Folder, Private: p.Private})
 	if errors.Is(err, media.ErrInvalidFolder) {
 		return Outcome{}, fmt.Errorf("%w: %v", ErrInvalidItem, err)
+	}
+	if errors.Is(err, media.ErrPrivateUnavailable) {
+		return Outcome{}, fmt.Errorf("%w: private media storage is not available, so the private file cannot be published: %v", ErrInvalidItem, err)
 	}
 	if err != nil {
 		return Outcome{}, err

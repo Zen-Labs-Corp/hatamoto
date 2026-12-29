@@ -297,6 +297,10 @@ func fnChangesetPersonUpsert(_ context.Context, _ *API, _ *callEnv, raw jsontext
 	return nil, herr(sdk.ErrUnavailable, "changeset.person.upsert is not available yet: this core has no byline term kind")
 }
 
+// mediaAttachPrivateSDK is the first SDK version whose host reads
+// MediaAttach.Private; an older host refuses the member.
+const mediaAttachPrivateSDK = "0.38.0"
+
 func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontext.Value) (any, error) {
 	in, err := decodeArgs[sdk.MediaAttach](raw)
 	if err != nil {
@@ -305,6 +309,22 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 	for _, c := range []error{sourceKey(in.SourceKey), text("alt", in.Alt, 1024, false), text("caption", in.Caption, 2000, false), text("credit", in.Credit, 500, false), text("handle", in.Handle, maxPathLen, true)} {
 		if c != nil {
 			return nil, c
+		}
+	}
+	if in.Private {
+		if a.grants == nil || !a.grants.Has(e.plugin, sdk.PermMediaPrivate) {
+			he := herr(sdk.ErrCapabilityDenied, "%s with private needs the %q permission, which the owner has not granted", sdk.FnChangesetMediaAttach, sdk.PermMediaPrivate)
+			he.Capability = sdk.PermMediaPrivate
+			return nil, he
+		}
+		if sdk.AdmitsBelow(e.manifest.SDK, mediaAttachPrivateSDK) {
+			return nil, invalid("%s: private needs SDK 0.38: declare \"sdk\": \"^0.38\"", sdk.FnChangesetMediaAttach)
+		}
+		if a.svc.Media == nil {
+			return nil, unavailable("media")
+		}
+		if err := a.svc.Media.PrivateAvailable(); err != nil {
+			return nil, unavailable("private media storage")
 		}
 	}
 	s, err := a.stager(ctx, e.plugin)
@@ -320,7 +340,7 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 	} else if ok {
 		return sdk.UpsertResult{SourceKey: in.SourceKey}, nil
 	}
-	p := map[string]string{"filename": path.Base(in.Handle)}
+	p := map[string]any{"filename": path.Base(in.Handle)}
 	if in.Alt != "" {
 		p["alt_text"] = in.Alt
 	}
@@ -329,6 +349,9 @@ func fnChangesetMediaAttach(ctx context.Context, a *API, e *callEnv, raw jsontex
 	}
 	if in.Credit != "" {
 		p["credit"] = in.Credit
+	}
+	if in.Private {
+		p["private"] = true
 	}
 	pl, err := payload(p)
 	if err != nil {

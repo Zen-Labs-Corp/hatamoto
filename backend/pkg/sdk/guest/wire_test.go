@@ -647,7 +647,7 @@ var wireCases = []struct{ typ, state, want string }{
 	{"PersonUpsert", "full", `{"source_key":"s\u003c","slug":"s\u003c","name":"s\u003c","bio":"s\u003c"}`},
 	{"PersonUpsert", "edge", `{"source_key":"","slug":"","name":""}`},
 	{"MediaAttach", "zero", `{"source_key":"","handle":""}`},
-	{"MediaAttach", "full", `{"source_key":"s\u003c","handle":"s\u003c","alt":"s\u003c","caption":"s\u003c","credit":"s\u003c"}`},
+	{"MediaAttach", "full", `{"source_key":"s\u003c","handle":"s\u003c","alt":"s\u003c","caption":"s\u003c","credit":"s\u003c","private":true}`},
 	{"MediaAttach", "edge", `{"source_key":"","handle":""}`},
 	{"MediaAlt", "zero", `{"media_id":"","alt":""}`},
 	{"MediaAlt", "full", `{"media_id":"s\u003c","alt":"s\u003c"}`},

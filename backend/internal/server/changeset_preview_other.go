@@ -177,7 +177,7 @@ const mediaPlaceholder = `data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2
 var srcAttrRe = regexp.MustCompile(`\bsrc="([^"]*)"`)
 
 // maskMedia replaces references to staged media files with the placeholder.
-// The staged files are not served, so the reference would be a broken image.
+// /media does not serve staged files, so the reference would be a broken image.
 func (o *stagedChangeset) maskMedia(body []byte) []byte {
 	if len(o.media) == 0 {
 		return body

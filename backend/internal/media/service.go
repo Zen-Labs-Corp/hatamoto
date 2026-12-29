@@ -690,14 +690,6 @@ func (s *Service) OpenFile(rel string) (*os.File, error) {
 // disk.
 func (s *Service) ObjectStorage() bool { return s.local == nil }
 
-// storageProvider names where the bytes live; recorded on every new row.
-func (s *Service) storageProvider() string {
-	if s.local == nil {
-		return "s3"
-	}
-	return "local"
-}
-
 // StatObject reports size and validator of a stored file by its path relative
 // to the store, without reading it. A missing file satisfies
 // errors.Is(err, fs.ErrNotExist).

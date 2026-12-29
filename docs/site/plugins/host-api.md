@@ -175,7 +175,7 @@ A function not allowed in the current phase fails with `phase_denied`, and so do
 | `changeset.media.alt` | transform | `{ "media_id", "alt" }`; the run declares `proposes: ["media_alt"]` | `{ "source_key", "created" }` |
 | `changeset.entity.suggest` | transform | `{ "entity_id", "fields" }`; the run declares the entry's type and keys in `suggests` (SDK 0.32, needs `entities.read`) | `{ "source_key", "created" }` (`created` is always false) |
 | `changeset.entity.suggestions` | both | `{ "entity_ids" }` (1 to 100) | `{ "states": [ { "entity_id", "state" } ] }`, state `open`, `accepted`, `declined` or `none` |
-| `changeset.media.attach` | transform | `{ "source_key", "handle", "alt"?, "caption"?, "credit"? }` | `{ "source_key", "created" }` |
+| `changeset.media.attach` | transform | `{ "source_key", "handle", "alt"?, "caption"?, "credit"?, "private"? }` (`private` needs `media.private`, SDK 0.38) | `{ "source_key", "created" }` |
 | `changeset.menu.upsert` | transform | `{ "source_key", "slug", "name", "items"? }` | `{ "source_key", "created" }` |
 | `changeset.redirect.upsert` | transform | `{ "source_key", "from", "to", "status_code"? }` | `{ "source_key", "created" }` |
 | `changeset.delete` | transform | `{ "kind", "source_key" }` | `{ "source_key", "created" }` |

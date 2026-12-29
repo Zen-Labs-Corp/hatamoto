@@ -214,6 +214,25 @@ func TestMediaGate_UngatedIsUntouched(t *testing.T) {
 	}
 }
 
+func TestServeMedia_StagedKeyIsNotServed(t *testing.T) {
+	dir := t.TempDir()
+	key := "2e0b8f2a-0903-4817-a21f-ed8a69a1e6f3/staged/run/abc.png"
+	if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(key)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, key), []byte(gatedPNG), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{mediaService: media.NewService(nil, media.Config{UploadDir: dir, MaxSizeMB: 1}, slog.Default())}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /media/{rest...}", s.handleServeMedia)
+	for _, p := range []string{key} {
+		if w := mediaReq(mux, http.MethodGet, p, true, nil); w.Code != http.StatusNotFound || strings.Contains(w.Body.String(), "0123456789") {
+			t.Errorf("%s = %d %q", p, w.Code, w.Body.String())
+		}
+	}
+}
+
 // deletedRig serves dir with a deleted-media index holding del.png, deleted
 // during [delT0, delT0+1h) (both original and variant of one item), and an
 // as-of gate with one superadmin session.

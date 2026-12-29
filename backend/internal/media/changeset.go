@@ -22,7 +22,10 @@ import (
 // stagedDir is the directory, under the media tenant directory, that holds
 // the files of changesets that are not published yet, one subdirectory per
 // run. Staged files have no database row, are not counted by the total quota
-// and are not served from a media URL by anything that lists the library.
+// and are not listed in the library. /media answers 404 for them (see
+// IsStagedKey): the bytes are in the public tree, but nothing serves them.
+// With a public-read bucket or a CDN in front of the media prefix, the object
+// itself can still be fetched by anyone who knows its key.
 const stagedDir = "staged"
 
 // stagedPrefix is the blob key prefix of the staged files of one run.
@@ -33,6 +36,9 @@ func stagedPrefix(runID uuid.UUID) string {
 // StagedPrefix is the blob key prefix of the staged files of one run: a key
 // that does not start with it plus "/" is not one of that run's files.
 func StagedPrefix(runID uuid.UUID) string { return stagedPrefix(runID) }
+
+// IsStagedKey reports whether key lives under a run's staged directory.
+func IsStagedKey(key string) bool { return isStagedKey(key) }
 
 // isStagedKey reports whether key lives under a run's staged directory.
 func isStagedKey(key string) bool {
@@ -52,7 +58,10 @@ type MediaOp struct {
 	Caption *string
 	Credit  *string
 	// Folder defaults to "/".
-	Folder     string
+	Folder string
+	// Private stores the file in the private store from the start, with no
+	// public URL. A private Folder makes it private too.
+	Private    bool
 	UploadedBy *uuid.UUID
 }
 
@@ -157,6 +166,15 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 	if err := checkKey(op.StagedKey); err != nil || !isStagedKey(op.StagedKey) {
 		return nil, fmt.Errorf("not a staged blob key %q", op.StagedKey)
 	}
+	folder, folderPriv, err := s.uploadFolder(ctx, op.Folder)
+	if err != nil {
+		return nil, err
+	}
+	private := op.Private || folderPriv
+	store, local, err := s.storeFor(private)
+	if err != nil {
+		return nil, err
+	}
 	rc, err := s.store.Get(ctx, op.StagedKey)
 	if err != nil {
 		return nil, fmt.Errorf("open staged file: %w", err)
@@ -177,7 +195,7 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 			return nil, err
 		}
 		body = bytes.NewReader(clean)
-	} else if isPublic(&Media{Folder: op.Folder}) && canStripLocation(mimeType) {
+	} else if !private && canStripLocation(mimeType) {
 		// Staged bytes are not public yet; the published original must not
 		// carry location tags, as after Upload and Replace.
 		maxBytes := s.Limits(ctx).LimitBytesFor(mimeType)
@@ -191,24 +209,24 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 
 	name := s.generateFilename(ext)
 	storagePath := filepath.Join(legacyMediaTenantDir, name)
-	written, err := s.store.Put(ctx, storagePath, body)
+	written, err := store.Put(ctx, storagePath, body)
 	if err != nil {
-		if s.local == nil {
-			s.removeBlobDetached(ctx, storagePath) // the store may have kept the object of a call that failed
+		if local == nil {
+			s.removeBlobDetachedFrom(ctx, store, storagePath) // the store may have kept the object of a call that failed
 		}
 		return nil, ErrStorageFailed
 	}
-	if s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot()) > s.config.MaxTotalBytes {
+	// The quota measures the public upload dir only.
+	if !private && s.config.MaxTotalBytes > 0 && dirSize(s.uploadRoot()) > s.config.MaxTotalBytes {
 		s.removeBlobDetached(ctx, storagePath)
 		return nil, ErrQuotaExceeded
 	}
 
 	now := time.Now()
-	publicURL := s.store.URL(storagePath)
-	folder, err := s.canonicalFolder(ctx, op.Folder)
-	if err != nil {
-		s.removeBlob(ctx, storagePath)
-		return nil, err
+	var publicURL *string
+	if !private {
+		u := store.URL(storagePath)
+		publicURL = &u
 	}
 	m := &Media{
 		ID:               uuid.New(),
@@ -216,20 +234,21 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 		OriginalFilename: op.Filename,
 		MimeType:         mimeType,
 		FileSize:         written,
-		StorageProvider:  s.storageProvider(),
+		StorageProvider:  storageProviderOf(local),
 		StoragePath:      storagePath,
-		PublicURL:        &publicURL,
+		PublicURL:        publicURL,
 		AltText:          op.AltText,
 		Caption:          op.Caption,
 		Credit:           op.Credit,
 		Folder:           folder,
+		Private:          private,
 		UploadedBy:       op.UploadedBy,
 		CreatedAt:        now,
 		UpdatedAt:        now,
 		Variants:         []ImageVariant{},
 	}
 	if m.IsImage() && mimeType != svgMIME {
-		err := s.withLocalSource(ctx, storagePath, func(fullPath string) error {
+		err := s.withLocalSourceFrom(ctx, store, local, storagePath, func(fullPath string) error {
 			if w, h, err := s.getImageDimensions(fullPath); err == nil {
 				m.Width, m.Height = &w, &h
 			}
@@ -260,9 +279,14 @@ func (s *Service) prepareAttach(ctx context.Context, op MediaOp) (*Media, error)
 // database: the undo of AttachStagedTx when the surrounding transaction rolls
 // back. Missing files are ignored.
 func (s *Service) RemoveFiles(ctx context.Context, m *Media) {
-	s.removeBlob(ctx, m.StoragePath)
+	st, _, err := s.storeFor(m.Private)
+	if err != nil {
+		s.logger.Warn("failed to remove private files", slog.String("error", err.Error()))
+		return
+	}
+	s.removeBlobFrom(ctx, st, m.StoragePath)
 	for _, v := range m.Variants {
-		s.removeBlob(ctx, v.Path)
+		s.removeBlobFrom(ctx, st, v.Path)
 	}
 }
 
