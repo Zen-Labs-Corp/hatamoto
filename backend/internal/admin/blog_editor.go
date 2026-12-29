@@ -583,7 +583,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 		a.fill(r, f, sc, e, "", authorID, p.picked)
 	}
 	f.ShowParent = false
-	f.ContentDir = a.entryDir(r, f, e)
+	f.ContentDir = a.entryDir(r, f, e, sc)
 	d := &blogData{entityForm: f, Content: b.Content, Excerpt: b.Excerpt, Featured: b.Featured, Keyword: b.Keyword, InLLMs: b.InLLMs,
 		Published: e.Status == entity.StatusPublished, CanPreview: a.deps.Content.Preview != nil}
 	d.CrawlerVersion = b.CrawlerVersion

@@ -97,3 +97,21 @@ func TestContentDir(t *testing.T) {
 		t.Errorf("no site, en = %q, want empty", got)
 	}
 }
+
+func TestContentDirNewEntryUsesSiteDefaultLocale(t *testing.T) {
+	t.Parallel()
+	st, _ := fixtureLanguages(t)
+	c, _ := neutralRig(t, "ar", "en")
+	c.a.deps.AdminLanguages = st
+	c.a.deps.Site.(*fakeSite).cfg.Language = "ar"
+	// A type with one locale per entry gets the site's default locale on save, so its form is RTL.
+	body := c.get(t, "owner-token", "/admin/entities/new?type=service", "")
+	if tag := dirTag(t, body, "name"); !strings.Contains(tag, ` dir="rtl"`) {
+		t.Errorf("new service name has no dir=rtl: %s", tag)
+	}
+	// A locale-neutral type offers "shared" on a multi-locale site: no locale yet, no direction.
+	body = c.get(t, "owner-token", "/admin/entities/new?type=recipe", "")
+	if tag := dirTag(t, body, "name"); strings.Contains(tag, ` dir=`) {
+		t.Errorf("new shared-capable recipe name carries a dir: %s", tag)
+	}
+}

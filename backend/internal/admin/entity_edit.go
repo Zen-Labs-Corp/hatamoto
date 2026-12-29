@@ -792,11 +792,17 @@ func renderAttrs(sc *entity.EntitySchema, values map[string]any, errs schemaform
 }
 
 // entryDir is the content direction of the entry f edits: its form locale, else
-// the stored one.
-func (a *Admin) entryDir(r *http.Request, f *entityForm, e *entity.Entity) string {
+// the stored one. A new entry with neither gets the site's default locale, as the
+// service will give it, unless the type offers the shared choice (there "" is shared).
+func (a *Admin) entryDir(r *http.Request, f *entityForm, e *entity.Entity, sc *entity.EntitySchema) string {
 	loc := f.Locale
 	if loc == "" && e != nil {
 		loc = e.Locale
+	}
+	if loc == "" && e == nil && a.deps.Site != nil && a.sharedChoiceLocales(r.Context(), sc) == nil {
+		if cfg, err := a.loadSite(r.Context()); err == nil {
+			loc = cfg.Language
+		}
 	}
 	return a.contentDir(r, loc)
 }
@@ -806,7 +812,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Review, f.reviewDone = a.reviewStateFor(r.Context(), e), true
 	}
 	a.fill(r, f, sc, e, parentID, authorID, picked)
-	f.ContentDir = a.entryDir(r, f, e)
+	f.ContentDir = a.entryDir(r, f, e, sc)
 	html, err := renderAttrs(sc, values, errs, a.siteLocation(r.Context()), f.ContentDir)
 	if err != nil {
 		a.serverError(w, r, "The form for this entity type could not be built", err)
