@@ -33,12 +33,12 @@
 .hm-be .prose h2 { font-size: 1.5rem; line-height: 1.3; margin: 1.8em 0 .55em; }
 .hm-be .prose h3 { font-size: 1.25rem; line-height: 1.35; margin: 1.6em 0 .5em; }
 .hm-be .prose h4 { font-size: 1.0625rem; line-height: 1.4; margin: 1.4em 0 .4em; }
-.hm-be .prose ul, .hm-be .prose ol { margin: 0 0 1.1em; padding-left: 1.5em; }
+.hm-be .prose ul, .hm-be .prose ol { margin: 0 0 1.1em; padding-inline-start: 1.5em; }
 .hm-be .prose ul { list-style: disc; }
 .hm-be .prose ol { list-style: decimal; }
 .hm-be .prose li { margin: .3em 0; }
 .hm-be .prose li > p { margin: 0; }
-.hm-be .prose blockquote { margin: 1.4em 0; padding: .1em 0 .1em 1em; border-left: 3px solid var(--border-control); color: var(--text-body); }
+.hm-be .prose blockquote { margin: 1.4em 0; padding-block: .1em; padding-inline: 1em 0; border-inline-start: 3px solid var(--border-control); color: var(--text-body); }
 .hm-be .prose blockquote > :last-child { margin-bottom: 0; }
 .hm-be .prose a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
 .hm-be .prose strong { font-weight: 600; }
@@ -50,7 +50,7 @@
 .hm-be .prose pre { font-family: var(--font-mono); font-size: .875rem; line-height: 1.6; background: var(--color-kasumi); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin: 0 0 1.1em; overflow-x: auto; }
 .hm-be .prose pre code { background: transparent; padding: 0; font-size: inherit; }
 .hm-be .prose table { border-collapse: collapse; margin: 0 0 1.1em; font-size: .95em; }
-.hm-be .prose th, .hm-be .prose td { border: 1px solid var(--border); padding: .4em .6em; text-align: left; vertical-align: top; }
+.hm-be .prose th, .hm-be .prose td { border: 1px solid var(--border); padding: .4em .6em; text-align: start; vertical-align: top; }
 /* The formatting toolbar shows by default and stays under the top bar while the text scrolls. */
 .hm-be .hm-ed--blog > .hm-ed__bar { position: sticky; top: var(--editor-bar-h); z-index: var(--z-sticky); margin: 0 0 var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-1); }
 @media (max-width: 45rem) { .hm-be .hm-ed--blog > .hm-ed__bar { position: static; } }
@@ -71,7 +71,7 @@
 .hm-be__link[data-done] .hm-be__link-anchor { color: var(--color-success); }
 .hm-be__side { min-width: 0; display: flex; flex-direction: column; background: var(--color-paper); border-top: 1px solid var(--border); }
 @media (min-width: 960px) {
-  .hm-be__side { position: sticky; top: var(--editor-bar-h); height: calc(100vh - var(--editor-bar-h)); overflow-y: auto; border-top: 0; border-left: 1px solid var(--border); }
+  .hm-be__side { position: sticky; top: var(--editor-bar-h); height: calc(100vh - var(--editor-bar-h)); overflow-y: auto; border-top: 0; border-inline-start: 1px solid var(--border); }
 }
 /* Sections are flat blocks split by hairlines: no card box, radius or shadow. */
 .hm-be__side .hm-card { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; }
@@ -116,7 +116,7 @@
 /* .hm-slash and .hm-bubble are skinned by partials/listbox.css */
 
 /* Blocks inside the text */
-.hm-be .prose .callout { border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); padding: var(--space-3) var(--space-4); margin: var(--space-4) 0; border-radius: var(--radius-sm); }
+.hm-be .prose .callout { border-inline-start: 3px solid var(--color-accent); background: var(--color-accent-soft); padding: var(--space-3) var(--space-4); margin: var(--space-4) 0; border-radius: var(--radius-sm); }
 .hm-be .prose .faq { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin: var(--space-4) 0; }
 .hm-be .prose .faq-q { margin: 0 0 var(--space-1); font-size: 1.05rem; }
 .hm-be .prose figure { margin: var(--space-4) 0; }
@@ -126,10 +126,10 @@
 .hm-be .prose .hm-embed-card { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--color-kasumi); color: var(--text-muted); }
 .hm-be .prose .html-block { border: 1px dashed var(--border-control); border-radius: var(--radius-sm); margin: var(--space-4) 0; padding: var(--space-2); }
 /* Long-form blocks: footnotes, pull quote, gallery, audio and file. */
-.hm-be .prose .hm-pullquote { margin: var(--space-5) 0; padding: 0 0 0 var(--space-4); border-left: 3px solid var(--color-accent); font-size: 1.35rem; line-height: 1.35; color: var(--text); }
+.hm-be .prose .hm-pullquote { margin: var(--space-5) 0; padding-block: 0; padding-inline: var(--space-4) 0; border-inline-start: 3px solid var(--color-accent); font-size: 1.35rem; line-height: 1.35; color: var(--text); }
 .hm-be .prose .hm-fn-ref { font-size: .75em; line-height: 0; vertical-align: super; color: var(--color-accent); }
 .hm-ed__footnotes { margin: var(--space-5) 0; padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-muted); }
-.hm-ed__footnotes ol { margin: 0; padding-left: var(--space-5); list-style: decimal; }
+.hm-ed__footnotes ol { margin: 0; padding-inline-start: var(--space-5); list-style: decimal; }
 .hm-ed__footnote { margin: var(--space-2) 0; }
 .hm-ed__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-3); border: 1px dashed var(--border-control); border-radius: var(--radius-md); }
 .hm-ed__gallery > select { grid-column: 1 / -1; width: auto; justify-self: start; }
@@ -173,7 +173,7 @@
 .hm-popover-panel.hm-be__sched-pop { width: min(460px, calc(100vw - 16px)); }
 .hm-be__sched-pop footer { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-kinu); }
 .hm-be__sched-pop .hm-field__control[type="date"], .hm-be__sched-pop .hm-field__control[type="time"] { width: auto; }
-@media (max-width: 30rem) { .hm-be__sched-pop .hm-daterange__grid { grid-template-columns: minmax(0, 1fr); } .hm-be__sched-pop .hm-daterange__presets { border-right: 0; border-bottom: 1px solid var(--color-kinu); } }
+@media (max-width: 30rem) { .hm-be__sched-pop .hm-daterange__grid { grid-template-columns: minmax(0, 1fr); } .hm-be__sched-pop .hm-daterange__presets { border-inline-end: 0; border-bottom: 1px solid var(--color-kinu); } }
 
 /* Post settings as a drawer below the desktop breakpoint (blogeditor.js adds --drawer and sets data-open).
    Without JavaScript the aside stays stacked under the writing column. */
@@ -185,5 +185,5 @@
 }
 @media (max-width: 59.99rem) {
   .hm-be__side--drawer { display: none; }
-  .hm-be__side--drawer[data-open], .hm-be[data-hm-focus] .hm-be__side--drawer[data-open] { display: flex; position: fixed; inset: 0 0 0 auto; inline-size: min(24rem, 100%); z-index: var(--z-popup); overflow-y: auto; border-inline-start: 1px solid var(--border); }
+  .hm-be__side--drawer[data-open], .hm-be[data-hm-focus] .hm-be__side--drawer[data-open] { display: flex; position: fixed; inset-block: 0; inset-inline: auto 0; inline-size: min(24rem, 100%); z-index: var(--z-popup); overflow-y: auto; border-inline-start: 1px solid var(--border); }
 }

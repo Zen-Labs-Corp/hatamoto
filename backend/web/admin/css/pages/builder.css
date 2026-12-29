@@ -4,7 +4,7 @@
 .hm-bo__node, .hm-bo__add { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: var(--space-3); margin: 0 0 var(--space-3); min-width: 0; }
 .hm-bo__tree { display: flex; flex-direction: column; }
 .hm-bo__legend { font-weight: var(--weight-semibold); padding: 0 var(--space-2); }
-.hm-bo__children { margin: var(--space-3) 0 0 var(--space-4); }
+.hm-bo__children { margin-block: var(--space-3) 0; margin-inline: var(--space-4) 0; }
 .hm-bo__ops { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .hm-bo__kind { width: auto; max-width: 100%; }
 
@@ -164,7 +164,7 @@ a.hm-bs-page:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .hm-bs-tree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 /* Navigator rows. The custom properties alias admin tokens (no literals); the selected row is solid accent with paper text (ADMIN_UI_RULES, Selected state). */
 .hm-bs-tree { --space-bs-level: 2; --bs-nav-section-h: 44px; --bs-nav-block-h: 28px; --space-bs-gap: var(--space-3); --bs-nav-accent: var(--color-accent); --bs-nav-on-accent: var(--color-paper); --bs-nav-band: color-mix(in srgb, var(--color-accent) 12%, var(--surface)); --bs-nav-guide: var(--border); --bs-thumb: var(--surface); --bs-thumb-fg: var(--text-muted); }
-.hm-bs-row { position: relative; display: flex; align-items: center; gap: var(--space-1-5); block-size: var(--bs-nav-block-h); padding: 0 var(--space-2) 0 var(--space-1); border-radius: var(--radius-md); cursor: pointer; white-space: nowrap; color: var(--text); font-size: var(--text-sm); }
+.hm-bs-row { position: relative; display: flex; align-items: center; gap: var(--space-1-5); block-size: var(--bs-nav-block-h); padding-block: 0; padding-inline: var(--space-1) var(--space-2); border-radius: var(--radius-md); cursor: pointer; white-space: nowrap; color: var(--text); font-size: var(--text-sm); }
 .hm-bs-row--section { block-size: var(--bs-nav-section-h); font-weight: var(--weight-semibold); margin-block-start: var(--space-bs-gap); }
 .hm-bs-row--section:first-child { margin-block-start: 0; }
 .hm-bs-row--block, .hm-bs-row:not([aria-level="1"]) { padding-inline-start: calc(var(--space-2) + var(--space-bs-level) * var(--space-4)); font-size: var(--text-xs); }
@@ -453,7 +453,7 @@ button.hm-bs-grp__t:focus-visible { outline: var(--focus-ring); outline-offset: 
 .hm-bs-picker { margin: 0; inset: auto; padding: var(--space-2); border: 1px solid var(--color-kinu); border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-sumi); box-shadow: var(--shadow-3); }
 .hm-bs-picker:popover-open { position: fixed; }
 .hm-bs-picker__list { display: grid; grid-template-columns: repeat(2, minmax(9rem, 1fr)); gap: var(--space-1); }
-.hm-bs-picker__item { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.hm-bs-picker__item { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); text-align: start; cursor: pointer; }
 .hm-bs-picker__item:hover { background: var(--color-kasumi); }
 .hm-bs-picker__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; background: var(--color-kasumi); }
 .hm-bs-picker__more { grid-column: 1 / -1; }

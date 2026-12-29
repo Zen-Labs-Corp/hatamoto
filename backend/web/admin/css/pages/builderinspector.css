@@ -32,7 +32,7 @@
 .hm-bs-classnote .hm-btn { --h: var(--space-6); }
 /* The header's class chip sits under the kind line; the hosts hold the class note and the apply/save form and take no room while empty. */
 .hm-bs-heading > .hm-bs-sub { display: inline-block; vertical-align: middle; } /* the class chip shares the kind line */
-.hm-bs-heading [data-hm-bs-classchip] { display: inline-flex; vertical-align: middle; max-inline-size: 100%; margin: 0 0 0 var(--space-1); }
+.hm-bs-heading [data-hm-bs-classchip] { display: inline-flex; vertical-align: middle; max-inline-size: 100%; margin-block: 0; margin-inline: var(--space-1) 0; }
 .hm-bs-classhost { min-width: 0; }
 .hm-bs-classhost:empty { display: none; }
 .hm-bs-classhost > .hm-bs-class { margin: 0; padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--border); }
@@ -85,7 +85,7 @@
 /* Fill: theme colour pills (the dot's colour arrives through --hm-bs-sw, CSSOM). */
 .hm-bs-swatches { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .hm-bs-swatches[hidden] { display: none; }
-.hm-bs-pill { appearance: none; display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 24px; padding: 0 var(--space-2) 0 var(--space-1); font: inherit; font-size: var(--text-xs); color: var(--text-body); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); cursor: pointer; }
+.hm-bs-pill { appearance: none; display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 24px; padding-block: 0; padding-inline: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-xs); color: var(--text-body); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); cursor: pointer; }
 .hm-bs-pill .hm-bs-sw { inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-full); }
 .hm-bs-pill:hover { background: var(--color-kasumi); }
 .hm-bs-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--color-sumi); border-color: var(--color-sumi); color: var(--color-sumi); }
@@ -154,7 +154,7 @@
 .hm-bs-style .hm-bs-fill .hm-bs-reset { flex: none; block-size: 24px; inline-size: 24px; min-inline-size: 24px; margin-inline-end: var(--space-0-5); }
 .hm-bs-style .hm-bs-colour__t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); cursor: pointer; }
 .hm-bs-style .hm-bs-colour__t[data-none] { color: var(--text-muted); }
-.hm-bs-style .hm-bs-pill { white-space: nowrap; gap: var(--space-1); min-block-size: 24px; padding: 0 var(--space-2) 0 var(--space-1); }
+.hm-bs-style .hm-bs-pill { white-space: nowrap; gap: var(--space-1); min-block-size: 24px; padding-block: 0; padding-inline: var(--space-1) var(--space-2); }
 .hm-bs-style .hm-bs-pill .hm-bs-sw { inline-size: 14px; block-size: 14px; }
 
 /* Compact fields: the 28px scrub field (a short label to drag, the number, a unit suffix) and two of them side by side. */

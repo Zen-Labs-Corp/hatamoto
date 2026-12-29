@@ -12,7 +12,7 @@
 @media (forced-colors: active) { .hm-bs__rtab[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
 
 /* Left panel header: title and Hide. */
-.hm-bs__phead { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-2) var(--space-1) var(--space-4); }
+.hm-bs__phead { display: flex; align-items: center; gap: var(--space-1); padding-block: var(--space-2) var(--space-1); padding-inline: var(--space-4) var(--space-2); }
 .hm-bs__phead[hidden] { display: none; }
 .hm-bs__ptitle { flex: 1; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 @media (max-width: 959.98px) { .hm-bs__phead { display: none; } } /* the phone dock picks and closes sheets */
@@ -45,7 +45,7 @@
 .hm-bs__inspector .hm-bs-grp { border-block-end: 0; border-block-start: 1px solid var(--border); padding: var(--space-1) var(--space-4) var(--space-3); }
 .hm-bs__inspector button.hm-bs-grp__t::after { content: "" / ""; inline-size: var(--space-2); block-size: var(--space-2); border-inline-end: 1px solid currentColor; border-block-end: 1px solid currentColor; transform: rotate(45deg); transition: transform 150ms; }
 .hm-bs__inspector button.hm-bs-grp__t[aria-expanded="false"]::after { transform: rotate(-45deg); }
-.hm-bs__inspector .hm-bs-header { padding: var(--space-3) var(--space-3) var(--space-1-5) var(--space-4); border-block-end: 0; }
+.hm-bs__inspector .hm-bs-header { padding-block: var(--space-3) var(--space-1-5); padding-inline: var(--space-4) var(--space-3); border-block-end: 0; }
 /* Editing for <device>: the context line and the class note sit over the groups. */
 .hm-bs-ctxhost:empty { display: none; }
 .hm-bs-ctxhost { padding: var(--space-1) var(--space-4) var(--space-2); }
