@@ -60,7 +60,7 @@
 {{template "hm/card-end"}}
 </div>
 <div class="hm-savebar">
-<span class="hm-savebar__aside">{{if not .New}}{{template "hm/button" dict "Label" "Delete" "Variant" "danger-text" "Href" (printf "%s/entities/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" "This entity and its version history will be deleted. This cannot be undone." "data-hm-confirm-label" "Delete entity" "data-hm-post" (printf "%s/entities/%s/delete" adminPath .ID) "data-hm-danger" "")}}{{end}}<span data-hm-ef-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (printf "Saved %s" .UpdatedAt))}}{{else if .Errors}}{{template "hm/savestate" (dict "State" "unsaved" "Text" "Unsaved changes")}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span></span>
+<span class="hm-savebar__aside">{{if not .New}}{{template "hm/button" dict "Label" "Delete" "Variant" "danger-text" "Href" (printf "%s/entities/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" .DeleteConfirm "data-hm-confirm-label" "Delete entity" "data-hm-post" (printf "%s/entities/%s/delete" adminPath .ID) "data-hm-danger" "")}}{{end}}<span data-hm-ef-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (printf "Saved %s" .UpdatedAt))}}{{else if .Errors}}{{template "hm/savestate" (dict "State" "unsaved" "Text" "Unsaved changes")}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span></span>
 {{template "hm/button" dict "Label" "Cancel" "Href" (adminPath "entities")}}
 {{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}
 </div>

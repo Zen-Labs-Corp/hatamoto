@@ -1,10 +1,13 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/refindex"
@@ -122,7 +125,7 @@ func usageText(p *usagePanel) string {
 	if p == nil || p.Total == 0 {
 		return ""
 	}
-	out := fmt.Sprintf("Used in %d %s", p.Total, pluralWord(p.Total, "place", "places"))
+	out := fmt.Sprintf("Used in %d %s", p.Total, plural(p.Total, "place", "places"))
 	items := append(append([]string{}, p.LivePaths...), p.EveryPage...)
 	if len(items) == 0 {
 		return out + "."
@@ -139,9 +142,42 @@ func usageText(p *usagePanel) string {
 	return out + ": " + list + "."
 }
 
-func pluralWord(n int, one, many string) string {
-	if n == 1 {
-		return one
+// entryRefCounts is the use count of each id, in one query; empty when no
+// index is wired or the lookup fails (a warning, never an error page).
+func (a *Admin) entryRefCounts(ctx context.Context, ids []uuid.UUID) map[uuid.UUID]int {
+	if a.deps.Content.EntryRefs == nil || len(ids) == 0 {
+		return nil
 	}
-	return many
+	m, err := a.deps.Content.EntryRefs.CountByTargets(ctx, ids)
+	if err != nil {
+		a.logger().Warn("entry usage counts failed", "err", err)
+		return nil
+	}
+	return m
+}
+
+// usedIn is "“Name” is used in 3 places." for the row confirmations.
+func usedIn(name string, n int) string {
+	return fmt.Sprintf("“%s” is used in %d %s.", name, n, plural(n, "place", "places"))
+}
+
+// withUsage puts the usage sentence of p before msg; msg alone when p is nil.
+func withUsage(p *usagePanel, msg string) string {
+	if t := usageText(p); t != "" {
+		return t + " " + msg
+	}
+	return msg
+}
+
+// bulkUsageLine is "K of the selected entries are used in N places." for the
+// bulk confirmations; empty when none is used.
+func bulkUsageLine(counts map[uuid.UUID]int) string {
+	k, n := len(counts), 0
+	for _, c := range counts {
+		n += c
+	}
+	if k == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d of the selected %s %s used in %d %s.", k, plural(k, "entry", "entries"), plural(k, "is", "are"), n, plural(n, "place", "places"))
 }
