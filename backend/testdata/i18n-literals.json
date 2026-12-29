@@ -179,9 +179,8 @@
       }
     },
     "web/admin/pages/auth": {
-      "total": 16,
+      "total": 2,
       "files": {
-        "accept.html": 14,
         "login.html": 1,
         "two-step.html": 1
       }

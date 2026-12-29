@@ -4,12 +4,44 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.auth.accept_failed",
+      "text": "We could not create your account. Try again."
+    },
+    {
+      "id": "admin.auth.accept_joining_as",
+      "text": "You are joining as"
+    },
+    {
+      "id": "admin.auth.accept_joining_with",
+      "text": "with"
+    },
+    {
+      "id": "admin.auth.accept_repeat",
+      "text": "Repeat the password"
+    },
+    {
+      "id": "admin.auth.accept_title",
+      "text": "Accept your invitation"
+    },
+    {
+      "id": "admin.auth.account_exists_body",
+      "text": "An account with this email address already exists. Sign in to continue."
+    },
+    {
+      "id": "admin.auth.account_exists_title",
+      "text": "You already have an account"
+    },
+    {
       "id": "admin.auth.ask_new_link",
       "text": "Ask for a new link"
     },
     {
       "id": "admin.auth.back_to_sign_in",
       "text": "Back to sign in"
+    },
+    {
+      "id": "admin.auth.choose_password",
+      "text": "Choose a password"
     },
     {
       "id": "admin.auth.code",
@@ -34,6 +66,10 @@
     {
       "id": "admin.auth.continue_with",
       "text": "Continue with {name}"
+    },
+    {
+      "id": "admin.auth.create_account",
+      "text": "Create account"
     },
     {
       "id": "admin.auth.demo_login",
@@ -64,6 +100,14 @@
       "text": "Check your email"
     },
     {
+      "id": "admin.auth.invite_gone_body",
+      "text": "Invitations work once and expire after seven days. Ask an owner to send a new one."
+    },
+    {
+      "id": "admin.auth.invite_gone_title",
+      "text": "This invitation no longer works"
+    },
+    {
       "id": "admin.auth.link_dead_body",
       "text": "Reset links work once and expire after an hour."
     },
@@ -86,6 +130,14 @@
     {
       "id": "admin.auth.passkey_no_address",
       "text": "Set the site address first."
+    },
+    {
+      "id": "admin.auth.password_hint",
+      "text": "At least 12 characters."
+    },
+    {
+      "id": "admin.auth.password_short",
+      "text": "Password must be at least {n} characters."
     },
     {
       "id": "admin.auth.passwords_differ",
@@ -330,6 +382,10 @@
     {
       "id": "admin.common.email",
       "text": "Email"
+    },
+    {
+      "id": "admin.common.name",
+      "text": "Name"
     },
     {
       "id": "admin.common.password",
