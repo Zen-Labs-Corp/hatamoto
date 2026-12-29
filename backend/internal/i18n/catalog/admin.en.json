@@ -444,8 +444,35 @@
       "text": "Save the private key first. It is shown only once."
     },
     {
+      "id": "admin.js.be_conflict",
+      "text": "This draft was saved by someone else."
+    },
+    {
+      "id": "admin.js.be_copy_refused",
+      "text": "This copy could not be kept. Update the post to save your changes."
+    },
+    {
       "id": "admin.js.be_draft_failed",
       "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.js.be_linked_draft",
+      "text": "Linked “{anchor}” to {target}. It saves with the draft."
+    },
+    {
+      "id": "admin.js.be_linked_review",
+      "text": "Linked “{anchor}” to {target}. Press Send for review to save it."
+    },
+    {
+      "id": "admin.js.be_linked_update",
+      "text": "Linked “{anchor}” to {target}. Press Update to save it."
+    },
+    {
+      "id": "admin.js.be_min_read",
+      "text": "{n} min read",
+      "plural": {
+        "one": "{n} min read"
+      }
     },
     {
       "id": "admin.js.be_not_scheduled",
@@ -454,6 +481,46 @@
     {
       "id": "admin.js.be_offline_not_saved",
       "text": "Not saved. You appear to be offline."
+    },
+    {
+      "id": "admin.js.be_overwrite",
+      "text": "Overwrite with my version"
+    },
+    {
+      "id": "admin.js.be_press_review",
+      "text": "Press Send for review to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_press_update",
+      "text": "Press Update to save changes to a published post."
+    },
+    {
+      "id": "admin.js.be_published_review",
+      "text": "This post was published in another tab; your changes are not saved. Send for review to apply them."
+    },
+    {
+      "id": "admin.js.be_published_update",
+      "text": "This post was published in another tab; your changes are not saved. Update to apply them."
+    },
+    {
+      "id": "admin.js.be_recover_kept",
+      "text": "Unsaved changes from {when} were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_kept_undated",
+      "text": "Unsaved changes from earlier were kept for you."
+    },
+    {
+      "id": "admin.js.be_recover_stale",
+      "text": "A copy of this post from {when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_recover_stale_undated",
+      "text": "A copy of this post from earlier was kept for you, but the post has been saved since. Restoring it replaces what is in the editor."
+    },
+    {
+      "id": "admin.js.be_reload_theirs",
+      "text": "Reload their version"
     },
     {
       "id": "admin.js.be_retrying",
@@ -466,6 +533,13 @@
     {
       "id": "admin.js.be_session_ended",
       "text": "Your session ended: sign in again in another tab."
+    },
+    {
+      "id": "admin.js.be_words",
+      "text": "{n} words",
+      "plural": {
+        "one": "{n} words"
+      }
     },
     {
       "id": "admin.js.clear_all",

@@ -77,3 +77,25 @@ test("the delivered recovery copy is read as data and checked", () => {
   assert.equal(deliveredCopy({ getElementById: () => null }), null);
   assert.equal(deliveredCopy(doc(JSON.stringify({ content: "x", at: "yesterday" }))).at, "");
 });
+
+test("a published post's autosave stop names Update, or Send for review", async () => {
+  globalThis.document = { querySelector: () => null };
+  const stop = async (review) => {
+    const form = { elements: { namedItem: () => ({ value: "" }) } };
+    const fake = { form, id: "x", review, recovery: { clear() {} }, fetch: async () => ({ status: 409, ok: false, json: async () => ({}) }) };
+    return (await BlogEditor.prototype.saveDraft.call(fake, { version: 1 })).message;
+  };
+  assert.equal(await stop(false), "This post was published in another tab; your changes are not saved. Update to apply them.");
+  assert.equal(await stop(true), "This post was published in another tab; your changes are not saved. Send for review to apply them.");
+});
+
+test("Ctrl+S on a published post names Update, or Send for review", () => {
+  const press = (review) => {
+    const notes = [];
+    const ed = { form: {}, review, autosave: null, notify: (t) => notes.push(t) };
+    BlogEditor.prototype.shortcut.call(ed, { ctrlKey: true, key: "s", preventDefault() {} });
+    return notes[0];
+  };
+  assert.equal(press(false), "Press Update to save changes to a published post.");
+  assert.equal(press(true), "Press Send for review to save changes to a published post.");
+});

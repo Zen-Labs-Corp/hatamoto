@@ -108,6 +108,15 @@ test("a copy of an older version says the post has been saved since", () => {
   assert.match(t.parts.text.textContent, /has been saved since/);
 });
 
+test("an undated copy says it is from earlier", () => {
+  const t = editor({ copy: { content: "<p>typed</p>", version: 4, name: "T", excerpt: "", at: "" } });
+  BlogEditor.prototype.checkRecovery.call(t.ed);
+  assert.equal(t.parts.text.textContent, "Unsaved changes from earlier were kept for you.");
+  const old = editor({ copy: { content: "<p>typed</p>", version: 2, name: "T", at: "" } });
+  BlogEditor.prototype.checkRecovery.call(old.ed);
+  assert.match(old.parts.text.textContent, /^A copy of this post from earlier was kept for you, but the post has been saved since\. Restoring it replaces what is in the editor\.$/);
+});
+
 test("a copy equal to the page is discarded without a banner", () => {
   const same = { content: "<p>live</p>", version: 4, name: "T", excerpt: "", at: "" };
   const t = editor({ copy: same });

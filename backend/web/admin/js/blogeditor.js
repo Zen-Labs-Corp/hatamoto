@@ -136,6 +136,9 @@ export function deliveredCopy(doc = document) {
   }
 }
 
+/** "{n} words · {n} min read": two whole noun phrases; English one is deliberately equal to other. */
+const countText = (el, s) => `${txn(el, "admin.js.be_words", s.words, "{n} words", "{n} words")} · ${txn(el, "admin.js.be_min_read", s.minutes, "{n} min read", "{n} min read")}`;
+
 /** The status line and whether it is an error the writer must not miss (it also goes to the toast region). */
 export function stateLine(q, at, el) {
   const text = {
@@ -186,7 +189,7 @@ export class BlogEditor {
     this.fetch = f;
     this.id = form.dataset.hmEntity;
     this.status = form.dataset.hmStatus;
-    this.update = form.dataset.hmReview ? "Send for review" : "Update";
+    this.review = Boolean(form.dataset.hmReview);
     this.version = Number(form.elements.namedItem("version").value);
     this.title = form.elements.namedItem("name");
     this.body = form.elements.namedItem("content");
@@ -269,7 +272,12 @@ export class BlogEditor {
     if (res.status === 409 && body.conflict) return { conflict: true, version: body.version, message: body.error };
     if (res.status === 409) {
       // Published or scheduled elsewhere: nothing was saved, and nothing will be until the writer acts.
-      return { stop: true, message: `This post was published in another tab; your changes are not saved. ${this.update} to apply them.` };
+      return {
+        stop: true,
+        message: this.review
+          ? tx(this.form, "admin.js.be_published_review", "This post was published in another tab; your changes are not saved. Send for review to apply them.")
+          : tx(this.form, "admin.js.be_published_update", "This post was published in another tab; your changes are not saved. Update to apply them."),
+      };
     }
     if (res.ok && body.ok) {
       // Saved: the kept copy is redundant unless the writer has typed since.
@@ -291,7 +299,7 @@ export class BlogEditor {
       const over = document.createElement("button");
       over.type = "button";
       over.className = "hm-btn hm-btn--sm";
-      over.textContent = "Overwrite with my version";
+      over.textContent = tx(this.form, "admin.js.be_overwrite", "Overwrite with my version");
       over.addEventListener("click", () => {
         box.remove();
         this.autosave.resolve("overwrite");
@@ -299,12 +307,12 @@ export class BlogEditor {
       const reload = document.createElement("button");
       reload.type = "button";
       reload.className = "hm-btn hm-btn--sm hm-btn--ghost";
-      reload.textContent = "Reload their version";
+      reload.textContent = tx(this.form, "admin.js.be_reload_theirs", "Reload their version");
       reload.addEventListener("click", () => location.reload());
       box.append(text, " ", over, " ", reload);
       $(this.form, ".hm-be__meta").after(box);
     }
-    box.firstChild.textContent = `${c?.message || "This draft was saved by someone else."} `;
+    box.firstChild.textContent = `${c?.message || tx(this.form, "admin.js.be_conflict", "This draft was saved by someone else.")} `;
   }
 
   // ---- recovery ---------------------------------------------------------------------
@@ -312,10 +320,10 @@ export class BlogEditor {
   /** What the status line says about the server copy: a failure is shown until a retry gets through. */
   recoveryState(s) {
     if (this.autosave) return; // a draft has its autosave and its own status line
-    if (s === "failed") this.say("Not saved. You appear to be offline.", "unsaved");
-    else if (s === "expired") this.say("Your session ended: sign in again in another tab.", "error");
-    else if (s === "refused") this.say("This copy could not be kept. Update the post to save your changes.", "error");
-    else if (s === "kept" && this.unsaved) this.say("Unsaved changes", "unsaved");
+    if (s === "failed") this.say(tx(this.form, "admin.js.be_offline_not_saved", "Not saved. You appear to be offline."), "unsaved");
+    else if (s === "expired") this.say(tx(this.form, "admin.js.be_session_ended", "Your session ended: sign in again in another tab."), "error");
+    else if (s === "refused") this.say(tx(this.form, "admin.js.be_copy_refused", "This copy could not be kept. Update the post to save your changes."), "error");
+    else if (s === "kept" && this.unsaved) this.say(tx(this.form, "admin.js.unsaved", "Unsaved changes"), "unsaved");
   }
 
   checkRecovery() {
@@ -327,11 +335,18 @@ export class BlogEditor {
     }
     const box = $(this.form, "[data-hm-be-recover]");
     if (!box) return;
-    const when = copy.at ? hmDateTime(new Date(copy.at)) : "earlier";
-    $(box, "[data-hm-be-recover-text]").textContent =
-      action === "stale"
-        ? `A copy of this post from ${when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.`
-        : `Unsaved changes from ${when} were kept for you.`;
+    const when = copy.at ? hmDateTime(new Date(copy.at)) : "";
+    let text;
+    if (action === "stale") {
+      text = when
+        ? tx(this.form, "admin.js.be_recover_stale", "A copy of this post from {when} was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.", { when })
+        : tx(this.form, "admin.js.be_recover_stale_undated", "A copy of this post from earlier was kept for you, but the post has been saved since. Restoring it replaces what is in the editor.");
+    } else {
+      text = when
+        ? tx(this.form, "admin.js.be_recover_kept", "Unsaved changes from {when} were kept for you.", { when })
+        : tx(this.form, "admin.js.be_recover_kept_undated", "Unsaved changes from earlier were kept for you.");
+    }
+    $(box, "[data-hm-be-recover-text]").textContent = text;
     box.hidden = false;
     $(box, "[data-hm-be-recover-use]").addEventListener("click", () => {
       this.title.value = copy.name ?? this.title.value;
@@ -364,10 +379,10 @@ export class BlogEditor {
     if (this.countEl) {
       const text = this.ed ? this.ed.editor.getText() : this.body.value.replace(/<[^>]*>/g, " ");
       const s = readingStats(text);
-      this.countEl.textContent = `${s.words} words · ${s.minutes} min read`;
+      this.countEl.textContent = countText(this.form, s);
     }
     if (this.autosave && !same) this.autosave.change();
-    else if (!this.autosave && !same) this.say("Unsaved changes", "unsaved");
+    else if (!this.autosave && !same) this.say(tx(this.form, "admin.js.unsaved", "Unsaved changes"), "unsaved");
   }
 
   sizeTitle() {
@@ -484,7 +499,7 @@ export class BlogEditor {
     if (mod && !e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
       if (this.autosave) this.autosave.flush();
-      else this.notify(`Press ${this.update} to save changes to a published post.`);
+      else this.notify(this.review ? tx(this.form, "admin.js.be_press_review", "Press Send for review to save changes to a published post.") : tx(this.form, "admin.js.be_press_update", "Press Update to save changes to a published post."));
     } else if (mod && e.shiftKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       this.focusMode(!this.form.hasAttribute("data-hm-focus"));
@@ -814,7 +829,14 @@ export class BlogEditor {
       if (document.scrollingElement) document.scrollingElement.scrollTop = top;
       li.dataset.done = "";
       btn.replaceWith(Object.assign(document.createElement("span"), { className: "hm-be__link-why", textContent: "Linked" }));
-      this.notify(`Linked “${r.anchor}” to ${r.target_name}. ${this.status === "draft" ? "It saves with the draft." : `Press ${this.update} to save it.`}`);
+      const args = { anchor: r.anchor, target: r.target_name };
+      this.notify(
+        this.status === "draft"
+          ? tx(this.form, "admin.js.be_linked_draft", "Linked “{anchor}” to {target}. It saves with the draft.", args)
+          : this.review
+            ? tx(this.form, "admin.js.be_linked_review", "Linked “{anchor}” to {target}. Press Send for review to save it.", args)
+            : tx(this.form, "admin.js.be_linked_update", "Linked “{anchor}” to {target}. Press Update to save it.", args),
+      );
       li.parentElement?.querySelector("button")?.focus();
     });
     li.append(btn);
@@ -1038,7 +1060,7 @@ export class BlogEditor {
 
   countOnly() {
     const s = readingStats(this.ed.editor.getText());
-    if (this.countEl) this.countEl.textContent = `${s.words} words · ${s.minutes} min read`;
+    if (this.countEl) this.countEl.textContent = countText(this.form, s);
   }
 
   // ---- preview ------------------------------------------------------------------------------------
