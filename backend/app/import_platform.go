@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -210,7 +209,7 @@ func readPlatformExport(ctx context.Context, f *platformFlags) (*platformimport.
 		if f.source != platformimport.SourceFeed {
 			return nil, fmt.Errorf("%s takes a file, not an address", f.source)
 		}
-		tmp, err := fetchPlatformFeed(ctx, path, f.allowPrivate)
+		tmp, err := platformimport.FetchFeed(ctx, path, f.allowPrivate)
 		if err != nil {
 			return nil, err
 		}
@@ -243,40 +242,6 @@ func readPlatformExport(ctx context.Context, f *platformFlags) (*platformimport.
 		return nil, fmt.Errorf("read %s: %w", name, err)
 	}
 	return exp, nil
-}
-
-// fetchPlatformFeed downloads a feed through safefetch into a temp file and
-// returns its path; the caller removes it.
-func fetchPlatformFeed(ctx context.Context, addr string, allowPrivate bool) (string, error) {
-	client := safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: allowPrivate, Timeout: 60 * time.Second})
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
-	if err != nil {
-		return "", fmt.Errorf("feed address: %w", err)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("fetch feed: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("fetch feed: the site answered %s", resp.Status)
-	}
-	tmp, err := os.CreateTemp("", "hatamoto-feed-*")
-	if err != nil {
-		return "", err
-	}
-	n, err := io.Copy(tmp, io.LimitReader(resp.Body, platformimport.MaxFileBytes+1))
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil && n > platformimport.MaxFileBytes {
-		err = platformimport.ErrTooLarge
-	}
-	if err != nil {
-		os.Remove(tmp.Name())
-		return "", fmt.Errorf("fetch feed: %w", err)
-	}
-	return tmp.Name(), nil
 }
 
 func printPlatformReport(out io.Writer, r *platformimport.Report) {

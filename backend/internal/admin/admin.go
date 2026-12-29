@@ -550,6 +550,9 @@ type Admin struct {
 	// importKept holds the settings and redirects files an import options
 	// form accepted while it refused another file (import_kept.go).
 	importKept keptFileStore
+	// feedFetch downloads a feed address of the platform import wizard into a
+	// temp file (the caller removes it); nil uses the safe fetcher. A test seam.
+	feedFetch func(ctx context.Context, addr string) (string, error)
 	// areas and settings are this Admin's secondary-nav areas: the shared
 	// ones, unless module pages add Settings sections.
 	areas    []*adminArea

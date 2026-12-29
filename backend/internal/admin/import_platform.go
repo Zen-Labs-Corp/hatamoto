@@ -1,10 +1,13 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"os"
 	"path"
 	"slices"
 	"sort"
@@ -19,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/platformimport"
+	"hatamoto.dev/core/internal/safefetch"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -119,6 +123,8 @@ type platformSourceData struct {
 	Trend   ui.Tracker
 	Accept  string
 	MaxMB   int
+	// FeedMaxMB is the size cap of a feed fetched from an address.
+	FeedMaxMB int
 }
 
 // platformCrumbs is Settings, Tools, Other platforms, then the step. Like the
@@ -134,7 +140,7 @@ func (a *Admin) platformCrumbs(step string) []Crumb {
 }
 
 func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc ImportService, status int, d platformSourceData) {
-	d.Steps, d.MaxMB = platformStepList(0), platformimport.MaxFileBytes>>20
+	d.Steps, d.MaxMB, d.FeedMaxMB = platformStepList(0), platformimport.MaxFileBytes>>20, platformimport.MaxFeedBytes>>20
 	d.Accept = platformAccept
 	var runs []importjob.Run
 	for _, src := range platformimport.Sources() {
@@ -179,8 +185,21 @@ func (a *Admin) handlePlatformSource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) platformFieldError(w http.ResponseWriter, r *http.Request, svc ImportService, msg string) {
-	a.renderPlatformSource(w, r, svc, http.StatusUnprocessableEntity, platformSourceData{Errors: map[string]string{"export": msg},
-		Summary: []ui.FieldError{{ID: "export", Label: "Export file", Message: msg}}})
+	a.platformFieldErrorOn(w, r, svc, "export", "Export file", msg)
+}
+
+// platformFieldErrorOn refuses the source form on one of its two inputs.
+func (a *Admin) platformFieldErrorOn(w http.ResponseWriter, r *http.Request, svc ImportService, id, label, msg string) {
+	a.renderPlatformSource(w, r, svc, http.StatusUnprocessableEntity, platformSourceData{Errors: map[string]string{id: msg},
+		Summary: []ui.FieldError{{ID: id, Label: label, Message: msg}}})
+}
+
+// fetchFeed downloads a feed address the owner typed; private hosts are refused.
+func (a *Admin) fetchFeed(ctx context.Context, addr string) (string, error) {
+	if a.feedFetch != nil {
+		return a.feedFetch(ctx, addr)
+	}
+	return platformimport.FetchFeed(ctx, addr, false)
 }
 
 func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
@@ -193,8 +212,17 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, hdr, err := r.FormFile("export")
-	if err != nil {
-		a.platformFieldError(w, r, svc, "Choose the export file.")
+	addr := strings.TrimSpace(r.PostFormValue("feed_url"))
+	switch {
+	case err == nil && addr != "":
+		f.Close()
+		a.platformFieldErrorOn(w, r, svc, "feed_url", "Feed address", "Give a file or a feed address, not both.")
+		return
+	case err != nil && addr == "":
+		a.platformFieldError(w, r, svc, "Choose the export file or enter a feed address.")
+		return
+	case err != nil:
+		a.beginFromFeedAddress(w, r, svc, addr)
 		return
 	}
 	defer f.Close()
@@ -218,18 +246,67 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 		a.platformFieldError(w, r, svc, uploadErrorMessage(err))
 		return
 	}
-	id, err := svc.Begin(r.Context(), importActor(r), importjob.Source{Kind: importjob.KindFile, Platform: detected, WXR: f, WXRName: hdr.Filename})
+	a.beginPlatformRun(w, r, svc, detected, f, hdr.Filename)
+}
+
+// beginFromFeedAddress fetches the feed at addr and starts a feed run on it.
+func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc ImportService, addr string) {
+	fail := func(msg string) { a.platformFieldErrorOn(w, r, svc, "feed_url", "Feed address", msg) }
+	u, perr := url.Parse(addr)
+	if perr != nil || safefetch.CheckScheme(u) != nil || u.Host == "" {
+		fail("Enter the feed address starting with http:// or https://.")
+		return
+	}
+	tmp, err := a.fetchFeed(r.Context(), addr)
+	if err != nil {
+		if errors.Is(err, platformimport.ErrTooLarge) {
+			fail(fmt.Sprintf("The feed is larger than %d MB.", platformimport.MaxFeedBytes>>20))
+			return
+		}
+		a.logger().Info("import: feed fetch failed", "err", err)
+		fail("The feed could not be fetched: " + err.Error())
+		return
+	}
+	defer os.Remove(tmp)
+	f, err := os.Open(tmp)
+	if err != nil {
+		a.logger().Error("import: opening the fetched feed failed", "err", err)
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		a.logger().Error("import: reading the fetched feed failed", "err", err)
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		return
+	}
+	name := u.Hostname() + ".xml"
+	if detected, err := platformimport.Detect(f, info.Size(), name); err != nil || detected != platformimport.SourceFeed {
+		fail("That address did not return an RSS or Atom feed.")
+		return
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		fail(uploadErrorMessage(err))
+		return
+	}
+	a.beginPlatformRun(w, r, svc, platformimport.SourceFeed, f, name)
+}
+
+// beginPlatformRun hands the file to the import service and shows the run.
+func (a *Admin) beginPlatformRun(w http.ResponseWriter, r *http.Request, svc ImportService, source string, f io.Reader, name string) {
+	id, err := svc.Begin(r.Context(), importActor(r), importjob.Source{Kind: importjob.KindFile, Platform: source, WXR: f, WXRName: name})
 	var verr *importjob.ValidationError
 	if errors.As(err, &verr) {
 		a.platformFieldError(w, r, svc, verr.Message)
 		return
 	}
 	if err != nil {
-		a.logger().Error("import: begin failed", "source", detected, "err", err)
+		a.logger().Error("import: begin failed", "source", source, "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
 		return
 	}
-	http.Redirect(w, r, a.platformRunURL(detected, id), http.StatusSeeOther)
+	http.Redirect(w, r, a.platformRunURL(source, id), http.StatusSeeOther)
 }
 
 // loadPlatformRun reads the run named in the path of a platform route; it

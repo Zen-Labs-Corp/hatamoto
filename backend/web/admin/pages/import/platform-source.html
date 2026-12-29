@@ -5,8 +5,9 @@
 <form method="post" action="{{adminPath}}/settings/import/platforms" enctype="multipart/form-data" class="hm-stack">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "Title" "Your export" "ID" "export-card" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "export" "Name" "export" "Label" "Export file" "Type" "file" "Required" true "Help" (printf "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to %d MB. Nothing is written until you have seen the scan report." .MaxMB) "Error" (index .Errors "export") "Attrs" (attrmap "accept" .Accept)}}
-{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the file" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+{{template "hm/field" dict "ID" "export" "Name" "export" "Label" "Export file" "Type" "file" "Help" (printf "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to %d MB. Nothing is written until you have seen the scan report." .MaxMB) "Error" (index .Errors "export") "Attrs" (attrmap "accept" .Accept)}}
+{{template "hm/field" dict "ID" "feed_url" "Name" "feed_url" "Label" "Feed address" "Type" "url" "Placeholder" "https://old-site.example.com/feed.xml" "Help" (printf "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to %d MB; private network addresses are refused." .FeedMaxMB) "Error" (index .Errors "feed_url") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the source" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
 </form>
 <p class="hm-muted"><a href="{{adminPath}}/settings/import/csv">Import a CSV file instead</a></p>
 {{if .Recent}}{{template "hm/card-start" dict "Title" "Earlier imports" "ID" "runs" "Heading" "h2"}}{{template "hm/tracker" .Trend}}
