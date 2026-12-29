@@ -7,11 +7,21 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/extism/go-pdk"
 )
 
 func main() {}
+
+// init spends config "init_ms" milliseconds of CPU, as a guest with a heavy
+// runtime start does: the host runs it inside the first call of an instance.
+func init() {
+	v, _ := pdk.GetConfig("init_ms")
+	ms, _ := strconv.Atoi(v)
+	for end := time.Now().Add(time.Duration(ms) * time.Millisecond); time.Now().Before(end); {
+	}
+}
 
 //go:wasmexport echo
 func echo() int32 {

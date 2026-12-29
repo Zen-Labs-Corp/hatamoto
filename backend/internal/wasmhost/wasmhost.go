@@ -59,6 +59,12 @@ const (
 	// slot and maxStartWait for a cold instance to start.
 	minSlotWait  = 2 * time.Second
 	maxStartWait = 5 * time.Second
+	// The guest's own runtime start (a Go reactor's _initialize) runs inside
+	// the first call of a new instance, not when the instance is made, so a
+	// cold instance's first call gets this much on top of the hook's timeout.
+	// Idle it is a few milliseconds; with every core busy it can take longer
+	// than a whole filter timeout.
+	maxInitWait = time.Second
 
 	// maxTableEntries bounds the summed declared table minimums of a module.
 	// Go guests declare about 8k entries.
@@ -193,8 +199,11 @@ type plugin struct {
 	// pooledMem holds a pooledRec (measured memory and return time) of each instance that sits
 	// in idle, keyed by *extism.Plugin. See tryPushPooled and popPooled.
 	pooledMem sync.Map
-	log       *slog.Logger
-	now       func() time.Time // the host's clock; stamps pooledMem records
+	// unrun holds the instance made at load, until its first call: the guest
+	// runtime has not started in it yet (see maxInitWait).
+	unrun sync.Map
+	log   *slog.Logger
+	now   func() time.Time // the host's clock; stamps pooledMem records
 
 	mu     sync.RWMutex // RLock per call; Lock to close
 	closed bool
@@ -463,6 +472,7 @@ func (h *Host) load(ctx context.Context, m sdk.Manifest, wasm []byte) error {
 		_ = compiled.Close(ctx)
 		return fmt.Errorf("wasmhost: instantiate %s: %w", m.Name, err)
 	}
+	p.unrun.Store(inst, struct{}{})
 	p.release(inst) // the pool is empty and has room
 
 	h.mu.Lock()
@@ -823,6 +833,10 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 	if !fresh { // a fresh call never runs on a pooled instance's memory
 		inst = p.popTop() // nil when empty: cold start
 	}
+	cold := inst == nil
+	if !cold {
+		_, cold = p.unrun.LoadAndDelete(inst)
+	}
 	if inst == nil {
 		startCtx, cancelStart := context.WithTimeout(ctx, maxStartWait)
 		var err error
@@ -839,12 +853,21 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 	}
 	if err := ctx.Err(); err != nil {
 		// The caller gave up while we waited; the instance never ran, so it
-		// is healthy: keep it.
+		// is healthy: keep it, still unstarted.
+		if cold && !fresh {
+			p.unrun.Store(inst, struct{}{})
+		}
 		p.keep(inst, fresh)
 		return nil, fmt.Errorf("%s.%s: caller gave up before the call: %w", name, export, err)
 	}
 	callerCtx := ctx
-	ctx, cancel := context.WithTimeout(callerCtx, timeout)
+	guestTimeout := func() time.Duration {
+		if cold {
+			return timeout + maxInitWait
+		}
+		return timeout
+	}
+	ctx, cancel := context.WithTimeout(callerCtx, guestTimeout())
 	defer cancel()
 	cancelCall := cancel // the current attempt's; replaced on retry
 
@@ -882,8 +905,9 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		}
 		// The cold start must not eat the hook's own timeout.
 		cancel()
+		cold = true
 		var cancelRetry context.CancelFunc
-		ctx, cancelRetry = context.WithTimeout(callerCtx, timeout)
+		ctx, cancelRetry = context.WithTimeout(callerCtx, guestTimeout())
 		defer cancelRetry()
 		cancelCall = cancelRetry
 		run()

@@ -39,6 +39,7 @@ type filterEntry struct {
 	prio   int
 	seq    uint64
 	fn     filterFn
+	wants  func(v any) bool // nil: always called; see FilterRegistrar
 }
 
 // Engine stores hook registrations and dispatches them.
@@ -121,6 +122,20 @@ type Registrar interface {
 
 var _ Registrar = (*Engine)(nil)
 
+// FilterRegistrar is a Registrar that can also register a filter together with
+// a cheap check of whether it has anything to do for a value. A filter whose
+// check says no is not called, and does not count when the time left under a
+// deadline is shared among the filters still to run: one plugin that does the
+// work of a request gets its fair share of the time, not a share of every
+// plugin that merely sits in the chain.
+type FilterRegistrar interface {
+	Registrar
+	AddFilterWhen(name string, priority int, wants func(v any) bool, fn func(ctx context.Context, v any) (any, error))
+}
+
+var _ FilterRegistrar = (*Engine)(nil)
+var _ FilterRegistrar = pluginHooks{}
+
 // OnAction registers fn for action a. A payload of an unexpected type is
 // skipped.
 func OnAction[T any](h Registrar, a sdk.Action[T], priority int, fn func(context.Context, T)) {
@@ -180,7 +195,7 @@ func (e *Engine) AddAction(name string, priority int, fn func(ctx context.Contex
 
 // AddFilter implements Registrar for host-owned (untagged) registrations.
 func (e *Engine) AddFilter(name string, priority int, fn func(ctx context.Context, v any) (any, error)) {
-	e.addFilter("", name, priority, fn)
+	e.addFilter("", name, priority, nil, fn)
 }
 
 // For returns a registrar that tags registrations with the plugin name so
@@ -197,7 +212,16 @@ func (p pluginHooks) AddAction(name string, priority int, fn func(context.Contex
 }
 
 func (p pluginHooks) AddFilter(name string, priority int, fn func(context.Context, any) (any, error)) {
-	p.e.addFilter(p.plugin, name, priority, fn)
+	p.e.addFilter(p.plugin, name, priority, nil, fn)
+}
+
+func (p pluginHooks) AddFilterWhen(name string, priority int, wants func(any) bool, fn func(context.Context, any) (any, error)) {
+	p.e.addFilter(p.plugin, name, priority, wants, fn)
+}
+
+// AddFilterWhen implements FilterRegistrar for host-owned registrations.
+func (e *Engine) AddFilterWhen(name string, priority int, wants func(any) bool, fn func(ctx context.Context, v any) (any, error)) {
+	e.addFilter("", name, priority, wants, fn)
 }
 
 func (e *Engine) addAction(plugin, name string, prio int, fn actionFn) {
@@ -209,11 +233,11 @@ func (e *Engine) addAction(plugin, name string, prio int, fn actionFn) {
 	e.actions[name] = list
 }
 
-func (e *Engine) addFilter(plugin, name string, prio int, fn filterFn) {
+func (e *Engine) addFilter(plugin, name string, prio int, wants func(any) bool, fn filterFn) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.seq++
-	list := append(e.filters[name], filterEntry{plugin, prio, e.seq, fn})
+	list := append(e.filters[name], filterEntry{plugin, prio, e.seq, fn, wants})
 	sort.SliceStable(list, func(i, j int) bool { return list[i].prio < list[j].prio })
 	e.filters[name] = list
 }
@@ -399,7 +423,16 @@ func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed, 
 	list := append([]filterEntry(nil), e.filters[name]...)
 	e.mu.RUnlock()
 	for i, ent := range list {
-		next, err, panicked := e.callFilter(ctx, ent, v, len(list)-i)
+		if !ent.wantsValue(v) {
+			continue
+		}
+		remaining := 0
+		for _, later := range list[i:] {
+			if later.wantsValue(v) {
+				remaining++
+			}
+		}
+		next, err, panicked := e.callFilter(ctx, ent, v, remaining)
 		switch {
 		case panicked:
 			e.logFilter("hooks: filter panicked", ent.plugin, name, slog.Any("panic", err))
@@ -431,9 +464,24 @@ func (e *Engine) apply(ctx context.Context, name string, v any, strict, closed, 
 	return v, nil
 }
 
+// wantsValue reports whether the filter has anything to do for v. A check that
+// panics counts as yes: the filter itself then decides, and its panic is handled
+// like any other.
+func (f filterEntry) wantsValue(v any) (ok bool) {
+	if f.wants == nil {
+		return true
+	}
+	defer func() {
+		if recover() != nil {
+			ok = true
+		}
+	}()
+	return f.wants(v)
+}
+
 // callFilter runs one filter. When ctx has a deadline, the filter gets only
 // its fair share of what is left (remaining time / filters still to run, this
-// one included), so one that spins until its deadline cannot starve the ones
+// one included, not counting those whose wants check says they have nothing to do), so one that spins until its deadline cannot starve the ones
 // after it; time a filter does not use rolls over to the rest.
 func (e *Engine) callFilter(ctx context.Context, ent filterEntry, v any, remaining int) (out any, err error, panicked bool) {
 	if dl, ok := ctx.Deadline(); ok {

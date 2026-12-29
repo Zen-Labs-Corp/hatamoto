@@ -25,6 +25,36 @@ const (
 
 // hookFilter returns the filter adapter for a hook: render.page needs the
 // plugin's manifest (declared cookies), every other filter is the generic one.
+// hookWants is a cheap check of whether the filter of hook has anything to do
+// for a value, or nil when the hook has none. The engine skips a filter whose
+// answer is no and does not count it when it shares a deadline (see
+// hooks.FilterRegistrar): with several plugins on a hook only the one that
+// has work gets the time, not a share of every plugin in the chain. The filter
+// repeats the same check itself.
+func (r *Runtime) hookWants(m sdk.Manifest, hook string) func(any) bool {
+	switch hook {
+	case sdk.BuilderData.Name:
+		declared := declaredSources(m)
+		return func(v any) bool {
+			cur, ok := v.(sdk.BuilderDataRequest)
+			if !ok || !r.caps.grants.Has(m.Name, sdk.PermBuilderData) {
+				return false
+			}
+			own, _ := ownRequests(declared, cur.Requests)
+			return len(own) > 0
+		}
+	case sdk.RenderPage.Name:
+		scope := newPageScope(m.PagePaths, m.PagePathPrefixes)
+		own := slices.Clone(m.PageSections())
+		siteWide := scope.everywhere() && len(own) == 0
+		return func(v any) bool {
+			pc, ok := v.(sdk.PageContext)
+			return ok && (siteWide || scope.matches(pc.Path) || holdsType(pc.Blocks, own, m.Name))
+		}
+	}
+	return nil
+}
+
 func (r *Runtime) hookFilter(m sdk.Manifest, hook, export string) func(context.Context, any) (any, error) {
 	if hook == sdk.BuilderData.Name {
 		return r.builderDataFilter(m, export)
