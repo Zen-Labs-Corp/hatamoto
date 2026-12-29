@@ -73,6 +73,12 @@ var profileFields = []struct{ ID, Label string }{
 	{"name", "Name"}, {"photo", "Photo"}, {"job_title", "Job title"}, {"short_bio", "Short bio"}, {"linkedin", "LinkedIn"},
 }
 
+var (
+	msgProfileCompleteTitle = i18n.AM("admin.profile.complete_title", "Complete your profile")
+	_                       = i18n.AM("admin.profile.complete_intro", "This is how you appear as an author on the site.")
+	_                       = i18n.AM("admin.profile.save_continue", "Save and continue")
+)
+
 func (a *Admin) mountProfile(authed *httpx.Group) {
 	authed.HandleFunc("GET /profile", a.handleProfile)
 	authed.HandleFunc("POST /profile", a.handleProfileSave)
@@ -155,7 +161,7 @@ func (a *Admin) renderProfile(w http.ResponseWriter, r *http.Request, status int
 	}
 	v := a.NewView(w, r, "Your profile")
 	if page == "profile/complete" {
-		v.Title = "Complete your profile"
+		v.Title = v.T(msgProfileCompleteTitle)
 		v.Wide = true // the gated step has no nav: it renders on the bare layout
 	}
 	if page != "profile/complete" {

@@ -188,7 +188,7 @@ func (a *Admin) handleAllowUnsigned(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Info("unsigned opt-in password check failed", "err", err)
-		a.unsignedRefused(w, r, "Confirmation failed", sudoMessage)
+		a.unsignedRefused(w, r, "Confirmation failed", a.T(r, msgSudoFailed))
 		return
 	}
 	if err := pk.SetAllowUnsigned(r.Context(), true, until, duration); err != nil {
@@ -262,7 +262,7 @@ func (a *Admin) handleAllowDeveloper(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Info("developer packages password check failed", "err", err)
-		a.unsignedRefused(w, r, "Confirmation failed", sudoMessage)
+		a.unsignedRefused(w, r, "Confirmation failed", a.T(r, msgSudoFailed))
 		return
 	}
 	if err := pk.SetAllowDeveloper(r.Context(), true); err != nil {

@@ -1,14 +1,14 @@
 {{template "layouts/bare" .}}
-{{define "main"}}{{with .Data}}{{if .Valid}}<h1>Accept your invitation</h1>
-<p class="hm-muted">You are joining as <strong>{{.Role}}</strong> with <strong>{{.Email}}</strong>.</p>
+{{define "main"}}{{with .Data}}{{if .Valid}}<h1>{{tr $ "admin.auth.accept_title"}}</h1>
+<p class="hm-muted">{{tr $ "admin.auth.accept_joining_as"}} <strong>{{.Role}}</strong> {{tr $ "admin.auth.accept_joining_with"}} <strong>{{.Email}}</strong>.</p>
 <form method="post" action="{{adminPath}}/accept" class="hm-stack hm-bare__form">
 {{template "hm/csrf" $}}
 <input type="hidden" name="token" value="{{.Token}}">
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Attrs" (attrmap "autocomplete" "name" "autofocus" "autofocus")}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Choose a password" "Type" "password" "Required" true "Help" "At least 12 characters." "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
-{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" "Repeat the password" "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Attrs" (attrmap "autocomplete" "name" "autofocus" "autofocus")}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.auth.choose_password") "Type" "password" "Required" true "Help" (tr $ "admin.auth.password_hint") "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
+{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" (tr $ "admin.auth.accept_repeat") "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
 {{template "hm/foot"}}
-{{template "hm/button" dict "Label" "Create account" "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.auth.create_account") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}
-</form>{{else if .Exists}}{{template "hm/empty" (dict "Plain" true "Compact" true "H1" true "Title" "You already have an account" "Body" "An account with this email address already exists. Sign in to continue." "Actions" (list (dict "Dict" (dict "Label" "Sign in" "Variant" "primary" "Href" (adminPath "login")))))}}{{else}}{{template "hm/empty" (dict "Plain" true "Compact" true "H1" true "Title" "This invitation no longer works" "Body" "Invitations work once and expire after seven days. Ask an owner to send a new one." "Actions" (list (dict "Dict" (dict "Label" "Go to sign in" "Variant" "primary" "Href" (adminPath "login")))))}}{{end}}
+</form>{{else if .Exists}}{{template "hm/empty" (dict "Plain" true "Compact" true "H1" true "Title" (tr $ "admin.auth.account_exists_title") "Body" (tr $ "admin.auth.account_exists_body") "Actions" (list (dict "Dict" (dict "Label" (tr $ "admin.common.sign_in") "Variant" "primary" "Href" (adminPath "login")))))}}{{else}}{{template "hm/empty" (dict "Plain" true "Compact" true "H1" true "Title" (tr $ "admin.auth.invite_gone_title") "Body" (tr $ "admin.auth.invite_gone_body") "Actions" (list (dict "Dict" (dict "Label" (tr $ "admin.error.go_sign_in") "Variant" "primary" "Href" (adminPath "login")))))}}{{end}}
 {{end}}{{end}}

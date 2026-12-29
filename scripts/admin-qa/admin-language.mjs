@@ -148,6 +148,11 @@ try {
   check((await anon.evaluate(() => document.documentElement.lang)) === "nl", "site default Dutch: the sign-in page is lang=nl");
   await shot(anon, "admin-language-signin-1440-light.png");
   await anon.context().close();
+  await p.goto(`${base}/admin/profile/security`);
+  check((await p.locator("h1").first().innerText()).startsWith("[nl] "), "site default Dutch: the two-step settings heading carries the pack text");
+  await p.goto(`${base}/admin/sudo`);
+  check((await p.locator("h1").first().innerText()).startsWith("[nl] "), "site default Dutch: the password confirmation heading carries the pack text");
+  await shot(p, "admin-language-sudo-1440-light.png");
 
   // 6. Screenshots of both cards, no horizontal overflow.
   for (const [theme, width] of [["light", 1440], ["light", 390], ["dark", 1440], ["dark", 390]]) {

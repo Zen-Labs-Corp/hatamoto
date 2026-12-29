@@ -2,7 +2,9 @@ package admin
 
 import (
 	"context"
+	"html/template"
 	"net/http"
+	"strings"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
@@ -121,6 +123,27 @@ func (v *View) T(id string, args ...i18n.Arg) string { return v.localizer().T(id
 // plain text: html/template escapes it where it is printed.
 func adminTr(v any, id string, args ...any) string {
 	return i18n.TemplateText(adminLocalizerOf(v), id, args...)
+}
+
+// adminTrText is the "trText" template func, for prose printed in a text node
+// whose English carries an apostrophe. html/template prints ' of a string as
+// &#39; where the literal it replaces printed '. The built-in English text
+// (repo source, never a pack) with no markup character is returned as
+// template.HTML so English keeps its bytes; any other text, pack text
+// included, is a string that html/template escapes. It takes no arguments.
+func adminTrText(v any, id string) any {
+	s := adminLocalizerOf(v).T(id)
+	return trustedEnglish(s, adminEnglish.T(id))
+}
+
+// trustedEnglish returns s as template.HTML when it is exactly the built-in
+// English text en and holds no character html/template would have to escape
+// other than '; otherwise s as a plain string.
+func trustedEnglish(s, en string) any {
+	if s != en || strings.ContainsAny(s, "<>&\"\x00") {
+		return s
+	}
+	return template.HTML(s) // built-in English catalog text, checked above
 }
 
 // adminLocalizerOf reads the localizer from a root view or from a partial's

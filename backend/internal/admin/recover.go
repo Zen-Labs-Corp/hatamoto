@@ -193,7 +193,7 @@ func (a *Admin) handleReset(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case len(pw) < auth.MinPasswordLen:
-		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Error: sentence(auth.ErrPasswordShort.Error())})
+		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Error: a.passwordShort(r)})
 		return
 	case pw != confirm:
 		render(http.StatusUnprocessableEntity, resetData{Token: token, Valid: true, Match: a.T(r, msgAuthNoMatch)})

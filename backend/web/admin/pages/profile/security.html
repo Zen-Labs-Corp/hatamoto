@@ -1,17 +1,17 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Two-step sign-in" "Description" "Ask for a second proof after your password." "CSRF" $.CSRF}}
-{{if .Required}}{{template "hm/callout-start" (dict "Kind" "info" "Title" "Required on this site")}}Your site asks for two-step sign-in. Keep at least one method.{{template "hm/callout-end"}}{{end}}
-{{template "hm/card-start" dict "ID" "totp-card" "Title" "Authenticator app" "Description" "A 6-digit code from an app on your phone."}}
-<p>Status: {{if .TOTP}}{{template "hm/badge" (dict "Label" "On" "Kind" "success")}}{{else}}{{template "hm/badge" (dict "Label" "Off" "Kind" "neutral")}}{{end}}</p>
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.security.title") "Description" (tr $ "admin.security.intro") "CSRF" $.CSRF}}
+{{if .Required}}{{template "hm/callout-start" (dict "Kind" "info" "Title" (tr $ "admin.security.required_title"))}}{{tr $ "admin.security.required_body"}}{{template "hm/callout-end"}}{{end}}
+{{template "hm/card-start" dict "ID" "totp-card" "Title" (tr $ "admin.security.app_title") "Description" (tr $ "admin.security.app_desc")}}
+<p>{{tr $ "admin.security.status"}} {{if .TOTP}}{{template "hm/badge" (dict "Label" (tr $ "admin.security.on") "Kind" "success")}}{{else}}{{template "hm/badge" (dict "Label" (tr $ "admin.security.off") "Kind" "neutral")}}{{end}}</p>
 {{template "hm/card-foot"}}
-{{if .TOTP}}<form method="post" action="{{adminPath}}/profile/security/totp/remove">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" "Remove" "Variant" "danger-text" "Type" "submit"}}</form>
-{{else}}<form method="post" action="{{adminPath}}/profile/security/totp/begin">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" "Set up" "Variant" "primary" "Type" "submit"}}</form>{{end}}
+{{if .TOTP}}<form method="post" action="{{adminPath}}/profile/security/totp/remove">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" (tr $ "admin.security.remove") "Variant" "danger-text" "Type" "submit"}}</form>
+{{else}}<form method="post" action="{{adminPath}}/profile/security/totp/begin">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" (tr $ "admin.security.set_up") "Variant" "primary" "Type" "submit"}}</form>{{end}}
 {{template "hm/card-foot-end"}}
-{{template "hm/card-start" dict "ID" "codes-card" "Title" "Recovery codes" "Description" "One-time codes for when you lose your device."}}
-{{if .HasFactor}}<p>{{.RecoveryLeft}} of {{.RecoveryTotal}} left.</p>{{else}}<p class="hm-muted">Recovery codes are made when you set up a method.</p>{{end}}
+{{template "hm/card-start" dict "ID" "codes-card" "Title" (tr $ "admin.security.codes_card") "Description" (tr $ "admin.security.codes_desc")}}
+{{if .HasFactor}}<p>{{tr $ "admin.security.codes_left" "left" .RecoveryLeft "total" .RecoveryTotal}}</p>{{else}}<p class="hm-muted">{{tr $ "admin.security.codes_none"}}</p>{{end}}
 {{template "hm/card-foot"}}
-{{if .HasFactor}}<form method="post" action="{{adminPath}}/profile/security/codes">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" "Get new codes" "Type" "submit"}}</form>{{end}}
+{{if .HasFactor}}<form method="post" action="{{adminPath}}/profile/security/codes">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" (tr $ "admin.security.codes_new") "Type" "submit"}}</form>{{end}}
 {{template "hm/card-foot-end"}}
-<div class="hm-row"><h2>Passkeys</h2>{{template "hm/badge" (dict "Label" (printf "%d" .PasskeyCount) "Kind" "neutral")}}{{template "hm/button" dict "Label" "Add a passkey" "Href" (printf "%s/profile/security/passkeys/add" adminPath)}}</div>
+<div class="hm-row"><h2>{{tr $ "admin.security.passkeys"}}</h2>{{template "hm/badge" (dict "Label" (printf "%d" .PasskeyCount) "Kind" "neutral")}}{{template "hm/button" dict "Label" (tr $ "admin.security.add_passkey") "Href" (printf "%s/profile/security/passkeys/add" adminPath)}}</div>
 {{template "hm/table" .Passkeys}}
 {{end}}{{end}}

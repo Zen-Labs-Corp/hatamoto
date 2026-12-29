@@ -3,14 +3,43 @@ package admin
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"hatamoto.dev/core/audit"
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/user"
 )
+
+var (
+	msgAcceptTitle  = i18n.AM("admin.auth.accept_title", "Accept your invitation")
+	msgAcceptFailed = i18n.AM("admin.auth.accept_failed", "We could not create your account. Try again.")
+	// msgAuthPasswordShort is the admin's own wording of auth.ErrPasswordShort (same English).
+	msgAuthPasswordShort = i18n.AM("admin.auth.password_short", "Password must be at least {n} characters.")
+	msgCommonName        = i18n.AM("admin.common.name", "Name")
+)
+
+// Text read only by the accept template.
+var (
+	_ = i18n.AM("admin.auth.accept_joining_as", "You are joining as")
+	_ = i18n.AM("admin.auth.accept_joining_with", "with")
+	_ = i18n.AM("admin.auth.choose_password", "Choose a password")
+	_ = i18n.AM("admin.auth.accept_repeat", "Repeat the password")
+	_ = i18n.AM("admin.auth.password_hint", "At least 12 characters.")
+	_ = i18n.AM("admin.auth.create_account", "Create account")
+	_ = i18n.AM("admin.auth.account_exists_title", "You already have an account")
+	_ = i18n.AM("admin.auth.account_exists_body", "An account with this email address already exists. Sign in to continue.")
+	_ = i18n.AM("admin.auth.invite_gone_title", "This invitation no longer works")
+	_ = i18n.AM("admin.auth.invite_gone_body", "Invitations work once and expire after seven days. Ask an owner to send a new one.")
+)
+
+// passwordShort is the too-short sentence in r's admin language.
+func (a *Admin) passwordShort(r *http.Request) string {
+	return a.T(r, msgAuthPasswordShort, i18n.A("n", strconv.Itoa(auth.MinPasswordLen)))
+}
 
 type acceptData struct {
 	Token, Email, Role, Name string
@@ -33,7 +62,7 @@ func (a *Admin) handleAcceptForm(w http.ResponseWriter, r *http.Request) {
 			d.Valid, d.Email, d.Role = true, inv.Email, string(inv.Role)
 		}
 	}
-	v := a.NewView(w, r, "Accept your invitation")
+	v := a.newViewT(w, r, msgAcceptTitle)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "auth/accept", v)
 }
@@ -44,7 +73,7 @@ func (a *Admin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	pw, confirm := r.PostFormValue("password"), r.PostFormValue("confirm")
 	render := func(status int, d acceptData) {
-		v := a.NewView(w, r, "Accept your invitation")
+		v := a.newViewT(w, r, msgAcceptTitle)
 		v.Data = d
 		a.Render(w, r, status, "auth/accept", v)
 	}
@@ -60,11 +89,11 @@ func (a *Admin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	d := acceptData{Token: token, Valid: true, Email: inv.Email, Role: string(inv.Role), Name: name}
 	switch {
 	case len(pw) < auth.MinPasswordLen:
-		d.Error = sentence(auth.ErrPasswordShort.Error())
+		d.Error = a.passwordShort(r)
 		render(http.StatusUnprocessableEntity, d)
 		return
 	case pw != confirm:
-		d.Match = "The passwords do not match."
+		d.Match = a.T(r, msgAuthNoMatch)
 		render(http.StatusUnprocessableEntity, d)
 		return
 	}
@@ -78,7 +107,7 @@ func (a *Admin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	case err != nil:
 		a.logger().Error("accept invite failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "We could not create your account. Try again.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgAcceptFailed)
 		return
 	}
 	a.auditUserEvent(r, u, AuditUserInviteAccepted, map[string]any{"role": string(u.Role)})

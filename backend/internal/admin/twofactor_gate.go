@@ -80,11 +80,11 @@ func (a *Admin) RequireTwoFactor(next http.Handler) http.Handler {
 func (a *Admin) toSecurity(w http.ResponseWriter, r *http.Request) {
 	target := a.securityURL()
 	if IsHTMX(r) {
-		a.SetFlash(w, r, "info", "Set up two-step sign-in to continue.")
+		a.flashT(w, r, "info", msgSecSetUpToContinue)
 		w.Header().Set("HX-Redirect", target)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	a.SetFlash(w, r, "info", "Set up two-step sign-in to continue.")
+	a.flashT(w, r, "info", msgSecSetUpToContinue)
 	http.Redirect(w, r, target, http.StatusSeeOther)
 }

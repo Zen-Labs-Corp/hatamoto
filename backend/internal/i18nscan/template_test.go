@@ -78,11 +78,11 @@ func TestScanTemplateArgs(t *testing.T) {
 }
 
 func TestScanTemplateRefs(t *testing.T) {
-	l, r := scanTpl(t, "<p>\n{{tr . \"admin.t.save\"}}{{trData . \"admin.t.more\"}}</p>")
+	l, r := scanTpl(t, "<p>\n{{tr . \"admin.t.save\"}}{{trData . \"admin.t.more\"}}{{trText . \"admin.t.it\"}}</p>")
 	if len(l) != 0 {
 		t.Fatalf("literals = %+v", l)
 	}
-	want := []Ref{{ID: "admin.t.save", File: "web/admin/pages/x.html", Line: 2}, {ID: "admin.t.more", File: "web/admin/pages/x.html", Line: 2}}
+	want := []Ref{{ID: "admin.t.save", File: "web/admin/pages/x.html", Line: 2}, {ID: "admin.t.more", File: "web/admin/pages/x.html", Line: 2}, {ID: "admin.t.it", File: "web/admin/pages/x.html", Line: 2}}
 	if !reflect.DeepEqual(r, want) {
 		t.Fatalf("refs = %+v", r)
 	}

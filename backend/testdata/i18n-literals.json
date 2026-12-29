@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 584,
+      "total": 578,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -80,7 +80,6 @@
         "privacy_settings.go": 2,
         "profile.go": 3,
         "profile_overview.go": 2,
-        "profile_security.go": 4,
         "public_api_settings.go": 2,
         "redirects.go": 13,
         "review_actions.go": 3,
@@ -125,7 +124,6 @@
         "themes.go": 7,
         "translations_actions.go": 5,
         "translations_copy.go": 4,
-        "twofactor_gate.go": 2,
         "updates.go": 29,
         "users.go": 15,
         "version_retention_settings.go": 3,
@@ -179,11 +177,9 @@
       }
     },
     "web/admin/pages/auth": {
-      "total": 23,
+      "total": 2,
       "files": {
-        "accept.html": 14,
         "login.html": 1,
-        "sudo.html": 7,
         "two-step.html": 1
       }
     },
@@ -327,14 +323,10 @@
       }
     },
     "web/admin/pages/profile": {
-      "total": 72,
+      "total": 28,
       "files": {
-        "complete.html": 3,
         "index.html": 27,
-        "security-codes.html": 7,
-        "security-passkey.html": 9,
-        "security-totp.html": 8,
-        "security.html": 18
+        "security-passkey.html": 1
       }
     },
     "web/admin/pages/redirects": {

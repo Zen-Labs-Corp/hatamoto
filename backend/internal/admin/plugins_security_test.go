@@ -118,7 +118,7 @@ func TestAllowUnsignedWrongPasswordMessageIsGeneric(t *testing.T) {
 	form.Set("password", "nope")
 	rec := g.do("POST", "/admin/plugins/unsigned", "owner-token", form, nil)
 	body := rec.Body.String()
-	if !strings.Contains(body, sudoMessage) || strings.Contains(body, "nope") {
+	if !strings.Contains(body, adminEnglish.T(msgSudoFailed)) || strings.Contains(body, "nope") {
 		t.Errorf("body: %s", body)
 	}
 }

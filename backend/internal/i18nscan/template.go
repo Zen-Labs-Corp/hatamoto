@@ -46,7 +46,7 @@ type Literal struct {
 // Dir is the root-relative directory of the literal's file.
 func (l Literal) Dir() string { return path.Dir(l.File) }
 
-// Ref is a {{tr . "id"}} or {{trData . "id"}} with a literal id.
+// Ref is a {{tr . "id"}}, {{trData . "id"}} or {{trText . "id"}} with a literal id.
 type Ref struct {
 	ID, File string
 	Line     int
@@ -281,7 +281,7 @@ func (s *stitcher) pipe(p *parse.PipeNode, ctx string) {
 				}
 				s.operands(args[1:], ctx)
 			}
-		case "tr", "trData":
+		case "tr", "trData", "trText":
 			if len(args) > 1 {
 				if f, ok := args[1].(*parse.StringNode); ok {
 					s.refs = append(s.refs, Ref{ID: f.Text, File: s.name, Line: s.line(int(f.Pos))})

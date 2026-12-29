@@ -9,15 +9,27 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/session"
 )
 
-// sudoMessage is the only thing a failed confirmation says: a wrong password, a
-// wrong code and a locked account all look the same.
-const sudoMessage = "That did not work. Check your details and try again."
+var (
+	// msgSudoFailed is the only thing a failed confirmation says: a wrong password, a
+	// wrong code and a locked account all look the same. Passkey sign-in reuses it.
+	msgSudoFailed = i18n.AM("admin.sudo.failed", "That did not work. Check your details and try again.")
+	// msgSudoUnavailable is shown when the second-factor provider could not decide.
+	msgSudoUnavailable = i18n.AM("admin.sudo.unavailable", "We could not confirm that right now. Try again in a moment.")
+	msgSudoTitle       = i18n.AM("admin.sudo.title", "Confirm it's you")
+	msgSudoResubmit    = i18n.AM("admin.sudo.resubmit", "Confirm your password, then submit the form again.")
+	msgSudoNoService   = i18n.AM("admin.sudo.no_service", "Confirmation unavailable")
+)
 
-// sudoUnavailableMessage is shown when the second-factor provider could not decide.
-const sudoUnavailableMessage = "We could not confirm that right now. Try again in a moment."
+// Text read only by the sudo template.
+var (
+	_ = i18n.AM("admin.sudo.intro", "You're about to change a security setting. Confirm your password to continue. You won't be asked again for 10 minutes.")
+	_ = i18n.AM("admin.sudo.signed_in_as", "Signed in as {email}")
+	_ = i18n.AM("admin.sudo.code_label", "Code from your app")
+)
 
 // errSudoProvider marks a Verify error that is not a wrong code.
 var errSudoProvider = errors.New("sudo: second factor provider failed")
@@ -56,9 +68,14 @@ func (a *Admin) mountSudo(authed *httpx.Group) {
 	g.HandleFunc("POST /sudo", a.handleSudo)
 }
 
-// sudoView is the page's data for the signed-in user. status may be nil.
-func (a *Admin) sudoView(w http.ResponseWriter, r *http.Request, status *Flash) *View {
-	d := sudoData{Action: a.sudoPath(), Home: a.url(), Next: SafeNextFor(a.adminPath, r.FormValue("next")), Status: status}
+// sudoView is the page's data for the signed-in user. statusID is the catalog
+// id of the error line, or "" for none.
+func (a *Admin) sudoView(w http.ResponseWriter, r *http.Request, statusID string) *View {
+	v := a.newViewT(w, r, msgSudoTitle)
+	d := sudoData{Action: a.sudoPath(), Home: a.url(), Next: SafeNextFor(a.adminPath, r.FormValue("next"))}
+	if statusID != "" {
+		d.Status = &Flash{Kind: "error", Message: v.T(statusID), Inline: true}
+	}
 	if u := userFrom(r.Context()); u != nil {
 		d.Email = u.Email
 	}
@@ -71,26 +88,25 @@ func (a *Admin) sudoView(w http.ResponseWriter, r *http.Request, status *Flash) 
 	}
 	if r.FormValue("resubmit") == "1" {
 		d.Resubmit = true
-		notice := &Flash{Kind: "info", Message: "Confirm your password, then submit the form again.", Inline: true}
+		notice := &Flash{Kind: "info", Message: v.T(msgSudoResubmit), Inline: true}
 		if d.Status == nil {
 			d.Status = notice
 		} else {
 			d.Notice = notice
 		}
 	}
-	v := a.NewView(w, r, "Confirm it's you")
 	v.Data = d
 	return v
 }
 
 func (a *Admin) handleSudoPage(w http.ResponseWriter, r *http.Request) {
-	a.Render(w, r, http.StatusOK, "auth/sudo", a.sudoView(w, r, nil))
+	a.Render(w, r, http.StatusOK, "auth/sudo", a.sudoView(w, r, ""))
 }
 
 func (a *Admin) handleSudo(w http.ResponseWriter, r *http.Request) {
 	pc, ok := a.deps.Auth.(passwordConfirmer)
 	if !ok {
-		a.Error(w, r, http.StatusServiceUnavailable, "Confirmation unavailable", "The server is not ready.")
+		a.errorT(w, r, http.StatusServiceUnavailable, msgSudoNoService, msgAuthNotReady)
 		return
 	}
 	u, s := userFrom(r.Context()), sessionFrom(r.Context())
@@ -131,12 +147,12 @@ func (a *Admin) handleSudo(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, errSudoProvider) {
 			a.logger().Warn("sudo second factor could not decide", "err", err)
-			v := a.sudoView(w, r, &Flash{Kind: "error", Message: sudoUnavailableMessage, Inline: true})
+			v := a.sudoView(w, r, msgSudoUnavailable)
 			a.Render(w, r, http.StatusServiceUnavailable, "auth/sudo", v)
 			return
 		}
 		a.logger().Info("sudo confirmation failed", "err", err)
-		v := a.sudoView(w, r, &Flash{Kind: "error", Message: sudoMessage, Inline: true})
+		v := a.sudoView(w, r, msgSudoFailed)
 		a.Render(w, r, http.StatusUnprocessableEntity, "auth/sudo", v)
 		return
 	}

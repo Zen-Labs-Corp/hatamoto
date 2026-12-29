@@ -4,12 +4,44 @@
   "locale": "en",
   "entries": [
     {
+      "id": "admin.auth.accept_failed",
+      "text": "We could not create your account. Try again."
+    },
+    {
+      "id": "admin.auth.accept_joining_as",
+      "text": "You are joining as"
+    },
+    {
+      "id": "admin.auth.accept_joining_with",
+      "text": "with"
+    },
+    {
+      "id": "admin.auth.accept_repeat",
+      "text": "Repeat the password"
+    },
+    {
+      "id": "admin.auth.accept_title",
+      "text": "Accept your invitation"
+    },
+    {
+      "id": "admin.auth.account_exists_body",
+      "text": "An account with this email address already exists. Sign in to continue."
+    },
+    {
+      "id": "admin.auth.account_exists_title",
+      "text": "You already have an account"
+    },
+    {
       "id": "admin.auth.ask_new_link",
       "text": "Ask for a new link"
     },
     {
       "id": "admin.auth.back_to_sign_in",
       "text": "Back to sign in"
+    },
+    {
+      "id": "admin.auth.choose_password",
+      "text": "Choose a password"
     },
     {
       "id": "admin.auth.code",
@@ -34,6 +66,10 @@
     {
       "id": "admin.auth.continue_with",
       "text": "Continue with {name}"
+    },
+    {
+      "id": "admin.auth.create_account",
+      "text": "Create account"
     },
     {
       "id": "admin.auth.demo_login",
@@ -64,6 +100,14 @@
       "text": "Check your email"
     },
     {
+      "id": "admin.auth.invite_gone_body",
+      "text": "Invitations work once and expire after seven days. Ask an owner to send a new one."
+    },
+    {
+      "id": "admin.auth.invite_gone_title",
+      "text": "This invitation no longer works"
+    },
+    {
       "id": "admin.auth.link_dead_body",
       "text": "Reset links work once and expire after an hour."
     },
@@ -82,6 +126,18 @@
     {
       "id": "admin.auth.not_ready",
       "text": "The server is not ready."
+    },
+    {
+      "id": "admin.auth.passkey_no_address",
+      "text": "Set the site address first."
+    },
+    {
+      "id": "admin.auth.password_hint",
+      "text": "At least 12 characters."
+    },
+    {
+      "id": "admin.auth.password_short",
+      "text": "Password must be at least {n} characters."
     },
     {
       "id": "admin.auth.passwords_differ",
@@ -328,6 +384,10 @@
       "text": "Email"
     },
     {
+      "id": "admin.common.name",
+      "text": "Name"
+    },
+    {
       "id": "admin.common.password",
       "text": "Password"
     },
@@ -470,6 +530,270 @@
     {
       "id": "admin.nav.theme",
       "text": "Theme"
+    },
+    {
+      "id": "admin.profile.complete_intro",
+      "text": "This is how you appear as an author on the site."
+    },
+    {
+      "id": "admin.profile.complete_title",
+      "text": "Complete your profile"
+    },
+    {
+      "id": "admin.profile.save_continue",
+      "text": "Save and continue"
+    },
+    {
+      "id": "admin.security.add_passkey",
+      "text": "Add a passkey"
+    },
+    {
+      "id": "admin.security.app_desc",
+      "text": "A 6-digit code from an app on your phone."
+    },
+    {
+      "id": "admin.security.app_title",
+      "text": "Authenticator app"
+    },
+    {
+      "id": "admin.security.cant_scan",
+      "text": "Can't scan? Type this key into the app:"
+    },
+    {
+      "id": "admin.security.code",
+      "text": "Code"
+    },
+    {
+      "id": "admin.security.code_failed",
+      "text": "That code did not work. Check the app and try again."
+    },
+    {
+      "id": "admin.security.codes_back",
+      "text": "Back to two-step sign-in"
+    },
+    {
+      "id": "admin.security.codes_card",
+      "text": "Recovery codes"
+    },
+    {
+      "id": "admin.security.codes_desc",
+      "text": "One-time codes for when you lose your device."
+    },
+    {
+      "id": "admin.security.codes_gone",
+      "text": "These codes were shown once and can no longer be displayed. Get new codes from the Security page."
+    },
+    {
+      "id": "admin.security.codes_left",
+      "text": "{left} of {total} left."
+    },
+    {
+      "id": "admin.security.codes_new",
+      "text": "Get new codes"
+    },
+    {
+      "id": "admin.security.codes_none",
+      "text": "Recovery codes are made when you set up a method."
+    },
+    {
+      "id": "admin.security.codes_save_desc",
+      "text": "Each code works once. They will not be shown again."
+    },
+    {
+      "id": "admin.security.codes_save_title",
+      "text": "Save these codes now"
+    },
+    {
+      "id": "admin.security.codes_saved",
+      "text": "I saved them"
+    },
+    {
+      "id": "admin.security.codes_title",
+      "text": "Your recovery codes"
+    },
+    {
+      "id": "admin.security.col_added",
+      "text": "Added"
+    },
+    {
+      "id": "admin.security.col_used",
+      "text": "Last used"
+    },
+    {
+      "id": "admin.security.confirm_code",
+      "text": "Confirm the code"
+    },
+    {
+      "id": "admin.security.confirm_first",
+      "text": "Confirm your password first."
+    },
+    {
+      "id": "admin.security.intro",
+      "text": "Ask for a second proof after your password."
+    },
+    {
+      "id": "admin.security.last_factor",
+      "text": "Your site requires two-step sign-in. Add another method before removing this one."
+    },
+    {
+      "id": "admin.security.need_factor",
+      "text": "Set up an authenticator app or a passkey first."
+    },
+    {
+      "id": "admin.security.never",
+      "text": "Never"
+    },
+    {
+      "id": "admin.security.no_passkey",
+      "text": "That passkey does not exist."
+    },
+    {
+      "id": "admin.security.no_passkeys",
+      "text": "No passkeys"
+    },
+    {
+      "id": "admin.security.no_passkeys_body",
+      "text": "Add one to sign in without a password."
+    },
+    {
+      "id": "admin.security.off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.security.on",
+      "text": "On"
+    },
+    {
+      "id": "admin.security.passkey_add_button",
+      "text": "Add passkey"
+    },
+    {
+      "id": "admin.security.passkey_added",
+      "text": "Passkey {name} added."
+    },
+    {
+      "id": "admin.security.passkey_desc",
+      "text": "Use your device's fingerprint, face or screen lock, or a security key."
+    },
+    {
+      "id": "admin.security.passkey_name_help",
+      "text": "For example the device it lives on."
+    },
+    {
+      "id": "admin.security.passkey_name_title",
+      "text": "Name this passkey"
+    },
+    {
+      "id": "admin.security.passkey_needs_js",
+      "text": "Adding a passkey needs JavaScript and a browser that supports passkeys."
+    },
+    {
+      "id": "admin.security.passkey_removed",
+      "text": "Passkey removed."
+    },
+    {
+      "id": "admin.security.passkey_title",
+      "text": "Add a passkey"
+    },
+    {
+      "id": "admin.security.passkeys",
+      "text": "Passkeys"
+    },
+    {
+      "id": "admin.security.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.security.remove_passkey",
+      "text": "Remove passkey"
+    },
+    {
+      "id": "admin.security.remove_passkey_confirm",
+      "text": "{name} can no longer be used to sign in."
+    },
+    {
+      "id": "admin.security.required_body",
+      "text": "Your site asks for two-step sign-in. Keep at least one method."
+    },
+    {
+      "id": "admin.security.required_title",
+      "text": "Required on this site"
+    },
+    {
+      "id": "admin.security.scan_desc",
+      "text": "Scan the code with an authenticator app, then enter the 6-digit code it shows."
+    },
+    {
+      "id": "admin.security.scan_title",
+      "text": "Scan or type the key"
+    },
+    {
+      "id": "admin.security.set_up",
+      "text": "Set up"
+    },
+    {
+      "id": "admin.security.set_up_to_continue",
+      "text": "Set up two-step sign-in to continue."
+    },
+    {
+      "id": "admin.security.sign_in_again",
+      "text": "Sign in again."
+    },
+    {
+      "id": "admin.security.status",
+      "text": "Status:"
+    },
+    {
+      "id": "admin.security.title",
+      "text": "Two-step sign-in"
+    },
+    {
+      "id": "admin.security.totp_removed",
+      "text": "Authenticator app removed."
+    },
+    {
+      "id": "admin.security.totp_title",
+      "text": "Set up an authenticator app"
+    },
+    {
+      "id": "admin.security.try_later",
+      "text": "That did not work. Try again in a moment."
+    },
+    {
+      "id": "admin.security.turn_on",
+      "text": "Turn on"
+    },
+    {
+      "id": "admin.sudo.code_label",
+      "text": "Code from your app"
+    },
+    {
+      "id": "admin.sudo.failed",
+      "text": "That did not work. Check your details and try again."
+    },
+    {
+      "id": "admin.sudo.intro",
+      "text": "You're about to change a security setting. Confirm your password to continue. You won't be asked again for 10 minutes."
+    },
+    {
+      "id": "admin.sudo.no_service",
+      "text": "Confirmation unavailable"
+    },
+    {
+      "id": "admin.sudo.resubmit",
+      "text": "Confirm your password, then submit the form again."
+    },
+    {
+      "id": "admin.sudo.signed_in_as",
+      "text": "Signed in as {email}"
+    },
+    {
+      "id": "admin.sudo.title",
+      "text": "Confirm it's you"
+    },
+    {
+      "id": "admin.sudo.unavailable",
+      "text": "We could not confirm that right now. Try again in a moment."
     }
   ]
 }
