@@ -11106,8 +11106,42 @@
       "text": "Choose one of the options"
     },
     {
+      "id": "admin.sf.err_date",
+      "text": "Enter a valid date"
+    },
+    {
+      "id": "admin.sf.err_email",
+      "text": "Enter a valid email address"
+    },
+    {
       "id": "admin.sf.err_entity_ids",
       "text": "Enter valid entity IDs"
+    },
+    {
+      "id": "admin.sf.err_invalid",
+      "text": "This field is not valid"
+    },
+    {
+      "id": "admin.sf.err_invalid_named",
+      "text": "{label} is not valid"
+    },
+    {
+      "id": "admin.sf.err_list",
+      "text": "Enter a list"
+    },
+    {
+      "id": "admin.sf.err_max_items",
+      "text": "Add at most {n}",
+      "plural": {
+        "one": "Add at most {n}"
+      }
+    },
+    {
+      "id": "admin.sf.err_max_length",
+      "text": "Use at most {n} characters",
+      "plural": {
+        "one": "Use at most {n} characters"
+      }
     },
     {
       "id": "admin.sf.err_max_list",
@@ -11117,16 +11151,74 @@
       }
     },
     {
+      "id": "admin.sf.err_max_number",
+      "text": "Enter a number of at most {max}"
+    },
+    {
+      "id": "admin.sf.err_min_items",
+      "text": "Add at least {n} items",
+      "plural": {
+        "one": "Add at least {n} item"
+      }
+    },
+    {
+      "id": "admin.sf.err_min_length",
+      "text": "Use at least {n} characters",
+      "plural": {
+        "one": "Use at least {n} characters"
+      }
+    },
+    {
+      "id": "admin.sf.err_min_number",
+      "text": "Enter a number of at least {min}"
+    },
+    {
       "id": "admin.sf.err_number",
       "text": "Enter a number"
+    },
+    {
+      "id": "admin.sf.err_object",
+      "text": "Enter an object"
     },
     {
       "id": "admin.sf.err_only_one",
       "text": "Choose only one"
     },
     {
+      "id": "admin.sf.err_pattern",
+      "text": "This field is not in the expected format"
+    },
+    {
+      "id": "admin.sf.err_pattern_named",
+      "text": "{label} is not in the expected format"
+    },
+    {
+      "id": "admin.sf.err_required",
+      "text": "This field is required"
+    },
+    {
+      "id": "admin.sf.err_required_named",
+      "text": "{label} is required"
+    },
+    {
+      "id": "admin.sf.err_time",
+      "text": "Enter a valid time"
+    },
+    {
+      "id": "admin.sf.err_url",
+      "text": "Enter a valid URL"
+    },
+    {
+      "id": "admin.sf.err_valid_value",
+      "text": "Enter a valid value"
+    },
+    {
       "id": "admin.sf.err_whole_number",
       "text": "Enter a whole number"
+    },
+    {
+      "id": "admin.sf.err_yes_no",
+      "text": "Choose yes or no"
     },
     {
       "id": "admin.sf.item_count",

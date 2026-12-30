@@ -2,12 +2,12 @@ package schemaform
 
 import (
 	"encoding/json/jsontext"
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 var validator = entity.NewValidator()
@@ -15,9 +15,10 @@ var validator = entity.NewValidator()
 var quoted = regexp.MustCompile(`'([^']+)'|"([^"]+)"`)
 
 // Validate checks attrs against schema with the same validator the API uses
-// and returns friendly messages keyed by dotted path. A schema or document
+// and returns friendly messages keyed by dotted path, in l's language (zero is
+// English). A schema or document
 // failure that cannot be tied to a field lands under the "" key.
-func Validate(schema, attrs jsontext.Value) Errors {
+func Validate(l i18n.Localizer, schema, attrs jsontext.Value) Errors {
 	res := validator.ValidateWithDetails(schema, attrs)
 	if res.Valid {
 		return nil
@@ -45,11 +46,11 @@ func Validate(schema, attrs jsontext.Value) Errors {
 			for _, m := range quoted.FindAllStringSubmatch(e.Message, -1) {
 				prop := m[1] + m[2]
 				child := join(path, prop)
-				add(child, friendly("required", root, child, ""))
+				add(child, friendly(l, "required", root, child, ""))
 			}
 			continue
 		}
-		add(path, friendly(e.Keyword, root, path, e.Message))
+		add(path, friendly(l, e.Keyword, root, path, e.Message))
 	}
 	if !leafSeen {
 		for _, e := range generic {
@@ -105,82 +106,84 @@ func capitalise(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-// friendly maps a failed keyword to the admin's wording.
-func friendly(keyword string, root *Node, path, libMsg string) string {
+// friendly maps a failed keyword to the admin's wording, in l's language.
+func friendly(l i18n.Localizer, keyword string, root *Node, path, libMsg string) string {
+	l = loc(l)
 	n, name := nodeAt(root, path)
 	label := name
 	if n != nil {
 		label = n.label(name)
 	}
-	if label == "" {
-		label = "This field"
+	// named picks the labelled sentence, or its "This field" twin when the field
+	// has no label (a whole id each, so no sentence is built from fragments).
+	named := func(withLabel, without string) string {
+		if label == "" {
+			return l.T(without)
+		}
+		return l.T(withLabel, i18n.A("label", label))
 	}
 	num := func(f *float64) string { return strconv.FormatFloat(*f, 'f', -1, 64) }
 	switch keyword {
 	case "required":
-		return label + " is required"
+		return named(msgSfErrRequiredNamed, msgSfErrRequired)
 	case "minLength":
 		if n != nil && n.MinLength != nil {
-			return fmt.Sprintf("Use at least %d characters", *n.MinLength)
+			return l.Plural(msgSfErrMinLength, *n.MinLength)
 		}
 	case "maxLength":
 		if n != nil && n.MaxLength != nil {
-			return fmt.Sprintf("Use at most %d characters", *n.MaxLength)
+			return l.Plural(msgSfErrMaxLength, *n.MaxLength)
 		}
 	case "pattern":
-		return label + " is not in the expected format"
+		return named(msgSfErrPatternNamed, msgSfErrPattern)
 	case "format":
 		switch {
 		case n != nil && n.Format == "email":
-			return "Enter a valid email address"
+			return l.T(msgSfErrEmail)
 		case n != nil && (n.Format == "uri" || n.Format == "url"):
-			return "Enter a valid URL"
+			return l.T(msgSfErrURL)
 		case n != nil && strings.HasPrefix(n.Format, "date"):
-			return "Enter a valid date"
+			return l.T(msgSfErrDate)
 		case n != nil && n.Format == "time":
-			return "Enter a valid time"
+			return l.T(msgSfErrTime)
 		}
 	case "minimum", "exclusiveMinimum":
 		if n != nil && n.Minimum != nil {
-			return "Enter a number of at least " + num(n.Minimum)
+			return l.T(msgSfErrMinNumber, i18n.A("min", num(n.Minimum)))
 		}
 	case "maximum", "exclusiveMaximum":
 		if n != nil && n.Maximum != nil {
-			return "Enter a number of at most " + num(n.Maximum)
+			return l.T(msgSfErrMaxNumber, i18n.A("max", num(n.Maximum)))
 		}
 	case "enum":
-		return "Choose one of the options"
+		return l.T(msgSfErrChooseOption)
 	case "type":
 		if n != nil {
 			switch n.Type {
 			case "integer":
-				return "Enter a whole number"
+				return l.T(msgSfErrWholeNumber)
 			case "number":
-				return "Enter a number"
+				return l.T(msgSfErrNumber)
 			case "boolean":
-				return "Choose yes or no"
+				return l.T(msgSfErrYesNo)
 			case "array":
-				return "Enter a list"
+				return l.T(msgSfErrList)
 			case "object":
-				return "Enter an object"
+				return l.T(msgSfErrObject)
 			}
 		}
-		return "Enter a valid value"
+		return l.T(msgSfErrValidValue)
 	case "minItems":
 		if n != nil && n.MinItems != nil {
-			s := "s"
-			if *n.MinItems == 1 {
-				s = ""
-			}
-			return fmt.Sprintf("Add at least %d item%s", *n.MinItems, s)
+			return l.Plural(msgSfErrMinItems, *n.MinItems)
 		}
 	case "maxItems":
 		if n != nil && n.MaxItems != nil {
-			return fmt.Sprintf("Add at most %d", *n.MaxItems)
+			return l.Plural(msgSfErrMaxItems, *n.MaxItems)
 		}
 	}
 	if libMsg == "" {
-		return label + " is not valid"
+		return named(msgSfErrInvalidNamed, msgSfErrInvalid)
 	}
-	return capitalise(libMsg)
+	return capitalise(libMsg) // library text: pass-through
 }

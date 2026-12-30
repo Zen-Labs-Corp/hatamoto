@@ -559,3 +559,38 @@ func TestEntityTestGapFollowUserLanguage(t *testing.T) {
 		}
 	})
 }
+
+func TestEntityFieldErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c, control := pseudoEditorRig(t, nil)
+	escaped := func(en string, args ...i18n.Arg) string {
+		return template.HTMLEscapeString(i18n.Format(i18ntest.Pseudo(en), args...))
+	}
+	has := func(body, want string) {
+		t.Helper()
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+		if strings.Contains(control, want) {
+			t.Errorf("%q is on the control page too", want)
+		}
+	}
+	// Decode: a text where a number belongs (a new recipe).
+	rec := c.post("/admin/entities", url.Values{"type": {"recipe"}, "name": {"Soup"}, "slug": {"soup"}, "status": {"draft"}, "attr.minutes": {"soon"}})
+	if rec.Code != 422 {
+		t.Fatalf("bad number = %d", rec.Code)
+	}
+	has(rec.Body.String(), escaped("Enter a number"))
+	// Validate: a value past maxLength, and a required one left empty.
+	post := func(summary string) string {
+		t.Helper()
+		rec := c.post(alphaURL, alphaForm(url.Values{"attr.summary": {summary}}))
+		if rec.Code != 422 {
+			t.Fatalf("summary %q: status = %d", summary, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	has(post(strings.Repeat("x", 121)), escaped("Use at most {n} characters", i18n.N(120)))
+	has(post(""), escaped("{label} is required", i18n.A("label", "Summary")))
+}

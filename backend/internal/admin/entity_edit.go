@@ -1285,7 +1285,7 @@ func (a *Admin) validateEntityForm(r *http.Request, p *posted, sc *entity.Entity
 	f.SEO.robotsErrors(l, f.Errors)
 	f.SEO.crumbErrors(l, f.Errors, p.picked, p.termsSet)
 	if raw, err := jsonx.Marshal(p.attrs); err == nil {
-		if verrs := schemaform.Validate(sc.Schema, raw); len(verrs) > 0 {
+		if verrs := schemaform.Validate(l, sc.Schema, raw); len(verrs) > 0 {
 			if p.errs == nil {
 				p.errs = schemaform.Errors{}
 			}

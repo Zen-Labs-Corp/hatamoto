@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const dateTimeSchema = `{"type":"object","properties":{
@@ -80,7 +82,7 @@ func TestDecodeDateTimeWithoutLocationIsUntouched(t *testing.T) {
 }
 
 func TestValidateDateTimeStaysStrict(t *testing.T) {
-	if errs := Validate(jsontext.Value(dateTimeSchema), jsontext.Value(`{"start":"2026-06-14T19:00"}`)); len(errs) == 0 {
+	if errs := Validate(i18n.Localizer{}, jsontext.Value(dateTimeSchema), jsontext.Value(`{"start":"2026-06-14T19:00"}`)); len(errs) == 0 {
 		t.Error("naive date-time passed the validator")
 	}
 }

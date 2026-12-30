@@ -83,3 +83,31 @@ func TestSchemaformErrorsFollowAdminLanguage(t *testing.T) {
 		t.Errorf("tags: errors = %q, want %q", errs["tags"], want)
 	}
 }
+
+func TestSchemaformValidateFollowsAdminLanguage(t *testing.T) {
+	a := &Admin{deps: Deps{AdminLanguages: shippedLanguages(t)}}
+	l := a.adminLocalizerFor(context.Background(), nil, i18ntest.PseudoTag)
+	p := i18ntest.Pseudo
+	schema := jsontext.Value(`{"type":"object","required":["title","anon"],"properties":{
+		"title":{"type":"string","title":"Title"},
+		"anon":{"type":"string"},
+		"age":{"type":"number","title":"Age","minimum":2.5},
+		"tags":{"type":"array","title":"Tags","minItems":2,"items":{"type":"string"}},
+		"few":{"type":"array","title":"Few","minItems":1,"items":{"type":"string"}}}}`)
+	errs := schemaform.Validate(l, schema, jsontext.Value(`{"age":1,"tags":["a"],"few":[]}`))
+	for path, want := range map[string]string{
+		"title": i18n.Format(p("{label} is required"), i18n.A("label", "Title")),
+		"anon":  i18n.Format(p("{label} is required"), i18n.A("label", "Anon")),
+		"age":   i18n.Format(p("Enter a number of at least {min}"), i18n.A("min", "2.5")),
+		"tags":  i18n.Format(p("Add at least {n} items"), i18n.N(2)),
+		"few":   i18n.Format(p("Add at least {n} item"), i18n.N(1)),
+	} {
+		if got := errs[path]; len(got) != 1 || got[0] != want {
+			t.Errorf("%s: errors = %q, want %q", path, got, want)
+		}
+	}
+	rootErrs := schemaform.Validate(l, jsontext.Value(`{"type":"string","pattern":"^a$"}`), jsontext.Value(`"b"`))
+	if got := rootErrs[""]; len(got) != 1 || got[0] != p("This field is not in the expected format") {
+		t.Errorf("root pattern: errors = %q", got)
+	}
+}

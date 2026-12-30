@@ -35,7 +35,7 @@ func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.
 		return content, nil, true
 	}
 	if raw, err := jsonx.Marshal(content); err == nil {
-		if verrs := schemaform.Validate(def.Schema, raw); len(verrs) > 0 {
+		if verrs := schemaform.Validate(a.ctxLocalizer(ctx), def.Schema, raw); len(verrs) > 0 {
 			if errs == nil {
 				errs = schemaform.Errors{}
 			}
