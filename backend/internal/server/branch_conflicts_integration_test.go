@@ -171,6 +171,44 @@ func (e *conflictEnv) listedConflicts() string {
 	return ""
 }
 
+// liveTokenOnPage is the live version the Branch page puts in the Keep branch form, as a browser would post it.
+func (e *conflictEnv) liveTokenOnPage() string {
+	e.t.Helper()
+	page := e.admin(http.MethodGet, "/admin/branches/"+e.branchID.String(), nil).Body.String()
+	m := regexp.MustCompile(`name="live" value="([^"]+)"`).FindStringSubmatch(page)
+	if m == nil {
+		e.t.Fatalf("the Keep branch form carries no live token:\n%.800s", page)
+	}
+	return m[1]
+}
+
+// TestKeepBranchNeedsLiveToken: a Keep without the live token, or with a stale one, is refused and changes nothing.
+func TestKeepBranchNeedsLiveToken(t *testing.T) {
+	e := newConflictEnv(t)
+	var rev int
+	e.scan(&rev, `SELECT branch_rev FROM hatamoto_changeset_items WHERE id = $1`, e.itemID)
+	var auditBefore int
+	e.scan(&auditBefore, `SELECT count(*) FROM hatamoto_admin_audit WHERE action = 'branch.conflict_keep'`)
+	for name, live := range map[string]string{"missing": "", "stale": "stale-" + e.liveTokenOnPage()} {
+		form := url.Values{"token": {strconv.Itoa(rev)}}
+		if live != "" {
+			form.Set("live", live)
+		}
+		if rec := e.admin(http.MethodPost, e.itemPath("keep"), form); rec.Code != http.StatusSeeOther {
+			t.Fatalf("%s token: keep = %d\n%s", name, rec.Code, rec.Body)
+		}
+		var revAfter, auditAfter int
+		e.scan(&revAfter, `SELECT branch_rev FROM hatamoto_changeset_items WHERE id = $1`, e.itemID)
+		e.scan(&auditAfter, `SELECT count(*) FROM hatamoto_admin_audit WHERE action = 'branch.conflict_keep'`)
+		if revAfter != rev || auditAfter != auditBefore {
+			t.Errorf("%s token: rev %d (want %d), audit rows %d (want %d): the item must stay as it was", name, revAfter, rev, auditAfter, auditBefore)
+		}
+		if page := e.admin(http.MethodGet, "/admin/branches/"+e.branchID.String(), nil).Body.String(); !strings.Contains(page, "Changed on live since") {
+			t.Errorf("%s token: the conflict is gone from the Branch page", name)
+		}
+	}
+}
+
 func TestKeepBranchRebasesItem(t *testing.T) {
 	e := newConflictEnv(t)
 	page := e.admin(http.MethodGet, "/admin/branches/"+e.branchID.String(), nil).Body.String()
@@ -187,7 +225,8 @@ func TestKeepBranchRebasesItem(t *testing.T) {
 	var auditBefore int
 	e.scan(&auditBefore, `SELECT count(*) FROM hatamoto_admin_audit WHERE action = 'branch.conflict_keep'`)
 
-	rec := e.admin(http.MethodPost, e.itemPath("keep"), url.Values{"token": {strconv.Itoa(rev)}})
+	live := e.liveTokenOnPage()
+	rec := e.admin(http.MethodPost, e.itemPath("keep"), url.Values{"token": {strconv.Itoa(rev)}, "live": {live}})
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("keep = %d\n%s", rec.Code, rec.Body)
 	}
