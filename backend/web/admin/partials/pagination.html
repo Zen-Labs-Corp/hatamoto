@@ -1,7 +1,7 @@
-{{define "hm/pagination"}}<nav class="hm-pagination" aria-label="{{or .Label "Pagination"}}">
-<p class="hm-pagination__summary hm-muted">Showing {{.From}}–{{.To}} of {{.Total}}</p>
+{{define "hm/pagination"}}<nav class="hm-pagination" aria-label="{{or .Label (tr . "admin.pagination.label")}}">
+<p class="hm-pagination__summary hm-muted">{{tr . "admin.pagination.showing" .Total "from" .From "to" .To}}</p>
 <ul class="hm-pagination__list">
-<li>{{if .HasPrev}}<a class="hm-pagination__link" rel="prev" href="{{.Href (sub .Page 1)}}">Previous</a>{{else}}<span class="hm-pagination__link" aria-disabled="true">Previous</span>{{end}}</li>
-{{range .Links}}{{if .N}}<li><a class="hm-pagination__link" href="{{$.Href .N}}"{{if .Current}} aria-current="page"{{end}}><span class="hm-visually-hidden">Page </span>{{.N}}</a></li>{{else}}<li><span class="hm-pagination__gap" aria-hidden="true">…</span></li>{{end}}
-{{end}}<li>{{if .HasNext}}<a class="hm-pagination__link" rel="next" href="{{.Href (add .Page 1)}}">Next</a>{{else}}<span class="hm-pagination__link" aria-disabled="true">Next</span>{{end}}</li>
+<li>{{if .HasPrev}}<a class="hm-pagination__link" rel="prev" href="{{.Href (sub .Page 1)}}">{{tr . "admin.pagination.previous"}}</a>{{else}}<span class="hm-pagination__link" aria-disabled="true">{{tr . "admin.pagination.previous"}}</span>{{end}}</li>
+{{range .Links}}{{if .N}}<li><a class="hm-pagination__link" href="{{$.Href .N}}"{{if .Current}} aria-current="page"{{end}}><span class="hm-visually-hidden">{{tr $ "admin.pagination.page"}} </span>{{.N}}</a></li>{{else}}<li><span class="hm-pagination__gap" aria-hidden="true">…</span></li>{{end}}
+{{end}}<li>{{if .HasNext}}<a class="hm-pagination__link" rel="next" href="{{.Href (add .Page 1)}}">{{tr . "admin.pagination.next"}}</a>{{else}}<span class="hm-pagination__link" aria-disabled="true">{{tr . "admin.pagination.next"}}</span>{{end}}</li>
 </ul></nav>{{end}}
