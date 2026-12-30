@@ -343,9 +343,8 @@ func (s *Server) handleBranchEntry(w http.ResponseWriter, r *http.Request) {
 		g.setCookie(w, r, id, claims.UserID)
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	next := safeLocalPath(q.Get("next"))
-	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
-		next = "/"
-	}
+	// safeLocalPath already refuses anything off-site; the rebuilt "/" prefix keeps it a path
+	// even if that helper is ever loosened.
+	next := "/" + strings.TrimLeft(safeLocalPath(q.Get("next")), "/\\")
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }

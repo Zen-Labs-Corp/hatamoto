@@ -249,7 +249,7 @@ func TestBranchEntry(t *testing.T) {
 	}
 
 	for next, want := range map[string]string{
-		"https://evil.test/": "/", "//evil.test": "/", "/\\evil.test": "/", "": "/", "/news/?a=1": "/news/?a=1",
+		"https://evil.test/": "/", "//evil.test": "/", "///evil.test": "/", "/\\evil.test": "/", "/\t/evil.test": "/", "/\n/evil.test": "/", "": "/", "/news/?a=1": "/news/?a=1",
 	} {
 		if w := do(set+"&next="+url.QueryEscape(next), "editor", "same-origin"); w.Header().Get("Location") != want {
 			t.Errorf("next %q -> %q, want %q", next, w.Header().Get("Location"), want)
