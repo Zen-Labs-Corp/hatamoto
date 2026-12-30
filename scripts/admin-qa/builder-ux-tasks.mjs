@@ -484,7 +484,7 @@ T.T4 = {
     await toNavigator(a);
     await a.click(row(p, first.id));
     await toInspector(a);
-    await p.locator('[data-hm-bs-panel] select[aria-label="State"]').selectOption("hover");
+    await p.locator('[data-hm-bs-panel] select[data-hm-bs-ctx-state]').selectOption("hover");
     const effects = p.locator("[data-hm-bs-panel] .hm-bs-grp__t", { hasText: "Effects" });
     if ((await effects.getAttribute("aria-expanded")) === "false") await a.click(effects); // open already in some states
     await a.select(p.locator("[data-hm-bs-panel]").getByLabel("Shadow", { exact: true }), { label: "Large" });

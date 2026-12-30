@@ -19,7 +19,7 @@ async function check(name, fn) {
 }
 
 const TREE = '[data-hm-bs-tree] [role="treeitem"]';
-const STATE = 'select[aria-label="State"]';
+const STATE = 'select[data-hm-bs-ctx-state]';
 const setState = async (v) => { await p.locator(STATE).selectOption(v); await settle(300); };
 const stateNow = () => p.locator(STATE).evaluate((s) => s.selectedOptions[0].textContent.trim());
 const p = await newSession(b, { theme: "light", width: 1440 });

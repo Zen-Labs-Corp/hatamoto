@@ -58,6 +58,16 @@ const pack = {
   "admin.js.bs_ref_missing_name": "[p] gone",
   "admin.js.bs_kind_grid": "[p] grid",
   "admin.js.bs_pm_use_data": "[p] data…",
+  "admin.js.bs_sg_parent": "[p] parent",
+  "admin.js.bs_fg_corners": "[p] corners",
+  "admin.js.bs_fg_more_layout": "[p] more layout",
+  "admin.js.bs_short_gap": "[p] gap",
+  "admin.js.bs_cx_state": "[p] state",
+  "admin.js.bs_st_inherited_from": "[p] from {from} {value}",
+  "admin.js.bs_sn_ml": "[p] ml",
+  "admin.js.bs_st_ease_in": "[p] ease in",
+  "admin.js.bs_st_ms": "[p] {n}ms",
+  "admin.js.bs_st_small": "[p] small",
   "admin.js.bs_pm_scope_set": "[p] {scope} set",
   "admin.js.bs_hdr_section_n": "[p] sec {n}",
   "admin.js.bs_pn_count": "[p] cols",
@@ -288,7 +298,54 @@ test("the Advanced tab fields read the pack", () => {
   assert.equal(pack["admin.js.bs_es_anchor_hint"], "[p] anchor hint");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings"];
+test("the Style tab groups read the pack and keep their ids", async () => {
+  const { groupsFor } = await import(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url));
+  const { figmaGroups, SHORT, PRIMARY } = await import(new URL("../../../backend/web/admin/js/builder/inspgroups.js", import.meta.url));
+  const spec = JSON.parse(readFileSync(new URL("../../../backend/testdata/stylespec/table.json", import.meta.url), "utf8"));
+  const groups = groupsFor(spec, { id: "c", t: "text" }, { id: "p", t: "container" });
+  assert.equal(groups.find((g) => g.id === "Parent").name, "[p] parent");
+  const fg = figmaGroups(groupsFor(spec, { id: "c", t: "container" }, null), { t: "container" });
+  assert.equal(fg.find((g) => g.id === "Corners").name, "[p] corners");
+  assert.deepEqual(fg.find((g) => g.id === "Corners").primary.map((e) => e.key), PRIMARY.Corners);
+  assert.equal(fg.find((g) => g.id === "Layout").moreLabel, "[p] more layout");
+  assert.ok(figmaGroups(groups, { t: "text" }).find((g) => g.id === "Layout").sub.some((s) => s.id === "Parent"));
+  assert.equal(SHORT.gap, "[p] gap");
+  assert.equal(SHORT.mt, "↑");
+});
+
+test("the Style tab tables read the pack", async () => {
+  const { control } = await import(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url));
+  const { NAMES } = await import(new URL("../../../backend/web/admin/js/builder/bp.js", import.meta.url));
+  assert.equal(NAMES.ml, "[p] ml");
+  assert.equal(NAMES.mr, "Margin right");
+  const ease = control({ key: "tease", kind: "enum", enum: { "ease-in": 1, linear: 1 } }).options;
+  assert.ok(ease.some(([v, n]) => v === "ease-in" && n === "[p] ease in"));
+  assert.ok(ease.some(([v, n]) => v === "linear" && n === "Linear"));
+  assert.deepEqual(control({ key: "tdur", kind: "enum", enum: { 75: 1 } }).options, [["75", "[p] 75ms"]]);
+  assert.deepEqual(control({ key: "shadow", kind: "enum", enum: { sm: 1 } }).options, [["sm", "[p] small"]]);
+});
+
+// contextLine and mountStyle need a DOM (stubs live in builder-inspctx / builder-style tests, no shared helper): checked at the source.
+test("the State select and the State announcement read the pack", () => {
+  const dir = "../../../backend/web/admin/js/builder/";
+  const ctx = readFileSync(new URL(dir + "inspctx.js", import.meta.url), "utf8");
+  assert.ok(ctx.includes('"data-hm-bs-ctx-state": "", "aria-label": tx(bsT(), "admin.js.bs_cx_state", "State")'));
+  const src = readFileSync(new URL(dir + "style.js", import.meta.url), "utf8");
+  assert.match(src, /case "hover": return tx\(bsT\(\), "admin\.js\.bs_st_state_hover", "State: Hover\. Canvas shows hover\."\)/);
+  assert.match(src, /querySelector\("select\[data-hm-bs-ctx-state\]"\)/);
+  assert.equal(pack["admin.js.bs_cx_state"], "[p] state");
+});
+
+test("the Style tab status sentences and Show on labels read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/style.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_st_set_on", "Set on {at}."], ["bs_st_inherited_from", "Inherited from {from}: {value}."], ["bs_st_not_allowed", "That value is not allowed here. {hint}"], ["bs_st_hl_show_on", "Show on {device}"]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)}`), id);
+  }
+  assert.ok(!/\$\{on \? "Show"/.test(src));
+  assert.equal(pack["admin.js.bs_st_inherited_from"], "[p] from {from} {value}");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

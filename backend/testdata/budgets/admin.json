@@ -17,10 +17,10 @@
       "cap": 117385
     },
     "editor_js_total_gzip": {
-      "value": 348850,
+      "value": 350330,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 349874
+      "cap": 351354
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder components: Make component dialog and the component helpers module (editor_js_total_gzip 312130 -> 317366, cap 312138 -> 317374, measured)",
-      "date": "2026-12-17"
-    },
     {
       "reason": "builder components: instance panel, component icon and the Components tab module (editor_js_first_gzip 111923 -> 112098, cap 112063 -> 112238; editor_js_total_gzip 317366 -> 319536, cap 317374 -> 319544, measured)",
       "date": "2026-12-17"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7c7b): builder element settings, Items panel and Style tab context line read through tx; editor_js_total_gzip 347878 -> 348850, cap 348902 -> 349874 (1 KiB headroom kept), measured",
+      "date": "2026-12-29"
+    },
+    {
+      "reason": "admin script strings (#792 step 7c8): builder Style tab groups, property names, option names, hints and status sentences read through tx; editor_js_total_gzip 348850 -> 350330, cap 349874 -> 351354 (1 KiB headroom kept), measured",
       "date": "2026-12-29"
     }
   ]

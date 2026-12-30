@@ -12,48 +12,113 @@ import { row, lengthControl, colourControl, stopSlider, tplIcon, shortLabel } fr
 import { boxModel } from "@hm/builder/boxmodel";
 import { presetOf, presetValueAt, presetStateValueAt } from "@hm/builder/presetsrc";
 import { swatchRow } from "@hm/builder/swatches";
+import { tx } from "@hm/shelllogic";
 import { figmaGroups, groupHasValue, moreHasValue, initialOpen, canScrub, isTextKind, SHORT, WIDTH_PRESETS, widthOf } from "@hm/builder/inspgroups";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 // Labels of the keys added by StyleSpec v2. They live here, in the lazy chunk, so first paint does not carry them;
 // the first-paint inspector reads NAMES[key] ?? key and runs after this chunk has loaded.
 const NEW_NAMES = {
-  ml: "Margin left", mr: "Margin right", h: "Height", maxh: "Max height", minw: "Min width", aspect: "Aspect ratio", fit: "Image fit", objpos: "Image position", overflow: "Overflow",
-  pos: "Position", top: "Offset top", right: "Offset right", bottom: "Offset bottom", left: "Offset left", z: "Stack order", scrollmt: "Scroll margin top",
-  ff: "Font", fw: "Font weight", lh: "Line height", ls: "Letter spacing", tt: "Text case", td: "Text decoration", fst: "Font style",
-  bw: "Border width", bwt: "Border width top", bwr: "Border width right", bwb: "Border width bottom", bwl: "Border width left", bs: "Border style", bc: "Border colour",
-  rtl: "Corner top left", rtr: "Corner top right", rbr: "Corner bottom right", rbl: "Corner bottom left",
-  bgimg: "Background image", bgpos: "Background position", bgsize: "Background size", bgrep: "Background repeat", bgatt: "Background attachment", grad: "Gradient",
-  tx: "Move X", ty: "Move Y", sc: "Scale", rot: "Rotate", skx: "Skew X", sky: "Skew Y", torigin: "Transform origin",
-  blur: "Blur", bright: "Brightness", contrast: "Contrast", sat: "Saturation", gray: "Grayscale", hue: "Hue rotate", bblur: "Backdrop blur", blend: "Blend mode",
-  trans: "Transition", tdur: "Transition duration", tease: "Transition easing", tdelay: "Transition delay",
-  op: "Opacity", display: "Display", order: "Order", rgap: "Row gap", cgap: "Column gap", gtc: "Column tracks", cs: "Column start", rs: "Row span", js: "Justify self", ac: "Align content", shadow: "Shadow",
+  ml: tx(bsT(), "admin.js.bs_sn_ml", "Margin left"),
+  mr: tx(bsT(), "admin.js.bs_sn_mr", "Margin right"),
+  h: tx(bsT(), "admin.js.bs_sn_h", "Height"),
+  maxh: tx(bsT(), "admin.js.bs_sn_maxh", "Max height"),
+  minw: tx(bsT(), "admin.js.bs_sn_minw", "Min width"),
+  aspect: tx(bsT(), "admin.js.bs_sn_aspect", "Aspect ratio"),
+  fit: tx(bsT(), "admin.js.bs_sn_fit", "Image fit"),
+  objpos: tx(bsT(), "admin.js.bs_sn_objpos", "Image position"),
+  overflow: tx(bsT(), "admin.js.bs_sn_overflow", "Overflow"),
+  pos: tx(bsT(), "admin.js.bs_sn_pos", "Position"),
+  top: tx(bsT(), "admin.js.bs_sn_top", "Offset top"),
+  right: tx(bsT(), "admin.js.bs_sn_right", "Offset right"),
+  bottom: tx(bsT(), "admin.js.bs_sn_bottom", "Offset bottom"),
+  left: tx(bsT(), "admin.js.bs_sn_left", "Offset left"),
+  z: tx(bsT(), "admin.js.bs_sn_z", "Stack order"),
+  scrollmt: tx(bsT(), "admin.js.bs_sn_scrollmt", "Scroll margin top"),
+  ff: tx(bsT(), "admin.js.bs_sn_ff", "Font"),
+  fw: tx(bsT(), "admin.js.bs_sn_fw", "Font weight"),
+  lh: tx(bsT(), "admin.js.bs_sn_lh", "Line height"),
+  ls: tx(bsT(), "admin.js.bs_sn_ls", "Letter spacing"),
+  tt: tx(bsT(), "admin.js.bs_sn_tt", "Text case"),
+  td: tx(bsT(), "admin.js.bs_sn_td", "Text decoration"),
+  fst: tx(bsT(), "admin.js.bs_sn_fst", "Font style"),
+  bw: tx(bsT(), "admin.js.bs_sn_bw", "Border width"),
+  bwt: tx(bsT(), "admin.js.bs_sn_bwt", "Border width top"),
+  bwr: tx(bsT(), "admin.js.bs_sn_bwr", "Border width right"),
+  bwb: tx(bsT(), "admin.js.bs_sn_bwb", "Border width bottom"),
+  bwl: tx(bsT(), "admin.js.bs_sn_bwl", "Border width left"),
+  bs: tx(bsT(), "admin.js.bs_sn_bs", "Border style"),
+  bc: tx(bsT(), "admin.js.bs_sn_bc", "Border colour"),
+  rtl: tx(bsT(), "admin.js.bs_sn_rtl", "Corner top left"),
+  rtr: tx(bsT(), "admin.js.bs_sn_rtr", "Corner top right"),
+  rbr: tx(bsT(), "admin.js.bs_sn_rbr", "Corner bottom right"),
+  rbl: tx(bsT(), "admin.js.bs_sn_rbl", "Corner bottom left"),
+  bgimg: tx(bsT(), "admin.js.bs_sn_bgimg", "Background image"),
+  bgpos: tx(bsT(), "admin.js.bs_sn_bgpos", "Background position"),
+  bgsize: tx(bsT(), "admin.js.bs_sn_bgsize", "Background size"),
+  bgrep: tx(bsT(), "admin.js.bs_sn_bgrep", "Background repeat"),
+  bgatt: tx(bsT(), "admin.js.bs_sn_bgatt", "Background attachment"),
+  grad: tx(bsT(), "admin.js.bs_sn_grad", "Gradient"),
+  tx: tx(bsT(), "admin.js.bs_sn_tx", "Move X"),
+  ty: tx(bsT(), "admin.js.bs_sn_ty", "Move Y"),
+  sc: tx(bsT(), "admin.js.bs_sn_sc", "Scale"),
+  rot: tx(bsT(), "admin.js.bs_sn_rot", "Rotate"),
+  skx: tx(bsT(), "admin.js.bs_sn_skx", "Skew X"),
+  sky: tx(bsT(), "admin.js.bs_sn_sky", "Skew Y"),
+  torigin: tx(bsT(), "admin.js.bs_sn_torigin", "Transform origin"),
+  blur: tx(bsT(), "admin.js.bs_sn_blur", "Blur"),
+  bright: tx(bsT(), "admin.js.bs_sn_bright", "Brightness"),
+  contrast: tx(bsT(), "admin.js.bs_sn_contrast", "Contrast"),
+  sat: tx(bsT(), "admin.js.bs_sn_sat", "Saturation"),
+  gray: tx(bsT(), "admin.js.bs_sn_gray", "Grayscale"),
+  hue: tx(bsT(), "admin.js.bs_sn_hue", "Hue rotate"),
+  bblur: tx(bsT(), "admin.js.bs_sn_bblur", "Backdrop blur"),
+  blend: tx(bsT(), "admin.js.bs_sn_blend", "Blend mode"),
+  trans: tx(bsT(), "admin.js.bs_sn_trans", "Transition"),
+  tdur: tx(bsT(), "admin.js.bs_sn_tdur", "Transition duration"),
+  tease: tx(bsT(), "admin.js.bs_sn_tease", "Transition easing"),
+  tdelay: tx(bsT(), "admin.js.bs_sn_tdelay", "Transition delay"),
+  op: tx(bsT(), "admin.js.bs_sn_op", "Opacity"),
+  display: tx(bsT(), "admin.js.bs_sn_display", "Display"),
+  order: tx(bsT(), "admin.js.bs_sn_order", "Order"),
+  rgap: tx(bsT(), "admin.js.bs_sn_rgap", "Row gap"),
+  cgap: tx(bsT(), "admin.js.bs_sn_cgap", "Column gap"),
+  gtc: tx(bsT(), "admin.js.bs_sn_gtc", "Column tracks"),
+  cs: tx(bsT(), "admin.js.bs_sn_cs", "Column start"),
+  rs: tx(bsT(), "admin.js.bs_sn_rs", "Row span"),
+  js: tx(bsT(), "admin.js.bs_sn_js", "Justify self"),
+  ac: tx(bsT(), "admin.js.bs_sn_ac", "Align content"),
+  shadow: tx(bsT(), "admin.js.bs_sn_shadow", "Shadow"),
 };
 Object.assign(NAMES, NEW_NAMES);
 
 // What a refused value should have been, by kind; a hint is shown as the placeholder of free-text keys.
 const ERRORS = {
-  enum: "Pick one of the listed values.",
-  media: "Use an image path from the media library, like /media/photo.jpg.",
-  grad: "Use linear-180-000-accent or radial-fff-000: an angle, then colours (tokens or hex without #).",
-  gtc: "Use up to six tracks, like 1fr 2fr.",
-  lit: "Use a suggestion or a valid number or length.",
-  color: "Use a palette colour or a hex value like #1e293b.",
+  enum: tx(bsT(), "admin.js.bs_st_err_enum", "Pick one of the listed values."),
+  media: tx(bsT(), "admin.js.bs_st_err_media", "Use an image path from the media library, like /media/photo.jpg."),
+  grad: tx(bsT(), "admin.js.bs_st_err_grad", "Use linear-180-000-accent or radial-fff-000: an angle, then colours (tokens or hex without #)."),
+  gtc: tx(bsT(), "admin.js.bs_st_err_gtc", "Use up to six tracks, like 1fr 2fr."),
+  lit: tx(bsT(), "admin.js.bs_st_err_lit", "Use a suggestion or a valid number or length."),
+  color: tx(bsT(), "admin.js.bs_st_err_color", "Use a palette colour or a hex value like #1e293b."),
 };
 /** The hint for a refused value of entry: the count range and the scroll-margin length are named in the message. */
 function errorHint(entry) {
-  if (entry.kind === "count") return `Use a whole number from ${entry.min ?? 1} to ${entry.max ?? 12}.`;
-  if (entry.key === "scrollmt") return "Use a length like 80px or 5rem.";
-  return ERRORS[entry.kind] ?? "Use a suggestion or a valid length.";
+  if (entry.kind === "count") return tx(bsT(), "admin.js.bs_st_err_count", "Use a whole number from {min} to {max}.", { min: entry.min ?? 1, max: entry.max ?? 12 });
+  if (entry.key === "scrollmt") return tx(bsT(), "admin.js.bs_st_err_scrollmt", "Use a length like 80px or 5rem.");
+  return ERRORS[entry.kind] ?? tx(bsT(), "admin.js.bs_st_err_length", "Use a suggestion or a valid length.");
 }
 const HINTS = { grad: "linear-180-000-accent", bgimg: "/media/photo.jpg", gtc: "1fr 2fr" };
-const GROUP_HINTS = { "Corners & border": "A width shows only once a border style is set." };
+const GROUP_HINTS = { Corners: tx(bsT(), "admin.js.bs_st_hint_border", "A width shows only once a border style is set.") };
 // Labels of the options whose value is not readable as it is (the docs name these).
+/** "75 ms" per duration, keyed by the value (object keys stay numeric). */
+const msNames = (list) => Object.fromEntries(list.map((n) => [n, tx(bsT(), "admin.js.bs_st_ms", "{n} ms", { n })]));
 const OPTION_NAMES = {
-  shadow: { none: "None", sm: "Small", md: "Medium", lg: "Large" },
-  trans: { none: "None", colors: "Colors", opacity: "Opacity", shadow: "Shadow", transform: "Transform", "transform-shadow": "Transform and shadow", all: "All" },
-  tdur: { 75: "75 ms", 100: "100 ms", 150: "150 ms", 200: "200 ms", 300: "300 ms", 500: "500 ms", 700: "700 ms", 1000: "1000 ms" },
-  tdelay: { 0: "0 ms", 75: "75 ms", 100: "100 ms", 150: "150 ms", 200: "200 ms", 300: "300 ms", 500: "500 ms" },
-  tease: { linear: "Linear", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", "ease-in-out": "Ease in and out" },
+  shadow: { none: tx(bsT(), "admin.js.bs_st_none", "None"), sm: tx(bsT(), "admin.js.bs_st_small", "Small"), md: tx(bsT(), "admin.js.bs_st_medium", "Medium"), lg: tx(bsT(), "admin.js.bs_st_large", "Large") },
+  trans: { none: tx(bsT(), "admin.js.bs_st_none", "None"), colors: tx(bsT(), "admin.js.bs_st_tr_colors", "Colors"), opacity: tx(bsT(), "admin.js.bs_st_tr_opacity", "Opacity"), shadow: tx(bsT(), "admin.js.bs_st_tr_shadow", "Shadow"), transform: tx(bsT(), "admin.js.bs_st_tr_transform", "Transform"), "transform-shadow": tx(bsT(), "admin.js.bs_st_tr_transform_shadow", "Transform and shadow"), all: tx(bsT(), "admin.js.bs_st_tr_all", "All") },
+  tdur: msNames([75, 100, 150, 200, 300, 500, 700, 1000]),
+  tdelay: msNames([0, 75, 100, 150, 200, 300, 500]),
+  tease: { linear: tx(bsT(), "admin.js.bs_st_ease_linear", "Linear"), ease: tx(bsT(), "admin.js.bs_st_ease", "Ease"), "ease-in": tx(bsT(), "admin.js.bs_st_ease_in", "Ease in"), "ease-out": tx(bsT(), "admin.js.bs_st_ease_out", "Ease out"), "ease-in-out": tx(bsT(), "admin.js.bs_st_ease_in_out", "Ease in and out") },
 };
 // Enum keys edited as a row of toggle buttons (the others stay selects).
 const BUTTON_KEYS = new Set(["dir", "ai", "jc", "wrap", "as"]);
@@ -62,9 +127,9 @@ const PRESETS = 4;
 // Enum keys edited as a short row of buttons: [value, visible text, accessible name, icon]. An empty value is "Auto": pressing it unsets. A button with an icon shows the glyph and no text.
 // The rest of ai (baseline, stretch) and ta (justify) stay reachable in the group's More, through the full row.
 const BUTTON_ROWS = {
-  shadow: [["none", "None", "None"], ["sm", "S", "Small"], ["md", "M", "Medium"], ["lg", "L", "Large"]],
-  ta: [["", "Auto", "Auto"], ["left", "", "Left", "align-left"], ["center", "", "Center", "align-center"], ["right", "", "Right", "align-right"]],
-  ai: [["start", "", "Align start", "align-left"], ["center", "", "Align center", "align-center"], ["end", "", "Align end", "align-right"]],
+  shadow: [["none", tx(bsT(), "admin.js.bs_st_none", "None"), tx(bsT(), "admin.js.bs_st_none", "None")], ["sm", tx(bsT(), "admin.js.bs_st_shadow_s", "S"), tx(bsT(), "admin.js.bs_st_small", "Small")], ["md", tx(bsT(), "admin.js.bs_st_shadow_m", "M"), tx(bsT(), "admin.js.bs_st_medium", "Medium")], ["lg", tx(bsT(), "admin.js.bs_st_shadow_l", "L"), tx(bsT(), "admin.js.bs_st_large", "Large")]],
+  ta: [["", tx(bsT(), "admin.js.bs_st_auto", "Auto"), tx(bsT(), "admin.js.bs_st_auto", "Auto")], ["left", "", tx(bsT(), "admin.js.bs_st_left", "Left"), "align-left"], ["center", "", tx(bsT(), "admin.js.bs_st_center", "Center"), "align-center"], ["right", "", tx(bsT(), "admin.js.bs_st_right", "Right"), "align-right"]],
+  ai: [["start", "", tx(bsT(), "admin.js.bs_st_align_start", "Align start"), "align-left"], ["center", "", tx(bsT(), "admin.js.bs_st_align_center", "Align center"), "align-center"], ["end", "", tx(bsT(), "admin.js.bs_st_align_end", "Align end"), "align-right"]],
 };
 const ALSO_IN_MORE = new Set(["ai", "ta"]); // keys whose primary row is the icon row above: the full control is in More too
 // Parents whose children are laid out by the container controls (span, align self).
@@ -74,32 +139,47 @@ const FLEX = ["dir", "ai", "jc", "ac", "wrap", "gap", "rgap", "cgap"];
 const GRID = ["cols", "gtc", "rows", "gap", "rgap", "cgap", "ai", "jc", "ac"];
 const OFFSETS = ["top", "right", "bottom", "left", "z", "scrollmt"];
 
+/** What choosing a State says: one whole sentence per state (a pack cannot lowercase a name). */
+function stateSaid(id) {
+  switch (id) {
+    case "": return tx(bsT(), "admin.js.bs_st_state_normal", "State: Normal.");
+    case "hover": return tx(bsT(), "admin.js.bs_st_state_hover", "State: Hover. Canvas shows hover.");
+    case "focus": return tx(bsT(), "admin.js.bs_st_state_focus", "State: Focus. Canvas shows focus.");
+    case "active": return tx(bsT(), "admin.js.bs_st_state_pressed", "State: Pressed. Canvas shows pressed.");
+    case "parent-hover": return tx(bsT(), "admin.js.bs_st_state_parent_hover", "State: Parent hover. Canvas shows parent hover.");
+    default: return tx(bsT(), "admin.js.bs_st_state_other", "State: {state}. Canvas shows {state}.", { state: id });
+  }
+}
+
+/** The Width button names. */
+const widthName = (k) => (k === "full" ? tx(bsT(), "admin.js.bs_st_width_full", "Full") : k === "wide" ? tx(bsT(), "admin.js.bs_st_width_wide", "Wide") : tx(bsT(), "admin.js.bs_st_width_text", "Text"));
+
 /** Whether any breakpoint of node positions it (offsets and stack order only matter then). */
 export const positioned = (node) => Object.values(node.s ?? {}).some((s) => s?.pos && s.pos !== "static");
 
-// Group name, keys (a list, or a function of node and parent), and whether it applies.
+// Group id (the stable key), title, keys (a list, or a function of node and parent), and whether it applies.
 const GROUPS = [
-  ["Layout", (n) => (n.p?.layout === "grid" ? GRID : FLEX), (n) => n.t === "container"],
-  ["In its parent", (_n, parent) => (parent.t === "columns" || parent.p?.layout === "grid" ? ["span", "cs", "rs", "as", "js", "order"] : ["as", "order"]), (_n, parent) => !!parent && HOSTS.has(parent.t)],
-  ["Spacing", ["pt", "pb", "pl", "pr", "mt", "mb", "ml", "mr"], () => true],
-  ["Size", ["w", "minw", "maxw", "h", "minh", "maxh", "aspect", "fit", "objpos", "overflow"], () => true],
-  ["Position", (n) => ["pos", ...(positioned(n) ? OFFSETS : [])], () => true],
-  ["Typography", ["ff", "fs", "fw", "lh", "ls", "ta", "tt", "td", "fst", "color"], () => true],
-  ["Background", ["bg", "bgimg", "grad", "bgsize", "bgpos", "bgrep", "bgatt"], () => true],
-  ["Border", ["radius", "rtl", "rtr", "rbr", "rbl", "bw", "bwt", "bwr", "bwb", "bwl", "bs", "bc"], () => true],
-  ["Effects", ["shadow", "op", "tx", "ty", "sc"], () => true],
-  ["Transform", ["rot", "skx", "sky", "torigin"], () => true],
-  ["Filter", ["blur", "bright", "contrast", "sat", "gray", "hue", "blend", "bblur"], () => true],
-  ["Transition", ["trans", "tdur", "tease", "tdelay"], () => true], // states:false in the table, so only the Normal view lists them
-  ["Visibility", ["display"], () => true],
+  ["Layout", tx(bsT(), "admin.js.bs_sg_layout", "Layout"), (n) => (n.p?.layout === "grid" ? GRID : FLEX), (n) => n.t === "container"],
+  ["Parent", tx(bsT(), "admin.js.bs_sg_parent", "In its parent"), (_n, parent) => (parent.t === "columns" || parent.p?.layout === "grid" ? ["span", "cs", "rs", "as", "js", "order"] : ["as", "order"]), (_n, parent) => !!parent && HOSTS.has(parent.t)],
+  ["Spacing", tx(bsT(), "admin.js.bs_sg_spacing", "Spacing"), ["pt", "pb", "pl", "pr", "mt", "mb", "ml", "mr"], () => true],
+  ["Size", tx(bsT(), "admin.js.bs_sg_size", "Size"), ["w", "minw", "maxw", "h", "minh", "maxh", "aspect", "fit", "objpos", "overflow"], () => true],
+  ["Position", tx(bsT(), "admin.js.bs_sg_position", "Position"), (n) => ["pos", ...(positioned(n) ? OFFSETS : [])], () => true],
+  ["Typography", tx(bsT(), "admin.js.bs_sg_typography", "Typography"), ["ff", "fs", "fw", "lh", "ls", "ta", "tt", "td", "fst", "color"], () => true],
+  ["Background", tx(bsT(), "admin.js.bs_sg_background", "Background"), ["bg", "bgimg", "grad", "bgsize", "bgpos", "bgrep", "bgatt"], () => true],
+  ["Border", tx(bsT(), "admin.js.bs_sg_border", "Border"), ["radius", "rtl", "rtr", "rbr", "rbl", "bw", "bwt", "bwr", "bwb", "bwl", "bs", "bc"], () => true],
+  ["Effects", tx(bsT(), "admin.js.bs_sg_effects", "Effects"), ["shadow", "op", "tx", "ty", "sc"], () => true],
+  ["Transform", tx(bsT(), "admin.js.bs_sg_transform", "Transform"), ["rot", "skx", "sky", "torigin"], () => true],
+  ["Filter", tx(bsT(), "admin.js.bs_sg_filter", "Filter"), ["blur", "bright", "contrast", "sat", "gray", "hue", "blend", "bblur"], () => true],
+  ["Transition", tx(bsT(), "admin.js.bs_sg_transition", "Transition"), ["trans", "tdur", "tease", "tdelay"], () => true], // states:false in the table, so only the Normal view lists them
+  ["Visibility", tx(bsT(), "admin.js.bs_sg_visibility", "Visibility"), ["display"], () => true],
 ];
 
-/** [{name, entries}] of the table entries that apply to node (inside parent, or null at the top), in display order.
+/** [{id, name, entries}] of the table entries that apply to node (inside parent, or null at the top), in display order.
  * In a state (hover, focus, active, parent-hover) only the entries the table flags `states` are listed. `skip` is a set of keys left out. */
 export function groupsFor(table, node, parent = null, state = "", skip = new Set()) {
   const by = new Map(table.filter((e) => (!state || e.states) && !skip.has(e.key)).map((e) => [e.key, e]));
-  return GROUPS.filter(([, , when]) => when(node, parent))
-    .map(([name, keys]) => ({ name, entries: (typeof keys === "function" ? keys(node, parent) : keys).map((k) => by.get(k)).filter(Boolean) }))
+  return GROUPS.filter(([, , , when]) => when(node, parent))
+    .map(([id, name, keys]) => ({ id, name, entries: (typeof keys === "function" ? keys(node, parent) : keys).map((k) => by.get(k)).filter(Boolean) }))
     .filter((g) => g.entries.length);
 }
 
@@ -154,14 +234,14 @@ let refocus = false; // a State choice remounts the panel: the new State select 
  * flagged and never committed. Controls update in place after a commit: nothing redraws.
  */
 export function mountStyle({ node, parent = null, table, bp: device, state = "", onState = () => {}, onDevice = null, display, presets = [], palette: bootPalette = null, only = "", user = "", size = () => null, onEditSiteColours = null, commit: commitStyle, commitMany, announce = () => {} }) {
-  if (!table) return h("p", { class: "hm-muted", text: "Loading style options…" });
+  if (!table) return h("p", { class: "hm-muted", text: tx(bsT(), "admin.js.bs_st_loading", "Loading style options…") });
+  const notSet = tx(bsT(), "admin.js.bs_st_not_set", "Not set"); // read once per mount: field() runs per entry
   const bp = state ? `${device}:${state}` : device; // the style-map key every control reads and writes
   const sizesMenu = onDevice ? import("@hm/builder/propmenu") : null; // the per-row sizes menu is a lazy chunk, loaded once per mount
-  const lab = (k) => (state && !k.includes(":") ? `Normal, ${atLabel(k)}` : atLabel(k));
+  const lab = (k) => (state && !k.includes(":") ? tx(bsT(), "admin.js.bs_st_normal_at", "Normal, {at}", { at: atLabel(k) }) : atLabel(k));
   const pick = (id) => {
     refocus = true;
-    const name = stateChoices(parent).find(([s]) => s === id)?.[1] ?? id;
-    announce(id ? `State: ${name}. Canvas shows ${name.toLowerCase()}.` : "State: Normal.");
+    announce(stateSaid(id));
     onState(id);
   };
   const root = h("div", { class: "hm-bs-style" }, ...(only ? [] : [contextLine({ device, state, choices: stateChoices(parent), onState: pick })]));
@@ -184,7 +264,11 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     }
   }
   /** "Change Font size (Tablet)": the history label of a write at a width and state; several keys read "Change style". */
-  const styleLabel = (keys, at) => (keys.length === 1 ? `Change ${NAMES[keys[0]] ?? keys[0]}${at === "base" ? "" : ` (${atLabel(at)})`}` : "Change style");
+  const styleLabel = (keys, at) => {
+    if (keys.length !== 1) return tx(bsT(), "admin.js.bs_hl_change_style", "Change style");
+    const prop = NAMES[keys[0]] ?? keys[0];
+    return at === "base" ? tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop }) : tx(bsT(), "admin.js.bs_hl_change_at", "Change {prop} ({device})", { prop, device: atLabel(at) });
+  };
   /** The screen's commit, remembering the value so the Position group can show its offsets once a pos is set. */
   function commit(key, value, at = bp, opts) {
     if (!commitStyle(key, value, at, { label: styleLabel([key], at), ...opts })) return false;
@@ -214,7 +298,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     for (const b of boxModels) b.paint();
     for (const paint of [...widthRows, ...typePresets]) paint();
   }
-  const visibility = { paint: null, show: null }; // the Show on paint function and the "Show as" field
+  const visibility = { paint: null, show: null }; // the Show on paint function and the Show as field
   const groups = []; // [{entries, dot}] of the group headers
   const boxModels = []; // the Spacing group's box model
   const typePresets = []; // the Text style select's paint: it follows fs and fw
@@ -228,16 +312,16 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     if (entry && table.some((e) => e.key === "hide")) {
       const show = showOnRow();
       visibility.show = { entry, box: field(entry) };
-      root.append(h("div", { class: "hm-bs-grp" }, h("h4", { class: "hm-bs-grp__hd", text: "Visibility" }), h("div", { class: "hm-bs-grp__b" }, show, visibility.show.box)));
+      root.append(h("div", { class: "hm-bs-grp" }, h("h4", { class: "hm-bs-grp__hd", text: tx(bsT(), "admin.js.bs_sg_visibility", "Visibility") }), h("div", { class: "hm-bs-grp__b" }, show, visibility.show.box)));
     }
     return root;
   }
   for (const g of figmaGroups(groupsFor(table, cur, parent, state, new Set(["display"])), cur)) {
     const dot = h("span", { class: "hm-bs-dot", "data-dot": "set", hidden: true, "aria-hidden": "true" });
-    const vh = h("span", { class: "hm-visually-hidden", hidden: true, text: "A value is set here" });
+    const vh = h("span", { class: "hm-visually-hidden", hidden: true, text: tx(bsT(), "admin.js.bs_st_value_set_here", "A value is set here") });
     const gid = `hm-bs-g${++uid}`;
-    const memo = `${cur.id}:${g.name}`;
-    const open = openGroups.get(memo) ?? initialOpen(g.name, groupHasValue(g.entries, (k) => ownValue(cur, bp, k)), cur);
+    const memo = `${cur.id}:${g.id}`;
+    const open = openGroups.get(memo) ?? initialOpen(g.id, groupHasValue(g.entries, (k) => ownValue(cur, bp, k)), cur);
     const head = h("button", { type: "button", class: "hm-bs-grp__t", id: `${gid}-t`, "aria-expanded": String(open), "aria-controls": `${gid}-r` }, h("span", { text: g.name }), dot, vh);
     const body = h("div", { class: "hm-bs-grp__b", id: `${gid}-r`, hidden: !open }); // collapsed, not removed: the controls keep painting, so a closed header's dot stays right
     head.addEventListener("click", () => {
@@ -248,17 +332,17 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     });
     root.append(h("div", { class: "hm-bs-grp" }, h("div", { class: "hm-bs-grp__h" }, h("h4", { class: "hm-bs-grp__hd" }, head)), body)); // plain blocks: six named regions would crowd the landmark list
     groups.push({ entries: g.entries, dot, vh });
-    const boxed = g.name === "Spacing" && !isTextKind(cur); // the box model shows every side: nothing goes behind More
+    const boxed = g.id === "Spacing" && !isTextKind(cur); // the box model shows every side: nothing goes behind More
     body.append(...primaryRows(g, boxed));
     const more = boxed ? [] : g.more;
     const again = boxed ? [] : g.primary.filter((e) => ALSO_IN_MORE.has(e.key));
     if (more.length || again.length) body.append(moreBlock(g, more, gid, again));
-    else if (GROUP_HINTS[g.name]) body.append(h("p", { class: "hm-muted", text: GROUP_HINTS[g.name] }));
+    else if (GROUP_HINTS[g.id]) body.append(h("p", { class: "hm-muted", text: GROUP_HINTS[g.id] }));
   }
   paintGroups();
   if (refocus) {
     refocus = false;
-    queueMicrotask(() => (root.querySelector('select[aria-label="State"]') ?? root.ownerDocument.querySelector('.hm-bs-ctxhost select[aria-label="State"]'))?.focus()); // after the caller has attached the panel (the inspector moves the context line, State select included, out of this body)
+    queueMicrotask(() => (root.querySelector("select[data-hm-bs-ctx-state]") ?? root.ownerDocument.querySelector(".hm-bs-ctxhost select[data-hm-bs-ctx-state]"))?.focus()); // after the caller has attached the panel (the inspector moves the context line, State select included, out of this body)
   }
   return root;
 
@@ -271,17 +355,17 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
       const fields = keys.flatMap((k) => one(k, undefined, { inline: true }));
       return fields.length ? [h("div", { class: "hm-bs-r2" }, ...fields)] : [];
     };
-    switch (g.name) {
+    switch (g.id) {
       case "Layout": {
         const maxw = one("maxw", undefined, { inline: true }); // before the buttons: they write through its apply
-        return [...(maxw.length ? [widthRow(by.get("maxw")), labelled("Max width", maxw[0])] : []), ...one("ai", "Align", { buttons: BUTTON_ROWS.ai }), ...pair("gap", "minh")];
+        return [...(maxw.length ? [widthRow(by.get("maxw")), labelled(NAMES.maxw, maxw[0])] : []), ...one("ai", tx(bsT(), "admin.js.bs_st_align", "Align"), { buttons: BUTTON_ROWS.ai }), ...pair("gap", "minh")];
       }
-      case "Corners & border":
+      case "Corners":
         return pair("radius", "bw");
       case "Effects":
         return one("shadow", undefined, { buttons: BUTTON_ROWS.shadow });
       case "Typography":
-        return [...typeRow(by), ...pair("fs", "fw"), ...pair("lh", "ls"), ...one("ta", "Align", { buttons: BUTTON_ROWS.ta }), ...one("color")];
+        return [...typeRow(by), ...pair("fs", "fw"), ...pair("lh", "ls"), ...one("ta", tx(bsT(), "admin.js.bs_st_align", "Align"), { buttons: BUTTON_ROWS.ta }), ...one("color")];
       case "Spacing":
         return [...pair("mt", "mb"), ...gapHint(by)];
       default:
@@ -301,7 +385,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const t = /^space-\d+$/.test(v ?? "") ? palette.space?.[v.slice(6)] : v;
     const m = /^(\d+(?:\.\d+)?)(px|rem|em)$/.exec(t ?? "");
     const shown = m ? `${Math.round(Number(m[1]) * (m[2] === "px" ? 1 : 16))}px` : null;
-    return [h("p", { class: "hm-bs-hintline", text: `Space between blocks comes from the section's Gap${shown ? ` (${shown})` : ""}.` })];
+    return [h("p", { class: "hm-bs-hintline", text: shown ? tx(bsT(), "admin.js.bs_st_gap_hint_px", "Space between blocks comes from the section's Gap ({gap}).", { gap: shown }) : tx(bsT(), "admin.js.bs_st_gap_hint", "Space between blocks comes from the section's Gap.") })];
   }
 
   /** The Text style select: one option per site font size (palette.fs), writing fs and fw together (one undo step). Bigger sizes are bold, smaller regular; "Custom" when the two do not match one. */
@@ -315,7 +399,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     if (!steps.length) return [];
     const weight = (v) => (px(v) >= 24 ? "bold" : "normal");
     const id = `hm-bs-s${++uid}`;
-    const sel = h("select", { id, class: "hm-field__control hm-bs-ctl" }, h("option", { value: "", text: "Custom" }), ...steps.map(([t, v]) => h("option", { value: t, text: `${t} (${v})` })));
+    const sel = h("select", { id, class: "hm-field__control hm-bs-ctl" }, h("option", { value: "", text: tx(bsT(), "admin.js.bs_st_custom", "Custom") }), ...steps.map(([t, v]) => h("option", { value: t, text: `${t} (${v})` })));
     const paint = () => {
       const fs = ownValue(cur, bp, "fs");
       sel.value = steps.some(([t, v]) => t === fs && ownValue(cur, bp, "fw") === weight(v)) ? fs : "";
@@ -323,34 +407,34 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     sel.addEventListener("change", () => {
       const step = steps.find(([t]) => t === sel.value);
       if (!step) return paint();
-      if (!commitBatch([{ key: "fs", value: step[0] }, { key: "fw", value: weight(step[1]) }], bp, { label: "Change Text style" })) paint();
+      if (!commitBatch([{ key: "fs", value: step[0] }, { key: "fw", value: weight(step[1]) }], bp, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: tx(bsT(), "admin.js.bs_st_text_style", "Text style") }) })) paint();
     });
     typePresets.push(paint);
     paint();
-    return [h("div", { class: "hm-field hm-bs-field" }, h("div", { class: "hm-bs-head" }, h("label", { class: "hm-field__label hm-bs-lbl", for: id, text: "Text style" })), sel)];
+    return [h("div", { class: "hm-field hm-bs-field" }, h("div", { class: "hm-bs-head" }, h("label", { class: "hm-field__label hm-bs-lbl", for: id, text: tx(bsT(), "admin.js.bs_st_text_style", "Text style") })), sel)];
   }
 
   /** The legacy full rows of the keys behind a group's More toggle, shown or hidden by the toggle (closed, not removed: the controls keep painting). */
   function moreBlock(g, entries, gid, again = []) {
     const keep = new Set([...entries, ...again]); // `again`: primary keys shown here in full too; a value of theirs the icon row cannot show opens it too
-    const key = `${cur.id}:${g.name}:more`;
+    const key = `${cur.id}:${g.id}:more`;
     // A value only More can show (or that the icon row has no button for) opens it, whatever was closed by hand before.
     const hidden = moreHasValue({ more: entries }, (k) => ownValue(cur, bp, k)) || again.some((e) => { const v = ownValue(cur, bp, e.key); return v !== null && !BUTTON_ROWS[e.key].some(([b]) => b === v); });
     const open = hidden || (openGroups.get(key) ?? false);
-    const toggle = h("button", { type: "button", class: "hm-bs-morebtn", "aria-expanded": String(open), "aria-controls": `${gid}-m`, text: `More ${g.name.toLowerCase()} options` });
-    const box = h("div", { class: "hm-bs-grp__more", id: `${gid}-m`, hidden: !open }, ...(GROUP_HINTS[g.name] ? [h("p", { class: "hm-muted", text: GROUP_HINTS[g.name] })] : [])); // the hint sits with the rows it is about (border style and sides)
+    const toggle = h("button", { type: "button", class: "hm-bs-morebtn", "aria-expanded": String(open), "aria-controls": `${gid}-m`, text: g.moreLabel });
+    const box = h("div", { class: "hm-bs-grp__more", id: `${gid}-m`, hidden: !open }, ...(GROUP_HINTS[g.id] ? [h("p", { class: "hm-muted", text: GROUP_HINTS[g.id] })] : [])); // the hint sits with the rows it is about (border style and sides)
     toggle.addEventListener("click", () => {
       const now = toggle.getAttribute("aria-expanded") !== "true";
       toggle.setAttribute("aria-expanded", String(now));
       box.hidden = !now;
       openGroups.set(key, now);
     });
-    const subs = g.sub.map((sub) => ({ name: sub.name, entries: sub.entries.filter((e) => keep.has(e)) })).filter((sub) => sub.entries.length);
+    const subs = g.sub.map((sub) => ({ id: sub.id, name: sub.name, entries: sub.entries.filter((e) => keep.has(e)) })).filter((sub) => sub.entries.length);
     for (const sub of subs) {
       const boxes = sub.entries.map((e) => field(e));
-      const block = h("div", { class: "hm-bs-grp__sub" }, ...(subs.length > 1 && sub.name !== g.name ? [h("h4", { class: "hm-bs-subhead", text: sub.name })] : []), ...boxes);
+      const block = h("div", { class: "hm-bs-grp__sub" }, ...(subs.length > 1 && sub.id !== g.id ? [h("h4", { class: "hm-bs-subhead", text: sub.name })] : []), ...boxes);
       box.append(block);
-      if (sub.name === "Position") position = { fs: block, boxes };
+      if (sub.id === "Position") position = { fs: block, boxes };
     }
     return h("div", { class: "hm-bs-more__w" }, toggle, box);
   }
@@ -364,8 +448,8 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   /** Full | Wide | Text: three buttons writing the existing maxw key (Full = full, Wide = container, Text = 45rem); pressing the active one unsets it. */
   function widthRow(entry) {
     const id = `hm-bs-s${++uid}`;
-    const buttons = Object.keys(WIDTH_PRESETS).map((k) => h("button", { type: "button", class: "hm-bs-opt", "data-v": k, "aria-pressed": "false", text: k[0].toUpperCase() + k.slice(1) }));
-    const el = h("div", { class: "hm-field hm-bs-field hm-bs-width" }, h("span", { class: "hm-field__label hm-bs-lbl", id: `${id}-l`, text: "Width" }), h("div", { class: "hm-bs-opts", role: "group", "aria-labelledby": `${id}-l` }, ...buttons));
+    const buttons = Object.keys(WIDTH_PRESETS).map((k) => h("button", { type: "button", class: "hm-bs-opt", "data-v": k, "aria-pressed": "false", text: widthName(k) }));
+    const el = h("div", { class: "hm-field hm-bs-field hm-bs-width" }, h("span", { class: "hm-field__label hm-bs-lbl", id: `${id}-l`, text: NAMES.w }), h("div", { class: "hm-bs-opts", role: "group", "aria-labelledby": `${id}-l` }, ...buttons));
     const paint = () => {
       const now = widthOf(stateFor(entry.key).value);
       for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.v === now));
@@ -383,13 +467,13 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
 
   function showOffsets() {
     if (!position) return;
-    const want = groupsFor(table, cur, parent).find((g) => g.name === "Position").entries.slice(1);
+    const want = groupsFor(table, cur, parent).find((g) => g.id === "Position").entries.slice(1);
     if ((want.length > 0) === (position.boxes.length > 1)) return;
     for (const b of position.boxes.splice(1)) b.remove();
     const added = want.map((e) => field(e));
     position.fs.append(...added);
     position.boxes.push(...added);
-    if (added.length) announce("Offsets added to Position");
+    if (added.length) announce(tx(bsT(), "admin.js.bs_st_offsets_added", "Offsets added to Position"));
   }
 
   /** The where-from state of a key, as the row's dot and source label read it. */
@@ -430,14 +514,14 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
   /** Show on: one switch per width (on = shown there), independent of each other; the width being edited is ringed. */
   function showOnRow() {
     const id = `hm-bs-s${++uid}`;
-    const box = h("div", { class: "hm-field hm-bs-field hm-bs-showon", role: "group", "aria-labelledby": `${id}-l` }, h("span", { class: "hm-field__label", id: `${id}-l`, text: "Show on" }));
+    const box = h("div", { class: "hm-field hm-bs-field hm-bs-showon", role: "group", "aria-labelledby": `${id}-l` }, h("span", { class: "hm-field__label", id: `${id}-l`, text: tx(bsT(), "admin.js.bs_st_show_on", "Show on") }));
     const rows = BPS.map((b) => {
       const cb = h("input", { id: `${id}-${b}`, type: "checkbox", class: "hm-field__box", role: "switch", "aria-current": b === device ? "true" : false });
       cb.addEventListener("change", () => {
         const on = cb.checked;
         const writes = showOnWrites(cur, b, on, display);
-        if (!commitBatch(writes, device, { label: `${on ? "Show" : "Hide"} on ${BP_NAME[b]}` })) cb.checked = !on;
-        else announce(`${on ? "Shown" : "Hidden"} on ${BP_NAME[b]}`);
+        if (!commitBatch(writes, device, { label: on ? tx(bsT(), "admin.js.bs_st_hl_show_on", "Show on {device}", { device: BP_NAME[b] }) : tx(bsT(), "admin.js.bs_st_hl_hide_on", "Hide on {device}", { device: BP_NAME[b] }) })) cb.checked = !on;
+        else announce(on ? tx(bsT(), "admin.js.bs_st_shown_on", "Shown on {device}", { device: BP_NAME[b] }) : tx(bsT(), "admin.js.bs_st_hidden_on", "Hidden on {device}", { device: BP_NAME[b] }));
         paint();
       });
       box.append(h("label", { class: "hm-field__check hm-switch", for: cb.id }, cb, h("span", { text: BP_NAME[b] })));
@@ -476,10 +560,10 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     const inh = unsetSrc.source === "inherited" ? unsetSrc : null;
     const grouped = c.kind === "buttons";
     const status = h("span", { class: "hm-visually-hidden hm-bs-status", id: `${id}-s` }); // the source chip says it on screen; this is the full sentence for a screen reader
-    const note = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: `That value is not allowed here. ${errorHint(entry)}` });
+    const note = h("span", { class: "hm-bs-err", id: `${id}-e`, hidden: true, text: tx(bsT(), "admin.js.bs_st_not_allowed", "That value is not allowed here. {hint}", { hint: errorHint(entry) }) });
     const describe = `${id}-s ${id}-e`;
     const fromPreset = unsetSrc.source === "preset" ? unsetSrc.value : null;
-    const unset = inh ? `Inherited: ${inh.value}` : "Not set";
+    const unset = inh ? tx(bsT(), "admin.js.bs_st_inherited_value", "Inherited: {value}", { value: inh.value }) : notSet;
     let el; // the select or text input, or the row of a button group
     let fld = null; // the 28px field around an inline select
     let num = null; // the number field of a count group
@@ -491,10 +575,10 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
     let pills = null; // the Fill group's theme colour pills (the background only)
 
     if (c.kind === "select") {
-      el = h("select", { id, class: "hm-field__control hm-bs-ctl", "aria-describedby": describe }, h("option", { value: "", text: inline && fromPreset !== null ? `From class: ${c.options.find(([v]) => v === fromPreset)?.[1] ?? fromPreset}` : unset })); // the inline field has no source chip: the empty option says where the value comes from
+      el = h("select", { id, class: "hm-field__control hm-bs-ctl", "aria-describedby": describe }, h("option", { value: "", text: inline && fromPreset !== null ? tx(bsT(), "admin.js.bs_st_from_class_value", "From class: {value}", { value: c.options.find(([v]) => v === fromPreset)?.[1] ?? fromPreset }) : unset })); // the inline field has no source chip: the empty option says where the value comes from
       for (const [v, label] of c.options) el.append(h("option", { value: v, text: label }));
       sync = () => {
-        if (own !== null && !c.options.some(([v]) => v === own) && !el.querySelector(`option[value="${CSS.escape(own)}"]`)) el.append(h("option", { value: own, text: `${own} (custom)` }));
+        if (own !== null && !c.options.some(([v]) => v === own) && !el.querySelector(`option[value="${CSS.escape(own)}"]`)) el.append(h("option", { value: own, text: tx(bsT(), "admin.js.bs_st_custom_value", "{value} (custom)", { value: own }) }));
         el.value = own ?? "";
         stops?.sync(own, inh?.value ?? fromPreset);
       };
@@ -512,7 +596,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
         if (ico) (b.setAttribute("title", aria), b.append(tplIcon(ico)));
         return b;
       });
-      num = c.number ? h("input", { id, class: "hm-field__control hm-bs-ctl hm-bs-num", type: "number", min: String(c.min), max: String(c.max), step: "1", "aria-label": c.options.length ? `${name}, other number` : name, "aria-describedby": describe }) : null;
+      num = c.number ? h("input", { id, class: "hm-field__control hm-bs-ctl hm-bs-num", type: "number", min: String(c.min), max: String(c.max), step: "1", "aria-label": c.options.length ? tx(bsT(), "admin.js.bs_st_other_number", "{name}, other number", { name }) : name, "aria-describedby": describe }) : null;
       sync = () => {
         for (const b of buttons) {
           b.setAttribute("aria-pressed", String((own ?? "") === b.dataset.v));
@@ -546,7 +630,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
         pills?.sync(own);
       };
     } else {
-      el = h("input", { id, class: "hm-field__control", type: "text", autocomplete: "off", spellcheck: "false", list: `${id}-l`, placeholder: inh ? String(inh.value) : fromPreset !== null ? String(fromPreset) : (HINTS[entry.key] ?? "Not set"), "aria-describedby": describe });
+      el = h("input", { id, class: "hm-field__control", type: "text", autocomplete: "off", spellcheck: "false", list: `${id}-l`, placeholder: inh ? String(inh.value) : fromPreset !== null ? String(fromPreset) : (HINTS[entry.key] ?? notSet), "aria-describedby": describe });
       sync = () => {
         el.value = own ?? "";
       };
@@ -559,7 +643,7 @@ export function mountStyle({ node, parent = null, table, bp: device, state = "",
       const inherits = own === null && inh;
       el.classList.toggle("hm-bs-inherited", !!inherits);
       view.paint(stateFor(entry.key, own));
-      status.textContent = own !== null ? `Set on ${atLabel(bp)}.` : inh ? `Inherited from ${inh.from}: ${inh.value}.` : fromPreset !== null ? `From class ${preset.label || preset.name}: ${fromPreset}.` : "";
+      status.textContent = own !== null ? tx(bsT(), "admin.js.bs_st_set_on", "Set on {at}.", { at: atLabel(bp) }) : inh ? tx(bsT(), "admin.js.bs_st_inherited_from", "Inherited from {from}: {value}.", { from: inh.from, value: inh.value }) : fromPreset !== null ? tx(bsT(), "admin.js.bs_st_from_class", "From class {name}: {value}.", { name: preset.label || preset.name, value: fromPreset }) : "";
     }
     /** Validates v (null clears) against the table, flags a refused one, commits and repaints; opts is the commit option (a drag session). */
     function apply(v, opts) {
