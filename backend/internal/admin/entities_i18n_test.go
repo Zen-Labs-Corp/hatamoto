@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"errors"
+	"html/template"
 	"regexp"
 	"strings"
 	"testing"
@@ -59,6 +61,35 @@ func TestEntityEditFollowsUserLanguage(t *testing.T) {
 	wantAt(t, body, `<span>`, "Delete", `</span></a><span data-hm-ef-status>`)
 	wantAt(t, body, `<a class="hm-btn hm-btn--secondary" href="/admin/entities"><span>`, "Cancel", "</span></a>")
 	wantAt(t, body, `<button type="submit" class="hm-btn hm-btn--primary"><span>`, "Save", "</span></button>")
+
+	// the Go-built words
+	wantOwn(t, body, control, "View on site", "Copy into a new draft", "No author", "Site organisation", "Automatic (first category)")
+	wantAt(t, body, `<span class="hm-menu__text">`, "Duplicate", `<span class="hm-menu__hint">`)
+	if want := i18n.Format(i18ntest.Pseudo("{type} · version {n}"), i18n.A("type", "Service"), i18n.N(1)); !strings.Contains(body, want) {
+		t.Errorf("missing the subtitle %q", want)
+	}
+	for _, st := range []string{"Draft", "Published", "Scheduled", "Archived"} {
+		if !regexp.MustCompile(`<option value="` + strings.ToLower(st) + `"[^>]*>` + regexp.QuoteMeta(i18ntest.Pseudo(st)) + `</option>`).MatchString(body) {
+			t.Errorf("status option %q is not in the pack", st)
+		}
+	}
+	wantAt(t, body, `aria-current="page">`, "Details", "</a>")
+	wantAt(t, body, `/versions">`, "Versions", "</a>")
+	wantAt(t, body, `<li><a href="/admin/entities">`, "Content", "</a></li>")
+	if want := `data-hm-confirm="` + template.HTMLEscapeString(i18ntest.Pseudo("This entity and its version history will be deleted. This cannot be undone.")) + `"`; !strings.Contains(body, want) {
+		t.Errorf("missing the Delete confirm %q", want)
+	}
+
+	// a draft offers the share link
+	c.a.deps.Content.PreviewLinks = &fakeLinks{}
+	draft := c.do("GET", "/admin/entities/"+fid(12).String(), "owner-token", nil, nil).Body.String()
+	wantOwn(t, draft, control, "Share preview", "Make a link to this draft")
+
+	// a new entity
+	fresh := c.do("GET", "/admin/entities/new?type=service", "owner-token", nil, nil).Body.String()
+	if want := "<h1>" + i18n.Format(i18ntest.Pseudo("New {type}"), i18n.A("type", "service")) + "</h1>"; !strings.Contains(fresh, want) {
+		t.Errorf("missing the new title %q", want)
+	}
 }
 
 // The parent picker, the person note, the shared-locale note and the empty
@@ -104,8 +135,38 @@ func TestEntityNewPagesFollowUserLanguage(t *testing.T) {
 
 	body = c.do("GET", "/admin/entities/new?type=page", "owner-token", nil, nil).Body.String()
 	wantOwn(t, body, control, "A draft opens in the editor. Nothing is published.")
-	if want := i18n.Format(i18ntest.Pseudo("Start a new {noun}"), i18n.A("noun", "page")); !strings.Contains(body, want) {
+	if want := i18n.Format(i18ntest.Pseudo("Start a new {noun}"), i18n.A("noun", i18ntest.Pseudo("page"))); !strings.Contains(body, want) {
 		t.Errorf("missing %q", want)
 	}
+	wantAt(t, body, `<li aria-current="page">`, "New", "</li>")
 	wantAt(t, body, `<a class="hm-btn hm-btn--secondary" href="/admin/entities"><span>`, "Cancel", "</span></a>")
+
+	rec := c.do("GET", "/admin/entities/"+fid(99).String(), "owner-token", nil, nil)
+	if rec.Code != 404 {
+		t.Fatalf("unknown entity = %d", rec.Code)
+	}
+	wantOwn(t, rec.Body.String(), control, "Entity not found", "That entity does not exist or was deleted.", "Back to entities")
+
+	c.ents.schemas = nil
+	body = c.do("GET", "/admin/entities/new", "owner-token", nil, nil).Body.String()
+	wantOwn(t, body, control, "No entity types yet", "An entity type describes the fields of a kind of content.", "Create an entity type")
+}
+
+func TestEntityTabsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c, g := translationsRig(t, "en", "fr", "es")
+	pseudoDefault(t, c.rig)
+	g.setGroup(entity.Member{ID: fid(11), Group: fid(900), Locale: "en"}, entity.Member{ID: fid(12), Group: fid(900), Locale: "fr"})
+	want := i18n.Format(i18ntest.Pseudo("Translations {have}/{total}"), i18n.A("have", "2"), i18n.A("total", "3"))
+	for _, path := range []string{"", "/versions"} {
+		body := c.do("GET", "/admin/entities/"+fid(11).String()+path, "owner-token", nil, nil).Body.String()
+		if !strings.Contains(body, want) {
+			t.Errorf("%q: missing the Translations tab %q", path, want)
+		}
+	}
+	// a failed member lookup keeps the tab without its count
+	g.err = errors.New("db down")
+	body := c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String()
+	wantAt(t, body, `/translations">`, "Translations", "</a>")
 }

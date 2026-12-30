@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
-	"fmt"
 	"html/template"
 	"net/http"
 	"net/url"
@@ -18,12 +17,63 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/seopanel"
 	"hatamoto.dev/core/internal/taxonomy"
 	"hatamoto.dev/core/internal/urlpattern"
+)
+
+// Admin text of the entity editor's Go-built words (options, helps, titles,
+// crumbs, tabs, header actions, the new-entity pages and the error pages).
+// The template words live in text_entities.go.
+var (
+	msgEntitiesNotFound     = i18n.AM("admin.entities.not_found", "Entity not found")
+	msgEntitiesNotFoundBody = i18n.AM("admin.entities.not_found_body", "That entity does not exist or was deleted.")
+	msgEntitiesBack         = i18n.AM("admin.entities.back", "Back to entities")
+	msgEntitiesUnavailable  = i18n.AM("admin.entities.unavailable", "Content is not available on this server.")
+	msgEntitiesLoad         = i18n.AM("admin.entities.load", "The entity could not be loaded.")
+	msgEntitiesFormBuild    = i18n.AM("admin.entities.form_build", "The form for this entity type could not be built.")
+
+	msgEntitiesLocaleHelp      = i18n.AM("admin.entities.locale_help", "Changing it moves this page to another locale's address space.")
+	msgEntitiesStatusDraft     = i18n.AM("admin.entities.status_draft", "Draft")
+	msgEntitiesStatusPublished = i18n.AM("admin.entities.status_published", "Published")
+	msgEntitiesStatusScheduled = i18n.AM("admin.entities.status_scheduled", "Scheduled")
+	msgEntitiesStatusArchived  = i18n.AM("admin.entities.status_archived", "Archived")
+	msgEntitiesStatusHelpHide  = i18n.AM("admin.entities.status_help_hidden", "An editor or reviewer publishes drafts.")
+	msgEntitiesStatusHelpRev   = i18n.AM("admin.entities.status_help_review", "Publishing sends this entry for review.")
+	msgEntitiesLocaleShared    = i18n.AM("admin.entities.locale_shared", "All languages (shared)")
+	msgEntitiesLocaleNewHelp   = i18n.AM("admin.entities.locale_new_help", "Choose one language, or share the entry across all of them.")
+	msgEntitiesAuthorNone      = i18n.AM("admin.entities.author_none", "No author")
+	msgEntitiesAuthorOrg       = i18n.AM("admin.entities.author_org", "Site organisation")
+	msgEntitiesParentNone      = i18n.AM("admin.entities.parent_none", "No parent (top level)")
+	msgEntitiesParentCurrent   = i18n.AM("admin.entities.parent_current", "Current parent")
+	msgSEOPrimaryAuto          = i18n.AM("admin.seo.primary_auto", "Automatic (first category)")
+
+	msgEntitiesSubtitleVersion = i18n.AM("admin.entities.subtitle_version", "{type} · version {n}")
+	msgEntitiesViewOnSite      = i18n.AM("admin.entities.view_on_site", "View on site")
+	msgEntitiesVisualEditor    = i18n.AM("admin.entities.visual_editor", "Visual editor")
+	msgEntitiesSharePreview    = i18n.AM("admin.entities.share_preview", "Share preview")
+	msgEntitiesShareHint       = i18n.AM("admin.entities.share_hint", "Make a link to this draft")
+	msgEntitiesDuplicate       = i18n.AM("admin.entities.duplicate", "Duplicate")
+	msgEntitiesDuplicateHint   = i18n.AM("admin.entities.duplicate_hint", "Copy into a new draft")
+	msgEntitiesNewNamed        = i18n.AM("admin.entities.new_named", "New {type}")
+	msgEntitiesEditTitle       = i18n.AM("admin.entities.edit_title", "Edit entity")
+	msgEntitiesCrumbNew        = i18n.AM("admin.entities.crumb_new", "New")
+
+	msgEntitiesNounPage   = i18n.AM("admin.entities.noun_page", "page")
+	msgEntitiesNounBlock  = i18n.AM("admin.entities.noun_block", "block")
+	msgEntitiesNounPost   = i18n.AM("admin.entities.noun_post", "post")
+	msgEntitiesCreateType = i18n.AM("admin.entities.create_type", "Create an entity type")
+
+	msgEntitiesDeleteConfirm = i18n.AM("admin.entities.delete_confirm", "This entity and its version history will be deleted. This cannot be undone.")
+
+	msgEntitiesTabDetails           = i18n.AM("admin.entities.tab_details", "Details")
+	msgEntitiesTabVersions          = i18n.AM("admin.entities.tab_versions", "Versions")
+	msgEntitiesTabTranslations      = i18n.AM("admin.entities.tab_translations", "Translations")
+	msgEntitiesTabTranslationsCount = i18n.AM("admin.entities.tab_translations_count", "Translations {have}/{total}")
 )
 
 // seoKeys are the entity attributes the SEO panel edits (the keys the public
@@ -182,7 +232,7 @@ type entityForm struct {
 // fillLocale sets up the Locale select of an existing entry: only on a
 // multi-locale site, never offering the shared locale. A shared entry gets a
 // note instead of a select.
-func (a *Admin) fillLocale(ctx context.Context, f *entityForm, self *entity.Entity) {
+func (a *Admin) fillLocale(ctx context.Context, l i18n.Localizer, f *entityForm, self *entity.Entity) {
 	cfg, err := a.loadSite(ctx)
 	if err != nil {
 		return
@@ -204,7 +254,7 @@ func (a *Admin) fillLocale(ctx context.Context, f *entityForm, self *entity.Enti
 		tags = append(tags, self.Locale)
 	}
 	f.LocaleOptions = siteLocaleOptions(set, tags, f.Locale)
-	f.LocaleHelp = "Changing it moves this page to another locale's address space."
+	f.LocaleHelp = l.T(msgEntitiesLocaleHelp)
 }
 
 // siteLocaleOptions lists tags as select options, marking selected.
@@ -278,26 +328,31 @@ func (a *Admin) validateLocale(r *http.Request, f *entityForm, current *entity.E
 	}
 }
 
+// entityNotFound is the 404 of a missing entity.
+func (a *Admin) entityNotFound(w http.ResponseWriter, r *http.Request) {
+	a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
+}
+
 func (a *Admin) loadEntity(w http.ResponseWriter, r *http.Request) (*entity.Entity, *entity.EntitySchema, bool) {
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return nil, nil, false
 	}
 	e, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.entityNotFound(w, r)
 		} else {
-			a.serverError(w, r, "The entity could not be loaded", err)
+			a.serverErrorT(w, r, msgEntitiesLoad, err)
 		}
 		return nil, nil, false
 	}
 	sc := e.Schema
 	if sc == nil {
 		if sc, err = c.Entities.GetSchema(r.Context(), e.SchemaID); err != nil {
-			a.serverError(w, r, "The entity type could not be loaded", err)
+			a.serverErrorT(w, r, msgSchemasLoad, err)
 			return nil, nil, false
 		}
 	}
@@ -576,15 +631,29 @@ func seoFromForm(r *http.Request) seoForm {
 		MaxSnippet: strings.TrimSpace(r.PostFormValue("seo_max_snippet")), MaxImagePreview: r.PostFormValue("seo_max_image_preview")}
 }
 
+// draftNounT is draftNoun for display: the built-in nouns in l's language, a
+// schema's own name (data) as is. draftNoun stays for stored names.
+func draftNounT(l i18n.Localizer, sc *entity.EntitySchema) string {
+	switch {
+	case sc.Slug == "page":
+		return l.T(msgEntitiesNounPage)
+	case entity.IsBlockSchema(sc):
+		return l.T(msgEntitiesNounBlock)
+	case postEditors[sc.Slug]:
+		return l.T(msgEntitiesNounPost)
+	}
+	return strings.ToLower(strings.TrimSpace(sc.Name))
+}
+
 // entityStatusOptions lists the statuses an entry can be set to. With hidePublish the Published and Scheduled options
 // are dropped, unless one of them is the current status (a published entry still shows its status).
-func entityStatusOptions(selected string, hidePublish bool) []ui.Option {
+func entityStatusOptions(l i18n.Localizer, selected string, hidePublish bool) []ui.Option {
 	var out []ui.Option
-	for _, s := range []struct{ v, l string }{{"draft", "Draft"}, {"published", "Published"}, {"scheduled", "Scheduled"}, {"archived", "Archived"}} {
+	for _, s := range []struct{ v, id string }{{"draft", msgEntitiesStatusDraft}, {"published", msgEntitiesStatusPublished}, {"scheduled", msgEntitiesStatusScheduled}, {"archived", msgEntitiesStatusArchived}} {
 		if hidePublish && (s.v == "published" || s.v == "scheduled") && s.v != selected {
 			continue
 		}
-		out = append(out, ui.Option{Value: s.v, Label: s.l, Selected: s.v == selected})
+		out = append(out, ui.Option{Value: s.v, Label: l.T(s.id), Selected: s.v == selected})
 	}
 	return out
 }
@@ -593,6 +662,7 @@ func entityStatusOptions(selected string, hidePublish bool) []ui.Option {
 func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, self *entity.Entity, parentID, authorID string, picked map[string]bool) {
 	c := a.deps.Content
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	loc := a.siteLocation(ctx)
 	f.Zone = loc.String()
 	if self != nil {
@@ -607,11 +677,11 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 		f.HideUnpublish = !a.canObj(ctx, authz.ActionEntityUnpublish, authz.Object{Kind: "entity", Schema: sc.Slug})
 	}
 	if f.HidePublish {
-		f.StatusHelp = "An editor or reviewer publishes drafts."
+		f.StatusHelp = l.T(msgEntitiesStatusHelpHide)
 	} else if f.Review.SendsForReview {
-		f.StatusHelp = "Publishing sends this entry for review."
+		f.StatusHelp = l.T(msgEntitiesStatusHelpRev)
 	}
-	f.StatusOptions = entityStatusOptions(f.Status, f.HidePublish)
+	f.StatusOptions = entityStatusOptions(l, f.Status, f.HidePublish)
 	f.SchemaSlug, f.SchemaName = sc.Slug, sc.Name
 	f.IsPerson = sc.Slug == person.SchemaSlug
 	f.ShowUnpublish = !f.IsPerson && c.Unpublish != nil
@@ -619,13 +689,13 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 		a.fillUnpublish(ctx, f, self)
 	}
 	if self != nil && !f.New {
-		a.fillLocale(ctx, f, self)
+		a.fillLocale(ctx, l, f, self)
 	}
 	if f.New {
 		if set := a.sharedChoiceLocales(ctx, sc); set != nil {
 			f.ShowLocale = true
-			f.LocaleOptions = append([]ui.Option{{Value: "", Label: "All languages (shared)", Selected: f.Locale == ""}}, siteLocaleOptions(set, set.Tags(), f.Locale)...)
-			f.LocaleHelp = "Choose one language, or share the entry across all of them."
+			f.LocaleOptions = append([]ui.Option{{Value: "", Label: l.T(msgEntitiesLocaleShared), Selected: f.Locale == ""}}, siteLocaleOptions(set, set.Tags(), f.Locale)...)
+			f.LocaleHelp = l.T(msgEntitiesLocaleNewHelp)
 		}
 	}
 
@@ -635,7 +705,7 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 		if self != nil {
 			exclude = self.ID
 		}
-		f.Parent = a.findParents(ctx, "", parentID, exclude)
+		f.Parent = a.findParents(ctx, l, "", parentID, exclude)
 		f.Parent.Error = f.Errors["parent"]
 	}
 	// A person is their own byline: the picker is for everything else.
@@ -643,8 +713,8 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 		if list, err := c.Authors.List(ctx); err == nil {
 			f.ShowAuthor = true
 			f.AuthorOptions = []ui.Option{
-				{Value: "", Label: "No author", Selected: authorID == ""},
-				{Value: bylineOrgValue, Label: "Site organisation", Selected: authorID == bylineOrgValue},
+				{Value: "", Label: l.T(msgEntitiesAuthorNone), Selected: authorID == ""},
+				{Value: bylineOrgValue, Label: l.T(msgEntitiesAuthorOrg), Selected: authorID == bylineOrgValue},
 			}
 			for _, au := range list {
 				f.AuthorOptions = append(f.AuthorOptions, ui.Option{Value: au.ID.String(), Label: au.Name, Selected: authorID == au.ID.String()})
@@ -664,7 +734,7 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 				g.Terms = append(g.Terms, termPick{ID: n.ID.String(), Name: n.Name, Depth: min(n.Depth, 8), Checked: picked[n.ID.String()]})
 			}
 			f.KindOptions = kindOptions(kinds, f.NewTermKind)
-			f.SEO.PrimaryTerms = primaryTermOptions(f.TermGroups, f.SEO.PrimaryTerm)
+			f.SEO.PrimaryTerms = primaryTermOptions(l, f.TermGroups, f.SEO.PrimaryTerm)
 		}
 		if a.can(ctx, authz.ActionTermManage) {
 			f.CanCreateTerm = f.ShowTerms
@@ -674,8 +744,8 @@ func (a *Admin) fill(r *http.Request, f *entityForm, sc *entity.EntitySchema, se
 
 // primaryTermOptions is the primary-term picker: "Automatic", then the terms
 // ticked in the form. A stored pick that is no longer ticked is not offered.
-func primaryTermOptions(groups []termGroup, selected string) []ui.Option {
-	out := []ui.Option{{Label: "Automatic (first category)"}}
+func primaryTermOptions(l i18n.Localizer, groups []termGroup, selected string) []ui.Option {
+	out := []ui.Option{{Label: l.T(msgSEOPrimaryAuto)}}
 	for _, g := range groups {
 		for _, t := range g.Terms {
 			if t.Checked {
@@ -703,7 +773,7 @@ type parentChoice struct {
 // findParents lists candidate parents of every entity type (the service allows
 // cross-type parents). The selected parent is always among the options, loaded
 // by id when the search does not return it.
-func (a *Admin) findParents(ctx context.Context, q, selected string, exclude uuid.UUID) parentChoice {
+func (a *Admin) findParents(ctx context.Context, l i18n.Localizer, q, selected string, exclude uuid.UUID) parentChoice {
 	c := a.deps.Content
 	pc := parentChoice{Q: q}
 	if exclude != uuid.Nil {
@@ -718,19 +788,19 @@ func (a *Admin) findParents(ctx context.Context, q, selected string, exclude uui
 		reuse = reuseSchemaIDs(schemas)
 	}
 	label := func(p *entity.Entity) string {
-		l := p.Name + " (/" + p.Slug + ")"
+		s := p.Name + " (/" + p.Slug + ")"
 		if t := typeNames[p.SchemaID]; t != "" {
-			l += " · " + t
+			s += " · " + t
 		}
-		return l
+		return s
 	}
-	pc.Options = []ui.Option{{Value: "", Label: "No parent (top level)", Selected: selected == ""}}
+	pc.Options = []ui.Option{{Value: "", Label: l.T(msgEntitiesParentNone), Selected: selected == ""}}
 	seen := map[string]bool{}
 	if id, err := uuid.Parse(selected); err == nil && id != exclude {
 		if cur, err := c.Entities.GetEntity(ctx, id); err == nil {
 			pc.Options = append(pc.Options, ui.Option{Value: selected, Label: label(cur), Selected: true})
 		} else {
-			pc.Options = append(pc.Options, ui.Option{Value: selected, Label: "Current parent", Selected: true})
+			pc.Options = append(pc.Options, ui.Option{Value: selected, Label: l.T(msgEntitiesParentCurrent), Selected: true})
 		}
 		seen[selected] = true
 	}
@@ -751,13 +821,13 @@ func (a *Admin) findParents(ctx context.Context, q, selected string, exclude uui
 // select. The chosen parent stays in it.
 func (a *Admin) handleParentOptions(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Content.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
 	q := r.URL.Query()
 	exclude, _ := uuid.Parse(q.Get("exclude"))
-	v := a.NewView(w, r, "Parent")
-	v.Data = a.findParents(r.Context(), strings.TrimSpace(q.Get("parent_q")), q.Get("parent"), exclude)
+	v := a.newViewT(w, r, msgEntitiesParent)
+	v.Data = a.findParents(r.Context(), v.localizer(), strings.TrimSpace(q.Get("parent_q")), q.Get("parent"), exclude)
 	a.Render(w, r, http.StatusOK, "entities/parent", v)
 }
 
@@ -777,10 +847,10 @@ func kindOptions(kinds map[string]bool, selected string) []ui.Option {
 	return out
 }
 
-func (a *Admin) entityTabs(id, active string) []ui.Tab {
+func (a *Admin) entityTabs(l i18n.Localizer, id, active string) []ui.Tab {
 	return []ui.Tab{
-		{Label: "Details", Href: a.adminPath + "/entities/" + id, Active: active == "details"},
-		{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions", Active: active == "versions"},
+		{Label: l.T(msgEntitiesTabDetails), Href: a.adminPath + "/entities/" + id, Active: active == "details"},
+		{Label: l.T(msgEntitiesTabVersions), Href: a.adminPath + "/entities/" + id + "/versions", Active: active == "versions"},
 	}
 }
 
@@ -827,6 +897,7 @@ func (a *Admin) entryDir(r *http.Request, f *entityForm, e *entity.Entity, sc *e
 }
 
 func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status int, f *entityForm, e *entity.Entity, sc *entity.EntitySchema, values map[string]any, errs schemaform.Errors, parentID, authorID string, picked map[string]bool) {
+	l := a.requestLocalizer(r)
 	if !f.reviewDone && e != nil {
 		f.Review, f.reviewDone = a.reviewStateFor(r.Context(), e), true
 	}
@@ -834,27 +905,27 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 	f.ContentDir = a.entryDir(r, f, e, sc)
 	html, err := renderAttrs(sc, values, a.attrFormOptions(r, errs, f.ContentDir))
 	if err != nil {
-		a.serverError(w, r, "The form for this entity type could not be built", err)
+		a.serverErrorT(w, r, msgEntitiesFormBuild, err)
 		return
 	}
 	f.Attrs = html
 	f.Subtitle = sc.Name
 	if !f.New {
-		f.Subtitle = fmt.Sprintf("%s · version %d", sc.Name, f.Version)
+		f.Subtitle = l.T(msgEntitiesSubtitleVersion, i18n.A("type", sc.Name), i18n.N(f.Version))
 	}
 	f.Actions = nil
 	if f.PublicURL != "" {
-		f.Actions = append(f.Actions, ui.Button{Label: "View on site", Href: f.PublicURL})
+		f.Actions = append(f.Actions, ui.Button{Label: l.T(msgEntitiesViewOnSite), Href: f.PublicURL})
 	}
 	if f.EditorURL != "" {
-		f.Actions = append(f.Actions, ui.Button{Label: "Visual editor", Href: f.EditorURL})
+		f.Actions = append(f.Actions, ui.Button{Label: l.T(msgEntitiesVisualEditor), Href: f.EditorURL})
 	}
 	f.Overflow = nil
 	if href := a.shareHrefFor(f.ID, f.Status); !f.New && href != "" {
-		f.Overflow = append(f.Overflow, ui.Action{Label: "Share preview", Hint: "Make a link to this draft", Href: href})
+		f.Overflow = append(f.Overflow, ui.Action{Label: l.T(msgEntitiesSharePreview), Hint: l.T(msgEntitiesShareHint), Href: href})
 	}
 	if href := a.duplicateHref(r, sc, f.ID); !f.New && href != "" {
-		f.Overflow = append(f.Overflow, ui.Action{Label: "Duplicate", Hint: "Copy into a new draft", Post: href})
+		f.Overflow = append(f.Overflow, ui.Action{Label: l.T(msgEntitiesDuplicate), Hint: l.T(msgEntitiesDuplicateHint), Post: href})
 	}
 	f.Noun = draftNoun(sc)
 	if !f.New {
@@ -865,7 +936,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Ownership = a.ownershipPanel(r, e)
 		f.Comments = a.commentsPanel(r, f.ID)
 		f.Usage = a.usagePanel(r, e, "usage")
-		f.DeleteConfirm = withUsage(f.Usage, deleteEntityConfirm)
+		f.DeleteConfirm = withUsage(f.Usage, l.T(msgEntitiesDeleteConfirm))
 	}
 	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"status", "Status"}, {"locale", "Locale"}, {"schedule", "Publish date"}, {"parent", "Parent"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_title_exact", "Exact title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
 		if m := f.Errors[k.id]; m != "" {
@@ -880,17 +951,17 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 	}
 	title := f.Name
 	if f.New {
-		title = "New " + strings.ToLower(sc.Name)
+		title = l.T(msgEntitiesNewNamed, i18n.A("type", strings.ToLower(sc.Name)))
 	}
 	if title == "" && e != nil {
 		title = e.Name // a name cleared in the form must not rename the page
 	}
 	if title == "" {
-		title = "Edit entity"
+		title = l.T(msgEntitiesEditTitle)
 	}
 	v := a.NewView(w, r, title)
 	v.Data = f
-	v.Crumbs = []Crumb{{Label: "Content", Href: a.adminPath + "/entities"}, {Label: title}}
+	v.Crumbs = []Crumb{{Label: l.T(msgNavContent), Href: a.adminPath + "/entities"}, {Label: title}}
 	a.Render(w, r, status, "entities/edit", v)
 }
 
@@ -998,12 +1069,13 @@ func (a *Admin) handleEntityNew(w http.ResponseWriter, r *http.Request) {
 	}
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	schemas, err := c.Entities.ListSchemas(r.Context())
 	if err != nil {
-		a.serverError(w, r, "The entity types could not be loaded", err)
+		a.serverErrorT(w, r, msgSchemasListLoad, err)
 		return
 	}
 	slug := r.URL.Query().Get("type")
@@ -1014,10 +1086,11 @@ func (a *Admin) handleEntityNew(w http.ResponseWriter, r *http.Request) {
 		if sc.Slug == slug {
 			if draftType(sc) {
 				// A GET must not write: confirm, then POST to the draft route.
-				v := a.NewView(w, r, "Start a new "+draftNoun(sc))
-				v.Data = struct{ Type, Noun, Name string }{slug, draftNoun(sc), sc.Name}
+				noun := draftNounT(l, sc)
+				v := a.newViewT(w, r, msgEntitiesStartNew, i18n.A("noun", noun))
+				v.Data = struct{ Type, Noun, Name string }{slug, noun, sc.Name}
 				v.Width = "narrow"
-				v.Crumbs = []Crumb{{Label: "Content", Href: a.adminPath + "/entities"}, {Label: "New"}}
+				v.Crumbs = []Crumb{{Label: l.T(msgNavContent), Href: a.adminPath + "/entities"}, {Label: l.T(msgEntitiesCrumbNew)}}
 				a.Render(w, r, http.StatusOK, "entities/start", v)
 				return
 			}
@@ -1042,17 +1115,17 @@ func (a *Admin) handleEntityNew(w http.ResponseWriter, r *http.Request) {
 		}
 		choices = append(choices, choice{Name: sc.Name, Description: d, Href: a.adminPath + "/entities/new?type=" + url.QueryEscape(sc.Slug), Icon: typeIcon(sc.Slug), Slug: sc.Slug, Draft: draftType(sc)})
 	}
-	empty := ui.Empty{Icon: "file-text", Title: "No entity types yet", Body: "An entity type describes the fields of a kind of content."}
+	empty := ui.Empty{Icon: "file-text", Title: l.T(msgSchemasEmpty), Body: l.T(msgSchemasEmptyBody)}
 	if a.can(r.Context(), authz.ActionSchemaManage) {
-		empty.Actions = []ui.Button{{Label: "Create an entity type", Variant: "primary", Href: a.adminPath + "/settings/types/new"}}
+		empty.Actions = []ui.Button{{Label: l.T(msgEntitiesCreateType), Variant: "primary", Href: a.adminPath + "/settings/types/new"}}
 	}
-	v := a.NewView(w, r, "New entity")
+	v := a.newViewT(w, r, msgEntitiesNewEntity)
 	v.Data = struct {
 		Choices []choice
 		Empty   ui.Empty
 	}{choices, empty}
 	v.Width = "narrow"
-	v.Crumbs = []Crumb{{Label: "Content", Href: a.adminPath + "/entities"}, {Label: "New"}}
+	v.Crumbs = []Crumb{{Label: l.T(msgNavContent), Href: a.adminPath + "/entities"}, {Label: l.T(msgEntitiesCrumbNew)}}
 	a.Render(w, r, http.StatusOK, "entities/new", v)
 }
 
@@ -1518,7 +1591,7 @@ func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.entityNotFound(w, r)
 			return
 		}
 		if in.Locale != nil && errors.Is(err, entity.ErrSlugAlreadyExists) {
@@ -1560,6 +1633,3 @@ func (a *Admin) duplicateHref(r *http.Request, sc *entity.EntitySchema, id strin
 	}
 	return a.adminPath + "/entities/" + id + "/duplicate"
 }
-
-// deleteEntityConfirm is the editor Delete confirmation without a usage sentence.
-const deleteEntityConfirm = "This entity and its version history will be deleted. This cannot be undone."

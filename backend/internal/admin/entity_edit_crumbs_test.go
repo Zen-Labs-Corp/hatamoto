@@ -88,11 +88,11 @@ func TestPrimaryTermOptions(t *testing.T) {
 	t.Parallel()
 
 	groups := []termGroup{{Kind: "category", Terms: []termPick{{ID: "c1", Name: "News", Checked: true}, {ID: "c2", Name: "Old"}}}, {Kind: "tag", Terms: []termPick{{ID: "t1", Name: "Go", Checked: true}}}}
-	opts := primaryTermOptions(groups, "t1")
+	opts := primaryTermOptions(adminEnglish, groups, "t1")
 	if len(opts) != 3 || opts[0].Value != "" || opts[0].Selected || !opts[2].Selected || opts[1].Value != "c1" {
 		t.Errorf("options: %+v", opts)
 	}
-	if opts = primaryTermOptions(groups, "c2"); !opts[0].Selected {
+	if opts = primaryTermOptions(adminEnglish, groups, "c2"); !opts[0].Selected {
 		t.Errorf("a pick that is not ticked must fall back to Automatic: %+v", opts)
 	}
 }
