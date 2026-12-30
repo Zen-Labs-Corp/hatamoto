@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/changeset"
 )
@@ -27,6 +28,19 @@ func TestEntityEditorShowsLiveOnBranch(t *testing.T) {
 	// A conflict shows its label in the card.
 	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: id.String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
 	has(t, c.do(http.MethodGet, path, "owner-token", nil, nil).Body.String(), "Changed on live")
+
+	// A slow conflict check does not hold the editor: the card is shown without the label after the budget.
+	fake.conflictDelay = 3 * time.Second
+	start := time.Now()
+	body = c.do(http.MethodGet, path, "owner-token", nil, nil).Body.String()
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("the editor took %v, want it to stop waiting after the conflict budget", took)
+	}
+	has(t, body, `id="branch-live"`, "Branch summary")
+	if strings.Contains(body, "Changed on live") {
+		t.Error("the card shows a conflict label the check never returned")
+	}
+	fake.conflictDelay = 0
 
 	// Off the branch there is no card.
 	c.sessions.byToken["owner-token"].BranchID = nil
