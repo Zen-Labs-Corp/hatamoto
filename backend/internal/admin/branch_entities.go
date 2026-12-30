@@ -360,7 +360,7 @@ func (s branchEntities) UpdateEntity(ctx context.Context, id uuid.UUID, userID *
 	switch {
 	case in.ExpectedVersion != nil:
 		tok = revToken(*in.ExpectedVersion - st.baseVersion())
-	case b.Posted() != "":
+	case b.HasPosted():
 		tok = b.Posted()
 	}
 	return s.save(ctx, b, st, &next, changeset.OpUpsert, tok, userID)

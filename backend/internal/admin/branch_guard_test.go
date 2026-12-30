@@ -143,3 +143,27 @@ func TestBranchLostRefusesWrites(t *testing.T) {
 		}
 	})
 }
+
+func TestBranchGuardRecordsEmptyItemField(t *testing.T) {
+	g, _, b := branchRig(t)
+	for _, c := range []struct {
+		form   url.Values
+		has    bool
+		posted string
+	}{
+		{url.Values{branchItemField: {noItemToken}}, true, ""},
+		{url.Values{branchItemField: {"2"}}, true, "2"},
+		{url.Values{"x": {"1"}}, false, ""},
+	} {
+		var br *branchReq
+		h := g.a.branchGuard(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { br = branchFrom(r.Context()) }))
+		r := httptest.NewRequest(http.MethodPost, "/admin/settings/taxonomies/terms/"+uuid.NewString(), strings.NewReader(c.form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Pattern = "POST /admin/settings/taxonomies/terms/{id}"
+		r = r.WithContext(contextWithBranch(r.Context(), &branchReq{B: b}))
+		h.ServeHTTP(httptest.NewRecorder(), r)
+		if br == nil || br.HasPosted() != c.has || br.Posted() != c.posted {
+			t.Errorf("form %v: has=%v posted=%q, want has=%v posted=%q", c.form, br.HasPosted(), br.Posted(), c.has, c.posted)
+		}
+	}
+}

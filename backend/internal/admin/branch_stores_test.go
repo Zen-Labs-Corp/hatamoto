@@ -285,3 +285,25 @@ func TestBranchDecoratorsOffBranchDelegate(t *testing.T) {
 		t.Errorf("live read = %+v, %v", got, err)
 	}
 }
+
+// Two first saves of the same term, both from forms rendered before either saved: the second form says "no item
+// yet" (hm_branch_item=-), so it must be refused as stale rather than silently overwrite the first.
+func TestBranchSecondFirstSaveIsStale(t *testing.T) {
+	l, fake, terms, _, _, _, ctx := branchStoreRig(t)
+	formCtx := func() context.Context {
+		c := ctx()
+		branchFrom(c).setPosted(noItemToken)
+		return c
+	}
+	if _, err := terms.UpdateTerm(formCtx(), taxonomy.UpdateTermInput{ID: l.term.ID, Name: "Latest news"}); err != nil {
+		t.Fatalf("first save: %v", err)
+	}
+	_, err := terms.UpdateTerm(formCtx(), taxonomy.UpdateTermInput{ID: l.term.ID, Name: "Updates"})
+	var stale *changeset.BranchStaleError
+	if !errors.As(err, &stale) {
+		t.Fatalf("second first save = %v, want a stale error", err)
+	}
+	if len(fake.items[fake.items0()]) != 1 {
+		t.Errorf("items = %d, want the first save kept", len(fake.items[fake.items0()]))
+	}
+}

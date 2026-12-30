@@ -110,7 +110,9 @@ func (a *Admin) branchGuard(next http.Handler) http.Handler {
 			return
 		}
 		if strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
-			br.setPosted(r.PostFormValue(branchItemField))
+			if v := r.PostFormValue(branchItemField); v != "" || r.PostForm.Has(branchItemField) {
+				br.setPosted(v)
+			}
 		}
 		next.ServeHTTP(w, r)
 	})

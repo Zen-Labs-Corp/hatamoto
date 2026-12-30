@@ -51,6 +51,8 @@ type branchReq struct {
 	mu     sync.Mutex
 	tokens map[string]string
 	posted string
+	// hasPosted is true when the form carried the token field at all, even for "no item yet".
+	hasPosted bool
 }
 
 // branchFrom returns the branch the request works on, or nil for the live site.
@@ -79,18 +81,34 @@ func (b *branchReq) Token(kind changeset.Kind, key string) string {
 	return b.tokens[tokenKey(kind, key)]
 }
 
-// setPosted stores the item token the posted form carried.
+// noItemToken is what the item field of a form carries when the object has no branch item yet, so that the
+// save is checked against "no item" rather than against whatever the request reads.
+const noItemToken = "-"
+
+// setPosted stores the item token the posted form carried; noItemToken means "no item yet".
 func (b *branchReq) setPosted(tok string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.hasPosted = true
 	b.posted = tok
+	if tok == noItemToken {
+		b.posted = ""
+	}
 }
 
-// Posted returns the item token the posted form carried, "" when it had none.
+// Posted returns the item token the posted form carried, "" for no item or no field (see HasPosted).
 func (b *branchReq) Posted() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.posted
+}
+
+// HasPosted reports whether the posted form carried the item token field. A save then uses Posted(), even when
+// it is "", and never the token this request read.
+func (b *branchReq) HasPosted() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.hasPosted
 }
 
 // branchLost returns the HTTP status a write must be refused with because the session's branch could not be

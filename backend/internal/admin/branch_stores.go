@@ -35,7 +35,7 @@ func readBranchItem(ctx context.Context, br BranchService, b *branchReq, kind ch
 }
 
 // saveBranchItem stages payload as the item of the object id of kind and returns the item as saved. The token is the one the
-// form posted, or else the one this request read; tok overrides both when it is not nil.
+// form posted (even "no item"), or else the one this request read; tok overrides both when it is not nil.
 func saveBranchItem(ctx context.Context, br BranchService, b *branchReq, kind changeset.Kind, id uuid.UUID, liveExists bool, op string, payload any, tok *string) (changeset.BranchItem, error) {
 	raw, err := jsonx.Marshal(payload)
 	if err != nil {
@@ -48,8 +48,8 @@ func saveBranchItem(ctx context.Context, br BranchService, b *branchReq, kind ch
 		it.SourceKey = newKeyPrefix + id.String()
 	}
 	t := b.Token(kind, id.String())
-	if p := b.Posted(); p != "" {
-		t = p
+	if b.HasPosted() {
+		t = b.Posted()
 	}
 	if tok != nil {
 		t = *tok

@@ -1,2 +1,2 @@
-{{/* hm/branchitem: the hidden field that carries the item token of the object being saved on a branch (Data: the token; "" prints nothing). */}}
-{{define "hm/branchitem"}}{{with .}}<input type="hidden" name="hm_branch_item" value="{{.}}">{{end}}{{end}}
+{{/* hm/branchitem: the hidden field that carries the item token of the object being saved on a branch (Data: the token; "" prints "-", the explicit "no item yet"). */}}
+{{define "hm/branchitem"}}<input type="hidden" name="hm_branch_item" value="{{if .}}{{.}}{{else}}-{{end}}">{{end}}
