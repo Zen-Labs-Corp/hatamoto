@@ -9,6 +9,7 @@ import (
 	nethtml "golang.org/x/net/html"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
+	xnumber "golang.org/x/text/number"
 
 	"hatamoto.dev/core/internal/entity"
 )
@@ -139,6 +140,7 @@ func formatFact(v *PageView, raw any, format string) string {
 	switch format {
 	case "number":
 		var f float64
+		var plain string // the number as plain decimal text, which sets the fraction digits
 		switch x := raw.(type) {
 		case float64:
 			f = x
@@ -152,6 +154,9 @@ func formatFact(v *PageView, raw any, format string) string {
 				return txt
 			}
 			f = p
+			if t := strings.TrimSpace(x); !strings.ContainsAny(t, "eE") {
+				plain = t
+			}
 		default:
 			return txt
 		}
@@ -161,7 +166,14 @@ func formatFact(v *PageView, raw any, format string) string {
 				tag = t
 			}
 		}
-		return message.NewPrinter(tag).Sprint(f)
+		if plain == "" {
+			plain = strconv.FormatFloat(f, 'f', -1, 64)
+		}
+		frac := 0
+		if _, after, found := strings.Cut(plain, "."); found {
+			frac = len(after)
+		}
+		return message.NewPrinter(tag).Sprint(xnumber.Decimal(f, xnumber.MinFractionDigits(frac), xnumber.MaxFractionDigits(frac)))
 	case "date":
 		if d := formatDate(txt, factDateLayout); d != "" {
 			return d
