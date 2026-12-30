@@ -1,7 +1,6 @@
 package history
 
 import (
-	"sort"
 	"strings"
 	"time"
 )
@@ -58,15 +57,7 @@ func RelationWith(table string, at time.Time, defs Defaults) (string, bool) {
 		defaults += `, 'hit_count', 0`
 		fixed["hit_count"] = true
 	}
-	var cols []string
-	for c, expr := range defs[table] {
-		// Re-checked here so a hand-built Defaults cannot inject SQL.
-		if !fixed[c] && columnName.MatchString(c) && literalDefault.MatchString(expr) {
-			cols = append(cols, c)
-		}
-	}
-	sort.Strings(cols)
-	for _, c := range cols {
+	for _, c := range defaultColumns(defs[table], fixed) {
 		defaults += `, '` + c + `', pg_catalog.to_jsonb(` + defs[table][c] + `)`
 	}
 	defaults += `)`
