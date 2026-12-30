@@ -110,6 +110,8 @@ var (
 	ErrBranchStale = errors.New("branch item changed since it was read")
 	// ErrBranchClosed means the branch was merged or discarded, so it takes no more saves.
 	ErrBranchClosed = errors.New("branch is not open")
+	// ErrLiveGone means the live object a branch item changes was deleted, so the item cannot be re-based on it.
+	ErrLiveGone = errors.New("the live object was deleted")
 	// ErrQuotaExceeded means the changeset holds as many items or bytes as it may.
 	ErrQuotaExceeded = errors.New("changeset quota exceeded")
 
