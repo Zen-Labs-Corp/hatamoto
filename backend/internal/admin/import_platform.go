@@ -269,7 +269,7 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 			fail(fmt.Sprintf("The feed is larger than %d MB.", platformimport.MaxFeedBytes>>20))
 			return
 		}
-		a.logger().Info("import: feed fetch failed", "err", err)
+		a.logger().Info("import: feed fetch failed", "err", oneLine(err.Error()))
 		if errors.Is(err, safefetch.ErrBlocked) {
 			fail("That address points to a private or internal network, which is not allowed.")
 			return
@@ -948,4 +948,10 @@ func (a *Admin) handlePlatformResume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, a.platformRunURL(run.Source, run.ID), http.StatusSeeOther)
+}
+
+// oneLine drops line breaks from text that came from a request before it is logged.
+func oneLine(s string) string {
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }
