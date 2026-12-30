@@ -351,6 +351,10 @@
       "text": "Branches"
     },
     {
+      "id": "admin.branch.live",
+      "text": "Live"
+    },
+    {
       "id": "admin.branch.live_only",
       "text": "Switch to Live to change this."
     },
@@ -395,6 +399,10 @@
       "text": "Nothing has been saved on this branch yet."
     },
     {
+      "id": "admin.branch.option_label",
+      "text": "{name}, {owner}, {changes}"
+    },
+    {
       "id": "admin.branch.page_title",
       "text": "Branch"
     },
@@ -415,12 +423,44 @@
       "text": "Open"
     },
     {
+      "id": "admin.branch.strip_editing",
+      "text": "Editing branch {name}"
+    },
+    {
+      "id": "admin.branch.strip_live",
+      "text": "Switch to Live"
+    },
+    {
+      "id": "admin.branch.strip_page",
+      "text": "Branch page"
+    },
+    {
       "id": "admin.branch.switched",
       "text": "Switched to branch {name}."
     },
     {
       "id": "admin.branch.switched_live",
       "text": "Switched to Live."
+    },
+    {
+      "id": "admin.branch.switcher_all",
+      "text": "All branches"
+    },
+    {
+      "id": "admin.branch.switcher_cancel",
+      "text": "Close"
+    },
+    {
+      "id": "admin.branch.switcher_label",
+      "text": "Branch: {name}"
+    },
+    {
+      "id": "admin.branch.switcher_new",
+      "text": "New branch"
+    },
+    {
+      "id": "admin.branch.switcher_title",
+      "text": "Work on a branch"
     },
     {
       "id": "admin.branch.table_caption",

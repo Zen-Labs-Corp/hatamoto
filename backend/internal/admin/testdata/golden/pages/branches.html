@@ -68,7 +68,30 @@
 </div>
 </nav>
 <div class="hm-shell__main">
-<div class="hm-topbar"><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Toggle sidebar" aria-controls="hm-sidebar" aria-expanded="true" data-hm-sidebar-toggle="" hidden=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span class="hm-topbar__sep" aria-hidden="true"></span><nav class="hm-topbar__crumbs" aria-label="Breadcrumb"><ol><li><a href="/admin">Home</a></li><li aria-current="page">Branches</li></ol></nav></div>
+<div class="hm-topbar"><button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="Toggle sidebar" aria-controls="hm-sidebar" aria-expanded="true" data-hm-sidebar-toggle="" hidden=""><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span class="hm-topbar__sep" aria-hidden="true"></span><nav class="hm-topbar__crumbs" aria-label="Breadcrumb"><ol><li><a href="/admin">Home</a></li><li aria-current="page">Branches</li></ol></nav><div class="hm-topbar__actions">
+<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" aria-expanded="false" aria-haspopup="dialog" popovertarget="hm-branchswitch"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span>Live</span></button>
+<div class="hm-popover-panel" popover id="hm-branchswitch" role="dialog" aria-labelledby="hm-branchswitch-title">
+<header><h2 id="hm-branchswitch-title">Work on a branch</h2></header>
+<div class="hm-popover-panel__body">
+<form method="post" action="/admin/branches/switch"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="branch" value="live"><input type="hidden" name="next" value="/admin/branches"><button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" aria-current="true"><span>Live</span></button></form>
+<form method="post" action="/admin/branches/switch"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="branch" value="00000000-0000-4000-8000-0000000000b1"><input type="hidden" name="next" value="/admin/branches"><button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" aria-current="false"><span>Spring sale, Owner Olga, 2 changes</span></button></form>
+</div>
+<footer><a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/branches" data-hm-open="hm-branch-new"><span>New branch</span></a><a class="hm-btn hm-btn--secondary hm-btn--sm" href="/admin/branches"><span>All branches</span></a></footer>
+</div>
+<dialog class="hm-dialog" id="hm-branch-new" aria-labelledby="hm-branch-new-title" aria-describedby="hm-branch-new-desc" data-hm-static>
+<div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="hm-branch-new-title">New branch</h2>
+<p class="hm-muted" id="hm-branch-new-desc">A branch keeps your changes away from the live site.</p><div class="hm-dialog__body">
+<form id="hm-branch-new-form" method="post" action="/admin/branches"><input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789"><input type="hidden" name="next" value="/admin/branches">
+<div class="hm-field">
+<label class="hm-field__label" for="hm-branch-new-name">Branch name <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
+<input class="hm-field__control" type="text" id="hm-branch-new-name" name="name" required aria-describedby="hm-branch-new-name-help" autocomplete="off" maxlength="80">
+<p class="hm-field__help" id="hm-branch-new-name-help">A short name, for example Spring sale.</p>
+</div>
+</form>
+</div>
+<form method="dialog" class="hm-dialog__foot"><button type="submit" class="hm-btn hm-btn--secondary"><span>Cancel</span></button><button type="submit" class="hm-btn hm-btn--primary" form="hm-branch-new-form"><span>Create branch</span></button></form>
+</div></dialog>
+</div></div>
 <main id="hm-main" class="hm-content">
 <div class="hm-page" data-width="wide">
 

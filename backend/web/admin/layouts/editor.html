@@ -9,7 +9,7 @@
 {{block "editorbar" .}}<a class="hm-editor-bar__back" href="{{adminPath}}/entities">{{icon "chevron-left"}}<span>{{tr . "admin.nav.content"}}</span></a>
 <span class="hm-editor-bar__site">{{.SiteName}}</span>{{end}}
 </header>
-<main id="hm-main" class="hm-content">
+<main id="hm-main" class="hm-content">{{with .Branch}}{{if .Name}}{{template "hm/branchstrip" (dict "V" $ "B" .)}}{{end}}{{end}}
 <div class="hm-page" data-width="{{.Width}}">
 {{if .StagingBanner}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Attrs" (attrmap "data-hm-staging-banner" ""))}}{{.StagingBanner}}{{template "hm/callout-end"}}{{end}}{{template "hm/flash" .Flash}}
 {{template "main" .}}

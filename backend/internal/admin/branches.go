@@ -130,7 +130,7 @@ func (a *Admin) renderBranches(w http.ResponseWriter, r *http.Request, status in
 			{Key: "name", Label: a.T(r, msgBranchColName)}, {Key: "owner", Label: a.T(r, msgBranchColOwner)},
 			{Key: "changes", Label: a.T(r, msgBranchColChanges), Align: "right"}, {Key: "status", Label: a.T(r, msgBranchColStatus)},
 		},
-		Empty: ui.Empty{Icon: "git-branch", Title: a.T(r, msgBranchEmptyTitle), Body: a.T(r, msgBranchEmptyBody)},
+		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchEmptyTitle), Body: a.T(r, msgBranchEmptyBody)},
 	}
 	for _, b := range list {
 		t.Rows = append(t.Rows, ui.Row{ID: b.ID.String(), Label: b.Name, Cells: []ui.Cell{
@@ -285,7 +285,7 @@ func (a *Admin) handleBranch(w http.ResponseWriter, r *http.Request) {
 			{Key: "kind", Label: a.T(r, msgBranchColKind)}, {Key: "object", Label: a.T(r, msgBranchColObject)},
 			{Key: "change", Label: a.T(r, msgBranchColChange)}, {Key: "by", Label: a.T(r, msgBranchColBy)}, {Key: "saved", Label: a.T(r, msgBranchColAt)},
 		},
-		Empty: ui.Empty{Icon: "git-branch", Title: a.T(r, msgBranchNoItems), Compact: true},
+		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchNoItems), Compact: true},
 	}
 	for _, it := range items {
 		var n itemPayloadName

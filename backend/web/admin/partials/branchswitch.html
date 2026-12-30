@@ -1,0 +1,17 @@
+{{/* hm/branchswitch: the top bar's branch switcher (Data: V the view, B a *BranchChrome). A button opens a native popover that lists Live and the open branches, each a POST form, then "New branch" (opens the hm-branch-new dialog) and "All branches". No script. */}}
+{{define "hm/branchswitch"}}{{$v := .V}}{{with .B}}
+{{template "hm/button" (dict "Label" (or (and .Name (tr $v "admin.branch.switcher_label" "name" .Name)) (tr $v "admin.branch.live")) "Size" "sm" "Variant" "ghost" "Icon" "layers" "Attrs" (attrmap "popovertarget" "hm-branchswitch" "aria-haspopup" "dialog" "aria-expanded" "false"))}}
+<div class="hm-popover-panel" popover id="hm-branchswitch" role="dialog" aria-labelledby="hm-branchswitch-title">
+<header><h2 id="hm-branchswitch-title">{{tr $v "admin.branch.switcher_title"}}</h2></header>
+<div class="hm-popover-panel__body">
+<form method="post" action="{{.SwitchAction}}">{{template "hm/csrf" .}}<input type="hidden" name="branch" value="live"><input type="hidden" name="next" value="{{.Next}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.live") "Size" "sm" "Variant" "ghost" "Type" "submit" "Attrs" (attrmap "aria-current" (printf "%t" (not .Name))))}}</form>
+{{$b := .}}{{range .Options}}<form method="post" action="{{$b.SwitchAction}}">{{template "hm/csrf" $b}}<input type="hidden" name="branch" value="{{.ID}}"><input type="hidden" name="next" value="{{$b.Next}}">{{template "hm/button" (dict "Label" .Label "Size" "sm" "Variant" "ghost" "Type" "submit" "Attrs" (attrmap "aria-current" (printf "%t" .Current)))}}</form>
+{{end}}</div>
+<footer>{{template "hm/button" (dict "Label" (tr $v "admin.branch.switcher_new") "Size" "sm" "Href" .ListHref "Attrs" (attrmap "data-hm-open" "hm-branch-new"))}}{{template "hm/button" (dict "Label" (tr $v "admin.branch.switcher_all") "Size" "sm" "Href" .ListHref)}}</footer>
+</div>
+{{template "hm/dialog-start" dict "ID" "hm-branch-new" "Title" (tr $v "admin.branch.new") "Description" (tr $v "admin.branch.dialog_desc") "Static" true}}
+<form id="hm-branch-new-form" method="post" action="{{.NewAction}}">{{template "hm/csrf" .}}<input type="hidden" name="next" value="{{.Next}}">
+{{template "hm/field" dict "ID" "hm-branch-new-name" "Name" "name" "Label" (tr $v "admin.branch.name_label") "Required" true "Help" (tr $v "admin.branch.name_help") "Attrs" (attrmap "autocomplete" "off" "maxlength" "80")}}
+</form>
+{{template "hm/dialog-end" dict "CloseLabel" (tr $v "admin.common.cancel") "Primary" (tr $v "admin.branch.create") "PrimaryAttrs" (attrmap "form" "hm-branch-new-form")}}
+{{end}}{{end}}

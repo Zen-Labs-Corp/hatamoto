@@ -30,7 +30,7 @@ type fakeBranches struct {
 
 // newFakeBranches returns a fake with one open branch named name, and that branch.
 func newFakeBranches(name string) (*fakeBranches, *branch.Branch) {
-	b := &branch.Branch{ID: uuid.New(), Name: name, Status: branch.StatusOpen, ChangesetID: 1}
+	b := &branch.Branch{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000b1"), Name: name, Status: branch.StatusOpen, ChangesetID: 1}
 	return &fakeBranches{branches: map[uuid.UUID]*branch.Branch{b.ID: b}, items: map[uuid.UUID][]changeset.BranchItem{}}, b
 }
 
