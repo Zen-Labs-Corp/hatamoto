@@ -2075,6 +2075,24 @@
       "text": "Updated to"
     },
     {
+      "id": "admin.entities.usage_capped",
+      "text": "The first {n} are listed.",
+      "plural": {
+        "one": "The first {n} are listed."
+      }
+    },
+    {
+      "id": "admin.entities.usage_card_title",
+      "text": "Used in {n} places",
+      "plural": {
+        "one": "Used in {n} place"
+      }
+    },
+    {
+      "id": "admin.entities.usage_every_page",
+      "text": "Every page"
+    },
+    {
       "id": "admin.entities.usage_kind_menu",
       "text": "Menu"
     },
@@ -2105,8 +2123,49 @@
       }
     },
     {
+      "id": "admin.entities.usage_save_title",
+      "text": "Save “{name}”?"
+    },
+    {
+      "id": "admin.entities.usage_show_all",
+      "text": "Show all {n}",
+      "plural": {
+        "one": "Show all {n}"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_every",
+      "text": "This change shows on every page:"
+    },
+    {
+      "id": "admin.entities.usage_shows_these",
+      "text": "This change shows on these {n} pages:",
+      "plural": {
+        "one": "This change shows on {n} page:"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_these_every",
+      "text": "This change shows on these {n} pages, and on every page through the places marked “Every page”:",
+      "plural": {
+        "one": "This change shows on {n} page, and on every page through the places marked “Every page”:"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_this",
+      "text": "This change shows on this page:"
+    },
+    {
+      "id": "admin.entities.usage_shows_this_every",
+      "text": "This change shows on this page, and on every page through the places marked “Every page”:"
+    },
+    {
       "id": "admin.entities.usage_theme_settings",
       "text": "Theme “{name}” settings"
+    },
+    {
+      "id": "admin.entities.usage_unpublish_these",
+      "text": "Unpublishing removes it from these pages."
     },
     {
       "id": "admin.entities.used_in",

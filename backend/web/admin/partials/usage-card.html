@@ -1,13 +1,13 @@
-{{/* hm/usage-card: the Used in card of the entity editors (a *usagePanel; nil renders nothing): the places that use the entry, five rows then a disclosure with the rest. */}}
-{{define "hm/usage-card"}}{{with .}}{{template "hm/card-start" dict "ID" .CardID "Title" (printf "Used in %d %s" .Total (cond (eq .Total 1) "place" "places"))}}
-<ul class="hm-usage" role="list">{{range .Rows}}{{template "hm/usage-row" .}}{{end}}</ul>
-{{if .More}}<details class="hm-disclosure hm-usage-more"><summary>Show all {{.Total}}</summary><div class="hm-disclosure__body"><ul class="hm-usage" role="list">{{range .More}}{{template "hm/usage-row" .}}{{end}}</ul></div></details>{{end}}
-{{if .Capped}}<p class="hm-muted">The first {{.Listed}} are listed.</p>{{end}}
+{{/* hm/usage-card: the Used in card of the entity editors (takes (dict "P" a *usagePanel, nil renders nothing, "V" the page view)): the places that use the entry, five rows then a disclosure with the rest. */}}
+{{define "hm/usage-card"}}{{with .P}}{{template "hm/card-start" dict "ID" .CardID "Title" (tr $.V "admin.entities.usage_card_title" .Total)}}
+<ul class="hm-usage" role="list">{{range .Rows}}{{template "hm/usage-row" (dict "R" . "V" $.V)}}{{end}}</ul>
+{{if .More}}<details class="hm-disclosure hm-usage-more"><summary>{{tr $.V "admin.entities.usage_show_all" .Total}}</summary><div class="hm-disclosure__body"><ul class="hm-usage" role="list">{{range .More}}{{template "hm/usage-row" (dict "R" . "V" $.V)}}{{end}}</ul></div></details>{{end}}
+{{if .Capped}}<p class="hm-muted">{{tr $.V "admin.entities.usage_capped" .Listed}}</p>{{end}}
 {{template "hm/card-end"}}{{end}}{{end}}
-{{define "hm/usage-row"}}<li><code class="hm-usage__type">{{.Kind}}</code> <a href="{{.Href}}">{{.Name}}</a>{{with .Detail}} <span class="hm-muted">{{.}}</span>{{end}}{{if .Draft}} {{template "hm/badge" dict "Label" "Draft"}}{{end}}</li>{{end}}
-{{/* hm/usage-confirm: the save confirmation of an entry that live pages use (a *usagePanel; nil or no live page renders nothing). It sits after the editor's form, never inside it; @hm/usageconfirm opens it before the form posts. Without script the form posts directly. */}}
-{{define "hm/usage-confirm"}}{{with .}}{{if .NeedsConfirm}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" (printf "Save “%s”?" .EntryName)}}
-<p>This change shows on {{if not .PageCount}}every page{{else if eq .PageCount 1}}this page{{else}}these {{.PageCount}} pages{{end}}{{if and .PageCount .EveryPage}}, and on every page through the places marked “Every page”{{end}}:</p>
-<ul class="hm-usage" role="list">{{range .EveryPage}}<li>Every page <span class="hm-muted">{{.}}</span></li>{{end}}{{range .LivePaths}}<li><code>{{.}}</code></li>{{end}}</ul>
-<p data-hm-usage-unpublish hidden>Unpublishing removes it from these pages.</p>
-{{template "hm/dialog-end" dict "Primary" "Save" "PrimaryAttrs" (attrmap "data-hm-usage-ok" "")}}{{end}}{{end}}{{end}}
+{{define "hm/usage-row"}}{{with .R}}<li><code class="hm-usage__type">{{.Kind}}</code> <a href="{{.Href}}">{{.Name}}</a>{{with .Detail}} <span class="hm-muted">{{.}}</span>{{end}}{{if .Draft}} {{template "hm/badge" dict "Label" (tr $.V "admin.entities.status_draft")}}{{end}}</li>{{end}}{{end}}
+{{/* hm/usage-confirm: the save confirmation of an entry that live pages use (takes (dict "P" a *usagePanel, nil or no live page renders nothing, "V" the page view)). It sits after the editor's form, never inside it; @hm/usageconfirm opens it before the form posts. Without script the form posts directly. */}}
+{{define "hm/usage-confirm"}}{{with .P}}{{if .NeedsConfirm}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" (tr $.V "admin.entities.usage_save_title" "name" .EntryName)}}
+<p>{{if not .PageCount}}{{tr $.V "admin.entities.usage_shows_every"}}{{else if eq .PageCount 1}}{{if .EveryPage}}{{tr $.V "admin.entities.usage_shows_this_every"}}{{else}}{{tr $.V "admin.entities.usage_shows_this"}}{{end}}{{else if .EveryPage}}{{tr $.V "admin.entities.usage_shows_these_every" .PageCount}}{{else}}{{tr $.V "admin.entities.usage_shows_these" .PageCount}}{{end}}</p>
+<ul class="hm-usage" role="list">{{range .EveryPage}}<li>{{tr $.V "admin.entities.usage_every_page"}} <span class="hm-muted">{{.}}</span></li>{{end}}{{range .LivePaths}}<li><code>{{.}}</code></li>{{end}}</ul>
+<p data-hm-usage-unpublish hidden>{{tr $.V "admin.entities.usage_unpublish_these"}}</p>
+{{template "hm/dialog-end" dict "Primary" (tr $.V "admin.common.save") "PrimaryAttrs" (attrmap "data-hm-usage-ok" "") "V" $.V}}{{end}}{{end}}{{end}}
