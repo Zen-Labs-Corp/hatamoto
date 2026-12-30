@@ -1,4 +1,4 @@
-// Form: field logic (mirrors form.Visible), inline errors, page URL for hidden fields.
+// Form: field logic, inline errors, submit.
 const T = document.querySelector('script[data-hm-i18n="form"]')?.dataset || {};
 for (const form of document.querySelectorAll("form[data-hm-form-logic]")) {
   const rules = [...form.querySelectorAll("[data-hm-logic-field]")];

@@ -28,6 +28,7 @@ class El {
   addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
   querySelector() { return null; }
   querySelectorAll() { return []; }
+  focus() { out.focused = this.className; }
 }
 const form = new El('form');
 form.className = 'hm-form';
