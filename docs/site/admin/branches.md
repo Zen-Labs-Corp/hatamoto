@@ -7,7 +7,7 @@ next: content.md, media-menus-redirects.md, roles-and-permissions.md
 
 In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was. A branch can also hold some site settings, which step 7 describes.
 
-Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. You can prepare changes on a branch and look at the whole site as it would be with them. Handling two people changing the same thing, and merging the branch into the live site, come in later releases.
+Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. You can prepare changes on a branch and look at the whole site as it would be with them. The Branch page shows where someone changed the same thing on the live site, and lets you settle each case. Merging the branch into the live site comes in a later release.
 
 ## Before you start
 
@@ -60,6 +60,37 @@ Some things stay live in the branch view, because a branch cannot hold them yet:
 - the sitemap, feeds, `robots.txt` and `llms.txt`, static export and IndexNow pings.
 
 Site and theme settings saved on a branch are not shown in the branch view yet. Menus placed in a page with the menu widget also show the live menu for now. The site header and footer menus show the branch.
+
+## Review a branch
+
+The Branch page shows what the branch would change and where it clashes with the live site.
+
+::: steps
+1. Open the Branch page. Changes are grouped under **Pages**, **Menus**, **Terms**, **Redirects**, **Media**, **Theme settings** and **Site settings**, each with its count in brackets, for example **Pages (3)**. A group with nothing in it is left out.
+
+2. Open a change. A table shows each field that differs, with a **Live (now)** column for the value on the live site today and a **Branch** column for your value. Live (now) is read when the page opens, so it includes what other people saved on Live since you started.
+
+3. If the page would also change other pages, for example a changed menu or a page that others point at, a line says **This change also changes 3 pages.** and lists the first few.
+
+4. A change that clashes with the live site carries a badge:
+
+   - **Changed on live since 3 Dec 2026**: someone saved the same thing on Live after your branch took it.
+   - **Deleted on live**: the object is gone from the live site.
+   - **URL taken on live**: the address of your new or moved page is now used by something else.
+   - **Content type changed on live**: the type of the entry changed on Live after you edited it.
+
+5. Settle each clash with one of three buttons:
+
+   - **Keep branch** takes your version. Your values now replace the live ones for the fields you changed, and the clash is gone. It is not offered where it cannot work, for example for an object deleted on live.
+   - **Take live** drops your change after you confirm. Live stays as it is. If the change was a new page, the page is gone from the branch.
+   - **Edit** opens the editor on the branch. A **Live (now)** card shows the live values of the fields you changed, so you can write the version you want and save it.
+
+6. Press **Branches** in the admin to see every branch. The **Conflicts** column counts the clashes of each open branch. A **?** means the count could not be worked out in time. Open the branch to see them.
+:::
+
+Nothing is stored about a clash. It is worked out each time you open the page, so it follows the live site. Keep branch and Take live need the permission that saves that kind of object, so an editor cannot settle a settings change. Taking live on a new parent page leaves its new child pages on the branch, and they need fixing before the branch can be merged.
+
+**Merge into live** stays off until the next release.
 
 ## Check it worked
 
