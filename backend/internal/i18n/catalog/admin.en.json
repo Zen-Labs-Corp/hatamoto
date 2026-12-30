@@ -428,6 +428,30 @@
       "text": "Tags"
     },
     {
+      "id": "admin.dashboard.item_gone",
+      "text": "That item is no longer there."
+    },
+    {
+      "id": "admin.dashboard.mark_denied",
+      "text": "You may not change the Overview."
+    },
+    {
+      "id": "admin.dashboard.mark_save_failed",
+      "text": "That change could not be saved."
+    },
+    {
+      "id": "admin.dashboard.not_for_item",
+      "text": "not available for this item"
+    },
+    {
+      "id": "admin.dashboard.unavailable",
+      "text": "Overview is not available on this server."
+    },
+    {
+      "id": "admin.dashboard.unknown_action",
+      "text": "unknown action"
+    },
+    {
       "id": "admin.error.back_admin",
       "text": "Back to the admin"
     },
