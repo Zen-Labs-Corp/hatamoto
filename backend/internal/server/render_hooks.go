@@ -93,7 +93,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.branchView != nil {
 		branchEntry = s.handleBranchEntry
 	}
-		var previewPost, previewExit, previewPinJS, previewPins, previewPinPost, previewPinOpen http.HandlerFunc
+	var previewPost, previewExit, previewPinJS, previewPins, previewPinPost, previewPinOpen http.HandlerFunc
 	if s.previewSiteGate != nil {
 		previewPost, previewExit = s.handlePreviewSitePassword, s.handlePreviewSiteExit
 		previewPinJS, previewPins, previewPinPost, previewPinOpen = s.handlePreviewPinJS, s.handlePreviewPins, s.handlePreviewPinPost, s.handlePreviewPinOpen
