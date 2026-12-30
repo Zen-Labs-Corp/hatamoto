@@ -120,6 +120,30 @@ func (a *Admin) orderSchema(r *http.Request, slug string) *entity.EntitySchema {
 	return nil
 }
 
+// Status words of the Order page cells; lower case, as the page has always
+// shown them.
+var (
+	msgEntitiesOrderStatusDraft     = i18n.AM("admin.entities.order_status_draft", "draft")
+	msgEntitiesOrderStatusPublished = i18n.AM("admin.entities.order_status_published", "published")
+	msgEntitiesOrderStatusScheduled = i18n.AM("admin.entities.order_status_scheduled", "scheduled")
+	msgEntitiesOrderStatusArchived  = i18n.AM("admin.entities.order_status_archived", "archived")
+)
+
+// orderStatusText is a stored status in l's language; an unknown one passes through.
+func orderStatusText(l i18n.Localizer, s string) string {
+	switch entity.EntityStatus(s) {
+	case entity.StatusDraft:
+		return l.T(msgEntitiesOrderStatusDraft)
+	case entity.StatusPublished:
+		return l.T(msgEntitiesOrderStatusPublished)
+	case entity.StatusScheduled:
+		return l.T(msgEntitiesOrderStatusScheduled)
+	case entity.StatusArchived:
+		return l.T(msgEntitiesOrderStatusArchived)
+	}
+	return s
+}
+
 func (a *Admin) handleEntityOrder(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Content.Entities == nil {
 		a.unavailableT(w, r, msgEntitiesUnavailable)
@@ -164,7 +188,7 @@ func (a *Admin) handleEntityOrder(w http.ResponseWriter, r *http.Request) {
 	self := a.adminPath + "/entities/order?type=" + url.QueryEscape(sc.Slug)
 	for i, row := range list {
 		id := nodes[i].ID
-		act := ui.Row{ID: row.ID, Label: row.Name, Handle: !nested, Cells: []ui.Cell{{Text: row.Name, Depth: min(row.Depth, 7)}, {Text: row.Status}}}
+		act := ui.Row{ID: row.ID, Label: row.Name, Handle: !nested, Cells: []ui.Cell{{Text: row.Name, Depth: min(row.Depth, 7)}, {Text: orderStatusText(l, row.Status)}}}
 		for _, op := range moveOps {
 			if !nested && (op.Op == "indent" || op.Op == "outdent") {
 				continue

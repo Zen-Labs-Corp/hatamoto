@@ -1669,6 +1669,22 @@
       "text": "Moving a published entry to another parent (Indent or Outdent) changes its URL; a redirect from the old address is added, as when an editor saves the change."
     },
     {
+      "id": "admin.entities.order_status_archived",
+      "text": "archived"
+    },
+    {
+      "id": "admin.entities.order_status_draft",
+      "text": "draft"
+    },
+    {
+      "id": "admin.entities.order_status_published",
+      "text": "published"
+    },
+    {
+      "id": "admin.entities.order_status_scheduled",
+      "text": "scheduled"
+    },
+    {
       "id": "admin.entities.order_title",
       "text": "Reorder {types}"
     },
