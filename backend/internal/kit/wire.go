@@ -15,8 +15,10 @@ import (
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/pluginhost"
+	"hatamoto.dev/core/internal/plugmanifest"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
+	"hatamoto.dev/sdk"
 )
 
 // Services are the real services Wire adapts.
@@ -29,6 +31,9 @@ type Services struct {
 	Comments *comment.Service
 	// SchemaComments is nil when the site cannot write comment settings.
 	SchemaComments SchemaComments
+	// PluginSettings is nil when the site cannot store plugin settings (a kit
+	// with plugin_settings is refused).
+	PluginSettings *pluginhost.SettingsStore
 	Pool           *pgxpool.Pool
 	// Address returns the site address ("" when none is set).
 	Address func(ctx context.Context) string
@@ -44,6 +49,7 @@ func Wire(s Services) Deps {
 		Menus:          s.Menus,
 		Forms:          formsOrNil(s.Forms),
 		ThemeSettings:  themeSettingsAdapter{m: s.Manager},
+		PluginSettings: pluginSettingsOrNil(s.Manager, s.PluginSettings),
 		Site:           siteAdapter{site: s.Site, entities: s.Entities, address: s.Address},
 		Comments:       commentsAdapter{c: s.Comments},
 		SchemaComments: s.SchemaComments,
@@ -60,6 +66,15 @@ func formsOrNil(f *form.Service) Forms {
 	return f
 }
 
+// pluginSettingsOrNil keeps a nil *pluginhost.SettingsStore from becoming a
+// non-nil interface.
+func pluginSettingsOrNil(m *packages.Manager, st *pluginhost.SettingsStore) PluginSettings {
+	if st == nil {
+		return nil
+	}
+	return pluginSettingsAdapter{m: m, st: st}
+}
+
 // Available lists the kits the registry offers.
 func Available(ctx context.Context, d Deps) ([]packages.Entry, error) {
 	idx, err := d.Packages.Registry(ctx)
@@ -73,6 +88,62 @@ func Available(ctx context.Context, d Deps) ([]packages.Entry, error) {
 		}
 	}
 	return out, nil
+}
+
+type pluginSettingsAdapter struct {
+	m  *packages.Manager
+	st *pluginhost.SettingsStore
+}
+
+func (a pluginSettingsAdapter) StoredPluginSettings(ctx context.Context, plugin string) (map[string]any, error) {
+	raw, unreadable, err := a.st.GetChecked(ctx, plugin)
+	if err != nil {
+		return nil, err
+	}
+	if len(unreadable) > 0 {
+		return nil, ErrSettingsUnreadable
+	}
+	out := map[string]any{}
+	if err := jsonx.Unmarshal(raw, &out, jsonx.StoredLoose); err != nil {
+		return nil, err
+	}
+	if out == nil {
+		out = map[string]any{}
+	}
+	return out, nil
+}
+
+// SavePluginSettings validates against the installed plugin's schema (a kept
+// older plugin may differ from the registry's) the way the Settings tab does.
+func (a pluginSettingsAdapter) SavePluginSettings(ctx context.Context, plugin string, values map[string]any) ([]pluginhost.FieldError, error) {
+	row, err := a.m.Store().Get(ctx, packages.KindPlugin, plugin)
+	if err != nil {
+		return nil, err
+	}
+	var man sdk.Manifest
+	if err := plugmanifest.Decode(row.Manifest, &man); err != nil {
+		return nil, err
+	}
+	if len(man.SettingsSchema) == 0 {
+		return []pluginhost.FieldError{{Path: "/", Message: "the installed plugin declares no settings"}}, nil
+	}
+	body, err := jsonx.Marshal(values)
+	if err != nil {
+		return nil, err
+	}
+	old, err := a.st.Get(ctx, plugin)
+	if err != nil {
+		return nil, err
+	}
+	merged := pluginhost.PreserveWriteOnly(man.SettingsSchema, old, body)
+	compiled, err := pluginhost.CompileSchema(man.SettingsSchema)
+	if err != nil {
+		return []pluginhost.FieldError{{Path: "/", Message: "the installed plugin's settings schema is invalid"}}, nil
+	}
+	if fields := pluginhost.Validate(compiled, pluginhost.MergeDefaults(man.SettingsSchema, merged)); len(fields) > 0 {
+		return fields, nil
+	}
+	return nil, a.st.Put(ctx, plugin, man.SettingsSchema, merged)
 }
 
 type themeSettingsAdapter struct{ m *packages.Manager }
