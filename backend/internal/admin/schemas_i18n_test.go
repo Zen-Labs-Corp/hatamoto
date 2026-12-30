@@ -177,3 +177,74 @@ func TestSchemaUsedByTableCarriesLanguage(t *testing.T) {
 		t.Errorf("the Used by table chrome stayed English:\n%s", firstLines(rec.Body.String(), 12))
 	}
 }
+
+func TestSchemaListFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	pseudoDefault(t, c.rig)
+	control := c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String()
+	body := c.do("GET", "/admin/settings/types", "owner-token", nil, nil).Body.String()
+	wantOwn(t, body, control, "Entity types", "Entities", "Default", "Built in", "View", "New entity type")
+	wantAt(t, body, `<caption class="hm-visually-hidden">`, "Entity types", "</caption>")
+	wantAt(t, body, `<th scope="col" class="hm-col-title">`, "Name", "</th>")
+	wantAt(t, body, `<th scope="col">`, "Slug", "</th>")
+	wantAt(t, body, `<th scope="col">`, "Address pattern", "</th>")
+	wantAt(t, body, `<th scope="col" class="hm-table__right">`, "Fields", "</th>")
+	wantAt(t, body, `<th scope="col" class="hm-table__right">`, "Entities", "</th>")
+	wantAt(t, body, `data-label="`+i18ntest.Pseudo("Address pattern")+`">`, "Default", "</td>")
+	wantAt(t, body, `role="menuitem" href="/admin/settings/types/`+fid(1).String()+`">`, "Edit", "</a>")
+	wantAt(t, body, `data-hm-danger>`, "Delete", "</a>")
+	wantAt(t, body, `data-hm-confirm-label="`, "Delete entity type", `"`)
+	confirm := template.HTMLEscapeString(i18n.Format(i18ntest.Pseudo("“{name}” will be deleted. This only works while no entities use it."), i18n.A("name", "Service")))
+	if !strings.Contains(body, `data-hm-confirm="`+confirm+`"`) {
+		t.Errorf("missing the delete confirm text %q", confirm)
+	}
+	if strings.Contains(body, `<span class="hm-table__mono">`+i18ntest.Pseudo("Default")) {
+		t.Error("the Default address is printed as code")
+	}
+
+	empty := newContentRig(t)
+	pseudoDefault(t, empty.rig)
+	empty.ents.schemas = nil
+	body = empty.do("GET", "/admin/settings/types", "owner-token", nil, nil).Body.String()
+	wantOwn(t, body, control, "No entity types yet", "An entity type describes the fields of a kind of content.", "New entity type")
+
+	del := c.do("GET", "/admin/settings/types/"+fid(2).String()+"/delete", "owner-token", nil, nil)
+	if del.Code != 403 {
+		t.Fatalf("built-in delete page = %d", del.Code)
+	}
+	wantOwn(t, del.Body.String(), control, "Built-in entity types cannot be deleted.", "Built-in type", "Back to entity types")
+
+	del = c.do("GET", "/admin/settings/types/"+fid(1).String()+"/delete", "owner-token", nil, nil)
+	title := template.HTMLEscapeString(i18n.Format(i18ntest.Pseudo("Delete “{name}”?"), i18n.A("name", "Service")))
+	if !strings.Contains(del.Body.String(), title) {
+		t.Errorf("missing the confirm title %q", title)
+	}
+	wantOwn(t, del.Body.String(), control, "The entity type is deleted. This only works while no entities use it.", "Delete entity type")
+
+	missing := c.do("GET", "/admin/settings/types/"+fid(99).String(), "owner-token", nil, nil)
+	if missing.Code != 404 {
+		t.Fatalf("unknown type = %d", missing.Code)
+	}
+	wantOwn(t, missing.Body.String(), control, "Entity type not found", "That entity type does not exist or was deleted.", "Back to entity types")
+
+	saved := c.post("/admin/settings/types/"+fid(1).String(), schemaPost(c, nil))
+	if saved.Code != 303 {
+		t.Fatalf("save = %d", saved.Code)
+	}
+	wantOwn(t, c.next(saved, "/admin/settings/types/"+fid(1).String()), control, "Entity type saved.")
+
+	rec := c.post("/admin/settings/types", url.Values{"name": {""}})
+	if rec.Code != 422 {
+		t.Fatalf("empty name = %d", rec.Code)
+	}
+	wantOwn(t, rec.Body.String(), control, "Enter a name")
+
+	en := newContentRig(t).do("GET", "/admin/settings/types", "owner-token", nil, nil).Body.String()
+	for _, w := range []string{"Entity types", "Built in", "Default"} {
+		if !strings.Contains(en, w) || strings.Contains(en, i18ntest.Pseudo(w)) {
+			t.Errorf("English list page does not read %q", w)
+		}
+	}
+}

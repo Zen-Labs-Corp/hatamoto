@@ -19,8 +19,41 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/urlpattern"
+)
+
+var (
+	msgSchemasTitle              = i18n.AM("admin.schemas.title", "Entity types")
+	msgSchemasUnavailable        = i18n.AM("admin.schemas.unavailable", "Entity types is not available on this server.")
+	msgSchemasListLoad           = i18n.AM("admin.schemas.list_load", "The entity types could not be loaded.")
+	msgSchemasColEntities        = i18n.AM("admin.schemas.col_entities", "Entities")
+	msgSchemasEmpty              = i18n.AM("admin.schemas.empty", "No entity types yet")
+	msgSchemasEmptyBody          = i18n.AM("admin.schemas.empty_body", "An entity type describes the fields of a kind of content.")
+	msgSchemasNewType            = i18n.AM("admin.schemas.new_type", "New entity type")
+	msgSchemasPatternDefault     = i18n.AM("admin.schemas.pattern_default", "Default")
+	msgSchemasBuiltinBadge       = i18n.AM("admin.schemas.builtin_badge", "Built in")
+	msgSchemasDeleteType         = i18n.AM("admin.schemas.delete_type", "Delete entity type")
+	msgSchemasDeleteConfirmNamed = i18n.AM("admin.schemas.delete_confirm_named", "“{name}” will be deleted. This only works while no entities use it.")
+	msgSchemasNotFound           = i18n.AM("admin.schemas.not_found", "Entity type not found")
+	msgSchemasNotFoundBody       = i18n.AM("admin.schemas.not_found_body", "That entity type does not exist or was deleted.")
+	msgSchemasBack               = i18n.AM("admin.schemas.back", "Back to entity types")
+	msgSchemasLoad               = i18n.AM("admin.schemas.load", "The entity type could not be loaded.")
+	msgSchemasSaveFail           = i18n.AM("admin.schemas.save_fail", "The entity type could not be saved.")
+	msgSchemasDeleteFail         = i18n.AM("admin.schemas.delete_fail", "The entity type could not be deleted.")
+	msgSchemasBuiltinNoChange    = i18n.AM("admin.schemas.builtin_no_change", "Built-in entity types cannot be changed.")
+	msgSchemasBuiltinNoDelete    = i18n.AM("admin.schemas.builtin_no_delete", "Built-in entity types cannot be deleted.")
+	msgSchemasNameEmpty          = i18n.AM("admin.schemas.name_empty", "Enter a name")
+	msgSchemasNameLong           = i18n.AM("admin.schemas.name_long", "Use at most 255 characters")
+	msgSchemasErrJSON            = i18n.AM("admin.schemas.err_json", "This is not valid JSON")
+	msgSchemasErrFields          = i18n.AM("admin.schemas.err_fields", "Fix the fields marked below")
+	msgSchemasCreated            = i18n.AM("admin.schemas.created", "Entity type created.")
+	msgSchemasSaved              = i18n.AM("admin.schemas.saved", "Entity type saved.")
+	msgSchemasDeleted            = i18n.AM("admin.schemas.deleted", "Entity type deleted.")
+	msgSchemasInUse              = i18n.AM("admin.schemas.in_use", "This entity type is still used by entities. Delete or move them first.")
+	msgSchemasDeleteTitle        = i18n.AM("admin.schemas.delete_title", "Delete “{name}”?")
+	msgSchemasDeleteMsg          = i18n.AM("admin.schemas.delete_msg", "The entity type is deleted. This only works while no entities use it.")
 )
 
 func (a *Admin) mountSchemas(authed *httpx.Group) {
@@ -45,19 +78,21 @@ type schemasData struct {
 func (a *Admin) handleSchemas(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Entity types")
+		a.unavailableT(w, r, msgSchemasUnavailable)
 		return
 	}
 	ctx := r.Context()
 	list, err := c.Entities.ListSchemas(ctx)
 	if err != nil {
-		a.serverError(w, r, "The entity types could not be loaded", err)
+		a.serverErrorT(w, r, msgSchemasListLoad, err)
 		return
 	}
+	v := a.newViewT(w, r, msgSchemasTitle)
+	l := v.localizer()
 	t := ui.Table{
-		ID: "schemas", Caption: "Entity types", BaseURL: a.adminPath + "/settings/types", CSRF: csrfToken(ctx),
-		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "slug", Label: "Slug"}, {Key: "fields", Label: "Fields", Align: "right"}, {Key: "entities", Label: "Entities", Align: "right"}, {Key: "url", Label: "Address pattern"}},
-		Empty:   ui.Empty{Icon: "file-text", Title: "No entity types yet", Body: "An entity type describes the fields of a kind of content.", Actions: []ui.Button{{Label: "New entity type", Variant: "primary", Href: a.adminPath + "/settings/types/new"}}},
+		ID: "schemas", Caption: l.T(msgSchemasTitle), BaseURL: a.adminPath + "/settings/types", CSRF: csrfToken(ctx),
+		Columns: []ui.Col{{Key: "name", Label: l.T(msgCommonName)}, {Key: "slug", Label: l.T(msgSchemasSlug)}, {Key: "fields", Label: l.T(msgSchemasFields), Align: "right"}, {Key: "entities", Label: l.T(msgSchemasColEntities), Align: "right"}, {Key: "url", Label: l.T(msgSchemasURLPattern)}},
+		Empty:   ui.Empty{Icon: "file-text", Title: l.T(msgSchemasEmpty), Body: l.T(msgSchemasEmptyBody), Actions: []ui.Button{{Label: l.T(msgSchemasNewType), Variant: "primary", Href: a.adminPath + "/settings/types/new"}}},
 	}
 	for _, s := range list {
 		id := s.ID.String()
@@ -66,22 +101,21 @@ func (a *Admin) handleSchemas(w http.ResponseWriter, r *http.Request) {
 			count = res.Total
 		}
 		name := ui.Cell{Text: s.Name, Link: a.adminPath + "/settings/types/" + id}
-		pattern := "Default"
+		pattern, custom := l.T(msgSchemasPatternDefault), false
 		if st, err := s.URLSettings(); err == nil && st.URLPattern != "" {
-			pattern = st.URLPattern
+			pattern, custom = st.URLPattern, true
 		}
-		row := ui.Row{ID: id, Label: s.Name, Cells: []ui.Cell{name, {Text: s.Slug, Mono: true}, {Text: strconv.Itoa(len(fieldRows(s.Schema)))}, {Text: strconv.Itoa(count)}, {Text: pattern, Mono: pattern != "Default"}}}
+		row := ui.Row{ID: id, Label: s.Name, Cells: []ui.Cell{name, {Text: s.Slug, Mono: true}, {Text: strconv.Itoa(len(fieldRows(s.Schema)))}, {Text: strconv.Itoa(count)}, {Text: pattern, Mono: custom}}}
 		if s.IsBuiltin {
-			row.Cells[1] = ui.Cell{Text: s.Slug, Mono: true, Tag: &ui.Badge{Label: "Built in", Kind: "neutral"}}
-			row.Actions = []ui.Action{{Label: "View", Href: a.adminPath + "/settings/types/" + id}}
+			row.Cells[1] = ui.Cell{Text: s.Slug, Mono: true, Tag: &ui.Badge{Label: l.T(msgSchemasBuiltinBadge), Kind: "neutral"}}
+			row.Actions = []ui.Action{{Label: l.T(msgCommonView), Href: a.adminPath + "/settings/types/" + id}}
 		} else {
-			row.Actions = []ui.Action{{Label: "Edit", Href: a.adminPath + "/settings/types/" + id}, {Label: "Delete", Href: a.adminPath + "/settings/types/" + id + "/delete", Post: a.adminPath + "/settings/types/" + id + "/delete", Danger: true,
-				ConfirmLabel: "Delete entity type", Confirm: "“" + s.Name + "” will be deleted. This only works while no entities use it."}}
+			row.Actions = []ui.Action{{Label: l.T(msgCommonEdit), Href: a.adminPath + "/settings/types/" + id}, {Label: l.T(msgCommonDelete), Href: a.adminPath + "/settings/types/" + id + "/delete", Post: a.adminPath + "/settings/types/" + id + "/delete", Danger: true,
+				ConfirmLabel: l.T(msgSchemasDeleteType), Confirm: l.T(msgSchemasDeleteConfirmNamed, i18n.A("name", s.Name))}}
 		}
 		t.Rows = append(t.Rows, row)
 	}
-	v := a.NewView(w, r, "Entity types")
-	v.Data = schemasData{Actions: []ui.Button{{Label: "New entity type", Variant: "primary", Href: a.adminPath + "/settings/types/new", Icon: "plus"}}, Table: t}
+	v.Data = schemasData{Actions: []ui.Button{{Label: l.T(msgSchemasNewType), Variant: "primary", Href: a.adminPath + "/settings/types/new", Icon: "plus"}}, Table: t}
 	a.Render(w, r, http.StatusOK, "schemas/list", v)
 }
 
@@ -917,25 +951,30 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 
 func (a *Admin) handleSchemaNew(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Content.Entities == nil {
-		a.unavailable(w, r, "Entity types")
+		a.unavailableT(w, r, msgSchemasUnavailable)
 		return
 	}
 	a.renderSchemaForm(w, r, http.StatusOK, &schemaForm{New: true, JSON: "{\n  \"type\": \"object\",\n  \"properties\": {}\n}"})
+}
+
+// schemaNotFound is the 404 page of an entity type.
+func (a *Admin) schemaNotFound(w http.ResponseWriter, r *http.Request) {
+	a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+"/settings/types", msgSchemasBack)
 }
 
 func (a *Admin) loadSchema(w http.ResponseWriter, r *http.Request) (*entity.EntitySchema, bool) {
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to entity types")
+		a.schemaNotFound(w, r)
 		return nil, false
 	}
 	s, err := c.Entities.GetSchema(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, entity.ErrSchemaNotFound) {
-			a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to entity types")
+			a.schemaNotFound(w, r)
 		} else {
-			a.serverError(w, r, "The entity type could not be loaded", err)
+			a.serverErrorT(w, r, msgSchemasLoad, err)
 		}
 		return nil, false
 	}
@@ -990,6 +1029,7 @@ func schemaFormErr(f *schemaForm, err error) bool {
 
 func (a *Admin) readSchemaForm(r *http.Request, existing *entity.EntitySchema) *schemaForm {
 	_ = r.ParseForm()
+	l := a.requestLocalizer(r)
 	f := &schemaForm{
 		New: existing == nil, Name: strings.TrimSpace(r.PostFormValue("name")), Slug: strings.TrimSpace(r.PostFormValue("slug")), Desc: strings.TrimSpace(r.PostFormValue("description")),
 		Fields: readFieldRows(r), Settings: settingsFormFromPost(r), JSON: r.PostFormValue("schema_json"), Errors: map[string]string{}, AddKind: r.PostFormValue("add_kind"),
@@ -1005,9 +1045,9 @@ func (a *Admin) readSchemaForm(r *http.Request, existing *entity.EntitySchema) *
 		f.lockBuiltin(existing)
 	}
 	if f.Name == "" {
-		f.Errors["name"] = "Enter a name"
+		f.Errors["name"] = l.T(msgSchemasNameEmpty)
 	} else if len([]rune(f.Name)) > 255 {
-		f.Errors["name"] = "Use at most 255 characters"
+		f.Errors["name"] = l.T(msgSchemasNameLong)
 	}
 	return f
 }
@@ -1015,7 +1055,7 @@ func (a *Admin) readSchemaForm(r *http.Request, existing *entity.EntitySchema) *
 func (a *Admin) handleSchemaCreate(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Entity types")
+		a.unavailableT(w, r, msgSchemasUnavailable)
 		return
 	}
 	f := a.readSchemaForm(r, nil)
@@ -1038,7 +1078,7 @@ func (a *Admin) handleSchemaSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.IsBuiltin && s.Slug != entity.PersonSchemaSlug {
-		a.ErrorBack(w, r, http.StatusForbidden, "Built-in type", "Built-in entity types cannot be changed.", a.adminPath+"/settings/types/"+s.ID.String(), "Back")
+		a.errorBackT(w, r, http.StatusForbidden, msgSchemasBuiltinTitle, msgSchemasBuiltinNoChange, a.adminPath+"/settings/types/"+s.ID.String(), msgCommonBack)
 		return
 	}
 	f := a.readSchemaForm(r, s)
@@ -1059,6 +1099,7 @@ func (a *Admin) handleSchemaSave(w http.ResponseWriter, r *http.Request) {
 // JSON when useJSON.
 func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm, existing *entity.EntitySchema, useJSON bool) {
 	c := a.deps.Content
+	l := a.requestLocalizer(r)
 	var baseSchema, baseSettings jsontext.Value
 	if existing != nil {
 		baseSchema, baseSettings = existing.Schema, existing.Settings
@@ -1071,13 +1112,13 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 	if useJSON {
 		schema = jsontext.Value(strings.TrimSpace(f.JSON))
 		if !jsonx.Valid(schema) {
-			f.Errors["schema_json"] = "This is not valid JSON"
+			f.Errors["schema_json"] = l.T(msgSchemasErrJSON)
 			f.JSONErr = f.Errors["schema_json"]
 		}
 	} else {
 		var ok bool
 		if schema, ok = buildSchema(baseSchema, f.Fields); !ok {
-			f.Errors["fields"] = "Fix the fields marked below"
+			f.Errors["fields"] = l.T(msgSchemasErrFields)
 		}
 	}
 	if len(f.Errors) > 0 {
@@ -1112,11 +1153,11 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 			return
 		}
 		if errors.Is(err, entity.ErrCannotModifyBuiltin) {
-			a.Error(w, r, http.StatusForbidden, "Built-in type", "Built-in entity types cannot be changed.")
+			a.errorT(w, r, http.StatusForbidden, msgSchemasBuiltinTitle, msgSchemasBuiltinNoChange)
 			return
 		}
 		if errors.Is(err, entity.ErrSchemaNotFound) {
-			a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to entity types")
+			a.schemaNotFound(w, r)
 			return
 		}
 		if schemaFormErr(f, err) {
@@ -1126,12 +1167,12 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 			a.renderSchemaForm(w, r, http.StatusUnprocessableEntity, f)
 			return
 		}
-		a.serverError(w, r, "The entity type could not be saved", err)
+		a.serverErrorT(w, r, msgSchemasSaveFail, err)
 		return
 	}
 	if existing == nil {
 		a.audit(r, AuditContentTypeCreated, saved.Slug, map[string]any{"name": saved.Name})
-		a.SetFlash(w, r, "success", "Entity type created.")
+		a.flashT(w, r, "success", msgSchemasCreated)
 	} else {
 		detail := map[string]any{"name": saved.Name, "changed": schemaChanged(existing, saved)}
 		if confirmed == gateConfirmed {
@@ -1140,7 +1181,7 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 			detail["to"], _ = entity.SchemaFingerprint(saved.Slug, saved.Schema)
 		}
 		a.audit(r, AuditContentTypeUpdated, saved.Slug, detail)
-		a.SetFlash(w, r, "success", "Entity type saved.")
+		a.flashT(w, r, "success", msgSchemasSaved)
 	}
 	Redirect(w, r, a.adminPath+"/settings/types/"+saved.ID.String())
 }
@@ -1176,17 +1217,18 @@ func (a *Admin) handleSchemaDeleteConfirm(w http.ResponseWriter, r *http.Request
 	}
 	id := s.ID.String()
 	if s.IsBuiltin {
-		a.ErrorBack(w, r, http.StatusForbidden, "Built-in type", "Built-in entity types cannot be deleted.", a.adminPath+"/settings/types", "Back to entity types")
+		a.errorBackT(w, r, http.StatusForbidden, msgSchemasBuiltinTitle, msgSchemasBuiltinNoDelete, a.adminPath+"/settings/types", msgSchemasBack)
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete “" + s.Name + "”?", Message: "The entity type is deleted. This only works while no entities use it.",
-		Post: a.adminPath + "/settings/types/" + id + "/delete", Label: "Delete entity type", Back: a.adminPath + "/settings/types/" + id, Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgSchemasDeleteTitle, i18n.A("name", s.Name)), Message: l.T(msgSchemasDeleteMsg),
+		Post: a.adminPath + "/settings/types/" + id + "/delete", Label: l.T(msgSchemasDeleteType), Back: a.adminPath + "/settings/types/" + id, Danger: true})
 }
 
 func (a *Admin) handleSchemaDelete(w http.ResponseWriter, r *http.Request) {
 	id, ok := uuidParam(r, "id")
 	if !ok || a.deps.Content.Entities == nil {
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to entity types")
+		a.schemaNotFound(w, r)
 		return
 	}
 	// Read first so the audit row can name the type; a failed read only drops the name.
@@ -1199,17 +1241,17 @@ func (a *Admin) handleSchemaDelete(w http.ResponseWriter, r *http.Request) {
 		} else {
 			a.audit(r, AuditContentTypeDeleted, id.String(), nil)
 		}
-		a.SetFlash(w, r, "success", "Entity type deleted.")
+		a.flashT(w, r, "success", msgSchemasDeleted)
 		Redirect(w, r, a.adminPath+"/settings/types")
 	case errors.Is(err, entity.ErrSchemaNotFound):
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to entity types")
+		a.schemaNotFound(w, r)
 	case errors.Is(err, entity.ErrCannotDeleteBuiltin):
-		a.ErrorBack(w, r, http.StatusForbidden, "Built-in type", "Built-in entity types cannot be deleted.", a.adminPath+"/settings/types", "Back to entity types")
+		a.errorBackT(w, r, http.StatusForbidden, msgSchemasBuiltinTitle, msgSchemasBuiltinNoDelete, a.adminPath+"/settings/types", msgSchemasBack)
 	case errors.Is(err, entity.ErrSchemaInUse):
-		a.SetFlash(w, r, "error", "This entity type is still used by entities. Delete or move them first.")
+		a.flashT(w, r, "error", msgSchemasInUse)
 		Redirect(w, r, a.adminPath+"/settings/types/"+id.String())
 	default:
-		a.serverError(w, r, "The entity type could not be deleted", err)
+		a.serverErrorT(w, r, msgSchemasDeleteFail, err)
 	}
 }
 

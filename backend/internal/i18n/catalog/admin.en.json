@@ -647,6 +647,10 @@
       "text": "All kinds"
     },
     {
+      "id": "admin.common.back",
+      "text": "Back"
+    },
+    {
       "id": "admin.common.cancel",
       "text": "Cancel"
     },
@@ -709,6 +713,10 @@
     {
       "id": "admin.common.tags",
       "text": "Tags"
+    },
+    {
+      "id": "admin.common.view",
+      "text": "View"
     },
     {
       "id": "admin.dashboard.all_tended",
@@ -8371,6 +8379,10 @@
       "text": "Automatic"
     },
     {
+      "id": "admin.schemas.back",
+      "text": "Back to entity types"
+    },
+    {
       "id": "admin.schemas.basics",
       "text": "Basics"
     },
@@ -8391,8 +8403,20 @@
       "text": "Built-in address: /{slug}, or /blog/{slug} for posts."
     },
     {
+      "id": "admin.schemas.builtin_badge",
+      "text": "Built in"
+    },
+    {
       "id": "admin.schemas.builtin_body",
       "text": "You can add fields and change its addresses and archive settings. Its own fields cannot be removed or changed, and the type cannot be deleted."
+    },
+    {
+      "id": "admin.schemas.builtin_no_change",
+      "text": "Built-in entity types cannot be changed."
+    },
+    {
+      "id": "admin.schemas.builtin_no_delete",
+      "text": "Built-in entity types cannot be deleted."
     },
     {
       "id": "admin.schemas.builtin_title",
@@ -8413,6 +8437,10 @@
     {
       "id": "admin.schemas.choose_type",
       "text": "Choose an entity type"
+    },
+    {
+      "id": "admin.schemas.col_entities",
+      "text": "Entities"
     },
     {
       "id": "admin.schemas.comments",
@@ -8443,12 +8471,40 @@
       "text": "Create from JSON"
     },
     {
+      "id": "admin.schemas.created",
+      "text": "Entity type created."
+    },
+    {
       "id": "admin.schemas.crumb_help",
       "text": "Shown in the breadcrumb above an entry. Defaults to the archive title, then the content type name."
     },
     {
       "id": "admin.schemas.crumb_label",
       "text": "Breadcrumb label"
+    },
+    {
+      "id": "admin.schemas.delete_confirm_named",
+      "text": "“{name}” will be deleted. This only works while no entities use it."
+    },
+    {
+      "id": "admin.schemas.delete_fail",
+      "text": "The entity type could not be deleted."
+    },
+    {
+      "id": "admin.schemas.delete_msg",
+      "text": "The entity type is deleted. This only works while no entities use it."
+    },
+    {
+      "id": "admin.schemas.delete_title",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.schemas.delete_type",
+      "text": "Delete entity type"
+    },
+    {
+      "id": "admin.schemas.deleted",
+      "text": "Entity type deleted."
     },
     {
       "id": "admin.schemas.editor",
@@ -8467,6 +8523,14 @@
       "text": "Post editor (built in)"
     },
     {
+      "id": "admin.schemas.empty",
+      "text": "No entity types yet"
+    },
+    {
+      "id": "admin.schemas.empty_body",
+      "text": "An entity type describes the fields of a kind of content."
+    },
+    {
       "id": "admin.schemas.entities_using",
       "text": "{n} entities use this type",
       "plural": {
@@ -8476,6 +8540,14 @@
     {
       "id": "admin.schemas.entity_type",
       "text": "Entity type"
+    },
+    {
+      "id": "admin.schemas.err_fields",
+      "text": "Fix the fields marked below"
+    },
+    {
+      "id": "admin.schemas.err_json",
+      "text": "This is not valid JSON"
     },
     {
       "id": "admin.schemas.feed",
@@ -8510,6 +8582,10 @@
       "text": "Help text"
     },
     {
+      "id": "admin.schemas.in_use",
+      "text": "This entity type is still used by entities. Delete or move them first."
+    },
+    {
       "id": "admin.schemas.item_holds",
       "text": "Each item holds"
     },
@@ -8532,6 +8608,14 @@
     {
       "id": "admin.schemas.links_to",
       "text": "Links to"
+    },
+    {
+      "id": "admin.schemas.list_load",
+      "text": "The entity types could not be loaded."
+    },
+    {
+      "id": "admin.schemas.load",
+      "text": "The entity type could not be loaded."
     },
     {
       "id": "admin.schemas.locale_neutral",
@@ -8566,12 +8650,24 @@
       "text": "Move {name} up"
     },
     {
+      "id": "admin.schemas.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.schemas.name_long",
+      "text": "Use at most 255 characters"
+    },
+    {
       "id": "admin.schemas.new_comments",
       "text": "New comments"
     },
     {
       "id": "admin.schemas.new_field",
       "text": "New field"
+    },
+    {
+      "id": "admin.schemas.new_type",
+      "text": "New entity type"
     },
     {
       "id": "admin.schemas.no_fields",
@@ -8582,8 +8678,20 @@
       "text": "Add the first one below."
     },
     {
+      "id": "admin.schemas.not_found",
+      "text": "Entity type not found"
+    },
+    {
+      "id": "admin.schemas.not_found_body",
+      "text": "That entity type does not exist or was deleted."
+    },
+    {
       "id": "admin.schemas.override_help",
       "text": "An entry can override this."
+    },
+    {
+      "id": "admin.schemas.pattern_default",
+      "text": "Default"
     },
     {
       "id": "admin.schemas.press_save",
@@ -8606,8 +8714,16 @@
       "text": "Remove {name}"
     },
     {
+      "id": "admin.schemas.save_fail",
+      "text": "The entity type could not be saved."
+    },
+    {
       "id": "admin.schemas.save_json",
       "text": "Save JSON schema"
+    },
+    {
+      "id": "admin.schemas.saved",
+      "text": "Entity type saved."
     },
     {
       "id": "admin.schemas.schema_org_type",
@@ -8648,6 +8764,14 @@
     {
       "id": "admin.schemas.term_set_url",
       "text": "Term set URL"
+    },
+    {
+      "id": "admin.schemas.title",
+      "text": "Entity types"
+    },
+    {
+      "id": "admin.schemas.unavailable",
+      "text": "Entity types is not available on this server."
     },
     {
       "id": "admin.schemas.unchecked_body",
