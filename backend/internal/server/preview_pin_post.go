@@ -154,8 +154,8 @@ func hasControl(s string) bool {
 
 // cleanPinPath keeps only the path of a local page path, escaped; false for anything else.
 func cleanPinPath(p string) (string, bool) {
-	if p == "" || len(p) > previewpin.MaxPath || p[0] != '/' || strings.HasPrefix(p, "//") ||
-		strings.Contains(p, `\`) || hasControl(p) {
+	if p == "" || len(p) > previewpin.MaxPath || p[0] != '/' ||
+		(len(p) > 1 && (p[1] == '/' || p[1] == '\\')) || strings.Contains(p, `\`) || hasControl(p) {
 		return "", false
 	}
 	u, err := url.Parse(p)

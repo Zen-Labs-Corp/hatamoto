@@ -199,3 +199,22 @@ func TestPreviewPinsList(t *testing.T) {
 		t.Errorf("email leaked: %q", body)
 	}
 }
+
+func TestCleanPinPathRejectsOpenRedirects(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		ok       bool
+	}{
+		{"//evil.example", "", false},
+		{`/\evil.example`, "", false},
+		{"/ok/path", "/ok/path", true},
+		{"", "", false},
+		{"https://evil.example/x", "", false},
+		{"/a\nb", "", false},
+	} {
+		got, ok := cleanPinPath(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("cleanPinPath(%q) = %q, %v; want %q, %v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
