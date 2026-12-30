@@ -17,10 +17,10 @@
       "cap": 117866
     },
     "editor_js_total_gzip": {
-      "value": 352051,
+      "value": 352187,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 353075
+      "cap": 353211
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,10 +48,6 @@
     }
   },
   "history": [
-    {
-      "reason": "builder components: Make component toolbar button and inspector card (editor_js_first_gzip 112098 -> 112310, cap 112238 -> 112450; editor_js_total_gzip 319536 -> 319806, cap 319544 -> 319814, measured)",
-      "date": "2026-12-17"
-    },
     {
       "reason": "builder components: prop-bound fields stay editable in the component builder (editor_js_total_gzip 319806 -> 319935, cap 319814 -> 319943, measured)",
       "date": "2026-12-17"
@@ -126,6 +122,10 @@
     },
     {
       "reason": "admin script strings (#792 step 7c8b): builder device, state and base property names (bp.js getters, first paint), source chips, length and colour controls, box model, class panel and Site styles read through tx; editor_js_first_gzip 117245 -> 117726, cap 117385 -> 117866 (140 B headroom kept); editor_js_total_gzip 350330 -> 352051, cap 351354 -> 353075 (1 KiB headroom kept), measured",
+      "date": "2026-12-30"
+    },
+    {
+      "reason": "admin strings 8a (#792): editor/mount.js reads the field name without the required marker; editor_js_total_gzip 352051 -> 352187, cap 353075 -> 353211 (1 KiB headroom kept), measured",
       "date": "2026-12-30"
     }
   ]
