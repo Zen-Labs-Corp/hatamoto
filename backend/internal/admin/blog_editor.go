@@ -947,7 +947,7 @@ func (a *Admin) handleBlogAnalyze(w http.ResponseWriter, r *http.Request) {
 	}
 	p, b := a.readBlogForm(r, sc, attrsMap(e.Attributes))
 	d := a.buildBlogView(r, e, sc, p, b, e.Version, false)
-	v := a.NewView(w, r, "Search and answer checks")
+	v := a.newViewT(w, r, msgSEOViewSearchAnswer)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "entities/seopanel", v)
 }

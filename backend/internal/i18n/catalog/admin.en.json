@@ -11645,6 +11645,50 @@
       "text": "The visible breadcrumb does not change."
     },
     {
+      "id": "admin.seo.builder_analyse_failed",
+      "text": "The page could not be analysed."
+    },
+    {
+      "id": "admin.seo.builder_bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.seo.builder_invalid_page",
+      "text": "Invalid page"
+    },
+    {
+      "id": "admin.seo.builder_no_preview",
+      "text": "No preview"
+    },
+    {
+      "id": "admin.seo.builder_no_seo",
+      "text": "No SEO"
+    },
+    {
+      "id": "admin.seo.builder_pages_only",
+      "text": "Only pages have SEO settings."
+    },
+    {
+      "id": "admin.seo.builder_preview_missing",
+      "text": "The page preview is not available."
+    },
+    {
+      "id": "admin.seo.builder_render_failed",
+      "text": "The page could not be rendered for analysis."
+    },
+    {
+      "id": "admin.seo.builder_too_large",
+      "text": "Too large"
+    },
+    {
+      "id": "admin.seo.builder_too_large_body",
+      "text": "This page is too large to analyse."
+    },
+    {
+      "id": "admin.seo.builder_unreadable",
+      "text": "The request could not be read."
+    },
+    {
       "id": "admin.seo.canonical_address",
       "text": "Canonical address"
     },
@@ -12344,6 +12388,10 @@
     {
       "id": "admin.seo.untitled",
       "text": "Untitled"
+    },
+    {
+      "id": "admin.seo.view_search_answer",
+      "text": "Search and answer checks"
     },
     {
       "id": "admin.seo.webpage",

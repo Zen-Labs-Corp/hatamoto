@@ -2,11 +2,15 @@ package admin
 
 import (
 	"html"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
@@ -312,5 +316,95 @@ func TestSEOPanelBuilderFollowsUserLanguage(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+// TestBuilderSEOErrorsFollowUserLanguage: every refusal and failure page of
+// the builder SEO routes reads the pack (heading and body).
+func TestBuilderSEOErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	r := newBSEORig(t, seoPreviewHTML)
+	pseudoDefault(t, r.rig)
+	// Full-page requests: an htmx request gets a toast header instead of a page.
+	analyze := func(doc string) *httptest.ResponseRecorder {
+		return r.do("POST", r.url(r.page, "/builder/analyze"), "owner-token", url.Values{"doc": {doc}, "seo_title": {"A title"}}, nil)
+	}
+	check := func(name string, rec *httptest.ResponseRecorder, status int, texts ...string) {
+		t.Helper()
+		if rec.Code != status {
+			t.Errorf("%s: status %d, want %d", name, rec.Code, status)
+		}
+		body := html.UnescapeString(rec.Body.String())
+		for _, en := range texts {
+			if !strings.Contains(body, P(en)) {
+				t.Errorf("%s: missing pseudo %q", name, en)
+			}
+		}
+	}
+
+	check("block", r.do("GET", r.url(r.block, "/builder/seo"), "owner-token", nil, nil), 404, "No SEO", "Only pages have SEO settings.")
+	check("malformed doc", analyze(`{"v":2,"nodes":[{"id":"x","t":"nope"}]}`), 422, "Invalid page")
+	// Over the route's own cap, under the global form cap.
+	check("too large", analyze(strings.Repeat("a", 3*builder.MaxBytes+analyzeFormSlack)), 413, "Too large", "This page is too large to analyse.")
+	bad := httptest.NewRequest("POST", r.url(r.page, "/builder/analyze"), strings.NewReader("doc=%zz"))
+	bad.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	bad.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	r.addFetchMeta(bad, "owner-token", nil)
+	rec := httptest.NewRecorder()
+	r.h.ServeHTTP(rec, bad)
+	check("bad request", rec, 400, "Bad request", "The request could not be read.")
+
+	preview := r.a.deps.Content.Preview
+	r.a.deps.Content.Preview = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "boom", http.StatusInternalServerError)
+	})
+	check("preview fails", analyze(stageDoc), 502, "No preview", "The page could not be rendered for analysis.")
+	r.a.deps.Content.Preview = preview
+
+	r.a.deps.Content.Preview = nil
+	check("no preview", analyze(stageDoc), 404, "No preview", "The page preview is not available.")
+
+	// The 500 page needs a request body jsonx cannot encode, which no rig
+	// makes: pin its text and the log text it keeps.
+	l := pseudoL(t)
+	if got, want := l.T(msgSEOBuilderAnalyseFailed), P("The page could not be analysed."); got != want {
+		t.Errorf("analyse failed: %q, want %q", got, want)
+	}
+	if got := strings.TrimSuffix(adminEnglish.T(msgSEOBuilderAnalyseFailed), "."); got != "The page could not be analysed" {
+		t.Errorf("log text %q", got)
+	}
+}
+
+// TestSEOViewTitlesFollowUserLanguage: the page title of the builder drawer and
+// of the analyze routes reads the pack.
+func TestSEOViewTitlesFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	title := func(en string) string { return "<title>" + P(en) + " · Hatamoto</title>" }
+
+	r := newBSEORig(t, seoPreviewHTML)
+	pseudoDefault(t, r.rig)
+	rec := r.do("GET", r.url(r.page, "/builder/seo"), "owner-token", nil, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), title("SEO")) {
+		t.Errorf("builder drawer: %d, title missing %q", rec.Code, title("SEO"))
+	}
+	rec = r.do("POST", r.url(r.page, "/builder/analyze"), "owner-token", url.Values{"doc": {stageDoc}, "seo_title": {"A title"}}, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), title("Search checks")) {
+		t.Errorf("builder analyze: %d, title missing %q", rec.Code, title("Search checks"))
+	}
+
+	c, _ := pseudoEditorRig(t, nil)
+	rec = c.do("POST", "/admin/entities/"+fid(11).String()+"/analyze", "owner-token", url.Values{"name": {"Alpha service"}, "slug": {"alpha"}}, nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), title("Search checks")) {
+		t.Errorf("entity analyze: %d, title missing %q", rec.Code, title("Search checks"))
+	}
+
+	b := newBlogRig(t)
+	pseudoDefault(t, b.rig)
+	rec = b.do("POST", b.path()+"/analyze", "owner-token", b.form(t), nil)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), title("Search and answer checks")) {
+		t.Errorf("blog analyze: %d, title missing %q", rec.Code, title("Search and answer checks"))
 	}
 }

@@ -65,6 +65,9 @@ var (
 	msgSEONodeOff               = i18n.AM("admin.seo.node_off", "Off")
 	msgSEOTermJSONLDNote        = i18n.AM("admin.seo.term_jsonld_note", "The public archive page adds its own structured data: a collection page and breadcrumbs.")
 	msgSEONounTerm              = i18n.AM("admin.seo.noun_term", "term")
+	msgSEOPanelHeading          = i18n.AM("admin.seo.panel_heading", "SEO")
+	msgSEOSearchChecks          = i18n.AM("admin.seo.search_checks", "Search checks")
+	msgSEOViewSearchAnswer      = i18n.AM("admin.seo.view_search_answer", "Search and answer checks")
 )
 
 // seoCheckNames are the admin words of the panel's check names, by the stable

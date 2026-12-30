@@ -17,6 +17,21 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
+// The builder SEO routes' refusals and failures.
+var (
+	msgSEOBuilderNoSEO          = i18n.AM("admin.seo.builder_no_seo", "No SEO")
+	msgSEOBuilderPagesOnly      = i18n.AM("admin.seo.builder_pages_only", "Only pages have SEO settings.")
+	msgSEOBuilderNoPreview      = i18n.AM("admin.seo.builder_no_preview", "No preview")
+	msgSEOBuilderPreviewMissing = i18n.AM("admin.seo.builder_preview_missing", "The page preview is not available.")
+	msgSEOBuilderTooLarge       = i18n.AM("admin.seo.builder_too_large", "Too large")
+	msgSEOBuilderTooLargeBody   = i18n.AM("admin.seo.builder_too_large_body", "This page is too large to analyse.")
+	msgSEOBuilderBadRequest     = i18n.AM("admin.seo.builder_bad_request", "Bad request")
+	msgSEOBuilderUnreadable     = i18n.AM("admin.seo.builder_unreadable", "The request could not be read.")
+	msgSEOBuilderInvalidPage    = i18n.AM("admin.seo.builder_invalid_page", "Invalid page")
+	msgSEOBuilderAnalyseFailed  = i18n.AM("admin.seo.builder_analyse_failed", "The page could not be analysed.")
+	msgSEOBuilderRenderFailed   = i18n.AM("admin.seo.builder_render_failed", "The page could not be rendered for analysis.")
+)
+
 // seoGate is builderGate for pages only: a reuse block or theme part has no
 // address, so no SEO.
 func (a *Admin) seoGate(w http.ResponseWriter, r *http.Request) (*entity.Entity, *entity.EntitySchema, bool) {
@@ -25,7 +40,7 @@ func (a *Admin) seoGate(w http.ResponseWriter, r *http.Request) (*entity.Entity,
 		return nil, nil, false
 	}
 	if a.entityRole(r.Context(), e) != rolePage {
-		a.Error(w, r, http.StatusNotFound, "No SEO", "Only pages have SEO settings.")
+		a.errorT(w, r, http.StatusNotFound, msgSEOBuilderNoSEO, msgSEOBuilderPagesOnly)
 		return nil, nil, false
 	}
 	return e, sc, true
@@ -42,7 +57,7 @@ func (a *Admin) handleBuilderSEO(w http.ResponseWriter, r *http.Request) {
 	f := seoFrom(attrsMap(e.Attributes))
 	in := a.builderSEOInput(r, e, sc, f, "", "")
 	in.Mode = ModeMetaOnly
-	v := a.NewView(w, r, "SEO")
+	v := a.newViewT(w, r, msgSEOPanelHeading)
 	v.Data = struct {
 		Panel      seoPanel
 		SEO        seoForm
@@ -65,7 +80,7 @@ func (a *Admin) handleBuilderAnalyze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.deps.Content.Preview == nil {
-		a.Error(w, r, http.StatusNotFound, "No preview", "The page preview is not available.")
+		a.errorT(w, r, http.StatusNotFound, msgSEOBuilderNoPreview, msgSEOBuilderPreviewMissing)
 		return
 	}
 	// The doc travels as a form field, where each of its quotes, braces and
@@ -74,28 +89,28 @@ func (a *Admin) handleBuilderAnalyze(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			a.Error(w, r, http.StatusRequestEntityTooLarge, "Too large", "This page is too large to analyse.")
+			a.errorT(w, r, http.StatusRequestEntityTooLarge, msgSEOBuilderTooLarge, msgSEOBuilderTooLargeBody)
 			return
 		}
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The request could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgSEOBuilderBadRequest, msgSEOBuilderUnreadable)
 		return
 	}
 	doc := []byte(r.PostForm.Get("doc"))
 	if _, err := builder.Parse(doc); err != nil {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Invalid page", err.Error())
+		a.Error(w, r, http.StatusUnprocessableEntity, a.T(r, msgSEOBuilderInvalidPage), err.Error())
 		return
 	}
 	req := a.builderBase(r, e, sc, false)
 	req["attributes"].(map[string]jsontext.Value)["page_doc"] = doc
 	body, err := jsonx.Marshal(req)
 	if err != nil {
-		a.serverError(w, r, "The page could not be analysed", err)
+		a.serverErrorT(w, r, msgSEOBuilderAnalyseFailed, err)
 		return
 	}
 	rec := httptest.NewRecorder()
 	a.servePreview(rec, r, body)
 	if rec.Code != http.StatusOK {
-		a.Error(w, r, http.StatusBadGateway, "No preview", "The page could not be rendered for analysis.")
+		a.errorT(w, r, http.StatusBadGateway, msgSEOBuilderNoPreview, msgSEOBuilderRenderFailed)
 		return
 	}
 	// The idle score badge posts no seo_* fields: a form without seo_title is
@@ -105,7 +120,7 @@ func (a *Admin) handleBuilderAnalyze(w http.ResponseWriter, r *http.Request) {
 		f = seoFromForm(r)
 	}
 	in := a.builderSEOInput(r, e, sc, f, mainHTML(rec.Body.Bytes()), r.PostForm.Get("name"))
-	v := a.NewView(w, r, "Search checks")
+	v := a.newViewT(w, r, msgSEOSearchChecks)
 	v.Data = struct{ Panel seoPanel }{a.builderPanel(a.requestLocalizer(r), e, sc, in)}
 	a.Render(w, r, http.StatusOK, "entities/seopanel", v)
 }

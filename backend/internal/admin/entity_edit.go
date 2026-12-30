@@ -1077,7 +1077,7 @@ func (a *Admin) handleEntityAnalyze(w http.ResponseWriter, r *http.Request) {
 	}
 	p := a.readEntityForm(r, sc, attrsMap(e.Attributes), false)
 	p.f.ID, p.f.Status = e.ID.String(), string(e.Status)
-	v := a.NewView(w, r, "Search checks")
+	v := a.newViewT(w, r, msgSEOSearchChecks)
 	v.Data = struct{ Panel seoPanel }{a.entityPanel(r, e, sc, p.f, p.attrs)}
 	a.Render(w, r, http.StatusOK, "entities/seopanel", v)
 }
