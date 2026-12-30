@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -12,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/siteconfig"
 )
 
 // Admin text of the settings forms on a branch.
@@ -175,4 +177,81 @@ func (a *Admin) resetSetting(w http.ResponseWriter, r *http.Request, act authz.A
 	a.flashT(w, r, "success", msgSettingResetDone)
 	http.Redirect(w, r, back, http.StatusSeeOther)
 	return true
+}
+
+// branchSettingsView is what a settings page adds on a branch; the handler sets it only when the request works on a
+// branch, so the live page carries none of its markup.
+type branchSettingsView struct {
+	// Items is the hm_branch_items JSON the form posts back.
+	Items string
+	// Changed maps the path of each key changed on the branch to its live value; a key not changed has no entry.
+	Changed map[string]*branchChange
+}
+
+// branchChange is a key changed on a branch.
+type branchChange struct {
+	// Live is the live value of the key as text.
+	Live string
+}
+
+// settingText shows a JSON setting value as plain text: a string without its quotes, anything else as written.
+func settingText(v jsontext.Value) string {
+	var s string
+	if err := jsonx.Unmarshal(v, &s, jsonx.StoredLoose); err == nil {
+		return s
+	}
+	return string(v)
+}
+
+// branchSiteConfig returns the site settings as the branch shows them: live with every site_settings item of the
+// branch applied. The view is nil off a branch, where the result is a copy of live.
+func (a *Admin) branchSiteConfig(ctx context.Context, live *siteconfig.Config) (siteconfig.Config, *branchSettingsView, error) {
+	eff := *live
+	if branchFrom(ctx) == nil {
+		return eff, nil, nil
+	}
+	over, tokens, err := a.branchSettingItems(ctx, changeset.KindSiteSettings, changeset.SettingObjectSite)
+	if err != nil {
+		return eff, nil, err
+	}
+	view := &branchSettingsView{Items: tokens, Changed: map[string]*branchChange{}}
+	for path, it := range over {
+		var p changeset.SettingPayload
+		if it.Op != changeset.OpDelete {
+			if err := jsonx.Unmarshal(it.Payload, &p, jsonx.StoredLoose); err != nil {
+				return eff, nil, fmt.Errorf("failed to read the branch item: %w", err)
+			}
+		}
+		if eff, err = siteconfig.WithKey(eff, path, p.Value, it.Op == changeset.OpDelete); err != nil {
+			return eff, nil, fmt.Errorf("failed to show the branch value of %s: %w", path, err)
+		}
+		lv, _ := siteconfig.KeyValue(live, path)
+		view.Changed[path] = &branchChange{Live: settingText(lv)}
+	}
+	return eff, view, nil
+}
+
+// siteTextChanges lists the keys of posted (path to new text) that differ from the effective value eff, as
+// changes to stage, and the live value of each of them.
+func siteTextChanges(live, eff *siteconfig.Config, posted map[string]string) ([]branchSetting, map[string]jsontext.Value) {
+	paths := make([]string, 0, len(posted))
+	for p := range posted {
+		paths = append(paths, p)
+	}
+	slices.Sort(paths)
+	var changes []branchSetting
+	liveVals := map[string]jsontext.Value{}
+	for _, p := range paths {
+		nv, err := jsonx.Marshal(posted[p])
+		if err != nil {
+			continue
+		}
+		ev, _ := siteconfig.KeyValue(eff, p)
+		if changeset.SettingToken(nv) == changeset.SettingToken(ev) {
+			continue
+		}
+		changes = append(changes, branchSetting{Path: p, Value: nv})
+		liveVals[p], _ = siteconfig.KeyValue(live, p)
+	}
+	return changes, liveVals
 }

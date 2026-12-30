@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"strings"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 )
 
 // generalData is the General settings page: identity, homepage and email on
@@ -20,6 +22,9 @@ type generalData struct {
 	URLs   *urlsData
 
 	MailOn bool
+
+	// Branch is set only when the request works on a branch: the keys changed there and the form's item tokens.
+	Branch *branchSettingsView
 
 	// Tabs is the in-page strip; IdentNote is the Identity description with
 	// its link to Theme colours, built here so the href is escaped once.
@@ -57,8 +62,14 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
+	eff, view, err := a.branchSiteConfig(r.Context(), cfg)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
+	g.Branch = view
 	if g.Ident == nil {
-		d := settingsData{Site: siteFormFrom(cfg), LogoURL: cfg.LogoURL, FaviconURL: cfg.FaviconURL, Tagline: cfg.Tagline, Domain: cfg.CustomDomain}
+		d := settingsData{Site: siteFormFrom(&eff), LogoURL: eff.LogoURL, FaviconURL: eff.FaviconURL, Tagline: eff.Tagline, Domain: eff.CustomDomain}
 		d.Languages, d.Timezones = languageOptions(d.Site.Language), timezoneOptions(d.Site.Timezone)
 		g.Ident = &d
 	}
@@ -97,4 +108,64 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 	v.Section, v.Tab = "general", "general"
 	v.Data = g
 	a.Render(w, r, status, "settings/general", v)
+}
+
+// lockSiteFields settles the Identity fields a branch cannot change before the form is validated. The page
+// disables them, so an absent field takes its live value; a posted one must equal the live value or the save is
+// refused with "Switch to Live to change this." It reports whether the save may go on.
+func (a *Admin) lockSiteFields(w http.ResponseWriter, r *http.Request, f *siteForm, d *settingsData) bool {
+	cfg, err := a.loadSite(r.Context())
+	if err != nil {
+		a.serverError(w, r, "failed to load the site settings", err)
+		return false
+	}
+	live := siteFormFrom(cfg)
+	if !r.PostForm.Has("url") {
+		f.URL = live.URL
+	}
+	if !r.PostForm.Has("language") {
+		f.Language = live.Language
+	}
+	if !r.PostForm.Has("timezone") {
+		f.Timezone = live.Timezone
+	}
+	if !r.PostForm.Has("domain") {
+		d.Domain = strings.TrimSpace(cfg.CustomDomain)
+	}
+	got, want := *f, live
+	got.validate()
+	want.validate()
+	if got.URL != want.URL || got.Language != want.Language || got.Timezone != want.Timezone || d.Domain != strings.TrimSpace(cfg.CustomDomain) {
+		a.branchRefused(w, r, ErrBranchUnsupported)
+		return false
+	}
+	return true
+}
+
+// saveSiteOnBranch stages the changed Identity keys (name, tagline, logo, favicon) as branch items; the live site
+// settings are not touched. errs are the validation errors found so far.
+func (a *Admin) saveSiteOnBranch(w http.ResponseWriter, r *http.Request, f siteForm, d settingsData, errs map[string]string) {
+	if len(errs) > 0 {
+		d.Site, d.SiteErrs = f, errs
+		a.renderSiteSettings(w, r, http.StatusUnprocessableEntity, d)
+		return
+	}
+	live, err := a.loadSite(r.Context())
+	if err != nil {
+		a.serverError(w, r, "failed to load the site settings", err)
+		return
+	}
+	eff, _, err := a.branchSiteConfig(r.Context(), live)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
+	changes, liveVals := siteTextChanges(live, &eff, map[string]string{
+		"company_name": f.Name, "tagline": d.Tagline, "logo_url": d.LogoURL, "favicon_url": d.FaviconURL,
+	})
+	if a.stageSettings(w, r, authz.ActionSettingsManage, changeset.KindSiteSettings, changeset.SettingObjectSite, liveVals, changes) {
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, a.adminPath+"/settings/general#identity", http.StatusSeeOther)
 }

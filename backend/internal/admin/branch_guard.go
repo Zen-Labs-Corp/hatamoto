@@ -54,6 +54,9 @@ var branchWritable = map[string]bool{
 	"POST /media/upload": true,
 	"POST /media/{id}":   true,
 
+	// The Identity form stages name, tagline, logo and favicon as site_settings items; the handler refuses the rest.
+	"POST /settings/general/identity": true,
+
 	"POST /branches":        true,
 	"POST /branches/switch": true,
 }
