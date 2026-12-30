@@ -415,8 +415,8 @@ func TestEntityBulkConfirmForms(t *testing.T) {
 		if !strings.Contains(btn, `data-hm-bulk-confirm="Delete {n} selected entities? This cannot be undone."`) {
 			t.Errorf("English confirm text changed: %s", btn)
 		}
-		if got := scriptForms(adminEnglish, msgEntitiesBulkDeleteConfirm); got != "" {
-			t.Errorf("scriptForms(English) = %q", got)
+		if got := adminTrScript(adminEnglish, "admin.entities.bulk_delete_confirm"); got != "" {
+			t.Errorf("adminTrScript(English) = %q", got)
 		}
 	})
 }

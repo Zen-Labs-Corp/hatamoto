@@ -507,7 +507,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			{Label: l.T(msgEntitiesPublish), Action: a.adminPath + "/entities/bulk", Value: "publish"},
 			{Label: l.T(msgEntitiesMoveToDraft), Action: a.adminPath + "/entities/bulk", Value: "draft"},
 			{Label: l.T(msgEntitiesArchive), Action: a.adminPath + "/entities/bulk", Value: "archive"},
-			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm), ConfirmT: scriptForms(l, msgEntitiesBulkDeleteConfirm)},
+			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm), ConfirmPlural: true},
 		},
 		BulkURL: a.adminPath + "/entities/bulk",
 		Page:    ui.Pagination{Page: res.Page, PerPage: entitiesPerPage, Total: res.Total, BaseURL: a.adminPath + "/entities", Query: p.query()},

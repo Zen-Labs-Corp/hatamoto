@@ -270,11 +270,7 @@ func localized(v any, x any) any {
 // forms it also emits id:<form> for each form of the view's language that has pack
 // text; txn picks among them.
 func adminTrScript(v any, ids ...string) string {
-	return scriptForms(adminLocalizerOf(v), ids...)
-}
-
-// scriptForms is adminTrScript for a localizer the caller already holds.
-func scriptForms(l i18n.Localizer, ids ...string) string {
+	l := adminLocalizerOf(v)
 	if !l.Localized() {
 		return "" // English: no attribute
 	}

@@ -234,9 +234,10 @@ type BulkAction struct {
 	// number of checked rows). Without JavaScript the button posts and the
 	// handler answers with a confirmation page.
 	Confirm string
-	// ConfirmT is the data-hm-t JSON with the pack forms of Confirm for txn;
-	// "" (English, or no pack text) adds nothing.
-	ConfirmT string
+	// ConfirmPlural marks a Confirm that is admin.entities.bulk_delete_confirm:
+	// with a pack the button carries its plural forms (data-hm-t) and
+	// content.js picks the one for the ticked count with txn.
+	ConfirmPlural bool
 	// Select adds a choice that posts with the button (the button first, then
 	// the select), for one action with a target such as a language.
 	Select *BulkSelect
