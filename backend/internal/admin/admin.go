@@ -653,6 +653,7 @@ func New(d Deps) (*Admin, error) {
 		appVersion:    displayAppVersion(d.AppVersion),
 		csrfKey:       deriveCSRFKey(d.FlashKey),
 	}
+	a.wrapBranchStores()
 	a.areas, a.settings = adminAreas, settingsArea
 	if len(d.ModulePages) > 0 {
 		a.settings = moduleSettingsArea(d.ModulePages)

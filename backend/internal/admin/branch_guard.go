@@ -49,7 +49,6 @@ var branchWritable = map[string]bool{
 
 	"POST /settings/redirects":             true,
 	"POST /settings/redirects/{id}/edit":   true,
-	"POST /settings/redirects/{id}/toggle": true,
 	"POST /settings/redirects/{id}/delete": true,
 
 	"POST /media/upload": true,
