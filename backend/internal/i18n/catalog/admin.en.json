@@ -388,8 +388,16 @@
       "text": "Name"
     },
     {
+      "id": "admin.common.open",
+      "text": "Open"
+    },
+    {
       "id": "admin.common.password",
       "text": "Password"
+    },
+    {
+      "id": "admin.common.preview",
+      "text": "Preview"
     },
     {
       "id": "admin.common.sign_in",
@@ -6629,6 +6637,118 @@
     {
       "id": "admin.profile.save_continue",
       "text": "Save and continue"
+    },
+    {
+      "id": "admin.review.back_change",
+      "text": "Back to the change"
+    },
+    {
+      "id": "admin.review.back_queue",
+      "text": "Back to review"
+    },
+    {
+      "id": "admin.review.badge_no_login",
+      "text": "No admin login here"
+    },
+    {
+      "id": "admin.review.badge_sandboxed",
+      "text": "Sandboxed frame, no scripts"
+    },
+    {
+      "id": "admin.review.col_by",
+      "text": "Requested by"
+    },
+    {
+      "id": "admin.review.col_entry",
+      "text": "Entry"
+    },
+    {
+      "id": "admin.review.col_since",
+      "text": "Waiting since"
+    },
+    {
+      "id": "admin.review.frame_title",
+      "text": "Isolated preview of {name}"
+    },
+    {
+      "id": "admin.review.isolated",
+      "text": "Isolated preview"
+    },
+    {
+      "id": "admin.review.isolated_desc",
+      "text": "Drawn by core on a separate address, in a sandbox that runs no scripts."
+    },
+    {
+      "id": "admin.review.load",
+      "text": "The change could not be loaded."
+    },
+    {
+      "id": "admin.review.not_found",
+      "text": "Change not found"
+    },
+    {
+      "id": "admin.review.not_found_body",
+      "text": "That change does not exist, or it is no longer waiting for review."
+    },
+    {
+      "id": "admin.review.nothing_preview",
+      "text": "Nothing to preview"
+    },
+    {
+      "id": "admin.review.nothing_preview_body",
+      "text": "This change has no page to show. Its differences are listed on the change page."
+    },
+    {
+      "id": "admin.review.preview_gone",
+      "text": "Preview not available"
+    },
+    {
+      "id": "admin.review.preview_gone_body",
+      "text": "A change that was sent back can no longer be previewed."
+    },
+    {
+      "id": "admin.review.preview_intro",
+      "text": "Your site with this change applied, as it would look once approved."
+    },
+    {
+      "id": "admin.review.preview_title",
+      "text": "Preview: {name}"
+    },
+    {
+      "id": "admin.review.preview_unavailable",
+      "text": "Review preview is not available on this server."
+    },
+    {
+      "id": "admin.review.queue_caption",
+      "text": "Changes waiting for review"
+    },
+    {
+      "id": "admin.review.queue_empty",
+      "text": "Nothing is waiting for review."
+    },
+    {
+      "id": "admin.review.queue_empty_body",
+      "text": "Changes to published content that need a decision show up here."
+    },
+    {
+      "id": "admin.review.queue_intro",
+      "text": "Changes to published content that wait for a decision."
+    },
+    {
+      "id": "admin.review.queue_load",
+      "text": "The review queue could not be loaded."
+    },
+    {
+      "id": "admin.review.stage",
+      "text": "Stage {n} of {total}: {name}"
+    },
+    {
+      "id": "admin.review.unavailable",
+      "text": "Review is not available on this server."
+    },
+    {
+      "id": "admin.review.unknown",
+      "text": "Unknown"
     },
     {
       "id": "admin.security.add_passkey",

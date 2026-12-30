@@ -1,4 +1,4 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Review" "Description" "Changes to published content that wait for a decision."}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.nav.review") "Description" (tr $ "admin.review.queue_intro") "V" $}}
 {{template "hm/table" .Table}}
 {{end}}{{end}}

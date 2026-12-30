@@ -400,11 +400,9 @@
       }
     },
     "web/admin/pages/review": {
-      "total": 37,
+      "total": 26,
       "files": {
-        "detail.html": 26,
-        "preview.html": 9,
-        "queue.html": 2
+        "detail.html": 26
       }
     },
     "web/admin/pages/schemas": {

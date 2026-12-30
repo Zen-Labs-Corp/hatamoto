@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,10 +12,29 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/reviewstate"
 )
 
 const reviewPerPage = 25
+
+var (
+	msgReviewUnavailable   = i18n.AM("admin.review.unavailable", "Review is not available on this server.")
+	msgReviewQueueLoad     = i18n.AM("admin.review.queue_load", "The review queue could not be loaded.")
+	msgReviewLoad          = i18n.AM("admin.review.load", "The change could not be loaded.")
+	msgReviewQueueCaption  = i18n.AM("admin.review.queue_caption", "Changes waiting for review")
+	msgReviewColEntry      = i18n.AM("admin.review.col_entry", "Entry")
+	msgReviewColBy         = i18n.AM("admin.review.col_by", "Requested by")
+	msgReviewColSince      = i18n.AM("admin.review.col_since", "Waiting since")
+	msgReviewQueueEmpty    = i18n.AM("admin.review.queue_empty", "Nothing is waiting for review.")
+	msgReviewQueueEmptyBod = i18n.AM("admin.review.queue_empty_body", "Changes to published content that need a decision show up here.")
+	msgReviewUnknown       = i18n.AM("admin.review.unknown", "Unknown")
+	msgReviewStage         = i18n.AM("admin.review.stage", "Stage {n} of {total}: {name}")
+	msgReviewNotFound      = i18n.AM("admin.review.not_found", "Change not found")
+	msgReviewNotFoundBody  = i18n.AM("admin.review.not_found_body", "That change does not exist, or it is no longer waiting for review.")
+	msgReviewBackQueue     = i18n.AM("admin.review.back_queue", "Back to review")
+	msgReviewBackChange    = i18n.AM("admin.review.back_change", "Back to the change")
+)
 
 // mountReview registers the review queue and the decisions on it. The queue is
 // for people who may decide; a change's page also opens for the person who sent
@@ -43,7 +61,7 @@ type reviewQueuePage struct{ Table ui.Table }
 func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 	rv := a.deps.Review
 	if rv == nil {
-		a.unavailable(w, r, "Review")
+		a.unavailableT(w, r, msgReviewUnavailable)
 		return
 	}
 	page := pageParam(r)
@@ -65,15 +83,16 @@ func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 		rows, total, err = rv.Queue(r.Context(), reviewPerPage, (page-1)*reviewPerPage)
 	}
 	if err != nil {
-		a.serverError(w, r, "The review queue could not be loaded", err)
+		a.serverErrorT(w, r, msgReviewQueueLoad, err)
 		return
 	}
+	v := a.newViewT(w, r, msgNavReview)
 	loc, now := a.siteLocation(r.Context()), time.Now()
 	t := ui.Table{
-		ID: "review-queue", Caption: "Changes waiting for review", BaseURL: a.reviewURL(),
-		Columns: []ui.Col{{Key: "entry", Label: "Entry", Role: "title"}, {Key: "by", Label: "Requested by"}, {Key: "since", Label: "Waiting since"}},
+		ID: "review-queue", Caption: v.T(msgReviewQueueCaption), BaseURL: a.reviewURL(),
+		Columns: []ui.Col{{Key: "entry", Label: v.T(msgReviewColEntry), Role: "title"}, {Key: "by", Label: v.T(msgReviewColBy)}, {Key: "since", Label: v.T(msgReviewColSince)}},
 		Page:    ui.Pagination{Page: page, PerPage: reviewPerPage, Total: total, BaseURL: a.reviewURL()},
-		Empty:   ui.Empty{Icon: "check", Title: "Nothing is waiting for review.", Body: "Changes to published content that need a decision show up here."},
+		Empty:   ui.Empty{Icon: "check", Title: v.T(msgReviewQueueEmpty), Body: v.T(msgReviewQueueEmptyBod)},
 	}
 	for _, p := range rows {
 		if !grouped && !visible(p) { // with groups, visibleQueue already filtered
@@ -82,19 +101,18 @@ func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 		open := a.reviewURL("/", strconv.FormatInt(p.ID, 10))
 		who := p.RequesterName
 		if who == "" {
-			who = "Unknown"
+			who = v.T(msgReviewUnknown)
 		}
 		var notes []string
-		if label := stageLabel(p.Stage); label != "" {
+		if label := stageLabel(v.localizer(), p.Stage); label != "" {
 			notes = []string{label}
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: strconv.FormatInt(p.ID, 10), Label: p.EntityName, Cells: []ui.Cell{
 			{Text: p.EntityName, Link: open, Clip: true, Notes: notes},
 			{Text: who},
 			{Text: relTime(now, p.Since), Title: fmtDateTime(p.Since.In(loc)), Nowrap: true},
-		}, Actions: []ui.Action{{Label: "Open", Href: open, Button: true}}})
+		}, Actions: []ui.Action{{Label: v.T(msgCommonOpen), Href: open, Button: true}}})
 	}
-	v := a.NewView(w, r, "Review")
 	v.Data = reviewQueuePage{Table: t}
 	a.Render(w, r, http.StatusOK, "review/queue", v)
 }
@@ -149,7 +167,7 @@ func reviewID(r *http.Request) (int64, bool) {
 
 // reviewMissing answers a change that does not exist or is no longer waiting.
 func (a *Admin) reviewMissing(w http.ResponseWriter, r *http.Request) {
-	a.ErrorBack(w, r, http.StatusNotFound, "Change not found", "That change does not exist, or it is no longer waiting for review.", a.reviewURL(), "Back to review")
+	a.errorBackT(w, r, http.StatusNotFound, msgReviewNotFound, msgReviewNotFoundBody, a.reviewURL(), msgReviewBackQueue)
 }
 
 // loadReview reads the change of the path for a person who may see it: a decider
@@ -157,7 +175,7 @@ func (a *Admin) reviewMissing(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) loadReview(w http.ResponseWriter, r *http.Request) (ReviewDetail, bool) {
 	rv := a.deps.Review
 	if rv == nil {
-		a.unavailable(w, r, "Review")
+		a.unavailableT(w, r, msgReviewUnavailable)
 		return ReviewDetail{}, false
 	}
 	id, ok := reviewID(r)
@@ -171,7 +189,7 @@ func (a *Admin) loadReview(w http.ResponseWriter, r *http.Request) (ReviewDetail
 		a.reviewMissing(w, r)
 		return d, false
 	case err != nil:
-		a.serverError(w, r, "The change could not be loaded", err)
+		a.serverErrorT(w, r, msgReviewLoad, err)
 		return d, false
 	}
 	if !a.isRequester(r, d) && !a.mayDecideStage(r.Context(), d.EntityID, d.Stage) {
@@ -198,11 +216,11 @@ func (a *Admin) mayDecideStage(ctx context.Context, entityID string, st ReviewSt
 }
 
 // stageLabel is "Stage n of m: Name", or "" for no stage and for the single default stage (today's look).
-func stageLabel(st ReviewStage) string {
+func stageLabel(l i18n.Localizer, st ReviewStage) string {
 	if st.Total == 0 || (st.Total == 1 && st.Name == reviewstate.DefaultStageName) {
 		return ""
 	}
-	return fmt.Sprintf("Stage %d of %d: %s", st.Index+1, st.Total, st.Name)
+	return l.T(msgReviewStage, i18n.A("n", strconv.Itoa(st.Index+1)), i18n.A("total", strconv.Itoa(st.Total)), i18n.A("name", st.Name))
 }
 
 func (a *Admin) isRequester(r *http.Request, d ReviewDetail) bool {
@@ -279,7 +297,7 @@ func (a *Admin) renderReviewDetail(w http.ResponseWriter, r *http.Request, statu
 		p.Callout = append(p.Callout, reviewCallout{"warning", "This entry changed after it was sent for review. Send it back so it can be redone."})
 	}
 	if !d.Rejected {
-		if label := stageLabel(d.Stage); label != "" {
+		if label := stageLabel(a.requestLocalizer(r), d.Stage); label != "" {
 			body := label + "."
 			if d.Stage.Group != reviewstate.DefaultGroup && d.NeedsGroup == "" {
 				body += " Waiting for: group " + d.Stage.Group + "."
