@@ -2531,6 +2531,22 @@
       "text": "Shown when the pointer rests on the element."
     },
     {
+      "id": "admin.js.bs_fact_entry",
+      "text": "Entry: {label}"
+    },
+    {
+      "id": "admin.js.bs_fact_pick",
+      "text": "Pick…"
+    },
+    {
+      "id": "admin.js.bs_fact_pick_aria",
+      "text": "Pick an entry and field"
+    },
+    {
+      "id": "admin.js.bs_fact_preview",
+      "text": "Preview: {label}: {value}"
+    },
+    {
       "id": "admin.js.bs_fg_corners",
       "text": "Corners & border"
     },
