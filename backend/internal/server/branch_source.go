@@ -281,8 +281,9 @@ func (c branchRel) menuItems() string {
 		` 'position', it.ord - 1,` +
 		` 'open_in_new_tab', coalesce((CASE WHEN pg_catalog.jsonb_typeof(it.v->'` + menuKeyNewTab + `') = 'boolean' THEN (` + key(menuKeyNewTab) + `)::pg_catalog.bool END), false),` +
 		` 'css_classes', ` + key(menuKeyClasses) + `,` +
-		` 'attrs', coalesce(it.v->'` + menuKeyAttrs + `', '{}'::pg_catalog.jsonb))`
-	branch := `SELECT r.* FROM (SELECT ci.payload, coalesce(` + uuidOf(`ci.target_id`) + `, ` +
+		` 'attrs', coalesce(it.v->'` + menuKeyAttrs + `', '{}'::pg_catalog.jsonb),` +
+		` 'created_at', coalesce(m.saved_at, pg_catalog.now()), 'updated_at', coalesce(m.saved_at, pg_catalog.now()))`
+	branch := `SELECT r.* FROM (SELECT ci.payload, ci.saved_at, coalesce(` + uuidOf(`ci.target_id`) + `, ` +
 		`(CASE WHEN ` + newGuard + ` THEN ` + newID + `::pg_catalog.uuid END)) AS mid` +
 		` FROM public.hatamoto_changeset_items ci WHERE ` + c.where(changeset.KindMenu) + ` AND ci.op = 'upsert') m` +
 		` CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(` +
