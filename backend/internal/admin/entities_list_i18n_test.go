@@ -1,10 +1,13 @@
 package admin
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"html/template"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -363,6 +366,57 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 		body := c.do("GET", "/admin/entities?q=Alpha", "owner-token", nil, nil).Body.String()
 		if want := i18n.Format(P("{n} entity"), n(1)); !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
+		}
+	})
+}
+
+func TestEntityBulkConfirmForms(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	deleteButton := func(body string) string {
+		i := strings.Index(body, "data-hm-bulk-confirm")
+		if i < 0 {
+			t.Fatal("the list has no bulk delete button")
+		}
+		start := strings.LastIndex(body[:i], "<button")
+		end := i + strings.Index(body[i:], ">")
+		return body[start:end]
+	}
+
+	t.Run("pack", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		btn := deleteButton(c.do("GET", "/admin/entities", "owner-token", nil, nil).Body.String())
+		m := regexp.MustCompile(` data-hm-t="([^"]*)"`).FindStringSubmatch(btn)
+		if m == nil {
+			t.Fatalf("no data-hm-t on %s", btn)
+		}
+		var forms map[string]string
+		if err := json.Unmarshal([]byte(html.UnescapeString(m[1])), &forms); err != nil {
+			t.Fatal(err)
+		}
+		for id, en := range map[string]string{
+			"admin.entities.bulk_delete_confirm":     "Delete {n} selected entities? This cannot be undone.",
+			"admin.entities.bulk_delete_confirm:one": "Delete {n} selected entity? This cannot be undone.",
+		} {
+			if forms[id] != P(en) {
+				t.Errorf("%s = %q, want %q", id, forms[id], P(en))
+			}
+		}
+	})
+
+	t.Run("english", func(t *testing.T) {
+		t.Parallel()
+		c := newContentRig(t)
+		btn := deleteButton(c.do("GET", "/admin/entities", "owner-token", nil, nil).Body.String())
+		if strings.Contains(btn, "data-hm-t=") {
+			t.Errorf("English button carries data-hm-t: %s", btn)
+		}
+		if !strings.Contains(btn, `data-hm-bulk-confirm="Delete {n} selected entities? This cannot be undone."`) {
+			t.Errorf("English confirm text changed: %s", btn)
+		}
+		if got := scriptForms(adminEnglish, msgEntitiesBulkDeleteConfirm); got != "" {
+			t.Errorf("scriptForms(English) = %q", got)
 		}
 	})
 }

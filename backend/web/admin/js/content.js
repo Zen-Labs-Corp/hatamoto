@@ -479,8 +479,11 @@ document.addEventListener("click", (evt) => {
   if (!btn) return;
   const ids = [...btn.closest(".hm-tablecard").querySelectorAll("[data-hm-row-select]:checked")].map((c) => c.value);
   if (ids.length === 0) return;
+  const message = btn.dataset.hmT
+    ? txn(btn, "admin.entities.bulk_delete_confirm", ids.length, "Delete {n} selected entities? This cannot be undone.", "Delete {n} selected entity? This cannot be undone.")
+    : btn.dataset.hmBulkConfirm.replace("{n}", String(ids.length));
   const opened = openConfirm({
-    action: btn.getAttribute("formaction"), message: btn.dataset.hmBulkConfirm.replace("{n}", String(ids.length)),
+    action: btn.getAttribute("formaction"), message,
     okLabel: btn.dataset.hmConfirmLabel || undefined, title: btn.dataset.hmConfirmTitle, danger: true, opener: btn,
     fields: [["action", btn.value], ["confirmed", "1"], ["back", location.pathname + location.search], ...ids.map((id) => ["id", id])],
   });

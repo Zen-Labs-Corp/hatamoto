@@ -140,7 +140,7 @@ var (
 	msgEntitiesPublish            = i18n.AM("admin.entities.publish", "Publish")
 	msgEntitiesMoveToDraft        = i18n.AM("admin.entities.move_to_draft", "Move to draft")
 	msgEntitiesArchive            = i18n.AM("admin.entities.archive", "Archive")
-	msgEntitiesBulkDeleteConfirm  = i18n.AM("admin.entities.bulk_delete_confirm", "Delete {n} selected entities? This cannot be undone.")
+	msgEntitiesBulkDeleteConfirm  = i18n.AP("admin.entities.bulk_delete_confirm", "Delete {n} selected entities? This cannot be undone.", "one", "Delete {n} selected entity? This cannot be undone.")
 	msgEntitiesRowSettings        = i18n.AM("admin.entities.row_settings", "Settings")
 	msgEntitiesUnpublish          = i18n.AM("admin.entities.unpublish", "Unpublish")
 	msgEntitiesUnpublishRemoves   = i18n.AM("admin.entities.unpublish_removes", "Unpublishing removes it from those pages.")
@@ -507,7 +507,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			{Label: l.T(msgEntitiesPublish), Action: a.adminPath + "/entities/bulk", Value: "publish"},
 			{Label: l.T(msgEntitiesMoveToDraft), Action: a.adminPath + "/entities/bulk", Value: "draft"},
 			{Label: l.T(msgEntitiesArchive), Action: a.adminPath + "/entities/bulk", Value: "archive"},
-			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm)},
+			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm), ConfirmT: scriptForms(l, msgEntitiesBulkDeleteConfirm)},
 		},
 		BulkURL: a.adminPath + "/entities/bulk",
 		Page:    ui.Pagination{Page: res.Page, PerPage: entitiesPerPage, Total: res.Total, BaseURL: a.adminPath + "/entities", Query: p.query()},

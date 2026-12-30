@@ -1016,7 +1016,10 @@
     },
     {
       "id": "admin.entities.bulk_delete_confirm",
-      "text": "Delete {n} selected entities? This cannot be undone."
+      "text": "Delete {n} selected entities? This cannot be undone.",
+      "plural": {
+        "one": "Delete {n} selected entity? This cannot be undone."
+      }
     },
     {
       "id": "admin.entities.bulk_delete_label",
