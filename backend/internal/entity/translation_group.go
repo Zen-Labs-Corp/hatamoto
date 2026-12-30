@@ -342,6 +342,40 @@ func (s *GroupStore) LiveSiblings(ctx context.Context, id uuid.UUID, tags []stri
 	return out, rows.Err()
 }
 
+// LiveTranslations returns, for each of ids, the published copies of its
+// translation group whose locale is in tags (the id itself included when its
+// locale matches), keyed by the asked id and ordered by locale. An id without a
+// group or not published maps to nothing. One query; reads follow the
+// context's content source.
+func (s *GroupStore) LiveTranslations(ctx context.Context, ids []uuid.UUID, tags []string) (map[uuid.UUID][]Sibling, error) {
+	out := map[uuid.UUID][]Sibling{}
+	if len(ids) == 0 || len(tags) == 0 {
+		return out, nil
+	}
+	rows, err := s.db.Query(ctx, contentsource.Shadow(ctx, `
+		SELECT src.id, e.id, e.locale, e.slug, s.slug, e.parent_id
+		FROM hatamoto_entities src
+		JOIN hatamoto_entities e ON e.translation_group = src.translation_group
+		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
+		WHERE src.id = ANY($1)
+		  AND e.status = 'published' AND e.variant_key IS NULL
+		  AND e.locale = ANY($2)
+		ORDER BY src.id, e.locale`), ids, tags)
+	if err != nil {
+		return nil, fmt.Errorf("list live translations: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var asked uuid.UUID
+		var sb Sibling
+		if err := rows.Scan(&asked, &sb.ID, &sb.Locale, &sb.Slug, &sb.SchemaSlug, &sb.ParentID); err != nil {
+			return nil, fmt.Errorf("scan live translation: %w", err)
+		}
+		out[asked] = append(out[asked], sb)
+	}
+	return out, rows.Err()
+}
+
 // GroupsFor returns group and locale for those of ids that are in a group with
 // at least one other member, keyed by entity id.
 func (s *GroupStore) GroupsFor(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]GroupMember, error) {
