@@ -1,4 +1,5 @@
 // Branches (A1, A2, A4): the top-bar switcher, the strip, saves that go to the branch (content and site settings), live-only areas and the cap.
+// A1, A2, A4 of br-conflicts: the grouped Branch page with Live (now) and Branch columns, Keep branch, Take live, Edit and the Conflicts count.
 // Owner makes the branch, edits a published page and a menu on it and checks that a visitor with no cookies sees no
 // change. A seeded editor (QA_EDITOR_EMAIL) then switches to the same branch and sees the strip.
 // Run: SHOTS=<dir> bash scripts/admin-qa/run-local.sh branches.mjs   Exit 1 on any problem.
@@ -124,6 +125,82 @@ const branchPage = await text(p);
 check(branchPage.includes(PAGE) || branchPage.includes(NEW_TITLE), "the Branch page lists the page");
 check(/menu/i.test(branchPage), "the Branch page lists the menu");
 await shot(p, "04-branch-page.png");
+
+// Review (A1): the Branch page groups the changes, with a Live (now) and a Branch column, at desktop and mobile width.
+const branchUrl = p.url();
+const reviewText = await text(p);
+check(/Pages \(\d+\)/.test(reviewText), "the Branch page has a Pages group with a count", reviewText.slice(0, 200));
+check(/Menus \(\d+\)/.test(reviewText), "the Branch page has a Menus group with a count");
+check(reviewText.includes("Live (now)") && reviewText.includes("Branch"), "the Branch page has a Live (now) and a Branch column");
+await shot(p, "11-review-desktop.png");
+await p.setViewportSize(sizes[390]);
+await p.goto(branchUrl);
+await shot(p, "12-review-mobile.png");
+await p.setViewportSize(sizes[1440]);
+
+// Review (A2): the same pages change on Live, so each branch change conflicts. Three pages: Keep branch, Take live, Edit.
+await p.goto(`${base}${admin}/entities`);
+const hrefs = [...new Set(await p.locator(`main a[href*="/entities/"]`).evaluateAll((as) => as.map((a) => a.getAttribute("href"))))]
+  .filter((h) => /\/entities\/[0-9a-f-]{36}/.test(h))
+  .map((h) => h.match(/\/entities\/([0-9a-f-]{36})/)[1]);
+const ids = [pageId, ...hrefs.filter((i) => i !== pageId)].slice(0, 3);
+const live = await session(OWNER); // its own session, so it stays on Live
+for (const [i, id] of ids.entries()) {
+  if (i > 0) {
+    await p.goto(`${base}${admin}/entities/${id}`);
+    await p.locator("main form #name").first().fill(`QA branch title ${i}`);
+    await saveToBranch(p);
+  }
+  await live.goto(`${base}${admin}/entities/${id}`);
+  await live.locator("main form #name").first().fill(`QA live title ${i}`);
+  await Promise.all([live.waitForLoadState("load"), live.getByRole("button", { name: /^(Save|Update)\b/ }).first().click()]);
+  await live.waitForLoadState("load");
+}
+await p.goto(branchUrl);
+const conflicted = await text(p);
+check(conflicted.includes("Changed on live since"), 'the Branch page shows "Changed on live since"', conflicted.slice(0, 200));
+const badges = () => p.getByText("Changed on live since").count();
+const total = await badges();
+check(total === ids.length, "one conflict badge for each page changed on Live", `${total} of ${ids.length}`);
+await shot(p, "13-conflicts-desktop.png");
+await p.setViewportSize(sizes[390]);
+await p.goto(branchUrl);
+await shot(p, "14-conflicts-mobile.png");
+await p.setViewportSize(sizes[1440]);
+
+// A4: the Branches list counts the same conflicts.
+await p.goto(`${base}${admin}/branches`);
+const row = p.locator("main table tbody tr", { hasText: BRANCH }).first();
+const cells = (await row.locator("td").allInnerTexts()).map((t) => t.trim());
+check(cells.includes(String(total)), "the Branches list Conflicts cell equals the Branch page count", cells.join(" | "));
+await shot(p, "15-branches-conflicts.png");
+
+// Keep branch on the first page: the conflict goes.
+await p.goto(branchUrl);
+await Promise.all([p.waitForLoadState("load"), p.getByRole("button", { name: "Keep branch" }).first().click()]);
+await p.waitForLoadState("load");
+check((await badges()) === total - 1, "Keep branch settles one conflict", `${await badges()} left`);
+await shot(p, "16-after-keep.png");
+
+// Take live on the next one, after the confirm dialog: the item is gone from the branch.
+if (total > 1) {
+  await p.goto(branchUrl);
+  await p.getByRole("button", { name: "Take live" }).first().click();
+  await Promise.all([p.waitForLoadState("load"), p.locator("dialog#hm-confirm[open] [data-hm-confirm-ok]").click()]);
+  await p.waitForLoadState("load");
+  check((await badges()) === total - 2, "Take live drops the conflicting change", `${await badges()} left`);
+  await shot(p, "17-after-take-live.png");
+}
+
+// Edit on the last one opens the editor with the Live (now) card.
+if (total > 2) {
+  await p.goto(branchUrl);
+  await p.getByRole("button", { name: "Edit", exact: true }).or(p.getByRole("link", { name: "Edit", exact: true })).first().click();
+  await p.waitForLoadState("load");
+  check((await p.locator("#branch-live").count()) === 1, "Edit opens the editor with the Live (now) card", p.url());
+  await shot(p, "18-edit-live-now.png");
+}
+await live.context().close();
 
 // A4: live-only areas, then the cap.
 for (const [label, seg] of LIVE_ONLY) {
