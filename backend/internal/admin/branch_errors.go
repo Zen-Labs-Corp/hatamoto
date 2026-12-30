@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"hatamoto.dev/core/internal/branch"
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/i18n"
 )
@@ -12,6 +13,9 @@ import (
 var (
 	msgBranchStaleTitle = i18n.AM("admin.branch.stale_title", "Someone saved first")
 	msgBranchStale      = i18n.AM("admin.branch.stale", "{name} saved this on the branch at {time}. Reload to see their version.")
+	msgBranchGoneTitle  = i18n.AM("admin.branch.gone_title", "Branch closed")
+	msgBranchGone       = i18n.AM("admin.branch.gone", "This branch was merged or discarded. Switch to Live. Nothing was saved.")
+	msgBranchRemoved    = i18n.AM("admin.branch.removed", "This was removed from the branch. Reload to see the current version.")
 	msgBranchSomeone    = i18n.AM("admin.branch.someone", "Someone")
 )
 
@@ -19,6 +23,8 @@ var (
 func (a *Admin) branchAnswer(r *http.Request, err error) (title, message string, ok bool) {
 	var stale *changeset.BranchStaleError
 	switch {
+	case errors.As(err, &stale) && stale.SavedBy == nil && stale.SavedAt.IsZero():
+		return a.T(r, msgBranchStaleTitle), a.T(r, msgBranchRemoved), true
 	case errors.As(err, &stale):
 		name := a.userLabel(r, stale.SavedBy)
 		if name == "" {
@@ -26,6 +32,8 @@ func (a *Admin) branchAnswer(r *http.Request, err error) (title, message string,
 		}
 		when := fmtDateTime(stale.SavedAt.In(a.siteLocation(r.Context())))
 		return a.T(r, msgBranchStaleTitle), a.T(r, msgBranchStale, i18n.Arg{Name: "name", Value: name}, i18n.Arg{Name: "time", Value: when}), true
+	case errors.Is(err, changeset.ErrBranchClosed), errors.Is(err, branch.ErrNotOpen):
+		return a.T(r, msgBranchGoneTitle), a.T(r, msgBranchGone), true
 	case errors.Is(err, ErrBranchUnsupported):
 		return a.T(r, msgBranchLiveOnlyTitle), a.T(r, msgBranchLiveOnly), true
 	}
@@ -33,7 +41,7 @@ func (a *Admin) branchAnswer(r *http.Request, err error) (title, message string,
 }
 
 // branchRefused writes the branch answer for err and reports whether it did: a stale item (409, names who saved
-// last) or an operation a branch cannot carry (409, "Switch to Live to change this."). A fetch request gets JSON.
+// last), a closed branch (409) or an operation a branch cannot carry (409, "Switch to Live to change this."). A fetch request gets JSON.
 func (a *Admin) branchRefused(w http.ResponseWriter, r *http.Request, err error) bool {
 	title, message, ok := a.branchAnswer(r, err)
 	if !ok {

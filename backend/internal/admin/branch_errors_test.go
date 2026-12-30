@@ -1,7 +1,10 @@
 package admin
 
 import (
+	"fmt"
+	"hatamoto.dev/core/internal/changeset"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -75,5 +78,24 @@ func TestBranchScheduleHidden(t *testing.T) {
 	live := newContentRig(t)
 	if body := live.do(http.MethodGet, path, "owner-token", nil, nil).Body.String(); !strings.Contains(body, `name="schedule"`) {
 		t.Error("the schedule field is missing off a branch")
+	}
+}
+
+func TestBranchAnswerClosedAndRemoved(t *testing.T) {
+	g, _, _ := branchRig(t)
+	r := httptest.NewRequest(http.MethodPost, "/admin/entities", nil)
+	for _, err := range []error{changeset.ErrBranchClosed, branch.ErrNotOpen, fmt.Errorf("stage: %w", changeset.ErrBranchClosed)} {
+		_, msg, ok := g.a.branchAnswer(r, err)
+		if !ok || !strings.Contains(msg, "merged or discarded") {
+			t.Errorf("branchAnswer(%v) = %q, %v; want the closed branch text", err, msg, ok)
+		}
+	}
+	_, msg, ok := g.a.branchAnswer(r, &changeset.BranchStaleError{})
+	if !ok || !strings.Contains(msg, "removed from the branch") || strings.Contains(msg, "0001") {
+		t.Errorf("stale item without a time = %q, want the removed text without a date", msg)
+	}
+	var w = httptest.NewRecorder()
+	if !g.a.branchRefused(w, r, changeset.ErrBranchClosed) || w.Code != http.StatusConflict {
+		t.Errorf("closed branch = %d, want 409", w.Code)
 	}
 }

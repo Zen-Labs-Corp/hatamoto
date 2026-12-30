@@ -347,6 +347,14 @@
       "text": "The branch could not be created."
     },
     {
+      "id": "admin.branch.gone",
+      "text": "This branch was merged or discarded. Switch to Live. Nothing was saved."
+    },
+    {
+      "id": "admin.branch.gone_title",
+      "text": "Branch closed"
+    },
+    {
       "id": "admin.branch.heading_suffix",
       "text": "(on branch {name})"
     },
@@ -437,6 +445,10 @@
     {
       "id": "admin.branch.page_title",
       "text": "Branch"
+    },
+    {
+      "id": "admin.branch.removed",
+      "text": "This was removed from the branch. Reload to see the current version."
     },
     {
       "id": "admin.branch.save",
