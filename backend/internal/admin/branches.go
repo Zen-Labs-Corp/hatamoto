@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/previewsite"
 )
 
 // Text read only by the branch templates.
@@ -86,6 +87,9 @@ type branchFacts struct {
 	// Chips are the owner, the creation time and the number of changes.
 	Chips []string
 	Table ui.Table
+	// Actions are the page header buttons; Link is the Share preview link dialog, nil when the user may not share.
+	Actions []ui.Button
+	Link    *branchLinkForm
 }
 
 // mountBranches registers the Branches list, create, switch and the Branch page; they answer 404 when branches are off.
@@ -95,6 +99,7 @@ func (a *Admin) mountBranches(authed *httpx.Group) {
 	g.HandleFunc("POST /", a.handleBranchCreate)
 	g.HandleFunc("POST /switch", a.handleBranchSwitch)
 	g.HandleFunc("GET /{id}", a.handleBranch)
+	g.HandleFunc("POST /{id}/preview-link", a.handleBranchPreviewLink)
 }
 
 // branchesOn reports whether branches are on, and answers 404 when they are not.
@@ -285,6 +290,11 @@ func (a *Admin) handleBranch(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, "The branch could not be loaded", err)
 		return
 	}
+	a.renderBranch(w, r, http.StatusOK, b, branchLinkForm{})
+}
+
+// renderBranch draws the Branch page of b with the items saved on it; form is the answer of the last Share preview link submit.
+func (a *Admin) renderBranch(w http.ResponseWriter, r *http.Request, status int, b *branch.Branch, form branchLinkForm) {
 	items, err := a.deps.Branches.Items(r.Context(), b.ID)
 	if err != nil {
 		a.serverError(w, r, "The branch could not be loaded", err)
@@ -326,12 +336,27 @@ func (a *Admin) handleBranch(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, b.Name)
 	v.Crumbs = []Crumb{{Label: a.T(r, msgBranchesTitle), Href: a.adminPath + "/branches"}, {Label: b.Name}}
-	v.Data = branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Table: t, Chips: []string{
+	facts := branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Table: t, Chips: []string{
 		a.T(r, msgBranchChipOwner, i18n.Arg{Name: "name", Value: b.OwnerName}),
 		a.T(r, msgBranchChipCreated, i18n.Arg{Name: "when", Value: b.CreatedAt.In(loc).Format("2 Jan 2006 15:04")}),
 		a.T(r, msgBranchChipChanges, i18n.N(b.Changes)),
 	}}
-	a.Render(w, r, http.StatusOK, "branches/show", v)
+	if a.mayShareBranch(r.Context(), b) {
+		form.Action = a.adminPath + "/branches/" + b.ID.String() + "/preview-link"
+		if form.Name == "" {
+			form.Name = a.T(r, msgBranchShareName, i18n.Arg{Name: "name", Value: b.Name})
+		}
+		if form.Lifetimes == nil {
+			form.Lifetimes = previewLifetimeItems(previewsite.DefaultLifetime)
+		}
+		facts.Link = &form
+		facts.Actions = []ui.Button{{Label: a.T(r, msgBranchShareButton), Href: a.adminPath + "/branches/" + b.ID.String(), Icon: "link", Attrs: map[string]string{"data-hm-open": "branch-preview-link"}}}
+	}
+	v.Data = facts
+	if form.Secret != nil {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	a.Render(w, r, status, "branches/show", v)
 }
 
 // savedBy is the name of whoever saved an item, "" when unknown.

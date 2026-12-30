@@ -475,6 +475,66 @@
       "text": "Saved to branch."
     },
     {
+      "id": "admin.branch.share_button",
+      "text": "Share preview link"
+    },
+    {
+      "id": "admin.branch.share_create",
+      "text": "Create link"
+    },
+    {
+      "id": "admin.branch.share_default_name",
+      "text": "Branch {name}"
+    },
+    {
+      "id": "admin.branch.share_desc",
+      "text": "Visitors see this branch, read-only, without signing in. The link is never cached or indexed."
+    },
+    {
+      "id": "admin.branch.share_err_many",
+      "text": "Revoke an old preview site first."
+    },
+    {
+      "id": "admin.branch.share_err_name",
+      "text": "Enter a name of 1 to 120 characters."
+    },
+    {
+      "id": "admin.branch.share_err_ttl",
+      "text": "Pick how long the link works."
+    },
+    {
+      "id": "admin.branch.share_expires",
+      "text": "Expires {when}"
+    },
+    {
+      "id": "admin.branch.share_failed_title",
+      "text": "The link was not made"
+    },
+    {
+      "id": "admin.branch.share_lifetime",
+      "text": "How long the link works"
+    },
+    {
+      "id": "admin.branch.share_name_label",
+      "text": "Name"
+    },
+    {
+      "id": "admin.branch.share_password_help",
+      "text": "Optional. Visitors type it once."
+    },
+    {
+      "id": "admin.branch.share_password_label",
+      "text": "Password"
+    },
+    {
+      "id": "admin.branch.share_ready",
+      "text": "Link ready"
+    },
+    {
+      "id": "admin.branch.share_title",
+      "text": "Share a preview link"
+    },
+    {
       "id": "admin.branch.show_closed",
       "text": "Show merged and discarded"
     },

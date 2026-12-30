@@ -122,9 +122,16 @@ func TestBranchPagesGolden(t *testing.T) {
 		{ID: 2, Kind: changeset.KindEntity, Op: changeset.OpUpsert, SourceKey: "branch:00000000-0000-4000-8000-0000000000e2", Payload: []byte(`{"name":"Spring landing"}`), Rev: 1, SavedAt: time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)},
 	}
 	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	// A second rig has preview sites on and the editor owns the branch, so its Branch page offers Share preview link.
+	shared := newRig(t, func(d *Deps) { d.Branches = fake; d.PreviewSites = &fakeSites{} })
+	b.OwnerID = shared.sessions.byToken["editor-token"].UserID
 
 	for _, c := range []struct{ path, golden string }{{"/admin/branches", "pages/branches.html"}, {"/admin/branches/" + b.ID.String(), "pages/branch.html"}} {
-		rec := g.do(http.MethodGet, c.path, "editor-token", nil, nil)
+		rig := g
+		if c.golden == "pages/branch.html" {
+			rig = shared
+		}
+		rec := rig.do(http.MethodGet, c.path, "editor-token", nil, nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s = %d", c.path, rec.Code)
 		}
