@@ -19,6 +19,8 @@ const (
 	ActionAuditRead Action = "audit.read"
 	// ActionAuthorManage is the "author.manage" action.
 	ActionAuthorManage Action = "author.manage"
+	// ActionBranchUse is the "branch.use" action: create a branch, switch to it and see the Branches list and Branch page.
+	ActionBranchUse Action = "branch.use"
 	// ActionBuilderBlockManage is the "builder.block.manage" action.
 	ActionBuilderBlockManage Action = "builder.block.manage"
 	// ActionBuilderPresetCreate is the "builder.preset.create" action.

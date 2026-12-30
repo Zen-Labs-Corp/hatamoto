@@ -187,3 +187,4 @@ internal/server/server_core.go inline site.write roles=owner,editor  # middlewar
 internal/entity/service.go inline entity.review.request roles=owner,editor  # asked instead of entity.update/entity.publish when the review gate holds a change
 internal/reviewflow/gate.go inline entity.review.bypass roles=owner  # Plan: who publishes without review
 internal/reviewflow/decide.go inline entity.review.decide roles=owner,editor  # stage group "reviewers" -> this right
+authz/default.go inline branch.use roles=owner,editor  # policy entry; the admin check sites (Branches pages, branch switch) cite it in their own rows once they land
