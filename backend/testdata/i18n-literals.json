@@ -235,14 +235,13 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 230,
+      "total": 227,
       "files": {
         "blogedit.html": 106,
         "builder.html": 116,
         "builderseo.html": 1,
         "edit.html": 2,
         "list.html": 1,
-        "translation-new.html": 3,
         "translations.html": 1
       }
     },
@@ -500,7 +499,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 580,
+      "total": 567,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -514,7 +513,6 @@
         "dropzone.html": 4,
         "emailfields.html": 20,
         "form-apikey.html": 5,
-        "form-copy.html": 10,
         "form-invite.html": 7,
         "form-locale.html": 12,
         "form-menu.html": 3,
@@ -543,8 +541,7 @@
         "stat.html": 4,
         "steps.html": 3,
         "table.html": 1,
-        "taginput.html": 1,
-        "translations-panel.html": 3
+        "taginput.html": 1
       }
     }
   }

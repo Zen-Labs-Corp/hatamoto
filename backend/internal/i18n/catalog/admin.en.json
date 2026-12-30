@@ -12210,6 +12210,10 @@
       "text": "Created and published the {tag} copy."
     },
     {
+      "id": "admin.translations.copy_description",
+      "text": "Creates a linked copy in this language."
+    },
+    {
       "id": "admin.translations.copy_err_address",
       "text": "Enter an address."
     },
@@ -12234,6 +12238,10 @@
       "text": "Empty page"
     },
     {
+      "id": "admin.translations.copy_from_help",
+      "text": "Copies the last saved version of the page you pick. Save first to include your latest edits."
+    },
+    {
       "id": "admin.translations.copy_from_original",
       "text": "Copy of the original ({tag})"
     },
@@ -12242,12 +12250,36 @@
       "text": "Copy of this page ({tag})"
     },
     {
+      "id": "admin.translations.copy_kept",
+      "text": "Stays the same as the original: featured image, author, categories and tags (a tag's copy when there is one)."
+    },
+    {
       "id": "admin.translations.copy_locale_taken",
       "text": "This page already has a {tag} copy."
     },
     {
+      "id": "admin.translations.copy_parents",
+      "text": "Also create drafts of the missing parents"
+    },
+    {
+      "id": "admin.translations.copy_parents_help",
+      "text": "Without a copy yet: {list}. Unticked, the copy sits at the top level."
+    },
+    {
       "id": "admin.translations.copy_pick_locale",
       "text": "Pick one of the site's languages."
+    },
+    {
+      "id": "admin.translations.copy_publish",
+      "text": "Publish now"
+    },
+    {
+      "id": "admin.translations.copy_publish_help",
+      "text": "Off: the copy is a draft."
+    },
+    {
+      "id": "admin.translations.copy_slug_help",
+      "text": "The last part of the address. The same address as the original works: the language has its own address prefix."
     },
     {
       "id": "admin.translations.copy_slug_taken",

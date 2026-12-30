@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"html"
 	"net/url"
 	"strings"
 	"testing"
@@ -211,4 +212,52 @@ func TestCopyFlowFollowsUserLanguage(t *testing.T) {
 		P("Empty page"))
 	wantAt(t, page, `<li><a href="`+trBase+`">`, "Translations", "</a></li>")
 	wantAt(t, page, `<li aria-current="page">`, "Create copy", "</li>")
+}
+
+// The Create copy dialog (tab, builder drawer) and the /new page share one
+// form: its words read the admin language everywhere.
+func TestCopyFormFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	c, cp := copyRig(t)
+	pseudoDefault(t, c.rig)
+	cp.missing = []entity.MissingParent{{ID: fid(20), Name: "Company", Slug: "company"}}
+	c.ents.ents[fid(11)].ParentID = ptr(fid(14))
+	c.ents.schemas[0].Settings = []byte(`{"url_pattern":"/services/{path}"}`)
+	control := c.get(t, "owner-token", "/admin/profile", "")
+	words := []string{
+		"Creates a linked copy in this language.",
+		"The last part of the address. The same address as the original works: the language has its own address prefix.",
+		"Copies the last saved version of the page you pick. Save first to include your latest edits.",
+		"Also create drafts of the missing parents",
+		"Stays the same as the original: featured image, author, categories and tags (a tag's copy when there is one).",
+		"Publish now",
+		"Off: the copy is a draft.",
+	}
+	list := i18n.Format(P("Without a copy yet: {list}. Unticked, the copy sits at the top level."), i18n.A("list", "Company"))
+	for name, body := range map[string]string{
+		"tab":  c.get(t, "owner-token", translationsTab, ""),
+		"page": c.get(t, "owner-token", trBase+"/new?locale=it", ""),
+	} {
+		wantOwn(t, body, control, words[0], words[2], words[3], words[5], words[6])
+		// Pack text is html escaped like the rest (the apostrophe of the note).
+		has(t, body, html.EscapeString(P(words[1])), html.EscapeString(P(words[4])), list)
+		wantAt(t, body, `<legend class="hm-field__label">`, "Start from", "</legend>")
+		if t.Failed() {
+			t.Logf("in the %s", name)
+		}
+	}
+	tab := c.get(t, "owner-token", translationsTab, "")
+	wantAt(t, tab, `<span>`, "Create copy", `</span></button>`)
+	page := c.get(t, "owner-token", trBase+"/new?locale=it", "")
+	wantAt(t, page, `<span>`, "Create copy", `</span></button>`)
+
+	// The builder drawer hands the view to the same dialogs.
+	r := builderTranslationsRig(t, "en", "pt-BR")
+	pseudoDefault(t, r.rig)
+	rec := r.do("GET", r.path()[:strings.LastIndex(r.path(), "/")]+"/builder/translations", "owner-token", nil, htmxHdr)
+	if rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	has(t, rec.Body.String(), P("Creates a linked copy in this language."), P("Publish now"))
 }
