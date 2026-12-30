@@ -539,6 +539,16 @@ The age form (Settings > Privacy & tracking > Age confirmation) is a visitor-fac
 | The form never reaches a static export, and admin, API, media, plugin, feed and `robots.txt` paths are not covered by it | `internal/server`, `internal/statichost` | `age_gate_test.go` |
 | Turning it on from a kit needs the owner's tick on the review screen, which is never pre-ticked, and is written to the audit log as `age_confirm.settings` | `internal/admin`, `internal/kit` | `TestKitApplyAgeConfirmTickGatesTheSwitch` |
 
+### Facts in rich text
+
+A fact is an empty `span` in rich text that names an entry and a field. The page shows the current value of that field.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| The rich-text policy keeps `data-fact-entry` (a UUID) and `data-fact-field` (a path of one to four segments) on `span` only. A bad value, or either attribute on another element, is dropped, and no other `data-*` attribute is allowed | `internal/entity` | `TestSanitizeRichTextKeepsFactSpan`, `TestSanitizeRichTextDropsBadFactAttrs` |
+| The value is never stored in the text. It is inserted at render time, HTML-escaped, so a value that holds markup prints as text | `internal/render` | `TestFactsRenderValueOnceAcrossBodyAndHelper` |
+| The field picker of the editor (`/pick/fact-fields`) answers 404, with no values, to a user who may not read the entry, and to an id that is not an entry | `internal/admin` | `TestPickFactFieldsNotFound`, `TestPickFactFieldsReadRefused` |
+
 ### Review policy for human edits
 
 A wrapper module can register the review stages of a human edit. The core never publishes an edit on a doubtful answer.

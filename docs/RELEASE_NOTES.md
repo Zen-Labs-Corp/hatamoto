@@ -20,6 +20,16 @@
 - **Compatibility.** New permission `preview_site.manage` (Owner and Editor). Sites on static hosting must regenerate their web server config so it passes the new `hm_preview` cookie to Hatamoto. Draft links for a single entry work as before.
 - **Migration.** A new table `hatamoto_preview_sites`. **Rollback floor:** unchanged (the change only adds).
 
+## Next release: facts from one entry in text and the builder
+
+- **What.** A rich-text toolbar has **Insert fact**: pick an entry, then one of its fields, such as the Friday hours of a "Business hours" entry. The page stores the entry and the field, never the value, and shows the current value, so one edit updates every page.
+- **What.** A new **Fact** block in the page builder shows one field of an entry as "label: value", with a text, number or date format.
+- **What.** A fact shows the value in the language of the page, then in the default language. In a past-date view it shows the value of that date.
+- **What.** In structured data, `x-schema-org-from` on a property that points at another entry prints a value from that entry, such as a venue's address as an event's location. It goes one reference deep and applies to the JSON-LD of the page.
+- **What.** The **Used in** card and the CDN purge now include pages that embed a fact of the entry. A fact inside a reusable block does not purge the pages that use the block.
+- **Compatibility.** An older binary shows nothing where a fact is: its sanitiser drops the span attributes, and it does not know the `fact` block.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: see where an entry is used before you save it
 
 - **What.** An entry that other pages use now has a **Used in** card in the editor. It lists the pages, menus and theme settings that point at it, with drafts marked. Saving an entry that live pages show asks for confirmation and names the pages. Deleting or unpublishing it warns with the same list.
