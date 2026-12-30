@@ -53,7 +53,7 @@
 {{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" (tr $ "admin.common.kind") "Control" "select" "Options" .KindOptions}}
 </div>{{end}}
 </div>
-{{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" .Ownership}}{{template "hm/comments-card" .Comments}}{{template "hm/usage-card" .Usage}}
+{{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" (dict "P" .Ownership "V" $)}}{{template "hm/comments-card" .Comments}}{{template "hm/usage-card" .Usage}}
 </aside>
 {{template "hm/card-start" dict "ID" "seo"}}
 {{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "Noun" .Noun "AnalyzeURL" .AnalyzeURL "Include" "#hm-entityform" "ShowSocialText" true "ShowRobotsAdvanced" true "ShowTitleExact" true}}

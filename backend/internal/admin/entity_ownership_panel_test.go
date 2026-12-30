@@ -2,11 +2,14 @@ package admin
 
 import (
 	"errors"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -121,4 +124,81 @@ func TestEntityEditOwnershipButtonFollowsRole(t *testing.T) {
 			t.Errorf("%s: hand-back button shown = %v, want %v", role, got, want)
 		}
 	}
+}
+
+func TestEntityOwnershipFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	plugin := i18n.A("plugin", "demo")
+
+	t.Run("tracked", func(t *testing.T) {
+		t.Parallel()
+		c, f := ownershipRig(t)
+		f.own = trackedOwnership
+		pseudoDefault(t, c.rig)
+		control := c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String()
+		body := c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String()
+		wantOwn(t, body, control, "Who owns this page", "Came from", "Last import", "Things a plugin can never own",
+			"Site settings, link structures, the home page, menu positions, the 404 page, robots and templates. Plugins can only suggest.",
+			"A prepared page whose link would clash with one of your pages, a core address or a reserved path is refused before it is staged. Your pages always win.")
+		for _, want := range []string{
+			escaped("Imported, tracked by {plugin}", plugin),
+			escaped("A later run of {plugin} can update this page. Editing its text, link, parent, template or SEO makes it yours.", plugin),
+			escaped("Changeset #{n}, {date}", i18n.A("n", "42"), i18n.A("date", fmtDate(t0))),
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("missing %q", want)
+			}
+		}
+	})
+
+	t.Run("yours", func(t *testing.T) {
+		t.Parallel()
+		c, f := ownershipRig(t)
+		f.own = &changeset.Ownership{State: changeset.OwnershipYours, Plugin: "demo", SourceKey: "k", ChangesetID: 42}
+		pseudoDefault(t, c.rig)
+		body := c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String()
+		wantAt(t, body, `>`, "Yours", `</span>`)
+		date := fmtDate(c.ents.ents[fid(11)].UpdatedAt.In(time.UTC))
+		for _, want := range []string{
+			escaped("Let {plugin} track this again", plugin),
+			escaped("You edited this page on {date}, so imports no longer change it.", i18n.A("date", date)),
+			escaped("Changeset #{n}", i18n.A("n", "42")),
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("missing %q", want)
+			}
+		}
+	})
+
+	t.Run("hand back", func(t *testing.T) {
+		t.Parallel()
+		c, f := ownershipRig(t)
+		pseudoDefault(t, c.rig)
+		if got, want := flashText(t, c.post(handBackPath(11), url.Values{})), i18n.Format(P("{plugin} will track this page again."), plugin); got != want {
+			t.Errorf("success flash = %q, want %q", got, want)
+		}
+		f.err = changeset.ErrNotHandedOver
+		if got, want := flashText(t, c.post(handBackPath(11), url.Values{})), P("A plugin already tracks this page."); got != want {
+			t.Errorf("refusal flash = %q, want %q", got, want)
+		}
+		f.err = changeset.ErrNoMapping
+		if got, want := flashText(t, c.post(handBackPath(11), url.Values{})), P("No plugin imported this page, so there is nothing to hand back."); got != want {
+			t.Errorf("no mapping flash = %q, want %q", got, want)
+		}
+		f.err = errors.New("db down")
+		rec := c.post(handBackPath(11), url.Values{})
+		if rec.Code != 500 || !strings.Contains(rec.Body.String(), P("The page could not be handed back.")) {
+			t.Errorf("failure = %d, want a 500 page in the pack", rec.Code)
+		}
+	})
+
+	t.Run("blog editor", func(t *testing.T) {
+		t.Parallel()
+		r := newBlogRig(t)
+		r.a.deps.Content.Ownership = &fakeOwnership{plugin: "demo", own: trackedOwnership}
+		pseudoDefault(t, r.rig)
+		body := r.do("GET", r.path(), "owner-token", nil, nil).Body.String()
+		has(t, body, P("Who owns this page"), P("Came from"))
+	})
 }

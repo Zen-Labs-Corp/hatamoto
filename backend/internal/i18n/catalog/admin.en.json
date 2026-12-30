@@ -1472,6 +1472,74 @@
       "text": "Open the change"
     },
     {
+      "id": "admin.entities.own_already_tracked",
+      "text": "A plugin already tracks this page."
+    },
+    {
+      "id": "admin.entities.own_came_from",
+      "text": "Came from"
+    },
+    {
+      "id": "admin.entities.own_changeset",
+      "text": "Changeset #{n}"
+    },
+    {
+      "id": "admin.entities.own_changeset_dated",
+      "text": "Changeset #{n}, {date}"
+    },
+    {
+      "id": "admin.entities.own_hand_back_button",
+      "text": "Let {plugin} track this again"
+    },
+    {
+      "id": "admin.entities.own_hand_back_fail",
+      "text": "The page could not be handed back."
+    },
+    {
+      "id": "admin.entities.own_last_import",
+      "text": "Last import"
+    },
+    {
+      "id": "admin.entities.own_never_body",
+      "text": "Site settings, link structures, the home page, menu positions, the 404 page, robots and templates. Plugins can only suggest."
+    },
+    {
+      "id": "admin.entities.own_never_callout",
+      "text": "A prepared page whose link would clash with one of your pages, a core address or a reserved path is refused before it is staged. Your pages always win."
+    },
+    {
+      "id": "admin.entities.own_never_title",
+      "text": "Things a plugin can never own"
+    },
+    {
+      "id": "admin.entities.own_nothing_to_hand_back",
+      "text": "No plugin imported this page, so there is nothing to hand back."
+    },
+    {
+      "id": "admin.entities.own_title",
+      "text": "Who owns this page"
+    },
+    {
+      "id": "admin.entities.own_track_again",
+      "text": "{plugin} will track this page again."
+    },
+    {
+      "id": "admin.entities.own_tracked_badge",
+      "text": "Imported, tracked by {plugin}"
+    },
+    {
+      "id": "admin.entities.own_tracked_sentence",
+      "text": "A later run of {plugin} can update this page. Editing its text, link, parent, template or SEO makes it yours."
+    },
+    {
+      "id": "admin.entities.own_yours",
+      "text": "Yours"
+    },
+    {
+      "id": "admin.entities.own_yours_sentence",
+      "text": "You edited this page on {date}, so imports no longer change it."
+    },
+    {
       "id": "admin.entities.parent",
       "text": "Parent"
     },
