@@ -11102,6 +11102,33 @@
       "text": "Entity IDs, separated by commas"
     },
     {
+      "id": "admin.sf.err_choose_option",
+      "text": "Choose one of the options"
+    },
+    {
+      "id": "admin.sf.err_entity_ids",
+      "text": "Enter valid entity IDs"
+    },
+    {
+      "id": "admin.sf.err_max_list",
+      "text": "Add at most {n} items",
+      "plural": {
+        "one": "Add at most {n} item"
+      }
+    },
+    {
+      "id": "admin.sf.err_number",
+      "text": "Enter a number"
+    },
+    {
+      "id": "admin.sf.err_only_one",
+      "text": "Choose only one"
+    },
+    {
+      "id": "admin.sf.err_whole_number",
+      "text": "Enter a whole number"
+    },
+    {
       "id": "admin.sf.item_count",
       "text": "{n} items",
       "plural": {

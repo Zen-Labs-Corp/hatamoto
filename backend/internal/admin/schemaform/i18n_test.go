@@ -2,6 +2,8 @@ package schemaform
 
 import (
 	"encoding/json/jsontext"
+	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -27,5 +29,36 @@ func TestRenderZeroLocalizerIsEnglish(t *testing.T) {
 	}
 	if strings.Contains(s, "server&#39;s") {
 		t.Error("the apostrophe was escaped: trText lost its English branch")
+	}
+}
+
+func TestDecodeZeroLocalizerIsEnglish(t *testing.T) {
+	schema := jsontext.Value(`{"type":"object","properties":{
+		"n":{"type":"integer"},"f":{"type":"number"},
+		"pick":{"type":"string","enum":["a","b"]},
+		"tags":{"type":"array","items":{"type":"string"}},
+		"one":{"type":"array","x-entity-schema":"guest","x-multiple":false,"items":{"type":"string"}},
+		"many":{"type":"array","x-entity-schema":"guest","items":{"type":"string"}}}}`)
+	var tags []string
+	for i := 0; i <= MaxItems; i++ {
+		tags = append(tags, "t"+strconv.Itoa(i))
+	}
+	form := url.Values{
+		"_present.tags": {"1"}, "_present.one": {"1"}, "_present.many": {"1"},
+		"n": {"x"}, "f": {"y"}, "pick": {"zzz"}, "tags": tags,
+		"one": {refID1 + "," + refID2}, "many": {"not-an-id"},
+	}
+	_, errs := Decode(schema, form, nil, Options{})
+	for path, want := range map[string]string{
+		"n":    "Enter a whole number",
+		"f":    "Enter a number",
+		"pick": "Choose one of the options",
+		"tags": "Add at most 500 items",
+		"one":  "Choose only one",
+		"many": "Enter valid entity IDs",
+	} {
+		if got := errs[path]; len(got) != 1 || got[0] != want {
+			t.Errorf("%s: errors = %q, want %q", path, got, want)
+		}
 	}
 }

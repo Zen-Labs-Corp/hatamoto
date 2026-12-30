@@ -27,7 +27,7 @@ func componentPrefix(id string) string { return "n." + id + ".c." }
 // which only reshapes the form. Sanitising stays with the save and render paths.
 func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.Values, prefix string, prev map[string]any) (content map[string]any, errs schemaform.Errors, structural bool) {
 	structural = schemaform.Structural(form)
-	content, errs = schemaform.Decode(def.Schema, form, cloneJSON(prev), schemaform.Options{Prefix: prefix})
+	content, errs = schemaform.Decode(def.Schema, form, cloneJSON(prev), schemaform.Options{Prefix: prefix, Localizer: a.ctxLocalizer(ctx)})
 	if content == nil {
 		content = map[string]any{}
 	}

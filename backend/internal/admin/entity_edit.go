@@ -1240,7 +1240,7 @@ func (a *Admin) readEntityForm(r *http.Request, sc *entity.EntitySchema, prev ma
 		p.f.Errors["name"] = a.T(r, msgEntitiesSchemaInvalid)
 		return p
 	}
-	attrs, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{Prefix: attrPrefix, Location: a.siteLocation(r.Context())})
+	attrs, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{Prefix: attrPrefix, Location: a.siteLocation(r.Context()), Localizer: a.requestLocalizer(r)})
 	p.attrs, p.errs = attrs, errs
 	p.f.SEO.keepUnpostedSchema(r, prev)
 	p.f.SEO.keepUnpostedRobots(r, prev)
