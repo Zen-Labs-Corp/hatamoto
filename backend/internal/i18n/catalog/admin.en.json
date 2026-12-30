@@ -936,8 +936,108 @@
       "text": "Back to entities"
     },
     {
+      "id": "admin.entities.bulk_archive_title",
+      "text": "Archive {n} entities?",
+      "plural": {
+        "one": "Archive {n} entity?"
+      }
+    },
+    {
+      "id": "admin.entities.bulk_choose",
+      "text": "Choose an action for the selected entities."
+    },
+    {
       "id": "admin.entities.bulk_delete_confirm",
       "text": "Delete {n} selected entities? This cannot be undone."
+    },
+    {
+      "id": "admin.entities.bulk_delete_label",
+      "text": "Delete {n} entities",
+      "plural": {
+        "one": "Delete {n} entity"
+      }
+    },
+    {
+      "id": "admin.entities.bulk_delete_msg",
+      "text": "{n} entities and their version history will be deleted. This cannot be undone.",
+      "plural": {
+        "one": "{n} entity and its version history will be deleted. This cannot be undone."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_delete_title",
+      "text": "Delete {n} entities?",
+      "plural": {
+        "one": "Delete {n} entity?"
+      }
+    },
+    {
+      "id": "admin.entities.bulk_done_archive",
+      "text": "{n} entities archived.",
+      "plural": {
+        "one": "{n} entity archived."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_done_delete",
+      "text": "{n} entities deleted.",
+      "plural": {
+        "one": "{n} entity deleted."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_done_draft",
+      "text": "{n} entities moved to draft.",
+      "plural": {
+        "one": "{n} entity moved to draft."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_done_publish",
+      "text": "{n} entities published.",
+      "plural": {
+        "one": "{n} entity published."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_draft_title",
+      "text": "Move to draft {n} entities?",
+      "plural": {
+        "one": "Move to draft {n} entity?"
+      }
+    },
+    {
+      "id": "admin.entities.bulk_failed",
+      "text": "{n} could not be changed: {reason}",
+      "plural": {
+        "one": "{n} could not be changed: {reason}"
+      }
+    },
+    {
+      "id": "admin.entities.bulk_max",
+      "text": "Select at most 100 entities at a time."
+    },
+    {
+      "id": "admin.entities.bulk_none",
+      "text": "Select at least one entity first."
+    },
+    {
+      "id": "admin.entities.bulk_removes",
+      "text": "This removes them from those pages."
+    },
+    {
+      "id": "admin.entities.bulk_sent",
+      "text": "{n} entries were sent for review.",
+      "plural": {
+        "one": "{n} entry was sent for review."
+      }
+    },
+    {
+      "id": "admin.entities.bulk_skipped",
+      "text": "{n} entries were skipped: you cannot change them.",
+      "plural": {
+        "one": "{n} entry was skipped: you cannot change them."
+      }
     },
     {
       "id": "admin.entities.caption_seo",
@@ -974,6 +1074,64 @@
     {
       "id": "admin.entities.choose_type",
       "text": "Choose a type"
+    },
+    {
+      "id": "admin.entities.copy_created",
+      "text": "{n} drafts created in {tag}.",
+      "plural": {
+        "one": "{n} draft created in {tag}."
+      }
+    },
+    {
+      "id": "admin.entities.copy_created_skipped",
+      "text": "{n} drafts created in {tag}, {skipped} skipped (already has a copy, or cannot be copied).",
+      "plural": {
+        "one": "{n} draft created in {tag}, {skipped} skipped (already has a copy, or cannot be copied)."
+      }
+    },
+    {
+      "id": "admin.entities.copy_failed",
+      "text": "{n} failed.",
+      "plural": {
+        "one": "{n} failed."
+      }
+    },
+    {
+      "id": "admin.entities.copy_failed_reason",
+      "text": "{n} failed: {reason}",
+      "plural": {
+        "one": "{n} failed: {reason}"
+      }
+    },
+    {
+      "id": "admin.entities.copy_label",
+      "text": "Create drafts in"
+    },
+    {
+      "id": "admin.entities.copy_none",
+      "text": "Nothing copied: no pages were selected."
+    },
+    {
+      "id": "admin.entities.copy_none_all",
+      "text": "Nothing copied: all {n} already have a {tag} copy.",
+      "plural": {
+        "one": "Nothing copied: all {n} already have a {tag} copy."
+      }
+    },
+    {
+      "id": "admin.entities.copy_none_mixed",
+      "text": "Nothing copied: {n} already have a {tag} copy or cannot be copied.",
+      "plural": {
+        "one": "Nothing copied: {n} already have a {tag} copy or cannot be copied."
+      }
+    },
+    {
+      "id": "admin.entities.copy_none_one",
+      "text": "Nothing copied: the page already has a {tag} copy."
+    },
+    {
+      "id": "admin.entities.copy_select",
+      "text": "Language for the drafts"
     },
     {
       "id": "admin.entities.count_entities",
@@ -1061,6 +1219,10 @@
     {
       "id": "admin.entities.form_build",
       "text": "The form for this entity type could not be built."
+    },
+    {
+      "id": "admin.entities.generated_slug",
+      "text": "Change the generated address (untitled-...) under Details before publishing."
     },
     {
       "id": "admin.entities.held_extras",

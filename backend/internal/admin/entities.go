@@ -637,7 +637,7 @@ func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listPar
 	l := a.requestLocalizer(r)
 	d := entitiesData{Table: t, Title: a.branchHeading(r, l.T(msgNavContent)), Description: l.T(msgEntitiesListDesc)}
 	if total >= 0 {
-		d.Status = l.T(msgEntitiesCountEntities, i18n.N(total))
+		d.Status = l.Plural(msgEntitiesCountEntities, total)
 	}
 	owner := a.can(r.Context(), authz.ActionSchemaManage)
 	active := ""
@@ -791,23 +791,45 @@ func (a *Admin) entityCounts(ctx context.Context, schemas []*entity.EntitySchema
 	return out
 }
 
+// Admin text of the bulk actions: confirm pages and result flashes.
+var (
+	msgEntitiesBulkNone         = i18n.AM("admin.entities.bulk_none", "Select at least one entity first.")
+	msgEntitiesBulkMax          = i18n.AM("admin.entities.bulk_max", "Select at most 100 entities at a time.")
+	msgEntitiesBulkChoose       = i18n.AM("admin.entities.bulk_choose", "Choose an action for the selected entities.")
+	msgEntitiesBulkDeleteTitle  = i18n.AP("admin.entities.bulk_delete_title", "Delete {n} entities?", "one", "Delete {n} entity?")
+	msgEntitiesBulkDeleteMsg    = i18n.AP("admin.entities.bulk_delete_msg", "{n} entities and their version history will be deleted. This cannot be undone.", "one", "{n} entity and its version history will be deleted. This cannot be undone.")
+	msgEntitiesBulkDeleteLabel  = i18n.AP("admin.entities.bulk_delete_label", "Delete {n} entities", "one", "Delete {n} entity")
+	msgEntitiesBulkDraftTitle   = i18n.AP("admin.entities.bulk_draft_title", "Move to draft {n} entities?", "one", "Move to draft {n} entity?")
+	msgEntitiesBulkArchiveTitle = i18n.AP("admin.entities.bulk_archive_title", "Archive {n} entities?", "one", "Archive {n} entity?")
+	msgEntitiesBulkRemoves      = i18n.AM("admin.entities.bulk_removes", "This removes them from those pages.")
+	msgEntitiesBulkDonePublish  = i18n.AP("admin.entities.bulk_done_publish", "{n} entities published.", "one", "{n} entity published.")
+	msgEntitiesBulkDoneDraft    = i18n.AP("admin.entities.bulk_done_draft", "{n} entities moved to draft.", "one", "{n} entity moved to draft.")
+	msgEntitiesBulkDoneArchive  = i18n.AP("admin.entities.bulk_done_archive", "{n} entities archived.", "one", "{n} entity archived.")
+	msgEntitiesBulkDoneDelete   = i18n.AP("admin.entities.bulk_done_delete", "{n} entities deleted.", "one", "{n} entity deleted.")
+	msgEntitiesBulkSent         = i18n.AP("admin.entities.bulk_sent", "{n} entries were sent for review.", "one", "{n} entry was sent for review.")
+	msgEntitiesBulkSkipped      = i18n.AP("admin.entities.bulk_skipped", "{n} entries were skipped: you cannot change them.", "one", "{n} entry was skipped: you cannot change them.")
+	msgEntitiesBulkFailed       = i18n.AP("admin.entities.bulk_failed", "{n} could not be changed: {reason}", "one", "{n} could not be changed: {reason}")
+	msgEntitiesGeneratedSlug    = i18n.AM("admin.entities.generated_slug", "Change the generated address (untitled-...) under Details before publishing.")
+)
+
 // handleEntitiesBulk applies one action to the checked entities.
 func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	_ = r.ParseForm()
 	back := backTo(r, a.adminPath+"/entities", a.adminPath+"/entities")
 	ids := r.PostForm["id"]
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Select at least one entity first.")
+		a.flashT(w, r, "error", msgEntitiesBulkNone)
 		Redirect(w, r, back)
 		return
 	}
 	if len(ids) > 100 {
-		a.SetFlash(w, r, "error", "Select at most 100 entities at a time.")
+		a.flashT(w, r, "error", msgEntitiesBulkMax)
 		Redirect(w, r, back)
 		return
 	}
@@ -818,17 +840,13 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 		for _, id := range ids {
 			hidden = append(hidden, hiddenField{"id", id})
 		}
-		noun, their := "entity", "its"
-		if len(ids) != 1 {
-			noun, their = "entities", "their"
-		}
-		msg := fmt.Sprintf("%d %s and %s version history will be deleted. This cannot be undone.", len(ids), noun, their)
+		msg := l.Plural(msgEntitiesBulkDeleteMsg, len(ids))
 		if line := bulkUsageLine(a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
 			msg = line + " " + msg
 		}
 		a.renderConfirm(w, r, confirmData{
-			Title: fmt.Sprintf("Delete %d %s?", len(ids), noun), Message: msg,
-			Post: a.adminPath + "/entities/bulk", Label: fmt.Sprintf("Delete %d %s", len(ids), noun), Back: back, Danger: true, Hidden: hidden,
+			Title: l.Plural(msgEntitiesBulkDeleteTitle, len(ids)), Message: msg,
+			Post: a.adminPath + "/entities/bulk", Label: l.Plural(msgEntitiesBulkDeleteLabel, len(ids)), Back: back, Danger: true, Hidden: hidden,
 		})
 		return
 	}
@@ -838,13 +856,13 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 			for _, id := range ids {
 				hidden = append(hidden, hiddenField{"id", id})
 			}
-			label := "Move to draft"
+			label, title := msgEntitiesMoveToDraft, msgEntitiesBulkDraftTitle
 			if action == "archive" {
-				label = "Archive"
+				label, title = msgEntitiesArchive, msgEntitiesBulkArchiveTitle
 			}
 			a.renderConfirm(w, r, confirmData{
-				Title: fmt.Sprintf("%s %d %s?", label, len(ids), plural(len(ids), "entity", "entities")), Message: line + " This removes them from those pages.",
-				Post: a.adminPath + "/entities/bulk", Label: label, Back: back, Hidden: hidden,
+				Title: l.Plural(title, len(ids)), Message: line + " " + l.T(msgEntitiesBulkRemoves),
+				Post: a.adminPath + "/entities/bulk", Label: l.T(label), Back: back, Hidden: hidden,
 			})
 			return
 		}
@@ -858,7 +876,7 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 	}
 	st, isStatus := statuses[action]
 	if !isStatus && action != "delete" {
-		a.SetFlash(w, r, "error", "Choose an action for the selected entities.")
+		a.flashT(w, r, "error", msgEntitiesBulkChoose)
 		Redirect(w, r, back)
 		return
 	}
@@ -890,7 +908,7 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 			if firstErr == "" {
 				firstErr = entityErrorText(err)
 				if errors.Is(err, errGeneratedSlug) {
-					firstErr = err.Error()
+					firstErr = l.T(msgEntitiesGeneratedSlug)
 				}
 			}
 			continue
@@ -899,16 +917,16 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 	}
 	msg := ""
 	if done > 0 || sent == 0 {
-		msg = fmt.Sprintf("%d %s.", done, bulkVerb(action, done))
+		msg = bulkDoneMsg(l, action, done)
 	}
 	if sent > 0 {
-		msg = strings.TrimSpace(msg + fmt.Sprintf(" %d %s sent for review.", sent, plural(sent, "entry was", "entries were")))
+		msg = strings.TrimSpace(msg + " " + l.Plural(msgEntitiesBulkSent, sent))
 	}
 	if skipped > 0 {
-		msg += fmt.Sprintf(" %d %s skipped: you cannot change them.", skipped, plural(skipped, "entry was", "entries were"))
+		msg += " " + l.Plural(msgEntitiesBulkSkipped, skipped)
 	}
 	if failed > 0 {
-		msg += fmt.Sprintf(" %d could not be changed: %s", failed, firstErr)
+		msg += " " + l.Plural(msgEntitiesBulkFailed, failed, i18n.A("reason", firstErr))
 		a.SetFlash(w, r, "error", msg)
 	} else if skipped > 0 && done == 0 && sent == 0 {
 		a.SetFlash(w, r, "error", msg)
@@ -918,20 +936,18 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 	Redirect(w, r, back)
 }
 
-func bulkVerb(action string, n int) string {
-	noun := "entities"
-	if n == 1 {
-		noun = "entity"
-	}
+// bulkDoneMsg is the result sentence of a bulk action that changed n entities.
+func bulkDoneMsg(l i18n.Localizer, action string, n int) string {
+	id := msgEntitiesBulkDoneDelete
 	switch action {
 	case "publish":
-		return noun + " published"
+		id = msgEntitiesBulkDonePublish
 	case "draft":
-		return noun + " moved to draft"
+		id = msgEntitiesBulkDoneDraft
 	case "archive":
-		return noun + " archived"
+		id = msgEntitiesBulkDoneArchive
 	}
-	return noun + " deleted"
+	return l.Plural(id, n)
 }
 
 // entityErrorText turns a service error into a sentence for the editor.

@@ -2,15 +2,30 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Admin text of the bulk "Create drafts in" action and its result flashes.
+var (
+	msgEntitiesCopyLabel          = i18n.AM("admin.entities.copy_label", "Create drafts in")
+	msgEntitiesCopySelect         = i18n.AM("admin.entities.copy_select", "Language for the drafts")
+	msgEntitiesCopyCreated        = i18n.AP("admin.entities.copy_created", "{n} drafts created in {tag}.", "one", "{n} draft created in {tag}.")
+	msgEntitiesCopyCreatedSkipped = i18n.AP("admin.entities.copy_created_skipped", "{n} drafts created in {tag}, {skipped} skipped (already has a copy, or cannot be copied).", "one", "{n} draft created in {tag}, {skipped} skipped (already has a copy, or cannot be copied).")
+	msgEntitiesCopyFailed         = i18n.AP("admin.entities.copy_failed", "{n} failed.", "one", "{n} failed.")
+	msgEntitiesCopyFailedReason   = i18n.AP("admin.entities.copy_failed_reason", "{n} failed: {reason}", "one", "{n} failed: {reason}")
+	msgEntitiesCopyNone           = i18n.AM("admin.entities.copy_none", "Nothing copied: no pages were selected.")
+	msgEntitiesCopyNoneMixed      = i18n.AP("admin.entities.copy_none_mixed", "Nothing copied: {n} already have a {tag} copy or cannot be copied.", "one", "Nothing copied: {n} already have a {tag} copy or cannot be copied.")
+	msgEntitiesCopyNoneOne        = i18n.AM("admin.entities.copy_none_one", "Nothing copied: the page already has a {tag} copy.")
+	msgEntitiesCopyNoneAll        = i18n.AP("admin.entities.copy_none_all", "Nothing copied: all {n} already have a {tag} copy.", "one", "Nothing copied: all {n} already have a {tag} copy.")
 )
 
 // bulkCopyAction posts with bulkCopyLocale; the "copy:<locale>" form is still
@@ -29,6 +44,7 @@ func (a *Admin) bulkCopyActions(r *http.Request) []ui.BulkAction {
 	if !ok || a.deps.Content.Copier == nil || !canEditTranslations(r) {
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	var opts []ui.Option
 	picked := false
 	for _, tag := range set.Tags() {
@@ -39,8 +55,8 @@ func (a *Admin) bulkCopyActions(r *http.Request) []ui.BulkAction {
 		opts = append(opts, o)
 	}
 	return []ui.BulkAction{{
-		Label: "Create drafts in", Action: a.adminPath + "/entities/bulk", Value: bulkCopyAction,
-		Select: &ui.BulkSelect{Name: bulkCopyLocale, Label: "Language for the drafts", Options: opts},
+		Label: l.T(msgEntitiesCopyLabel), Action: a.adminPath + "/entities/bulk", Value: bulkCopyAction,
+		Select: &ui.BulkSelect{Name: bulkCopyLocale, Label: l.T(msgEntitiesCopySelect), Options: opts},
 	}}
 }
 
@@ -48,9 +64,10 @@ func (a *Admin) bulkCopyActions(r *http.Request) []ui.BulkAction {
 // stands alone: one that cannot be copied is counted, never stops the rest.
 func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, ids []string, back string) {
 	set, ok := a.multiLocale(r.Context())
+	l := a.requestLocalizer(r)
 	tag := strings.TrimPrefix(action, bulkCopyPrefix)
 	if !ok || a.deps.Content.Copier == nil || !canEditTranslations(r) || !slices.Contains(set.Tags(), tag) {
-		a.SetFlash(w, r, "error", "Choose an action for the selected entities.")
+		a.flashT(w, r, "error", msgEntitiesBulkChoose)
 		Redirect(w, r, back)
 		return
 	}
@@ -100,23 +117,17 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 	var msg, kind string
 	switch {
 	case created == 0 && failed == 0:
-		msg, kind = nothingCopied(taken, unsupported, tag), "warning"
+		msg, kind = nothingCopied(l, taken, unsupported, tag), "warning"
 	default:
-		noun := "drafts"
-		if created == 1 {
-			noun = "draft"
-		}
-		msg, kind = fmt.Sprintf("%d %s created in %s", created, noun, tag), "success"
+		msg, kind = l.Plural(msgEntitiesCopyCreated, created, i18n.A("tag", tag)), "success"
 		if skipped > 0 {
-			msg += fmt.Sprintf(", %d skipped (already has a copy, or cannot be copied)", skipped)
+			msg = l.Plural(msgEntitiesCopyCreatedSkipped, created, i18n.A("tag", tag), i18n.A("skipped", strconv.Itoa(skipped)))
 		}
-		msg += "."
 		if failed > 0 {
-			msg += fmt.Sprintf(" %d failed", failed)
 			if firstErr != "" {
-				msg += ": " + firstErr
+				msg += " " + l.Plural(msgEntitiesCopyFailedReason, failed, i18n.A("reason", firstErr))
 			} else {
-				msg += "."
+				msg += " " + l.Plural(msgEntitiesCopyFailed, failed)
 			}
 			kind = "error"
 		}
@@ -127,15 +138,15 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 
 // nothingCopied is the flash of a run that made no copy and failed on none:
 // taken rows already had a copy in tag, other rows could not be copied.
-func nothingCopied(taken, other int, tag string) string {
+func nothingCopied(l i18n.Localizer, taken, other int, tag string) string {
 	switch n := taken + other; {
 	case n == 0:
-		return "Nothing copied: no pages were selected."
+		return l.T(msgEntitiesCopyNone)
 	case other > 0:
-		return fmt.Sprintf("Nothing copied: %d already have a %s copy or cannot be copied.", n, tag)
+		return l.Plural(msgEntitiesCopyNoneMixed, n, i18n.A("tag", tag))
 	case taken == 1:
-		return "Nothing copied: the page already has a " + tag + " copy."
+		return l.T(msgEntitiesCopyNoneOne, i18n.A("tag", tag))
 	default:
-		return fmt.Sprintf("Nothing copied: all %d already have a %s copy.", taken, tag)
+		return l.Plural(msgEntitiesCopyNoneAll, taken, i18n.A("tag", tag))
 	}
 }
