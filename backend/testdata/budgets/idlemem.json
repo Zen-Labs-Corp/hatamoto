@@ -1,10 +1,10 @@
 {
   "metrics": {
     "idle_pss_bytes": {
-      "value": 105504768,
+      "value": 128974848,
       "unit": "bytes",
       "tol_pct": 30,
-      "cap": 125829120
+      "cap": 143654912
     }
   },
   "history": [
@@ -19,6 +19,10 @@
     {
       "reason": "idle heap: lazy theme layouts, lazy zstd",
       "date": "2026-11-13"
+    },
+    {
+      "reason": "idle memory: the admin catalog grew to about 10k strings (parsed at start, +1 MiB of heap), the WordPress importer and other merged features add code and tables; the anchor id regexp is now built on first use (-4 MiB). Measured 120-126 MiB against 111-118 MiB on v1.5.11",
+      "date": "2026-12-31"
     }
   ]
 }

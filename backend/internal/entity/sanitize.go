@@ -158,7 +158,6 @@ func IframeSrcAllowed(src string) bool {
 // link or a table of contents: letters and digits of any script, no spaces.
 var (
 	footnoteIDRE   = regexp.MustCompile(`^fn(ref)?-\d{1,4}$`)
-	anchorIDRE     = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,127}$`)
 	audioControlRE = regexp.MustCompile(`^(controls)?$`)
 	audioPreloadRE = regexp.MustCompile(`^(none|metadata|auto)$`)
 )
@@ -187,7 +186,7 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	// Long-form blocks: footnote markers, footnote ids, the audio player.
 	p.AllowElements("sup", "audio")
 	p.AllowAttrs("id").Matching(footnoteIDRE).OnElements("a", "li")
-	p.AllowAttrs("id").Matching(anchorIDRE).OnElements("h1", "h2", "h3", "h4", "h5", "h6", "div", "span", "figure", "table")
+	p.AllowAttrs("id").Matching(anchorIDRE()).OnElements("h1", "h2", "h3", "h4", "h5", "h6", "div", "span", "figure", "table")
 	p.AllowAttrs("controls").Matching(audioControlRE).OnElements("audio")
 	p.AllowAttrs("preload").Matching(audioPreloadRE).OnElements("audio")
 	p.AllowAttrs("src").OnElements("audio")
@@ -226,6 +225,13 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	return p
 }
 
+// anchorIDRE is built on first use: the bounded repeat of a Unicode class
+// compiles to a program of several MiB, which every process would otherwise
+// hold from start-up even though most never sanitise an anchor.
+var anchorIDRE = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,127}$`)
+})
+
 // richColourRE matches the colour values rich text keeps in a style attribute
 // (bluemonday lower-cases the value first): #rgb, #rgba, #rrggbb, #rrggbbaa,
 // and rgb(), rgba(), hsl() and hsla() with plain numbers, in comma or space
@@ -242,7 +248,7 @@ var richColourRE = sync.OnceValue(func() *regexp.Regexp {
 })
 
 // AnchorID reports whether the rich-text sanitiser keeps id as an anchor.
-func AnchorID(id string) bool { return anchorIDRE.MatchString(id) }
+func AnchorID(id string) bool { return anchorIDRE().MatchString(id) }
 
 var (
 	inlinePolicy     *bluemonday.Policy
