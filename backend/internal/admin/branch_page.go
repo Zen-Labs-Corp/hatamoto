@@ -1,0 +1,273 @@
+package admin
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/branch"
+	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Admin text of the grouped Branch page.
+var (
+	msgBranchGroupPages     = i18n.AM("admin.branch.group_pages", "Pages ({n})")
+	msgBranchGroupMenus     = i18n.AM("admin.branch.group_menus", "Menus ({n})")
+	msgBranchGroupTerms     = i18n.AM("admin.branch.group_terms", "Terms ({n})")
+	msgBranchGroupRedirects = i18n.AM("admin.branch.group_redirects", "Redirects ({n})")
+	msgBranchGroupMedia     = i18n.AM("admin.branch.group_media", "Media ({n})")
+	msgBranchGroupTheme     = i18n.AM("admin.branch.group_theme_settings", "Theme settings ({n})")
+	msgBranchGroupSite      = i18n.AM("admin.branch.group_site_settings", "Site settings ({n})")
+	msgBranchNoteNewURL     = i18n.AM("admin.branch.note_new_url", "New, URL {path}")
+	msgBranchNoteNew        = i18n.AM("admin.branch.note_new", "New")
+	msgBranchConfGone       = i18n.AM("admin.branch.conflict_gone", "Deleted on live")
+	msgBranchConfURL        = i18n.AM("admin.branch.conflict_url", "URL taken on live")
+	msgBranchConfURLAt      = i18n.AM("admin.branch.conflict_url_at", "URL {path} taken on live")
+	msgBranchConfType       = i18n.AM("admin.branch.conflict_type", "Content type changed on live")
+	msgBranchConfChanged    = i18n.AM("admin.branch.conflict_changed", "Changed on live")
+	msgBranchConfSince      = i18n.AM("admin.branch.conflict_since", "Changed on live since {date}")
+	msgBranchMergeBlocked   = i18n.AP("admin.branch.merge_blocked", "Resolve {n} conflicts first", "one", "Resolve {n} conflict first")
+	msgBranchMergeLater     = i18n.AM("admin.branch.merge_later", "Merging comes in the next release")
+)
+
+// branchKindOrder is the order of the groups on the Branch page.
+var branchKindOrder = []changeset.Kind{changeset.KindEntity, changeset.KindMenu, changeset.KindTerm, changeset.KindRedirect,
+	changeset.KindMedia, changeset.KindThemeSettings, changeset.KindSiteSettings}
+
+// branchGroup is one kind of change on the Branch page.
+type branchGroup struct {
+	ID, Title string
+	Count     int
+	Items     []branchItemView
+}
+
+// branchItemView is one item: its diff, its conflict and the pages it also changes.
+type branchItemView struct {
+	ID    int64
+	Label string
+	Href  string
+	Mark  *ui.Badge
+	// Note is the line under the label, for example "New, URL /studio".
+	Note string
+	// Diff is nil on a closed branch, or when the live side could not be read.
+	Diff     *branchDiff
+	Conflict *branchConflictView
+	Also     *usagePanel
+	// Token is the item token the page showed, posted back by Keep branch and Take live.
+	Token string
+	// Open starts the item expanded; conflicts do.
+	Open bool
+}
+
+// branchConflictView is the badge and the actions of a conflicting item.
+type branchConflictView struct {
+	// Label names the conflict, for example "Changed on live since 3 Dec 2026".
+	Label string
+	// CanKeep is false when keeping the branch version cannot work: the URL is taken or the live object is gone.
+	CanKeep                bool
+	KeepAction, TakeAction string
+	// EditHref is the item's editor ("" when there is none); EditSwitch means the session must switch to the branch first.
+	EditHref   string
+	EditSwitch bool
+}
+
+// branchMergeView is the disabled Merge into live button and its reason.
+type branchMergeView struct{ Reason string }
+
+// branchMerge is the Merge into live button of an open branch with the given number of conflicts.
+func (a *Admin) branchMerge(r *http.Request, conflicts int) *branchMergeView {
+	if conflicts > 0 {
+		return &branchMergeView{Reason: a.T(r, msgBranchMergeBlocked, i18n.N(conflicts))}
+	}
+	return &branchMergeView{Reason: a.T(r, msgBranchMergeLater)}
+}
+
+// branchGroupTitle is the heading of the group of kind with n items.
+func (a *Admin) branchGroupTitle(r *http.Request, kind changeset.Kind, n int) string {
+	msg := msgBranchGroupPages
+	switch kind {
+	case changeset.KindMenu:
+		msg = msgBranchGroupMenus
+	case changeset.KindTerm:
+		msg = msgBranchGroupTerms
+	case changeset.KindRedirect:
+		msg = msgBranchGroupRedirects
+	case changeset.KindMedia:
+		msg = msgBranchGroupMedia
+	case changeset.KindThemeSettings:
+		msg = msgBranchGroupTheme
+	case changeset.KindSiteSettings:
+		msg = msgBranchGroupSite
+	}
+	return a.T(r, msg, i18n.Arg{Name: "n", Value: strconv.Itoa(n)})
+}
+
+// branchPage builds the grouped changes of b with their diffs and, for an open branch, their conflicts. It also
+// returns the number of items that conflict.
+func (a *Admin) branchPage(r *http.Request, b *branch.Branch, items []changeset.BranchItem) (groups []branchGroup, conflicts int, err error) {
+	open := b.Status == branch.StatusOpen
+	byItem := map[int64]changeset.BranchConflict{}
+	if open {
+		list, err := a.deps.Branches.Conflicts(r.Context(), b.ID)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, c := range list {
+			byItem[c.ItemID] = c
+		}
+	}
+	views := map[changeset.Kind][]branchItemView{}
+	for _, it := range items {
+		v := a.buildItemView(r, b, it, open)
+		if c, ok := byItem[it.ID]; ok {
+			v.Conflict, v.Open = a.buildConflictView(r, b, it, c), true
+		}
+		views[it.Kind] = append(views[it.Kind], v)
+	}
+	for _, k := range branchKindOrder {
+		n := len(views[k])
+		groups = append(groups, branchGroup{ID: "branch-" + strings.ReplaceAll(string(k), "_", "-"), Title: a.branchGroupTitle(r, k, n), Count: n, Items: views[k]})
+	}
+	return groups, len(byItem), nil
+}
+
+// buildItemView builds the view of one item. A diff that cannot be read is left out and logged, so one broken item
+// does not hide the rest of the page.
+func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.BranchItem, open bool) branchItemView {
+	v := branchItemView{ID: it.ID, Label: a.branchItemLabel(it), Token: it.Token()}
+	mark := "changed"
+	switch {
+	case it.Op == changeset.OpDelete:
+		mark = "deleted"
+	case it.TargetID == "":
+		mark = "new"
+	}
+	v.Mark = a.branchBadge(r, mark)
+	if it.Op != changeset.OpDelete {
+		v.Href = a.itemRoute(it)
+	}
+	if mark == "new" && it.Kind == changeset.KindEntity {
+		v.Note = a.newEntryNote(r, it)
+	}
+	if !open {
+		return v
+	}
+	d, err := a.branchDiff(r.Context(), it)
+	if err != nil {
+		a.logger().Warn("failed to compare a branch item with live", "branch", b.ID, "kind", string(it.Kind), "key", it.Key(), "err", err)
+	}
+	v.Diff = d
+	if it.Kind == changeset.KindEntity && it.Op != changeset.OpDelete && it.TargetID != "" {
+		v.Also = a.alsoChanges(r, it)
+	}
+	return v
+}
+
+// branchItemLabel names the object of an item: its name or slug, the settings key, or else its key.
+func (a *Admin) branchItemLabel(it changeset.BranchItem) string {
+	if it.Kind == changeset.KindSiteSettings || it.Kind == changeset.KindThemeSettings {
+		object, path, err := changeset.ParseSettingTarget(it.TargetID)
+		switch {
+		case err != nil:
+			return it.Key()
+		case it.Kind == changeset.KindThemeSettings:
+			return object + ": " + path
+		}
+		return path
+	}
+	var n itemPayloadName
+	_ = jsonx.Unmarshal(it.Payload, &n, jsonx.StoredLoose)
+	switch {
+	case n.Name != "":
+		return n.Name
+	case n.Slug != "":
+		return n.Slug
+	}
+	return it.Key()
+}
+
+// newEntryNote is the line under an entry new on the branch: its URL when the site can tell it.
+func (a *Admin) newEntryNote(r *http.Request, it changeset.BranchItem) string {
+	c := a.deps.Content
+	id, err := uuid.Parse(strings.TrimPrefix(it.Key(), newKeyPrefix))
+	if err == nil && c.Entities != nil && c.PublicPath != nil {
+		if e, err := c.Entities.GetEntity(r.Context(), id); err == nil {
+			if path := c.PublicPath(r.Context(), e); path != "" {
+				return a.T(r, msgBranchNoteNewURL, i18n.Arg{Name: "path", Value: path})
+			}
+		}
+	}
+	return a.T(r, msgBranchNoteNew)
+}
+
+// alsoChanges is the usage panel of the live entry an item changes: the pages that show it. Nil when the entry or the
+// usage index is unavailable.
+func (a *Admin) alsoChanges(r *http.Request, it changeset.BranchItem) *usagePanel {
+	id, err := uuid.Parse(it.TargetID)
+	if err != nil || a.deps.Content.Entities == nil {
+		return nil
+	}
+	lr := r.WithContext(liveCtx(r.Context()))
+	e, err := a.deps.Content.Entities.GetEntity(lr.Context(), id)
+	if err != nil {
+		return nil
+	}
+	return a.usagePanel(lr, e, "also-"+strconv.FormatInt(it.ID, 10))
+}
+
+// buildConflictView builds the conflict badge and actions of it for conflict c.
+func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changeset.BranchItem, c changeset.BranchConflict) *branchConflictView {
+	has := func(want changeset.ConflictReason) bool {
+		for _, got := range c.Reasons {
+			if got == want {
+				return true
+			}
+		}
+		return false
+	}
+	base := a.adminPath + "/branches/" + b.ID.String() + "/items/" + strconv.FormatInt(it.ID, 10)
+	v := &branchConflictView{CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live"}
+	switch {
+	case has(changeset.ConflictLiveGone):
+		v.Label = a.T(r, msgBranchConfGone)
+	case has(changeset.ConflictURLTaken):
+		v.Label = a.T(r, msgBranchConfURL)
+		if path := a.clashPath(r, c.ClashID); path != "" {
+			v.Label = a.T(r, msgBranchConfURLAt, i18n.Arg{Name: "path", Value: path})
+		}
+	case has(changeset.ConflictTypeChanged):
+		v.Label = a.T(r, msgBranchConfType)
+	case it.BasedAt != nil:
+		v.Label = a.T(r, msgBranchConfSince, i18n.Arg{Name: "date", Value: it.BasedAt.In(a.siteLocation(r.Context())).Format("2 Jan 2006")})
+	default:
+		v.Label = a.T(r, msgBranchConfChanged)
+	}
+	if !has(changeset.ConflictLiveGone) {
+		if v.EditHref = a.itemRoute(it); v.EditHref != "" && it.Kind == changeset.KindEntity {
+			v.EditHref += "#branch-live"
+		}
+		on := branchFrom(r.Context())
+		v.EditSwitch = v.EditHref != "" && (on == nil || on.B.ID != b.ID)
+	}
+	return v
+}
+
+// clashPath is the public path of the live entry id, "" when unknown.
+func (a *Admin) clashPath(r *http.Request, id string) string {
+	c := a.deps.Content
+	eid, err := uuid.Parse(id)
+	if err != nil || c.Entities == nil || c.PublicPath == nil {
+		return ""
+	}
+	lc := liveCtx(r.Context())
+	e, err := c.Entities.GetEntity(lc, eid)
+	if err != nil {
+		return ""
+	}
+	return c.PublicPath(lc, e)
+}

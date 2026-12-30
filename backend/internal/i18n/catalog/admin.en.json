@@ -323,6 +323,30 @@
       "text": "Status"
     },
     {
+      "id": "admin.branch.conflict_changed",
+      "text": "Changed on live"
+    },
+    {
+      "id": "admin.branch.conflict_gone",
+      "text": "Deleted on live"
+    },
+    {
+      "id": "admin.branch.conflict_since",
+      "text": "Changed on live since {date}"
+    },
+    {
+      "id": "admin.branch.conflict_type",
+      "text": "Content type changed on live"
+    },
+    {
+      "id": "admin.branch.conflict_url",
+      "text": "URL taken on live"
+    },
+    {
+      "id": "admin.branch.conflict_url_at",
+      "text": "URL {path} taken on live"
+    },
+    {
       "id": "admin.branch.create",
       "text": "Create branch"
     },
@@ -353,6 +377,34 @@
     {
       "id": "admin.branch.gone_title",
       "text": "Branch closed"
+    },
+    {
+      "id": "admin.branch.group_media",
+      "text": "Media ({n})"
+    },
+    {
+      "id": "admin.branch.group_menus",
+      "text": "Menus ({n})"
+    },
+    {
+      "id": "admin.branch.group_pages",
+      "text": "Pages ({n})"
+    },
+    {
+      "id": "admin.branch.group_redirects",
+      "text": "Redirects ({n})"
+    },
+    {
+      "id": "admin.branch.group_site_settings",
+      "text": "Site settings ({n})"
+    },
+    {
+      "id": "admin.branch.group_terms",
+      "text": "Terms ({n})"
+    },
+    {
+      "id": "admin.branch.group_theme_settings",
+      "text": "Theme settings ({n})"
     },
     {
       "id": "admin.branch.heading_suffix",
@@ -403,6 +455,17 @@
       "text": "New"
     },
     {
+      "id": "admin.branch.merge_blocked",
+      "text": "Resolve {n} conflicts first",
+      "plural": {
+        "one": "Resolve {n} conflict first"
+      }
+    },
+    {
+      "id": "admin.branch.merge_later",
+      "text": "Merging comes in the next release"
+    },
+    {
       "id": "admin.branch.name_help",
       "text": "A short name, for example Spring sale."
     },
@@ -425,6 +488,14 @@
     {
       "id": "admin.branch.no_items",
       "text": "Nothing has been saved on this branch yet."
+    },
+    {
+      "id": "admin.branch.note_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.branch.note_new_url",
+      "text": "New, URL {path}"
     },
     {
       "id": "admin.branch.on_changed",
