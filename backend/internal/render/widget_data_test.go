@@ -32,9 +32,9 @@ func TestFormWidget(t *testing.T) {
 	v := minimalView()
 	v.Doc = dataDoc(t, "form")
 	v.Forms = map[string]FormView{"contact": {Slug: "contact", Name: "Contact", SubmitLabel: "Go", Fields: []FormField{
-		{Name: "email", Label: "Email <you>", Type: "email", Required: true},
+		{Name: "email", Label: "Email <you>", Type: "email", Required: true, Autocomplete: "email"},
 		{Name: "msg", Label: "Message", Type: "textarea"},
-		{Name: "topic", Label: "Topic", Type: "select", Options: []FormOption{{Value: "a", Label: "A"}}},
+		{Name: "topic", Label: "Topic", Type: "select", Options: []FormOption{{Value: "a", Label: "A"}}, Autocomplete: "off"},
 		{Name: "ok", Label: "Agree", Type: "checkbox"},
 	}}}
 	v.Submitted = true
@@ -45,6 +45,15 @@ func TestFormWidget(t *testing.T) {
 	} {
 		if !strings.Contains(pub, want) {
 			t.Errorf("form: missing %q\n%s", want, pub)
+		}
+	}
+	// The honeypot's own autocomplete="off" plus the two set tokens.
+	if n := strings.Count(pub, ` autocomplete="`); n != 3 {
+		t.Errorf("form: %d autocomplete attributes, want 3\n%s", n, pub)
+	}
+	for _, want := range []string{`type="email" autocomplete="email"`, `<select id="hm-form-contact-topic" name="topic" autocomplete="off"`} {
+		if !strings.Contains(pub, want) {
+			t.Errorf("form: missing %q", want)
 		}
 	}
 	if strings.Contains(pub, "data-hm-form=") {

@@ -17,7 +17,8 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 	}
 	v := minimalView()
 	v.Forms = map[string]FormView{"contact": {Slug: "contact", Name: "C", Fields: []FormField{
-		{Name: "a", Label: "A", Type: "text"},
+		{Name: "a", Label: "A", Type: "text", Autocomplete: "name"},
+		{Name: "plain", Label: "Plain", Type: "text"},
 		{Type: "heading", Text: "Head <b>"},
 		{Type: "paragraph", Text: "Para"},
 		{Type: "divider"},
@@ -39,6 +40,10 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q\n%s", want, out)
 		}
+	}
+	// The honeypot's autocomplete="off" plus field "a"; "plain", consent and hidden carry none.
+	if n := strings.Count(out, ` autocomplete="`); n != 2 || !strings.Contains(out, `name="a" type="text" autocomplete="name"`) {
+		t.Errorf("autocomplete attributes: %d\n%s", n, out)
 	}
 	for _, bad := range []string{"javascript:", `name="src" type=`, `id="hm-form-contact-">`} {
 		if strings.Contains(out, bad) {

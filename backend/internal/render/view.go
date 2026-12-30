@@ -1025,12 +1025,14 @@ type FormField struct {
 	Type        string // text|email|tel|textarea|select|checkbox|radio
 	Required    bool
 	Placeholder string
-	HelpText    string
-	Options     []FormOption
-	Width       string // full|half|third
-	Text        string // heading/paragraph content
-	Link        string // consent link target
-	Hidden      bool   // hidden field: rendered as a hidden input
+	// Autocomplete is the HTML autocomplete token list; empty renders no attribute.
+	Autocomplete string
+	HelpText     string
+	Options      []FormOption
+	Width        string // full|half|third
+	Text         string // heading/paragraph content
+	Link         string // consent link target
+	Hidden       bool   // hidden field: rendered as a hidden input
 	// HiddenValue is set for static hidden fields only; other sources are
 	// resolved on submit.
 	HiddenValue string
