@@ -77,8 +77,8 @@ func (f *consumerFixture) newEntity(t *testing.T, svc *entity.Service, name stri
 // unpublish emits: same kind, previous status and entity fields, once only.
 func TestEntityEventConsumer_CLIUnpublishMatchesAdminEvent_Integration(t *testing.T) {
 	f := newConsumerFixture(t)
-	_, err := f.consumer.Poll(f.ctx) // seeds: nothing before this point is replayed
-	must(t, err, "seed")
+	_, err := f.consumer.Poll(f.ctx) // boot: nothing is queued yet
+	must(t, err, "boot")
 
 	adminEnt := f.newEntity(t, f.admin, "adm")
 	_, err = f.admin.UpdateEntityStatus(f.ctx, adminEnt.ID, nil, entity.StatusPublished)
@@ -118,32 +118,39 @@ func TestEntityEventConsumer_CLIUnpublishMatchesAdminEvent_Integration(t *testin
 		t.Fatalf("second poll delivered %d, recorded %d: a row was delivered twice", n, len(f.sink.evs))
 	}
 	// A second server instance claims nothing either.
-	other := &entityEventConsumer{db: f.db.Pool(), replay: f.admin.ReplayEvent, logger: f.consumer.logger, after: f.consumer.after, seeded: true}
+	other := &entityEventConsumer{db: f.db.Pool(), replay: f.admin.ReplayEvent, logger: f.consumer.logger, after: f.consumer.after, booted: true}
 	if n, err = other.Poll(f.ctx); err != nil || n != 0 {
 		t.Fatalf("second instance delivered %d (%v)", n, err)
 	}
 }
 
-// A row queued before the server started is not replayed on boot, and a row
-// whose entity is gone is skipped.
-func TestEntityEventConsumer_OldRowsNotReplayedGoneEntitySkipped_Integration(t *testing.T) {
+// A row queued while no server ran is delivered on boot when it is recent; one
+// older than the bound is marked consumed without delivery. A row whose entity
+// is gone is skipped.
+func TestEntityEventConsumer_BootDeliversRecentRowsGoneEntitySkipped_Integration(t *testing.T) {
 	f := newConsumerFixture(t)
-	old := f.newEntity(t, f.cli, "old")
-	_, err := f.consumer.Poll(f.ctx) // "boot": seeds after the old row
-	must(t, err, "seed")
-	n, err := f.consumer.Poll(f.ctx)
-	must(t, err, "poll")
-	if n != 0 || len(f.sink.evs) != 0 {
-		t.Fatalf("an old row was replayed (%d, %d events)", n, len(f.sink.evs))
+	stale := f.newEntity(t, f.cli, "stale")
+	recent := f.newEntity(t, f.cli, "recent")
+	_, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_entity_events SET at = now() - interval '11 minutes' WHERE entity_id=$1`, stale.ID)
+	must(t, err, "age")
+
+	n, err := f.consumer.Poll(f.ctx) // "boot"
+	must(t, err, "boot poll")
+	if n != 1 || len(f.sink.evs) != 1 || f.sink.evs[0].ID != recent.ID {
+		t.Fatalf("boot delivered %d (%d events), want only the recent row", n, len(f.sink.evs))
 	}
 	var pending int
-	must(t, f.db.Pool().QueryRow(f.ctx, `SELECT count(*) FROM hatamoto_entity_events WHERE entity_id=$1 AND consumed_at IS NULL`, old.ID).Scan(&pending), "count")
-	if pending != 1 {
-		t.Fatalf("old row consumed by a later server: pending = %d", pending)
+	must(t, f.db.Pool().QueryRow(f.ctx, `SELECT count(*) FROM hatamoto_entity_events WHERE entity_id=$1 AND consumed_at IS NULL`, stale.ID).Scan(&pending), "count")
+	if pending != 0 {
+		t.Fatalf("the stale row is still unconsumed (%d)", pending)
+	}
+	if n, err = f.consumer.Poll(f.ctx); err != nil || n != 0 {
+		t.Fatalf("second poll delivered %d (%v)", n, err)
 	}
 
 	gone := f.newEntity(t, f.cli, "gone")
 	must(t, f.cli.DeleteEntity(f.ctx, gone.ID), "delete")
+	f.sink.evs = nil
 	n, err = f.consumer.Poll(f.ctx)
 	must(t, err, "poll")
 	if n != 0 || len(f.sink.evs) != 0 {

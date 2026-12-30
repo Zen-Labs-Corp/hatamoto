@@ -17,8 +17,10 @@ import (
 // entityEventConsumer delivers entity events queued by processes without a
 // plugin host (the CLI) through this server's event sink. Each row is claimed
 // once (consumed_at, SKIP LOCKED), so several replicas share the work and a
-// row is never delivered twice. Rows queued before the consumer started are
-// left alone: a restart does not replay old changes.
+// row is never delivered twice. On its first poll the consumer delivers rows
+// queued while no server ran if they are younger than entityEventBootWindow
+// (a change made during a restart still reaches plugins) and marks older
+// unconsumed rows consumed without delivering them.
 type entityEventConsumer struct {
 	db interface {
 		QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -28,22 +30,27 @@ type entityEventConsumer struct {
 	replay func(ctx context.Context, kind entity.EventKind, id uuid.UUID, prev string) bool
 	logger *slog.Logger
 	after  int64 // only rows with a higher id are claimed
-	seeded bool
+	booted bool
 	prune  time.Time
 }
 
 // entityEventRetention is how long queued rows are kept before pruning.
 const entityEventRetention = "24 hours"
 
-// Poll claims and delivers the queued events. The first call only sets the
-// start point and delivers nothing. It returns how many events it delivered.
+// entityEventBootWindow is how old an unconsumed row may be and still be
+// delivered by a starting server.
+const entityEventBootWindow = "10 minutes"
+
+// Poll claims and delivers the queued events. The first call first marks the
+// rows older than entityEventBootWindow consumed. It returns how many events
+// it delivered.
 func (c *entityEventConsumer) Poll(ctx context.Context) (int, error) {
-	if !c.seeded {
-		if err := c.db.QueryRow(ctx, `SELECT coalesce(max(id), 0) FROM hatamoto_entity_events`).Scan(&c.after); err != nil {
+	if !c.booted {
+		if _, err := c.db.Exec(ctx, `UPDATE hatamoto_entity_events SET consumed_at = now()
+			WHERE consumed_at IS NULL AND at < now() - interval '`+entityEventBootWindow+`'`); err != nil {
 			return 0, err
 		}
-		c.seeded = true
-		return 0, nil
+		c.booted = true
 	}
 	rows, err := c.db.Query(ctx, `
 		UPDATE hatamoto_entity_events SET consumed_at = now()

@@ -97,7 +97,7 @@ The URL check requests every old address on the new site and expects 200, or one
 - Zip: at most 20,000 entries (a zip that declares more is refused before anything is read), 64 MB per unpacked file, 512 MB unpacked in total, compression ratio at most 200:1 (checked on the bytes actually read), entry names up to 255 bytes. Absolute or `..` names, backslashes, links, special files, encrypted entries and duplicate names (any case) are refused. Hidden files and `__MACOSX` are skipped. Nothing is unpacked to disk.
 - XML (feeds): nesting depth 64, 5,000,000 elements; entity declarations are refused.
 - At most 50,000 posts, tags or authors per file.
-- Images and feed addresses go through the safe fetcher (no private hosts, no redirects into them).
+- Images and feed addresses go through the safe fetcher (no private hosts, no redirects into them). A feed fetched from an address (wizard and CLI) is capped at 64 MB and 60 seconds, the same as a feed file.
 
 ## Not imported
 
