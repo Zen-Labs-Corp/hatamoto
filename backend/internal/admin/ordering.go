@@ -2,7 +2,9 @@ package admin
 
 import (
 	"github.com/google/uuid"
-	"strings"
+
+	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // orderNode is one row of a sibling-ordered tree: its parent, in display order.
@@ -95,19 +97,47 @@ func planMove(op string, all []orderNode, id uuid.UUID) (orderPlan, bool) {
 	return orderPlan{}, false
 }
 
-// moveOps are the buttons of the Order page, in the order they are drawn.
-// Label is the visible button text, Verb finishes its accessible name ("Move Beta up").
-var moveOps = []struct{ Op, Label, Verb string }{
-	{"up", "Up", "up"}, {"down", "Down", "down"}, {"indent", "Indent", "in under the {noun} above"}, {"outdent", "Outdent", "out to its parent's level"},
+// Admin text of the move buttons and move flashes of the Order page and the term list.
+var (
+	msgOrderUp             = i18n.AM("admin.order.up", "Up")
+	msgOrderDown           = i18n.AM("admin.order.down", "Down")
+	msgOrderIndent         = i18n.AM("admin.order.indent", "Indent")
+	msgOrderOutdent        = i18n.AM("admin.order.outdent", "Outdent")
+	msgOrderMoveUp         = i18n.AM("admin.order.move_up", "Move {name} up")
+	msgOrderMoveDown       = i18n.AM("admin.order.move_down", "Move {name} down")
+	msgOrderMoveIndentEnt  = i18n.AM("admin.order.move_indent_entry", "Move {name} in under the entry above")
+	msgOrderMoveIndentTerm = i18n.AM("admin.order.move_indent_term", "Move {name} in under the term above")
+	msgOrderMoveOutdent    = i18n.AM("admin.order.move_outdent", "Move {name} out to its parent's level")
+	msgOrderWhyUp          = i18n.AM("admin.order.why_up", "Already first among its siblings.")
+	msgOrderWhyDown        = i18n.AM("admin.order.why_down", "Already last among its siblings.")
+	msgOrderWhyIndentEnt   = i18n.AM("admin.order.why_indent_entry", "There is no entry above at the same level to move under.")
+	msgOrderWhyIndentTerm  = i18n.AM("admin.order.why_indent_term", "There is no term above at the same level to move under.")
+	msgOrderWhyOutdent     = i18n.AM("admin.order.why_outdent", "Already at the top level.")
+	msgOrderCannotMove     = i18n.AM("admin.order.cannot_move", "{name} cannot move that way.")
+	msgOrderNotMoved       = i18n.AM("admin.order.not_moved", "“{name}” was not moved: {reason}")
+	msgOrderMoved          = i18n.AM("admin.order.moved", "{name} moved to position {pos} of {total}.")
+)
+
+// moveOp is one button of the Order page and the term list. Entry and term
+// differ only in the indent wording; each sentence is a whole id. WhyID is the
+// English label, a markup token for the element id of the disabled reason.
+type moveOp struct{ Op, Label, WhyID, AriaEntry, AriaTerm, WhyEntry, WhyTerm string }
+
+// moveOps are the buttons, in the order they are drawn.
+var moveOps = []moveOp{
+	{"up", msgOrderUp, "Up", msgOrderMoveUp, msgOrderMoveUp, msgOrderWhyUp, msgOrderWhyUp},
+	{"down", msgOrderDown, "Down", msgOrderMoveDown, msgOrderMoveDown, msgOrderWhyDown, msgOrderWhyDown},
+	{"indent", msgOrderIndent, "Indent", msgOrderMoveIndentEnt, msgOrderMoveIndentTerm, msgOrderWhyIndentEnt, msgOrderWhyIndentTerm},
+	{"outdent", msgOrderOutdent, "Outdent", msgOrderMoveOutdent, msgOrderMoveOutdent, msgOrderWhyOutdent, msgOrderWhyOutdent},
 }
 
-// moveNoun fills the {noun} of a move label or reason: "entry" on the Order page, "term" on the term list.
-func moveNoun(s, noun string) string { return strings.ReplaceAll(s, "{noun}", noun) }
-
-// moveWhyNot says why a move button is disabled.
-var moveWhyNot = map[string]string{
-	"up":      "Already first among its siblings.",
-	"down":    "Already last among its siblings.",
-	"indent":  "There is no {noun} above at the same level to move under.",
-	"outdent": "Already at the top level.",
+// moveButton is the visible move button of a row named name, for an entry or (term) a term.
+// It carries the reason of the "nothing to do" case; the caller clears it when the move is
+// possible and sets Post and Fields.
+func moveButton(l i18n.Localizer, op moveOp, term bool, name string) ui.Action {
+	aria, why := op.AriaEntry, op.WhyEntry
+	if term {
+		aria, why = op.AriaTerm, op.WhyTerm
+	}
+	return ui.Action{Label: l.T(op.Label), WhyID: op.WhyID, Button: true, AriaLabel: l.T(aria, i18n.A("name", name)), Reason: l.T(why)}
 }

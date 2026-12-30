@@ -240,7 +240,7 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 289,
+      "total": 288,
       "files": {
         "blogedit.html": 106,
         "builder.html": 116,
@@ -249,7 +249,6 @@
         "edit.html": 2,
         "export.html": 6,
         "list.html": 1,
-        "order.html": 1,
         "share.html": 13,
         "translation-new.html": 3,
         "translations.html": 10,

@@ -135,6 +135,9 @@ type Action struct {
 	// Reason says why (its title and a visually hidden description).
 	Disabled bool
 	Reason   string
+	// WhyID is the suffix of the disabled reason's element id; "" uses Label
+	// (English labels hold no space, a localized label may).
+	WhyID string
 }
 
 // FieldsJSON is Fields as the [[name, value], ...] pairs a confirm dialog posts
