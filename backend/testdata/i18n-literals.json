@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 572,
+      "total": 568,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -27,7 +27,6 @@
         "comments_settings.go": 6,
         "contact_button_settings.go": 1,
         "csp_prompt.go": 2,
-        "dashboard.go": 1,
         "design_presets.go": 8,
         "design_tokens.go": 1,
         "email_log.go": 9,
@@ -44,7 +43,6 @@
         "forms.go": 16,
         "forms_duplicate.go": 3,
         "forms_tabs.go": 1,
-        "garden_mark.go": 3,
         "hosting_actions.go": 15,
         "hosting_settings.go": 2,
         "import.go": 5,
@@ -241,12 +239,6 @@
         "edit.html": 7,
         "reply.html": 7,
         "spam.html": 8
-      }
-    },
-    "web/admin/pages/dashboard": {
-      "total": 16,
-      "files": {
-        "index.html": 16
       }
     },
     "web/admin/pages/dev": {
@@ -530,7 +522,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 657,
+      "total": 648,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -568,7 +560,6 @@
         "formerrors.html": 1,
         "formseditorbar.html": 12,
         "formssubdrawer.html": 18,
-        "gardenrow.html": 9,
         "kit-review.html": 33,
         "mediatile.html": 14,
         "offsitefields.html": 24,

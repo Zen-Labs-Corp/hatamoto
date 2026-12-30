@@ -428,6 +428,144 @@
       "text": "Tags"
     },
     {
+      "id": "admin.dashboard.all_tended",
+      "text": "Everything is tended"
+    },
+    {
+      "id": "admin.dashboard.badge_check",
+      "text": "Check"
+    },
+    {
+      "id": "admin.dashboard.badge_ok",
+      "text": "OK"
+    },
+    {
+      "id": "admin.dashboard.badge_problem",
+      "text": "Problem"
+    },
+    {
+      "id": "admin.dashboard.checks_pass",
+      "text": "{ok} of {n} checks pass",
+      "plural": {
+        "one": "{ok} of {n} checks pass"
+      }
+    },
+    {
+      "id": "admin.dashboard.decide",
+      "text": "Needs a decision"
+    },
+    {
+      "id": "admin.dashboard.greet_afternoon",
+      "text": "Good afternoon"
+    },
+    {
+      "id": "admin.dashboard.greet_afternoon_name",
+      "text": "Good afternoon, {name}"
+    },
+    {
+      "id": "admin.dashboard.greet_evening",
+      "text": "Good evening"
+    },
+    {
+      "id": "admin.dashboard.greet_evening_name",
+      "text": "Good evening, {name}"
+    },
+    {
+      "id": "admin.dashboard.greet_morning",
+      "text": "Good morning"
+    },
+    {
+      "id": "admin.dashboard.greet_morning_name",
+      "text": "Good morning, {name}"
+    },
+    {
+      "id": "admin.dashboard.health",
+      "text": "Health"
+    },
+    {
+      "id": "admin.dashboard.health_all_pass",
+      "text": "Every check passes"
+    },
+    {
+      "id": "admin.dashboard.health_error",
+      "text": "Couldn't run the health checks."
+    },
+    {
+      "id": "admin.dashboard.health_error_body",
+      "text": "Reload the page to try again."
+    },
+    {
+      "id": "admin.dashboard.health_failed",
+      "text": "Site health could not be checked"
+    },
+    {
+      "id": "admin.dashboard.inbox",
+      "text": "Inbox"
+    },
+    {
+      "id": "admin.dashboard.intro",
+      "text": "Each bud is something to look at. Tick it off, or fix the check, and it flowers."
+    },
+    {
+      "id": "admin.dashboard.item_gone",
+      "text": "That item is no longer there."
+    },
+    {
+      "id": "admin.dashboard.items_error",
+      "text": "Some items could not be loaded."
+    },
+    {
+      "id": "admin.dashboard.items_error_body",
+      "text": "Reload to try again."
+    },
+    {
+      "id": "admin.dashboard.mark_denied",
+      "text": "You may not change the Overview."
+    },
+    {
+      "id": "admin.dashboard.mark_save_failed",
+      "text": "That change could not be saved."
+    },
+    {
+      "id": "admin.dashboard.minute",
+      "text": "When you have a minute"
+    },
+    {
+      "id": "admin.dashboard.not_for_item",
+      "text": "not available for this item"
+    },
+    {
+      "id": "admin.dashboard.nothing_shown",
+      "text": "Nothing could be shown"
+    },
+    {
+      "id": "admin.dashboard.nothing_to_tend",
+      "text": "Nothing to tend"
+    },
+    {
+      "id": "admin.dashboard.site_health",
+      "text": "Site health"
+    },
+    {
+      "id": "admin.dashboard.tended",
+      "text": "{done} of {n} tended",
+      "plural": {
+        "one": "{done} of {n} tended"
+      }
+    },
+    {
+      "id": "admin.dashboard.unavailable",
+      "text": "Overview is not available on this server."
+    },
+    {
+      "id": "admin.dashboard.unknown_action",
+      "text": "unknown action"
+    },
+    {
+      "id": "admin.dashboard.view_tabs",
+      "text": "Overview view"
+    },
+    {
       "id": "admin.error.back_admin",
       "text": "Back to the admin"
     },
@@ -466,6 +604,274 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.garden.comments",
+      "text": "{n} comments are waiting for review",
+      "plural": {
+        "one": "{n} comment is waiting for review"
+      }
+    },
+    {
+      "id": "admin.garden.csp_detail",
+      "text": "Tells browsers to refuse scripts the site did not ask for."
+    },
+    {
+      "id": "admin.garden.csp_post",
+      "text": "Turn on protection"
+    },
+    {
+      "id": "admin.garden.csp_title",
+      "text": "Turn on stricter page protection"
+    },
+    {
+      "id": "admin.garden.dismiss",
+      "text": "Dismiss 90 days"
+    },
+    {
+      "id": "admin.garden.drafts",
+      "text": "{n} drafts have not been touched for 14 days",
+      "plural": {
+        "one": "{n} draft has not been touched for 14 days"
+      }
+    },
+    {
+      "id": "admin.garden.drafts_more",
+      "text": "{n}+ drafts have not been touched for 14 days",
+      "plural": {
+        "one": "{n}+ drafts have not been touched for 14 days"
+      }
+    },
+    {
+      "id": "admin.garden.fix",
+      "text": "Fix"
+    },
+    {
+      "id": "admin.garden.forms_new",
+      "text": "{n} new form submissions",
+      "plural": {
+        "one": "{n} new form submission"
+      }
+    },
+    {
+      "id": "admin.garden.forms_new_more",
+      "text": "{n}+ new form submissions",
+      "plural": {
+        "one": "{n}+ new form submissions"
+      }
+    },
+    {
+      "id": "admin.garden.learn_more",
+      "text": "Learn more"
+    },
+    {
+      "id": "admin.garden.mark_done_item",
+      "text": "Mark done: {title}"
+    },
+    {
+      "id": "admin.garden.missing",
+      "text": "{n} missing pages have no redirect",
+      "plural": {
+        "one": "{n} missing page has no redirect"
+      }
+    },
+    {
+      "id": "admin.garden.missing_detail",
+      "text": "Each was requested 100 times or more."
+    },
+    {
+      "id": "admin.garden.missing_more",
+      "text": "{n}+ missing pages have no redirect",
+      "plural": {
+        "one": "{n}+ missing pages have no redirect"
+      }
+    },
+    {
+      "id": "admin.garden.more_for",
+      "text": "More for {title}"
+    },
+    {
+      "id": "admin.garden.reopen_item",
+      "text": "Reopen: {title}"
+    },
+    {
+      "id": "admin.garden.review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.garden.src_comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.garden.src_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.garden.src_forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.garden.src_health",
+      "text": "Site health · {group}"
+    },
+    {
+      "id": "admin.garden.src_launch",
+      "text": "Launch checklist"
+    },
+    {
+      "id": "admin.garden.src_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.garden.src_security",
+      "text": "Security"
+    },
+    {
+      "id": "admin.garden.this_week",
+      "text": "This week"
+    },
+    {
+      "id": "admin.garden.turn_off",
+      "text": "Turn off for me"
+    },
+    {
+      "id": "admin.garden.urgent",
+      "text": "Urgent"
+    },
+    {
+      "id": "admin.health.delivery_off",
+      "text": "Delivery is off"
+    },
+    {
+      "id": "admin.health.disk_free",
+      "text": "{size} free"
+    },
+    {
+      "id": "admin.health.errors_served",
+      "text": "Errors served"
+    },
+    {
+      "id": "admin.health.failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.health.free_disk",
+      "text": "Free disk"
+    },
+    {
+      "id": "admin.health.group_crawlers",
+      "text": "AI crawlers"
+    },
+    {
+      "id": "admin.health.group_data",
+      "text": "Data"
+    },
+    {
+      "id": "admin.health.group_delivery",
+      "text": "Delivery"
+    },
+    {
+      "id": "admin.health.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.health.last_backup",
+      "text": "Last backup"
+    },
+    {
+      "id": "admin.health.media_storage",
+      "text": "Media storage"
+    },
+    {
+      "id": "admin.health.no_backups",
+      "text": "No backups yet"
+    },
+    {
+      "id": "admin.health.none_failed",
+      "text": "None failed this week"
+    },
+    {
+      "id": "admin.health.nothing_uploaded",
+      "text": "Nothing uploaded yet"
+    },
+    {
+      "id": "admin.health.offsite",
+      "text": "Off-site backup"
+    },
+    {
+      "id": "admin.health.plugins",
+      "text": "Plugins"
+    },
+    {
+      "id": "admin.health.plugins_active",
+      "text": "{n} active",
+      "plural": {
+        "one": "{n} active"
+      }
+    },
+    {
+      "id": "admin.health.plugins_broken",
+      "text": "{active} active, {broken} in error"
+    },
+    {
+      "id": "admin.health.published",
+      "text": "Published URLs"
+    },
+    {
+      "id": "admin.health.robots_ignored",
+      "text": "{n} agents ignore it",
+      "plural": {
+        "one": "{n} agent ignores it"
+      }
+    },
+    {
+      "id": "admin.health.robots_ok",
+      "text": "Blocks are honoured"
+    },
+    {
+      "id": "admin.health.spam",
+      "text": "Spam filter"
+    },
+    {
+      "id": "admin.health.spam_caught",
+      "text": "{n} caught this week",
+      "plural": {
+        "one": "{n} caught this week"
+      }
+    },
+    {
+      "id": "admin.health.spam_caught_more",
+      "text": "{n}+ caught this week",
+      "plural": {
+        "one": "{n}+ caught this week"
+      }
+    },
+    {
+      "id": "admin.health.storage_ok",
+      "text": "Object storage, reachable"
+    },
+    {
+      "id": "admin.health.storage_unreachable",
+      "text": "Object storage: bucket unreachable"
+    },
+    {
+      "id": "admin.health.update_check",
+      "text": "Update check"
+    },
+    {
+      "id": "admin.health.verified",
+      "text": "Verified fetches"
+    },
+    {
+      "id": "admin.health.webhooks",
+      "text": "Webhooks"
+    },
+    {
+      "id": "admin.health.webhooks_failed",
+      "text": "{n} failed this week",
+      "plural": {
+        "one": "{n} failed this week"
+      }
     },
     {
       "id": "admin.history.and_more",
@@ -6792,6 +7198,294 @@
     {
       "id": "admin.js.waiting",
       "text": "Waiting…"
+    },
+    {
+      "id": "admin.koan.k01",
+      "text": "Why are you still carrying her?"
+    },
+    {
+      "id": "admin.koan.k02",
+      "text": "Before enlightenment, chop wood, carry water. After enlightenment, chop wood, carry water."
+    },
+    {
+      "id": "admin.koan.k03",
+      "text": "If you meet the Buddha, kill the Buddha."
+    },
+    {
+      "id": "admin.koan.k04",
+      "text": "What is the sound of one hand clapping?"
+    },
+    {
+      "id": "admin.koan.k05",
+      "text": "Does a dog have Buddha nature? Mu."
+    },
+    {
+      "id": "admin.koan.k06",
+      "text": "Show me your original face, the one you had before your parents were born."
+    },
+    {
+      "id": "admin.koan.k07",
+      "text": "Have you eaten your rice? Then wash your bowl."
+    },
+    {
+      "id": "admin.koan.k08",
+      "text": "Not the wind, not the flag. The mind is moving."
+    },
+    {
+      "id": "admin.koan.k09",
+      "text": "Every day is a good day."
+    },
+    {
+      "id": "admin.koan.k10",
+      "text": "The ten thousand things return to the one. Where does the one return?"
+    },
+    {
+      "id": "admin.koan.k11",
+      "text": "Is that so?"
+    },
+    {
+      "id": "admin.koan.k12",
+      "text": "Your cup is already full. How can I show you Zen?"
+    },
+    {
+      "id": "admin.koan.k13",
+      "text": "The cypress tree in the courtyard."
+    },
+    {
+      "id": "admin.koan.k14",
+      "text": "When hungry, eat. When tired, sleep."
+    },
+    {
+      "id": "admin.koan.k15",
+      "text": "Sitting quietly, doing nothing, spring comes, and the grass grows by itself."
+    },
+    {
+      "id": "admin.koan.k16",
+      "text": "The thief left it behind: the moon at my window."
+    },
+    {
+      "id": "admin.koan.k17",
+      "text": "I know only what is enough."
+    },
+    {
+      "id": "admin.koan.k18",
+      "text": "An old pond. A frog jumps in. The sound of water."
+    },
+    {
+      "id": "admin.koan.k19",
+      "text": "No snowflake ever falls in the wrong place."
+    },
+    {
+      "id": "admin.koan.k20",
+      "text": "In the beginner's mind there are many possibilities. In the expert's mind there are few."
+    },
+    {
+      "id": "admin.koan.k21",
+      "text": "Step forward from the top of a hundred-foot pole."
+    },
+    {
+      "id": "admin.koan.k22",
+      "text": "A finger pointing at the moon is not the moon."
+    },
+    {
+      "id": "admin.koan.k23",
+      "text": "Three pounds of flax."
+    },
+    {
+      "id": "admin.koan.k24",
+      "text": "The great way has no gate."
+    },
+    {
+      "id": "admin.koan.k25",
+      "text": "Empty-handed I entered the world. Barefoot I leave it."
+    },
+    {
+      "id": "admin.koan.k26",
+      "text": "Ordinary mind is the way."
+    },
+    {
+      "id": "admin.koan.k27",
+      "text": "Do not seek the truth. Only stop cherishing opinions."
+    },
+    {
+      "id": "admin.koan.k28",
+      "text": "The great way is not difficult for those who have no preferences."
+    },
+    {
+      "id": "admin.koan.k29",
+      "text": "First mountains are mountains. Then they are not. Then they are mountains again."
+    },
+    {
+      "id": "admin.koan.k30",
+      "text": "Zhaozhou took off his sandals, put them on his head and walked out."
+    },
+    {
+      "id": "admin.koan.k31",
+      "text": "The obstacle is the path."
+    },
+    {
+      "id": "admin.koan.k32",
+      "text": "Let go, or be dragged."
+    },
+    {
+      "id": "admin.koan.k33",
+      "text": "Juzhi raised one finger."
+    },
+    {
+      "id": "admin.koan.k34",
+      "text": "Why did Bodhidharma come from the West? Sitting long, getting tired."
+    },
+    {
+      "id": "admin.koan.k35",
+      "text": "Form is emptiness, emptiness is form."
+    },
+    {
+      "id": "admin.koan.k36",
+      "text": "“Master!” “Yes?” “Be awake!” “Yes!”"
+    },
+    {
+      "id": "admin.koan.k37",
+      "text": "To study the self is to forget the self."
+    },
+    {
+      "id": "admin.koan.k38",
+      "text": "If you cannot find the truth right where you are, where else do you expect to find it?"
+    },
+    {
+      "id": "admin.koan.k39",
+      "text": "Firewood becomes ash. It does not become firewood again."
+    },
+    {
+      "id": "admin.koan.k40",
+      "text": "The moon in the water: the water is not broken, the moon is not wet."
+    },
+    {
+      "id": "admin.koan.k41",
+      "text": "Too lazy to be ambitious, I let the world take care of itself."
+    },
+    {
+      "id": "admin.koan.k42",
+      "text": "Ten days of rice in my bag, a bundle of twigs by the fire. Why ask about delusion and enlightenment?"
+    },
+    {
+      "id": "admin.koan.k43",
+      "text": "Do not seek to follow in the footsteps of the wise. Seek what they sought."
+    },
+    {
+      "id": "admin.koan.k44",
+      "text": "Every day is a journey, and the journey itself is home."
+    },
+    {
+      "id": "admin.koan.k45",
+      "text": "This world of dew is a world of dew, and yet, and yet."
+    },
+    {
+      "id": "admin.koan.k46",
+      "text": "O snail, climb Mount Fuji, but slowly, slowly."
+    },
+    {
+      "id": "admin.koan.k47",
+      "text": "The barn has burned down. Now I can see the moon."
+    },
+    {
+      "id": "admin.koan.k48",
+      "text": "This very place is the lotus land. This very body, the Buddha."
+    },
+    {
+      "id": "admin.koan.k49",
+      "text": "Go and have some tea."
+    },
+    {
+      "id": "admin.koan.k50",
+      "text": "When you walk, walk. When you sit, sit. Above all, don't wobble."
+    },
+    {
+      "id": "admin.koan.k51",
+      "text": "Just be ordinary, nothing special."
+    },
+    {
+      "id": "admin.koan.k52",
+      "text": "Hauling water, carrying firewood: this is miraculous power."
+    },
+    {
+      "id": "admin.koan.k53",
+      "text": "Tea and Zen are one taste."
+    },
+    {
+      "id": "admin.koan.k54",
+      "text": "Flowers are flowers, and people are people, only because they know when to fall."
+    },
+    {
+      "id": "admin.koan.k55",
+      "text": "Fall seven times, stand up eight."
+    },
+    {
+      "id": "admin.koan.k56",
+      "text": "The bamboo shadows sweep the stairs, yet no dust is stirred."
+    },
+    {
+      "id": "admin.koan.k57",
+      "text": "Blue mountains are blue mountains. White clouds are white clouds."
+    },
+    {
+      "id": "admin.koan.k58",
+      "text": "The wild geese do not mean to cast a reflection. The water has no mind to hold it."
+    },
+    {
+      "id": "admin.koan.k59",
+      "text": "Vast emptiness, nothing holy."
+    },
+    {
+      "id": "admin.koan.k60",
+      "text": "Bring me your mind and I will put it to rest."
+    },
+    {
+      "id": "admin.koan.k61",
+      "text": "You are that."
+    },
+    {
+      "id": "admin.koan.k62",
+      "text": "Not this, not this."
+    },
+    {
+      "id": "admin.koan.k63",
+      "text": "What the eye cannot see, but by which the eye sees: know that."
+    },
+    {
+      "id": "admin.koan.k64",
+      "text": "That is full, this is full. Take the full from the full and the full remains."
+    },
+    {
+      "id": "admin.koan.k65",
+      "text": "Who am I?"
+    },
+    {
+      "id": "admin.koan.k66",
+      "text": "I laugh when I hear that the fish in the water is thirsty."
+    },
+    {
+      "id": "admin.koan.k67",
+      "text": "The musk is in the deer, but it seeks it in the grass."
+    },
+    {
+      "id": "admin.koan.k68",
+      "text": "Slowly, mind, slowly. The gardener pours a hundred buckets, but the fruit comes in its season."
+    },
+    {
+      "id": "admin.koan.k69",
+      "text": "You have a right to the work, never to its fruits."
+    },
+    {
+      "id": "admin.koan.k70",
+      "text": "One who sees inaction in action, and action in inaction, is wise."
+    },
+    {
+      "id": "admin.koan.k71",
+      "text": "You are not the doer. You are not the one who enjoys."
+    },
+    {
+      "id": "admin.koan.k72",
+      "text": "There is no birth, no death, no one bound, no one seeking freedom."
     },
     {
       "id": "admin.language.english",

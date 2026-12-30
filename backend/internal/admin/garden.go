@@ -11,6 +11,7 @@ import (
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/overview"
 )
 
@@ -250,8 +251,12 @@ func (a *Admin) gardenCSP(ctx context.Context) (gardenOut, error) {
 	if cspPromptHidden(cfg, analyticsNow()) {
 		return gardenOut{}, nil
 	}
-	return one(&gardenItem{Key: "csp:prompt", Title: cspCardTitle, Detail: "Tells browsers to refuse scripts the site did not ask for.", Source: "Security",
-		Href: cspDocsURL, Action: "Learn more", PostPath: cspEnforcePath, PostLabel: "Turn on protection", Level: gardenMinute, Fingerprint: "prompt"}), nil
+	it := gardenItem{Key: "csp:prompt", Href: cspDocsURL, PostPath: cspEnforcePath, Level: gardenMinute, Fingerprint: "prompt"}.
+		worded(func(l i18n.Localizer) gardenText {
+			return gardenText{Title: l.T(msgGardenCSPTitle), Detail: l.T(msgGardenCSPDetail), Source: l.T(msgGardenSrcSecurity),
+				Action: l.T(msgGardenLearnMore), PostLabel: l.T(msgGardenCSPPost)}
+		})
+	return one(&it), nil
 }
 
 func one(it *gardenItem) gardenOut {
@@ -383,24 +388,39 @@ func (a *Admin) gardenMarks(ctx context.Context) map[string]gardenMark {
 	return out
 }
 
-func gardenGreeting(now time.Time, loc *time.Location, name string) string {
-	part := "evening"
+// Words of the Overview page that Go picks: the CSP prompt and the greeting.
+var (
+	msgGardenCSPTitle  = i18n.AM("admin.garden.csp_title", "Turn on stricter page protection")
+	msgGardenCSPDetail = i18n.AM("admin.garden.csp_detail", "Tells browsers to refuse scripts the site did not ask for.")
+	msgGardenCSPPost   = i18n.AM("admin.garden.csp_post", "Turn on protection")
+
+	msgGreetMorning       = i18n.AM("admin.dashboard.greet_morning", "Good morning")
+	msgGreetAfternoon     = i18n.AM("admin.dashboard.greet_afternoon", "Good afternoon")
+	msgGreetEvening       = i18n.AM("admin.dashboard.greet_evening", "Good evening")
+	msgGreetMorningName   = i18n.AM("admin.dashboard.greet_morning_name", "Good morning, {name}")
+	msgGreetAfternoonName = i18n.AM("admin.dashboard.greet_afternoon_name", "Good afternoon, {name}")
+	msgGreetEveningName   = i18n.AM("admin.dashboard.greet_evening_name", "Good evening, {name}")
+)
+
+// gardenGreeting is the line above the Overview: the part of the day, and the
+// first word of the viewer's name when there is one.
+func gardenGreeting(l i18n.Localizer, now time.Time, loc *time.Location, name string) string {
+	plain, named := msgGreetEvening, msgGreetEveningName
 	switch h := now.In(loc).Hour(); {
 	case h < 12:
-		part = "morning"
+		plain, named = msgGreetMorning, msgGreetMorningName
 	case h < 18:
-		part = "afternoon"
+		plain, named = msgGreetAfternoon, msgGreetAfternoonName
 	}
-	g := "Good " + part
 	if f := strings.Fields(name); len(f) > 0 {
-		g += ", " + f[0]
+		return l.T(named, i18n.A("name", f[0]))
 	}
-	return g
+	return l.T(plain)
 }
 
 // buildGarden gathers the page for one viewer. view is "health" or anything
 // else for the Inbox; Health is the owner's only.
-func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view string) *gardenView {
+func (a *Admin) buildGarden(ctx context.Context, l i18n.Localizer, v viewer, u *CurrentUser, view string) *gardenView {
 	ctx = withDashMemos(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow()
@@ -417,17 +437,18 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	items := applyMarks(read.Items, marks, now, loc)
 	sortGarden(items)
 	for i := range items {
+		items[i].localize(l)
 		items[i].MenuID = fmt.Sprintf("garden-menu-%d", i)
 	}
 
 	g := &gardenView{Failed: read.Failed, View: "inbox", InboxHref: a.adminPath + "/", HealthHref: a.adminPath + "/?view=health", CSRF: csrfToken(ctx)}
 	if u != nil {
-		g.Greeting = gardenGreeting(now, loc, u.Name)
+		g.Greeting = gardenGreeting(l, now, loc, u.Name)
 	} else {
-		g.Greeting = gardenGreeting(now, loc, "")
+		g.Greeting = gardenGreeting(l, now, loc, "")
 	}
 	if len(checks) > 0 {
-		g.Health = a.gardenHealthView(checks)
+		g.Health = a.gardenHealthView(l, checks)
 		for _, c := range checks {
 			if c.Level != healthOK {
 				g.HealthBad++
@@ -460,19 +481,19 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	g.Garden = layoutGarden(items)
 	if g.Health != nil {
 		g.Tabs = []map[string]any{
-			{"Label": "Inbox", "Href": g.InboxHref, "Active": g.View == "inbox", "Count": g.Open},
-			{"Label": "Health", "Href": g.HealthHref, "Active": g.View == "health", "Count": g.HealthBad},
+			{"Label": l.T(msgDashInbox), "Href": g.InboxHref, "Active": g.View == "inbox", "Count": g.Open},
+			{"Label": l.T(msgDashHealth), "Href": g.HealthHref, "Active": g.View == "health", "Count": g.HealthBad},
 		}
 	}
 	if g.Total == 0 {
-		g.EmptyBody = gardenEmptyBody(g)
+		g.EmptyBody = gardenEmptyBody(l, g)
 	}
 	return g
 }
 
 // gardenHealthView arranges the checks for the Health tab.
-func (a *Admin) gardenHealthView(checks []*healthCheck) *gardenHealth {
-	groups, ok := healthGroupsOf(checks)
+func (a *Admin) gardenHealthView(l i18n.Localizer, checks []*healthCheck) *gardenHealth {
+	groups, ok := healthGroupsOf(l, checks)
 	h := &gardenHealth{Groups: groups, OK: ok, Total: len(checks)}
 	for _, grp := range healthGroupOrder {
 		for _, c := range checks {
@@ -486,9 +507,9 @@ func (a *Admin) gardenHealthView(checks []*healthCheck) *gardenHealth {
 
 // gardenEmptyBody is the line under "Nothing to tend": a koan, or nothing when a read
 // failed, since a failed read cannot say that nothing is pending.
-func gardenEmptyBody(g *gardenView) string {
+func gardenEmptyBody(l i18n.Localizer, g *gardenView) string {
 	if len(g.Failed) > 0 {
 		return ""
 	}
-	return gardenKoan()
+	return l.T(gardenKoan())
 }

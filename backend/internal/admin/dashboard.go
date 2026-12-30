@@ -35,7 +35,7 @@ const (
 // had not finished by the deadline. A fn that returns late is ignored, so the
 // caller must read what an fn produced only when its error is nil.
 func (a *Admin) runDash(ctx context.Context, fns []func(context.Context) error) []error {
-	errs := make([]error, len(fns))
+	got := make([]error, len(fns))
 	done := make([]chan struct{}, len(fns))
 	for i, fn := range fns {
 		done[i] = make(chan struct{})
@@ -43,21 +43,21 @@ func (a *Admin) runDash(ctx context.Context, fns []func(context.Context) error) 
 			defer close(done[i])
 			defer func() {
 				if p := recover(); p != nil {
-					errs[i] = fmt.Errorf("panic: %v", p)
+					got[i] = fmt.Errorf("panic: %v", p)
 				}
 			}()
-			errs[i] = fn(ctx)
+			got[i] = fn(ctx)
 		}()
 	}
 	out := make([]error, len(fns))
 	for i := range fns {
 		select {
 		case <-done[i]:
-			out[i] = errs[i]
+			out[i] = got[i]
 		case <-ctx.Done():
 			select {
 			case <-done[i]:
-				out[i] = errs[i]
+				out[i] = got[i]
 			default:
 				out[i] = ctx.Err()
 			}
@@ -217,7 +217,7 @@ func (a *Admin) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), dashTimeout)
 	defer cancel()
-	v := a.NewView(w, r, "Overview")
-	v.Data = a.buildGarden(withAdminHost(ctx, r), v.viewer(), userFrom(ctx), r.URL.Query().Get("view"))
+	v := a.newViewT(w, r, msgNavOverview)
+	v.Data = a.buildGarden(withAdminHost(ctx, r), v.localizer(), v.viewer(), userFrom(ctx), r.URL.Query().Get("view"))
 	a.Render(w, r, http.StatusOK, "dashboard/index", v)
 }

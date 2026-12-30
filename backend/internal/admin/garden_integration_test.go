@@ -31,7 +31,7 @@ func TestGardenMarksIntegration(t *testing.T) {
 		t.Helper()
 		ctx, v, u := gardenAs(p.rig, who)
 		out := map[string]gardenItem{}
-		for _, it := range gardenAll(p.a.buildGarden(ctx, v, u, "inbox")) {
+		for _, it := range gardenAll(p.a.buildGarden(ctx, adminEnglish, v, u, "inbox")) {
 			out[it.Key] = it
 		}
 		return out
@@ -95,7 +95,7 @@ func TestGardenHideIntegration(t *testing.T) {
 		t.Helper()
 		ctx, v, u := gardenAs(p.rig, who)
 		out := map[string]gardenItem{}
-		for _, it := range gardenAll(p.a.buildGarden(ctx, v, u, "inbox")) {
+		for _, it := range gardenAll(p.a.buildGarden(ctx, adminEnglish, v, u, "inbox")) {
 			out[it.Key] = it
 		}
 		return out

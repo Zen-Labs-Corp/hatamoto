@@ -9,7 +9,17 @@ import (
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/overview"
+)
+
+var (
+	msgDashUnavailable    = i18n.AM("admin.dashboard.unavailable", "Overview is not available on this server.")
+	msgDashMarkDenied     = i18n.AM("admin.dashboard.mark_denied", "You may not change the Overview.")
+	msgDashUnknownAction  = i18n.AM("admin.dashboard.unknown_action", "unknown action")
+	msgDashItemGone       = i18n.AM("admin.dashboard.item_gone", "That item is no longer there.")
+	msgDashNotForItem     = i18n.AM("admin.dashboard.not_for_item", "not available for this item")
+	msgDashMarkSaveFailed = i18n.AM("admin.dashboard.mark_save_failed", "That change could not be saved.")
 )
 
 // gardenMarkPath is the one endpoint behind the tick, reopen, dismiss and turn-off buttons
@@ -41,26 +51,26 @@ func gardenKeyPrefix(key string) string {
 func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if a.deps.Overview == nil {
-		a.unavailable(w, r, "Overview")
+		a.unavailableT(w, r, msgDashUnavailable)
 		return
 	}
 	if !a.can(ctx, authz.ActionDashboardRead) {
-		a.Error(w, r, http.StatusForbidden, "Not allowed", "You may not change the Overview.")
+		a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgDashMarkDenied)
 		return
 	}
 	key, do := r.PostFormValue("key"), r.PostFormValue("do")
 	if do != "done" && do != "reopen" && do != "snooze" && do != "dismiss" && do != "off" {
-		http.Error(w, "unknown action", http.StatusBadRequest)
+		a.httpErrorT(w, r, http.StatusBadRequest, msgDashUnknownAction)
 		return
 	}
 	u := userFrom(ctx)
 	if u == nil {
-		a.Error(w, r, http.StatusForbidden, "Not allowed", "You may not change the Overview.")
+		a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgDashMarkDenied)
 		return
 	}
 	uid, err := uuid.Parse(u.ID)
 	if err != nil {
-		a.Error(w, r, http.StatusForbidden, "Not allowed", "You may not change the Overview.")
+		a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgDashMarkDenied)
 		return
 	}
 	back := a.adminPath + "/"
@@ -78,7 +88,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	gone := func() {
-		a.SetFlash(w, r, "error", "That item is no longer there.")
+		a.flashT(w, r, "error", msgDashItemGone)
 		http.Redirect(w, r, back, http.StatusSeeOther)
 	}
 	if item == nil {
@@ -88,7 +98,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case do == "done" && item.Auto, do == "snooze" && !item.Auto:
 		// A health item clears itself and a ticked item is not snoozed.
-		http.Error(w, "not available for this item", http.StatusBadRequest)
+		a.httpErrorT(w, r, http.StatusBadRequest, msgDashNotForItem)
 		return
 	case do == "reopen":
 		err = a.deps.Overview.Delete(ctx, uid, key)
@@ -107,7 +117,7 @@ func (a *Admin) handleGardenMark(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.logger().Error("admin: overview mark failed", "key", item.Key, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "That change could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgDashMarkSaveFailed)
 		return
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)

@@ -104,7 +104,7 @@ func TestGardenSourceFailuresAreIndependent(t *testing.T) {
 		d.Growth.Forms, d.Growth.Redirects = formsListDown{ff}, fr
 	})
 	ctx, v, u := gardenAs(g, "owner")
-	got := gardenKeys(gardenAll(g.a.buildGarden(ctx, v, u, "inbox")))
+	got := gardenKeys(gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")))
 	if slices.Contains(got, "forms:new") {
 		t.Errorf("the failing forms source still produced an item: %v", got)
 	}
@@ -120,7 +120,7 @@ func TestGardenEditorGating(t *testing.T) {
 
 	g := newDashRig(t)
 	ctx, v, u := gardenAs(g.rig, "editor")
-	view := g.a.buildGarden(ctx, v, u, "health")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "health")
 	for _, k := range gardenKeys(gardenAll(view)) {
 		if strings.HasPrefix(k, "health:") || strings.HasPrefix(k, "missing:") || strings.HasPrefix(k, "csp:") {
 			t.Errorf("an editor got the owner-only item %q", k)
@@ -152,12 +152,12 @@ func TestGardenUsesMarks(t *testing.T) {
 		}
 		return nil
 	}
-	it := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new")
+	it := find(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox"), "forms:new")
 	if it == nil || it.Done {
 		t.Fatalf("forms:new should start open: %+v", it)
 	}
 	marks.marks[g.owner.ID] = map[string]overview.Mark{"forms:new": {UserID: g.owner.ID, Key: "forms:new", Fingerprint: it.Fingerprint, State: overview.StateDone, At: time.Now().UTC()}}
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if got := find(view, "forms:new"); got == nil || !got.Done {
 		t.Errorf("a tick of today should draw a flower: %+v", got)
 	}
@@ -166,12 +166,12 @@ func TestGardenUsesMarks(t *testing.T) {
 	}
 	// Another fingerprint (the facts changed) reopens it.
 	marks.marks[g.owner.ID]["forms:new"] = overview.Mark{Fingerprint: "old", State: overview.StateDone, At: time.Now().UTC()}
-	if got := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new"); got == nil || got.Done {
+	if got := find(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox"), "forms:new"); got == nil || got.Done {
 		t.Errorf("changed facts should reopen the item: %+v", got)
 	}
 	// An unreadable table renders the page without marks.
 	marks.readErr = errors.New("db down")
-	if got := find(g.a.buildGarden(ctx, v, u, "inbox"), "forms:new"); got == nil || got.Done {
+	if got := find(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox"), "forms:new"); got == nil || got.Done {
 		t.Errorf("a failing marks read should leave the item open: %+v", got)
 	}
 }
@@ -181,7 +181,7 @@ func TestGardenWithoutStore(t *testing.T) {
 
 	g := newDashRig(t)
 	ctx, v, u := gardenAs(g.rig, "owner")
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if view.Total == 0 || view.Tended != 0 {
 		t.Errorf("without a store items are open: total %d tended %d", view.Total, view.Tended)
 	}
@@ -215,7 +215,7 @@ func TestGardenSnoozeLapsesWhenTheCheckRecovers(t *testing.T) {
 	g, marks := markRig(t)
 	ctx, v, u := gardenAs(g.rig, "owner")
 	has := func() bool {
-		return slices.Contains(gardenKeys(gardenAll(g.a.buildGarden(ctx, v, u, "inbox"))), updateCheckKey)
+		return slices.Contains(gardenKeys(gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox"))), updateCheckKey)
 	}
 	if code := postMark(g, "owner-token", updateCheckKey, "snooze"); code != 303 {
 		t.Fatalf("snooze: %d", code)
@@ -250,7 +250,7 @@ func TestGardenLapseKeepsDismissedAndOff(t *testing.T) {
 		"forms:control": {Key: "forms:control", Fingerprint: "x", State: overview.StateDone, At: now},
 	}
 	ctx, v, u := gardenAs(g.rig, "owner")
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if slices.Contains(gardenKeys(gardenAll(view)), updateCheckKey) {
 		t.Fatal("the check recovered, the item should be gone")
 	}
@@ -277,7 +277,7 @@ func TestGardenLapseDropsExpiredDismissed(t *testing.T) {
 		"forms:keep":   {Key: "forms:keep", Fingerprint: "x", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour)},                                      // live, item gone
 	}
 	ctx, v, u := gardenAs(g.rig, "owner")
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	got := marks.marks[g.owner.ID]
 	for _, k := range []string{updateCheckKey, "forms:old"} {
 		if _, ok := got[k]; ok {
@@ -309,7 +309,7 @@ func TestGardenHiddenItemsLeaveCountsNotHealth(t *testing.T) {
 
 	g, marks := markRig(t)
 	ctx, v, u := gardenAs(g.rig, "owner")
-	base := g.a.buildGarden(ctx, v, u, "inbox")
+	base := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if base.Health == nil || base.HealthBad == 0 {
 		t.Fatalf("baseline: health %v bad %d", base.Health, base.HealthBad)
 	}
@@ -317,7 +317,7 @@ func TestGardenHiddenItemsLeaveCountsNotHealth(t *testing.T) {
 	marks.marks[g.owner.ID] = map[string]overview.Mark{
 		updateCheckKey: {Key: updateCheckKey, Fingerprint: "stale", State: overview.StateDismissed, At: now, Until: now.Add(time.Hour), Title: "Update check"},
 	}
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if view.Open != base.Open-1 || view.Total != base.Total-1 || gardenPlants(view) != gardenPlants(base)-1 {
 		t.Errorf("open %d/%d total %d/%d plants %d/%d: want each one fewer", view.Open, base.Open, view.Total, base.Total, gardenPlants(view), gardenPlants(base))
 	}
@@ -344,7 +344,7 @@ func TestGardenMenuIDsAreUnique(t *testing.T) {
 	g, _ := markRig(t)
 	ctx, v, u := gardenAs(g.rig, "owner")
 	seen := map[string]bool{}
-	items := gardenAll(g.a.buildGarden(ctx, v, u, "inbox"))
+	items := gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox"))
 	if len(items) < 2 {
 		t.Fatalf("want several items, got %d", len(items))
 	}
@@ -377,14 +377,14 @@ func TestGardenFailedSourceKeepsItsMarks(t *testing.T) {
 		"launch:contact-form": {Key: "launch:contact-form", Fingerprint: "todo", State: overview.StateDone, At: time.Now()},
 	}
 	ctx, v, u := gardenAs(g, "owner")
-	g.a.buildGarden(ctx, v, u, "inbox")
+	g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	for _, k := range []string{"forms:new", "launch:contact-form"} {
 		if _, ok := marks.marks[g.owner.ID][k]; !ok {
 			t.Errorf("a failed read deleted the mark %s", k)
 		}
 	}
 	marks.deleteErr = errors.New("db down")
-	g.a.buildGarden(ctx, v, u, "inbox") // must not panic or fail
+	g.a.buildGarden(ctx, adminEnglish, v, u, "inbox") // must not panic or fail
 }
 
 // blockingRedirects never answers the 404 log until its context ends.
@@ -411,7 +411,7 @@ func TestGardenMarksSurviveASlowSource(t *testing.T) {
 	g.a.deps.Growth.Redirects = blockingRedirects{newFakeRedirects()}
 	slow, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
-	view := g.a.buildGarden(slow, v, u, "inbox")
+	view := g.a.buildGarden(slow, adminEnglish, v, u, "inbox")
 	if slices.Contains(gardenKeys(gardenAll(view)), updateCheckKey) {
 		t.Error("the snoozed item came back because a source was slow")
 	}
@@ -441,7 +441,7 @@ func TestGardenSaysWhenASourceFailed(t *testing.T) {
 
 	g := newRig(t, func(d *Deps) { d.Growth.Forms = formsListDown{newFakeForms()} })
 	ctx, v, u := gardenAs(g, "editor")
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if !slices.Equal(view.Failed, []string{"submissions"}) || view.EmptyBody != "" {
 		t.Errorf("failed %v, empty body %q", view.Failed, view.EmptyBody)
 	}
@@ -504,7 +504,8 @@ func TestGardenEmptyBodyKoan(t *testing.T) {
 		t.Errorf("%d koans, want 72", len(gardenKoans))
 	}
 	seen := map[string]bool{}
-	for _, k := range gardenKoans {
+	for _, id := range gardenKoans {
+		k := adminEnglish.T(id)
 		if strings.TrimSpace(k) == "" || seen[k] {
 			t.Errorf("empty or repeated koan %q", k)
 		}
@@ -515,10 +516,10 @@ func TestGardenEmptyBodyKoan(t *testing.T) {
 			t.Errorf("missing koan %q", want)
 		}
 	}
-	if body := gardenEmptyBody(&gardenView{}); !seen[body] {
+	if body := gardenEmptyBody(adminEnglish, &gardenView{}); !seen[body] {
 		t.Errorf("empty body %q is not a koan", body)
 	}
-	if body := gardenEmptyBody(&gardenView{Failed: []string{"forms"}}); body != "" {
+	if body := gardenEmptyBody(adminEnglish, &gardenView{Failed: []string{"forms"}}); body != "" {
 		t.Errorf("a failed read still shows %q", body)
 	}
 }
@@ -583,7 +584,7 @@ func TestGardenHiddenLaunchRowKeepsItsMark(t *testing.T) {
 		"launch:backups": {Key: "launch:backups", Fingerprint: "warn", State: overview.StateDone, At: time.Now()},
 	}
 	ctx, v, u := gardenAs(g, "owner")
-	view := g.a.buildGarden(ctx, v, u, "inbox")
+	view := g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")
 	if slices.Contains(gardenKeys(gardenAll(view)), "launch:backups") {
 		t.Fatal("the launch row should be hidden by the health item")
 	}

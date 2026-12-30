@@ -177,7 +177,7 @@ func TestGardenPageShowsATickedItemAsDone(t *testing.T) {
 	g.a.deps.Overview = marks
 	ctx, v, u := gardenAs(g.rig, "owner")
 	var fp string
-	for _, it := range gardenAll(g.a.buildGarden(ctx, v, u, "inbox")) {
+	for _, it := range gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")) {
 		if it.Key == "forms:new" {
 			fp = it.Fingerprint
 		}
@@ -256,7 +256,7 @@ func TestGardenPageEmpty(t *testing.T) {
 			t.Errorf("empty page lacks %q", want)
 		}
 	}
-	if !slices.ContainsFunc(gardenKoans, func(k string) bool { return strings.Contains(body, template.HTMLEscapeString(k)) }) {
+	if !slices.ContainsFunc(gardenKoans, func(k string) bool { return strings.Contains(body, template.HTMLEscapeString(adminEnglish.T(k))) }) {
 		t.Error("the empty page shows no koan")
 	}
 	if strings.Contains(body, "Needs a decision") || strings.Contains(body, `class="hm-garden"`) {
