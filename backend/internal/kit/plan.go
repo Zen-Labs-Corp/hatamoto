@@ -449,6 +449,11 @@ func (pl *Plan) checkSettings(field string, kind packages.Kind, name, version st
 		return false
 	}
 	for _, fe := range pluginhost.Validate(compiled, pluginhost.MergeDefaults(schema, body)) {
+		if fe.Path == "/" {
+			// a whole-object rule (required, minProperties, ...) judges the kit's
+			// partial object, not the stored one; apply validates the merge
+			continue
+		}
 		pl.refuse("%s.%s%s: %s", field, name, strings.ReplaceAll(fe.Path, "/", "."), fe.Message)
 		ok = false
 	}

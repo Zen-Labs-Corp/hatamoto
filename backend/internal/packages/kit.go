@@ -24,8 +24,7 @@ type Kit struct {
 	Menus       []KitMenu    `json:"menus,omitzero"`
 	Forms       []KitForm    `json:"forms,omitzero"`
 	// ThemeSettings are values for the settings of the kit's own themes
-	// ({"<theme>": {"<key>": value}}), stored on apply only where the site has
-	// no value yet (docs/KITS.md).
+	// ({"<theme>": {"<key>": value}}), applied by the rules of docs/KITS.md.
 	ThemeSettings map[string]map[string]jsontext.Value `json:"theme_settings,omitzero"`
 	// PluginSettings are values for the settings of the kit's own plugins
 	// ({"<plugin>": {"<key>": value}}), applied by the rules of docs/KITS.md.

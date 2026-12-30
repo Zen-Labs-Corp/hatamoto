@@ -92,3 +92,16 @@ func TestPlanPluginSettingsNotes(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanAllowsRequiredSecretOnPluginSettings(t *testing.T) {
+	f := newFake(t).withRegistry(t)
+	f.publish(packages.KindPlugin, "community-plug", "1.2.0", pluginZip(t, "community-plug", "1.2.0",
+		`,"settings_schema":{"type":"object","required":["api_key"],"properties":{"greeting":{"type":"string"},"api_key":{"type":"string","writeOnly":true}}}`))
+	pl, err := BuildPlan(context.Background(), f.deps(), kitPackage(t, withPluginSettings(map[string]string{"greeting": `"Hi"`})), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pl.Refusals) > 0 {
+		t.Fatalf("refusals = %v", pl.Refusals)
+	}
+}
