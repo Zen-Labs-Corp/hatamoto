@@ -36,14 +36,6 @@ type previewPinStore interface {
 	MarkPending(ctx context.Context, siteID uuid.UUID) error
 }
 
-// previewPinMailReady reports whether the creator mail can be sent.
-func (s *Server) previewPinMailReady() bool {
-	return s.emailService != nil && s.emailService.IsConfigured()
-}
-
-// previewPinNotifyNow mails the creator of the site about its first pin of the hour.
-func (s *Server) previewPinNotifyNow(uuid.UUID) {}
-
 func couldNotPost(w http.ResponseWriter) {
 	http.Error(w, couldNotPostText, http.StatusUnprocessableEntity)
 }
@@ -107,7 +99,7 @@ func (s *Server) handlePreviewPinPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if sendNow {
-		s.previewPinNotifyNow(pin.SiteID)
+		s.previewPinNotifyNow(pin)
 	}
 	writeJSON(w, http.StatusCreated, map[string]interface{}{"id": pin.ID, "seq": pin.Seq})
 }
