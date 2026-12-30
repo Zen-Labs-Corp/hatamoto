@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"html/template"
+	"maps"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -260,16 +262,88 @@ type themeSettingsData struct {
 	Name    string
 	Form    template.HTML
 	Summary []ui.FieldError
+	// Branch is set only when the request works on a branch.
+	Branch *themeBranchView
 }
 
-func (a *Admin) renderThemeSettings(w http.ResponseWriter, r *http.Request, status int, name string, schema []byte, values map[string]any, errs schemaform.Errors) {
+// themeBranchView is what the theme settings page adds on a branch.
+type themeBranchView struct {
+	// Items is the hm_branch_items JSON the form posts back.
+	Items string
+	// Inactive is set for a theme that is not the active one: only the active theme's settings can change on a branch.
+	Inactive bool
+	// Changed lists the keys changed on the branch, by key.
+	Changed []themeBranchChange
+}
+
+// themeBranchChange is one theme setting changed on a branch.
+type themeBranchChange struct {
+	Path, Label, Live string
+}
+
+// activeThemeName is the name of the active theme, "" when it cannot be told.
+func (a *Admin) activeThemeName(ctx context.Context, pk PackageAdmin) string {
+	list, err := pk.Themes(ctx)
+	if err != nil {
+		a.logger().Warn("list themes for the branch settings failed", "err", err)
+		return ""
+	}
+	for _, t := range list {
+		if t.Active {
+			return t.Name
+		}
+	}
+	return ""
+}
+
+// themeBranchValues applies the branch's theme_settings items for name to live and returns the settings the branch
+// shows and the view for the page. Off a branch it returns live and a nil view.
+func (a *Admin) themeBranchValues(ctx context.Context, pk PackageAdmin, name string, live map[string]any) (map[string]any, *themeBranchView, error) {
+	if branchFrom(ctx) == nil {
+		return live, nil, nil
+	}
+	over, tokens, err := a.branchSettingItems(ctx, changeset.KindThemeSettings, name)
+	if err != nil {
+		return nil, nil, err
+	}
+	view := &themeBranchView{Items: tokens, Inactive: name != a.activeThemeName(ctx, pk)}
+	eff := maps.Clone(live)
+	paths := make([]string, 0, len(over))
+	for path := range over {
+		paths = append(paths, path)
+	}
+	slices.Sort(paths)
+	for _, path := range paths {
+		it := over[path]
+		var p changeset.SettingPayload
+		if it.Op != changeset.OpDelete {
+			if err := jsonx.Unmarshal(it.Payload, &p, jsonx.StoredLoose); err != nil {
+				return nil, nil, fmt.Errorf("failed to read the branch item: %w", err)
+			}
+		}
+		var v any
+		if len(p.Value) > 0 {
+			if err := jsonx.Unmarshal(p.Value, &v, jsonx.StoredLoose); err != nil {
+				return nil, nil, fmt.Errorf("failed to read the branch value of %s: %w", path, err)
+			}
+			eff[path] = v
+		} else {
+			delete(eff, path)
+		}
+		lv, _ := jsonx.Marshal(live[path])
+		view.Changed = append(view.Changed, themeBranchChange{Path: path, Label: schemaform.Humanize(path), Live: settingText(lv)})
+	}
+	return eff, view, nil
+}
+
+func (a *Admin) renderThemeSettings(w http.ResponseWriter, r *http.Request, status int, name string, schema []byte, values map[string]any, errs schemaform.Errors, branchView *themeBranchView) {
 	form, err := schemaform.Render(schema, values, schemaform.Options{Errors: errs})
 	if err != nil {
 		a.logger().Error("render theme settings form failed", "theme", name, "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings form of this theme could not be built.")
 		return
 	}
-	d := themeSettingsData{Name: name, Form: form}
+	d := themeSettingsData{Name: name, Form: form, Branch: branchView}
 	for path, msgs := range errs {
 		for _, m := range msgs {
 			d.Summary = append(d.Summary, ui.FieldError{ID: strings.ReplaceAll(path, ".", "-"), Label: schemaform.Humanize(path[strings.LastIndex(path, ".")+1:]), Message: m})
@@ -307,7 +381,12 @@ func (a *Admin) handleThemeSettings(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
-	a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil)
+	values, view, err := a.themeBranchValues(r.Context(), pk, name, values)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
+	a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil, view)
 }
 
 func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) {
@@ -319,14 +398,38 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
 		return
 	}
-	prev, err := pk.ThemeSettings(r.Context(), name)
+	onBranch := branchFrom(r.Context()) != nil
+	back := a.adminPath + "/theme/themes/" + name + "/settings"
+	if onBranch {
+		if a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindThemeSettings, name, back) {
+			return
+		}
+		if name != a.activeThemeName(r.Context(), pk) {
+			a.branchRefused(w, r, ErrBranchUnsupported)
+			return
+		}
+	}
+	live, err := pk.ThemeSettings(r.Context(), name)
 	if err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
+	prev, view, err := a.themeBranchValues(r.Context(), pk, name, live)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
 	values, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{})
 	if schemaform.Structural(r.PostForm) {
-		a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil)
+		a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil, view)
+		return
+	}
+	if onBranch {
+		if len(errs) > 0 {
+			a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs, view)
+			return
+		}
+		a.saveThemeSettingsOnBranch(w, r, name, live, prev, values, back)
 		return
 	}
 	if len(errs) == 0 {
@@ -337,7 +440,7 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if len(errs) > 0 {
-		a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs)
+		a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs, nil)
 		return
 	}
 	a.invalidate(r.Context())
@@ -351,6 +454,40 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 	a.audit(r, AuditSettingsUpdated, "theme:"+name, map[string]any{"changed": changed})
 	a.SetFlash(w, r, "success", "Settings saved for "+name+".")
 	http.Redirect(w, r, a.adminPath+"/theme/themes/"+name+"/settings", http.StatusSeeOther)
+}
+
+// saveThemeSettingsOnBranch stages each top-level key of the active theme's settings that differs from what the
+// branch shows (prev) as one theme_settings item; live is the stored state, the value a change is compared with to
+// drop it. The settings are checked against the theme's schema when the branch is merged, not here.
+func (a *Admin) saveThemeSettingsOnBranch(w http.ResponseWriter, r *http.Request, name string, live, prev, values map[string]any, back string) {
+	token := func(v any) string {
+		raw, _ := jsonx.Marshal(v)
+		return changeset.SettingToken(raw)
+	}
+	keys := make([]string, 0, len(values))
+	for k := range values {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	var changes []branchSetting
+	liveVals := map[string]jsontext.Value{}
+	for _, k := range keys {
+		if token(values[k]) == token(prev[k]) {
+			continue
+		}
+		raw, err := jsonx.Marshal(values[k])
+		if err != nil {
+			a.serverError(w, r, "failed to encode the theme setting", err)
+			return
+		}
+		changes = append(changes, branchSetting{Path: k, Value: raw})
+		liveVals[k], _ = jsonx.Marshal(live[k])
+	}
+	if a.stageSettings(w, r, authz.ActionThemeManage, changeset.KindThemeSettings, name, liveVals, changes) {
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
 // ---- design: colours, fonts, corner radius ----

@@ -24,7 +24,7 @@ type siteBranchRig struct {
 	audits  *[]AuditEvent
 }
 
-func newSiteBranchRig(t *testing.T) siteBranchRig {
+func newSiteBranchRig(t *testing.T, extra ...func(*Deps)) siteBranchRig {
 	t.Helper()
 	fake, b := newFakeBranches("QA branch")
 	var flushed int
@@ -33,6 +33,9 @@ func newSiteBranchRig(t *testing.T) siteBranchRig {
 		d.Branches = fake
 		d.Invalidate = func(context.Context) { flushed++ }
 		d.Audit = func(_ context.Context, e AuditEvent) { audits = append(audits, e) }
+		for _, m := range extra {
+			m(d)
+		}
 	})
 	g.sessions.byToken["owner-token"].BranchID = &b.ID
 	g.sessions.byToken["editor-token"].BranchID = &b.ID

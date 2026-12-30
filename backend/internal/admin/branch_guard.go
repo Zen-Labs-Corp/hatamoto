@@ -60,6 +60,9 @@ var branchWritable = map[string]bool{
 	// The Colours and fonts form stages each changed colour, font and corner as a site_settings item.
 	"POST /theme/colours": true,
 
+	// The active theme's settings form stages each changed top-level key as a theme_settings item.
+	"POST /theme/themes/{name}/settings": true,
+
 	"POST /branches":        true,
 	"POST /branches/switch": true,
 }
