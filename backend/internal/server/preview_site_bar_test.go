@@ -45,6 +45,26 @@ func TestPreviewSiteBarDecorate(t *testing.T) {
 	}
 }
 
+func TestPreviewSiteBarComments(t *testing.T) {
+	b := previewBar{site: "Acme", expires: time.Date(2026, 3, 9, 23, 0, 0, 0, time.UTC), loc: time.UTC}
+	r := httptest.NewRequest("GET", "/shop", nil)
+	doc := []byte(`<html><head></head><body><p>x</p></body></html>`)
+	off := string(b.decorate(r, doc))
+	if strings.Contains(off, "data-hm-pin-toggle") || strings.Contains(off, "/-/preview/pin.js") {
+		t.Errorf("comments off still shows the pin layer: %s", off)
+	}
+	b.comments = true
+	on := string(b.decorate(r, doc))
+	for _, want := range []string{
+		`<button type="button" data-hm-pin-toggle aria-pressed="false">Comment</button>`,
+		`<script src="/-/preview/pin.js" defer></script>`,
+	} {
+		if !strings.Contains(on, want) {
+			t.Errorf("missing %q in %s", want, on)
+		}
+	}
+}
+
 func TestPreviewSiteWriteEnded(t *testing.T) {
 	g := newTestPreviewSiteGate(nil)
 	w := httptest.NewRecorder()
@@ -122,12 +142,13 @@ func TestPreviewSiteRender(t *testing.T) {
 func TestPreviewSiteAsOfWins(t *testing.T) {
 	f, asOf, sess := asOfFixture(t)
 	_, cookie, _ := previewSiteFixture(t)
-	g := newTestPreviewSiteGate(&fakePreviewSites{site: &previewsite.Site{}, state: previewsite.Active})
+	g := newTestPreviewSiteGate(&fakePreviewSites{site: &previewsite.Site{AllowComments: true}, state: previewsite.Active})
 	f.h.previewSites = g
 	f.next = okPage("About")
 	w := f.get("/about", func(r *http.Request) { r.AddCookie(asOf); r.AddCookie(sess); r.AddCookie(cookie) })
 	body := w.Body.String()
-	if !strings.Contains(body, `class="hm-asof-bar"`) || strings.Contains(body, "hm-pvsite-bar") {
+	if !strings.Contains(body, `class="hm-asof-bar"`) || strings.Contains(body, "hm-pvsite-bar") ||
+		strings.Contains(body, "data-hm-pin-toggle") || strings.Contains(body, "/-/preview/pin.js") {
 		t.Fatalf("as-of must win: %s", body)
 	}
 	if !strings.Contains(body, "Preview paused while viewing a past date.") {

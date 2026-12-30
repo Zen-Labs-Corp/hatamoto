@@ -76,6 +76,7 @@ type Site struct {
 	CreatedAt, ExpiresAt       time.Time
 	RevokedAt, FirstOpenedAt   *time.Time
 	HasPassword, IncludeDrafts bool
+	AllowComments              bool
 	Opens                      int
 	// BranchID is the branch the site shows; nil for a preview of the live site.
 	BranchID     *uuid.UUID
@@ -108,14 +109,14 @@ func hash(token string) []byte {
 }
 
 const columns = `id, name, token_tail, created_by, created_by_name, created_at, expires_at,
-	revoked_at, first_opened_at, COALESCE(password_hash, ''), include_drafts, opens, branch_id`
+	revoked_at, first_opened_at, COALESCE(password_hash, ''), include_drafts, opens, branch_id, allow_comments`
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scan(row scanner) (*Site, error) {
 	var x Site
 	if err := row.Scan(&x.ID, &x.Name, &x.TokenTail, &x.CreatedBy, &x.CreatedByName, &x.CreatedAt,
-		&x.ExpiresAt, &x.RevokedAt, &x.FirstOpenedAt, &x.passwordHash, &x.IncludeDrafts, &x.Opens, &x.BranchID); err != nil {
+		&x.ExpiresAt, &x.RevokedAt, &x.FirstOpenedAt, &x.passwordHash, &x.IncludeDrafts, &x.Opens, &x.BranchID, &x.AllowComments); err != nil {
 		return nil, err
 	}
 	x.HasPassword = x.passwordHash != ""
@@ -169,6 +170,7 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 		CreatedBy: in.CreatedBy, CreatedByName: in.CreatedByName,
 		CreatedAt: now, ExpiresAt: now.Add(in.TTL),
 		HasPassword: pw != nil, IncludeDrafts: in.IncludeDrafts, BranchID: in.BranchID,
+		AllowComments: true, // the column default
 	}
 	if pw != nil {
 		x.passwordHash = *pw

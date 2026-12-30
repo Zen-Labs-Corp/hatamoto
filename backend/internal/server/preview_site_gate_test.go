@@ -124,6 +124,9 @@ func TestPreviewSiteRequestSource(t *testing.T) {
 	if !ok || ended || src.Relation("hatamoto_entities") == "" || bar.site != "Acme" || !bar.expires.Equal(exp) {
 		t.Fatalf("active: %+v %+v %v %v", src, bar, ended, ok)
 	}
+	if bar.comments {
+		t.Error("a site with comments off shows the Comment button")
+	}
 	if !src.ReadOnly() || len(src.Tables()) != 1 || src.Relation("hatamoto_pages") != "" {
 		t.Errorf("source shape: %v %v", src.ReadOnly(), src.Tables())
 	}
@@ -131,9 +134,9 @@ func TestPreviewSiteRequestSource(t *testing.T) {
 		t.Error("preview source is not a point in time")
 	}
 
-	store.site = &previewsite.Site{ID: id, Name: "Round one", ExpiresAt: exp}
-	src, _, _, ok = g.requestSource(previewSiteRequest(cookie))
-	if !ok || len(src.Tables()) != 0 || src.Relation("hatamoto_entities") != "" || !src.ReadOnly() {
+	store.site = &previewsite.Site{ID: id, Name: "Round one", ExpiresAt: exp, AllowComments: true}
+	src, bar, _, ok = g.requestSource(previewSiteRequest(cookie))
+	if !ok || !bar.comments || len(src.Tables()) != 0 || src.Relation("hatamoto_entities") != "" || !src.ReadOnly() {
 		t.Errorf("no drafts: %+v %v", src, ok)
 	}
 

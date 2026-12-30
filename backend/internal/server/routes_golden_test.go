@@ -96,6 +96,10 @@ func allowedExtraPattern(pattern string, expected map[string]bool) bool {
 		return method == "GET" || method == "POST"
 	case "/preview/exit": // leave a shared preview site
 		return method == "GET"
+	case "/-/preview/pin.js", "/-/preview/pins", "/-/preview/open": // pin layer, pins of a page, open at a pin
+		return method == "GET"
+	case "/-/preview/pin": // post one pin on a preview site
+		return method == "POST"
 	case "/-/ff/{token}": // form file links minted by a plugin
 		return method == "GET"
 	case "/-/pm/{token}": // private media links minted by a plugin
