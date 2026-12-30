@@ -1405,6 +1405,38 @@
       "text": "Add one below."
     },
     {
+      "id": "admin.entities.not_allowed_create",
+      "text": "you cannot create entries"
+    },
+    {
+      "id": "admin.entities.not_allowed_delete",
+      "text": "you cannot delete this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_other",
+      "text": "you cannot make this change"
+    },
+    {
+      "id": "admin.entities.not_allowed_publish",
+      "text": "you cannot publish this entry: an editor or reviewer can publish it"
+    },
+    {
+      "id": "admin.entities.not_allowed_restore",
+      "text": "you cannot restore versions of this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_review",
+      "text": "you cannot send this entry for review"
+    },
+    {
+      "id": "admin.entities.not_allowed_unpublish",
+      "text": "you cannot unpublish this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_update",
+      "text": "you cannot change this entry: authors edit their own content"
+    },
+    {
       "id": "admin.entities.not_found",
       "text": "Entity not found"
     },
@@ -1483,6 +1515,54 @@
     {
       "id": "admin.entities.publishing_terms",
       "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.reason_author_gone",
+      "text": "the author no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_gone",
+      "text": "it no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_has_children",
+      "text": "it has child entities: move or delete them first."
+    },
+    {
+      "id": "admin.entities.reason_parent_cycle",
+      "text": "the parent would make the entity its own ancestor."
+    },
+    {
+      "id": "admin.entities.reason_parent_deep",
+      "text": "nesting would be too deep."
+    },
+    {
+      "id": "admin.entities.reason_parent_gone",
+      "text": "the parent no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_review_hold",
+      "text": "the review policy refused the change."
+    },
+    {
+      "id": "admin.entities.reason_review_pending",
+      "text": "Another change to this entry is waiting for review."
+    },
+    {
+      "id": "admin.entities.reason_review_unsupported",
+      "text": "this change cannot be sent for review."
+    },
+    {
+      "id": "admin.entities.reason_schedule_past",
+      "text": "the scheduled time must be in the future."
+    },
+    {
+      "id": "admin.entities.reason_slug_taken",
+      "text": "that slug is already used."
+    },
+    {
+      "id": "admin.entities.reason_unknown",
+      "text": "something went wrong."
     },
     {
       "id": "admin.entities.reorder",

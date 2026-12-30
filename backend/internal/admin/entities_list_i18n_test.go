@@ -329,7 +329,7 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 			t.Errorf("failed = %+v", f)
 		}
 		cp.errFor[fid(13)] = errors.New("boom")
-		want := i18n.Format(P("{n} draft created in {tag}."), n(1), tag) + " " + i18n.Format(P("{n} failed: {reason}"), n(1), i18n.A("reason", "something went wrong."))
+		want := i18n.Format(P("{n} draft created in {tag}."), n(1), tag) + " " + i18n.Format(P("{n} failed: {reason}"), n(1), i18n.A("reason", P("something went wrong.")))
 		if f := copyFlash(ids(11, 13)...); f.Message != want {
 			t.Errorf("failed with a reason = %+v, want %q", f, want)
 		}

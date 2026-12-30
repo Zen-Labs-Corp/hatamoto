@@ -332,7 +332,7 @@ func (a *Admin) handleVersionRestore(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case isReviewRefusal(err):
-			a.SetFlash(w, r, "error", sentence(err.Error()))
+			a.SetFlash(w, r, "error", sentence(entityErrorText(a.requestLocalizer(r), err)))
 			Redirect(w, r, a.adminPath+"/entities/"+id+"/versions")
 		case errors.Is(err, entity.ErrVersionConflict):
 			a.SetFlash(w, r, "error", "This entry was changed while you were restoring, so nothing was restored. Check the current version and restore again.")

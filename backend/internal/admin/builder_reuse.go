@@ -224,7 +224,7 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 	created, err := a.deps.Content.Entities.CreateEntity(a.entityAuditCtx(r, map[string]any{"schema": bs.Slug}), actorID(r), in)
 	if err != nil {
 		if errors.Is(err, entity.ErrValidationFailed) {
-			problem(http.StatusUnprocessableEntity, "invalid", sentence(entityErrorText(err)))
+			problem(http.StatusUnprocessableEntity, "invalid", sentence(entityErrorText(a.requestLocalizer(r), err)))
 			return
 		}
 		a.logger().Error("admin: make block failed", "err", err)

@@ -1,11 +1,14 @@
 package admin
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
@@ -93,6 +96,98 @@ func TestEntityLifecycleFollowsUserLanguage(t *testing.T) {
 		rec = r.do("POST", "/admin/entities/drafts", "owner-token", url.Values{"type": {"nope"}}, nil)
 		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), escaped("Choose a post or a page to start.")) {
 			t.Errorf("unknown type = %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+		}
+	})
+}
+
+func TestEntityReasonsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	t.Run("clauses", func(t *testing.T) {
+		t.Parallel()
+		l := (&Admin{deps: Deps{AdminLanguages: shippedLanguages(t)}}).adminLocalizerFor(context.Background(), nil, i18ntest.PseudoTag)
+		for err, want := range map[error]string{
+			&entity.SentForReviewError{ChangesetID: 1}:                        P("Sent for review."),
+			entity.ErrReviewPending:                                           P("Another change to this entry is waiting for review."),
+			entity.ErrReviewUnsupported:                                       P("this change cannot be sent for review."),
+			entity.ErrReviewHold:                                              P("the review policy refused the change."),
+			entity.ErrHasChildren:                                             P("it has child entities: move or delete them first."),
+			entity.ErrEntityNotFound:                                          P("it no longer exists."),
+			entity.ErrSlugAlreadyExists:                                       P("that slug is already used."),
+			entity.ErrParentCycle:                                             P("the parent would make the entity its own ancestor."),
+			entity.ErrParentTooDeep:                                           P("nesting would be too deep."),
+			entity.ErrParentNotFound:                                          P("the parent no longer exists."),
+			entity.ErrAuthorNotFound:                                          P("the author no longer exists."),
+			entity.ErrScheduleInPast:                                          P("the scheduled time must be in the future."),
+			errors.New("unrelated"):                                           P("something went wrong."),
+			&entity.NotAllowedError{Action: authz.ActionEntityPublish}:        P("you cannot publish this entry: an editor or reviewer can publish it") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityUpdate}:         P("you cannot change this entry: authors edit their own content") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityCreate}:         P("you cannot create entries") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityDelete}:         P("you cannot delete this entry") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityUnpublish}:      P("you cannot unpublish this entry") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityVersionRestore}: P("you cannot restore versions of this entry") + ".",
+			&entity.NotAllowedError{Action: authz.ActionEntityReviewRequest}:  P("you cannot send this entry for review") + ".",
+			&entity.NotAllowedError{Action: authz.Action("other")}:            P("you cannot make this change") + ".",
+		} {
+			if got := entityErrorText(l, err); got != want {
+				t.Errorf("entityErrorText(%v) = %q, want %q", err, got, want)
+			}
+		}
+		// plugin and validation text passes through
+		if got, want := entityErrorText(l, entity.ErrInvalidDoc), sentence(entity.ErrInvalidDoc.Error()); got != want {
+			t.Errorf("invalid doc = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("parent field error", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		id := fid(11).String()
+		rec := c.post("/admin/entities/"+id, url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"},
+			"attr.summary": {"x"}, "parent": {id}})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("self parent = %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+		}
+		has(t, rec.Body.String(), P("the parent would make the entity its own ancestor.")+".")
+	})
+
+	t.Run("bulk failure reason", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		c.a.deps.Content.Entities = statusFailing{EntityStore: c.a.deps.Content.Entities, err: entity.ErrAuthorNotFound}
+		rec := c.post("/admin/entities/bulk", url.Values{"action": {"publish"}, "id": {fid(12).String()}})
+		want := i18n.Format(P("{n} could not be changed: {reason}"), i18n.N(1),
+			i18n.A("reason", P("the author no longer exists.")))
+		if got := flashText(t, rec); !strings.Contains(got, want) {
+			t.Errorf("bulk flash = %q, want it to hold %q", got, want)
+		}
+	})
+
+	t.Run("not allowed page", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		c.a.deps.Content.Entities = statusFailing{EntityStore: c.a.deps.Content.Entities,
+			err: &entity.NotAllowedError{Action: authz.ActionEntityPublish}}
+		rec := c.post("/admin/entities/"+fid(12).String()+"/status", url.Values{"status": {"published"}})
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("refused publish = %d", rec.Code)
+		}
+		body := rec.Body.String()
+		has(t, body, P("Not allowed"), P("you cannot publish this entry: an editor or reviewer can publish it")+".")
+		rec = c.do("POST", "/admin/entities/"+fid(12).String()+"/status", "owner-token", url.Values{"status": {"published"}}, map[string]string{"X-Hm-Fetch": "1"})
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), P("you cannot publish this entry: an editor or reviewer can publish it")) {
+			t.Errorf("fetch refusal = %d, not in the pack: %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("review refusal flash", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		c.a.deps.Content.Entities = statusFailing{EntityStore: c.a.deps.Content.Entities, err: entity.ErrReviewUnsupported}
+		rec := c.post("/admin/entities/"+fid(12).String()+"/status", url.Values{"status": {"published"}})
+		if got, want := flashText(t, rec), P("this change cannot be sent for review.")+"."; got != want {
+			t.Errorf("refusal flash = %q, want %q", got, want)
 		}
 	})
 }

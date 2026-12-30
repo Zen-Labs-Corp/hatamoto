@@ -241,7 +241,7 @@ func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := c.Entities.MoveEntity(r.Context(), id, actorID(r), in)
 	if err != nil {
-		fail("“" + e.Name + "” was not moved: " + entityErrorText(err))
+		fail("“" + e.Name + "” was not moved: " + entityErrorText(a.requestLocalizer(r), err))
 		return
 	}
 	detail := map[string]any{"position": res.Position, "of": res.Total}

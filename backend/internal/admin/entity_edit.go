@@ -1487,12 +1487,15 @@ func (b bylineChoice) apply(in *entity.UpdateEntityInput) {
 // entityFormError maps a save error onto a field; false when it is not one the
 // editor can fix.
 func (a *Admin) entityFormError(r *http.Request, f *entityForm, err error) bool {
+	l := a.requestLocalizer(r)
 	switch {
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
-		f.Errors["slug"] = a.T(r, msgEntitiesSlugTaken)
+		f.Errors["slug"] = l.T(msgEntitiesSlugTaken)
 	case errors.Is(err, entity.ErrParentCycle), errors.Is(err, entity.ErrParentTooDeep), errors.Is(err, entity.ErrParentNotFound):
-		f.Errors["parent"] = sentence(entityErrorText(err))
-	case errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrReviewPending), errors.Is(err, entity.ErrReviewUnsupported):
+		f.Errors["parent"] = sentence(entityErrorText(l, err))
+	case errors.Is(err, entity.ErrReviewPending), errors.Is(err, entity.ErrReviewUnsupported):
+		f.Errors["name"] = sentence(entityErrorText(l, err))
+	case errors.Is(err, entity.ErrRejectedByPlugin):
 		f.Errors["name"] = sentence(err.Error())
 	case errors.Is(err, entity.ErrValidationFailed), errors.Is(err, entity.ErrInvalidDoc), errors.Is(err, entity.ErrPageSectionsRemoved):
 		f.Errors["name"] = sentence(err.Error())
@@ -1587,7 +1590,8 @@ func (a *Admin) statusNote(r *http.Request, err error) saveNote {
 	if errors.Is(err, ErrBranchUnsupported) {
 		return saveNote{text: a.T(r, msgBranchLiveOnly)}
 	}
-	return saveNote{text: a.T(r, msgEntitiesStatusSetFail, i18n.A("reason", entityErrorText(err))), failed: true}
+	l := a.requestLocalizer(r)
+	return saveNote{text: l.T(msgEntitiesStatusSetFail, i18n.A("reason", entityErrorText(l, err))), failed: true}
 }
 
 func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {

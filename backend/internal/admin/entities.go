@@ -907,7 +907,7 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			failed++
 			if firstErr == "" {
-				firstErr = entityErrorText(err)
+				firstErr = entityErrorText(l, err)
 				if errors.Is(err, errGeneratedSlug) {
 					firstErr = l.T(msgEntitiesGeneratedSlug)
 				}
@@ -951,40 +951,60 @@ func bulkDoneMsg(l i18n.Localizer, action string, n int) string {
 	return l.Plural(id, n)
 }
 
-// entityErrorText turns a service error into a sentence for the editor.
-func entityErrorText(err error) string {
+// Reason clauses: they follow "...: " in another sentence, so they are lower
+// case in English and end with a full stop (the first one stands alone).
+var (
+	msgEntitiesReasonReviewPending     = i18n.AM("admin.entities.reason_review_pending", "Another change to this entry is waiting for review.")
+	msgEntitiesReasonReviewUnsupported = i18n.AM("admin.entities.reason_review_unsupported", "this change cannot be sent for review.")
+	msgEntitiesReasonReviewHold        = i18n.AM("admin.entities.reason_review_hold", "the review policy refused the change.")
+	msgEntitiesReasonHasChildren       = i18n.AM("admin.entities.reason_has_children", "it has child entities: move or delete them first.")
+	msgEntitiesReasonGone              = i18n.AM("admin.entities.reason_gone", "it no longer exists.")
+	msgEntitiesReasonSlugTaken         = i18n.AM("admin.entities.reason_slug_taken", "that slug is already used.")
+	msgEntitiesReasonParentCycle       = i18n.AM("admin.entities.reason_parent_cycle", "the parent would make the entity its own ancestor.")
+	msgEntitiesReasonParentDeep        = i18n.AM("admin.entities.reason_parent_deep", "nesting would be too deep.")
+	msgEntitiesReasonParentGone        = i18n.AM("admin.entities.reason_parent_gone", "the parent no longer exists.")
+	msgEntitiesReasonAuthorGone        = i18n.AM("admin.entities.reason_author_gone", "the author no longer exists.")
+	msgEntitiesReasonSchedulePast      = i18n.AM("admin.entities.reason_schedule_past", "the scheduled time must be in the future.")
+	msgEntitiesReasonUnknown           = i18n.AM("admin.entities.reason_unknown", "something went wrong.")
+)
+
+// entityErrorText turns a service error into a clause for "...: {reason}" in
+// l's language: lower case (in English) with a closing full stop. sentence()
+// makes a sentence of it. Plugin, doc and page-section errors pass their own
+// text through.
+func entityErrorText(l i18n.Localizer, err error) string {
 	var na *entity.NotAllowedError
 	switch {
 	case errors.Is(err, entity.ErrSentForReview):
-		return "Sent for review."
+		return l.T(msgEntitiesReviewSent)
 	case errors.Is(err, entity.ErrReviewPending):
-		return sentence(err.Error())
+		return l.T(msgEntitiesReasonReviewPending)
 	case errors.Is(err, entity.ErrReviewUnsupported):
-		return "this change cannot be sent for review."
+		return l.T(msgEntitiesReasonReviewUnsupported)
 	case errors.Is(err, entity.ErrReviewHold):
-		return "the review policy refused the change."
+		return l.T(msgEntitiesReasonReviewHold)
 	case errors.As(err, &na):
-		return na.Error() + "."
+		return fullStop(notAllowedText(l, na))
 	case errors.Is(err, entity.ErrHasChildren):
-		return "it has child entities: move or delete them first."
+		return l.T(msgEntitiesReasonHasChildren)
 	case errors.Is(err, entity.ErrEntityNotFound):
-		return "it no longer exists."
+		return l.T(msgEntitiesReasonGone)
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
-		return "that slug is already used."
+		return l.T(msgEntitiesReasonSlugTaken)
 	case errors.Is(err, entity.ErrParentCycle):
-		return "the parent would make the entity its own ancestor."
+		return l.T(msgEntitiesReasonParentCycle)
 	case errors.Is(err, entity.ErrParentTooDeep):
-		return "nesting would be too deep."
+		return l.T(msgEntitiesReasonParentDeep)
 	case errors.Is(err, entity.ErrParentNotFound):
-		return "the parent no longer exists."
+		return l.T(msgEntitiesReasonParentGone)
 	case errors.Is(err, entity.ErrAuthorNotFound):
-		return "the author no longer exists."
+		return l.T(msgEntitiesReasonAuthorGone)
 	case errors.Is(err, entity.ErrScheduleInPast):
-		return "the scheduled time must be in the future."
+		return l.T(msgEntitiesReasonSchedulePast)
 	case errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrInvalidDoc), errors.Is(err, entity.ErrPageSectionsRemoved):
 		return sentence(err.Error())
 	}
-	return "something went wrong."
+	return l.T(msgEntitiesReasonUnknown)
 }
 
 // Admin text of the row lifecycle: status change, duplicate and delete.
@@ -1049,7 +1069,7 @@ func (a *Admin) handleEntityStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if isReviewRefusal(err) {
-			a.SetFlash(w, r, "error", sentence(err.Error()))
+			a.SetFlash(w, r, "error", sentence(entityErrorText(a.requestLocalizer(r), err)))
 			Redirect(w, r, back)
 			return
 		}

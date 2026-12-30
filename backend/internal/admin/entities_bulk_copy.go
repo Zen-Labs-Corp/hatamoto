@@ -103,7 +103,7 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 		case err != nil:
 			failed++
 			if firstErr == "" {
-				firstErr = entityErrorText(err)
+				firstErr = entityErrorText(l, err)
 			}
 		default:
 			created++

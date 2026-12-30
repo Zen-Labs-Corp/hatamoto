@@ -86,7 +86,7 @@ func (a *Admin) handleEntityDraft(w http.ResponseWriter, r *http.Request) {
 	created, err := c.Entities.CreateEntity(r.Context(), actor, in)
 	if err != nil {
 		a.logger().Error("new draft failed", "type", sc.Slug, "err", err)
-		a.flashT(w, r, "error", msgEntitiesDraftFail, i18n.A("reason", sentence(entityErrorText(err))))
+		a.flashT(w, r, "error", msgEntitiesDraftFail, i18n.A("reason", sentence(entityErrorText(a.requestLocalizer(r), err))))
 		Redirect(w, r, a.adminPath+"/entities")
 		return
 	}
