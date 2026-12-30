@@ -2,55 +2,55 @@
 {{define "modules"}}@hm/repeater @hm/content @hm/entityform @hm/seopanel @hm/usageconfirm{{end}}
 {{define "scripts"}}sortablejs{{end}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" .Subtitle "CSRF" $.CSRF "Actions" .Actions "Overflow" .Overflow "V" $}}
-{{if not .New}}{{template "hm/tabs" dict "Label" "Entity sections" "Items" .Tabs}}{{end}}
-{{template "hm/formerrors" dict "Errors" .Summary "V" $}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">Open the change</a>{{end}}{{template "hm/callout-end"}}{{end}}
+{{if not .New}}{{template "hm/tabs" dict "Label" (tr $ "admin.entities.sections_label") "Items" .Tabs "V" $}}{{end}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">{{tr $ "admin.entities.open_change"}}</a>{{end}}{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{if .New}}{{adminPath}}/entities{{else}}{{adminPath}}/entities/{{.ID}}{{end}}" id="hm-entityform" class="hm-stack hm-entityform"{{with .Usage}}{{if .NeedsConfirm}} data-hm-usage-dialog="{{.DialogID}}"{{if .Live}} data-hm-usage-live{{end}}{{end}}{{end}}{{with trScript $ "admin.js.unsaved" "admin.js.saving"}} data-hm-t="{{.}}"{{end}} novalidate>
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "entity" .ID)}}{{end}}
 {{if .New}}<input type="hidden" name="type" value="{{.SchemaSlug}}">{{end}}
-<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{tr $ "admin.common.save"}}</button>
 <div class="hm-entityform__grid">
-{{template "hm/card-start" dict "ID" "content" "Title" "Fields"}}
+{{template "hm/card-start" dict "ID" "content" "Title" (tr $ "admin.entities.fields")}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Dir" .ContentDir "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off") "V" $}}
-{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" "Used in the address. Leave it empty to make one from the name." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .New (not .Slug) "1") "0"))}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Dir" .ContentDir "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off") "V" $}}
+{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" (tr $ "admin.entities.slug") "Value" .Slug "Help" (tr $ "admin.entities.slug_help") "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .New (not .Slug) "1") "0"))}}
 {{.Attrs}}
 </div>
 {{template "hm/card-end"}}
-<aside class="hm-entityform__side" aria-label="Publishing and terms">
-{{template "hm/card-start" dict "ID" "publishing" "Title" "Publishing"}}
+<aside class="hm-entityform__side" aria-label="{{tr $ "admin.entities.publishing_terms"}}">
+{{template "hm/card-start" dict "ID" "publishing" "Title" (tr $ "admin.entities.publishing")}}
 <div class="hm-stack">
-{{if .IsPerson}}<p class="hm-muted">This person is shown on your site when Public is switched on.</p>
-{{else}}{{template "hm/field" dict "ID" "status" "Name" "status" "Label" "Status" "Control" "select" "Options" .StatusOptions "Help" .StatusHelp "Error" (index .Errors "status")}}
-{{if and (not .HidePublish) (not (and $.Branch $.Branch.Name))}}{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" "Publish at" "Type" "datetime-local" "Value" .Schedule "Help" (printf "Used when the status is Scheduled. Times are in %s." .Zone) "Error" (index .Errors "schedule")}}{{end}}
-{{if not .HideUnpublish}}{{template "hm/unpublishfields" .}}{{end}}
-{{end}}{{if .ShowLocale}}{{template "hm/field" dict "ID" "locale" "Name" "locale" "Label" "Locale" "Control" "select" "Options" .LocaleOptions "Error" (index .Errors "locale") "Help" .LocaleHelp}}
-{{else if .SharedNote}}<p class="hm-muted">Shared by every locale.</p>
+{{if .IsPerson}}<p class="hm-muted">{{tr $ "admin.entities.person_public"}}</p>
+{{else}}{{template "hm/field" dict "ID" "status" "Name" "status" "Label" (tr $ "admin.entities.status") "Control" "select" "Options" .StatusOptions "Help" .StatusHelp "Error" (index .Errors "status")}}
+{{if and (not .HidePublish) (not (and $.Branch $.Branch.Name))}}{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" (tr $ "admin.entities.publish_at") "Type" "datetime-local" "Value" .Schedule "Help" (tr $ "admin.entities.schedule_help" "zone" .Zone) "Error" (index .Errors "schedule")}}{{end}}
+{{if not .HideUnpublish}}{{template "hm/unpublishfields" (dict "F" . "V" $)}}{{end}}
+{{end}}{{if .ShowLocale}}{{template "hm/field" dict "ID" "locale" "Name" "locale" "Label" (tr $ "admin.entities.locale") "Control" "select" "Options" .LocaleOptions "Error" (index .Errors "locale") "Help" .LocaleHelp}}
+{{else if .SharedNote}}<p class="hm-muted">{{tr $ "admin.entities.shared_note"}}</p>
 {{end}}{{if .ShowParent}}<div class="hm-field{{if index .Errors "parent"}} hm-field--invalid{{end}}" id="parent-picker">
-<label class="hm-field__label" for="parent">Parent</label>
+<label class="hm-field__label" for="parent">{{tr $ "admin.entities.parent"}}</label>
 <input type="hidden" name="parent_orig" value="{{.ParentOrig}}">
 <details class="hm-parentpick"{{if index .Errors "parent"}} open{{end}}>
-<summary class="hm-parentpick__summary"><span data-hm-parent-chip>{{$parent := ""}}{{range .Parent.Options}}{{if .Selected}}{{$parent = .Label}}{{end}}{{end}}{{template "hm/badge" (dict "Label" $parent "Plain" true "Wrap" true)}}</span><span class="hm-parentpick__change" aria-hidden="true"><span class="hm-parentpick__open">Change</span><span class="hm-parentpick__done">Done</span></span><span class="hm-visually-hidden">Change parent</span></summary>
-<input class="hm-field__control" type="search" id="parent_q" name="parent_q" value="{{.Parent.Q}}" placeholder="Search entities by name" autocomplete="off" aria-label="Search for a parent" data-hm-noenter hidden hx-get="{{adminPath}}/entities/parent-options" hx-trigger="input changed delay:300ms, search" hx-target="#parent-select" hx-swap="innerHTML" hx-include="#parent, #parent-exclude" hx-sync="this:replace" hx-indicator="#parent-busy">
+<summary class="hm-parentpick__summary"><span data-hm-parent-chip>{{$parent := ""}}{{range .Parent.Options}}{{if .Selected}}{{$parent = .Label}}{{end}}{{end}}{{template "hm/badge" (dict "Label" $parent "Plain" true "Wrap" true)}}</span><span class="hm-parentpick__change" aria-hidden="true"><span class="hm-parentpick__open">{{tr $ "admin.entities.change"}}</span><span class="hm-parentpick__done">{{tr $ "admin.entities.done"}}</span></span><span class="hm-visually-hidden">{{tr $ "admin.entities.change_parent"}}</span></summary>
+<input class="hm-field__control" type="search" id="parent_q" name="parent_q" value="{{.Parent.Q}}" placeholder="{{tr $ "admin.entities.parent_placeholder"}}" autocomplete="off" aria-label="{{tr $ "admin.entities.parent_search"}}" data-hm-noenter hidden hx-get="{{adminPath}}/entities/parent-options" hx-trigger="input changed delay:300ms, search" hx-target="#parent-select" hx-swap="innerHTML" hx-include="#parent, #parent-exclude" hx-sync="this:replace" hx-indicator="#parent-busy">
 <input type="hidden" id="parent-exclude" name="exclude" value="{{.Parent.Exclude}}">
-{{template "hm/indicator" dict "ID" "parent-busy" "Text" "Searching"}}
+{{template "hm/indicator" dict "ID" "parent-busy" "Text" (tr $ "admin.entities.searching")}}
 <div id="parent-select" aria-live="polite">{{template "hm/parentselect" .Parent}}</div>
 </details>
-<p class="hm-field__help" id="parent-help">Where this page sits in the address.</p>
+<p class="hm-field__help" id="parent-help">{{tr $ "admin.entities.parent_help"}}</p>
 {{with index .Errors "parent"}}<p class="hm-field__error" id="parent-error">{{.}}</p>{{end}}</div>{{end}}
-{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author" "Control" "select" "Options" .AuthorOptions}}
-{{template "hm/field" dict "ID" "new_author" "Name" "new_author" "Label" "Or add a new author" "Value" .NewAuthor "Help" "Type a name to create an author and use it for this entity." "Attrs" (attrmap "autocomplete" "off")}}{{end}}
+{{if .ShowAuthor}}{{template "hm/field" dict "ID" "author" "Name" "author" "Label" (tr $ "admin.entities.author") "Control" "select" "Options" .AuthorOptions}}
+{{template "hm/field" dict "ID" "new_author" "Name" "new_author" "Label" (tr $ "admin.entities.new_author") "Value" .NewAuthor "Help" (tr $ "admin.entities.new_author_help") "Attrs" (attrmap "autocomplete" "off")}}{{end}}
 </div>
 {{template "hm/card-end"}}
-{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "terms" "Title" "Terms" "Description" "Tags, categories and other taxonomies."}}
+{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "terms" "Title" (tr $ "admin.entities.terms") "Description" (tr $ "admin.entities.terms_desc")}}
 <div class="hm-stack">
 {{if and $.Branch $.Branch.Name}}<p class="hm-muted">{{tr $ "admin.branch.live_only"}}</p>{{else}}<input type="hidden" name="_terms" value="1">{{end}}
 {{range .TermGroups}}<fieldset class="hm-terms" data-hm-multiselect><legend class="hm-field__label">{{.Kind}}</legend>
 <ul class="hm-terms__list" role="list">{{range .Terms}}<li class="hm-depth-{{.Depth}}"><label class="hm-field__check"><input class="hm-field__box" type="checkbox" name="term" value="{{.ID}}"{{if .Checked}} checked{{end}}{{if and $.Branch $.Branch.Name}} disabled{{end}}><span>{{.Name}}</span></label></li>
 {{end}}</ul></fieldset>
-{{else}}{{template "hm/empty" (dict "Title" "No terms yet" "Body" (cond .CanCreateTerm "Add one below." "") "Compact" true)}}{{end}}
+{{else}}{{template "hm/empty" (dict "Title" (tr $ "admin.entities.no_terms") "Body" (cond .CanCreateTerm (tr $ "admin.entities.no_terms_body") "") "Compact" true)}}{{end}}
 {{if and .CanCreateTerm (not (and $.Branch $.Branch.Name))}}<div class="hm-row hm-row--top">
-{{template "hm/field" dict "ID" "new_term_name" "Name" "new_term_name" "Label" "New term" "Value" .NewTermName "Error" (index .Errors "new_term_name") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" "Kind" "Control" "select" "Options" .KindOptions}}
+{{template "hm/field" dict "ID" "new_term_name" "Name" "new_term_name" "Label" (tr $ "admin.entities.new_term") "Value" .NewTermName "Error" (index .Errors "new_term_name") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" (tr $ "admin.common.kind") "Control" "select" "Options" .KindOptions}}
 </div>{{end}}
 </div>
 {{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" .Ownership}}{{template "hm/comments-card" .Comments}}{{template "hm/usage-card" .Usage}}
@@ -60,9 +60,9 @@
 {{template "hm/card-end"}}
 </div>
 <div class="hm-savebar">
-<span class="hm-savebar__aside">{{if not .New}}{{template "hm/button" dict "Label" "Delete" "Variant" "danger-text" "Href" (printf "%s/entities/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" .DeleteConfirm "data-hm-confirm-label" "Delete entity" "data-hm-post" (printf "%s/entities/%s/delete" adminPath .ID) "data-hm-danger" "")}}{{end}}<span data-hm-ef-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (printf "Saved %s" .UpdatedAt))}}{{else if .Errors}}{{template "hm/savestate" (dict "State" "unsaved" "Text" "Unsaved changes")}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span></span>
-{{template "hm/button" dict "Label" "Cancel" "Href" (adminPath "entities")}}
-{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}
+<span class="hm-savebar__aside">{{if not .New}}{{template "hm/button" dict "Label" (tr $ "admin.common.delete") "Variant" "danger-text" "Href" (printf "%s/entities/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" .DeleteConfirm "data-hm-confirm-label" (tr $ "admin.entities.delete_entity") "data-hm-post" (printf "%s/entities/%s/delete" adminPath .ID) "data-hm-danger" "")}}{{end}}<span data-hm-ef-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (tr $ "admin.entities.saved_when" "when" .UpdatedAt))}}{{else if .Errors}}{{template "hm/savestate" (dict "State" "unsaved" "Text" (tr $ "admin.js.unsaved"))}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span></span>
+{{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Href" (adminPath "entities")}}
+{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.common.save")) "Variant" "primary" "Type" "submit"}}
 </div>
 </form>{{template "hm/ownership-form" (dict "P" .Ownership "CSRF" $.CSRF)}}{{template "hm/comments-form" (dict "P" .Comments "CSRF" $.CSRF)}}{{template "hm/usage-confirm" .Usage}}
 {{end}}{{end}}

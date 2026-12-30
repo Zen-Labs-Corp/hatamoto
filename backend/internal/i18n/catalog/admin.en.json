@@ -667,6 +667,10 @@
       "text": "Copy"
     },
     {
+      "id": "admin.common.default",
+      "text": "Default"
+    },
+    {
       "id": "admin.common.delete",
       "text": "Delete"
     },
@@ -866,6 +870,450 @@
       "plural": {
         "one": "{n} rows. Scroll inside the table to see them all."
       }
+    },
+    {
+      "id": "admin.entities.author",
+      "text": "Author"
+    },
+    {
+      "id": "admin.entities.author_none",
+      "text": "No author"
+    },
+    {
+      "id": "admin.entities.author_org",
+      "text": "Site organisation"
+    },
+    {
+      "id": "admin.entities.back",
+      "text": "Back to entities"
+    },
+    {
+      "id": "admin.entities.change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.entities.change_parent",
+      "text": "Change parent"
+    },
+    {
+      "id": "admin.entities.create_fail",
+      "text": "The entity could not be created."
+    },
+    {
+      "id": "admin.entities.create_type",
+      "text": "Create an entity type"
+    },
+    {
+      "id": "admin.entities.crumb_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.entities.delete_confirm",
+      "text": "This entity and its version history will be deleted. This cannot be undone."
+    },
+    {
+      "id": "admin.entities.delete_entity",
+      "text": "Delete entity"
+    },
+    {
+      "id": "admin.entities.done",
+      "text": "Done"
+    },
+    {
+      "id": "admin.entities.duplicate",
+      "text": "Duplicate"
+    },
+    {
+      "id": "admin.entities.duplicate_hint",
+      "text": "Copy into a new draft"
+    },
+    {
+      "id": "admin.entities.edit_title",
+      "text": "Edit entity"
+    },
+    {
+      "id": "admin.entities.fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.entities.form_build",
+      "text": "The form for this entity type could not be built."
+    },
+    {
+      "id": "admin.entities.held_extras",
+      "text": "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."
+    },
+    {
+      "id": "admin.entities.held_publish_date",
+      "text": "the publish date"
+    },
+    {
+      "id": "admin.entities.held_status",
+      "text": "the status"
+    },
+    {
+      "id": "admin.entities.held_terms",
+      "text": "the terms"
+    },
+    {
+      "id": "admin.entities.held_unpublish",
+      "text": "the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.load",
+      "text": "The entity could not be loaded."
+    },
+    {
+      "id": "admin.entities.locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.entities.locale_choose",
+      "text": "Choose one of the site languages."
+    },
+    {
+      "id": "admin.entities.locale_help",
+      "text": "Changing it moves this page to another locale's address space."
+    },
+    {
+      "id": "admin.entities.locale_load",
+      "text": "The site languages could not be loaded."
+    },
+    {
+      "id": "admin.entities.locale_new_help",
+      "text": "Choose one language, or share the entry across all of them."
+    },
+    {
+      "id": "admin.entities.locale_shared",
+      "text": "All languages (shared)"
+    },
+    {
+      "id": "admin.entities.locale_slug_taken",
+      "text": "A page in that locale already uses this slug. Change the slug first."
+    },
+    {
+      "id": "admin.entities.locale_taken",
+      "text": "Another copy of this page already uses that locale. Unlink it first."
+    },
+    {
+      "id": "admin.entities.locale_unchecked",
+      "text": "The translations could not be checked, so the locale was not changed."
+    },
+    {
+      "id": "admin.entities.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.entities.name_long",
+      "text": "Use at most 255 characters"
+    },
+    {
+      "id": "admin.entities.new_author",
+      "text": "Or add a new author"
+    },
+    {
+      "id": "admin.entities.new_author_help",
+      "text": "Type a name to create an author and use it for this entity."
+    },
+    {
+      "id": "admin.entities.new_desc",
+      "text": "Choose what kind of content to create."
+    },
+    {
+      "id": "admin.entities.new_entity",
+      "text": "New entity"
+    },
+    {
+      "id": "admin.entities.new_named",
+      "text": "New {type}"
+    },
+    {
+      "id": "admin.entities.new_term",
+      "text": "New term"
+    },
+    {
+      "id": "admin.entities.no_terms",
+      "text": "No terms yet"
+    },
+    {
+      "id": "admin.entities.no_terms_body",
+      "text": "Add one below."
+    },
+    {
+      "id": "admin.entities.not_found",
+      "text": "Entity not found"
+    },
+    {
+      "id": "admin.entities.not_found_body",
+      "text": "That entity does not exist or was deleted."
+    },
+    {
+      "id": "admin.entities.noun_block",
+      "text": "block"
+    },
+    {
+      "id": "admin.entities.noun_page",
+      "text": "page"
+    },
+    {
+      "id": "admin.entities.noun_post",
+      "text": "post"
+    },
+    {
+      "id": "admin.entities.open_change",
+      "text": "Open the change"
+    },
+    {
+      "id": "admin.entities.parent",
+      "text": "Parent"
+    },
+    {
+      "id": "admin.entities.parent_current",
+      "text": "Current parent"
+    },
+    {
+      "id": "admin.entities.parent_help",
+      "text": "Where this page sits in the address."
+    },
+    {
+      "id": "admin.entities.parent_none",
+      "text": "No parent (top level)"
+    },
+    {
+      "id": "admin.entities.parent_placeholder",
+      "text": "Search entities by name"
+    },
+    {
+      "id": "admin.entities.parent_search",
+      "text": "Search for a parent"
+    },
+    {
+      "id": "admin.entities.person_public",
+      "text": "This person is shown on your site when Public is switched on."
+    },
+    {
+      "id": "admin.entities.pick_publish",
+      "text": "Pick the date and time to publish"
+    },
+    {
+      "id": "admin.entities.publish_at",
+      "text": "Publish at"
+    },
+    {
+      "id": "admin.entities.publish_date",
+      "text": "Publish date"
+    },
+    {
+      "id": "admin.entities.publishing",
+      "text": "Publishing"
+    },
+    {
+      "id": "admin.entities.publishing_terms",
+      "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.review_sent_back",
+      "text": "Sent back: {comment}"
+    },
+    {
+      "id": "admin.entities.review_sent_back_by",
+      "text": "Sent back by {name}: {comment}"
+    },
+    {
+      "id": "admin.entities.review_stale",
+      "text": "Your request is out of date: the entry changed after you sent it. Send it again to put it up for review."
+    },
+    {
+      "id": "admin.entities.review_waiting_mine",
+      "text": "Waiting for review since {when}. Your change goes live when approved."
+    },
+    {
+      "id": "admin.entities.review_waiting_named",
+      "text": "{name}'s change to this entry is waiting for review since {when}."
+    },
+    {
+      "id": "admin.entities.review_waiting_other",
+      "text": "Another change to this entry is waiting for review since {when}."
+    },
+    {
+      "id": "admin.entities.save_fail",
+      "text": "The entity could not be saved."
+    },
+    {
+      "id": "admin.entities.saved_when",
+      "text": "Saved {when}"
+    },
+    {
+      "id": "admin.entities.schedule_help",
+      "text": "Used when the status is Scheduled. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.schema_invalid",
+      "text": "This entity type's schema is invalid."
+    },
+    {
+      "id": "admin.entities.searching",
+      "text": "Searching"
+    },
+    {
+      "id": "admin.entities.sections_label",
+      "text": "Entity sections"
+    },
+    {
+      "id": "admin.entities.share_hint",
+      "text": "Make a link to this draft"
+    },
+    {
+      "id": "admin.entities.share_preview",
+      "text": "Share preview"
+    },
+    {
+      "id": "admin.entities.shared_note",
+      "text": "Shared by every locale."
+    },
+    {
+      "id": "admin.entities.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.entities.slug_help",
+      "text": "Used in the address. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.entities.slug_taken",
+      "text": "That slug is already used by another entity"
+    },
+    {
+      "id": "admin.entities.start_desc",
+      "text": "A draft opens in the editor. Nothing is published."
+    },
+    {
+      "id": "admin.entities.start_new",
+      "text": "Start a new {noun}"
+    },
+    {
+      "id": "admin.entities.status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.entities.status_archived",
+      "text": "Archived"
+    },
+    {
+      "id": "admin.entities.status_choose",
+      "text": "Choose a status"
+    },
+    {
+      "id": "admin.entities.status_draft",
+      "text": "Draft"
+    },
+    {
+      "id": "admin.entities.status_help_hidden",
+      "text": "An editor or reviewer publishes drafts."
+    },
+    {
+      "id": "admin.entities.status_help_review",
+      "text": "Publishing sends this entry for review."
+    },
+    {
+      "id": "admin.entities.status_published",
+      "text": "Published"
+    },
+    {
+      "id": "admin.entities.status_scheduled",
+      "text": "Scheduled"
+    },
+    {
+      "id": "admin.entities.subtitle_version",
+      "text": "{type} · version {n}"
+    },
+    {
+      "id": "admin.entities.tab_details",
+      "text": "Details"
+    },
+    {
+      "id": "admin.entities.tab_translations",
+      "text": "Translations"
+    },
+    {
+      "id": "admin.entities.tab_translations_count",
+      "text": "Translations {have}/{total}"
+    },
+    {
+      "id": "admin.entities.tab_versions",
+      "text": "Versions"
+    },
+    {
+      "id": "admin.entities.terms",
+      "text": "Terms"
+    },
+    {
+      "id": "admin.entities.terms_desc",
+      "text": "Tags, categories and other taxonomies."
+    },
+    {
+      "id": "admin.entities.time_invalid",
+      "text": "Enter a valid date and time"
+    },
+    {
+      "id": "admin.entities.time_missing",
+      "text": "That time does not exist in {zone} (the clocks change then). Pick another"
+    },
+    {
+      "id": "admin.entities.time_past",
+      "text": "Pick a time in the future"
+    },
+    {
+      "id": "admin.entities.unavailable",
+      "text": "Content is not available on this server."
+    },
+    {
+      "id": "admin.entities.unknown_type",
+      "text": "Unknown type"
+    },
+    {
+      "id": "admin.entities.unknown_type_body",
+      "text": "Choose what kind of entity to create."
+    },
+    {
+      "id": "admin.entities.unpublish_after",
+      "text": "Pick a time after the publish time"
+    },
+    {
+      "id": "admin.entities.unpublish_at",
+      "text": "Unpublish at"
+    },
+    {
+      "id": "admin.entities.unpublish_clear",
+      "text": "Remove the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.unpublish_first",
+      "text": "Pick the date and time to unpublish first"
+    },
+    {
+      "id": "admin.entities.unpublish_help",
+      "text": "The page goes back to draft then. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.unpublish_path",
+      "text": "Use a path starting with / or a full https address"
+    },
+    {
+      "id": "admin.entities.unpublish_redirect",
+      "text": "When it unpublishes, send visitors to"
+    },
+    {
+      "id": "admin.entities.unpublish_redirect_help",
+      "text": "A path such as /news, or a full https address. Leave blank: the page is gone."
+    },
+    {
+      "id": "admin.entities.view_on_site",
+      "text": "View on site"
+    },
+    {
+      "id": "admin.entities.visual_editor",
+      "text": "Visual editor"
     },
     {
       "id": "admin.error.back_admin",
@@ -8773,10 +9221,6 @@
       "text": "JSON Schema"
     },
     {
-      "id": "admin.schemas.json_schema_label",
-      "text": "JSON schema"
-    },
-    {
       "id": "admin.schemas.kind_boolean",
       "text": "Yes / no"
     },
@@ -8929,10 +9373,6 @@
       "text": "Add the first one below."
     },
     {
-      "id": "admin.schemas.node_default",
-      "text": "Default"
-    },
-    {
       "id": "admin.schemas.node_no_print",
       "text": "Do not print"
     },
@@ -8971,10 +9411,6 @@
     {
       "id": "admin.schemas.override_help",
       "text": "An entry can override this."
-    },
-    {
-      "id": "admin.schemas.pattern_default",
-      "text": "Default"
     },
     {
       "id": "admin.schemas.press_save",
@@ -9095,6 +9531,10 @@
     {
       "id": "admin.schemas.webpage_node",
       "text": "WebPage node"
+    },
+    {
+      "id": "admin.schemas.where_manifest",
+      "text": "manifest"
     },
     {
       "id": "admin.sections.back",
@@ -9462,6 +9902,86 @@
     {
       "id": "admin.security.turn_on",
       "text": "Turn on"
+    },
+    {
+      "id": "admin.seo.canonical_url",
+      "text": "Canonical URL"
+    },
+    {
+      "id": "admin.seo.custom_jsonld",
+      "text": "Custom JSON-LD"
+    },
+    {
+      "id": "admin.seo.description",
+      "text": "SEO description"
+    },
+    {
+      "id": "admin.seo.err_canonical",
+      "text": "Use a full address starting with https:// or a path starting with /"
+    },
+    {
+      "id": "admin.seo.err_crumb_long",
+      "text": "Use at most 120 characters"
+    },
+    {
+      "id": "admin.seo.err_image_preview",
+      "text": "Choose one of the listed sizes"
+    },
+    {
+      "id": "admin.seo.err_max_snippet",
+      "text": "Enter a whole number, 0 or more, or -1 for no limit"
+    },
+    {
+      "id": "admin.seo.err_node_option",
+      "text": "Choose one of the listed options"
+    },
+    {
+      "id": "admin.seo.err_primary_term",
+      "text": "Choose one of this entry's terms"
+    },
+    {
+      "id": "admin.seo.err_schema_type",
+      "text": "Choose one of the listed schema types"
+    },
+    {
+      "id": "admin.seo.err_title_exact",
+      "text": "\"Use this title exactly\" needs an SEO title; it was not saved."
+    },
+    {
+      "id": "admin.seo.max_image_preview",
+      "text": "Max image preview"
+    },
+    {
+      "id": "admin.seo.max_snippet",
+      "text": "Max snippet"
+    },
+    {
+      "id": "admin.seo.primary_auto",
+      "text": "Automatic (first category)"
+    },
+    {
+      "id": "admin.seo.schema_type",
+      "text": "Schema type"
+    },
+    {
+      "id": "admin.seo.social_description",
+      "text": "Social description"
+    },
+    {
+      "id": "admin.seo.social_image",
+      "text": "Social image"
+    },
+    {
+      "id": "admin.seo.social_title",
+      "text": "Social title"
+    },
+    {
+      "id": "admin.seo.title",
+      "text": "SEO title"
+    },
+    {
+      "id": "admin.seo.title_exact_short",
+      "text": "Exact title"
     },
     {
       "id": "admin.sf.add_item",

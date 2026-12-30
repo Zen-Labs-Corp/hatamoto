@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "New entity" "Description" "Choose what kind of content to create." "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.entities.new_entity") "Description" (tr $ "admin.entities.new_desc") "CSRF" $.CSRF "V" $}}
 {{if .Choices}}<ul class="hm-choices" role="list">
 {{range .Choices}}<li class="hm-card hm-choice">{{if .Draft}}<form method="post" action="{{adminPath}}/entities/drafts">{{template "hm/csrf" $}}<input type="hidden" name="type" value="{{.Slug}}"><button class="hm-choice__link" type="submit">{{template "choice-body" .}}</button></form>{{else}}<a class="hm-choice__link" href="{{.Href}}">{{template "choice-body" .}}</a>{{end}}</li>
 {{end}}</ul>

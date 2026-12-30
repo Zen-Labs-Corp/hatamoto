@@ -81,7 +81,7 @@ func TestEntityFormFlags(t *testing.T) {
 			if f.HidePublish || f.HideUnpublish || f.StatusHelp != "" {
 				t.Errorf("%s: flags set", u.Role)
 			}
-			if !reflect.DeepEqual(f.StatusOptions, entityStatusOptions("draft", false)) {
+			if !reflect.DeepEqual(f.StatusOptions, entityStatusOptions(adminEnglish, "draft", false)) {
 				t.Errorf("%s: options differ from today's", u.Role)
 			}
 		}

@@ -69,6 +69,20 @@ func (a *Admin) requestLocalizer(r *http.Request) i18n.Localizer {
 	return a.localizerWith(r, pref)
 }
 
+// ctxLocalizer is requestLocalizer for code that holds only the request context.
+func (a *Admin) ctxLocalizer(ctx context.Context) i18n.Localizer {
+	if a.deps.AdminLanguages == nil {
+		return adminEnglish
+	}
+	var cfg *siteconfig.Config
+	if a.deps.Site != nil {
+		if c, err := a.deps.Site.Get(ctx); err == nil {
+			cfg = c
+		}
+	}
+	return a.adminLocalizer(ctx, cfg, userFrom(ctx))
+}
+
 // T returns the admin text of id in r's admin language (for handlers without
 // a View).
 func (a *Admin) T(r *http.Request, id string, args ...i18n.Arg) string {

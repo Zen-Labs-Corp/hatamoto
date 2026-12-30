@@ -32,7 +32,6 @@ var (
 	msgSchemasEmpty              = i18n.AM("admin.schemas.empty", "No entity types yet")
 	msgSchemasEmptyBody          = i18n.AM("admin.schemas.empty_body", "An entity type describes the fields of a kind of content.")
 	msgSchemasNewType            = i18n.AM("admin.schemas.new_type", "New entity type")
-	msgSchemasPatternDefault     = i18n.AM("admin.schemas.pattern_default", "Default")
 	msgSchemasBuiltinBadge       = i18n.AM("admin.schemas.builtin_badge", "Built in")
 	msgSchemasDeleteType         = i18n.AM("admin.schemas.delete_type", "Delete entity type")
 	msgSchemasDeleteConfirmNamed = i18n.AM("admin.schemas.delete_confirm_named", "“{name}” will be deleted. This only works while no entities use it.")
@@ -84,21 +83,20 @@ var (
 	msgSchemasFeedNotRoot        = i18n.AM("admin.schemas.feed_not_root", "Use an archive address other than / for the feed.")
 	msgSchemasFeedBool           = i18n.AM("admin.schemas.feed_bool", "Turn the feed on or off.")
 	msgSchemasExample            = i18n.AM("admin.schemas.example", "Example:")
-	msgSchemasNodeDefault        = i18n.AM("admin.schemas.node_default", "Default")
 	msgSchemasDefaultPrinted     = i18n.AM("admin.schemas.default_printed", "Default (printed)")
 	msgSchemasDefaultNotPrinted  = i18n.AM("admin.schemas.default_not_printed", "Default (not printed)")
 	msgSchemasNodePrint          = i18n.AM("admin.schemas.node_print", "Print")
 	msgSchemasNodeNoPrint        = i18n.AM("admin.schemas.node_no_print", "Do not print")
 	msgSchemasAttrNone           = i18n.AM("admin.schemas.attr_none", "None")
-	msgSchemasFeedShort          = i18n.AM("admin.schemas.feed_short", "Feed")
-	msgSchemasOtherSlugs         = i18n.AM("admin.schemas.other_slugs", "Other slugs")
-	msgSchemasStructuredType     = i18n.AM("admin.schemas.structured_type", "Structured data type")
-	msgSchemasJSONSchemaLabel    = i18n.AM("admin.schemas.json_schema_label", "JSON schema")
-	msgSchemasConfirmNeeded      = i18n.AM("admin.schemas.confirm_needed", "Confirm the breaking change")
-	msgSchemasFieldNamed         = i18n.AM("admin.schemas.field_named", "Field {name}")
-	msgSchemasEditTitle          = i18n.AM("admin.schemas.edit_title", "Edit entity type")
-	msgSchemasDeleteConfirm      = i18n.AM("admin.schemas.delete_confirm", "This entity type will be deleted. This only works while no entities use it.")
-	msgSchemasErrSlugTaken       = i18n.AM("admin.schemas.err_slug_taken", "Another entity type already uses that slug")
+	// Error-summary label only; admin.schemas.feed is the switch's sentence.
+	msgSchemasFeedShort      = i18n.AM("admin.schemas.feed_short", "Feed")
+	msgSchemasOtherSlugs     = i18n.AM("admin.schemas.other_slugs", "Other slugs")
+	msgSchemasStructuredType = i18n.AM("admin.schemas.structured_type", "Structured data type")
+	msgSchemasConfirmNeeded  = i18n.AM("admin.schemas.confirm_needed", "Confirm the breaking change")
+	msgSchemasFieldNamed     = i18n.AM("admin.schemas.field_named", "Field {name}")
+	msgSchemasEditTitle      = i18n.AM("admin.schemas.edit_title", "Edit entity type")
+	msgSchemasDeleteConfirm  = i18n.AM("admin.schemas.delete_confirm", "This entity type will be deleted. This only works while no entities use it.")
+	msgSchemasErrSlugTaken   = i18n.AM("admin.schemas.err_slug_taken", "Another entity type already uses that slug")
 )
 
 func (a *Admin) mountSchemas(authed *httpx.Group) {
@@ -146,7 +144,7 @@ func (a *Admin) handleSchemas(w http.ResponseWriter, r *http.Request) {
 			count = res.Total
 		}
 		name := ui.Cell{Text: s.Name, Link: a.adminPath + "/settings/types/" + id}
-		pattern, custom := l.T(msgSchemasPatternDefault), false
+		pattern, custom := l.T(msgCommonDefault), false
 		if st, err := s.URLSettings(); err == nil && st.URLPattern != "" {
 			pattern, custom = st.URLPattern, true
 		}
@@ -868,7 +866,7 @@ func (f *schemaForm) WebPageOptions() []ui.Option {
 	// Annotations or a plugin builder decide the document type, so the label
 	// does not guess.
 	if _, hasBuilder := entity.LookupJSONLDBuilder(f.Slug); hasBuilder || strings.Contains(f.JSON, "x-schema-org-type") {
-		return nodeSwitchOptions(f.loc(), f.Settings.EmitWebPage, f.loc().T(msgSchemasNodeDefault))
+		return nodeSwitchOptions(f.loc(), f.Settings.EmitWebPage, f.loc().T(msgCommonDefault))
 	}
 	printed := f.Settings.SchemaOrgType == "WebPage" || (f.Settings.SchemaOrgType == "" && f.Slug == "page")
 	return nodeSwitchOptions(f.loc(), f.Settings.EmitWebPage, defaultLabel(f.loc(), printed))
@@ -994,7 +992,7 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
-	for _, k := range []struct{ id, label string }{{"name", msgCommonName}, {"slug", msgSchemasSlug}, {"url_pattern", msgSchemasURLPattern}, {"archive_path", msgSchemasArchivePath}, {"feed", msgSchemasFeedShort}, {"aliases", msgSchemasOtherSlugs}, {"schema_org_type", msgSchemasStructuredType}, {"modified_from", msgSchemasModifiedFrom}, {"author_from", msgSchemasAuthorFrom}, {"term_set_url", msgSchemasTermSetURL}, {"emit_webpage", msgSchemasWebPageNode}, {"emit_breadcrumb", msgSchemasBreadcrumbNode}, {"editor", msgSchemasEditor}, {"archive_title", msgSchemasArchiveTitle}, {"archive_crumb_label", msgSchemasCrumbLabel}, {"archive_description", msgSchemasArchiveDescription}, {"schema_json", msgSchemasJSONSchemaLabel}, {"confirm_breaking", ""}} {
+	for _, k := range []struct{ id, label string }{{"name", msgCommonName}, {"slug", msgSchemasSlug}, {"url_pattern", msgSchemasURLPattern}, {"archive_path", msgSchemasArchivePath}, {"feed", msgSchemasFeedShort}, {"aliases", msgSchemasOtherSlugs}, {"schema_org_type", msgSchemasStructuredType}, {"modified_from", msgSchemasModifiedFrom}, {"author_from", msgSchemasAuthorFrom}, {"term_set_url", msgSchemasTermSetURL}, {"emit_webpage", msgSchemasWebPageNode}, {"emit_breadcrumb", msgSchemasBreadcrumbNode}, {"editor", msgSchemasEditor}, {"archive_title", msgSchemasArchiveTitle}, {"archive_crumb_label", msgSchemasCrumbLabel}, {"archive_description", msgSchemasArchiveDescription}, {"schema_json", msgSchemasJSONSchema}, {"confirm_breaking", ""}} {
 		if m := f.Errors[k.id]; m != "" {
 			label := ""
 			if k.label != "" {

@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 554,
+      "total": 529,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -35,9 +35,7 @@
         "entities.go": 11,
         "entities_bulk_copy.go": 1,
         "entity_draft.go": 2,
-        "entity_edit.go": 19,
         "entity_ownership.go": 3,
-        "entity_unpublish.go": 6,
         "fonts.go": 1,
         "formcap.go": 1,
         "forms.go": 16,
@@ -246,20 +244,18 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 342,
+      "total": 299,
       "files": {
         "blogedit.html": 108,
         "builder.html": 116,
         "builderseo.html": 1,
         "compare.html": 16,
-        "edit.html": 39,
+        "edit.html": 2,
         "export.html": 6,
         "list.html": 1,
-        "new.html": 2,
         "order.html": 1,
         "readonly.html": 8,
         "share.html": 13,
-        "start.html": 4,
         "translation-new.html": 3,
         "translations.html": 10,
         "version.html": 8,
@@ -520,7 +516,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 603,
+      "total": 598,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -567,7 +563,6 @@
         "table.html": 1,
         "taginput.html": 1,
         "translations-panel.html": 6,
-        "unpublishfields.html": 5,
         "usage-card.html": 9
       }
     }

@@ -6,16 +6,17 @@ import "hatamoto.dev/core/internal/i18n"
 // the templates read these ids through tr. The blank declarations keep the
 // catalog extractor seeing them.
 var (
-	msgCommonCancel = i18n.AM("admin.common.cancel", "Cancel")
-	_               = i18n.AM("admin.common.save", "Save")
-	msgCommonView   = i18n.AM("admin.common.view", "View")
-	msgCommonBack   = i18n.AM("admin.common.back", "Back")
-	_               = i18n.AM("admin.common.confirm", "Confirm")
-	_               = i18n.AM("admin.common.continue", "Continue")
-	_               = i18n.AM("admin.common.copy", "Copy")
-	_               = i18n.AM("admin.common.email", "Email")
-	_               = i18n.AM("admin.common.password", "Password")
-	msgCommonSignIn = i18n.AM("admin.common.sign_in", "Sign in")
+	msgCommonCancel  = i18n.AM("admin.common.cancel", "Cancel")
+	_                = i18n.AM("admin.common.save", "Save")
+	msgCommonDefault = i18n.AM("admin.common.default", "Default")
+	msgCommonView    = i18n.AM("admin.common.view", "View")
+	msgCommonBack    = i18n.AM("admin.common.back", "Back")
+	_                = i18n.AM("admin.common.confirm", "Confirm")
+	_                = i18n.AM("admin.common.continue", "Continue")
+	_                = i18n.AM("admin.common.copy", "Copy")
+	_                = i18n.AM("admin.common.email", "Email")
+	_                = i18n.AM("admin.common.password", "Password")
+	msgCommonSignIn  = i18n.AM("admin.common.sign_in", "Sign in")
 
 	_ = i18n.AM("admin.chrome.skip", "Skip to content")
 	_ = i18n.AM("admin.chrome.toggle_sidebar", "Toggle sidebar")

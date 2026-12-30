@@ -6,6 +6,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // entityTabsFor is entityTabs plus the Translations tab, between Details and
@@ -13,7 +14,8 @@ import (
 // wired; a single-locale site keeps the two-tab row. The label carries how
 // many of the configured locales have a copy ("Translations 2/3").
 func (a *Admin) entityTabsFor(ctx context.Context, e *entity.Entity, active string) []ui.Tab {
-	tabs := a.entityTabs(e.ID.String(), active)
+	l := a.ctxLocalizer(ctx)
+	tabs := a.entityTabs(l, e.ID.String(), active)
 	if a.isBranchNew(ctx, e.ID) {
 		return tabs[:1] // an entry that exists only on the branch has no versions or translations yet
 	}
@@ -29,12 +31,12 @@ func (a *Admin) entityTabsFor(ctx context.Context, e *entity.Entity, active stri
 	if !set.Multi() {
 		return tabs
 	}
-	label := "Translations"
+	label := l.T(msgEntitiesTabTranslations)
 	if e.Locale != entity.LocaleShared {
 		// A failed lookup never fails the page: the tab just loses its count.
 		if ms, err := g.Members(ctx, e.ID); err == nil {
 			have := max(len(ms), 1) // an ungrouped entry is its own copy
-			label += " " + strconv.Itoa(have) + "/" + strconv.Itoa(len(set.Tags()))
+			label = l.T(msgEntitiesTabTranslationsCount, i18n.A("have", strconv.Itoa(have)), i18n.A("total", strconv.Itoa(len(set.Tags()))))
 		}
 	}
 	tab := ui.Tab{Label: label, Href: a.adminPath + "/entities/" + e.ID.String() + "/translations", Active: active == "translations"}
