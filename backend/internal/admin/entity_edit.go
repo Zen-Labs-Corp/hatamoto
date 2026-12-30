@@ -283,10 +283,9 @@ type entityForm struct {
 	Overflow []ui.Action
 	Subtitle string
 	// Panel is the shared SEO panel; AnalyzeURL is where it refreshes (empty on
-	// a new entity, which has no address yet) and Noun what the entry is called.
+	// a new entity, which has no address yet).
 	Panel      seoPanel
 	AnalyzeURL string
-	Noun       string
 }
 
 // fillLocale sets up the Locale select of an existing entry: only on a
@@ -988,7 +987,6 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 	if href := a.duplicateHref(r, sc, f.ID); !f.New && href != "" {
 		f.Overflow = append(f.Overflow, ui.Action{Label: l.T(msgEntitiesDuplicate), Hint: l.T(msgEntitiesDuplicateHint), Post: href})
 	}
-	f.Noun = draftNoun(sc)
 	if !f.New {
 		f.AnalyzeURL = a.adminPath + "/entities/" + f.ID + "/analyze"
 	}

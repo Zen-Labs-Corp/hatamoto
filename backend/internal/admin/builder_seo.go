@@ -47,9 +47,8 @@ func (a *Admin) handleBuilderSEO(w http.ResponseWriter, r *http.Request) {
 		Panel      seoPanel
 		SEO        seoForm
 		Errors     map[string]string
-		Noun       string
 		AnalyzeURL string
-	}{a.builderPanel(a.requestLocalizer(r), e, sc, in), f, nil, "page", a.adminPath + "/entities/" + e.ID.String() + "/builder/analyze"}
+	}{a.builderPanel(a.requestLocalizer(r), e, sc, in), f, nil, a.adminPath + "/entities/" + e.ID.String() + "/builder/analyze"}
 	a.Render(w, r, http.StatusOK, "entities/builderseo", v)
 }
 
