@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/user"
 	"html/template"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -308,4 +310,67 @@ func TestEntityLocaleErrorsFollowUserLanguage(t *testing.T) {
 
 	c.a.deps.Content.Entities = updateClash{c.a.deps.Content.Entities}
 	wantOwn(t, post("es"), control, "A page in that locale already uses this slug. Change the slug first.")
+}
+
+func TestEntityReviewBannerFollowsUserLanguage(t *testing.T) {
+	c, users, held := newReviewEditorRig(t, nil)
+	pseudoDefault(t, c.rig)
+	author := users[user.RoleAuthor]
+	tok := c.freshToken(author.ID)
+	control := c.do("GET", "/admin/profile", tok, nil, nil).Body.String()
+	e := c.entityBy(author, entity.StatusPublished)
+	path := "/admin/entities/" + e.ID.String()
+	since := time.Date(2026, 11, 2, 10, 42, 0, 0, time.UTC)
+	payload, _ := newPayload("Waiting title")
+	rv := &fakeReviewFlow{pending: map[string]PendingEdit{e.ID.String(): {
+		ID: 7, EntityID: e.ID.String(), Requester: author.ID.String(), RequesterName: "Author Sam", Since: since, Payload: payload,
+	}}}
+	c.a.deps.Review = rv
+	page := func(token string) string { return c.do("GET", path, token, nil, nil).Body.String() }
+	say := func(en string, args ...i18n.Arg) string {
+		return template.HTMLEscapeString(i18n.Format(i18ntest.Pseudo(en), args...))
+	}
+	wantBanner := func(body, en string, args ...i18n.Arg) {
+		t.Helper()
+		if !strings.Contains(body, say(en, args...)) {
+			t.Errorf("missing the banner %q", en)
+		}
+	}
+	when := i18n.A("when", "2 Nov 2026 10:42")
+
+	body := page(tok)
+	wantBanner(body, "Waiting for review since {when}. Your change goes live when approved.", when)
+	wantAt(t, body, `<a href="/admin/review/7">`, "Open the change", "</a>")
+	wantBanner(page("owner-token"), "{name}'s change to this entry is waiting for review since {when}.", i18n.A("name", "Author Sam"), when)
+
+	p := rv.pending[e.ID.String()]
+	p.RequesterName = ""
+	rv.pending[e.ID.String()] = p
+	wantBanner(page("owner-token"), "Another change to this entry is waiting for review since {when}.", when)
+
+	p.Rejected, p.Comment, p.Reviewer = true, "Fix the intro.", "Alex"
+	rv.pending[e.ID.String()] = p
+	wantBanner(page(tok), "Sent back by {name}: {comment}", i18n.A("name", "Alex"), i18n.A("comment", "Fix the intro."))
+	p.Reviewer = ""
+	rv.pending[e.ID.String()] = p
+	wantBanner(page(tok), "Sent back: {comment}", i18n.A("comment", "Fix the intro."))
+
+	p.Rejected, p.Stale = false, true
+	rv.pending[e.ID.String()] = p
+	wantOwn(t, page(tok), control, "Your request is out of date: the entry changed after you sent it. Send it again to put it up for review.")
+
+	// the refusal of a held save
+	rv.pending = nil
+	rv.held = true
+	*held = true
+	pub := c.entityBy(author, entity.StatusPublished)
+	hpath := "/admin/entities/" + pub.ID.String()
+	form := parseForm(t, c.get(t, tok, hpath, ""))
+	form.Set("name", "Typed by author")
+	form.Set("status", "draft")
+	rec := c.do("POST", hpath, tok, form, nil)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("held save = %d, want 422", rec.Code)
+	}
+	wantBanner(rec.Body.String(), "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below.", i18n.A("what", i18ntest.Pseudo("the status")))
 }

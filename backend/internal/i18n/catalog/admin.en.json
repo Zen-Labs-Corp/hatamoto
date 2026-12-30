@@ -940,6 +940,26 @@
       "text": "The form for this entity type could not be built."
     },
     {
+      "id": "admin.entities.held_extras",
+      "text": "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."
+    },
+    {
+      "id": "admin.entities.held_publish_date",
+      "text": "the publish date"
+    },
+    {
+      "id": "admin.entities.held_status",
+      "text": "the status"
+    },
+    {
+      "id": "admin.entities.held_terms",
+      "text": "the terms"
+    },
+    {
+      "id": "admin.entities.held_unpublish",
+      "text": "the scheduled unpublish"
+    },
+    {
       "id": "admin.entities.load",
       "text": "The entity could not be loaded."
     },
@@ -1090,6 +1110,30 @@
     {
       "id": "admin.entities.publishing_terms",
       "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.review_sent_back",
+      "text": "Sent back: {comment}"
+    },
+    {
+      "id": "admin.entities.review_sent_back_by",
+      "text": "Sent back by {name}: {comment}"
+    },
+    {
+      "id": "admin.entities.review_stale",
+      "text": "Your request is out of date: the entry changed after you sent it. Send it again to put it up for review."
+    },
+    {
+      "id": "admin.entities.review_waiting_mine",
+      "text": "Waiting for review since {when}. Your change goes live when approved."
+    },
+    {
+      "id": "admin.entities.review_waiting_named",
+      "text": "{name}'s change to this entry is waiting for review since {when}."
+    },
+    {
+      "id": "admin.entities.review_waiting_other",
+      "text": "Another change to this entry is waiting for review since {when}."
     },
     {
       "id": "admin.entities.save_fail",

@@ -8,7 +8,25 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/person"
+)
+
+// Admin text of the review banner on the entity editor and of the refusal of a
+// held save.
+var (
+	msgEntitiesReviewStale        = i18n.AM("admin.entities.review_stale", "Your request is out of date: the entry changed after you sent it. Send it again to put it up for review.")
+	msgEntitiesReviewSentBack     = i18n.AM("admin.entities.review_sent_back", "Sent back: {comment}")
+	msgEntitiesReviewSentBackBy   = i18n.AM("admin.entities.review_sent_back_by", "Sent back by {name}: {comment}")
+	msgEntitiesReviewWaitingMine  = i18n.AM("admin.entities.review_waiting_mine", "Waiting for review since {when}. Your change goes live when approved.")
+	msgEntitiesReviewWaitingNamed = i18n.AM("admin.entities.review_waiting_named", "{name}'s change to this entry is waiting for review since {when}.")
+	msgEntitiesReviewWaitingOther = i18n.AM("admin.entities.review_waiting_other", "Another change to this entry is waiting for review since {when}.")
+
+	msgEntitiesHeldStatus      = i18n.AM("admin.entities.held_status", "the status")
+	msgEntitiesHeldPublishDate = i18n.AM("admin.entities.held_publish_date", "the publish date")
+	msgEntitiesHeldUnpublish   = i18n.AM("admin.entities.held_unpublish", "the scheduled unpublish")
+	msgEntitiesHeldTerms       = i18n.AM("admin.entities.held_terms", "the terms")
+	msgEntitiesHeldExtras      = i18n.AM("admin.entities.held_extras", "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below.")
 )
 
 // reviewSentNote is what a status change or schedule that was staged adds to the
@@ -48,24 +66,25 @@ func (a *Admin) reviewStateFor(ctx context.Context, e *entity.Entity) reviewStat
 		st.Mine = p.Requester == u.ID
 	}
 	loc := a.siteLocation(ctx)
-	since := fmtWhen(p.Since.In(loc), time.Now().In(loc))
+	l := a.ctxLocalizer(ctx)
+	when := i18n.A("when", fmtWhen(p.Since.In(loc), time.Now().In(loc)))
 	switch {
 	case st.Mine && p.Stale:
-		st.Pending, st.Banner, st.Kind = &p, "Your request is out of date: the entry changed after you sent it. Send it again to put it up for review.", "warning"
+		st.Pending, st.Banner, st.Kind = &p, l.T(msgEntitiesReviewStale), "warning"
 	case st.Mine && p.Rejected:
-		who := "Sent back"
+		banner := l.T(msgEntitiesReviewSentBack, i18n.A("comment", p.Comment))
 		if p.Reviewer != "" {
-			who += " by " + p.Reviewer
+			banner = l.T(msgEntitiesReviewSentBackBy, i18n.A("name", p.Reviewer), i18n.A("comment", p.Comment))
 		}
-		st.Pending, st.Banner, st.Kind = &p, who+": "+p.Comment, "warning"
+		st.Pending, st.Banner, st.Kind = &p, banner, "warning"
 	case st.Mine:
-		st.Pending, st.Banner, st.Kind = &p, "Waiting for review since "+since+". Your change goes live when approved.", "info"
+		st.Pending, st.Banner, st.Kind = &p, l.T(msgEntitiesReviewWaitingMine, when), "info"
 	case !p.Rejected:
-		who := "Another change"
+		banner := l.T(msgEntitiesReviewWaitingOther, when)
 		if p.RequesterName != "" {
-			who = p.RequesterName + "'s change"
+			banner = l.T(msgEntitiesReviewWaitingNamed, i18n.A("name", p.RequesterName), when)
 		}
-		st.Pending, st.Banner, st.Kind = &p, who+" to this entry is waiting for review since "+since+".", "info"
+		st.Pending, st.Banner, st.Kind = &p, banner, "info"
 	}
 	return st
 }
@@ -141,13 +160,14 @@ func (a *Admin) heldExtras(r *http.Request, p *posted, e *entity.Entity, sc *ent
 		return ""
 	}
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	var what []string
 	want := entity.EntityStatus(p.f.Status)
 	if sc.Slug != person.SchemaSlug && want != e.Status && entity.ValidStatus(want) {
-		what = append(what, "the status")
+		what = append(what, l.T(msgEntitiesHeldStatus))
 	} else if want == entity.StatusScheduled {
 		if at, err := time.ParseInLocation(scheduleLayout, p.f.Schedule, a.siteLocation(ctx)); err == nil && (e.PublishedAt == nil || !e.PublishedAt.Truncate(time.Minute).Equal(at.Truncate(time.Minute))) {
-			what = append(what, "the publish date")
+			what = append(what, l.T(msgEntitiesHeldPublishDate))
 		}
 	}
 	if st := a.deps.Content.Unpublish; st != nil && p.f.UnpublishPosted {
@@ -155,18 +175,18 @@ func (a *Admin) heldExtras(r *http.Request, p *posted, e *entity.Entity, sc *ent
 		at, err := time.ParseInLocation(scheduleLayout, p.f.UnpublishAt, a.siteLocation(ctx))
 		switch {
 		case p.f.UnpublishAt == "" && stored != nil:
-			what = append(what, "the scheduled unpublish")
+			what = append(what, l.T(msgEntitiesHeldUnpublish))
 		case p.f.UnpublishAt != "" && err == nil && (stored == nil || !stored.At.Truncate(time.Minute).Equal(at.Truncate(time.Minute)) || stored.RedirectTarget != p.f.UnpublishRedirect):
-			what = append(what, "the scheduled unpublish")
+			what = append(what, l.T(msgEntitiesHeldUnpublish))
 		}
 	}
 	if c := a.deps.Content; c.Terms != nil && p.termsSet && (len(p.f.NewTerms) > 0 || p.f.NewTermName != "" || a.termsChanged(ctx, e, p.picked)) {
-		what = append(what, "the terms")
+		what = append(what, l.T(msgEntitiesHeldTerms))
 	}
 	if len(what) == 0 {
 		return ""
 	}
-	return "A change to " + strings.Join(what, ", ") + " cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."
+	return l.T(msgEntitiesHeldExtras, i18n.A("what", strings.Join(what, ", ")))
 }
 
 // termsChanged reports whether picked differs from the terms e has now.
