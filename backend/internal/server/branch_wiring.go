@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -74,9 +75,13 @@ func (r reviewerAdapter) Stages(ctx context.Context, items []changeset.BranchIte
 // MayDecide checks that the signed-in person may decide the stage of group for every entity item.
 func (r reviewerAdapter) MayDecide(ctx context.Context, group string, items []changeset.BranchItem) error {
 	if r.srv.reviewFlow == nil {
-		return reviewflow.ErrNotDecider
+		return branch.ErrNotDecider
 	}
-	return r.srv.reviewFlow.MayDecideBranch(ctx, group, items)
+	err := r.srv.reviewFlow.MayDecideBranch(ctx, group, items)
+	if errors.Is(err, reviewflow.ErrNotDecider) || errors.Is(err, reviewflow.ErrUnknownGroup) {
+		return fmt.Errorf("%w: %w", branch.ErrNotDecider, err)
+	}
+	return err
 }
 
 // SetSessionBranch stores the branch an admin session works on; nil means the live site.

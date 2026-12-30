@@ -73,6 +73,15 @@ var branchWritable = map[string]bool{
 	// Keep branch and Take live change only the branch's own item, never live.
 	"POST /branches/{id}/items/{item}/keep":      true,
 	"POST /branches/{id}/items/{item}/take-live": true,
+
+	// Merging, reviewing, undoing and discarding act on the branch itself through the branch store.
+	"POST /branches/{id}/merge":            true,
+	"POST /branches/{id}/undo":             true,
+	"POST /branches/{id}/discard":          true,
+	"POST /branches/{id}/review":           true,
+	"POST /branches/{id}/review/approve":   true,
+	"POST /branches/{id}/review/send-back": true,
+	"POST /branches/{id}/review/withdraw":  true,
 }
 
 // liveOnlyPrefixes are the screens that show "Switch to Live to change this." on a branch. It is display only:

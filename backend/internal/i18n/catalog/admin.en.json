@@ -283,6 +283,21 @@
       "text": "Approve"
     },
     {
+      "id": "admin.branch.approve_refused",
+      "text": "You may not approve this branch: it changes {group}."
+    },
+    {
+      "id": "admin.branch.approved_left",
+      "text": "Approved. {n} stages left.",
+      "plural": {
+        "one": "Approved. {n} stage left."
+      }
+    },
+    {
+      "id": "admin.branch.approved_merged",
+      "text": "Approved and merged."
+    },
+    {
       "id": "admin.branch.back_to_list",
       "text": "All branches"
     },
@@ -469,6 +484,10 @@
       "text": "Discard branch"
     },
     {
+      "id": "admin.branch.discarded",
+      "text": "Branch {name} discarded."
+    },
+    {
       "id": "admin.branch.dlg_also_pages",
       "text": "Pages that use changed entries also change: {n}"
     },
@@ -557,6 +576,46 @@
     {
       "id": "admin.branch.empty_title",
       "text": "No branches"
+    },
+    {
+      "id": "admin.branch.err_already_undone",
+      "text": "That merge was already undone."
+    },
+    {
+      "id": "admin.branch.err_comment",
+      "text": "Write a comment to send the branch back."
+    },
+    {
+      "id": "admin.branch.err_conflicts",
+      "text": "Resolve the conflicts with live first."
+    },
+    {
+      "id": "admin.branch.err_expired",
+      "text": "The merge is older than 30 days and can no longer be undone."
+    },
+    {
+      "id": "admin.branch.err_no_review",
+      "text": "Nothing in this branch needs review."
+    },
+    {
+      "id": "admin.branch.err_not_found",
+      "text": "That branch could not be found."
+    },
+    {
+      "id": "admin.branch.err_not_in_review",
+      "text": "That branch is not waiting for review."
+    },
+    {
+      "id": "admin.branch.err_not_merged",
+      "text": "That branch is not merged."
+    },
+    {
+      "id": "admin.branch.err_review_required",
+      "text": "This branch needs review before it is merged."
+    },
+    {
+      "id": "admin.branch.err_stale",
+      "text": "Live changed after this branch was sent for review. Send it back so its owner can resolve the conflicts."
     },
     {
       "id": "admin.branch.failed",
@@ -738,8 +797,16 @@
       }
     },
     {
+      "id": "admin.branch.merge_done",
+      "text": "Branch {name} is live."
+    },
+    {
       "id": "admin.branch.merge_later",
       "text": "Merging comes in the next release"
+    },
+    {
+      "id": "admin.branch.merge_refused",
+      "text": "You may not merge this branch: it changes {group}."
     },
     {
       "id": "admin.branch.name_help",
@@ -834,6 +901,10 @@
       "text": "This was removed from the branch. Reload to see the current version."
     },
     {
+      "id": "admin.branch.review_sent",
+      "text": "Sent for review."
+    },
+    {
       "id": "admin.branch.save",
       "text": "Save to branch"
     },
@@ -852,6 +923,10 @@
     {
       "id": "admin.branch.send_review",
       "text": "Send for review"
+    },
+    {
+      "id": "admin.branch.sent_back",
+      "text": "Sent back."
     },
     {
       "id": "admin.branch.settings.changed",
@@ -1038,8 +1113,27 @@
       "text": "Undo merge"
     },
     {
+      "id": "admin.branch.undo_refused",
+      "text": "You may not undo this merge: it changes {group}."
+    },
+    {
+      "id": "admin.branch.undone",
+      "text": "Merge undone."
+    },
+    {
+      "id": "admin.branch.undone_kept",
+      "text": "Merge undone. {kept} changes made on live since stay as they are.",
+      "plural": {
+        "one": "Merge undone. {kept} change made on live since stays as it is."
+      }
+    },
+    {
       "id": "admin.branch.withdraw",
       "text": "Withdraw request"
+    },
+    {
+      "id": "admin.branch.withdrawn",
+      "text": "Withdrawn."
     },
     {
       "id": "admin.callout.dismiss",

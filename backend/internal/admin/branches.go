@@ -100,6 +100,15 @@ func (a *Admin) mountBranches(authed *httpx.Group) {
 	g.HandleFunc("POST /{id}/preview-link", a.handleBranchPreviewLink)
 	g.HandleFunc("POST /{id}/items/{item}/keep", a.handleBranchKeep)
 	g.HandleFunc("POST /{id}/items/{item}/take-live", a.handleBranchTakeLive)
+	g.HandleFunc("POST /{id}/discard", a.handleBranchDiscard)
+	g.HandleFunc("POST /{id}/review", a.handleBranchReview)
+	g.HandleFunc("POST /{id}/review/approve", a.handleBranchApprove)
+	g.HandleFunc("POST /{id}/review/send-back", a.handleBranchSendBack)
+	g.HandleFunc("POST /{id}/review/withdraw", a.handleBranchWithdraw)
+	// Merging and undoing rewrite live content, so they need branch.merge and the password again.
+	m := g.Group("", a.RequireCan(authz.ActionBranchMerge), a.RequireSudo)
+	m.HandleFunc("POST /{id}/merge", a.handleBranchMerge)
+	m.HandleFunc("POST /{id}/undo", a.handleBranchUndo)
 }
 
 // branchesOn reports whether branches are on, and answers 404 when they are not.

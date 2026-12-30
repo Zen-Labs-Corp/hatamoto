@@ -20,6 +20,8 @@ var (
 	ErrReviewStale = errors.New("live changed after this branch was sent for review")
 	// ErrReviewNotNeeded means nothing in the branch needs review.
 	ErrReviewNotNeeded = errors.New("nothing in this branch needs review")
+	// ErrNotDecider means the signed-in person may not decide the current review stage.
+	ErrNotDecider = errors.New("you cannot decide this stage")
 	// ErrNotInReview means the branch is not waiting for review.
 	ErrNotInReview = errors.New("branch is not in review")
 	// ErrCommentNeeded means sending a branch back needs a comment.
