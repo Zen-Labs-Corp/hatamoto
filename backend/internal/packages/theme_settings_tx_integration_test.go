@@ -50,3 +50,23 @@ func TestValidateThemeSettingsRefusesBadValue(t *testing.T) {
 		t.Fatal("validate stored the value")
 	}
 }
+
+// A stored settings object holds only the keys somebody saved; a schema that requires a key with a default must
+// still accept it (a branch publish validates the stored object, not the form).
+func TestValidateThemeSettingsFillsDefaults(t *testing.T) {
+	r := asOfRig(t)
+	files := r.versionedTheme("1.0.0")
+	files[ThemeManifest] = []byte(`{"name":"sunrise","version":"1.0.0","settings_schema":{"type":"object","required":["accent","cols"],` +
+		`"properties":{"accent":{"type":"string","default":"teal"},"cols":{"type":"integer","default":2}}}}`)
+	r.publish(KindTheme, files, &r.key)
+	ctx := context.Background()
+	if _, err := r.mgr.InstallFromRegistry(ctx, KindTheme, "sunrise", InstallRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if fields, err := r.mgr.ValidateThemeSettings(ctx, "sunrise", []byte(`{"cols":3}`)); err != nil || len(fields) != 0 {
+		t.Fatalf("object without the defaulted key: fields %v, err %v", fields, err)
+	}
+	if fields, err := r.mgr.ValidateThemeSettings(ctx, "sunrise", []byte(`{"cols":"x"}`)); err != nil || len(fields) == 0 {
+		t.Fatalf("bad value: fields %v, err %v", fields, err)
+	}
+}

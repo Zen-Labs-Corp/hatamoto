@@ -1711,7 +1711,8 @@ func (m *Manager) ValidateThemeSettings(ctx context.Context, name string, body j
 	if err != nil {
 		return nil, err
 	}
-	return pluginhost.Validate(compiled, body), nil
+	// A stored object holds only the keys somebody saved; the live form validates it with the defaults filled in.
+	return pluginhost.Validate(compiled, pluginhost.MergeDefaults(schema, body)), nil
 }
 
 // ReloadThemeSettings refreshes the active engine's settings and stamp after
