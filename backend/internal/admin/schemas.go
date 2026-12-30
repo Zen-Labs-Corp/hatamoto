@@ -82,12 +82,32 @@ var (
 	msgSchemasFeedNeedsArchive   = i18n.AM("admin.schemas.feed_needs_archive", "Set an archive address before turning on the feed.")
 	msgSchemasFeedNotRoot        = i18n.AM("admin.schemas.feed_not_root", "Use an archive address other than / for the feed.")
 	msgSchemasFeedBool           = i18n.AM("admin.schemas.feed_bool", "Turn the feed on or off.")
-	msgSchemasExample            = i18n.AM("admin.schemas.example", "Example:")
-	msgSchemasDefaultPrinted     = i18n.AM("admin.schemas.default_printed", "Default (printed)")
-	msgSchemasDefaultNotPrinted  = i18n.AM("admin.schemas.default_not_printed", "Default (not printed)")
-	msgSchemasNodePrint          = i18n.AM("admin.schemas.node_print", "Print")
-	msgSchemasNodeNoPrint        = i18n.AM("admin.schemas.node_no_print", "Do not print")
-	msgSchemasAttrNone           = i18n.AM("admin.schemas.attr_none", "None")
+	// Schema settings errors, by entity.SettingsError.Code.
+	msgSchemasSetTooLong      = i18n.AP("admin.schemas.set_too_long", "Settings.{key} must be at most {n} characters.", "one", "Settings.{key} must be at most {n} character.")
+	msgSchemasSetEditorPerson = i18n.AM("admin.schemas.set_editor_person", "Settings.editor {editor} cannot be used for the person type, which has its own form.")
+	msgSchemasSetEditorBody   = i18n.AM("admin.schemas.set_editor_content", "Settings.editor {editor} needs the schema to declare a string property named content.")
+	msgSchemasSetAttrKey      = i18n.AM("admin.schemas.set_attr_key", "Settings.{key} is not a valid attribute key.")
+	msgSchemasSetTermURL      = i18n.AM("admin.schemas.set_term_url", "Settings.term_set_url must start with '/' or be an http(s) URL.")
+	msgSchemasSetNodeSwitch   = i18n.AM("admin.schemas.set_node_switch", "Settings.{key} must be empty, {on} or {off}.")
+	msgSchemasFeedClashFeed   = i18n.AM("admin.schemas.feed_clash_feed", "The {name} feed already answers at {path}.")
+	msgSchemasFeedClashArch   = i18n.AM("admin.schemas.feed_clash_archive", "The {name} archive already answers at {path}.")
+	msgSchemasFeedClashEntry  = i18n.AM("admin.schemas.feed_clash_entry", "An entry or page already answers at {path}.")
+	// URL pattern errors, by urlpattern.PatternError.Code. The {slug}-style
+	// words are pattern tokens, which a translation keeps as they are.
+	msgSchemasPatternStartSlash = i18n.AM("admin.schemas.pattern_start_slash", "Must start with '/'.")
+	msgSchemasPatternNeedsToken = i18n.AM("admin.schemas.pattern_needs_token", "Must contain {slug} or {path}.")
+	msgSchemasPatternEmptySeg   = i18n.AM("admin.schemas.pattern_empty_segment", "Empty segment.")
+	msgSchemasPatternBadSeg     = i18n.AM("admin.schemas.pattern_bad_segment", "Segment {segment}: tokens must be a whole segment and one of {parent}, {slug}, {path}, {year}, {month}, {day}.")
+	msgSchemasPatternDupToken   = i18n.AM("admin.schemas.pattern_dup_token", "Duplicate token {token}.")
+	msgSchemasPatternTokenLast  = i18n.AM("admin.schemas.pattern_token_last", "{token} must be the last segment.")
+	msgSchemasPatternSlugPath   = i18n.AM("admin.schemas.pattern_slug_or_path", "Use {slug} or {path}, not both.")
+	msgSchemasPatternParentPath = i18n.AM("admin.schemas.pattern_parent_path", "{parent} is redundant with {path}.")
+	msgSchemasExample           = i18n.AM("admin.schemas.example", "Example:")
+	msgSchemasDefaultPrinted    = i18n.AM("admin.schemas.default_printed", "Default (printed)")
+	msgSchemasDefaultNotPrinted = i18n.AM("admin.schemas.default_not_printed", "Default (not printed)")
+	msgSchemasNodePrint         = i18n.AM("admin.schemas.node_print", "Print")
+	msgSchemasNodeNoPrint       = i18n.AM("admin.schemas.node_no_print", "Do not print")
+	msgSchemasAttrNone          = i18n.AM("admin.schemas.attr_none", "None")
 	// Error-summary label only; admin.schemas.feed is the switch's sentence.
 	msgSchemasFeedShort      = i18n.AM("admin.schemas.feed_short", "Feed")
 	msgSchemasOtherSlugs     = i18n.AM("admin.schemas.other_slugs", "Other slugs")
@@ -726,7 +746,7 @@ func (s schemaSettingsForm) settingsJSON(l i18n.Localizer, base jsontext.Value) 
 	}
 	if s.URLPattern != "" {
 		if _, err := urlpattern.Parse(s.URLPattern); err != nil {
-			errs["url_pattern"] = patternMessage(err)
+			errs["url_pattern"] = patternMessage(l, err)
 		}
 	}
 	if s.ArchivePath != "" && !strings.HasPrefix(s.ArchivePath, "/") {
@@ -747,23 +767,47 @@ func (s schemaSettingsForm) settingsJSON(l i18n.Localizer, base jsontext.Value) 
 	return out, errs
 }
 
-// settingsMessage is a schema settings error for people. The feed errors are
-// worded in plain sentences instead of naming the stored setting.
+// settingsMessage is a schema settings error for people, worded in l's language
+// from the error's Code. The feed errors are plain sentences instead of naming
+// the stored setting. An error without a Code passes through in English.
 func settingsMessage(l i18n.Localizer, err error) string {
 	msg := strings.TrimPrefix(err.Error(), entity.ErrInvalidSchema.Error()+": ")
 	var se *entity.SettingsError
-	if !errors.As(err, &se) || se.Field != "feed" {
+	if !errors.As(err, &se) {
 		return sentence(msg)
 	}
-	switch {
-	case strings.Contains(se.Msg, "requires settings.archive_path"):
+	arg := func(k string) i18n.Arg { return i18n.A(k, se.Args[k]) }
+	switch se.Code {
+	case entity.SettingsTooLong:
+		max, _ := strconv.Atoi(se.Args["max"])
+		return l.Plural(msgSchemasSetTooLong, max, arg("key"))
+	case entity.SettingsEditorPerson:
+		return l.T(msgSchemasSetEditorPerson, arg("editor"))
+	case entity.SettingsEditorContent:
+		return l.T(msgSchemasSetEditorBody, arg("editor"))
+	case entity.SettingsAttrKey:
+		return l.T(msgSchemasSetAttrKey, arg("key"))
+	case entity.SettingsTermSetURL:
+		return l.T(msgSchemasSetTermURL)
+	case entity.SettingsNodeSwitch:
+		return l.T(msgSchemasSetNodeSwitch, arg("key"), arg("on"), arg("off"))
+	case entity.SettingsFeedArchive:
 		return l.T(msgSchemasFeedNeedsArchive)
-	case strings.Contains(se.Msg, "other than /"):
+	case entity.SettingsFeedRoot:
 		return l.T(msgSchemasFeedNotRoot)
-	case strings.Contains(se.Msg, "must be true or false"):
+	case entity.SettingsFeedBool:
 		return l.T(msgSchemasFeedBool)
+	case entity.SettingsFeedClashFeed:
+		return l.T(msgSchemasFeedClashFeed, arg("name"), arg("path"))
+	case entity.SettingsFeedClashArchive:
+		return l.T(msgSchemasFeedClashArch, arg("name"), arg("path"))
+	case entity.SettingsFeedClashEntry:
+		return l.T(msgSchemasFeedClashEntry, arg("path"))
 	}
-	return sentence(strings.TrimPrefix(se.Msg, "settings.feed: "))
+	if se.Field == "feed" {
+		return sentence(strings.TrimPrefix(se.Msg, "settings.feed: "))
+	}
+	return sentence(msg)
 }
 
 // settingsFormKey is the form field a schema settings error belongs to. The
@@ -780,8 +824,30 @@ func settingsFormKey(err error) string {
 	return "url_pattern"
 }
 
-// patternMessage is a pattern error for people.
-func patternMessage(err error) string {
+// patternMessage is a pattern error for people, worded in l's language from the
+// error's Code. Anything else (a Render error) passes through in English.
+func patternMessage(l i18n.Localizer, err error) string {
+	var pe *urlpattern.PatternError
+	if errors.As(err, &pe) {
+		switch pe.Code {
+		case urlpattern.PatternStartSlash:
+			return l.T(msgSchemasPatternStartSlash)
+		case urlpattern.PatternNeedsToken:
+			return l.T(msgSchemasPatternNeedsToken)
+		case urlpattern.PatternEmptySegment:
+			return l.T(msgSchemasPatternEmptySeg)
+		case urlpattern.PatternBadSegment:
+			return l.T(msgSchemasPatternBadSeg, i18n.A("segment", strconv.Quote(pe.Arg)))
+		case urlpattern.PatternDuplicateToken:
+			return l.T(msgSchemasPatternDupToken, i18n.A("token", pe.Arg))
+		case urlpattern.PatternTokenNotLast:
+			return l.T(msgSchemasPatternTokenLast, i18n.A("token", pe.Arg))
+		case urlpattern.PatternSlugAndPath:
+			return l.T(msgSchemasPatternSlugPath)
+		case urlpattern.PatternParentWithPath:
+			return l.T(msgSchemasPatternParentPath)
+		}
+	}
 	msg := err.Error()
 	if i := strings.Index(msg, `": `); i >= 0 {
 		msg = msg[i+3:]
@@ -801,14 +867,14 @@ func (a *Admin) handlePatternPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := urlpattern.Parse(pat)
 	if err != nil {
-		fmt.Fprintf(w, `<span class="hm-field__error">%s</span>`, html.EscapeString(patternMessage(err)))
+		fmt.Fprintf(w, `<span class="hm-field__error">%s</span>`, html.EscapeString(patternMessage(l, err)))
 		return
 	}
 	now := time.Now().In(a.siteLocation(r.Context()))
 	v := urlpattern.Vars{Slug: "example-page", Parent: "section", Path: "section/example-page", Year: now.Format("2006"), Month: now.Format("01"), Day: now.Format("02")}
 	out, err := urlpattern.Render(p, v)
 	if err != nil {
-		fmt.Fprintf(w, `<span class="hm-field__error">%s</span>`, html.EscapeString(patternMessage(err)))
+		fmt.Fprintf(w, `<span class="hm-field__error">%s</span>`, html.EscapeString(patternMessage(l, err)))
 		return
 	}
 	fmt.Fprintf(w, `%s <code>%s</code>`, html.EscapeString(l.T(msgSchemasExample)), html.EscapeString(out))

@@ -10244,6 +10244,18 @@
       "text": "Turn the feed on or off."
     },
     {
+      "id": "admin.schemas.feed_clash_archive",
+      "text": "The {name} archive already answers at {path}."
+    },
+    {
+      "id": "admin.schemas.feed_clash_entry",
+      "text": "An entry or page already answers at {path}."
+    },
+    {
+      "id": "admin.schemas.feed_clash_feed",
+      "text": "The {name} feed already answers at {path}."
+    },
+    {
       "id": "admin.schemas.feed_needs_archive",
       "text": "Set an archive address before turning on the feed."
     },
@@ -10511,6 +10523,38 @@
       "text": "An entry can override this."
     },
     {
+      "id": "admin.schemas.pattern_bad_segment",
+      "text": "Segment {segment}: tokens must be a whole segment and one of {parent}, {slug}, {path}, {year}, {month}, {day}."
+    },
+    {
+      "id": "admin.schemas.pattern_dup_token",
+      "text": "Duplicate token {token}."
+    },
+    {
+      "id": "admin.schemas.pattern_empty_segment",
+      "text": "Empty segment."
+    },
+    {
+      "id": "admin.schemas.pattern_needs_token",
+      "text": "Must contain {slug} or {path}."
+    },
+    {
+      "id": "admin.schemas.pattern_parent_path",
+      "text": "{parent} is redundant with {path}."
+    },
+    {
+      "id": "admin.schemas.pattern_slug_or_path",
+      "text": "Use {slug} or {path}, not both."
+    },
+    {
+      "id": "admin.schemas.pattern_start_slash",
+      "text": "Must start with '/'."
+    },
+    {
+      "id": "admin.schemas.pattern_token_last",
+      "text": "{token} must be the last segment."
+    },
+    {
       "id": "admin.schemas.press_save",
       "text": "Press Save to check this pattern."
     },
@@ -10549,6 +10593,33 @@
     {
       "id": "admin.schemas.section_pages",
       "text": "Entities named like the archive address become section pages"
+    },
+    {
+      "id": "admin.schemas.set_attr_key",
+      "text": "Settings.{key} is not a valid attribute key."
+    },
+    {
+      "id": "admin.schemas.set_editor_content",
+      "text": "Settings.editor {editor} needs the schema to declare a string property named content."
+    },
+    {
+      "id": "admin.schemas.set_editor_person",
+      "text": "Settings.editor {editor} cannot be used for the person type, which has its own form."
+    },
+    {
+      "id": "admin.schemas.set_node_switch",
+      "text": "Settings.{key} must be empty, {on} or {off}."
+    },
+    {
+      "id": "admin.schemas.set_term_url",
+      "text": "Settings.term_set_url must start with '/' or be an http(s) URL."
+    },
+    {
+      "id": "admin.schemas.set_too_long",
+      "text": "Settings.{key} must be at most {n} characters.",
+      "plural": {
+        "one": "Settings.{key} must be at most {n} character."
+      }
     },
     {
       "id": "admin.schemas.sitemap_group",
