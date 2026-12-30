@@ -98,6 +98,10 @@ No raw IP address is stored, only keyed hashes (`ip_hash` and `net_hash`), which
 
 **Limits.** Erase does not reach backups: older copies keep the data until the backups rotate.
 
+## Preview site pins
+
+Comments that clients pin on a preview site are a separate feature. They live in their own table, have no moderation queue and no trust levels, and none of the settings on this page apply to them. They are deleted with the preview site. See [Admin](ADMIN.md#preview-site-comments) and [Spam protection](SPAM_PROTECTION.md#preview-site-pins).
+
 ## Plugins
 
 Plugins that hold `comments.identity` can sign visitors in as commenters without an email (see Identity below). Plugins that hold `comments.moderate` can mark comments dead, restore them and rank them on their own content type, and hear of changes through `comment.updated` and `comment.deleted` (see the plugin API). Plugins can add to a comment's spam score through a hook that never sees the IP address or the email. Not written yet.

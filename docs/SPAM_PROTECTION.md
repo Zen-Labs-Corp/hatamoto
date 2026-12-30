@@ -69,6 +69,12 @@ If a form requires the captcha but no provider keys are usable, submissions are 
 layers still run) and a warning appears on the form editor and on the Spam protection page. This
 is deliberate: a misconfigured site keeps taking enquiries instead of silently dropping them.
 
+## Preview site pins
+
+A visitor's pin on a preview site (`POST /-/preview/pin`) runs `Check` with the subject `preview-pin`, over the name and the comment. A filled honeypot field (`website`), or a verdict of Spam or Refuse, answers 422 "Could not post, try again" and stores nothing. The page fetches the timing token with the pin list (`GET /-/preview/pins`) and posts it back, so the minimum-time rule applies without a token in cached HTML. No captcha is asked for.
+
+Two rate limits apply: the shared `/preview/` limit, and a limit for pin posts of 5 per address with a refill of one every 5 seconds. A preview site holds at most 200 open pins; the 201st answers 409 until some are resolved.
+
 ## Operating notes
 
 - **Rotating `HATAMOTO_SECRET`** makes the saved captcha secret unreadable. The site then behaves as

@@ -679,6 +679,18 @@ keyword, SEO title and description, canonical, social image, noindex, include in
   Postgres). The slash menu, paste clean-up, autosave, blocks and upload scripts are checked
   by hand: `docs/QA.md` "Blog editor".
 
+## Preview site comments
+
+A preview site can take comments from the people who hold its link. The pieces:
+
+* The share dialog and the top-bar popover have an **Allow comments** switch, on by default. It is stored as `allow_comments` on `hatamoto_preview_sites`. When it is on, the preview bar shows a **Comment** button and loads `/-/preview/pin.js`. Under an as-of cookie the bar is not drawn, so neither appears.
+* `<admin>/preview-sites/{id}/comments` lists the pins of one site, behind `preview_site.manage` (Owner and Editor). A segmented control switches between Open (the default) and Resolved, with counts. Each row has **Open at pin** and **Resolve** (**Reopen** on the Resolved tab). The list is reached from the **Comments** action on a row of **Preview sites**. Resolve and Reopen write the audit actions `preview_pin.resolve` and `preview_pin.reopen`.
+* **Open at pin** is `GET /-/preview/open?pin=<id>`. It needs a signed-in user with `preview_site.manage` and a top-level navigation. It sets the same `hm_preview` cookie the link sets and redirects to the pin's page with `#hm-pin=<id>`. Anyone else gets 404, and a site that has ended gets 410.
+* The creator gets one mail per hour at most. The first pin with `last_notified_at` empty or older than an hour mails at once and stamps the site. Later pins set `notify_pending`, and the hourly job `preview_pin_digest` sends one digest and clears it. A site whose creator is gone, or an install without mail, sends nothing.
+* Pins sit in `hatamoto_preview_pins` and are deleted by cascade with the site row. They are not public comments and use none of the comment tables.
+
+Code: `internal/previewpin` (store and notify claims), `internal/server/preview_pin_*.go` (routes and the embedded layer `preview_pin.js`), `internal/admin/preview_pins.go`.
+
 ## Review
 
 With review on, a change to published content waits for a reviewer instead of going live. The behaviour is the same on every admin screen; the REST, MCP and CLI side is in the API docs.

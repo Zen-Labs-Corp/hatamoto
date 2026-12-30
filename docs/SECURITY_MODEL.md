@@ -485,6 +485,8 @@ A preview site link lets anyone who holds it read the live site plus draft and s
 | The preview is read-only: form, comment and sign-in writes under a valid cookie answer 409 | `internal/server` | `asof_refuse` tests |
 | Guessing a token is throttled by the shared `/preview/` rate limit, and a password allows 10 wrong tries per 15 minutes for each link | `internal/server` | handler tests |
 | Creating and revoking sites needs `preview_site.manage` (Owner and Editor; API keys cannot) and is audit-logged | `internal/admin`, `authz` | `TestPreviewSiteCreateAndRevoke`, route matrix goldens |
+| A visitor can post a pin (`POST /-/preview/pin`), the one write allowed under `hm_preview`: an as-of cookie wins with 409, a cross-site post answers 403, a missing or invalid cookie, comments off or an ended site answer 404, the spam pipeline and a honeypot answer 422, a per-address limiter applies, and a site holds 200 open pins. The visitor's email is stored and never returned to visitors, the list or the mail | `internal/server`, `internal/previewpin` | pin post and integration tests |
+| Open at pin (`GET /-/preview/open`) needs a session with `preview_site.manage` and a top-level navigation, sets the same `hm_preview` cookie (no second cookie) and redirects to a checked local path; every refusal is a plain 404 | `internal/server` | open-at-pin tests |
 
 ### Branch view
 
