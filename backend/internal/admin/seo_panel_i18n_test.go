@@ -3,6 +3,7 @@ package admin
 import (
 	"html"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -154,6 +155,143 @@ func TestSEOPanelFollowsUserLanguage(t *testing.T) {
 	wantAt(t, frag, `<span class="hm-visually-hidden">`, "SEO score", "</span>")
 	wantAt(t, frag, `hm-bp__word">`, "Good", "</span>")
 	wantAt(t, frag, "<strong>", "Keyword in title", "</strong>:")
+
+	// The messages after the names: one of the pseudo forms of the SERP and
+	// keyword templates, with numbers.
+	plainFrag := html.UnescapeString(frag)
+	isPseudo := func(msg, prefix string) bool {
+		for code, tmpl := range seopanel.MessageTemplates() {
+			if strings.HasPrefix(code, prefix) && pseudoMessageRE(tmpl).MatchString(msg) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, line := range []struct{ name, prefix string }{
+		{"Title", "title."}, {"Description", "description."}, {"Keyword in title", "keyword-title."},
+	} {
+		m := regexp.MustCompile(`<strong>` + regexp.QuoteMeta(P(line.name)) + `</strong>: ([^<]*)</span>`).FindStringSubmatch(plainFrag)
+		if m == nil {
+			t.Errorf("%s: no list line", line.name)
+		} else if !isPseudo(m[1], line.prefix) {
+			t.Errorf("%s: %q is not a pseudo %s* message", line.name, m[1], line.prefix)
+		}
+	}
+	// A counter shows its message unless the length passes.
+	for _, c := range []struct{ id, prefix string }{{"seo-title-count", "title."}, {"seo-description-count", "description."}} {
+		m := regexp.MustCompile(`id="` + c.id + `"[^>]*>.*?<span class="hm-be__count-msg">([^<]*)</span>`).FindStringSubmatch(plainFrag)
+		if m == nil {
+			t.Errorf("%s: no counter message", c.id)
+		} else if !isPseudo(m[1], c.prefix) {
+			t.Errorf("%s: %q is not a pseudo %s* message", c.id, m[1], c.prefix)
+		}
+	}
+}
+
+// pseudoMessageRE matches the pseudo form of a message template whatever its
+// numbers are.
+func pseudoMessageRE(tmpl string) *regexp.Regexp {
+	re := regexp.QuoteMeta(i18ntest.Pseudo(tmpl))
+	return regexp.MustCompile(`^` + regexp.MustCompile(`\\\{[a-z]+\\\}`).ReplaceAllString(re, `\d+`) + `$`)
+}
+
+// TestSEOCheckMessageIDs pins the message ids: one per seopanel code, named by
+// the code, English equal to seopanel's template, a plural exactly when the
+// template shows a count.
+func TestSEOCheckMessageIDs(t *testing.T) {
+	t.Parallel()
+	templates := seopanel.MessageTemplates()
+	if len(seoCheckMessages) != len(templates) {
+		t.Errorf("%d message ids, %d seopanel codes", len(seoCheckMessages), len(templates))
+	}
+	for code, tmpl := range templates {
+		id, ok := seoCheckMessages[code]
+		if !ok {
+			t.Errorf("code %q has no message id", code)
+			continue
+		}
+		if want := "admin.seo.msg_" + strings.NewReplacer("-", "_", ".", "_").Replace(code); id != want {
+			t.Errorf("code %q: id %q, want %q", code, id, want)
+		}
+		e, ok := i18n.Admin().Lookup(id)
+		if !ok {
+			t.Errorf("%s: not in the catalog", id)
+			continue
+		}
+		if e.Text != tmpl {
+			t.Errorf("%s: catalog %q, seopanel %q", id, e.Text, tmpl)
+		}
+		if plural := strings.Contains(tmpl, "{n}"); plural != (len(e.Plural) > 0) {
+			t.Errorf("%s: plural entry %v, template has {n} %v", id, len(e.Plural) > 0, plural)
+		} else if plural && e.Plural["one"] != e.Text {
+			t.Errorf("%s: one form %q differs from %q", id, e.Plural["one"], e.Text)
+		}
+	}
+}
+
+// TestSEOCheckMessages: English equals seopanel's message for every check and
+// both length lines; the pseudo pack words each with the same numbers.
+func TestSEOCheckMessages(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+
+	faq := `<div class="faq"><div class="faq-item"><h3 class="faq-q">Is it?</h3><div class="faq-a"><p>Yes.</p></div></div></div>`
+	inputs := []seoInput{
+		{Title: "Go servers in production: a guide", MetaDescription: strings.Repeat("Ship Go servers with confidence. ", 4), Slug: "go-servers-guide", Keyword: "Go servers", InLLMs: true, Published: true,
+			BaseURL: "https://example.test", Path: "/blog/x",
+			Content: `<h2>What is it?</h2><p>` + strings.Repeat("Go servers are easy to ship. ", 12) + `</p><img src="a.png"><a href="/x">in</a><a href="https://other.example/">out</a><h2>Go servers</h2>` + faq + strings.Repeat("<p>More words to read here.</p>", 80)},
+		{Title: "Go", Slug: "go", Content: "<p>short</p>"},
+		{Keyword: "Go servers", Content: "<h2>One</h2><h4>Skipped</h4><p>Go servers</p>"},
+		{},
+		{Title: strings.Repeat("t", 70), MetaDescription: strings.Repeat("d", 200), Content: "<h1>Big</h1><p>words</p>"},
+	}
+	type line struct {
+		code string
+		args map[string]int
+		en   string
+		got  func(l i18n.Localizer) string
+	}
+	for _, in := range inputs {
+		raw := seopanel.Build(in)
+		for _, l := range []i18n.Localizer{adminEnglish, pl} {
+			p := buildPanel(l, in, "post")
+			lines := []line{
+				{raw.SERP.TitleCode, serpArgs(raw.SERP.TitleCode, raw.SERP.TitleLen), raw.SERP.TitleMsg, nil},
+				{raw.SERP.DescCode, serpArgs(raw.SERP.DescCode, raw.SERP.DescLen), raw.SERP.DescMsg, nil},
+			}
+			got := []string{p.SERP.TitleMsg, p.SERP.DescMsg}
+			for i, set := range [][]seoCheck{raw.SEO, raw.Answer} {
+				mine := [][]seoCheck{p.SEO, p.Answer}[i]
+				for j, c := range set {
+					lines = append(lines, line{c.Code, c.Args, c.Message, nil})
+					got = append(got, mine[j].Message)
+				}
+			}
+			for i, ln := range lines {
+				if l.Locale() == adminEnglish.Locale() {
+					if got[i] != ln.en {
+						t.Errorf("%s: English %q, seopanel %q", ln.code, got[i], ln.en)
+					}
+					continue
+				}
+				e, ok := i18n.Admin().Lookup(seoCheckMessages[ln.code])
+				if !ok {
+					t.Fatalf("%s: no catalog entry", ln.code)
+				}
+				var args []i18n.Arg
+				for k, v := range ln.args {
+					args = append(args, i18n.A(k, strconv.Itoa(v)))
+				}
+				if want := i18n.Format(P(e.Text), args...); got[i] != want {
+					t.Errorf("%s: pseudo %q, want %q", ln.code, got[i], want)
+				}
+				if got[i] == ln.en {
+					t.Errorf("%s: pseudo equals English %q", ln.code, got[i])
+				}
+			}
+		}
+	}
 }
 
 func TestSEOPanelBuilderFollowsUserLanguage(t *testing.T) {
