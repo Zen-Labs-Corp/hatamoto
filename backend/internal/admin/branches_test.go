@@ -141,3 +141,27 @@ func TestBranchPagesGolden(t *testing.T) {
 		t.Errorf("branches off = %d, want 404", rec.Code)
 	}
 }
+
+func TestBranchSwitchClearsBranchView(t *testing.T) {
+	fake, _ := newFakeBranches("Existing")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	var existing uuid.UUID
+	for id := range fake.branches {
+		existing = id
+	}
+	for _, want := range []string{"live", existing.String()} {
+		rec := g.do(http.MethodPost, "/admin/branches/switch", "editor-token", url.Values{"branch": {want}}, nil)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("switch to %s = %d", want, rec.Code)
+		}
+		var found bool
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == "hm_branch" {
+				found = c.MaxAge < 0 && c.Value == "" && c.Path == "/"
+			}
+		}
+		if !found {
+			t.Errorf("switch to %s did not expire hm_branch: %v", want, rec.Result().Cookies())
+		}
+	}
+}

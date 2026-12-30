@@ -23,6 +23,8 @@ var (
 	_                    = i18n.AM("admin.branch.strip_editing", "Editing branch {name}")
 	_                    = i18n.AM("admin.branch.strip_page", "Branch page")
 	_                    = i18n.AM("admin.branch.strip_live", "Switch to Live")
+	_                    = i18n.AM("admin.branch.strip_view_site", "View site")
+	_                    = i18n.AM("admin.branch.strip_view_site_aria", "View site on this branch (opens in a new tab)")
 )
 
 // BranchOption is one open branch in the switcher.
@@ -39,6 +41,8 @@ type BranchOption struct {
 type BranchChrome struct {
 	// ID, Name and Href are the current branch; Name is "" on the live site.
 	ID, Name, Href string
+	// ViewSite is the public address that opens the site on the current branch; "" hides the button.
+	ViewSite string
 	// Options are the open branches.
 	Options []BranchOption
 	// SwitchAction and NewAction are the form addresses, ListHref the Branches list, CSRF the form token and Next
@@ -78,6 +82,9 @@ func (a *Admin) branchChrome(r *http.Request) *BranchChrome {
 	if c.req != nil {
 		c.ID, c.Name = c.req.B.ID.String(), c.req.B.Name
 		c.Href = a.adminPath + "/branches/" + c.ID
+		if a.deps.BranchViewLink != nil {
+			c.ViewSite = a.deps.BranchViewLink(c.req.B.ID, "/")
+		}
 		c.LiveOnly = liveOnly(strings.TrimPrefix(r.URL.Path, a.adminPath))
 	}
 	if isFragment(r) {

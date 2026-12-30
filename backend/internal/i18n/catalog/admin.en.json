@@ -515,6 +515,14 @@
       "text": "Branch page"
     },
     {
+      "id": "admin.branch.strip_view_site",
+      "text": "View site"
+    },
+    {
+      "id": "admin.branch.strip_view_site_aria",
+      "text": "View site on this branch (opens in a new tab)"
+    },
+    {
       "id": "admin.branch.switched",
       "text": "Switched to branch {name}."
     },
