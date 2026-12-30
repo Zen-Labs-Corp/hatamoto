@@ -57,9 +57,11 @@ type PackageStep struct {
 	EntitySchema string
 	// Activate is a theme's request to become the active theme (an owner tick).
 	Activate bool
-	// Settings are the kit's theme_settings for this theme, checked against
-	// the theme's settings_schema (nil: none).
+	// Settings are the kit's plugin_settings or theme_settings for this
+	// package, checked against its settings_schema (nil: none).
 	Settings map[string]jsontext.Value
+	// Force are the Settings keys that replace a value changed on the site.
+	Force []string
 	// Raw is the package to install (nil for a keep).
 	Raw []byte
 }
@@ -335,6 +337,14 @@ func (pl *Plan) planPlugins(ctx context.Context, d Deps, idx *packages.Index) er
 		for _, n := range notAsked {
 			pl.note("The kit lists permission %s for %s, which does not ask for it.", n, kp.Name)
 		}
+		if vals := pl.Kit.PluginSettings[kp.Name]; len(vals) > 0 {
+			if d.PluginSettings == nil {
+				pl.refuse("plugin_settings: this site cannot store plugin settings")
+			} else if pl.checkSettings("plugin_settings", packages.KindPlugin, kp.Name, st.Version, man.SettingsSchema, vals) {
+				st.Settings, st.Force = vals, kp.ForceSettings
+				pl.settingsNote("Plugin", kp.Name, vals, kp.ForceSettings)
+			}
+		}
 		pl.Plugins = append(pl.Plugins, st)
 	}
 	return nil
@@ -371,9 +381,9 @@ func (pl *Plan) planThemes(ctx context.Context, d Deps, idx *packages.Index) ([]
 		if vals := pl.Kit.ThemeSettings[kt.Name]; len(vals) > 0 {
 			if d.ThemeSettings == nil {
 				pl.refuse("theme_settings: this site cannot store theme settings")
-			} else if pl.checkThemeSettings(kt.Name, st.Version, p, vals) {
-				st.Settings = vals
-				pl.note("Theme %s: the kit sets %s where the site has no value yet.", kt.Name, strings.Join(slices.Sorted(maps.Keys(vals)), ", "))
+			} else if pl.checkSettings("theme_settings", packages.KindTheme, kt.Name, st.Version, themeSettingsSchema(p), vals) {
+				st.Settings, st.Force = vals, kt.ForceSettings
+				pl.settingsNote("Theme", kt.Name, vals, kt.ForceSettings)
 			}
 		}
 		pl.Themes = append(pl.Themes, st)
@@ -381,15 +391,30 @@ func (pl *Plan) planThemes(ctx context.Context, d Deps, idx *packages.Index) ([]
 	return locs, nil
 }
 
-// checkThemeSettings refuses kit values the theme does not declare, secret
-// (writeOnly) settings and values of the wrong type. ok is false on a refusal.
-func (pl *Plan) checkThemeSettings(name, version string, p *packages.Package, vals map[string]jsontext.Value) bool {
+// settingsNote tells the owner which values a kit sets for a package and
+// which of them replace a value changed on the site.
+func (pl *Plan) settingsNote(label, name string, vals map[string]jsontext.Value, force []string) {
+	pl.note("%s %s: the kit sets %s; a value changed on the site is kept.", label, name, strings.Join(slices.Sorted(maps.Keys(vals)), ", "))
+	if len(force) > 0 {
+		pl.note("%s %s: the kit replaces the site's value of %s (force_settings).", label, name, strings.Join(slices.Sorted(slices.Values(force)), ", "))
+	}
+}
+
+// themeSettingsSchema is the settings_schema of a theme package's manifest.
+func themeSettingsSchema(p *packages.Package) jsontext.Value {
 	var meta struct {
 		SettingsSchema jsontext.Value `json:"settings_schema"`
 	}
 	_ = jsonx.Unmarshal(p.Manifest, &meta, jsonx.StoredLoose)
-	if len(meta.SettingsSchema) == 0 || string(meta.SettingsSchema) == "null" {
-		pl.refuse("theme_settings.%s: theme %s %s declares no settings", name, name, version)
+	return meta.SettingsSchema
+}
+
+// checkSettings refuses kit values the package does not declare, secret
+// (writeOnly) settings and values of the wrong type. field is the kit.json
+// section; ok is false on a refusal.
+func (pl *Plan) checkSettings(field string, kind packages.Kind, name, version string, schema jsontext.Value, vals map[string]jsontext.Value) bool {
+	if len(schema) == 0 || string(schema) == "null" {
+		pl.refuse("%s.%s: %s %s %s declares no settings", field, name, kind, name, version)
 		return false
 	}
 	var props struct {
@@ -397,34 +422,34 @@ func (pl *Plan) checkThemeSettings(name, version string, p *packages.Package, va
 			WriteOnly bool `json:"writeOnly"`
 		} `json:"properties"`
 	}
-	_ = jsonx.Unmarshal(meta.SettingsSchema, &props, jsonx.StoredLoose)
+	_ = jsonx.Unmarshal(schema, &props, jsonx.StoredLoose)
 	ok := true
 	for _, key := range slices.Sorted(maps.Keys(vals)) {
 		pr, found := props.Properties[key]
 		switch {
 		case !found:
-			pl.refuse("theme_settings.%s.%s: theme %s %s has no such setting", name, key, name, version)
+			pl.refuse("%s.%s.%s: %s %s %s has no such setting", field, name, key, kind, name, version)
 			ok = false
 		case pr.WriteOnly:
-			pl.refuse("theme_settings.%s.%s: a secret setting cannot come from a kit", name, key)
+			pl.refuse("%s.%s.%s: a secret setting cannot come from a kit", field, name, key)
 			ok = false
 		}
 	}
 	if !ok {
 		return false
 	}
-	compiled, err := pluginhost.CompileSchema(meta.SettingsSchema)
+	compiled, err := pluginhost.CompileSchema(schema)
 	if err != nil {
-		pl.refuse("theme_settings.%s: the theme's settings_schema: %v", name, err)
+		pl.refuse("%s.%s: the %s's settings_schema: %v", field, name, kind, err)
 		return false
 	}
 	body, err := jsonx.Marshal(vals)
 	if err != nil {
-		pl.refuse("theme_settings.%s: %v", name, err)
+		pl.refuse("%s.%s: %v", field, name, err)
 		return false
 	}
-	for _, fe := range pluginhost.Validate(compiled, pluginhost.MergeDefaults(meta.SettingsSchema, body)) {
-		pl.refuse("theme_settings.%s%s: %s", name, strings.ReplaceAll(fe.Path, "/", "."), fe.Message)
+	for _, fe := range pluginhost.Validate(compiled, pluginhost.MergeDefaults(schema, body)) {
+		pl.refuse("%s.%s%s: %s", field, name, strings.ReplaceAll(fe.Path, "/", "."), fe.Message)
 		ok = false
 	}
 	return ok
