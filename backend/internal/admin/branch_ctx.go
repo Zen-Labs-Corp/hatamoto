@@ -49,6 +49,26 @@ type BranchService interface {
 	Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error)
 	// LiveSetting is the live value of a settings key (JSON null when absent).
 	LiveSetting(ctx context.Context, kind changeset.Kind, target string) (jsontext.Value, error)
+	// Merge merges an open branch into live in one step; check is the item permission check of the signed-in person.
+	Merge(ctx context.Context, id uuid.UUID, by branch.Actor, check changeset.BranchItemCheck) (branch.MergeResult, error)
+	// Undo reverts a merge within the undo window; changes made on live since the merge are kept.
+	Undo(ctx context.Context, id uuid.UUID, by branch.Actor, check changeset.BranchItemCheck) (branch.UndoResult, error)
+	// UndoPreview counts the changes made on live since the merge (kept) out of the merged changes (total).
+	UndoPreview(ctx context.Context, id uuid.UUID) (kept, total int, err error)
+	// Discard deletes the changes of an open or in-review branch and closes it.
+	Discard(ctx context.Context, id uuid.UUID, by branch.Actor) error
+	// SendForReview sends an open branch to review as one request.
+	SendForReview(ctx context.Context, id uuid.UUID, by branch.Actor) (*branch.Branch, error)
+	// Approve records the approval of the current stage and merges the branch after the last one.
+	Approve(ctx context.Context, id uuid.UUID, by branch.Actor, comment string, check changeset.BranchItemCheck) (branch.ApproveResult, error)
+	// SendBack ends the review and makes the branch open again, with comment as the note.
+	SendBack(ctx context.Context, id uuid.UUID, by branch.Actor, comment string) error
+	// Withdraw ends the review at the request of the requester and makes the branch open again.
+	Withdraw(ctx context.Context, id uuid.UUID, by branch.Actor) error
+	// ReviewPlan is the review chain a merge by the signed-in person needs now; empty when it merges directly.
+	ReviewPlan(ctx context.Context, id uuid.UUID) ([]changeset.StageSpec, error)
+	// ReviewState is the requester, stages and decisions of the branch's review.
+	ReviewState(ctx context.Context, id uuid.UUID) (changeset.BranchReviewRow, error)
 	// SetSessionBranch sets the branch of an admin session; nil means the live site.
 	SetSessionBranch(ctx context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error
 }

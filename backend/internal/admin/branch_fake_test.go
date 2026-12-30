@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"encoding/json/jsontext"
+	"fmt"
 	"sync"
 	"time"
 
@@ -41,6 +42,19 @@ type fakeBranches struct {
 	liveSettings map[string]jsontext.Value
 	// liveTokens is the live token Rebase compares the posted one with, by "kind:key"; no entry means no check.
 	liveTokens map[string]string
+
+	// merged, undone and discarded record the branches those calls ended; mergeErr, when set, is what Merge, Approve
+	// and Undo return before they change anything.
+	merged, undone, discarded map[uuid.UUID]bool
+	mergeErr                  error
+	// lastCheck is the item check the last Merge, Approve or Undo was given; the fake also calls it over its items.
+	lastCheck changeset.BranchItemCheck
+	// reviewPlan is what ReviewPlan returns; reviewState what ReviewState returns; undoKept is UndoPreview's kept count.
+	reviewPlan  []changeset.StageSpec
+	reviewState changeset.BranchReviewRow
+	undoKept    int
+	// calls records the review and merge calls in order, as "merge", "approve:<comment>" and so on.
+	calls []string
 }
 
 // rebaseCall is one Rebase call of the fake.
@@ -53,7 +67,10 @@ type rebaseCall struct {
 // newFakeBranches returns a fake with one open branch named name, and that branch.
 func newFakeBranches(name string) (*fakeBranches, *branch.Branch) {
 	b := &branch.Branch{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000b1"), Name: name, Status: branch.StatusOpen, ChangesetID: 1}
-	return &fakeBranches{branches: map[uuid.UUID]*branch.Branch{b.ID: b}, items: map[uuid.UUID][]changeset.BranchItem{}, conflicts: map[uuid.UUID][]changeset.BranchConflict{}}, b
+	return &fakeBranches{
+		branches: map[uuid.UUID]*branch.Branch{b.ID: b}, items: map[uuid.UUID][]changeset.BranchItem{}, conflicts: map[uuid.UUID][]changeset.BranchConflict{},
+		merged: map[uuid.UUID]bool{}, undone: map[uuid.UUID]bool{}, discarded: map[uuid.UUID]bool{},
+	}, b
 }
 
 func (f *fakeBranches) Get(_ context.Context, id uuid.UUID) (*branch.Branch, error) {
@@ -74,7 +91,7 @@ func (f *fakeBranches) List(_ context.Context, includeClosed bool) ([]branch.Bra
 	defer f.mu.Unlock()
 	var out []branch.Branch
 	for _, b := range f.branches {
-		if includeClosed || b.Status == branch.StatusOpen {
+		if includeClosed || b.Status.Active() {
 			out = append(out, *b)
 		}
 	}
@@ -266,4 +283,210 @@ func (f *fakeBranches) items0() uuid.UUID {
 		return id
 	}
 	return uuid.Nil
+}
+
+// kindCounts counts items by kind.
+func kindCounts(items []changeset.BranchItem) map[changeset.Kind]int {
+	out := map[changeset.Kind]int{}
+	for _, it := range items {
+		out[it.Kind]++
+	}
+	return out
+}
+
+// applyCheck records check and runs it over the branch's items, like the store does before it writes.
+func (f *fakeBranches) applyCheck(ctx context.Context, id uuid.UUID, check changeset.BranchItemCheck) error {
+	f.lastCheck = check
+	if check == nil {
+		return nil
+	}
+	return check(ctx, append([]changeset.BranchItem(nil), f.items[id]...))
+}
+
+// mergeNow runs the checks of Merge and the last Approve, then marks the branch merged by by.
+func (f *fakeBranches) mergeNow(ctx context.Context, id uuid.UUID, by branch.Actor, check changeset.BranchItemCheck) (branch.MergeResult, error) {
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.MergeResult{}, branch.ErrNotFound
+	case f.mergeErr != nil:
+		return branch.MergeResult{}, f.mergeErr
+	case b.Status == branch.StatusMerged:
+		c := *b
+		return branch.MergeResult{Branch: &c, Already: true}, nil
+	case !b.Status.Active():
+		return branch.MergeResult{}, branch.ErrNotOpen
+	}
+	if err := f.applyCheck(ctx, id, check); err != nil {
+		return branch.MergeResult{}, err
+	}
+	if n := len(f.conflicts[id]); n > 0 {
+		return branch.MergeResult{}, fmt.Errorf("%w: %d", branch.ErrConflictsOpen, n)
+	}
+	now := time.Now().UTC()
+	b.Status, b.MergedAt, b.MergedBy = branch.StatusMerged, &now, &by.ID
+	f.merged[id] = true
+	c := *b
+	return branch.MergeResult{Branch: &c, Kinds: kindCounts(f.items[id]), Applied: len(f.items[id])}, nil
+}
+
+// Merge merges an open branch unless it has conflicts or needs review, or check refuses an item.
+func (f *fakeBranches) Merge(ctx context.Context, id uuid.UUID, by branch.Actor, check changeset.BranchItemCheck) (branch.MergeResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "merge")
+	if b, ok := f.branches[id]; ok && b.Status == branch.StatusOpen && len(f.reviewPlan) > 0 {
+		return branch.MergeResult{}, branch.ErrReviewRequired
+	}
+	if b, ok := f.branches[id]; ok && b.Status == branch.StatusInReview {
+		return branch.MergeResult{}, branch.ErrNotOpen
+	}
+	return f.mergeNow(ctx, id, by, check)
+}
+
+// Undo marks a merged branch undone inside its window.
+func (f *fakeBranches) Undo(ctx context.Context, id uuid.UUID, by branch.Actor, check changeset.BranchItemCheck) (branch.UndoResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "undo")
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.UndoResult{}, branch.ErrNotFound
+	case f.mergeErr != nil:
+		return branch.UndoResult{}, f.mergeErr
+	case b.Status != branch.StatusMerged:
+		return branch.UndoResult{}, branch.ErrNotMerged
+	case b.UndoneAt != nil:
+		return branch.UndoResult{}, branch.ErrAlreadyUndone
+	case !b.CanUndo(time.Now()):
+		return branch.UndoResult{}, branch.ErrUndoExpired
+	}
+	if err := f.applyCheck(ctx, id, check); err != nil {
+		return branch.UndoResult{}, err
+	}
+	now := time.Now().UTC()
+	b.UndoneAt = &now
+	f.undone[id] = true
+	c := *b
+	return branch.UndoResult{Branch: &c, Restored: len(f.items[id]), Kinds: kindCounts(f.items[id])}, nil
+}
+
+// UndoPreview returns the fake's undoKept and the number of items.
+func (f *fakeBranches) UndoPreview(_ context.Context, id uuid.UUID) (kept, total int, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if b, ok := f.branches[id]; !ok || b.Status != branch.StatusMerged {
+		return 0, 0, branch.ErrNotMerged
+	}
+	return f.undoKept, len(f.items[id]), nil
+}
+
+// Discard closes an active branch as discarded.
+func (f *fakeBranches) Discard(_ context.Context, id uuid.UUID, _ branch.Actor) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "discard")
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.ErrNotFound
+	case !b.Status.Active():
+		return branch.ErrNotOpen
+	}
+	now := time.Now().UTC()
+	b.Status, b.DiscardedAt = branch.StatusDiscarded, &now
+	f.discarded[id] = true
+	return nil
+}
+
+// SendForReview puts an open branch in review when the fake has a review plan.
+func (f *fakeBranches) SendForReview(_ context.Context, id uuid.UUID, by branch.Actor) (*branch.Branch, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "review")
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return nil, branch.ErrNotFound
+	case b.Status != branch.StatusOpen:
+		return nil, branch.ErrNotOpen
+	case len(f.reviewPlan) == 0:
+		return nil, branch.ErrReviewNotNeeded
+	}
+	now := time.Now().UTC()
+	b.Status, b.ReviewRequestedBy, b.ReviewRequestedAt = branch.StatusInReview, &by.ID, &now
+	f.reviewState = changeset.BranchReviewRow{Requester: by.ID.String(), Stages: f.reviewPlan}
+	c := *b
+	return &c, nil
+}
+
+// Approve approves the next stage and merges after the last one; a requester cannot approve.
+func (f *fakeBranches) Approve(ctx context.Context, id uuid.UUID, by branch.Actor, comment string, check changeset.BranchItemCheck) (branch.ApproveResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "approve:"+comment)
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.ApproveResult{}, branch.ErrNotFound
+	case b.Status != branch.StatusInReview:
+		return branch.ApproveResult{}, branch.ErrNotInReview
+	case f.reviewState.Requester == by.ID.String():
+		return branch.ApproveResult{}, changeset.ErrSelfDecision
+	}
+	if f.reviewState.Approvals+1 < len(f.reviewState.Stages) {
+		f.reviewState.Approvals++
+		return branch.ApproveResult{Pending: true}, nil
+	}
+	res, err := f.mergeNow(ctx, id, by, check)
+	return branch.ApproveResult{Merge: res}, err
+}
+
+// SendBack makes an in-review branch open again; a comment is needed.
+func (f *fakeBranches) SendBack(_ context.Context, id uuid.UUID, _ branch.Actor, comment string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "send-back:"+comment)
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.ErrNotFound
+	case b.Status != branch.StatusInReview:
+		return branch.ErrNotInReview
+	case comment == "":
+		return branch.ErrCommentNeeded
+	}
+	b.Status, b.ReviewNote = branch.StatusOpen, comment
+	return nil
+}
+
+// Withdraw makes an in-review branch open again.
+func (f *fakeBranches) Withdraw(_ context.Context, id uuid.UUID, _ branch.Actor) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "withdraw")
+	b, ok := f.branches[id]
+	switch {
+	case !ok:
+		return branch.ErrNotFound
+	case b.Status != branch.StatusInReview:
+		return branch.ErrNotInReview
+	}
+	b.Status = branch.StatusOpen
+	return nil
+}
+
+// ReviewPlan returns the fake's reviewPlan.
+func (f *fakeBranches) ReviewPlan(context.Context, uuid.UUID) ([]changeset.StageSpec, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.reviewPlan, nil
+}
+
+// ReviewState returns the fake's reviewState.
+func (f *fakeBranches) ReviewState(context.Context, uuid.UUID) (changeset.BranchReviewRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.reviewState, nil
 }
