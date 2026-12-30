@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/person"
 )
 
@@ -107,11 +108,60 @@ type entitiesData struct {
 // maxParentOptions caps the Parent filter (the parents with the most children).
 const maxParentOptions = 50
 
+// Admin text of the entity list page: filters, chips, columns, rows, header and
+// the Create menu.
+var (
+	msgEntitiesFilterAll          = i18n.AM("admin.entities.filter_all", "All")
+	msgEntitiesAllAuthors         = i18n.AM("admin.entities.all_authors", "All authors")
+	msgEntitiesAllTypes           = i18n.AM("admin.entities.all_types", "All types")
+	msgEntitiesType               = i18n.AM("admin.entities.type", "Type")
+	msgEntitiesUpdated            = i18n.AM("admin.entities.updated", "Updated")
+	msgEntitiesSortManual         = i18n.AM("admin.entities.sort_manual", "Manual order")
+	msgEntitiesTitle              = i18n.AM("admin.entities.title", "Title")
+	msgEntitiesSort               = i18n.AM("admin.entities.sort", "Sort")
+	msgEntitiesUpdatedFrom        = i18n.AM("admin.entities.updated_from", "Updated from")
+	msgEntitiesUpdatedTo          = i18n.AM("admin.entities.updated_to", "Updated to")
+	msgEntitiesTerm               = i18n.AM("admin.entities.term", "Term")
+	msgEntitiesAnyParent          = i18n.AM("admin.entities.any_parent", "Any parent")
+	msgEntitiesAllTerms           = i18n.AM("admin.entities.all_terms", "All terms")
+	msgEntitiesSearchLabel        = i18n.AM("admin.entities.search_label", "Search titles and URLs")
+	msgEntitiesChipUpdatedFrom    = i18n.AM("admin.entities.chip_updated_from", "Updated from {date}")
+	msgEntitiesChipUpdatedTo      = i18n.AM("admin.entities.chip_updated_to", "Updated to {date}")
+	msgEntitiesChipAuthor         = i18n.AM("admin.entities.chip_author", "Author: {name}")
+	msgEntitiesChipTerm           = i18n.AM("admin.entities.chip_term", "Term: {name}")
+	msgEntitiesListError          = i18n.AM("admin.entities.list_error", "The entities could not be loaded.")
+	msgEntitiesCaptionSEO         = i18n.AM("admin.entities.caption_seo", "{caption} SEO")
+	msgEntitiesEmptyTitle         = i18n.AM("admin.entities.empty_title", "No entities match")
+	msgEntitiesEmptyBody          = i18n.AM("admin.entities.empty_body", "Try other filters, or create the first one.")
+	msgEntitiesChildren           = i18n.AM("admin.entities.children", "Children")
+	msgEntitiesCreateEntity       = i18n.AM("admin.entities.create_entity", "Create entity")
+	msgEntitiesUnknownTypeName    = i18n.AM("admin.entities.unknown_type_name", "Unknown")
+	msgEntitiesPublishedEnds      = i18n.AM("admin.entities.published_ends", "Published, ends {date}")
+	msgEntitiesPublish            = i18n.AM("admin.entities.publish", "Publish")
+	msgEntitiesMoveToDraft        = i18n.AM("admin.entities.move_to_draft", "Move to draft")
+	msgEntitiesArchive            = i18n.AM("admin.entities.archive", "Archive")
+	msgEntitiesBulkDeleteConfirm  = i18n.AM("admin.entities.bulk_delete_confirm", "Delete {n} selected entities? This cannot be undone.")
+	msgEntitiesRowSettings        = i18n.AM("admin.entities.row_settings", "Settings")
+	msgEntitiesUnpublish          = i18n.AM("admin.entities.unpublish", "Unpublish")
+	msgEntitiesUnpublishRemoves   = i18n.AM("admin.entities.unpublish_removes", "Unpublishing removes it from those pages.")
+	msgEntitiesDeleteNamedConfirm = i18n.AM("admin.entities.delete_named_confirm", "“{name}” and its version history will be deleted. This cannot be undone.")
+	msgEntitiesListDesc           = i18n.AM("admin.entities.list_desc", "Pages, posts and other content on your site.")
+	msgEntitiesCountEntities      = i18n.AP("admin.entities.count_entities", "{n} entities", "one", "{n} entity")
+	msgEntitiesCountTyped         = i18n.AM("admin.entities.count_typed", "{n} {noun}")
+	msgEntitiesReorder            = i18n.AM("admin.entities.reorder", "Reorder")
+	msgEntitiesExportCSV          = i18n.AM("admin.entities.export_csv", "Export CSV")
+	msgEntitiesCreate             = i18n.AM("admin.entities.create", "Create")
+	msgEntitiesChooseType         = i18n.AM("admin.entities.choose_type", "Choose a type")
+	msgEntitiesAllEntities        = i18n.AM("admin.entities.all_entities", "All entities")
+)
+
 var statusLabels = []struct{ Value, Label string }{
-	{"", "All"}, {"published", "Published"}, {"draft", "Draft"}, {"scheduled", "Scheduled"}, {"archived", "Archived"},
+	{"", msgEntitiesFilterAll}, {"published", msgEntitiesStatusPublished}, {"draft", msgEntitiesStatusDraft}, {"scheduled", msgEntitiesStatusScheduled}, {"archived", msgEntitiesStatusArchived},
 }
 
-func statusBadge(s entity.EntityStatus) *ui.Badge {
+// statusBadge is the badge of a status in the admin language; a status the
+// list does not know keeps its stored value, capitalised.
+func statusBadge(l i18n.Localizer, s entity.EntityStatus) *ui.Badge {
 	kind := "neutral"
 	switch s {
 	case entity.StatusPublished:
@@ -122,8 +172,19 @@ func statusBadge(s entity.EntityStatus) *ui.Badge {
 		kind = "warning"
 	}
 	label := string(s)
-	if label != "" {
-		label = strings.ToUpper(label[:1]) + label[1:]
+	switch s {
+	case entity.StatusDraft:
+		label = l.T(msgEntitiesStatusDraft)
+	case entity.StatusPublished:
+		label = l.T(msgEntitiesStatusPublished)
+	case entity.StatusScheduled:
+		label = l.T(msgEntitiesStatusScheduled)
+	case entity.StatusArchived:
+		label = l.T(msgEntitiesStatusArchived)
+	default:
+		if label != "" {
+			label = strings.ToUpper(label[:1]) + label[1:]
+		}
 	}
 	return &ui.Badge{Label: label, Kind: kind}
 }
@@ -203,7 +264,7 @@ func (p listParams) hrefWithout(prefix string, keys ...string) string {
 }
 
 // chips are the removable chips of the popover filters in use.
-func (p listParams) chips(prefix string, loc *time.Location, authors map[uuid.UUID]string, termOpts []ui.Option) []ui.Chip {
+func (p listParams) chips(l i18n.Localizer, prefix string, loc *time.Location, authors map[uuid.UUID]string, termOpts []ui.Option) []ui.Chip {
 	var out []ui.Chip
 	day := func(s string) string {
 		if t, ok := parseDay(s, loc); ok {
@@ -212,17 +273,17 @@ func (p listParams) chips(prefix string, loc *time.Location, authors map[uuid.UU
 		return s
 	}
 	if _, ok := parseDay(p.from, loc); ok {
-		out = append(out, ui.Chip{Label: "Updated from " + day(p.from), RemoveHref: p.hrefWithout(prefix, "from")})
+		out = append(out, ui.Chip{Label: l.T(msgEntitiesChipUpdatedFrom, i18n.A("date", day(p.from))), RemoveHref: p.hrefWithout(prefix, "from")})
 	}
 	if _, ok := parseDay(p.to, loc); ok {
-		out = append(out, ui.Chip{Label: "Updated to " + day(p.to), RemoveHref: p.hrefWithout(prefix, "to")})
+		out = append(out, ui.Chip{Label: l.T(msgEntitiesChipUpdatedTo, i18n.A("date", day(p.to))), RemoveHref: p.hrefWithout(prefix, "to")})
 	}
 	if id, err := uuid.Parse(p.author); err == nil && authors[id] != "" {
-		out = append(out, ui.Chip{Label: "Author: " + authors[id], RemoveHref: p.hrefWithout(prefix, "author")})
+		out = append(out, ui.Chip{Label: l.T(msgEntitiesChipAuthor, i18n.A("name", authors[id])), RemoveHref: p.hrefWithout(prefix, "author")})
 	}
 	for _, o := range termOpts {
 		if o.Value != "" && o.Selected {
-			out = append(out, ui.Chip{Label: "Term: " + strings.TrimSpace(strings.ReplaceAll(o.Label, "— ", "")), RemoveHref: p.hrefWithout(prefix, "term")})
+			out = append(out, ui.Chip{Label: l.T(msgEntitiesChipTerm, i18n.A("name", strings.TrimSpace(strings.ReplaceAll(o.Label, "— ", "")))), RemoveHref: p.hrefWithout(prefix, "term")})
 		}
 	}
 	return out
@@ -236,14 +297,15 @@ func parseDay(s string, loc *time.Location) (time.Time, bool) {
 func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	p := readListParams(r)
 	schemas, err := c.Entities.ListSchemas(ctx)
 	if err != nil {
-		a.serverError(w, r, "The entity types could not be loaded", err)
+		a.serverErrorT(w, r, msgSchemasListLoad, err)
 		return
 	}
 	bySlug := map[string]*entity.EntitySchema{}
@@ -299,7 +361,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 	var authorOpts []ui.Option
 	if c.Authors != nil {
 		if list, err := c.Authors.List(ctx); err == nil {
-			authorOpts = append(authorOpts, ui.Option{Value: "", Label: "All authors", Selected: p.author == ""})
+			authorOpts = append(authorOpts, ui.Option{Value: "", Label: l.T(msgEntitiesAllAuthors), Selected: p.author == ""})
 			for _, au := range list {
 				authors[au.ID] = au.Name
 				authorOpts = append(authorOpts, ui.Option{Value: au.ID.String(), Label: au.Name, Selected: p.author == au.ID.String()})
@@ -309,7 +371,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 	counts := a.entityCounts(ctx, schemas, f.SchemaID)
 	// The status filter is a segmented control in the toolbar; each label carries the count.
 	// A live swap refreshes only the count spans, never the radios, so a choice made while a request is in flight is not undone.
-	status := &ui.Segmented{Mode: "radio", Label: "Status", Name: "status"}
+	status := &ui.Segmented{Mode: "radio", Label: l.T(msgEntitiesStatus), Name: "status"}
 	oob := "#entities-head"
 	for _, sl := range statusLabels {
 		n := counts.byStatus[sl.Value]
@@ -317,12 +379,12 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			n = counts.all
 		}
 		seg := "entities-seg-" + cmp.Or(sl.Value, "all")
-		status.Items = append(status.Items, ui.SegmentedItem{Label: sl.Label, Count: strconv.Itoa(n), CountID: seg + "-n", Value: sl.Value, Pressed: p.status == sl.Value,
+		status.Items = append(status.Items, ui.SegmentedItem{Label: l.T(sl.Label), Count: strconv.Itoa(n), CountID: seg + "-n", Value: sl.Value, Pressed: p.status == sl.Value,
 			Attrs: map[string]string{"id": seg}})
 		oob += ",#" + seg + "-n"
 	}
 	// Phones have no sidebar subnav, so the type is picked here, at every width.
-	typeOpts := []ui.Option{{Value: "", Label: "All types", Selected: resolved == nil}}
+	typeOpts := []ui.Option{{Value: "", Label: l.T(msgEntitiesAllTypes), Selected: resolved == nil}}
 	for _, ty := range counts.types {
 		if ty.Slug == person.SchemaSlug {
 			continue // People has its own list: a live swap cannot follow that redirect
@@ -336,49 +398,49 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 	}
 	var primary []ui.Filter
 	if len(typeOpts) > 2 {
-		primary = append(primary, ui.Filter{Name: "type", Label: "Type", Options: typeOpts})
+		primary = append(primary, ui.Filter{Name: "type", Label: l.T(msgEntitiesType), Options: typeOpts})
 	} else if p.typ != "" {
 		hidden["type"] = p.typ
 	}
-	if parentOpts := a.parentFilterOptions(ctx, byID, p.under); len(parentOpts) > 1 {
-		primary = append(primary, ui.Filter{Name: "under", Label: "Parent", Options: parentOpts})
+	if parentOpts := a.parentFilterOptions(ctx, l, byID, p.under); len(parentOpts) > 1 {
+		primary = append(primary, ui.Filter{Name: "under", Label: l.T(msgEntitiesParent), Options: parentOpts})
 	}
 	if manualSortable(resolved) {
 		// A flat type's entries can be listed in their stored manual order (the Reorder page sets it).
 		sortOpts := []ui.Option{
-			{Value: "updated", Label: "Updated", Selected: p.sortKey == "updated"},
-			{Value: "manual", Label: "Manual order", Selected: p.sortKey == "manual"},
+			{Value: "updated", Label: l.T(msgEntitiesUpdated), Selected: p.sortKey == "updated"},
+			{Value: "manual", Label: l.T(msgEntitiesSortManual), Selected: p.sortKey == "manual"},
 		}
 		switch p.sortKey {
 		case "name":
-			sortOpts = append(sortOpts, ui.Option{Value: "name", Label: "Title", Selected: true})
+			sortOpts = append(sortOpts, ui.Option{Value: "name", Label: l.T(msgEntitiesTitle), Selected: true})
 		case "status":
-			sortOpts = append(sortOpts, ui.Option{Value: "status", Label: "Status", Selected: true})
+			sortOpts = append(sortOpts, ui.Option{Value: "status", Label: l.T(msgEntitiesStatus), Selected: true})
 		}
-		primary = append(primary, ui.Filter{Name: "sort", Label: "Sort", Options: sortOpts})
+		primary = append(primary, ui.Filter{Name: "sort", Label: l.T(msgEntitiesSort), Options: sortOpts})
 	}
 	popover := []ui.Filter{
-		{Name: "from", Label: "Updated from", Input: "date", Value: p.from},
-		{Name: "to", Label: "Updated to", Input: "date", Value: p.to},
+		{Name: "from", Label: l.T(msgEntitiesUpdatedFrom), Input: "date", Value: p.from},
+		{Name: "to", Label: l.T(msgEntitiesUpdatedTo), Input: "date", Value: p.to},
 	}
 	if len(authorOpts) > 1 {
-		popover = append(popover, ui.Filter{Name: "author", Label: "Author", Options: authorOpts})
+		popover = append(popover, ui.Filter{Name: "author", Label: l.T(msgEntitiesAuthor), Options: authorOpts})
 	}
-	termOpts := a.termFilterOptions(ctx, p.term)
+	termOpts := a.termFilterOptions(ctx, l, p.term)
 	if len(termOpts) > 1 {
-		popover = append(popover, ui.Filter{Name: "term", Label: "Term", Options: termOpts})
+		popover = append(popover, ui.Filter{Name: "term", Label: l.T(msgEntitiesTerm), Options: termOpts})
 	}
-	chips := p.chips(a.adminPath, loc, authors, termOpts)
+	chips := p.chips(l, a.adminPath, loc, authors, termOpts)
 
 	types := counts.types
-	caption := "Content"
+	caption := l.T(msgNavContent)
 	if resolved != nil {
 		caption = typePluralFor(resolved.Slug, resolved.Name)
 	}
 	res, err := c.Entities.ListEntitiesWithOffset(ctx, f, &entity.OffsetPage{Page: p.page, Limit: entitiesPerPage})
 	if err != nil {
 		a.logger().Error("list entities failed", "err", err)
-		a.renderEntities(w, r, p, ui.Table{ID: "entities", Caption: caption, BaseURL: a.adminPath + "/entities", Error: "The entities could not be loaded."}, -1, types, resolved)
+		a.renderEntities(w, r, p, ui.Table{ID: "entities", Caption: caption, BaseURL: a.adminPath + "/entities", Error: l.T(msgEntitiesListError)}, -1, types, resolved)
 		return
 	}
 	if res.TotalPages > 0 && p.page > res.TotalPages {
@@ -387,24 +449,24 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 
 	if p.view == seoView {
 		a.renderEntitiesSEO(w, r, p, res, byID, ui.Table{
-			ID: "entities", Caption: caption + " SEO", BaseURL: a.adminPath + "/entities", CSRF: csrfToken(ctx), SortKey: p.sortKey, SortDir: p.dir, Query: p.q,
-			SearchLabel: "Search titles and URLs", PrimaryFilters: primary, PopoverFilters: popover, Chips: chips, ClearHref: p.hrefWithout(a.adminPath, "from", "to", "author", "term"),
+			ID: "entities", Caption: l.T(msgEntitiesCaptionSEO, i18n.A("caption", caption)), BaseURL: a.adminPath + "/entities", CSRF: csrfToken(ctx), SortKey: p.sortKey, SortDir: p.dir, Query: p.q,
+			SearchLabel: l.T(msgEntitiesSearchLabel), PrimaryFilters: primary, PopoverFilters: popover, Chips: chips, ClearHref: p.hrefWithout(a.adminPath, "from", "to", "author", "term"),
 			Hidden: hidden, Segmented: status, ListBar: true, Live: true, Target: "entities-results", ChipsOutside: true, OOB: oob,
 			Page:  ui.Pagination{Page: res.Page, PerPage: entitiesPerPage, Total: res.Total, BaseURL: a.adminPath + "/entities", Query: p.query()},
-			Empty: ui.Empty{Icon: "file-text", Title: "No entities match", Body: "Try other filters, or create the first one."},
+			Empty: ui.Empty{Icon: "file-text", Title: l.T(msgEntitiesEmptyTitle), Body: l.T(msgEntitiesEmptyBody)},
 		}, types, resolved)
 		return
 	}
 
 	// The Type column (and each row's Type cell) is dropped on a type's list.
-	cols := []ui.Col{{Key: "name", Label: "Title", Sortable: true}}
+	cols := []ui.Col{{Key: "name", Label: l.T(msgEntitiesTitle), Sortable: true}}
 	if resolved == nil {
-		cols = append(cols, ui.Col{Key: "type", Label: "Type", WideOnly: true})
+		cols = append(cols, ui.Col{Key: "type", Label: l.T(msgEntitiesType), WideOnly: true})
 	}
 	// Children: shown when a row on this page has entities under it; the count links to the list filtered to them.
 	children := a.childCounts(ctx, res.Items)
 	if len(children) > 0 {
-		cols = append(cols, ui.Col{Key: "children", Label: "Children", Role: "num", WideOnly: true})
+		cols = append(cols, ui.Col{Key: "children", Label: l.T(msgEntitiesChildren), Role: "num", WideOnly: true})
 	}
 	// Author: only when some row on this page has one.
 	hasAuthor := false
@@ -414,11 +476,11 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	cols = append(cols, ui.Col{Key: "status", Label: "Status", Sortable: true})
+	cols = append(cols, ui.Col{Key: "status", Label: l.T(msgEntitiesStatus), Sortable: true})
 	if hasAuthor {
-		cols = append(cols, ui.Col{Key: "author", Label: "Author", WideOnly: true})
+		cols = append(cols, ui.Col{Key: "author", Label: l.T(msgEntitiesAuthor), WideOnly: true})
 	}
-	cols = append(cols, ui.Col{Key: "updated", Label: "Updated", Sortable: true})
+	cols = append(cols, ui.Col{Key: "updated", Label: l.T(msgEntitiesUpdated), Sortable: true})
 
 	var ends map[uuid.UUID]entity.Unpublish
 	if c.Unpublish != nil {
@@ -437,18 +499,18 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 	t := ui.Table{
 		ID: "entities", Caption: caption, BaseURL: a.adminPath + "/entities", CSRF: csrfToken(ctx),
 		Columns: cols,
-		SortKey: p.sortKey, SortDir: p.dir, Query: p.q, SearchLabel: "Search titles and URLs", PrimaryFilters: primary, PopoverFilters: popover, Chips: chips, ClearHref: p.hrefWithout(a.adminPath, "from", "to", "author", "term"),
+		SortKey: p.sortKey, SortDir: p.dir, Query: p.q, SearchLabel: l.T(msgEntitiesSearchLabel), PrimaryFilters: primary, PopoverFilters: popover, Chips: chips, ClearHref: p.hrefWithout(a.adminPath, "from", "to", "author", "term"),
 		Hidden: hidden, Segmented: status, ListBar: true, Live: true, Target: "entities-results", ChipsOutside: true,
 		OOB: oob,
 		Bulk: []ui.BulkAction{
-			{Label: "Publish", Action: a.adminPath + "/entities/bulk", Value: "publish"},
-			{Label: "Move to draft", Action: a.adminPath + "/entities/bulk", Value: "draft"},
-			{Label: "Archive", Action: a.adminPath + "/entities/bulk", Value: "archive"},
-			{Label: "Delete", Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: "Delete {n} selected entities? This cannot be undone."},
+			{Label: l.T(msgEntitiesPublish), Action: a.adminPath + "/entities/bulk", Value: "publish"},
+			{Label: l.T(msgEntitiesMoveToDraft), Action: a.adminPath + "/entities/bulk", Value: "draft"},
+			{Label: l.T(msgEntitiesArchive), Action: a.adminPath + "/entities/bulk", Value: "archive"},
+			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm)},
 		},
 		BulkURL: a.adminPath + "/entities/bulk",
 		Page:    ui.Pagination{Page: res.Page, PerPage: entitiesPerPage, Total: res.Total, BaseURL: a.adminPath + "/entities", Query: p.query()},
-		Empty:   ui.Empty{Icon: "file-text", Title: "No entities match", Body: "Try other filters, or create the first one.", Actions: []ui.Button{{Label: "Create entity", Variant: "primary", Href: a.adminPath + "/entities/new"}}},
+		Empty:   ui.Empty{Icon: "file-text", Title: l.T(msgEntitiesEmptyTitle), Body: l.T(msgEntitiesEmptyBody), Actions: []ui.Button{{Label: l.T(msgEntitiesCreateEntity), Variant: "primary", Href: a.adminPath + "/entities/new"}}},
 	}
 	t.Bulk = append(t.Bulk[:3:3], append(a.bulkCopyActions(r), t.Bulk[3:]...)...)
 	if !a.can(ctx, authz.ActionEntityPublish) {
@@ -463,7 +525,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 
 	for _, e := range res.Items {
 		sc := byID[e.SchemaID]
-		typeName := "Unknown"
+		typeName := l.T(msgEntitiesUnknownTypeName)
 		if sc != nil {
 			typeName = sc.Name
 		}
@@ -472,7 +534,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		case e.BylinePersonID != nil && authors[*e.BylinePersonID] != "":
 			authorName = authors[*e.BylinePersonID]
 		case e.BylineOrg:
-			authorName = "Site organisation"
+			authorName = l.T(msgEntitiesAuthorOrg)
 		}
 		id := e.ID.String()
 		visual := usesVisualEditor(sc, e)
@@ -495,48 +557,48 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			cells = append(cells, cell)
 		}
 		if e.Status == entity.StatusPublished {
-			text := "Published"
+			text := l.T(msgEntitiesStatusPublished)
 			if u, ok := ends[e.ID]; ok {
-				text = unpublishCell(u, loc)
+				text = unpublishCell(l, u, loc)
 			}
 			cells = append(cells, ui.Cell{Text: text, Dot: true})
 		} else {
-			cells = append(cells, ui.Cell{Badge: statusBadge(e.Status)})
+			cells = append(cells, ui.Cell{Badge: statusBadge(l, e.Status)})
 		}
 		if hasAuthor {
 			cells = append(cells, ui.Cell{Text: authorName})
 		}
 		cells = append(cells, ui.Cell{Text: fmtDate(e.UpdatedAt.In(loc)), Nowrap: true})
-		row := ui.Row{ID: id, Label: e.Name, Cells: cells, Actions: []ui.Action{{Label: "Edit", Href: edit}}}
+		row := ui.Row{ID: id, Label: e.Name, Cells: cells, Actions: []ui.Action{{Label: l.T(msgCommonEdit), Href: edit}}}
 		if visual {
-			row.Actions = append(row.Actions, ui.Action{Label: "Settings", Href: a.adminPath + "/entities/" + id})
+			row.Actions = append(row.Actions, ui.Action{Label: l.T(msgEntitiesRowSettings), Href: a.adminPath + "/entities/" + id})
 		}
 		if e.Status == entity.StatusPublished && path != "" {
-			row.Actions = append(row.Actions, ui.Action{Label: "View on site", Href: path})
+			row.Actions = append(row.Actions, ui.Action{Label: l.T(msgEntitiesViewOnSite), Href: path})
 		}
 		if canDup {
-			row.Actions = append(row.Actions, ui.Action{Label: "Duplicate", Post: a.adminPath + "/entities/" + id + "/duplicate", Fields: map[string]string{"back": back}})
+			row.Actions = append(row.Actions, ui.Action{Label: l.T(msgEntitiesDuplicate), Post: a.adminPath + "/entities/" + id + "/duplicate", Fields: map[string]string{"back": back}})
 		}
 		if e.Status == entity.StatusPublished {
 			if a.canEntity(ctx, authz.ActionEntityUnpublish, e) {
-				unpublish := ui.Action{Label: "Unpublish", Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "draft", "back": back}}
+				unpublish := ui.Action{Label: l.T(msgEntitiesUnpublish), Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "draft", "back": back}}
 				if n := uses[e.ID]; n > 0 {
 					// Without script the link opens the Details form, where Status can be changed.
 					unpublish.Href = a.adminPath + "/entities/" + id
-					unpublish.ConfirmLabel = "Unpublish"
-					unpublish.Confirm = a.usedInList(ctx, e.ID, e.Name, n) + " Unpublishing removes it from those pages."
+					unpublish.ConfirmLabel = l.T(msgEntitiesUnpublish)
+					unpublish.Confirm = a.usedInList(ctx, e.ID, e.Name, n) + " " + l.T(msgEntitiesUnpublishRemoves)
 				}
 				row.Actions = append(row.Actions, unpublish)
 			}
 		} else if e.Status != entity.StatusScheduled && a.canEntity(ctx, authz.ActionEntityPublish, e) {
-			row.Actions = append(row.Actions, ui.Action{Label: "Publish", Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "published", "back": back}})
+			row.Actions = append(row.Actions, ui.Action{Label: l.T(msgEntitiesPublish), Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "published", "back": back}})
 		}
-		deleteConfirm := "“" + e.Name + "” and its version history will be deleted. This cannot be undone."
+		deleteConfirm := l.T(msgEntitiesDeleteNamedConfirm, i18n.A("name", e.Name))
 		if n := uses[e.ID]; n > 0 {
 			deleteConfirm = usedIn(e.Name, n) + " " + deleteConfirm
 		}
-		row.Actions = append(row.Actions, ui.Action{Label: "Delete", Href: a.adminPath + "/entities/" + id + "/delete?back=" + url.QueryEscape(back), Post: a.adminPath + "/entities/" + id + "/delete", Danger: true,
-			ConfirmLabel: "Delete entity", Confirm: deleteConfirm})
+		row.Actions = append(row.Actions, ui.Action{Label: l.T(msgCommonDelete), Href: a.adminPath + "/entities/" + id + "/delete?back=" + url.QueryEscape(back), Post: a.adminPath + "/entities/" + id + "/delete", Danger: true,
+			ConfirmLabel: l.T(msgEntitiesDeleteEntity), Confirm: deleteConfirm})
 		t.Rows = append(t.Rows, row)
 	}
 	marks := a.branchMarks(ctx, changeset.KindEntity)
@@ -572,9 +634,10 @@ func (a *Admin) newTypeAction(label, slug string, draft bool) ui.Action {
 // the Create menu, or one type's list with a single "New <type>" button. Both
 // carry the Entities subnav built from types.
 func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listParams, t ui.Table, total int, types []typeTab, resolved *entity.EntitySchema) {
-	d := entitiesData{Table: t, Title: a.branchHeading(r, "Content"), Description: "Pages, posts and other content on your site."}
+	l := a.requestLocalizer(r)
+	d := entitiesData{Table: t, Title: a.branchHeading(r, l.T(msgNavContent)), Description: l.T(msgEntitiesListDesc)}
 	if total >= 0 {
-		d.Status = fmt.Sprintf("%d %s", total, plural(total, "entity", "entities"))
+		d.Status = l.T(msgEntitiesCountEntities, i18n.N(total))
 	}
 	owner := a.can(r.Context(), authz.ActionSchemaManage)
 	active := ""
@@ -582,28 +645,30 @@ func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listPar
 		active = resolved.Slug
 		d.Title, d.Description = a.branchHeading(r, typePluralFor(resolved.Slug, resolved.Name)), ""
 		if total >= 0 {
-			d.Description = fmt.Sprintf("%d %s", total, strings.ToLower(plural(total, resolved.Name, typePluralFor(resolved.Slug, resolved.Name))))
+			// The noun is the type's own name or its derived plural (data, not pack text).
+			d.Description = l.T(msgEntitiesCountTyped, i18n.N(total),
+				i18n.A("noun", strings.ToLower(plural(total, resolved.Name, typePluralFor(resolved.Slug, resolved.Name)))))
 		}
-		act := a.newTypeAction("New "+strings.ToLower(resolved.Name), resolved.Slug, draftType(resolved))
+		act := a.newTypeAction(l.T(msgEntitiesNewNamed, i18n.A("type", strings.ToLower(resolved.Name))), resolved.Slug, draftType(resolved))
 		act.Icon = "plus"
 		if a.can(r.Context(), authz.ActionEntityCreate) {
 			d.Primary = &act
 		}
 		if !entity.IsReuseSchema(resolved) {
-			d.Actions = []ui.Button{{Label: "Reorder", Href: a.adminPath + "/entities/order?type=" + url.QueryEscape(resolved.Slug), Icon: "arrow-up"}}
+			d.Actions = []ui.Button{{Label: l.T(msgEntitiesReorder), Href: a.adminPath + "/entities/order?type=" + url.QueryEscape(resolved.Slug), Icon: "arrow-up"}}
 			if a.can(r.Context(), authz.ActionEntityExport) {
-				d.Actions = append(d.Actions, ui.Button{Label: "Export CSV", Href: a.adminPath + "/entities/export?type=" + url.QueryEscape(resolved.Slug), Icon: "copy"})
+				d.Actions = append(d.Actions, ui.Button{Label: l.T(msgEntitiesExportCSV), Href: a.adminPath + "/entities/export?type=" + url.QueryEscape(resolved.Slug), Icon: "copy"})
 			}
 		}
 	} else {
-		create := ui.ButtonMenu{ID: "create-menu", Label: "Create", Icon: "plus"}
+		create := ui.ButtonMenu{ID: "create-menu", Label: l.T(msgEntitiesCreate), Icon: "plus"}
 		for _, ty := range types {
 			item := a.newTypeAction(ty.Name, ty.Slug, ty.Draft)
 			item.Icon = "file-text"
 			create.Items = append(create.Items, item)
 		}
 		if len(create.Items) == 0 {
-			create.Items = []ui.Action{{Label: "Choose a type", Href: a.adminPath + "/entities/new"}}
+			create.Items = []ui.Action{{Label: l.T(msgEntitiesChooseType), Href: a.adminPath + "/entities/new"}}
 		}
 		if a.can(r.Context(), authz.ActionEntityCreate) {
 			d.Menu = &create
@@ -613,7 +678,7 @@ func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listPar
 	d.Results.ViewTabs = p.viewTabs(a.adminPath) // the Columns toggle sits in the table header
 	d.Results.SearchLabel, d.Results.PrimaryFilters, d.Results.PopoverFilters, d.Results.Segmented = "", nil, nil, nil
 	v := a.NewView(w, r, d.Title)
-	v.entityNav, v.entityManage = entitiesNavIn(a.adminPath, types, active), owner
+	v.entityNav, v.entityManage = entitiesNavIn(l, a.adminPath, types, active), owner
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "entities/list", v)
 }
@@ -636,7 +701,7 @@ func (a *Admin) childCounts(ctx context.Context, items []*entity.Entity) map[uui
 // parentFilterOptions lists the entities that have children (the biggest
 // maxParentOptions), labelled by their public path, else their name. Choosing one
 // keeps everything under it. A failed count shows no filter.
-func (a *Admin) parentFilterOptions(ctx context.Context, byID map[uuid.UUID]*entity.EntitySchema, selected string) []ui.Option {
+func (a *Admin) parentFilterOptions(ctx context.Context, l i18n.Localizer, byID map[uuid.UUID]*entity.EntitySchema, selected string) []ui.Option {
 	c := a.deps.Content
 	rows, err := c.Entities.CountEntitiesByParent(ctx, maxParentOptions)
 	if err != nil {
@@ -673,7 +738,7 @@ func (a *Admin) parentFilterOptions(ctx context.Context, byID map[uuid.UUID]*ent
 		}
 	}
 	slices.SortStableFunc(opts, func(x, y opt) int { return strings.Compare(x.label, y.label) })
-	out := []ui.Option{{Value: "", Label: "Any parent", Selected: selected == ""}}
+	out := []ui.Option{{Value: "", Label: l.T(msgEntitiesAnyParent), Selected: selected == ""}}
 	for _, o := range opts {
 		out = append(out, ui.Option{Value: o.id, Label: o.label, Selected: selected == o.id})
 	}
@@ -1068,12 +1133,12 @@ func (a *Admin) handleEntityDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 // termFilterOptions are the term filter's options, indented by depth.
-func (a *Admin) termFilterOptions(ctx context.Context, selected string) []ui.Option {
+func (a *Admin) termFilterOptions(ctx context.Context, l i18n.Localizer, selected string) []ui.Option {
 	nodes, err := a.termNodes(ctx)
 	if err != nil || len(nodes) == 0 {
 		return nil
 	}
-	opts := []ui.Option{{Value: "", Label: "All terms", Selected: selected == ""}}
+	opts := []ui.Option{{Value: "", Label: l.T(msgEntitiesAllTerms), Selected: selected == ""}}
 	for _, n := range nodes {
 		opts = append(opts, ui.Option{Value: n.ID.String(), Label: n.Kind + ": " + strings.Repeat("— ", n.Depth) + n.Name, Selected: selected == n.ID.String()})
 	}

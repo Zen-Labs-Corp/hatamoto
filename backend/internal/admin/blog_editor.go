@@ -628,7 +628,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	d.VersionsHref, d.DetailsHref = a.adminPath+"/entities/"+f.ID+"/versions", a.adminPath+"/entities/"+f.ID
 	d.DuplicateHref = a.duplicateHref(r, sc, f.ID)
 	d.ShareHref = a.shareHrefFor(f.ID, string(e.Status))
-	d.StatusBadge = statusBadge(e.Status)
+	d.StatusBadge = statusBadge(a.requestLocalizer(r), e.Status)
 	if d.Ownership = a.ownershipPanel(r, e); d.Ownership != nil {
 		d.Ownership.CardID = "be-own"
 	}

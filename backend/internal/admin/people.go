@@ -342,7 +342,7 @@ func (a *Admin) peopleSubnav(ctx context.Context) ([]EntityNavEntry, bool) {
 		return nil, false
 	}
 	owner := a.can(ctx, authz.ActionSchemaManage)
-	return entitiesNavIn(a.adminPath, a.entityCounts(ctx, schemas, nil).types, person.SchemaSlug), owner
+	return entitiesNavIn(a.ctxLocalizer(ctx), a.adminPath, a.entityCounts(ctx, schemas, nil).types, person.SchemaSlug), owner
 }
 
 // duplicateGroups turns the people who look alike into merge forms: each group

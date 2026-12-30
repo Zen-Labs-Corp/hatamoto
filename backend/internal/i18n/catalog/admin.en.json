@@ -892,6 +892,30 @@
       }
     },
     {
+      "id": "admin.entities.all_authors",
+      "text": "All authors"
+    },
+    {
+      "id": "admin.entities.all_entities",
+      "text": "All entities"
+    },
+    {
+      "id": "admin.entities.all_terms",
+      "text": "All terms"
+    },
+    {
+      "id": "admin.entities.all_types",
+      "text": "All types"
+    },
+    {
+      "id": "admin.entities.any_parent",
+      "text": "Any parent"
+    },
+    {
+      "id": "admin.entities.archive",
+      "text": "Archive"
+    },
+    {
       "id": "admin.entities.author",
       "text": "Author"
     },
@@ -912,12 +936,63 @@
       "text": "Back to entities"
     },
     {
+      "id": "admin.entities.bulk_delete_confirm",
+      "text": "Delete {n} selected entities? This cannot be undone."
+    },
+    {
+      "id": "admin.entities.caption_seo",
+      "text": "{caption} SEO"
+    },
+    {
       "id": "admin.entities.change",
       "text": "Change"
     },
     {
       "id": "admin.entities.change_parent",
       "text": "Change parent"
+    },
+    {
+      "id": "admin.entities.children",
+      "text": "Children"
+    },
+    {
+      "id": "admin.entities.chip_author",
+      "text": "Author: {name}"
+    },
+    {
+      "id": "admin.entities.chip_term",
+      "text": "Term: {name}"
+    },
+    {
+      "id": "admin.entities.chip_updated_from",
+      "text": "Updated from {date}"
+    },
+    {
+      "id": "admin.entities.chip_updated_to",
+      "text": "Updated to {date}"
+    },
+    {
+      "id": "admin.entities.choose_type",
+      "text": "Choose a type"
+    },
+    {
+      "id": "admin.entities.count_entities",
+      "text": "{n} entities",
+      "plural": {
+        "one": "{n} entity"
+      }
+    },
+    {
+      "id": "admin.entities.count_typed",
+      "text": "{n} {noun}"
+    },
+    {
+      "id": "admin.entities.create",
+      "text": "Create"
+    },
+    {
+      "id": "admin.entities.create_entity",
+      "text": "Create entity"
     },
     {
       "id": "admin.entities.create_fail",
@@ -944,6 +1019,10 @@
       "text": "Delete entity"
     },
     {
+      "id": "admin.entities.delete_named_confirm",
+      "text": "“{name}” and its version history will be deleted. This cannot be undone."
+    },
+    {
       "id": "admin.entities.done",
       "text": "Done"
     },
@@ -960,8 +1039,24 @@
       "text": "Edit entity"
     },
     {
+      "id": "admin.entities.empty_body",
+      "text": "Try other filters, or create the first one."
+    },
+    {
+      "id": "admin.entities.empty_title",
+      "text": "No entities match"
+    },
+    {
+      "id": "admin.entities.export_csv",
+      "text": "Export CSV"
+    },
+    {
       "id": "admin.entities.fields",
       "text": "Fields"
+    },
+    {
+      "id": "admin.entities.filter_all",
+      "text": "All"
     },
     {
       "id": "admin.entities.form_build",
@@ -986,6 +1081,14 @@
     {
       "id": "admin.entities.held_unpublish",
       "text": "the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.list_desc",
+      "text": "Pages, posts and other content on your site."
+    },
+    {
+      "id": "admin.entities.list_error",
+      "text": "The entities could not be loaded."
     },
     {
       "id": "admin.entities.load",
@@ -1026,6 +1129,14 @@
     {
       "id": "admin.entities.locale_unchecked",
       "text": "The translations could not be checked, so the locale was not changed."
+    },
+    {
+      "id": "admin.entities.manage_types",
+      "text": "Manage entity types"
+    },
+    {
+      "id": "admin.entities.move_to_draft",
+      "text": "Move to draft"
     },
     {
       "id": "admin.entities.name_empty",
@@ -1124,6 +1235,10 @@
       "text": "Pick the date and time to publish"
     },
     {
+      "id": "admin.entities.publish",
+      "text": "Publish"
+    },
+    {
       "id": "admin.entities.publish_at",
       "text": "Publish at"
     },
@@ -1132,12 +1247,20 @@
       "text": "Publish date"
     },
     {
+      "id": "admin.entities.published_ends",
+      "text": "Published, ends {date}"
+    },
+    {
       "id": "admin.entities.publishing",
       "text": "Publishing"
     },
     {
       "id": "admin.entities.publishing_terms",
       "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.reorder",
+      "text": "Reorder"
     },
     {
       "id": "admin.entities.review_own_pending",
@@ -1176,6 +1299,10 @@
       "text": "Another change to this entry is waiting for review since {when}."
     },
     {
+      "id": "admin.entities.row_settings",
+      "text": "Settings"
+    },
+    {
       "id": "admin.entities.save_fail",
       "text": "The entity could not be saved."
     },
@@ -1194,6 +1321,10 @@
     {
       "id": "admin.entities.schema_invalid",
       "text": "This entity type's schema is invalid."
+    },
+    {
+      "id": "admin.entities.search_label",
+      "text": "Search titles and URLs"
     },
     {
       "id": "admin.entities.searching",
@@ -1226,6 +1357,14 @@
     {
       "id": "admin.entities.slug_taken",
       "text": "That slug is already used by another entity"
+    },
+    {
+      "id": "admin.entities.sort",
+      "text": "Sort"
+    },
+    {
+      "id": "admin.entities.sort_manual",
+      "text": "Manual order"
     },
     {
       "id": "admin.entities.start_desc",
@@ -1292,6 +1431,10 @@
       "text": "Versions"
     },
     {
+      "id": "admin.entities.term",
+      "text": "Term"
+    },
+    {
       "id": "admin.entities.term_create_fail",
       "text": "The new term could not be created."
     },
@@ -1328,12 +1471,20 @@
       "text": "Pick a time in the future"
     },
     {
+      "id": "admin.entities.title",
+      "text": "Title"
+    },
+    {
       "id": "admin.entities.took_over",
       "text": "This page is yours now, so {plugin} no longer updates it."
     },
     {
       "id": "admin.entities.took_over_unknown",
       "text": "This page is yours now, so its plugin no longer updates it."
+    },
+    {
+      "id": "admin.entities.type",
+      "text": "Type"
     },
     {
       "id": "admin.entities.unavailable",
@@ -1346,6 +1497,14 @@
     {
       "id": "admin.entities.unknown_type_body",
       "text": "Choose what kind of entity to create."
+    },
+    {
+      "id": "admin.entities.unknown_type_name",
+      "text": "Unknown"
+    },
+    {
+      "id": "admin.entities.unpublish",
+      "text": "Unpublish"
     },
     {
       "id": "admin.entities.unpublish_after",
@@ -1384,8 +1543,24 @@
       "text": "A path such as /news, or a full https address. Leave blank: the page is gone."
     },
     {
+      "id": "admin.entities.unpublish_removes",
+      "text": "Unpublishing removes it from those pages."
+    },
+    {
       "id": "admin.entities.unpublish_save_fail",
       "text": "The scheduled unpublish could not be saved."
+    },
+    {
+      "id": "admin.entities.updated",
+      "text": "Updated"
+    },
+    {
+      "id": "admin.entities.updated_from",
+      "text": "Updated from"
+    },
+    {
+      "id": "admin.entities.updated_to",
+      "text": "Updated to"
     },
     {
       "id": "admin.entities.view_on_site",

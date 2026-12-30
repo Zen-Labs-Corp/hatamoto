@@ -160,6 +160,6 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 
 // unpublishCell is the status text of a published row that is scheduled to
 // end, "" when it is not.
-func unpublishCell(u entity.Unpublish, loc *time.Location) string {
-	return "Published, ends " + u.At.In(loc).Format("2 Jan")
+func unpublishCell(l i18n.Localizer, u entity.Unpublish, loc *time.Location) string {
+	return l.T(msgEntitiesPublishedEnds, i18n.A("date", u.At.In(loc).Format("2 Jan")))
 }

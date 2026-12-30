@@ -516,7 +516,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 598,
+      "total": 595,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -529,7 +529,6 @@
         "daterange.html": 8,
         "dropzone.html": 4,
         "emailfields.html": 20,
-        "entitiesnav.html": 3,
         "form-apikey.html": 5,
         "form-copy.html": 10,
         "form-invite.html": 7,
