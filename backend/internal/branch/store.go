@@ -22,8 +22,13 @@ import (
 type Store struct {
 	DB     *database.DB
 	Engine *changeset.Engine
+	// Review decides which branch changes need review; nil means review is off.
+	Review Reviewer
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+
+	// merge replaces Engine for the merge, undo, review and discard steps in tests.
+	merge mergeEngine
 }
 
 // branchSelect is the column list and scan order of a Branch.
