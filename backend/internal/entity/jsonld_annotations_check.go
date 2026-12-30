@@ -122,6 +122,22 @@ func checkPropertyAnnotations(path string, p *SchemaProperty, siblings map[strin
 		}
 	}
 
+	if p.SchemaOrgFrom != "" {
+		const pre = "x-schema-org-from on %q: "
+		if p.EntitySchema == "" {
+			errf(pre+"the property has no x-entity-schema", path)
+		}
+		if p.SchemaOrgProperty == "" {
+			errf(pre+"the property has no x-schema-org-property", path)
+		}
+		if p.Type == "array" {
+			errf(pre+"an array property is not supported", path)
+		}
+		if !ValidFactField(p.SchemaOrgFrom) {
+			errf(pre+"%q is not a valid field path", path, p.SchemaOrgFrom)
+		}
+	}
+
 	if hasEnum && hasTime {
 		errf("%q: x-schema-org-enum and x-schema-org-datetime cannot be combined", path)
 	}

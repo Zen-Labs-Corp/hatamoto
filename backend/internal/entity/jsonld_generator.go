@@ -26,6 +26,11 @@ type SchemaProperty struct {
 	Items             *SchemaProperty            `json:"items,omitempty"`
 	Required          []string                   `json:"required,omitempty"`
 
+	// EntitySchema names the content type an entry-reference property points at.
+	EntitySchema string `json:"x-entity-schema,omitempty"`
+	// SchemaOrgFrom is a dotted path in the referenced entry; its value, not the id, prints.
+	SchemaOrgFrom string `json:"x-schema-org-from,omitempty"`
+
 	// The three fields below are typed any on purpose: a malformed annotation
 	// must never make the schema fail to parse (the whole document would be lost).
 	Enum              any `json:"enum,omitempty"`                  // JSON Schema enum, read by the checker
@@ -129,6 +134,10 @@ func GenerateSchemaDrivernJSONLD(ent *Entity, baseURL string) map[string]any {
 // mapPropertiesToJSONLD walks schema properties and maps attribute values to JSON-LD keys.
 func mapPropertiesToJSONLD(jsonLD map[string]any, attrs map[string]any, properties map[string]*SchemaProperty, parentType string, loc *time.Location) {
 	for attrKey, prop := range properties {
+		if prop.SchemaOrgFrom != "" {
+			// Filled from the referenced entry by ApplyReferencePaths; never print the raw id.
+			continue
+		}
 		if prop.SchemaOrgProperty == "" {
 			// No semantic mapping — check if this is a container object whose
 			// nested properties have direct mappings (like contact.email → email).
