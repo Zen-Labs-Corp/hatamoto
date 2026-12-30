@@ -25,7 +25,7 @@ import (
 	"hatamoto.dev/core/internal/user"
 )
 
-// conflictEnv is a server with an editor working on a branch that holds one saved change to a live page, which
+// conflictEnv is a server with an owner (who may merge, so the page shows the blocked Merge button) working on a branch that holds one saved change to a live page, which
 // live then changes too: the item conflicts.
 type conflictEnv struct {
 	t        *testing.T
@@ -80,7 +80,7 @@ func newConflictEnv(t *testing.T) *conflictEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	editor, err := srv.userRepo.Create(ctx, &user.CreateUserInput{Email: "conf-" + sfx + "@example.test", Role: user.RoleEditor, Name: "Edith Editor"}, hash)
+	editor, err := srv.userRepo.Create(ctx, &user.CreateUserInput{Email: "conf-" + sfx + "@example.test", Role: user.RoleOwner, Name: "Olive Owner"}, hash)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestKeepBranchRebasesItem(t *testing.T) {
 		t.Errorf("keep wrote live: name %q, want %q", liveName, e.liveTi)
 	}
 	page = e.admin(http.MethodGet, "/admin/branches/"+e.branchID.String(), nil).Body.String()
-	if strings.Contains(page, "Changed on live since") || !strings.Contains(page, "Merging comes in the next release") {
+	if strings.Contains(page, "Changed on live since") || strings.Contains(page, "Resolve 1 conflict first") || !strings.Contains(page, "Merge into live") {
 		t.Error("the conflict is still on the Branch page after Keep branch")
 	}
 	if got := e.listedConflicts(); got != "0" {
