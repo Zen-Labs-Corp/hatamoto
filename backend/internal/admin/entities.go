@@ -987,28 +987,53 @@ func entityErrorText(err error) string {
 	return "something went wrong."
 }
 
+// Admin text of the row lifecycle: status change, duplicate and delete.
+var (
+	msgEntitiesInvalidStatus          = i18n.AM("admin.entities.invalid_status", "Invalid status")
+	msgEntitiesInvalidStatusBody      = i18n.AM("admin.entities.invalid_status_body", "Choose published, draft or archived.")
+	msgEntitiesStatusChangeFail       = i18n.AM("admin.entities.status_change_fail", "The status could not be changed.")
+	msgEntitiesStatusChangedPublished = i18n.AM("admin.entities.status_changed_published", "Status changed to published.")
+	msgEntitiesStatusChangedDraft     = i18n.AM("admin.entities.status_changed_draft", "Status changed to draft.")
+	msgEntitiesStatusChangedArchived  = i18n.AM("admin.entities.status_changed_archived", "Status changed to archived.")
+	msgEntitiesEntryLoadFail          = i18n.AM("admin.entities.entry_load_fail", "The entry could not be loaded.")
+	msgEntitiesDupUnsupported         = i18n.AM("admin.entities.dup_unsupported", "This kind of entry cannot be duplicated.")
+	msgEntitiesDupNoName              = i18n.AM("admin.entities.dup_no_name", "A copy could not be named: every copy address is already used. Rename or delete an older copy.")
+	msgEntitiesDupFailReason          = i18n.AM("admin.entities.dup_fail_reason", "The copy could not be created: {reason}")
+	msgEntitiesDupFail                = i18n.AM("admin.entities.dup_fail", "The copy could not be created.")
+	msgEntitiesCopied                 = i18n.AM("admin.entities.copied", "Copied. This is a draft copy of “{name}”.")
+	msgEntitiesDeleteTitleNamed       = i18n.AM("admin.entities.delete_title_named", "Delete “{name}”?")
+	msgEntitiesDeleteConfirmEntity    = i18n.AM("admin.entities.delete_confirm_entity", "The entity and its version history will be deleted. This cannot be undone.")
+	msgEntitiesHasChildren            = i18n.AM("admin.entities.has_children", "That entity has child entities: move or delete them first.")
+	msgEntitiesDeleteFail             = i18n.AM("admin.entities.delete_fail", "The entity could not be deleted.")
+	msgEntitiesDeleted                = i18n.AM("admin.entities.deleted", "Entity deleted.")
+)
+
 // handleEntityStatus is the one-click status change of a list row.
 func (a *Admin) handleEntityStatus(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	st, err := entity.ParseStatus(r.PostFormValue("status"))
 	if err != nil || st == entity.StatusScheduled {
-		a.Error(w, r, http.StatusBadRequest, "Invalid status", "Choose published, draft or archived.")
+		a.errorT(w, r, http.StatusBadRequest, msgEntitiesInvalidStatus, msgEntitiesInvalidStatusBody)
 		return
 	}
 	back := backTo(r, a.adminPath+"/entities", a.adminPath+"/entities/"+id.String())
 	if err := a.refuseGeneratedSlug(r, id, st); err != nil {
-		a.SetFlash(w, r, "error", err.Error())
+		if errors.Is(err, errGeneratedSlug) {
+			a.flashT(w, r, "error", msgEntitiesGeneratedSlug)
+		} else {
+			a.SetFlash(w, r, "error", err.Error())
+		}
 		Redirect(w, r, back)
 		return
 	}
 	_, err = c.Entities.UpdateEntityStatus(a.entityAuditCtx(r, nil), id, actorID(r), st)
 	if errors.Is(err, entity.ErrSentForReview) {
-		a.SetFlash(w, r, "success", "Sent for review.")
+		a.flashT(w, r, "success", msgEntitiesReviewSent)
 		Redirect(w, r, back)
 		return
 	}
@@ -1020,7 +1045,7 @@ func (a *Admin) handleEntityStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.entityNotFound(w, r)
 			return
 		}
 		if isReviewRefusal(err) {
@@ -1028,10 +1053,17 @@ func (a *Admin) handleEntityStatus(w http.ResponseWriter, r *http.Request) {
 			Redirect(w, r, back)
 			return
 		}
-		a.serverError(w, r, "The status could not be changed", err)
+		a.serverErrorT(w, r, msgEntitiesStatusChangeFail, err)
 		return
 	}
-	a.SetFlash(w, r, "success", "Status changed to "+string(st)+".")
+	switch st {
+	case entity.StatusPublished:
+		a.flashT(w, r, "success", msgEntitiesStatusChangedPublished)
+	case entity.StatusDraft:
+		a.flashT(w, r, "success", msgEntitiesStatusChangedDraft)
+	default:
+		a.flashT(w, r, "success", msgEntitiesStatusChangedArchived)
+	}
 	Redirect(w, r, back)
 }
 
@@ -1040,16 +1072,16 @@ func (a *Admin) handleEntityDuplicate(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil || c.Duplicator == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	src, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.entityNotFound(w, r)
 			return
 		}
-		a.serverError(w, r, "The entry could not be loaded", err)
+		a.serverErrorT(w, r, msgEntitiesEntryLoadFail, err)
 		return
 	}
 	back := a.adminPath + "/entities/" + id.String()
@@ -1060,25 +1092,25 @@ func (a *Admin) handleEntityDuplicate(w http.ResponseWriter, r *http.Request) {
 	cp, err := c.Duplicator.Duplicate(r.Context(), uid, id)
 	switch {
 	case errors.Is(err, entity.ErrDuplicateUnsupported):
-		a.SetFlash(w, r, "error", "This kind of entry cannot be duplicated.")
+		a.flashT(w, r, "error", msgEntitiesDupUnsupported)
 		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
 		return
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
-		a.SetFlash(w, r, "error", "A copy could not be named: every copy address is already used. Rename or delete an older copy.")
+		a.flashT(w, r, "error", msgEntitiesDupNoName)
 		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
 		return
 	case errors.Is(err, entity.ErrValidationFailed), errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrInvalidDoc),
 		errors.Is(err, entity.ErrParentNotFound), errors.Is(err, entity.ErrParentTooDeep), errors.Is(err, entity.ErrAuthorNotFound):
-		a.SetFlash(w, r, "error", "The copy could not be created: "+fullStop(err.Error()))
+		a.flashT(w, r, "error", msgEntitiesDupFailReason, i18n.A("reason", fullStop(err.Error())))
 		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
 		return
 	case err != nil:
-		a.serverError(w, r, "The copy could not be created", err)
+		a.serverErrorT(w, r, msgEntitiesDupFail, err)
 		return
 	}
 	a.auditEntity(r, auditEntityDuplicate, cp.ID, cp, map[string]any{"source": id.String(), "source_name": src.Name})
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", "Copied. This is a draft copy of “"+src.Name+"”.")
+	a.flashT(w, r, "success", msgEntitiesCopied, i18n.A("name", src.Name))
 	visual := false
 	if full, err := c.Entities.GetEntity(r.Context(), cp.ID); err == nil {
 		visual = usesVisualEditor(full.Schema, full)
@@ -1099,18 +1131,19 @@ func (a *Admin) handleEntityDeleteConfirm(w http.ResponseWriter, r *http.Request
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	e, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	back := a.entityBack(r, a.adminPath+"/entities/"+id.String())
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete “" + e.Name + "”?", Message: withUsage(a.usagePanel(r, e, ""), "The entity and its version history will be deleted. This cannot be undone."),
-		Post: a.adminPath + "/entities/" + id.String() + "/delete", Label: "Delete entity", Back: back, Danger: true,
+		Title: l.T(msgEntitiesDeleteTitleNamed, i18n.A("name", e.Name)), Message: withUsage(a.usagePanel(r, e, ""), l.T(msgEntitiesDeleteConfirmEntity)),
+		Post: a.adminPath + "/entities/" + id.String() + "/delete", Label: l.T(msgEntitiesDeleteEntity), Back: back, Danger: true,
 		Hidden: []hiddenField{{"back", back}},
 	})
 }
@@ -1119,7 +1152,7 @@ func (a *Admin) handleEntityDelete(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	back := a.entityBack(r, a.adminPath+"/entities")
@@ -1131,18 +1164,18 @@ func (a *Admin) handleEntityDelete(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.entityNotFound(w, r)
 			return
 		}
 		if errors.Is(err, entity.ErrHasChildren) {
-			a.SetFlash(w, r, "error", "That entity has child entities: move or delete them first.")
+			a.flashT(w, r, "error", msgEntitiesHasChildren)
 			Redirect(w, r, a.adminPath+"/entities/"+id.String())
 			return
 		}
-		a.serverError(w, r, "The entity could not be deleted", err)
+		a.serverErrorT(w, r, msgEntitiesDeleteFail, err)
 		return
 	}
-	a.SetFlash(w, r, "success", "Entity deleted.")
+	a.flashT(w, r, "success", msgEntitiesDeleted)
 	if strings.HasPrefix(back, a.adminPath+"/entities/"+id.String()) {
 		back = a.adminPath + "/entities"
 	}

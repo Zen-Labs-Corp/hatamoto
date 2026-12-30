@@ -9,7 +9,15 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Admin text of the draft start.
+var (
+	msgEntitiesDraftTypeBody = i18n.AM("admin.entities.draft_type_body", "Choose a post or a page to start.")
+	msgEntitiesDraftFail     = i18n.AM("admin.entities.draft_fail", "The draft could not be created: {reason}")
+	msgEntitiesDraftCreated  = i18n.AM("admin.entities.draft_created", "Draft created. Start writing below.")
 )
 
 // draftType reports whether New for this type skips the form: posts and pages
@@ -44,14 +52,14 @@ func draftNoun(sc *entity.EntitySchema) string {
 func (a *Admin) handleEntityDraft(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
 	if c.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
 	sc := a.schemaBySlug(r, r.PostFormValue("type"))
 	slot := r.PostFormValue("slot")
 	isPart := entity.IsPartSchema(sc) && builder.ValidPartSlot(slot)
 	if sc == nil || !(draftType(sc) || isPart) || (entity.IsReuseSlug(sc.Slug) && !sc.IsBuiltin) {
-		a.Error(w, r, http.StatusBadRequest, "Unknown type", "Choose a post or a page to start.")
+		a.errorT(w, r, http.StatusBadRequest, msgEntitiesUnknownType, msgEntitiesDraftTypeBody)
 		return
 	}
 	name := "Untitled " + draftNoun(sc) // "Untitled page" is untitledPage
@@ -78,13 +86,13 @@ func (a *Admin) handleEntityDraft(w http.ResponseWriter, r *http.Request) {
 	created, err := c.Entities.CreateEntity(r.Context(), actor, in)
 	if err != nil {
 		a.logger().Error("new draft failed", "type", sc.Slug, "err", err)
-		a.SetFlash(w, r, "error", "The draft could not be created: "+sentence(entityErrorText(err)))
+		a.flashT(w, r, "error", msgEntitiesDraftFail, i18n.A("reason", sentence(entityErrorText(err))))
 		Redirect(w, r, a.adminPath+"/entities")
 		return
 	}
 	// The builder opens on its own start panel; the other editors still say where to write.
 	if !(isPart || sc.Slug == "page" || entity.IsBlockSchema(sc)) {
-		a.SetFlash(w, r, "success", "Draft created. Start writing below.")
+		a.flashT(w, r, "success", msgEntitiesDraftCreated)
 	}
 	Redirect(w, r, a.entityEditHref(true, created.ID.String()))
 }

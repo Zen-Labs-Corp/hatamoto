@@ -1076,6 +1076,10 @@
       "text": "Choose a type"
     },
     {
+      "id": "admin.entities.copied",
+      "text": "Copied. This is a draft copy of “{name}”."
+    },
+    {
       "id": "admin.entities.copy_created",
       "text": "{n} drafts created in {tag}.",
       "plural": {
@@ -1173,16 +1177,60 @@
       "text": "This entity and its version history will be deleted. This cannot be undone."
     },
     {
+      "id": "admin.entities.delete_confirm_entity",
+      "text": "The entity and its version history will be deleted. This cannot be undone."
+    },
+    {
       "id": "admin.entities.delete_entity",
       "text": "Delete entity"
+    },
+    {
+      "id": "admin.entities.delete_fail",
+      "text": "The entity could not be deleted."
     },
     {
       "id": "admin.entities.delete_named_confirm",
       "text": "“{name}” and its version history will be deleted. This cannot be undone."
     },
     {
+      "id": "admin.entities.delete_title_named",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.entities.deleted",
+      "text": "Entity deleted."
+    },
+    {
       "id": "admin.entities.done",
       "text": "Done"
+    },
+    {
+      "id": "admin.entities.draft_created",
+      "text": "Draft created. Start writing below."
+    },
+    {
+      "id": "admin.entities.draft_fail",
+      "text": "The draft could not be created: {reason}"
+    },
+    {
+      "id": "admin.entities.draft_type_body",
+      "text": "Choose a post or a page to start."
+    },
+    {
+      "id": "admin.entities.dup_fail",
+      "text": "The copy could not be created."
+    },
+    {
+      "id": "admin.entities.dup_fail_reason",
+      "text": "The copy could not be created: {reason}"
+    },
+    {
+      "id": "admin.entities.dup_no_name",
+      "text": "A copy could not be named: every copy address is already used. Rename or delete an older copy."
+    },
+    {
+      "id": "admin.entities.dup_unsupported",
+      "text": "This kind of entry cannot be duplicated."
     },
     {
       "id": "admin.entities.duplicate",
@@ -1205,6 +1253,10 @@
       "text": "No entities match"
     },
     {
+      "id": "admin.entities.entry_load_fail",
+      "text": "The entry could not be loaded."
+    },
+    {
       "id": "admin.entities.export_csv",
       "text": "Export CSV"
     },
@@ -1225,6 +1277,10 @@
       "text": "Change the generated address (untitled-...) under Details before publishing."
     },
     {
+      "id": "admin.entities.has_children",
+      "text": "That entity has child entities: move or delete them first."
+    },
+    {
       "id": "admin.entities.held_extras",
       "text": "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."
     },
@@ -1243,6 +1299,14 @@
     {
       "id": "admin.entities.held_unpublish",
       "text": "the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.invalid_status",
+      "text": "Invalid status"
+    },
+    {
+      "id": "admin.entities.invalid_status_body",
+      "text": "Choose published, draft or archived."
     },
     {
       "id": "admin.entities.list_desc",
@@ -1543,6 +1607,22 @@
     {
       "id": "admin.entities.status_archived",
       "text": "Archived"
+    },
+    {
+      "id": "admin.entities.status_change_fail",
+      "text": "The status could not be changed."
+    },
+    {
+      "id": "admin.entities.status_changed_archived",
+      "text": "Status changed to archived."
+    },
+    {
+      "id": "admin.entities.status_changed_draft",
+      "text": "Status changed to draft."
+    },
+    {
+      "id": "admin.entities.status_changed_published",
+      "text": "Status changed to published."
     },
     {
       "id": "admin.entities.status_choose",
