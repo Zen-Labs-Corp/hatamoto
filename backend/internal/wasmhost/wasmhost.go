@@ -743,6 +743,16 @@ func WithFreshInstance(ctx context.Context) context.Context {
 	return context.WithValue(ctx, freshKey{}, true)
 }
 
+type retrySafeKey struct{}
+
+// WithRetrySafe marks ctx so Call may run the export a second time, on a new
+// instance, when the guest traps: the caller says repeating the call changes
+// nothing (a GET route). Filters (filter_*) and template funcs (func_*) are
+// always repeatable; actions and other routes are never run twice.
+func WithRetrySafe(ctx context.Context) context.Context {
+	return context.WithValue(ctx, retrySafeKey{}, true)
+}
+
 // errorObserver is the process-wide callback set by SetErrorObserver.
 var errorObserver atomic.Pointer[func(plugin string)]
 
@@ -888,11 +898,23 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		}
 	}
 	run()
-	if isClosedErr(callErr) && !isResetErr(callErr) {
-		// The instance never ran (the check is the first thing the call
+	closedRetry := isClosedErr(callErr) && !isResetErr(callErr)
+	// A guest that threw (a trap: the Go runtime inside it died, an
+	// unreachable, an out-of-bounds access) leaves an instance that is not
+	// trusted again; when repeating the call is safe, it runs once more on a
+	// new one. A timeout is not a throw and is never repeated, so a hang costs
+	// no more than before.
+	trapRetry := !closedRetry && isTrap(callErr) && ctx.Err() == nil && callerCtx.Err() == nil &&
+		repeatable(callerCtx, export)
+	if closedRetry || trapRetry {
+		// A closed instance never ran (the check is the first thing the call
 		// does), so one retry on a fresh instance is safe. The slot stays
 		// held across it.
-		p.discardClosed(export, inst)
+		if closedRetry {
+			p.discardClosed(export, inst)
+		} else {
+			p.discardTrapped(export, inst, callErr)
+		}
 		startCtx, cancelStart := context.WithTimeout(callerCtx, maxStartWait)
 		var err error
 		inst, err = p.newInstance(startCtx)
@@ -988,6 +1010,32 @@ func (p *plugin) release(inst *extism.Plugin) {
 	if !p.tryPushPooled(inst) {
 		_ = inst.Close(context.Background())
 	}
+}
+
+// discardTrapped drops an instance whose guest threw, before its call is run
+// again on a new one.
+func (p *plugin) discardTrapped(export string, inst *extism.Plugin, err error) {
+	p.discarded.Add(1)
+	_ = inst.Close(context.Background())
+	first, _, _ := strings.Cut(err.Error(), "\n")
+	p.log.Warn("wasmhost: guest trapped, repeating the call on a new instance",
+		slog.String("export", export), slog.String("error", first))
+}
+
+// isTrap reports whether err is wazero's report of a guest that trapped.
+func isTrap(err error) bool {
+	return err != nil && strings.HasPrefix(err.Error(), "wasm error:")
+}
+
+// repeatable reports whether export may run twice for one call: filters and
+// template funcs are pure by contract, and a caller can vouch for the rest
+// (WithRetrySafe). Actions and other routes may have side effects.
+func repeatable(ctx context.Context, export string) bool {
+	if strings.HasPrefix(export, "filter_") || strings.HasPrefix(export, "func_") {
+		return true
+	}
+	v, _ := ctx.Value(retrySafeKey{}).(bool)
+	return v
 }
 
 // discardClosed drops an instance whose module is already closed.

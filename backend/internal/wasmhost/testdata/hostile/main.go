@@ -215,3 +215,31 @@ func version() int32 {
 	pdk.OutputString(v)
 	return 0
 }
+
+// The three exports below answer on an instance's first call of that export and
+// trap from its second on, so a call that reaches a pooled instance traps and
+// one on a new instance does not.
+var uses = map[string]int{}
+
+func trapOnReuse(kind string) int32 {
+	uses[kind]++
+	if uses[kind] > 1 {
+		var m map[string]int
+		m["x"] = 1
+	}
+	pdk.OutputString("ok")
+	return 0
+}
+
+//go:wasmexport filter_trap_on_reuse
+func filterTrapOnReuse() int32 { return trapOnReuse("filter") }
+
+// on_trap_on_reuse is an action, which has side effects.
+//
+//go:wasmexport on_trap_on_reuse
+func onTrapOnReuse() int32 { return trapOnReuse("on") }
+
+// route_trap_on_reuse is a route.
+//
+//go:wasmexport route_trap_on_reuse
+func routeTrapOnReuse() int32 { return trapOnReuse("route") }

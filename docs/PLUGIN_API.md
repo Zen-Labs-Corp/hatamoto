@@ -341,7 +341,10 @@ A filter that returns a non-zero status, traps, runs out of memory, exceeds its
 timeout, or returns output that does not decode leaves the value **unchanged**
 (as it was before that plugin) and is logged; the request goes on, and the
 other plugins still run. An action failure is logged. The instance that failed
-is discarded, never reused. An empty output from a filter means "unchanged". A guest that only reports an
+is discarded, never reused. When the guest traps (the Go runtime inside it dies, an
+`unreachable`, an out-of-bounds access) in a filter, a template func or a `GET` or `HEAD` route,
+the call is run once more on a new instance before it counts as a failure; a timeout is not
+repeated, and actions and `POST` routes are never run twice. An empty output from a filter means "unchanged". A guest that only reports an
 ordinary error (error message plus non-zero status, no trap) keeps its
 instance. A hook that traps or times out 3 calls in a row is switched off for
 5 seconds; each time it fails again right after the pause, the pause doubles, up to
