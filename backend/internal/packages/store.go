@@ -353,11 +353,17 @@ func (s *Store) ThemeSettings(ctx context.Context, theme string) (jsontext.Value
 // PutThemeSettings stores a theme's settings object.
 func (s *Store) PutThemeSettings(ctx context.Context, theme string, v jsontext.Value) error {
 	return database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO hatamoto_theme_settings (theme, settings) VALUES ($1, $2::jsonb)
-			ON CONFLICT (theme) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`, theme, []byte(v)); err != nil {
-			return err
-		}
-		return refindex.SyncThemeTx(ctx, tx, theme)
+		return PutThemeSettingsTx(ctx, tx, theme, v)
 	})
+}
+
+// PutThemeSettingsTx stores a theme's settings object inside tx and syncs the
+// reference index.
+func PutThemeSettingsTx(ctx context.Context, tx pgx.Tx, theme string, v jsontext.Value) error {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO hatamoto_theme_settings (theme, settings) VALUES ($1, $2::jsonb)
+		ON CONFLICT (theme) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`, theme, []byte(v)); err != nil {
+		return err
+	}
+	return refindex.SyncThemeTx(ctx, tx, theme)
 }
