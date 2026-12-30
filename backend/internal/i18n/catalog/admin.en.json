@@ -6114,6 +6114,10 @@
       "text": "Code"
     },
     {
+      "id": "admin.js.ed_lbl_fact",
+      "text": "Fact"
+    },
+    {
       "id": "admin.js.ed_lbl_image",
       "text": "Image"
     },
