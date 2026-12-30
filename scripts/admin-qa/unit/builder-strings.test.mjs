@@ -84,6 +84,9 @@ const pack = {
   "admin.js.bs_es_gallery_unnamed_n": "[p] {n} unnamed",
   "admin.js.bs_es_link_interactive": "[p] inside {name}",
   "admin.js.bs_es_anchor_hint": "[p] anchor hint",
+  "admin.js.bs_bp_at": "[p] {state} @ {device}",
+  "admin.js.bs_bp_device_max": "[p] {device} max {px}",
+  "admin.js.bs_sn_pt": "[p] pt",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -152,7 +155,7 @@ test("history labels and the History panel rows read the pack", async () => {
   const d = (ops, label = "") => derive(ops, before, { kindName, label });
   assert.equal(d([{ op: "insert", parent: "", index: 0, node: { id: "n", t: "heading" } }], "Insert"), "[p] ins Heading");
   assert.equal(d([{ op: "remove", id: "c" }, { op: "remove", id: "h" }]), "[p] del 2");
-  assert.equal(d([{ op: "setStyle", id: "h", bp: "md", key: "color", value: "x" }], "Style"), "[p] Text colour/Tablet");
+  assert.equal(d([{ op: "setStyle", id: "h", bp: "md", key: "color", value: "x" }], "Style"), "[p] Text colour/[p] Tab");
   const rows = historyRows({ past: [{ label: "Insert", t: 0 }], future: [] }, 300000);
   assert.deepEqual(rows.map((r) => r.label), ["[p] Original", "[p] Insert"]);
   assert.equal(ago(300000), "[p] 5m");
@@ -226,7 +229,7 @@ test("the property menu and the inspector header read the pack", async () => {
   const items = menuModel({ device: "base", setAt: (bp) => bp === "sm", data: true });
   assert.equal(items.at(-1).text, "[p] data…");
   assert.ok(items.find((i) => i.bp === "sm").text.startsWith("[p] "));
-  assert.equal(items.find((i) => i.bp === "md").text.startsWith("[p] "), false);
+  assert.equal(items.find((i) => i.bp === "md").text, "[p] Tab (≤1024px)");
   const el = (tag) => {
     const e = { tag, attrs: {}, kids: [], textContent: "", classList: { toggle() {}, add() {}, contains: () => false }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; }, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, addEventListener() {}, querySelector: () => null, hidePopover() {} };
     return e;
@@ -345,7 +348,24 @@ test("the Style tab status sentences and Show on labels read the pack", () => {
   assert.equal(pack["admin.js.bs_st_inherited_from"], "[p] from {from} {value}");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];
+test("breakpoint, state and base property names read the pack at call time", async () => {
+  const { BP_NAME, DEVICE_LABEL, atLabel, NAMES } = await import(new URL("../../../backend/web/admin/js/builder/bp.js", import.meta.url));
+  assert.equal(BP_NAME.md, "[p] Tab");
+  assert.equal(DEVICE_LABEL.sm, "[p] [p] Ph max 640");
+  assert.equal(atLabel("md:hover"), "[p] [p] hover @ [p] Tab");
+  assert.equal(atLabel("base"), "Desktop");
+  assert.equal(NAMES.pt, "[p] pt");
+  assert.equal(NAMES.pb, "Padding bottom");
+  owner = "none";
+  try {
+    assert.equal(BP_NAME.md, "Tablet");
+    assert.equal(NAMES.pt, "Padding top");
+  } finally {
+    owner = "[data-hm-bs-t]";
+  }
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

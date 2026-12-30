@@ -4,7 +4,7 @@
 // Every change goes through the screen's callbacks as a store command.
 import { h } from "@hm/builder/dom";
 import { locate, siblings, find } from "@hm/builder/store";
-import { BPS, hiddenAt } from "@hm/builder/bp";
+import { BPS, hiddenAt, deviceName } from "@hm/builder/bp";
 import { isCollapsed, rowIdOf, sectionOf } from "@hm/builder/selinfo";
 import { refLabel } from "@hm/builder/reuseops";
 import { makeKindNames, SEP } from "@hm/builder/kindnames";
@@ -128,8 +128,6 @@ export function nameSource(node, top = true) {
   return { value: inner ? given(inner) : given(node), inner: inner?.id ?? null };
 }
 
-/** The device's name through the pack (BP_NAME is the English fallback). */
-const deviceName = (bp) => (bp === "md" ? tx(bsT(), "admin.js.bs_ck_tablet", "Tablet") : bp === "sm" ? tx(bsT(), "admin.js.bs_ck_phone", "Phone") : tx(bsT(), "admin.js.bs_ck_desktop", "Desktop"));
 const pluralBlocks = (n) => txn(bsT(), "admin.js.bs_nav_n_blocks", n, "{n} blocks", "{n} block");
 
 /** A section row's meta line: "N blocks · <background>", or "Hidden on <Devices>" in place of the background ("Hidden" when every device; quiet: the background only, for a row that already carries the Hidden pill; colourOf(token) -> "#hex" | null names the hex a token background stands for). A section without blocks reads "Empty", so every section row has two lines; the background is omitted when none is set. "" for other rows. */

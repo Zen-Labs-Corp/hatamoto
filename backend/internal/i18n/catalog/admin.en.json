@@ -814,6 +814,14 @@
       "text": "Customer quote"
     },
     {
+      "id": "admin.js.bs_bp_at",
+      "text": "{state}, {device}"
+    },
+    {
+      "id": "admin.js.bs_bp_device_max",
+      "text": "{device} ≤{px}"
+    },
+    {
       "id": "admin.js.bs_call_failed",
       "text": "That did not work. Try again."
     },
@@ -3309,6 +3317,14 @@
       "text": "Align content"
     },
     {
+      "id": "admin.js.bs_sn_ai",
+      "text": "Align items"
+    },
+    {
+      "id": "admin.js.bs_sn_as",
+      "text": "Align self"
+    },
+    {
       "id": "admin.js.bs_sn_aspect",
       "text": "Aspect ratio"
     },
@@ -3319,6 +3335,10 @@
     {
       "id": "admin.js.bs_sn_bc",
       "text": "Border colour"
+    },
+    {
+      "id": "admin.js.bs_sn_bg",
+      "text": "Background"
     },
     {
       "id": "admin.js.bs_sn_bgatt",
@@ -3385,12 +3405,24 @@
       "text": "Column gap"
     },
     {
+      "id": "admin.js.bs_sn_color",
+      "text": "Text colour"
+    },
+    {
+      "id": "admin.js.bs_sn_cols",
+      "text": "Columns"
+    },
+    {
       "id": "admin.js.bs_sn_contrast",
       "text": "Contrast"
     },
     {
       "id": "admin.js.bs_sn_cs",
       "text": "Column start"
+    },
+    {
+      "id": "admin.js.bs_sn_dir",
+      "text": "Direction"
     },
     {
       "id": "admin.js.bs_sn_display",
@@ -3405,12 +3437,20 @@
       "text": "Image fit"
     },
     {
+      "id": "admin.js.bs_sn_fs",
+      "text": "Font size"
+    },
+    {
       "id": "admin.js.bs_sn_fst",
       "text": "Font style"
     },
     {
       "id": "admin.js.bs_sn_fw",
       "text": "Font weight"
+    },
+    {
+      "id": "admin.js.bs_sn_gap",
+      "text": "Gap"
     },
     {
       "id": "admin.js.bs_sn_grad",
@@ -3429,8 +3469,16 @@
       "text": "Height"
     },
     {
+      "id": "admin.js.bs_sn_hide",
+      "text": "Hide on"
+    },
+    {
       "id": "admin.js.bs_sn_hue",
       "text": "Hue rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_jc",
+      "text": "Justify"
     },
     {
       "id": "admin.js.bs_sn_js",
@@ -3453,6 +3501,18 @@
       "text": "Max height"
     },
     {
+      "id": "admin.js.bs_sn_maxw",
+      "text": "Max width"
+    },
+    {
+      "id": "admin.js.bs_sn_mb",
+      "text": "Margin bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_minh",
+      "text": "Min height"
+    },
+    {
       "id": "admin.js.bs_sn_minw",
       "text": "Min width"
     },
@@ -3463,6 +3523,10 @@
     {
       "id": "admin.js.bs_sn_mr",
       "text": "Margin right"
+    },
+    {
+      "id": "admin.js.bs_sn_mt",
+      "text": "Margin top"
     },
     {
       "id": "admin.js.bs_sn_objpos",
@@ -3481,8 +3545,28 @@
       "text": "Overflow"
     },
     {
+      "id": "admin.js.bs_sn_pb",
+      "text": "Padding bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_pl",
+      "text": "Padding left"
+    },
+    {
       "id": "admin.js.bs_sn_pos",
       "text": "Position"
+    },
+    {
+      "id": "admin.js.bs_sn_pr",
+      "text": "Padding right"
+    },
+    {
+      "id": "admin.js.bs_sn_pt",
+      "text": "Padding top"
+    },
+    {
+      "id": "admin.js.bs_sn_radius",
+      "text": "Corners"
     },
     {
       "id": "admin.js.bs_sn_rbl",
@@ -3503,6 +3587,10 @@
     {
       "id": "admin.js.bs_sn_rot",
       "text": "Rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_rows",
+      "text": "Rows"
     },
     {
       "id": "admin.js.bs_sn_rs",
@@ -3539,6 +3627,14 @@
     {
       "id": "admin.js.bs_sn_sky",
       "text": "Skew Y"
+    },
+    {
+      "id": "admin.js.bs_sn_span",
+      "text": "Column span"
+    },
+    {
+      "id": "admin.js.bs_sn_ta",
+      "text": "Text align"
     },
     {
       "id": "admin.js.bs_sn_td",
@@ -3579,6 +3675,14 @@
     {
       "id": "admin.js.bs_sn_ty",
       "text": "Move Y"
+    },
+    {
+      "id": "admin.js.bs_sn_w",
+      "text": "Width"
+    },
+    {
+      "id": "admin.js.bs_sn_wrap",
+      "text": "Wrap"
     },
     {
       "id": "admin.js.bs_sn_z",
