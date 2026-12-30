@@ -1,9 +1,10 @@
 package form
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 func autocompleteProblem(s string) (msg string) {
@@ -99,15 +100,15 @@ func TestValidateDefinitionAutocomplete(t *testing.T) {
 
 func TestFormFieldAutocompleteJSON(t *testing.T) {
 	t.Parallel()
-	b, err := json.Marshal(FormField{ID: "a", Type: FieldTypeText, Autocomplete: "name"})
+	b, err := jsonx.Marshal(FormField{ID: "a", Type: FieldTypeText, Autocomplete: "name"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var f FormField
-	if err := json.Unmarshal(b, &f); err != nil || f.Autocomplete != "name" {
+	if err := jsonx.Unmarshal(b, &f); err != nil || f.Autocomplete != "name" {
 		t.Fatalf("round trip: %v %q", err, f.Autocomplete)
 	}
-	b, _ = json.Marshal(FormField{ID: "a"})
+	b, _ = jsonx.Marshal(FormField{ID: "a"})
 	if strings.Contains(string(b), "autocomplete") {
 		t.Errorf("empty token serialised: %s", b)
 	}
