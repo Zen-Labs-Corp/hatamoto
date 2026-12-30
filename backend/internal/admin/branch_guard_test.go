@@ -180,7 +180,10 @@ func TestBranchAuditRelabelsLiveActions(t *testing.T) {
 	g.a.audit(onBranch, AuditRedirectDeleted, "r1", map[string]any{"source": "/old"})
 	g.a.audit(onBranch, AuditMediaUploaded, "m1", nil)
 	g.a.audit(live, AuditRedirectDeleted, "r2", nil)
-	if len(got) != 3 {
+	g.a.audit(onBranch, AuditUserPasswordChanged, "u1", nil)
+	g.a.audit(onBranch, "user.totp.disable", "u1", nil)
+	g.a.audit(onBranch, "mcp_oauth.consent", "c1", nil)
+	if len(got) != 6 {
 		t.Fatalf("events = %+v", got)
 	}
 	if e := got[0]; e.Action != "branch.save" || e.Detail["action"] != AuditRedirectDeleted || e.Detail["branch"] != b.ID.String() || e.Target != "r1" {
@@ -191,5 +194,10 @@ func TestBranchAuditRelabelsLiveActions(t *testing.T) {
 	}
 	if got[2].Action != AuditRedirectDeleted {
 		t.Errorf("a live delete audited as %q, want it unchanged", got[2].Action)
+	}
+	for i, want := range []string{AuditUserPasswordChanged, "user.totp.disable", "mcp_oauth.consent"} {
+		if got[3+i].Action != want {
+			t.Errorf("security action %q on a branch audited as %q, want it unchanged", want, got[3+i].Action)
+		}
 	}
 }

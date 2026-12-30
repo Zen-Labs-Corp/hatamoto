@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"net/http"
-	"strings"
 	"time"
 
 	"hatamoto.dev/core/internal/middleware"
@@ -37,15 +36,23 @@ func (a *Admin) audit(r *http.Request, action, target string, detail map[string]
 	a.deps.Audit(r.Context(), e)
 }
 
-// branchLive lists the actions that stay live on a branch: an upload writes the live library on purpose.
-var branchLive = map[string]bool{AuditMediaUploaded: true, "media.svg.upload": true}
+// branchContent lists the content actions a branch save produces. Only these are relabelled on a branch; every
+// other action (account security, settings, publishing, uploads) keeps its real label.
+var branchContent = map[string]bool{
+	"entity.create": true, "entity.update": true, "entity.delete": true,
+	AuditTermCreated: true, AuditTermUpdated: true, AuditTermDeleted: true,
+	AuditMenuCreated: true, AuditMenuUpdated: true, AuditMenuDeleted: true,
+	AuditMenuItemCreated: true, AuditMenuItemUpdated: true, AuditMenuItemDeleted: true, AuditMenuItemsReordered: true,
+	AuditRedirectCreated: true, AuditRedirectUpdated: true, AuditRedirectDeleted: true,
+	AuditMediaUpdated: true, AuditMediaDeleted: true,
+}
 
 // branchAudit relabels a content action as "branch.save" while the request works on a branch, so the audit log
 // never shows a live-looking "Deleted redirect" for a change that only sits on the branch. The original action
 // and the branch go in the detail.
 func branchAudit(r *http.Request, action string, detail map[string]any) (string, map[string]any) {
 	br := branchFrom(r.Context())
-	if br == nil || branchLive[action] || strings.HasPrefix(action, "branch.") {
+	if br == nil || !branchContent[action] {
 		return action, detail
 	}
 	out := map[string]any{"branch": br.B.ID.String(), "branch_name": br.B.Name, "action": action}
