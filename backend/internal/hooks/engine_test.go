@@ -390,3 +390,46 @@ func TestFilterPanicNotHiddenBehindFailureLine(t *testing.T) {
 		t.Fatalf("want a failed and a panicked line:\n%s", out)
 	}
 }
+
+// Under a deadline each filter gets its fair share of what is left. A filter
+// that has nothing to do for the value is not called and does not take a share:
+// the one that works gets the time of the whole chain, not a third of it.
+func TestFairShareIgnoresFiltersWithNothingToDo(t *testing.T) {
+	e := testEngine()
+	var budget time.Duration
+	idle := func(any) bool { return false }
+	called := 0
+	e.AddFilterWhen("f", 0, idle, func(_ context.Context, v any) (any, error) { called++; return v, nil })
+	e.AddFilterWhen("f", 1, func(any) bool { return true }, func(ctx context.Context, v any) (any, error) {
+		dl, _ := ctx.Deadline()
+		budget = time.Until(dl)
+		return v, nil
+	})
+	e.AddFilterWhen("f", 2, idle, func(_ context.Context, v any) (any, error) { called++; return v, nil })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Millisecond)
+	defer cancel()
+	e.Apply(ctx, "f", 1)
+	if called != 0 {
+		t.Fatalf("idle filters were called %d times", called)
+	}
+	if budget < 500*time.Millisecond {
+		t.Fatalf("the working filter got %s of 600ms, want nearly all of it", budget)
+	}
+
+	// Filters without a check still split the time evenly.
+	e = testEngine()
+	for range 3 {
+		e.AddFilter("f", 0, func(ctx context.Context, v any) (any, error) {
+			if dl, _ := ctx.Deadline(); budget == 0 {
+				budget = time.Until(dl)
+			}
+			return v, nil
+		})
+	}
+	budget = 0
+	e.Apply(ctx, "f", 1)
+	if budget > 250*time.Millisecond {
+		t.Fatalf("first of three plain filters got %s of ~600ms, want about a third", budget)
+	}
+}

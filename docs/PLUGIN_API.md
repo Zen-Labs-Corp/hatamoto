@@ -347,13 +347,16 @@ instance. A hook that traps or times out 3 calls in a row is switched off for
 5 seconds; each time it fails again right after the pause, the pause doubles, up to
 30 seconds, and one successful call resets it (logged when it opens; calls fail open at
 once), per plugin and hook. Waiting for a free instance and starting one never count
-toward the timeout.
+toward the timeout. The guest's own runtime start (a Go plugin's `_initialize`) runs inside
+the first call of a new instance, so that first call gets up to 1 second on top of the hook's timeout.
 
 **Exception:** `access.check` fails closed: any failure serves the teaser of a gated entry, never the body (see [Access provider](#access-provider-sdk-031)). `access.visitor` fails to public: any failure answers `{"level":"public","tiers":[]}`, as if the visitor held nothing (see [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032)). `access.gate` fails open: any failure leaves the gate section as it was (see [Access provider](#access-provider-sdk-031)).
 
 When a request runs several filters under one deadline (page head, JSON-LD,
 sitemap), each filter gets at most its fair share of the time that is left, so
-a slow plugin cannot starve the ones after it.
+a slow plugin cannot starve the ones after it. A plugin that has nothing to do for the
+request (a `render.page` filter whose paths do not match, a `builder.data` filter with no
+request for its sources) is not called and takes no share.
 
 The one deliberate exception is `entity.before_save`, which runs only while the plugin holds the `entities.filter` permission: set the error message to
 `hatamoto:reject:<reason>` and return non-zero to **refuse the save** (HTTP 422

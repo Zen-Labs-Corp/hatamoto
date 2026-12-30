@@ -20,7 +20,12 @@
 
 - **What.** Form notifications and the digest of automatic updates go to the owner's own address. The email log now keeps that address only masked (`a***@e***.com`), as it already did for mail to visitors. The first daily purge after the upgrade masks the entries already stored.
 - **Compatibility.** An entry with a masked address has no Resend, so the digest mail can no longer be sent again from the log. The form notification never had a stored body.
+
 - **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: plugin hooks keep their time under a burst of page loads
+
+- **What.** At a few hundred page loads at once, plugin hooks (builder data, JSON-LD, head output) could time out and be switched off for a while. Two causes are fixed. The first call on a new plugin instance runs the plugin's own runtime start inside the hook's timeout; that call now gets up to one second more. And a deadline shared by several plugins on a hook (the 500 ms of builder data, for one) was split among every plugin on the hook, including those with nothing to do for the page; now only plugins that have work take a share.
 
 ## Next release: a WordPress import says plainly what is missing
 

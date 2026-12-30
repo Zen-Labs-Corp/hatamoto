@@ -425,6 +425,8 @@ func (r *Runtime) register(m sdk.Manifest) []string {
 				reg.AddFilter(hook, 0, r.accessGateFilter(m, r.filter(name, export)))
 			} else if hook == sdk.AnswersRewriteF.Name {
 				reg.AddFilter(hook, 0, r.answersRewriteFilter(m, r.filter(name, export)))
+			} else if fr, ok := reg.(hooks.FilterRegistrar); ok && r.hookWants(m, hook) != nil {
+				fr.AddFilterWhen(hook, 0, r.hookWants(m, hook), r.hookFilter(m, hook, export))
 			} else {
 				reg.AddFilter(hook, 0, r.hookFilter(m, hook, export))
 			}
