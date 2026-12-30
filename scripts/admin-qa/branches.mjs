@@ -1,5 +1,7 @@
 // Branches (A1, A2, A4): the top-bar switcher, the strip, saves that go to the branch (content and site settings), live-only areas and the cap.
 // A1, A2, A4 of br-conflicts: the grouped Branch page with Live (now) and Branch columns, Keep branch, Take live, Edit and the Conflicts count.
+// A1, A3, A4, A5 of br-merge: Merge into live, Undo merge, Discard, review and the settings reason on Approve, with a
+// keyboard pass over each dialog.
 // Owner makes the branch, edits a published page and a menu on it and checks that a visitor with no cookies sees no
 // change. A seeded editor (QA_EDITOR_EMAIL) then switches to the same branch and sees the strip.
 // Run: SHOTS=<dir> bash scripts/admin-qa/run-local.sh branches.mjs   Exit 1 on any problem.
@@ -24,6 +26,7 @@ const check = (ok, msg, detail = "") => {
 
 const OWNER = process.env.QA_EMAIL || "owner@qa.test";
 const EDITOR = process.env.QA_EDITOR_EMAIL || "editor@qa.test";
+const EDITOR2 = process.env.QA_EDITOR2_EMAIL || "editor2@qa.test";
 const BRANCH = "QA branch";
 const PAGE = process.env.QA_PAGE_NAME || "About";
 const NEW_TITLE = "About us";
@@ -269,6 +272,208 @@ await e.click('[popovertarget="hm-branchswitch"]');
 await Promise.all([e.waitForNavigation({ waitUntil: "load" }), e.locator("#hm-branchswitch button", { hasText: BRANCH }).first().click()]);
 await e.goto(`${base}${admin}/entities`);
 check((await stripText(e)).includes(`Editing branch ${BRANCH}`), "the editor gets the strip after switching", await stripText(e));
+
+// Merge, undo, discard and review (A1, A3, A4, A5). Each person has a session of their own, so the owner's earlier
+// branch stays as it is and the shots below show these branches only.
+const MERGE_BRANCH = "QA merge";
+const MERGED_TITLE = "QA merged title";
+const MERGED_MENU = " (merged)";
+const MERGED_COLOUR = "#0f766e";
+const flash = async (page) => ((await page.locator("#hm-toasts, #hm-toasts-alert, [data-hm-flash]").allInnerTexts()).join(" ") + " " + (await page.locator("main").innerText())).replace(/\s+/g, " ");
+
+// Creates a branch from the switcher; the session is on it afterwards.
+async function newBranch(page, name) {
+  await page.goto(`${base}${admin}/entities`);
+  await page.click('[popovertarget="hm-branchswitch"]');
+  await page.click('[data-hm-open="hm-branch-new"]');
+  await page.fill("#hm-branch-new-name", name);
+  await Promise.all([page.waitForLoadState("load"), page.click('button[form="hm-branch-new-form"]')]);
+  await page.waitForLoadState("load");
+}
+// Puts a person's session on an open branch, from the switcher.
+async function switchTo(page, name) {
+  await page.goto(`${base}${admin}/entities`);
+  await page.click('[popovertarget="hm-branchswitch"]');
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.locator("#hm-branchswitch button", { hasText: name }).first().click()]);
+}
+// The Branches list shows active branches; the page of one is a click away.
+async function openBranch(page, name, closed = false) {
+  await page.goto(`${base}${admin}/branches${closed ? "?closed=1" : ""}`);
+  await page.locator("main a", { hasText: name }).first().click();
+  await page.waitForLoadState("load");
+  return page.url();
+}
+// The password page that merge and undo ask for first; it lasts a few minutes.
+async function confirmPassword(page) {
+  await page.goto(`${base}${admin}/sudo`);
+  await page.fill("#password", password);
+  await Promise.all([page.waitForURL((u) => !u.pathname.endsWith("/sudo")), page.getByRole("button", { name: "Confirm" }).click()]);
+}
+const opener = (page, id) => page.locator(`[data-hm-open="${id}"]`);
+const dialogOf = (page, id) => page.locator(`dialog#${id}`);
+// Keyboard: Enter on the button opens the dialog, Escape closes it and focus is back on the button.
+async function keyboardRoundTrip(page, id) {
+  await opener(page, id).focus();
+  await page.keyboard.press("Enter");
+  await dialogOf(page, id).waitFor({ state: "visible", timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await dialogOf(page, id).waitFor({ state: "hidden", timeout: 5000 });
+  const back = await page.evaluate((i) => document.activeElement?.getAttribute("data-hm-open") === i, id);
+  check(back, `Escape closes the ${id} dialog and focus returns to its button`);
+}
+// Opens a dialog with its button, checks the text, takes the shot and confirms.
+async function confirmDialog(page, id, shotName, ...wants) {
+  await opener(page, id).click();
+  await dialogOf(page, id).waitFor({ state: "visible", timeout: 5000 });
+  const body = (await dialogOf(page, id).innerText()).replace(/\s+/g, " ");
+  for (const w of wants) check(w instanceof RegExp ? w.test(body) : body.includes(w), `the ${id} dialog says ${w}`, body);
+  await shot(page, shotName);
+  await Promise.all([page.waitForLoadState("load"), page.locator(`dialog#${id} button[form="${id}-form"]`).click()]);
+  await page.waitForLoadState("load");
+}
+
+const ownerLive = await session(OWNER); // on Live: the review switch is a live-only screen
+const editorA = await session(EDITOR);
+const editorB = await session(EDITOR2);
+const homeBeforeMerge = await publicHtml("/");
+const aboutBeforeMerge = await publicHtml("/about");
+
+// A1: a branch with a page, a menu and a theme colour is merged into live.
+await newBranch(p, MERGE_BRANCH);
+await p.goto(pageEdit);
+await p.locator("main form #name").first().fill(MERGED_TITLE);
+await saveToBranch(p);
+await p.goto(base + menuHref);
+const menuNameField = p.locator("main form #name").first();
+const liveMenuName = await menuNameField.inputValue();
+await menuNameField.fill(liveMenuName + MERGED_MENU);
+await saveToBranch(p);
+await p.goto(`${base}${admin}/theme/colours`);
+await p.locator("#primary").fill(MERGED_COLOUR);
+await Promise.all([p.waitForLoadState("load"), p.getByRole("button", { name: "Save to branch" }).first().click()]);
+await p.waitForLoadState("load");
+const mergeUrl = await openBranch(p, MERGE_BRANCH);
+check((await text(p)).includes("Site settings"), "the merge branch holds the colour");
+await keyboardRoundTrip(p, "branch-merge");
+await confirmPassword(p);
+await p.goto(mergeUrl);
+await confirmDialog(p, "branch-merge", "20-merge-dialog.png", /page/, /menu/, /site setting/, "30 days");
+const mergedPage = await text(p);
+check(/Merged/.test(mergedPage) && /undo the merge until/i.test(mergedPage), "the Branch page shows Merged and the undo date", mergedPage.slice(0, 300));
+check((await opener(p, "branch-merge").count()) === 0, "a merged branch has no Merge into live button");
+check((await opener(p, "branch-undo").count()) === 1, "a merged branch offers Undo merge");
+await shot(p, "21-merged.png");
+await p.setViewportSize(sizes[390]);
+await p.goto(mergeUrl);
+await shot(p, "21-merged-mobile.png");
+await p.setViewportSize(sizes[1440]);
+// The live site, in a context with no admin cookie, shows the three changes.
+const aboutMerged = await publicHtml("/about");
+check(aboutMerged.includes(MERGED_TITLE), "a visitor with no cookies sees the merged page title");
+const homeMerged = await publicHtml("/");
+check(homeMerged !== homeBeforeMerge && homeMerged.includes(MERGED_COLOUR), "a visitor sees the merged brand colour on the home page");
+await p.goto(`${base}${admin}/theme/menus`);
+check((await text(p)).includes(liveMenuName + MERGED_MENU), "Menus on Live shows the merged menu name");
+
+// A3: undo puts everything back.
+await p.goto(mergeUrl);
+await keyboardRoundTrip(p, "branch-undo");
+await confirmPassword(p);
+await p.goto(mergeUrl);
+await confirmDialog(p, "branch-undo", "22-undo-dialog.png", "come off the live site");
+check(/Merge undone/.test(await flash(p)), "Undo merge tells the merge is undone", (await flash(p)).slice(0, 200));
+const undone = await text(p);
+check(/undone/i.test(undone) && (await opener(p, "branch-undo").count()) === 0, "the Branch page shows the merge as undone", undone.slice(0, 300));
+check((await publicHtml("/about")) === aboutBeforeMerge, "after Undo the public page is as it was");
+check((await publicHtml("/")) === homeBeforeMerge, "after Undo the home page is as it was");
+await shot(p, "23-undone.png");
+
+// A4: discard a second branch; it leaves the list and comes back with the checkbox.
+const DISCARD_BRANCH = "QA discard";
+await newBranch(p, DISCARD_BRANCH);
+await p.goto(pageEdit);
+await p.locator("main form #name").first().fill("QA discarded title");
+await saveToBranch(p);
+const discardUrl = await openBranch(p, DISCARD_BRANCH);
+await keyboardRoundTrip(p, "branch-discard");
+await confirmDialog(p, "branch-discard", "24-discard-dialog.png", /1 change is deleted/, "audit record stays");
+check(/discarded/i.test(await flash(p)), "Discard branch flashes that the branch is discarded", (await flash(p)).slice(0, 200));
+check((await p.locator("main a", { hasText: DISCARD_BRANCH }).count()) === 0, "a discarded branch is not in the Branches list");
+await shot(p, "25-list-without-discarded.png");
+await p.getByLabel("Show merged and discarded").check({ force: true });
+await Promise.all([p.waitForLoadState("load"), p.getByRole("button", { name: "Apply" }).click()]);
+await p.waitForLoadState("load");
+const closedRow = p.locator("main table tbody tr", { hasText: DISCARD_BRANCH }).first();
+check((await closedRow.count()) === 1 && /Discarded/.test(await closedRow.innerText()), "Show merged and discarded lists the branch as Discarded");
+await shot(p, "26-list-with-discarded.png");
+await p.goto(discardUrl);
+check((await opener(p, "branch-discard").count()) === 0 && (await opener(p, "branch-merge").count()) === 0, "a discarded branch is read-only");
+
+// A5: with review on, an editor sends a branch for review and a second editor approves it.
+await ownerLive.goto(`${base}${admin}/settings/review`);
+await ownerLive.locator("#review_enabled").setChecked(true, { force: true });
+await Promise.all([ownerLive.waitForLoadState("load"), ownerLive.getByRole("button", { name: "Save" }).click()]);
+await ownerLive.waitForLoadState("load");
+await ownerLive.goto(`${base}${admin}/settings/review`);
+check(await ownerLive.locator("#review_enabled").isChecked(), "the review switch is on");
+
+const REVIEW_BRANCH = "QA review";
+await newBranch(editorA, REVIEW_BRANCH);
+await editorA.goto(pageEdit);
+await editorA.locator("main form #name").first().fill("QA reviewed title");
+await saveToBranch(editorA);
+const reviewUrl = await openBranch(editorA, REVIEW_BRANCH);
+check((await opener(editorA, "branch-merge").count()) === 0, "with review on the editor sees no Merge button");
+await keyboardRoundTrip(editorA, "branch-review");
+await confirmDialog(editorA, "branch-review", "27-review-dialog.png", "one request");
+check(/Sent for review/.test(await flash(editorA)), "Send for review tells the request was sent", (await flash(editorA)).slice(0, 200));
+check(/In review/.test(await text(editorA)), "the Branch page shows In review");
+await shot(editorA, "28-in-review.png");
+
+await editorB.goto(`${base}${admin}/branches`);
+check((await editorB.locator("main table tbody tr", { hasText: REVIEW_BRANCH }).first().innerText()).includes("In review"), "the second editor finds the request on the Branches list");
+await openBranch(editorB, REVIEW_BRANCH);
+check((await opener(editorB, "branch-approve").count()) === 1, "the second editor is offered Approve");
+await keyboardRoundTrip(editorB, "branch-approve");
+await confirmDialog(editorB, "branch-approve", "29-approve-dialog.png", "merges the branch into live");
+check(/Approved and merged/.test(await flash(editorB)), "Approve merges the branch", (await flash(editorB)).slice(0, 200));
+check(/Merged/.test(await text(editorB)), "the Branch page shows Merged after the approval");
+check((await publicHtml("/about")).includes("QA reviewed title"), "the approved title is live");
+await shot(editorB, "30-approved-merged.png");
+
+// A5: a branch with a theme colour sent by an editor: Approve is off for a second editor, with the reason.
+const SETTINGS_BRANCH = "QA review settings";
+await newBranch(editorA, SETTINGS_BRANCH);
+await editorA.goto(pageEdit);
+await editorA.locator("main form #name").first().fill("QA settings branch title");
+await saveToBranch(editorA);
+await switchTo(ownerLive, SETTINGS_BRANCH);
+await ownerLive.goto(`${base}${admin}/theme/colours`);
+await ownerLive.locator("#primary").fill("#7c3aed");
+await Promise.all([ownerLive.waitForLoadState("load"), ownerLive.getByRole("button", { name: "Save to branch" }).first().click()]);
+await ownerLive.waitForLoadState("load");
+await ownerLive.goto(`${base}${admin}/branches`);
+await Promise.all([ownerLive.waitForLoadState("load"), strip(ownerLive).getByRole("button", { name: "Switch to Live" }).click()]);
+await openBranch(editorA, SETTINGS_BRANCH);
+await confirmDialog(editorA, "branch-review", "31-settings-review-dialog.png");
+const settingsUrl = await openBranch(editorB, SETTINGS_BRANCH);
+const approveBtn = editorB.getByRole("button", { name: "Approve" }).first();
+check((await approveBtn.count()) === 1 && (await approveBtn.isDisabled()), "Approve is off for a second editor when the branch holds a colour");
+const reason = (await editorB.locator("#branch-approve-reason").innerText().catch(() => "")).replace(/\s+/g, " ");
+check(/that you may not change/.test(reason) && /settings/i.test(reason), "Approve names the settings as the reason", reason);
+await shot(editorB, "32-approve-settings-reason.png");
+await ownerLive.goto(settingsUrl);
+await Promise.all([ownerLive.waitForLoadState("load"), opener(ownerLive, "branch-discard").click().then(() => ownerLive.locator("dialog#branch-discard button[form=\"branch-discard-form\"]").click())]);
+await ownerLive.waitForLoadState("load");
+
+// Put review back off for the sections after this one.
+await ownerLive.goto(`${base}${admin}/settings/review`);
+await ownerLive.locator("#review_enabled").setChecked(false, { force: true });
+await Promise.all([ownerLive.waitForLoadState("load"), ownerLive.getByRole("button", { name: "Save" }).click()]);
+await ownerLive.context().close();
+await editorA.context().close();
+await editorB.context().close();
+await p.goto(`${base}${admin}/entities`);
 
 // The cap: 20 open branches, the 21st is refused.
 await p.goto(`${base}${admin}/branches`);
