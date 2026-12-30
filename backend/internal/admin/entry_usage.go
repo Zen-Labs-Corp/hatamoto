@@ -88,7 +88,7 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 				seenEvery[label] = true
 				p.EveryPage = append(p.EveryPage, label)
 			}
-		case refindex.KindEntity:
+		case refindex.KindEntity, refindex.KindEmbed:
 			if row.Draft || u.EntityID == nil || c.Entities == nil || c.PublicPath == nil {
 				continue
 			}
