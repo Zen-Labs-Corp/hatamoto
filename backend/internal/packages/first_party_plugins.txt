@@ -20,6 +20,7 @@ downloads
 event-calendar
 event-tickets
 feed-reader
+fixtures
 form-alerts
 hn
 link-checker
