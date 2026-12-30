@@ -909,7 +909,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrNotAllowed) {
-			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: sentence(err.Error())})
+			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(a.requestLocalizer(r), err)})
 			return
 		}
 		if errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrRejectedByPlugin) {
