@@ -32,10 +32,10 @@ func (a *Admin) handleBuilderTranslations(w http.ResponseWriter, r *http.Request
 	set, _ := a.multiLocale(r.Context())
 	p, err := a.translationsPanel(r.Context(), r, e, set)
 	if err != nil {
-		a.serverError(w, r, "The translations could not be loaded", err)
+		a.serverErrorT(w, r, msgTranslationsLoadFail, err)
 		return
 	}
-	v := a.NewView(w, r, "Translations")
+	v := a.NewView(w, r, a.T(r, msgEntitiesTabTranslations))
 	v.Data = p
 	a.Render(w, r, http.StatusOK, "entities/buildertranslations", v)
 }

@@ -8,6 +8,13 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Translations panel text read by Go.
+var (
+	msgTranslationsPanelIntro    = i18n.AM("admin.translations.panel_intro", "You are editing the {tag} copy of the {original} original.")
+	msgTranslationsCompareCopies = i18n.AM("admin.translations.compare_copies", "Compare copies")
 )
 
 // translationsPanelData feeds hm/translations: the Translations tab's content
@@ -39,17 +46,18 @@ func (a *Admin) translationsPanel(ctx context.Context, r *http.Request, e *entit
 	if err != nil {
 		return nil, err
 	}
+	l := a.requestLocalizer(r)
 	base := a.translationsURL(e.ID)
 	d := translationsData{}
 	canEdit := canEditTranslations(r)
 	if canEdit {
 		d.Link = &linkDialog{}
 	}
-	a.fillTranslations(ctx, &d, e, members, set.Default(), set)
+	a.fillTranslations(ctx, l, &d, e, members, set.Default(), set)
 	p := &translationsPanelData{Intro: d.Intro, Copies: d.Copies, CopyForms: d.CopyForms}
 	if len(members) > 1 {
 		if orig := entity.OriginalOf(members, set.Default()); orig != nil && orig.ID != e.ID {
-			p.Intro = "You are editing the " + e.Locale + " copy of the " + orig.Locale + " original."
+			p.Intro = l.T(msgTranslationsPanelIntro, i18n.A("tag", e.Locale), i18n.A("original", orig.Locale))
 		}
 	}
 	// The panel is narrow (an aside, a drawer): the Address column would push the
@@ -76,8 +84,8 @@ func (a *Admin) translationsPanel(ctx context.Context, r *http.Request, e *entit
 	}
 	p.Hreflang = strings.Join(seen, ", ")
 	if canEdit {
-		p.Actions = append(p.Actions, ui.Button{Label: "Link an existing page", Icon: "link", Href: base})
+		p.Actions = append(p.Actions, ui.Button{Label: l.T(msgTranslationsLinkExisting), Icon: "link", Href: base})
 	}
-	p.Actions = append(p.Actions, ui.Button{Label: "Compare copies", Href: base})
+	p.Actions = append(p.Actions, ui.Button{Label: l.T(msgTranslationsCompareCopies), Href: base})
 	return p, nil
 }

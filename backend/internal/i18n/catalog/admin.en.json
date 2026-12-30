@@ -11895,6 +11895,178 @@
       "text": "Type to search"
     },
     {
+      "id": "admin.share.back",
+      "text": "Back to sharing"
+    },
+    {
+      "id": "admin.share.caption",
+      "text": "Active preview links"
+    },
+    {
+      "id": "admin.share.col_by",
+      "text": "Made by"
+    },
+    {
+      "id": "admin.share.col_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.share.col_until",
+      "text": "Works until"
+    },
+    {
+      "id": "admin.share.copy_now",
+      "text": "Copy this link now"
+    },
+    {
+      "id": "admin.share.copy_now_body",
+      "text": "It is shown once. Later you will only see the last four characters."
+    },
+    {
+      "id": "admin.share.create_fail",
+      "text": "The link could not be created."
+    },
+    {
+      "id": "admin.share.create_link",
+      "text": "Create link"
+    },
+    {
+      "id": "admin.share.days",
+      "text": "{n} days",
+      "plural": {
+        "one": "{n} day"
+      }
+    },
+    {
+      "id": "admin.share.description",
+      "text": "Anyone with the link can read the last saved draft, without signing in."
+    },
+    {
+      "id": "admin.share.empty_body",
+      "text": "A link you make shows up here."
+    },
+    {
+      "id": "admin.share.empty_title",
+      "text": "No active links"
+    },
+    {
+      "id": "admin.share.err_lifetime",
+      "text": "Pick how long the link works."
+    },
+    {
+      "id": "admin.share.err_too_many",
+      "text": "This page already has {n} active links. Revoke one first.",
+      "plural": {
+        "one": "This page already has {n} active link. Revoke one first."
+      }
+    },
+    {
+      "id": "admin.share.hours",
+      "text": "{n} hours",
+      "plural": {
+        "one": "{n} hour"
+      }
+    },
+    {
+      "id": "admin.share.json_open_fail",
+      "text": "The preview could not be opened."
+    },
+    {
+      "id": "admin.share.json_published",
+      "text": "A published page has no draft preview."
+    },
+    {
+      "id": "admin.share.json_sign_in",
+      "text": "Sign in again to preview."
+    },
+    {
+      "id": "admin.share.json_too_many",
+      "text": "This page already has {n} active preview links. Revoke one under More {sep} Share preview.",
+      "plural": {
+        "one": "This page already has {n} active preview link. Revoke one under More {sep} Share preview."
+      }
+    },
+    {
+      "id": "admin.share.lifetime_legend",
+      "text": "How long the link works"
+    },
+    {
+      "id": "admin.share.link_label",
+      "text": "Preview link"
+    },
+    {
+      "id": "admin.share.link_not_found",
+      "text": "Link not found"
+    },
+    {
+      "id": "admin.share.link_not_found_body",
+      "text": "That link does not exist or was deleted."
+    },
+    {
+      "id": "admin.share.load_fail",
+      "text": "The links could not be loaded."
+    },
+    {
+      "id": "admin.share.make_body",
+      "text": "The page stays a draft. The link stops working when it ends, when you revoke it, and once the page is published, archived or deleted."
+    },
+    {
+      "id": "admin.share.make_title",
+      "text": "Make a link"
+    },
+    {
+      "id": "admin.share.new_link",
+      "text": "Your new link"
+    },
+    {
+      "id": "admin.share.not_made",
+      "text": "The link was not made"
+    },
+    {
+      "id": "admin.share.page_not_found_body",
+      "text": "That page does not exist or was deleted."
+    },
+    {
+      "id": "admin.share.published_body",
+      "text": "There is nothing to preview. Links made earlier stopped working when it was published."
+    },
+    {
+      "id": "admin.share.published_body_url",
+      "text": "There is nothing to preview. Links made earlier stopped working when it was published. The public page is at {url}."
+    },
+    {
+      "id": "admin.share.published_title",
+      "text": "This page is already published"
+    },
+    {
+      "id": "admin.share.revoke",
+      "text": "Revoke"
+    },
+    {
+      "id": "admin.share.revoke_confirm",
+      "text": "Anyone using this link loses access straight away."
+    },
+    {
+      "id": "admin.share.revoke_fail",
+      "text": "The link could not be revoked."
+    },
+    {
+      "id": "admin.share.revoke_link",
+      "text": "Revoke link"
+    },
+    {
+      "id": "admin.share.revoked",
+      "text": "The link no longer works."
+    },
+    {
+      "id": "admin.share.row_label",
+      "text": "link ending {tail}"
+    },
+    {
+      "id": "admin.share.title",
+      "text": "Share a preview of {name}"
+    },
+    {
       "id": "admin.sudo.code_label",
       "text": "Code from your app"
     },
@@ -11996,6 +12168,242 @@
     {
       "id": "admin.tabs.no_match",
       "text": "No match"
+    },
+    {
+      "id": "admin.translations.add_locale",
+      "text": "Add a locale"
+    },
+    {
+      "id": "admin.translations.already_grouped",
+      "text": "That page already has translations. Unlink it first."
+    },
+    {
+      "id": "admin.translations.back",
+      "text": "Back to translations"
+    },
+    {
+      "id": "admin.translations.col_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.translations.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.translations.col_language",
+      "text": "Language"
+    },
+    {
+      "id": "admin.translations.compare_copies",
+      "text": "Compare copies"
+    },
+    {
+      "id": "admin.translations.copies_caption",
+      "text": "Copies of {name} by language"
+    },
+    {
+      "id": "admin.translations.create_aria",
+      "text": "Create {language} {tag} copy"
+    },
+    {
+      "id": "admin.translations.fields_by_language",
+      "text": "Fields by language"
+    },
+    {
+      "id": "admin.translations.grid_caption",
+      "text": "Fields of {name} by language"
+    },
+    {
+      "id": "admin.translations.hidden",
+      "text": "(hidden)"
+    },
+    {
+      "id": "admin.translations.hreflang_caption",
+      "text": "What search engines see for {name}"
+    },
+    {
+      "id": "admin.translations.intro",
+      "text": "Each language keeps its own copy of this page. The original is the copy the others are compared with."
+    },
+    {
+      "id": "admin.translations.languages",
+      "text": "Languages"
+    },
+    {
+      "id": "admin.translations.link_description",
+      "text": "Pick a page of the same type in a language this page does not have yet."
+    },
+    {
+      "id": "admin.translations.link_existing",
+      "text": "Link an existing page"
+    },
+    {
+      "id": "admin.translations.link_fail",
+      "text": "The translations could not be linked."
+    },
+    {
+      "id": "admin.translations.link_page",
+      "text": "Link page"
+    },
+    {
+      "id": "admin.translations.link_refused",
+      "text": "That page cannot be linked: it needs the same type and a locale this page does not have yet."
+    },
+    {
+      "id": "admin.translations.linked",
+      "text": "Linked the page."
+    },
+    {
+      "id": "admin.translations.load_fail",
+      "text": "The translations could not be loaded."
+    },
+    {
+      "id": "admin.translations.make_original",
+      "text": "Make original"
+    },
+    {
+      "id": "admin.translations.no_copy",
+      "text": "no copy"
+    },
+    {
+      "id": "admin.translations.no_copy_hidden",
+      "text": "no copy, hidden"
+    },
+    {
+      "id": "admin.translations.no_languages",
+      "text": "No languages"
+    },
+    {
+      "id": "admin.translations.no_languages_body",
+      "text": "Add languages in the site settings."
+    },
+    {
+      "id": "admin.translations.not_found",
+      "text": "Translation not found"
+    },
+    {
+      "id": "admin.translations.not_found_body",
+      "text": "That translation does not exist or was deleted."
+    },
+    {
+      "id": "admin.translations.nothing_yet",
+      "text": "Nothing yet"
+    },
+    {
+      "id": "admin.translations.nothing_yet_body",
+      "text": "Search engines see a language once its copy is live and the language is public."
+    },
+    {
+      "id": "admin.translations.older",
+      "text": "{date} (older than original)"
+    },
+    {
+      "id": "admin.translations.one_language_body",
+      "text": "Add a second language to keep translated copies of this page side by side."
+    },
+    {
+      "id": "admin.translations.one_language_title",
+      "text": "This site has one language"
+    },
+    {
+      "id": "admin.translations.original",
+      "text": "Original"
+    },
+    {
+      "id": "admin.translations.original_changed",
+      "text": "Changed the original."
+    },
+    {
+      "id": "admin.translations.original_fail",
+      "text": "The original could not be changed."
+    },
+    {
+      "id": "admin.translations.original_first",
+      "text": "Link a translation first, then choose the original."
+    },
+    {
+      "id": "admin.translations.out_of_date",
+      "text": "Out of date"
+    },
+    {
+      "id": "admin.translations.page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.translations.panel_hreflang",
+      "text": "Search engines see: {list}"
+    },
+    {
+      "id": "admin.translations.panel_intro",
+      "text": "You are editing the {tag} copy of the {original} original."
+    },
+    {
+      "id": "admin.translations.pick_page",
+      "text": "Pick the page to link first."
+    },
+    {
+      "id": "admin.translations.retry",
+      "text": "Retry"
+    },
+    {
+      "id": "admin.translations.row_copy",
+      "text": "{language} copy"
+    },
+    {
+      "id": "admin.translations.search_engines_see",
+      "text": "Search engines see"
+    },
+    {
+      "id": "admin.translations.search_fail",
+      "text": "search failed"
+    },
+    {
+      "id": "admin.translations.search_title",
+      "text": "Search title"
+    },
+    {
+      "id": "admin.translations.settings_load_fail",
+      "text": "The site settings could not be loaded."
+    },
+    {
+      "id": "admin.translations.shared_body",
+      "text": "This page is not tied to one language, so it has no translated copies."
+    },
+    {
+      "id": "admin.translations.shared_title",
+      "text": "Shared by every locale"
+    },
+    {
+      "id": "admin.translations.title",
+      "text": "Translations of {name}"
+    },
+    {
+      "id": "admin.translations.unavailable",
+      "text": "Translations unavailable"
+    },
+    {
+      "id": "admin.translations.unlink",
+      "text": "Unlink"
+    },
+    {
+      "id": "admin.translations.unlink_body",
+      "text": "The page stays as it is, but it is no longer listed as a translation, and search engines stop seeing the link between them."
+    },
+    {
+      "id": "admin.translations.unlink_confirm",
+      "text": "The page stays as it is, but it is no longer listed as a translation."
+    },
+    {
+      "id": "admin.translations.unlink_fail",
+      "text": "The page could not be unlinked."
+    },
+    {
+      "id": "admin.translations.unlink_q",
+      "text": "Unlink this copy of “{name}”?"
+    },
+    {
+      "id": "admin.translations.unlinked",
+      "text": "Unlinked the page."
     },
     {
       "id": "admin.versions.back",
