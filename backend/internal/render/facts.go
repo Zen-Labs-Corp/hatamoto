@@ -82,8 +82,19 @@ func (st *factState) warn(root, v *PageView, key, entry, field string) {
 	}
 	st.warned[key] = true
 	if root.factLog != nil {
-		root.factLog.Warn("render: fact target missing", slog.String("entry", entry), slog.String("field", field), slog.String("path", v.Path))
+		root.factLog.Warn("render: fact target missing", slog.String("entry", logSafe(entry)), slog.String("field", logSafe(field)), slog.String("path", logSafe(v.Path)))
 	}
+}
+
+// logSafe makes a stored or request-derived value fit for one log line: line
+// breaks are removed (no forged entries), other control characters are
+// escaped by quoting, and the length is capped.
+func logSafe(s string) string {
+	s = strings.ReplaceAll(strings.ReplaceAll(s, "\n", " "), "\r", " ")
+	if len(s) > 200 {
+		s = strings.ToValidUTF8(s[:200], "") + "..."
+	}
+	return strconv.Quote(s)
 }
 
 // factRaw returns the scalar attribute value at entry.field and ok=false on a

@@ -112,6 +112,22 @@ func TestFactsMissingWarnsOncePerRender(t *testing.T) {
 	}
 }
 
+func TestFactsWarnNeutralisesLineBreaks(t *testing.T) {
+	var buf strings.Builder
+	log := slog.New(slog.NewTextHandler(&buf, nil))
+	e := factEngine(t, &factData{}, log)
+	v := factView("", "")
+	e.setFactRoot(v)
+	factRaw(v, factEntryA, "a\nlevel=ERROR msg=forged\r")
+	out := buf.String()
+	if !strings.Contains(out, "fact target missing") {
+		t.Fatalf("no warning logged: %q", out)
+	}
+	if strings.ContainsAny(strings.TrimSuffix(out, "\n"), "\r\n") || strings.Contains(out, "a\nlevel") {
+		t.Errorf("raw line break in log: %q", out)
+	}
+}
+
 func TestFactsEmptyValueNoWarning(t *testing.T) {
 	log, warns := newWarnRecorder()
 	d := &factData{attrs: map[string]map[string]any{factEntryA: {"note": ""}}}
