@@ -954,6 +954,10 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
 			return
 		}
+		if accessChanged && branchFrom(r.Context()) != nil { // the access level is stored live and has no branch item
+			a.errorT(w, r, http.StatusConflict, msgBranchLiveOnlyTitle, msgBranchLiveOnly)
+			return
+		}
 		if accessChanged {
 			// Before Update, so its change notification sees the new level.
 			if err := store.Set(r.Context(), m.ID, newAccess); err != nil {
@@ -968,6 +972,9 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := a.deps.Content.Media.Update(r.Context(), m.ID, in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if accessChanged {
 			// No audit entry follows, so the level must not stay changed.
 			// Not on the request context: Update may have failed because it ended.

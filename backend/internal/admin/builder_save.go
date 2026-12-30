@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/seo"
@@ -387,6 +388,14 @@ func (a *Admin) handleBuilderSave(w http.ResponseWriter, r *http.Request) {
 				rep.Version = e.Version
 			}
 			reply(p.Status, rep)
+			return
+		}
+		if _, msg, ok := a.branchAnswer(r, err); ok {
+			rep := builderSaveReply{Conflict: errors.Is(err, changeset.ErrBranchStale), Version: e.Version, Error: msg}
+			if !rep.Conflict {
+				rep.Code = "live_only"
+			}
+			reply(http.StatusConflict, rep)
 			return
 		}
 		a.logger().Error("admin: builder save failed", "err", err)

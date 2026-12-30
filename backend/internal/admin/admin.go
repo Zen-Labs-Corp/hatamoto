@@ -476,6 +476,8 @@ type Deps struct {
 	// AsOfLink is the public address that opens the site as it was at at, then
 	// next; nil hides "View site on a date" and the "View site here" buttons.
 	AsOfLink func(at time.Time, next string) string
+	// Branches is the branch store behind the branch switcher and the branch saves; nil turns branches off.
+	Branches BranchService
 	// AuditRetention saves how long audit entries are kept; nil hides the
 	// link and the retention page answers unavailable.
 	AuditRetention AuditRetentionService
@@ -651,6 +653,7 @@ func New(d Deps) (*Admin, error) {
 		appVersion:    displayAppVersion(d.AppVersion),
 		csrfKey:       deriveCSRFKey(d.FlashKey),
 	}
+	a.wrapBranchStores()
 	a.areas, a.settings = adminAreas, settingsArea
 	if len(d.ModulePages) > 0 {
 		a.settings = moduleSettingsArea(d.ModulePages)
@@ -746,8 +749,8 @@ func (a *Admin) Mount(r *httpx.Group) {
 	account := own.Group("", a.RequireSession, a.RequireTwoFactor, a.RequireProfile)
 	// content holds the entity, editor and media screens: they ask content.write instead of site.write, and the
 	// entity service and the media handlers decide per object.
-	content := account.Group("", a.contentGuard)
-	authed := account.Group("", a.writeGuard)
+	content := account.Group("", a.contentGuard, a.branchGuard)
+	authed := account.Group("", a.writeGuard, a.branchGuard)
 	authed.HandleFunc("GET /", a.handleHome)
 
 	a.mountScreens(own, account, content, authed)
@@ -787,6 +790,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountPageEditor(content, public)
 	a.mountChangesets(authed, public)
 	a.mountHistory(authed)
+	a.mountBranches(authed)
 	a.mountPreviewSites(authed)
 }
 

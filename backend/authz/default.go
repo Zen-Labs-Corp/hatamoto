@@ -25,6 +25,7 @@ var table = map[Action]rule{
 	ActionAPIKeyManage:                 {editor: false, scope: ""},
 	ActionAuditRead:                    {editor: false, scope: ""},
 	ActionAuthorManage:                 {editor: true, scope: ""},
+	ActionBranchUse:                    {editor: true, scope: ""}, // no API key scope: API and MCP access to branches is out of scope
 	ActionBuilderBlockManage:           {editor: true, scope: ""},
 	ActionBuilderPresetCreate:          {editor: true, scope: ""},
 	ActionBuilderStyle:                 {editor: false, scope: ""},

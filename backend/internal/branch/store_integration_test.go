@@ -1,0 +1,187 @@
+//go:build integration
+
+package branch
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/pressly/goose/v3"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"database/sql"
+
+	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/config"
+	"hatamoto.dev/core/internal/database"
+	"hatamoto.dev/core/migrations"
+)
+
+// scratchStore migrates an empty database next to DATABASE_URL and returns a
+// store on it, a pool for SQL and an owner user.
+func scratchStore(t *testing.T) (*Store, *pgxpool.Pool, uuid.UUID) {
+	t.Helper()
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set, skipping integration test")
+	}
+	ctx := context.Background()
+	admin, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = admin.Close() })
+	name := "hm_br_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	if _, err := admin.ExecContext(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("create scratch db: %v", err)
+	}
+	t.Cleanup(func() { _, _ = admin.ExecContext(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)") })
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.Path = "/" + name
+	raw, err := sql.Open("pgx", u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = raw.Close() })
+	p, err := goose.NewProvider(goose.DialectPostgres, raw, migrations.FS, goose.WithAllowOutofOrder(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	db, err := database.New(ctx, config.DatabaseConfig{URL: u.String(), MaxConnections: 4, MinConnections: 1,
+		MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	owner := uuid.New()
+	if _, err := db.Pool().Exec(ctx, `INSERT INTO hatamoto_users (id, email, role, name) VALUES ($1, 'ed@example.test', 'editor', 'Ed')`, owner); err != nil {
+		t.Fatal(err)
+	}
+	eng := &changeset.Engine{DB: db, Writers: map[changeset.Kind]changeset.KindWriter{changeset.KindEntity: changeset.EntityWriter{}}}
+	return &Store{DB: db, Engine: eng}, db.Pool(), owner
+}
+
+func TestBranchCap(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	var first *Branch
+	for i := range MaxOpen {
+		b, err := s.Create(ctx, "branch "+string(rune('a'+i)), owner, "ed@example.test")
+		if err != nil {
+			t.Fatalf("branch %d: %v", i, err)
+		}
+		if first == nil {
+			first = b
+		}
+	}
+	_, err := s.Create(ctx, "one too many", owner, "ed@example.test")
+	if !errors.Is(err, ErrCapReached) || !strings.Contains(err.Error(), "20") {
+		t.Fatalf("21st branch = %v, want ErrCapReached naming 20", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_branches SET status = 'merged', merged_at = now() WHERE id = $1`, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(ctx, "one too many", owner, "ed@example.test"); err != nil {
+		t.Fatalf("create after a merge: %v", err)
+	}
+	open, err := s.List(ctx, false)
+	if err != nil || len(open) != MaxOpen {
+		t.Fatalf("open list = %d (%v), want %d", len(open), err, MaxOpen)
+	}
+	all, err := s.List(ctx, true)
+	if err != nil || len(all) != MaxOpen+1 || all[len(all)-1].Status != StatusMerged {
+		t.Fatalf("full list = %d (%v), want %d with the merged one last", len(all), err, MaxOpen+1)
+	}
+}
+
+func TestBranchNameUniqueAmongOpen(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	a, err := s.Create(ctx, "  Spring Sale ", owner, "ed@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Name != "Spring Sale" || a.OwnerName != "Ed" || a.Status != StatusOpen || a.ChangesetID == 0 {
+		t.Fatalf("branch = %+v", a)
+	}
+	if _, err := s.Create(ctx, "spring sale", owner, "ed@example.test"); !errors.Is(err, ErrNameTaken) {
+		t.Fatalf("same name in another case = %v, want ErrNameTaken", err)
+	}
+	for _, bad := range []string{"", "   ", strings.Repeat("x", 81)} {
+		if _, err := s.Create(ctx, bad, owner, "ed@example.test"); !errors.Is(err, ErrInvalidName) {
+			t.Errorf("name %q = %v, want ErrInvalidName", bad, err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_branches SET status = 'discarded', discarded_at = now() WHERE id = $1`, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(ctx, "Spring Sale", owner, "ed@example.test"); err != nil {
+		t.Fatalf("the name of a discarded branch is free again: %v", err)
+	}
+	if _, err := s.Get(ctx, uuid.New()); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Get of a missing branch = %v", err)
+	}
+}
+
+func TestBranchCreateWritesAuditRow(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	b, err := s.Create(ctx, "audited", owner, "ed@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	var actor string
+	if err := pool.QueryRow(ctx, `SELECT count(*), COALESCE(max(actor), '') FROM hatamoto_admin_audit WHERE action = 'branch.create' AND target = $1`, b.ID.String()).Scan(&n, &actor); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 || actor != "ed@example.test" {
+		t.Fatalf("audit rows = %d actor %q, want 1 by the owner", n, actor)
+	}
+}
+
+func TestBranchSaveRefusesClosed(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	b, err := s.Create(ctx, "to close", owner, "ed@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := changeset.Item{Kind: changeset.KindEntity, Op: changeset.OpUpsert, SourceKey: "n1", Payload: []byte(`{"name":"N"}`)}
+	saved, err := s.Save(ctx, b.ID, changeset.BranchSave{Item: item, By: owner})
+	if err != nil || saved.Rev != 1 {
+		t.Fatalf("save on an open branch = %+v (%v)", saved, err)
+	}
+	if items, err := s.Items(ctx, b.ID); err != nil || len(items) != 1 {
+		t.Fatalf("items = %d (%v)", len(items), err)
+	}
+	if got, err := s.Item(ctx, b.ID, changeset.KindEntity, "n1"); err != nil || got == nil || got.Rev != 1 {
+		t.Fatalf("item = %+v (%v)", got, err)
+	}
+	if marks, err := s.Marks(ctx, b.ID, changeset.KindEntity); err != nil || marks["n1"] != "new" {
+		t.Fatalf("marks = %v (%v)", marks, err)
+	}
+	if got, _ := s.Get(ctx, b.ID); got.Changes != 1 {
+		t.Fatalf("Changes = %d, want 1", got.Changes)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_branches SET status = 'discarded', discarded_at = now() WHERE id = $1`, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Save(ctx, b.ID, changeset.BranchSave{Item: item, Token: "1", By: owner}); !errors.Is(err, ErrNotOpen) {
+		t.Fatalf("save on a discarded branch = %v, want ErrNotOpen", err)
+	}
+}

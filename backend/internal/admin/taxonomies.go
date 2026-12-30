@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/taxonomy"
@@ -160,6 +161,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	for _, k := range kinds {
 		d.Tabs = append(d.Tabs, ui.Tab{Label: kindLabel(k), Href: a.taxView(k, view), Count: counts[k], Active: k == kind})
 	}
+	marks := a.branchMarks(ctx, changeset.KindTerm)
 	t := ui.Table{
 		ID: "terms", Caption: "Terms of kind " + kind, BaseURL: a.adminPath + "/settings/taxonomies", CSRF: csrfToken(ctx),
 		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "slug", Label: "Slug"}, {Key: "entities", Label: "Entities", Align: "right"}},
@@ -208,6 +210,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	if view == seoView {
 		d.Table = a.termsSEOTable(ctx, t, nodes, kind)
 	}
+	a.markTable(r, &d.Table, marks)
 	d.Form = termFormOptions(nodes, kinds, kind, termForm{})
 	d.Actions = []ui.Button{{Label: "New term", Href: a.adminPath + "/settings/taxonomies/new?kind=" + url.QueryEscape(kind), Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-term"}}}
 	v := a.NewView(w, r, "Taxonomies")
@@ -343,6 +346,9 @@ func (a *Admin) handleTermCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	t, err := ts.CreateTerm(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if termFieldError(&f, err) {
 			a.renderTermNew(w, r, http.StatusUnprocessableEntity, f.Kind, f)
 			return
@@ -471,6 +477,9 @@ func (a *Admin) handleTermSave(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := a.deps.Content.Terms.UpdateTerm(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if termFieldError(&f, err) {
 			a.renderTermEdit(w, r, http.StatusUnprocessableEntity, t, f)
 			return
@@ -576,6 +585,9 @@ func (a *Admin) handleTermDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.deps.Content.Terms.DeleteTerm(r.Context(), t.ID); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		a.serverError(w, r, "The term could not be deleted", err)
 		return
 	}

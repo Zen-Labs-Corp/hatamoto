@@ -164,6 +164,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.asOf != nil {
 		d.AsOfLink = s.asOfLink
 	}
+	if b := s.newBranchAdmin(); b != nil {
+		d.Branches = b
+	}
 	if s.previewSites != nil {
 		d.PreviewSites = s.previewSites
 	}

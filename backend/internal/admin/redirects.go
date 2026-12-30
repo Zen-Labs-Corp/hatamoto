@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/redirect"
 )
@@ -125,6 +126,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if size != redirectsPerPage {
 		query.Set("per_page", strconv.Itoa(size))
 	}
+	marks := a.branchMarks(r.Context(), changeset.KindRedirect)
 	t := ui.Table{
 		ID: "redirects", Caption: "Redirect rules", BaseURL: a.adminPath + "/settings/redirects", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "source", Label: "From"}, {Key: "target", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "state", Label: "State"}},
@@ -163,6 +165,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if page == 1 {
 		t.Rows = pinFirst(t.Rows, t.CreatedID)
 	}
+	a.markTable(r, &t, marks)
 	exportURL := a.adminPath + "/settings/redirects/export.csv"
 	if q != "" {
 		exportURL += "?" + url.Values{"q": {q}}.Encode()
@@ -611,6 +614,9 @@ func (a *Admin) handleRedirectCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := rs.CreateRedirect(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if field, msg, ok := redirectErr(err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
@@ -668,6 +674,9 @@ func (a *Admin) handleRedirectSave(w http.ResponseWriter, r *http.Request) {
 	}
 	code, _ := strconv.Atoi(f.Code)
 	if _, err := a.deps.Growth.Redirects.UpdateRedirect(r.Context(), rd.ID, &redirect.UpdateRedirectInput{SourcePath: &f.Source, TargetURL: &f.Target, StatusCode: &code, IsActive: &f.Active}); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if field, msg, ok := redirectErr(err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
@@ -690,6 +699,9 @@ func (a *Admin) handleRedirectToggle(w http.ResponseWriter, r *http.Request) {
 	}
 	on := !rd.IsActive
 	if _, err := a.deps.Growth.Redirects.UpdateRedirect(r.Context(), rd.ID, &redirect.UpdateRedirectInput{IsActive: &on}); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		a.logger().Error("toggle redirect failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be changed.")
 		return
@@ -719,6 +731,9 @@ func (a *Admin) handleRedirectDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := a.deps.Growth.Redirects.DeleteRedirect(r.Context(), rd.ID)
+	if a.branchRefused(w, r, err) {
+		return
+	}
 	if err != nil && !errors.Is(err, redirect.ErrRedirectNotFound) {
 		a.logger().Error("delete redirect failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be deleted.")

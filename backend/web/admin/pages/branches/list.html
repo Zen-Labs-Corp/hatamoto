@@ -1,0 +1,11 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "V" $ "Title" $.Title "Actions" .Actions}}
+{{with .Error}}{{template "hm/callout" dict "Kind" "danger" "Body" .}}{{end}}
+<form class="hm-row" method="get" action="{{adminPath}}/branches">{{template "hm/field" dict "ID" "branches-closed" "Name" "closed" "Value" "1" "Control" "switch" "Checked" .ShowClosed "Label" (tr $ "admin.branch.show_closed")}}{{template "hm/button" dict "Label" (tr $ "admin.branch.apply") "Type" "submit"}}</form>
+{{template "hm/table" .Table}}
+{{template "hm/dialog-start" dict "ID" "new-branch" "Title" (tr $ "admin.branch.new") "Description" (tr $ "admin.branch.dialog_desc") "Static" true}}
+<form id="new-branch-form" method="post" action="{{adminPath}}/branches">{{template "hm/csrf" $}}<input type="hidden" name="next" value="{{.Next}}">
+{{template "hm/field" dict "ID" "new-branch-name" "Name" "name" "Label" (tr $ "admin.branch.name_label") "Value" .Name "Required" true "Help" (tr $ "admin.branch.name_help") "Error" .NameError "Attrs" (attrmap "autocomplete" "off" "maxlength" "80")}}
+</form>
+{{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.branch.create") "PrimaryAttrs" (attrmap "form" "new-branch-form")}}
+{{end}}{{end}}

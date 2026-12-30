@@ -1,0 +1,174 @@
+// Branches (A1, A2, A4): the top-bar switcher, the strip, saves that go to the branch, live-only areas and the cap.
+// Owner makes the branch, edits a published page and a menu on it and checks that a visitor with no cookies sees no
+// change. A seeded editor (QA_EDITOR_EMAIL) then switches to the same branch and sees the strip.
+// Run: SHOTS=<dir> bash scripts/admin-qa/run-local.sh branches.mjs   Exit 1 on any problem.
+import fs from "node:fs";
+import path from "node:path";
+import { launch, base, admin, password, sizes } from "./lib.mjs";
+
+const SHOTS = process.env.SHOTS || "";
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+// The admin cross-fades between pages: let it settle before the shot.
+const shot = async (page, name) => {
+  if (!SHOTS) return;
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
+};
+
+let bad = 0;
+const check = (ok, msg, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${msg}${!ok && detail ? "  " + detail : ""}`);
+  if (!ok) bad++;
+};
+
+const OWNER = process.env.QA_EMAIL || "owner@qa.test";
+const EDITOR = process.env.QA_EDITOR_EMAIL || "editor@qa.test";
+const BRANCH = "QA branch";
+const PAGE = process.env.QA_PAGE_NAME || "About";
+const NEW_TITLE = "About us";
+const LIVE_ONLY = [
+  ["Content types", "settings/types"],
+  ["Plugins", "plugins"],
+  ["Users", "settings/users"],
+  ["Themes", "theme/themes"],
+  ["Forms", "forms"],
+  ["Webhooks", "settings/webhooks"],
+  ["Comments", "comments"],
+];
+
+const b = await launch("chromium");
+const errors = [];
+// A signed-in page for one person, in its own browser context (its own cookies).
+async function session(email) {
+  const ctx = await b.newContext({ viewport: sizes[1440] });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${email}: ${e}`));
+  await page.goto(`${base}${admin}/login`);
+  await page.fill("#email", email);
+  await page.fill("#password", password);
+  await Promise.all([page.waitForURL((u) => !u.pathname.endsWith(`${admin}/login`)), page.click(`form[action="${admin}/login"] button[type=submit]`)]);
+  if (page.url().includes(`${admin}/login`)) throw new Error(`sign-in of ${email} failed`);
+  return page;
+}
+const text = (page) => page.locator("main").innerText();
+const strip = (page) => page.locator("[data-hm-branch-strip]");
+const stripText = async (page) => ((await strip(page).count()) ? (await strip(page).first().innerText()).replace(/\s+/g, " ") : "");
+
+// Clicks Save to branch, presses Save in the "used in" dialog when one opens, and waits for the page the POST answers with.
+async function saveToBranch(page) {
+  const posted = page.waitForResponse((r) => r.request().method() === "POST" && !/\/analyze$/.test(r.url()));
+  await page.getByRole("button", { name: "Save to branch" }).first().click();
+  const ok = page.locator("[data-hm-usage-ok]:visible");
+  await Promise.race([posted, ok.first().waitFor({ state: "visible", timeout: 5000 }).then(() => ok.first().click(), () => {})]);
+  const res = await posted;
+  await page.waitForLoadState("load");
+  return res.status();
+}
+
+const p = await session(OWNER);
+// A visitor with no cookies: a fresh context that never signs in.
+const visitor = await (await b.newContext()).newPage();
+const publicHtml = async (url) => (await (await visitor.request.get(base + url)).text()).replace(/\s+/g, " ");
+
+// A1: create the branch from the switcher.
+await p.goto(`${base}${admin}/entities`);
+check((await strip(p).count()) === 0, "no strip while on Live");
+await p.click('[popovertarget="hm-branchswitch"]');
+await shot(p, "01-switcher-open.png");
+await p.click('[data-hm-open="hm-branch-new"]');
+await p.fill("#hm-branch-new-name", BRANCH);
+await shot(p, "02-new-branch-dialog.png");
+await Promise.all([p.waitForLoadState("load"), p.click('button[form="hm-branch-new-form"]')]);
+await p.waitForLoadState("load");
+check((await stripText(p)).includes(`Editing branch ${BRANCH}`), "the strip names the branch after Create branch", await stripText(p));
+for (const [label, seg] of [["Pages", "entities"], ["Menus", "theme/menus"], ["Media", "media"], ["Settings", "settings"]]) {
+  await p.goto(`${base}${admin}/${seg}`);
+  check((await stripText(p)).includes(`Editing branch ${BRANCH}`), `${label} shows the strip`, await stripText(p));
+  if (label === "Pages") await shot(p, "03-strip-pages.png");
+}
+
+// A2: a page title and a menu, saved to the branch.
+const liveHome = await publicHtml("/");
+await p.goto(`${base}${admin}/entities?q=${encodeURIComponent(PAGE)}`);
+const pageHref = await p.locator(`main a[href*="/entities/"]`, { hasText: PAGE }).first().getAttribute("href");
+const pageId = pageHref?.match(/([0-9a-f-]{36})/)?.[1];
+check(!!pageId, `the seeded page "${PAGE}" is in the Pages list`, String(pageHref));
+const pageEdit = `${base}${admin}/entities/${pageId}`; // the Details form
+await p.goto(pageEdit);
+const title = p.locator('main form #name').first();
+await title.fill(NEW_TITLE);
+check((await p.getByRole("button", { name: "Save to branch" }).count()) > 0, "the editor offers Save to branch");
+await saveToBranch(p);
+await p.goto(pageEdit);
+check((await p.locator('main form #name').first().inputValue()) === NEW_TITLE, "the editor shows the new title on the branch");
+
+await p.goto(`${base}${admin}/theme/menus`);
+const menuHref = await p.locator(`main a[href*="/menus/"]:not([href$="/new"])`).first().getAttribute("href");
+await p.goto(base + menuHref);
+const menuName = p.locator('main form #name').first();
+const oldMenuName = await menuName.inputValue();
+await menuName.fill(oldMenuName + " (branch)");
+await saveToBranch(p);
+
+const freshHome = await publicHtml("/");
+check(freshHome === liveHome, "the public home page is unchanged for a visitor with no cookies");
+const aboutHtml = await publicHtml("/about");
+check(!aboutHtml.includes(NEW_TITLE), `the public page does not show "${NEW_TITLE}"`);
+
+await p.goto(`${base}${admin}/entities?q=${encodeURIComponent(PAGE)}`);
+check((await text(p)).includes("Changed on branch"), 'the Pages list marks "Changed on branch"');
+await p.goto(`${base}${admin}/branches`);
+await p.locator(`main a`, { hasText: BRANCH }).first().click();
+await p.waitForLoadState("load");
+const branchPage = await text(p);
+check(branchPage.includes(PAGE) || branchPage.includes(NEW_TITLE), "the Branch page lists the page");
+check(/menu/i.test(branchPage), "the Branch page lists the menu");
+await shot(p, "04-branch-page.png");
+
+// A4: live-only areas, then the cap.
+for (const [label, seg] of LIVE_ONLY) {
+  await p.goto(`${base}${admin}/${seg}`);
+  check((await p.locator("body").innerText()).includes("Switch to Live to change this."), `${label} shows "Switch to Live to change this."`);
+  if (label === "Plugins") await shot(p, "05-live-only-plugins.png");
+}
+// The editor sees the same branch in the switcher and gets the strip after switching.
+const e = await session(EDITOR);
+await e.goto(`${base}${admin}/branches`);
+check((await text(e)).includes(BRANCH), "the editor sees the open branch");
+await e.goto(`${base}${admin}/entities`);
+await e.click('[popovertarget="hm-branchswitch"]');
+await Promise.all([e.waitForNavigation({ waitUntil: "load" }), e.locator("#hm-branchswitch button", { hasText: BRANCH }).first().click()]);
+await e.goto(`${base}${admin}/entities`);
+check((await stripText(e)).includes(`Editing branch ${BRANCH}`), "the editor gets the strip after switching", await stripText(e));
+
+// The cap: 20 open branches, the 21st is refused.
+await p.goto(`${base}${admin}/branches`);
+const countOpen = async () => (await p.locator("main table tbody tr").count());
+let made = await countOpen();
+// Same-origin posts from the page keep the cookies and the origin the server checks.
+for (let i = made + 1; i <= 20; i++) {
+  await p.evaluate(async ([url, n]) => {
+    const csrf = document.querySelector('input[name="_csrf"]').value;
+    await fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ _csrf: csrf, name: `QA branch ${n}`, next: "" }), redirect: "manual" });
+  }, [`${base}${admin}/branches`, i]);
+}
+await p.goto(`${base}${admin}/branches`);
+check((await countOpen()) === 20, "20 open branches exist", String(await countOpen()));
+await p.click('main [data-hm-open="new-branch"]');
+await p.fill("#new-branch-name", "One too many");
+await Promise.all([p.waitForNavigation({ waitUntil: "load" }), p.click('button[form="new-branch-form"]')]);
+await p.waitForLoadState("load");
+const cap = await p.locator("body").innerText();
+check(cap.includes("the most a site can have"), "the 21st branch shows the cap", cap.slice(0, 120));
+await shot(p, "06-cap.png");
+
+// Switch to Live: the strip is gone.
+await p.goto(`${base}${admin}/entities`);
+await Promise.all([p.waitForLoadState("load"), strip(p).getByRole("button", { name: "Switch to Live" }).click()]);
+await p.waitForLoadState("load");
+check((await strip(p).count()) === 0, "the strip is gone after Switch to Live");
+
+check(errors.length === 0, "no page errors", errors.join(" | "));
+await b.close();
+console.log(`\n${bad} failing`);
+process.exit(bad ? 1 : 0);

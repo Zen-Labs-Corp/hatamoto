@@ -1,0 +1,344 @@
+package admin
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/branch"
+	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Text read only by the branch templates.
+var (
+	_ = i18n.AM("admin.branch.name_label", "Branch name")
+	_ = i18n.AM("admin.branch.create", "Create branch")
+)
+
+// Admin text of the Branches list, the Branch page and the branch switch.
+var (
+	msgBranchesTitle     = i18n.AM("admin.branch.list_title", "Branches")
+	msgBranchTitle       = i18n.AM("admin.branch.page_title", "Branch")
+	msgBranchNew         = i18n.AM("admin.branch.new", "New branch")
+	msgBranchCreated     = i18n.AM("admin.branch.created", "Branch created.")
+	msgBranchSwitched    = i18n.AM("admin.branch.switched", "Switched to branch {name}.")
+	msgBranchSwitchedLv  = i18n.AM("admin.branch.switched_live", "Switched to Live.")
+	msgBranchUnavailable = i18n.AM("admin.branch.unavailable", "That branch is not open.")
+	msgBranchCap         = i18n.AM("admin.branch.cap", "You have {max} open branches, the most a site can have.")
+	msgBranchNameTaken   = i18n.AM("admin.branch.name_taken", "An open branch already has that name.")
+	msgBranchNameInvalid = i18n.AM("admin.branch.name_invalid", "Use 1 to 80 characters for the name.")
+	msgBranchFailed      = i18n.AM("admin.branch.failed", "The branch could not be created.")
+	msgBranchTableCap    = i18n.AM("admin.branch.table_caption", "Branches")
+	msgBranchColName     = i18n.AM("admin.branch.col_name", "Name")
+	msgBranchColOwner    = i18n.AM("admin.branch.col_owner", "Owner")
+	msgBranchColChanges  = i18n.AM("admin.branch.col_changes", "Changes")
+	msgBranchColStatus   = i18n.AM("admin.branch.col_status", "Status")
+	msgBranchEmptyTitle  = i18n.AM("admin.branch.empty_title", "No branches")
+	msgBranchEmptyBody   = i18n.AM("admin.branch.empty_body", "A branch holds changes away from the live site until they are merged. Create one to start.")
+	msgBranchOpen        = i18n.AM("admin.branch.status_open", "Open")
+	msgBranchMerged      = i18n.AM("admin.branch.status_merged", "Merged")
+	msgBranchDiscarded   = i18n.AM("admin.branch.status_discarded", "Discarded")
+	msgBranchItemsCap    = i18n.AM("admin.branch.items_caption", "Changes on this branch")
+	msgBranchColKind     = i18n.AM("admin.branch.col_kind", "Type")
+	msgBranchColObject   = i18n.AM("admin.branch.col_object", "Object")
+	msgBranchColChange   = i18n.AM("admin.branch.col_change", "Change")
+	msgBranchColBy       = i18n.AM("admin.branch.col_saved_by", "Saved by")
+	msgBranchColAt       = i18n.AM("admin.branch.col_saved_at", "Saved at")
+	msgBranchChanged     = i18n.AM("admin.branch.mark_changed", "Changed")
+	msgBranchNewMark     = i18n.AM("admin.branch.mark_new", "New")
+	msgBranchDeleted     = i18n.AM("admin.branch.mark_deleted", "Deleted")
+	msgBranchNoItems     = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
+	msgBranchChipOwner   = i18n.AM("admin.branch.chip_owner", "Owner: {name}")
+	msgBranchChipCreated = i18n.AM("admin.branch.chip_created", "Created {when}")
+	msgBranchChipChanges = i18n.AP("admin.branch.chip_changes", "{n} changes", "one", "{n} change")
+
+	// Text only the templates read.
+	_ = i18n.AM("admin.branch.show_closed", "Show merged and discarded")
+	_ = i18n.AM("admin.branch.apply", "Apply")
+	_ = i18n.AM("admin.branch.back_to_list", "All branches")
+	_ = i18n.AM("admin.branch.name_help", "A short name, for example Spring sale.")
+	_ = i18n.AM("admin.branch.dialog_desc", "A branch keeps your changes away from the live site.")
+)
+
+// branchesPage is the data of the Branches list.
+type branchesPage struct {
+	Table      ui.Table
+	Actions    []ui.Button
+	ShowClosed bool
+	// Error is the summary of a refused create; NameError is the same message on the name field.
+	Error, NameError, Name string
+	// Next is where a create returns to.
+	Next string
+}
+
+// branchFacts is the data of the Branch page.
+type branchFacts struct {
+	Branch *branch.Branch
+	Status *ui.Badge
+	// Chips are the owner, the creation time and the number of changes.
+	Chips []string
+	Table ui.Table
+}
+
+// mountBranches registers the Branches list, create, switch and the Branch page; they answer 404 when branches are off.
+func (a *Admin) mountBranches(authed *httpx.Group) {
+	g := authed.Group("/branches", a.RequireCan(authz.ActionBranchUse))
+	g.HandleFunc("GET /", a.handleBranches)
+	g.HandleFunc("POST /", a.handleBranchCreate)
+	g.HandleFunc("POST /switch", a.handleBranchSwitch)
+	g.HandleFunc("GET /{id}", a.handleBranch)
+}
+
+// branchesOn reports whether branches are on, and answers 404 when they are not.
+func (a *Admin) branchesOn(w http.ResponseWriter, r *http.Request) bool {
+	if a.deps.Branches != nil {
+		return true
+	}
+	a.errorT(w, r, http.StatusNotFound, msgErrNotFound, msgErrNoAddress)
+	return false
+}
+
+// branchStatusBadge names the status of a branch.
+func (a *Admin) branchStatusBadge(r *http.Request, s branch.Status) *ui.Badge {
+	switch s {
+	case branch.StatusMerged:
+		return &ui.Badge{Label: a.T(r, msgBranchMerged), Kind: "info"}
+	case branch.StatusDiscarded:
+		return &ui.Badge{Label: a.T(r, msgBranchDiscarded), Kind: "muted"}
+	}
+	return &ui.Badge{Label: a.T(r, msgBranchOpen), Kind: "success"}
+}
+
+// renderBranches draws the Branches list with status; the create form keeps name and shows err, when set.
+func (a *Admin) renderBranches(w http.ResponseWriter, r *http.Request, status int, name, errText string) {
+	closed := r.URL.Query().Get("closed") == "1"
+	list, err := a.deps.Branches.List(r.Context(), closed)
+	if err != nil {
+		a.serverError(w, r, "The branches could not be loaded", err)
+		return
+	}
+	t := ui.Table{
+		ID: "branches", Caption: a.T(r, msgBranchTableCap), BaseURL: a.adminPath + "/branches", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{
+			{Key: "name", Label: a.T(r, msgBranchColName)}, {Key: "owner", Label: a.T(r, msgBranchColOwner)},
+			{Key: "changes", Label: a.T(r, msgBranchColChanges), Align: "right"}, {Key: "status", Label: a.T(r, msgBranchColStatus)},
+		},
+		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchEmptyTitle), Body: a.T(r, msgBranchEmptyBody)},
+	}
+	for _, b := range list {
+		t.Rows = append(t.Rows, ui.Row{ID: b.ID.String(), Label: b.Name, Cells: []ui.Cell{
+			{Text: b.Name, Link: a.adminPath + "/branches/" + b.ID.String()}, {Text: b.OwnerName},
+			{Text: strconv.Itoa(b.Changes)}, {Badge: a.branchStatusBadge(r, b.Status)},
+		}})
+	}
+	p := branchesPage{Table: t, ShowClosed: closed, Name: name, Error: errText, NameError: errText,
+		Next:    SafeNextFor(a.adminPath, r.FormValue("next")),
+		Actions: []ui.Button{{Label: a.T(r, msgBranchNew), Href: a.adminPath + "/branches", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-branch"}}}}
+	v := a.NewView(w, r, a.T(r, msgBranchesTitle))
+	v.Data = p
+	a.Render(w, r, status, "branches/list", v)
+}
+
+// handleBranches lists the branches.
+func (a *Admin) handleBranches(w http.ResponseWriter, r *http.Request) {
+	if a.branchesOn(w, r) {
+		a.renderBranches(w, r, http.StatusOK, "", "")
+	}
+}
+
+// handleBranchCreate creates a branch, switches the session to it and goes to next or the Branch page.
+func (a *Admin) handleBranchCreate(w http.ResponseWriter, r *http.Request) {
+	if !a.branchesOn(w, r) {
+		return
+	}
+	u := userFrom(r.Context())
+	owner, err := uuid.Parse(u.ID)
+	if err != nil {
+		a.forbidden(w, r)
+		return
+	}
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	b, err := a.deps.Branches.Create(r.Context(), name, owner, u.Email)
+	switch {
+	case errors.Is(err, branch.ErrCapReached):
+		a.renderBranches(w, r, http.StatusUnprocessableEntity, name, a.T(r, msgBranchCap, i18n.Arg{Name: "max", Value: strconv.Itoa(branch.MaxOpen)}))
+		return
+	case errors.Is(err, branch.ErrNameTaken):
+		a.renderBranches(w, r, http.StatusUnprocessableEntity, name, a.T(r, msgBranchNameTaken))
+		return
+	case errors.Is(err, branch.ErrInvalidName):
+		a.renderBranches(w, r, http.StatusUnprocessableEntity, name, a.T(r, msgBranchNameInvalid))
+		return
+	case err != nil:
+		a.logger().Error("create branch failed", "err", err)
+		a.renderBranches(w, r, http.StatusInternalServerError, name, a.T(r, msgBranchFailed))
+		return
+	}
+	if err := a.deps.Branches.SetSessionBranch(r.Context(), sessionFrom(r.Context()).ID, &b.ID); err != nil {
+		a.logger().Error("switch to the new branch failed", "err", err)
+	}
+	a.flashT(w, r, "success", msgBranchCreated)
+	next := SafeNextFor(a.adminPath, r.PostFormValue("next"))
+	if next == "" {
+		next = a.adminPath + "/branches/" + b.ID.String()
+	}
+	Redirect(w, r, next)
+}
+
+// handleBranchSwitch moves the session to an open branch, or to the live site for "live".
+func (a *Admin) handleBranchSwitch(w http.ResponseWriter, r *http.Request) {
+	if !a.branchesOn(w, r) {
+		return
+	}
+	next := SafeNextFor(a.adminPath, r.PostFormValue("next"))
+	if next == "" {
+		next = a.adminPath + "/branches"
+	}
+	sid := sessionFrom(r.Context()).ID
+	want := strings.TrimSpace(r.PostFormValue("branch"))
+	if want == "live" {
+		if err := a.deps.Branches.SetSessionBranch(r.Context(), sid, nil); err != nil {
+			a.serverError(w, r, "The branch could not be switched", err)
+			return
+		}
+		a.flashT(w, r, "success", msgBranchSwitchedLv)
+		Redirect(w, r, next)
+		return
+	}
+	id, err := uuid.Parse(want)
+	if err != nil {
+		a.errorT(w, r, http.StatusBadRequest, msgBranchTitle, msgBranchUnavailable)
+		return
+	}
+	b, err := a.deps.Branches.Get(r.Context(), id)
+	if err != nil || b.Status != branch.StatusOpen {
+		a.flashT(w, r, "error", msgBranchUnavailable)
+		Redirect(w, r, a.adminPath+"/branches")
+		return
+	}
+	if err := a.deps.Branches.SetSessionBranch(r.Context(), sid, &b.ID); err != nil {
+		a.serverError(w, r, "The branch could not be switched", err)
+		return
+	}
+	a.flashT(w, r, "success", msgBranchSwitched, i18n.Arg{Name: "name", Value: b.Name})
+	Redirect(w, r, next)
+}
+
+// itemPayloadName is the part of an item payload that names its object.
+type itemPayloadName struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+// itemRoute is the admin address of the editor of an item's object ("" when none).
+func (a *Admin) itemRoute(it changeset.BranchItem) string {
+	id := strings.TrimPrefix(it.Key(), newKeyPrefix)
+	switch it.Kind {
+	case changeset.KindEntity:
+		return a.adminPath + "/entities/" + id
+	case changeset.KindTerm:
+		return a.adminPath + "/settings/taxonomies/terms/" + id
+	case changeset.KindMenu:
+		return a.adminPath + "/theme/menus/" + id
+	case changeset.KindRedirect:
+		return a.adminPath + "/settings/redirects/" + id + "/edit"
+	case changeset.KindMedia:
+		return a.adminPath + "/media/" + id
+	}
+	return ""
+}
+
+// handleBranch shows one branch and the items saved on it.
+func (a *Admin) handleBranch(w http.ResponseWriter, r *http.Request) {
+	if !a.branchesOn(w, r) {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	var b *branch.Branch
+	if err == nil {
+		b, err = a.deps.Branches.Get(r.Context(), id)
+	}
+	if errors.Is(err, branch.ErrNotFound) || id == uuid.Nil {
+		a.notFound(w, r, "Branch", a.adminPath+"/branches", a.T(r, msgBranchesTitle))
+		return
+	}
+	if err != nil {
+		a.serverError(w, r, "The branch could not be loaded", err)
+		return
+	}
+	items, err := a.deps.Branches.Items(r.Context(), b.ID)
+	if err != nil {
+		a.serverError(w, r, "The branch could not be loaded", err)
+		return
+	}
+	loc := a.siteLocation(r.Context())
+	t := ui.Table{
+		ID: "branch-items", Caption: a.T(r, msgBranchItemsCap), BaseURL: a.adminPath + "/branches/" + b.ID.String(), CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{
+			{Key: "kind", Label: a.T(r, msgBranchColKind)}, {Key: "object", Label: a.T(r, msgBranchColObject)},
+			{Key: "change", Label: a.T(r, msgBranchColChange)}, {Key: "by", Label: a.T(r, msgBranchColBy)}, {Key: "saved", Label: a.T(r, msgBranchColAt)},
+		},
+		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchNoItems), Compact: true},
+	}
+	for _, it := range items {
+		var n itemPayloadName
+		_ = jsonx.Unmarshal(it.Payload, &n, jsonx.StoredLoose)
+		label := n.Name
+		if label == "" {
+			label = n.Slug
+		}
+		if label == "" {
+			label = it.Key()
+		}
+		change := &ui.Badge{Label: a.T(r, msgBranchChanged), Kind: "info"}
+		switch {
+		case it.Op == changeset.OpDelete:
+			change = &ui.Badge{Label: a.T(r, msgBranchDeleted), Kind: "warning"}
+		case it.TargetID == "":
+			change = &ui.Badge{Label: a.T(r, msgBranchNewMark), Kind: "info"}
+		}
+		cell := ui.Cell{Text: label}
+		if it.Op != changeset.OpDelete {
+			cell.Link = a.itemRoute(it)
+		}
+		t.Rows = append(t.Rows, ui.Row{ID: strconv.FormatInt(it.ID, 10), Label: label, Cells: []ui.Cell{
+			{Text: string(it.Kind)}, cell, {Badge: change}, {Text: a.savedBy(r, it)}, {Text: it.SavedAt.In(loc).Format("2 Jan 2006 15:04"), Nowrap: true},
+		}})
+	}
+	v := a.NewView(w, r, b.Name)
+	v.Crumbs = []Crumb{{Label: a.T(r, msgBranchesTitle), Href: a.adminPath + "/branches"}, {Label: b.Name}}
+	v.Data = branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Table: t, Chips: []string{
+		a.T(r, msgBranchChipOwner, i18n.Arg{Name: "name", Value: b.OwnerName}),
+		a.T(r, msgBranchChipCreated, i18n.Arg{Name: "when", Value: b.CreatedAt.In(loc).Format("2 Jan 2006 15:04")}),
+		a.T(r, msgBranchChipChanges, i18n.N(b.Changes)),
+	}}
+	a.Render(w, r, http.StatusOK, "branches/show", v)
+}
+
+// savedBy is the name of whoever saved an item, "" when unknown.
+func (a *Admin) savedBy(r *http.Request, it changeset.BranchItem) string {
+	return a.userLabel(r, it.SavedBy)
+}
+
+// userLabel is the name of the user id (the email when unnamed), "" when unknown.
+func (a *Admin) userLabel(r *http.Request, id *uuid.UUID) string {
+	if id == nil || a.deps.Users == nil {
+		return ""
+	}
+	u, err := a.deps.Users.GetByID(r.Context(), *id)
+	if err != nil {
+		return ""
+	}
+	if u.Name != nil && *u.Name != "" {
+		return *u.Name
+	}
+	return u.Email
+}

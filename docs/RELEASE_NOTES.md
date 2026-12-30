@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: branches: prepare changes away from the live site
+
+- **What.** Create a branch, switch to it in the top bar, and save entries, terms, menus, redirects and media alt text to it while the site stays unchanged. A strip shows which branch you are on, entries carry a **Save to branch** button, lists mark what the branch changes, and a Branches list and a Branch page show every branch and what it holds. Not yet: viewing the site on a branch, conflicts between branches, merge.
+- **Compatibility.** A new permission, `branch.use`, for Editor and Owner. There is no API or MCP access.
+- **Migration.** A new table, `hatamoto_branches`, a nullable `hatamoto_sessions.branch_id`, and nullable `branch_rev`, `saved_by` and `saved_at` on `hatamoto_changeset_items` (expand-only). **Rollback floor:** unchanged; see UPGRADES "Branches and rollback".
+
 ## Next release: form fields tell the browser what they are, and the confirmation takes focus
 
 - **What.** A form field has an **Autofill** box (Advanced) that sets its `autocomplete` words, so browsers can fill in a name, email, phone or address. An empty box keeps the usual choice: email and phone fields get `email` and `tel`, and a text field named exactly `name`, `full_name`, `first_name`, `last_name`, `company`, `address`, `city`, `postcode` or `country` (and a few like them) gets the matching word. Other fields get none. `off` switches it off for one field. Card, password and one-time-code words are refused. The form widget, the contact form section and the embed snippet print the attribute.

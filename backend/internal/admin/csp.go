@@ -15,6 +15,8 @@ const (
 	csrfKey
 	userKey
 	sessionKey
+	branchKey
+	branchLostKey
 )
 
 // Nonce returns the CSP nonce of the request ("" outside admin routes).

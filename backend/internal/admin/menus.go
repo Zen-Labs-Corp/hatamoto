@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/render"
@@ -224,6 +225,7 @@ func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created := createdID(r)
+	marks := a.branchMarks(r.Context(), changeset.KindMenu)
 	t := ui.Table{
 		ID: "menus", CreatedID: created, Caption: "Menus", BaseURL: a.adminPath + "/theme/menus", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "location", Label: "Location"}, {Key: "slug", Label: "Identifier"}},
@@ -247,6 +249,7 @@ func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 		}})
 	}
 	t.Rows = pinFirst(t.Rows, created)
+	a.markTable(r, &t, marks)
 	v := a.NewView(w, r, "Menus")
 	v.Data = struct {
 		Table     ui.Table
@@ -283,6 +286,8 @@ func (a *Admin) handleMenuCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	m, err := a.deps.Growth.Menus.CreateMenu(r.Context(), in)
 	switch {
+	case a.branchRefused(w, r, err):
+		return
 	case errors.Is(err, menu.ErrSlugAlreadyExists):
 		f.Errors["name"] = "A menu with that name already exists. Choose another name."
 		a.renderMenuNew(w, r, f)
@@ -789,6 +794,8 @@ func (a *Admin) handleMenuSave(w http.ResponseWriter, r *http.Request) {
 	loc := f.Location
 	_, err := a.deps.Growth.Menus.ReplaceMenu(r.Context(), m.ID, &menu.UpdateMenuInput{Name: &f.Name, Location: &loc, TakeLocation: true}, items.out)
 	switch {
+	case a.branchRefused(w, r, err):
+		return
 	case errors.Is(err, menu.ErrEntityMissing):
 		f.Errors["name"] = "One of the linked pages no longer exists. Choose it again."
 		a.renderMenuForm(w, r, http.StatusUnprocessableEntity, f)
@@ -1013,6 +1020,8 @@ func (a *Admin) handleMenuDelete(w http.ResponseWriter, r *http.Request) {
 		err = a.deps.Growth.Menus.DeleteMenu(r.Context(), id)
 	}
 	switch {
+	case a.branchRefused(w, r, err):
+		return
 	case errors.Is(err, menu.ErrMenuNotFound) || (err != nil && id == uuid.Nil):
 		a.ErrorBack(w, r, http.StatusNotFound, "Menu not found", "That menu does not exist.", a.adminPath+"/theme/menus", "Back to menus")
 		return

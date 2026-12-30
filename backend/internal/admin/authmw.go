@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/authzctx"
 	"hatamoto.dev/core/internal/authzsubject"
+	"hatamoto.dev/core/internal/branch"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/session"
@@ -79,8 +81,38 @@ func (a *Admin) RequireSession(next http.Handler) http.Handler {
 		}
 		ctx = context.WithValue(ctx, userKey, &CurrentUser{ID: u.ID.String(), Name: name, Email: u.Email, Role: string(u.Role), Language: lang})
 		ctx = context.WithValue(ctx, sessionKey, sess)
+		ctx = a.withBranch(ctx, sess, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// withBranch puts the branch the session works on in ctx. When the session has a branch that cannot be confirmed
+// usable, ctx carries the status that writes are refused with (see branchLost), so a save the user aimed at a
+// branch never runs on the live site. The session branch is cleared only when the branch is gone, closed or no
+// longer usable by the user, never for a lookup error.
+func (a *Admin) withBranch(ctx context.Context, sess *session.Session, u *user.User) context.Context {
+	if a.deps.Branches == nil || sess.BranchID == nil {
+		return ctx
+	}
+	b, err := a.deps.Branches.Get(ctx, *sess.BranchID)
+	if err != nil && !errors.Is(err, branch.ErrNotFound) {
+		a.logger().Warn("branch lookup failed", "branch", *sess.BranchID, "err", err)
+		return context.WithValue(ctx, branchLostKey, http.StatusServiceUnavailable)
+	}
+	if err == nil && b.Status == branch.StatusOpen {
+		ok, aerr := authz.Can(ctx, authzsubject.ForSession(u.ID.String(), string(u.Role)), authz.ActionBranchUse, authz.Object{})
+		if aerr != nil {
+			a.logger().Warn("branch permission check failed", "branch", *sess.BranchID, "err", aerr)
+			return context.WithValue(ctx, branchLostKey, http.StatusServiceUnavailable)
+		}
+		if ok {
+			return context.WithValue(ctx, branchKey, &branchReq{B: b})
+		}
+	}
+	if cerr := a.deps.Branches.SetSessionBranch(ctx, sess.ID, nil); cerr != nil {
+		a.logger().Warn("failed to clear the session branch", "err", cerr)
+	}
+	return context.WithValue(ctx, branchLostKey, http.StatusConflict)
 }
 
 func (a *Admin) authenticate(r *http.Request) (*user.User, *session.Session, bool) {

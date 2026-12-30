@@ -149,7 +149,9 @@ type View struct {
 	ViewOnDate *ViewOnDate
 	// SharePreview is the top bar's "Share a preview site" control; nil hides it.
 	SharePreview *SharePreview
-	SiteName     string
+	// Branch is the top bar's branch switcher and the branch strip; nil hides both.
+	Branch   *BranchChrome
+	SiteName string
 	// Brand is the admin branding (name, logo, accent, managed-by line); its
 	// Name is SiteName.
 	Brand brandView
@@ -624,6 +626,7 @@ func (a *Admin) NewView(w http.ResponseWriter, r *http.Request, title string) *V
 		}
 		v.ViewOnDate = &ViewOnDate{Action: a.adminPath + historyRel + "/view", Zone: zone}
 	}
+	v.Branch = a.branchChrome(r)
 	if a.deps.PreviewSites != nil && v.viewer().Can(authz.ActionPreviewSiteManage) {
 		href := a.adminPath + previewSitesRel
 		v.SharePreview = &SharePreview{Action: href, ListHref: href, CSRF: csrfToken(ctx), Lifetimes: previewLifetimeItems(previewsite.DefaultLifetime)}

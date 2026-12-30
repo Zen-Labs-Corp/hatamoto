@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -48,6 +49,8 @@ type Session struct {
 	LastUsedAt *time.Time
 	UserAgent  string
 	IP         string
+	// BranchID is the branch the admin chose to work on; nil means the live site.
+	BranchID *uuid.UUID
 }
 
 // IsExpired returns true if the session has aged out.
@@ -105,7 +108,7 @@ func (s *Store) Validate(ctx context.Context, token string) (*Session, error) {
 
 	row := conn.QueryRow(ctx, `
 		SELECT id, kind, user_id, expires_at, created_at,
-		       last_used_at, user_agent, host(ip)
+		       last_used_at, user_agent, host(ip), branch_id
 		FROM hatamoto_sessions
 		WHERE session_token_hash = $1
 		LIMIT 1
@@ -114,7 +117,7 @@ func (s *Store) Validate(ctx context.Context, token string) (*Session, error) {
 	var kind string
 	if err := row.Scan(
 		&sess.ID, &kind, &userID,
-		&sess.ExpiresAt, &sess.CreatedAt, &lastUsed, &userAgent, &ip,
+		&sess.ExpiresAt, &sess.CreatedAt, &lastUsed, &userAgent, &ip, &sess.BranchID,
 	); err != nil {
 		return nil, ErrInvalid
 	}
@@ -199,11 +202,12 @@ func (s *Store) Rotate(ctx context.Context, oldToken string, ttl time.Duration) 
 
 	var userID *uuid.UUID
 	var userAgent, ip *string
+	var branchID *uuid.UUID
 	row := conn.QueryRow(ctx, `
 		DELETE FROM hatamoto_sessions
 		WHERE session_token_hash = $1 AND kind = 'admin' AND expires_at > NOW()
-		RETURNING user_id, user_agent, host(ip)`, hash)
-	if err := row.Scan(&userID, &userAgent, &ip); err != nil {
+		RETURNING user_id, user_agent, host(ip), branch_id`, hash)
+	if err := row.Scan(&userID, &userAgent, &ip, &branchID); err != nil {
 		return "", nil, ErrInvalid
 	}
 	if userID == nil {
@@ -217,7 +221,32 @@ func (s *Store) Rotate(ctx context.Context, oldToken string, ttl time.Duration) 
 	if ip != nil {
 		ipv = *ip
 	}
-	return s.IssueAdmin(ctx, *userID, ttl, ua, ipv)
+	token, sess, err := s.IssueAdmin(ctx, *userID, ttl, ua, ipv)
+	if err != nil || branchID == nil {
+		return token, sess, err
+	}
+	// The new session keeps the branch the old one had chosen. Losing the choice costs less than losing the
+	// session (the old row is already gone), so a failure here is logged and the session continues on live.
+	if _, err := conn.Exec(ctx, `UPDATE hatamoto_sessions SET branch_id = $2 WHERE id = $1`, sess.ID, *branchID); err != nil {
+		slog.Warn("failed to keep the branch on the rotated session", "session", sess.ID, "branch", *branchID, "err", err)
+		return token, sess, nil
+	}
+	sess.BranchID = branchID
+	return token, sess, nil
+}
+
+// SetBranch sets the branch an admin session works on, or clears it (nil) to
+// work on the live site. A session of another kind is left alone.
+func (s *Store) SetBranch(ctx context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error {
+	conn, err := s.db.GetConn(database.WithSuperadmin(ctx))
+	if err != nil {
+		return fmt.Errorf("acquire db conn: %w", err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `UPDATE hatamoto_sessions SET branch_id = $2 WHERE id = $1 AND kind = 'admin'`, sessionID, branchID); err != nil {
+		return fmt.Errorf("failed to set the session branch: %w", err)
+	}
+	return nil
 }
 
 // Revoke deletes a session by ID. Used for logout.

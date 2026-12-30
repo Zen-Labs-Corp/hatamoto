@@ -1245,6 +1245,9 @@ func (a *Admin) handleEntityCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := c.Entities.CreateEntity(a.entityAuditCtx(r, map[string]any{"schema": sc.Slug}), actorID(r), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if a.entityFormError(r, p.f, err) {
 			a.renderEntityForm(w, r, http.StatusUnprocessableEntity, p.f, nil, sc, p.attrs, p.errs, p.parentID, p.authorID, p.picked)
 			return
@@ -1384,7 +1387,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 			if _, err := c.Entities.ScheduleEntity(actx, e.ID, actorID(r), at); errors.Is(err, entity.ErrSentForReview) {
 				notes = append(notes, reviewSentNote)
 			} else if err != nil {
-				notes = append(notes, "The status could not be set: "+entityErrorText(err))
+				notes = append(notes, a.statusNote(r, err))
 			}
 		}
 	case want != before && entity.ValidStatus(want):
@@ -1392,7 +1395,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 		if _, err := c.Entities.UpdateEntityStatus(actx, e.ID, actorID(r), want); errors.Is(err, entity.ErrSentForReview) {
 			notes = append(notes, reviewSentNote)
 		} else if err != nil {
-			notes = append(notes, "The status could not be set: "+entityErrorText(err))
+			notes = append(notes, a.statusNote(r, err))
 		}
 	}
 	if sc.Slug != person.SchemaSlug {
@@ -1433,11 +1436,23 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 			}
 		}
 		if err := c.Terms.ReplaceEntityTerms(ctx, e.ID, ids); err != nil {
-			a.logger().Error("replace entity terms failed", "err", err)
-			notes = append(notes, "The terms could not be saved.")
+			if errors.Is(err, ErrBranchUnsupported) {
+				notes = append(notes, a.T(r, msgBranchLiveOnly))
+			} else {
+				a.logger().Error("replace entity terms failed", "err", err)
+				notes = append(notes, "The terms could not be saved.")
+			}
 		}
 	}
 	return strings.Join(notes, " ")
+}
+
+// statusNote is the note for a status or schedule change that failed: the live-only notice on a branch.
+func (a *Admin) statusNote(r *http.Request, err error) string {
+	if errors.Is(err, ErrBranchUnsupported) {
+		return a.T(r, msgBranchLiveOnly)
+	}
+	return "The status could not be set: " + entityErrorText(err)
 }
 
 func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
@@ -1499,6 +1514,9 @@ func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := c.Entities.UpdateEntity(a.entityAuditCtx(r, detail), e.ID, actorID(r), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
 			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
 			return

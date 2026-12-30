@@ -3,7 +3,7 @@
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "Badge" (dict "Label" .Kind "Mono" true "Prefix" "Kind: ")}}
 {{template "hm/formerrors" dict "Errors" .Summary}}
 <form method="post" action="{{adminPath}}/settings/taxonomies/terms/{{.ID}}" id="hm-termform" class="hm-cardform">
-{{template "hm/csrf" $}}
+{{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "term" .ID)}}{{end}}
 {{template "hm/card-start" dict}}
 {{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" "Changing the slug or parent moves the term's page; the old address redirects." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off")}}
@@ -13,7 +13,7 @@
 {{template "hm/card-start" dict "ID" "seo" "Title" "Search appearance"}}
 {{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "Noun" "term" "AnalyzeURL" "" "Include" "#hm-termform" "NoHeading" true}}
 {{template "hm/card-end"}}
-<div class="hm-savebar">{{template "hm/button" dict "Label" "Cancel" "Href" .Back}}{{template "hm/button" dict "Label" "Merge into another term" "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}</div>
+<div class="hm-savebar">{{template "hm/button" dict "Label" "Cancel" "Href" .Back}}{{template "hm/button" dict "Label" "Merge into another term" "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}</div>
 </form>{{with .Locales}}
 {{template "hm/term-locales" dict "L" . "CSRF" $.CSRF}}{{end}}
 {{end}}{{end}}

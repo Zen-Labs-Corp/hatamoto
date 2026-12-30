@@ -725,6 +725,9 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 			rerender(p.Status, false)
 			return
 		}
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		a.serverError(w, r, "The page could not be saved", err)
 		return
 	}

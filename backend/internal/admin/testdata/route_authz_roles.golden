@@ -27,6 +27,9 @@ GET /admin/analytics/health anon=303 read-only=503 author=503 contributor=503 re
 GET /admin/analytics/pageviews anon=303 read-only=301 author=301 contributor=301 reviewer=301
 GET /admin/analytics/referrals anon=303 read-only=503 author=503 contributor=503 reviewer=503
 GET /admin/analytics/traffic anon=303 read-only=503 author=503 contributor=503 reviewer=503
+GET /admin/branches anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/branches/{$} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/branches/{id} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/builder/blocks anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/builder/blocks/{id} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/builder/blocks/{id}/usage anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -312,6 +315,9 @@ POST /admin/accept anon=200 read-only=200 author=200 contributor=200 reviewer=20
 POST /admin/analytics/answers/draft anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/analytics/crawlers/robots anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/analytics/traffic/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/switch anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{$} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/builder/blocks/{id}/detach anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/builder/presets anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/comments/bulk anon=303 read-only=403 author=403 contributor=403 reviewer=403
