@@ -19,6 +19,7 @@ type RateLimiter struct {
 	burst    int
 	cleanup  time.Duration // a visitor unseen this long is dropped
 	slash64  bool
+	free304  bool // a 304 answer takes no token
 
 	sweepEvery time.Duration // at most one sweep per this interval
 	lastSweep  time.Time
@@ -136,6 +137,15 @@ func (rl *RateLimiter) ByIPv6Prefix() *RateLimiter {
 	return rl
 }
 
+// SkipNotModified makes a 304 answer free: it takes no token, so a
+// client revalidating a cached page does not use up its allowance. Requests in
+// flight together may overshoot the burst by their number. It returns the
+// limiter.
+func (rl *RateLimiter) SkipNotModified() *RateLimiter {
+	rl.free304 = true
+	return rl
+}
+
 // getVisitor retrieves or creates a rate limiter for an IP. Stale visitors
 // are swept here, at most once per sweepEvery; a one-shot timer, armed only
 // while the map is non-empty, frees them when requests stop.
@@ -183,14 +193,32 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 		}
 		limiter := rl.getVisitor(ip)
 
-		if !limiter.Allow() {
-			w.Header().Set("Retry-After", retryAfter(limiter))
-			http.Error(w, `{"error":"rate limit exceeded"}`, http.StatusTooManyRequests)
+		if rl.free304 {
+			// A 304 must cost nothing, and a token cannot be handed back:
+			// admit on a token being there, take it once the answer is not 304.
+			if limiter.TokensAt(rl.clock()) < 1 {
+				rl.reject(w, limiter)
+				return
+			}
+		} else if !limiter.Allow() {
+			rl.reject(w, limiter)
 			return
 		}
-
-		next.ServeHTTP(w, r)
+		if !rl.free304 {
+			next.ServeHTTP(w, r)
+			return
+		}
+		nm := &notModifiedWriter{ResponseWriter: w}
+		next.ServeHTTP(nm, r)
+		if nm.status != http.StatusNotModified {
+			limiter.Allow()
+		}
 	})
+}
+
+func (rl *RateLimiter) reject(w http.ResponseWriter, l *rate.Limiter) {
+	w.Header().Set("Retry-After", retryAfter(l))
+	http.Error(w, `{"error":"rate limit exceeded"}`, http.StatusTooManyRequests)
 }
 
 // AuthRateLimiter is a stricter rate limiter for auth endpoints.
@@ -212,3 +240,20 @@ func retryAfter(l *rate.Limiter) string {
 	res.Cancel()
 	return strconv.Itoa(max(1, int(math.Ceil(d.Seconds()))))
 }
+
+// notModifiedWriter records the status a handler wrote with WriteHeader; a
+// handler that only writes a body has status 0, which is not a 304.
+type notModifiedWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *notModifiedWriter) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.ResponseController reach the real writer.
+func (w *notModifiedWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }

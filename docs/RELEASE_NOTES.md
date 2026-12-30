@@ -34,12 +34,18 @@
 
 - **What.** Form notifications and the digest of automatic updates go to the owner's own address. The email log now keeps that address only masked (`a***@e***.com`), as it already did for mail to visitors. The first daily purge after the upgrade masks the entries already stored.
 - **Compatibility.** An entry with a masked address has no Resend, so the digest mail can no longer be sent again from the log. The form notification never had a stored body.
-
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: plugin hooks keep their time under a burst of page loads
 
 - **What.** At a few hundred page loads at once, plugin hooks (builder data, JSON-LD, head output) could time out and be switched off for a while. Two causes are fixed. The first call on a new plugin instance runs the plugin's own runtime start inside the hook's timeout; that call now gets up to one second more. And a deadline shared by several plugins on a hook (the 500 ms of builder data, for one) was split among every plugin on the hook, including those with nothing to do for the page; now only plugins that have work take a share.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: public plugin routes can be cached and revalidated
+
+- **What.** A public plugin route keeps the `Cache-Control` the plugin sets when the request carries none of the plugin's cookies and the response sets none; before, a plugin that declared cookies was always `no-store`. Such answers send `Vary: Cookie`. A `GET` or `HEAD` answer is revalidated with `ETag` and `If-None-Match`: a match answers `304` with no body, and a cacheable answer without an `ETag` gets one from its body. A `304` no longer counts against the per-address limit of public plugin routes.
+- **Safe by default.** An answer that sets a cookie, or to a request that carries one of the plugin's cookies, or one built from a visitor key, stays `no-store` or `private`.
+- **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: a WordPress import says plainly what is missing
 

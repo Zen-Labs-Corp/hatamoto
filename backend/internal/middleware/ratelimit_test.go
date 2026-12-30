@@ -162,3 +162,48 @@ func TestRateLimiterRetryAfterIsTheRefill(t *testing.T) {
 		}
 	}
 }
+
+// With SkipNotModified a 304 does not use a token: a client revalidating a
+// cached page stays inside its limit, while 200s still count.
+func TestRateLimiterSkipsNotModified(t *testing.T) {
+	status := http.StatusNotModified
+	h := NewRateLimiter(0.001, 2).SkipNotModified().Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+	}))
+	do := func() int {
+		req := httptest.NewRequest("GET", "/x", nil)
+		req.RemoteAddr = "192.0.2.1:1"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	for i := range 50 {
+		if got := do(); got != http.StatusNotModified {
+			t.Fatalf("304 %d answered %d", i+1, got)
+		}
+	}
+	status = http.StatusOK
+	do()
+	do()
+	if got := do(); got != http.StatusTooManyRequests {
+		t.Fatalf("third 200 = %d, want 429", got)
+	}
+}
+
+// Without the option a 304 counts like any answer.
+func TestRateLimiterCountsNotModifiedByDefault(t *testing.T) {
+	h := NewRateLimiter(0.001, 2).Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotModified)
+	}))
+	var last int
+	for range 3 {
+		req := httptest.NewRequest("GET", "/x", nil)
+		req.RemoteAddr = "192.0.2.1:1"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		last = rec.Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("third 304 = %d, want 429", last)
+	}
+}
