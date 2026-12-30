@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
@@ -153,6 +155,18 @@ func TestEntityReasonsFollowUserLanguage(t *testing.T) {
 		has(t, rec.Body.String(), P("the parent would make the entity its own ancestor.")+".")
 	})
 
+	t.Run("duplicate failure reason", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.Duplicator = dupRefuses{entity.ErrParentNotFound}
+		})
+		rec := c.post("/admin/entities/"+fid(11).String()+"/duplicate", url.Values{})
+		want := i18n.Format(P("The copy could not be created: {reason}"), i18n.A("reason", P("the parent no longer exists.")))
+		if got := flashText(t, rec); got != want {
+			t.Errorf("duplicate flash = %q, want %q", got, want)
+		}
+	})
+
 	t.Run("bulk failure reason", func(t *testing.T) {
 		t.Parallel()
 		c, _ := pseudoEditorRig(t, nil)
@@ -286,4 +300,11 @@ func TestEntityUsageFollowsUserLanguage(t *testing.T) {
 			t.Errorf("mixed one = %q, want %q", got, want)
 		}
 	})
+}
+
+// dupRefuses is a duplicator that fails every copy with err.
+type dupRefuses struct{ err error }
+
+func (d dupRefuses) Duplicate(context.Context, uuid.UUID, uuid.UUID) (*entity.Entity, error) {
+	return nil, d.err
 }

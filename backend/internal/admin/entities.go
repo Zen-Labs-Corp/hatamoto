@@ -1119,9 +1119,12 @@ func (a *Admin) handleEntityDuplicate(w http.ResponseWriter, r *http.Request) {
 		a.flashT(w, r, "error", msgEntitiesDupNoName)
 		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
 		return
-	case errors.Is(err, entity.ErrValidationFailed), errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrInvalidDoc),
-		errors.Is(err, entity.ErrParentNotFound), errors.Is(err, entity.ErrParentTooDeep), errors.Is(err, entity.ErrAuthorNotFound):
+	case errors.Is(err, entity.ErrValidationFailed), errors.Is(err, entity.ErrRejectedByPlugin), errors.Is(err, entity.ErrInvalidDoc):
 		a.flashT(w, r, "error", msgEntitiesDupFailReason, i18n.A("reason", fullStop(err.Error())))
+		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
+		return
+	case errors.Is(err, entity.ErrParentNotFound), errors.Is(err, entity.ErrParentTooDeep), errors.Is(err, entity.ErrAuthorNotFound):
+		a.flashT(w, r, "error", msgEntitiesDupFailReason, i18n.A("reason", entityErrorText(a.requestLocalizer(r), err)))
 		Redirect(w, r, backTo(r, a.adminPath+"/entities", back))
 		return
 	case err != nil:
