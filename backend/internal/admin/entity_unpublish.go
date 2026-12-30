@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/redirect"
 )
 
@@ -61,20 +62,22 @@ func (a *Admin) unpublishErrors(r *http.Request, f *entityForm, current *entity.
 		return
 	}
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	if f.UnpublishAt == "" {
 		if f.UnpublishRedirect != "" {
-			f.Errors["unpublish_redirect"] = "Pick the date and time to unpublish first"
+			f.Errors["unpublish_redirect"] = l.T(msgEntitiesUnpublishFirst)
 		}
 		return
 	}
 	loc := a.siteLocation(ctx)
+	zone := i18n.A("zone", loc.String())
 	at, err := time.ParseInLocation(scheduleLayout, f.UnpublishAt, loc)
 	switch {
 	case err != nil:
-		f.Errors["unpublish_at"] = "Enter a valid date and time"
+		f.Errors["unpublish_at"] = l.T(msgEntitiesTimeInvalid)
 		return
 	case at.Format(scheduleLayout) != f.UnpublishAt:
-		f.Errors["unpublish_at"] = "That time does not exist in " + loc.String() + " (the clocks change then). Pick another"
+		f.Errors["unpublish_at"] = l.T(msgEntitiesTimeMissing, zone)
 		return
 	}
 	if !at.After(time.Now()) {
@@ -85,18 +88,18 @@ func (a *Admin) unpublishErrors(r *http.Request, f *entityForm, current *entity.
 			}
 		}
 		if !unchanged {
-			f.Errors["unpublish_at"] = "Pick a time in the future"
+			f.Errors["unpublish_at"] = l.T(msgEntitiesTimePast)
 			return
 		}
 	}
 	if f.Status == string(entity.StatusScheduled) {
 		if pub, err := time.ParseInLocation(scheduleLayout, f.Schedule, loc); err == nil && !at.After(pub) {
-			f.Errors["unpublish_at"] = "Pick a time after the publish time"
+			f.Errors["unpublish_at"] = l.T(msgEntitiesUnpublishAfter)
 			return
 		}
 	}
 	if t := f.UnpublishRedirect; t != "" && !redirect.SafeLocation(t, true) {
-		f.Errors["unpublish_redirect"] = "Use a path starting with / or a full https address"
+		f.Errors["unpublish_redirect"] = l.T(msgEntitiesUnpublishPath)
 	}
 }
 

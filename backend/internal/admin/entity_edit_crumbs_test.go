@@ -61,7 +61,7 @@ func TestSEOFormCrumbErrors(t *testing.T) {
 	a, b := fid(1).String(), fid(2).String()
 	check := func(f seoForm, picked map[string]bool, termsSet bool) map[string]string {
 		errs := map[string]string{}
-		f.crumbErrors(errs, picked, termsSet)
+		f.crumbErrors(adminEnglish, errs, picked, termsSet)
 		return errs
 	}
 	if e := check(seoForm{PrimaryTerm: a}, map[string]bool{a: true}, true); len(e) != 0 {

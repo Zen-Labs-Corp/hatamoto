@@ -1,11 +1,15 @@
 package admin
 
 import (
+	"context"
 	"errors"
+	"github.com/google/uuid"
 	"html/template"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
@@ -169,4 +173,139 @@ func TestEntityTabsFollowUserLanguage(t *testing.T) {
 	g.err = errors.New("db down")
 	body := c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String()
 	wantAt(t, body, `/translations">`, "Translations", "</a>")
+}
+
+// updateClash refuses every update with a slug clash, the way the service
+// does when a locale change meets another page's slug.
+type updateClash struct{ EntityStore }
+
+func (updateClash) UpdateEntity(context.Context, uuid.UUID, *uuid.UUID, *entity.UpdateEntityInput) (*entity.Entity, error) {
+	return nil, entity.ErrSlugAlreadyExists
+}
+
+func TestEntityErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c, control := pseudoEditorRig(t, nil)
+	future := func(d time.Duration) string { return time.Now().UTC().Add(d).Format(scheduleLayout) }
+	post := func(change url.Values) string {
+		t.Helper()
+		rec := c.post(alphaURL, alphaForm(change))
+		if rec.Code != 422 {
+			t.Fatalf("status = %d, want 422 for %v", rec.Code, change)
+		}
+		return rec.Body.String()
+	}
+	long := func(n int) string { return strings.Repeat("x", n) }
+	escaped := func(en string) string { return template.HTMLEscapeString(i18ntest.Pseudo(en)) }
+	has := func(body, en string) {
+		t.Helper()
+		if !strings.Contains(body, escaped(en)) {
+			t.Errorf("missing the pseudo text of %q", en)
+		}
+		if strings.Contains(control, escaped(en)) {
+			t.Errorf("%q is on the control page too", en)
+		}
+	}
+
+	body := post(url.Values{"name": {""}})
+	has(body, "Enter a name")
+	wantAt(t, body, `<a href="#name">`, "Name", ": ")
+	has(post(url.Values{"name": {long(256)}}), "Use at most 255 characters")
+	has(post(url.Values{"status": {"bogus"}}), "Choose a status")
+
+	body = post(url.Values{"status": {"scheduled"}, "schedule": {""}})
+	has(body, "Pick the date and time to publish")
+	wantAt(t, body, `<a href="#schedule">`, "Publish date", ": ")
+	has(post(url.Values{"status": {"scheduled"}, "schedule": {"nope"}}), "Enter a valid date and time")
+	has(post(url.Values{"status": {"scheduled"}, "schedule": {future(-48 * time.Hour)}}), "Pick a time in the future")
+
+	body = post(url.Values{"seo_canonical": {"ftp://x"}})
+	has(body, "Use a full address starting with https:// or a path starting with /")
+	wantAt(t, body, `<a href="#seo_canonical">`, "Canonical URL", ": ")
+	body = post(url.Values{"_seo_robots": {"1"}, "seo_max_snippet": {"-5"}})
+	has(body, "Enter a whole number, 0 or more, or -1 for no limit")
+	wantAt(t, body, `<a href="#seo_max_snippet">`, "Max snippet", ": ")
+	body = post(url.Values{"_seo_robots": {"1"}, "seo_max_image_preview": {"huge"}})
+	has(body, "Choose one of the listed sizes")
+	wantAt(t, body, `<a href="#seo_max_image_preview">`, "Max image preview", ": ")
+	body = post(url.Values{"seo_schema_type": {"Nope"}})
+	has(body, "Choose one of the listed schema types")
+	wantAt(t, body, `<a href="#seo_schema_type">`, "Schema type", ": ")
+	body = post(url.Values{"seo_jsonld_webpage": {"x"}})
+	has(body, "Choose one of the listed options")
+	if !strings.Contains(body, `<a href="#seo_jsonld_webpage">WebPage: `) {
+		t.Error("the WebPage summary label is a schema.org name and stays as is")
+	}
+	has(post(url.Values{"seo_title_exact": {"true"}, "seo_title": {""}}), `"Use this title exactly" needs an SEO title; it was not saved.`)
+	has(post(url.Values{"_seo_crumb": {"1"}, "seo_breadcrumb_title": {long(121)}}), "Use at most 120 characters")
+	has(post(url.Values{"_seo_crumb": {"1"}, "seo_primary_term": {"not-a-uuid"}}), "Choose one of this entry's terms")
+
+	has(post(url.Values{"unpublish_at": {""}, "unpublish_redirect": {"/x"}}), "Pick the date and time to unpublish first")
+	has(post(url.Values{"unpublish_at": {future(48 * time.Hour)}, "unpublish_redirect": {"javascript:x"}}), "Use a path starting with / or a full https address")
+	has(post(url.Values{"status": {"scheduled"}, "schedule": {future(72 * time.Hour)}, "unpublish_at": {future(48 * time.Hour)}}), "Pick a time after the publish time")
+	has(post(url.Values{"unpublish_at": {"soon"}}), "Enter a valid date and time")
+
+	// unknown type
+	rec := c.post("/admin/entities", url.Values{"type": {"nope"}, "name": {"x"}})
+	if rec.Code != 400 {
+		t.Fatalf("unknown type = %d", rec.Code)
+	}
+	wantOwn(t, rec.Body.String(), control, "Unknown type", "Choose what kind of entity to create.")
+
+	// a time the clocks skip
+	c.a.deps.Site.(*fakeSite).cfg.Timezone = "America/New_York"
+	var gap string
+	for d := 1; d <= 31 && gap == ""; d++ {
+		typed := time.Date(2099, time.March, d, 2, 30, 0, 0, time.UTC).Format(scheduleLayout)
+		at, _ := time.ParseInLocation(scheduleLayout, typed, c.a.siteLocation(context.Background()))
+		if at.Format(scheduleLayout) != typed {
+			gap = typed
+		}
+	}
+	if gap == "" {
+		t.Fatal("no skipped hour found in March 2099")
+	}
+	want := i18n.Format(i18ntest.Pseudo("That time does not exist in {zone} (the clocks change then). Pick another"), i18n.A("zone", "America/New_York"))
+	if body := post(url.Values{"status": {"scheduled"}, "schedule": {gap}}); !strings.Contains(body, want) {
+		t.Errorf("missing the skipped-hour message %q", want)
+	}
+	if body := post(url.Values{"unpublish_at": {gap}}); !strings.Contains(body, want) {
+		t.Errorf("missing the skipped-hour message for unpublish %q", want)
+	}
+
+	// slug clash on create
+	slugs, _ := pseudoEditorRig(t, nil)
+	slugs.a.deps.Content.Entities = clashEntities{slugs.a.deps.Content.Entities}
+	rec = slugs.post("/admin/entities", url.Values{"type": {"service"}, "name": {"Gamma"}, "slug": {"gamma"}, "attr.summary": {"x"}})
+	if rec.Code != 422 {
+		t.Fatalf("slug clash = %d", rec.Code)
+	}
+	has(rec.Body.String(), "That slug is already used by another entity")
+}
+
+func TestEntityLocaleErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c, g := translationsRig(t, "en", "fr", "es")
+	pseudoDefault(t, c.rig)
+	control := c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String()
+	c.ents.ents[fid(11)].Locale = "en"
+	g.setGroup(entity.Member{ID: fid(11), Group: fid(900), Locale: "en"}, entity.Member{ID: fid(12), Group: fid(900), Locale: "fr"})
+	post := func(tag string) string {
+		t.Helper()
+		rec := c.post(alphaURL, alphaForm(url.Values{"locale": {tag}}))
+		if rec.Code != 422 {
+			t.Fatalf("locale %q = %d", tag, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	wantOwn(t, post("fr"), control, "Another copy of this page already uses that locale. Unlink it first.")
+	wantOwn(t, post("xx"), control, "Choose one of the site languages.")
+	g.err = errors.New("db down")
+	wantOwn(t, post("es"), control, "The translations could not be checked, so the locale was not changed.")
+	g.err = nil
+
+	c.a.deps.Content.Entities = updateClash{c.a.deps.Content.Entities}
+	wantOwn(t, post("es"), control, "A page in that locale already uses this slug. Change the slug first.")
 }

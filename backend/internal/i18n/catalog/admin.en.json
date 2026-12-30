@@ -896,6 +896,10 @@
       "text": "Change parent"
     },
     {
+      "id": "admin.entities.create_fail",
+      "text": "The entity could not be created."
+    },
+    {
       "id": "admin.entities.create_type",
       "text": "Create an entity type"
     },
@@ -944,8 +948,16 @@
       "text": "Locale"
     },
     {
+      "id": "admin.entities.locale_choose",
+      "text": "Choose one of the site languages."
+    },
+    {
       "id": "admin.entities.locale_help",
       "text": "Changing it moves this page to another locale's address space."
+    },
+    {
+      "id": "admin.entities.locale_load",
+      "text": "The site languages could not be loaded."
     },
     {
       "id": "admin.entities.locale_new_help",
@@ -954,6 +966,26 @@
     {
       "id": "admin.entities.locale_shared",
       "text": "All languages (shared)"
+    },
+    {
+      "id": "admin.entities.locale_slug_taken",
+      "text": "A page in that locale already uses this slug. Change the slug first."
+    },
+    {
+      "id": "admin.entities.locale_taken",
+      "text": "Another copy of this page already uses that locale. Unlink it first."
+    },
+    {
+      "id": "admin.entities.locale_unchecked",
+      "text": "The translations could not be checked, so the locale was not changed."
+    },
+    {
+      "id": "admin.entities.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.entities.name_long",
+      "text": "Use at most 255 characters"
     },
     {
       "id": "admin.entities.new_author",
@@ -1040,8 +1072,16 @@
       "text": "This person is shown on your site when Public is switched on."
     },
     {
+      "id": "admin.entities.pick_publish",
+      "text": "Pick the date and time to publish"
+    },
+    {
       "id": "admin.entities.publish_at",
       "text": "Publish at"
+    },
+    {
+      "id": "admin.entities.publish_date",
+      "text": "Publish date"
     },
     {
       "id": "admin.entities.publishing",
@@ -1052,12 +1092,20 @@
       "text": "Publishing and terms"
     },
     {
+      "id": "admin.entities.save_fail",
+      "text": "The entity could not be saved."
+    },
+    {
       "id": "admin.entities.saved_when",
       "text": "Saved {when}"
     },
     {
       "id": "admin.entities.schedule_help",
       "text": "Used when the status is Scheduled. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.schema_invalid",
+      "text": "This entity type's schema is invalid."
     },
     {
       "id": "admin.entities.searching",
@@ -1088,6 +1136,10 @@
       "text": "Used in the address. Leave it empty to make one from the name."
     },
     {
+      "id": "admin.entities.slug_taken",
+      "text": "That slug is already used by another entity"
+    },
+    {
       "id": "admin.entities.start_desc",
       "text": "A draft opens in the editor. Nothing is published."
     },
@@ -1102,6 +1154,10 @@
     {
       "id": "admin.entities.status_archived",
       "text": "Archived"
+    },
+    {
+      "id": "admin.entities.status_choose",
+      "text": "Choose a status"
     },
     {
       "id": "admin.entities.status_draft",
@@ -1152,8 +1208,32 @@
       "text": "Tags, categories and other taxonomies."
     },
     {
+      "id": "admin.entities.time_invalid",
+      "text": "Enter a valid date and time"
+    },
+    {
+      "id": "admin.entities.time_missing",
+      "text": "That time does not exist in {zone} (the clocks change then). Pick another"
+    },
+    {
+      "id": "admin.entities.time_past",
+      "text": "Pick a time in the future"
+    },
+    {
       "id": "admin.entities.unavailable",
       "text": "Content is not available on this server."
+    },
+    {
+      "id": "admin.entities.unknown_type",
+      "text": "Unknown type"
+    },
+    {
+      "id": "admin.entities.unknown_type_body",
+      "text": "Choose what kind of entity to create."
+    },
+    {
+      "id": "admin.entities.unpublish_after",
+      "text": "Pick a time after the publish time"
     },
     {
       "id": "admin.entities.unpublish_at",
@@ -1164,8 +1244,16 @@
       "text": "Remove the scheduled unpublish"
     },
     {
+      "id": "admin.entities.unpublish_first",
+      "text": "Pick the date and time to unpublish first"
+    },
+    {
       "id": "admin.entities.unpublish_help",
       "text": "The page goes back to draft then. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.unpublish_path",
+      "text": "Use a path starting with / or a full https address"
     },
     {
       "id": "admin.entities.unpublish_redirect",
@@ -9772,8 +9860,84 @@
       "text": "Turn on"
     },
     {
+      "id": "admin.seo.canonical_url",
+      "text": "Canonical URL"
+    },
+    {
+      "id": "admin.seo.custom_jsonld",
+      "text": "Custom JSON-LD"
+    },
+    {
+      "id": "admin.seo.description",
+      "text": "SEO description"
+    },
+    {
+      "id": "admin.seo.err_canonical",
+      "text": "Use a full address starting with https:// or a path starting with /"
+    },
+    {
+      "id": "admin.seo.err_crumb_long",
+      "text": "Use at most 120 characters"
+    },
+    {
+      "id": "admin.seo.err_image_preview",
+      "text": "Choose one of the listed sizes"
+    },
+    {
+      "id": "admin.seo.err_max_snippet",
+      "text": "Enter a whole number, 0 or more, or -1 for no limit"
+    },
+    {
+      "id": "admin.seo.err_node_option",
+      "text": "Choose one of the listed options"
+    },
+    {
+      "id": "admin.seo.err_primary_term",
+      "text": "Choose one of this entry's terms"
+    },
+    {
+      "id": "admin.seo.err_schema_type",
+      "text": "Choose one of the listed schema types"
+    },
+    {
+      "id": "admin.seo.err_title_exact",
+      "text": "\"Use this title exactly\" needs an SEO title; it was not saved."
+    },
+    {
+      "id": "admin.seo.max_image_preview",
+      "text": "Max image preview"
+    },
+    {
+      "id": "admin.seo.max_snippet",
+      "text": "Max snippet"
+    },
+    {
       "id": "admin.seo.primary_auto",
       "text": "Automatic (first category)"
+    },
+    {
+      "id": "admin.seo.schema_type",
+      "text": "Schema type"
+    },
+    {
+      "id": "admin.seo.social_description",
+      "text": "Social description"
+    },
+    {
+      "id": "admin.seo.social_image",
+      "text": "Social image"
+    },
+    {
+      "id": "admin.seo.social_title",
+      "text": "Social title"
+    },
+    {
+      "id": "admin.seo.title",
+      "text": "SEO title"
+    },
+    {
+      "id": "admin.seo.title_exact_short",
+      "text": "Exact title"
     },
     {
       "id": "admin.sf.add_item",
