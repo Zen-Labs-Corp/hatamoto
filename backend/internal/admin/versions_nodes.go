@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -47,13 +48,14 @@ func (a *Admin) layoutView(r *http.Request, e *entity.Entity, la, ra jsontext.Va
 	if ls == docBroken || rs == docBroken {
 		return &layoutView{Note: layoutNote}
 	}
+	l := a.requestLocalizer(r)
 	fromN, toN := resolveVersion(e, from), resolveVersion(e, to)
 	canRestore := fromN < toN && fromN != e.Version && a.mayRestoreNodes(r, e)
 
 	diff := builder.DiffDocs(ld, rd)
 	v := &layoutView{Diffed: true, More: diff.Truncated, BaseVersion: e.Version}
 	for _, c := range diff.Changes {
-		row := layoutRow{Name: c.Label, Op: c.Op, OpLabel: opLabel(c.Op), BadgeKind: opBadge(c.Op)}
+		row := layoutRow{Name: c.Label, Op: c.Op, OpLabel: l.T(opID(c.Op)), BadgeKind: opBadge(c.Op)}
 		if c.Hint != "" {
 			row.Name += " “" + c.Hint + "”"
 		} else {
@@ -62,7 +64,11 @@ func (a *Admin) layoutView(r *http.Request, e *entity.Entity, la, ra jsontext.Va
 		switch c.Op {
 		case builder.DiffAdded, builder.DiffRemoved:
 			if c.Subtree > 0 {
-				row.OpLabel += fmt.Sprintf(" (%d nodes)", c.Subtree+1)
+				plural := msgVersionsOpAddedNodes
+				if c.Op == builder.DiffRemoved {
+					plural = msgVersionsOpRemovedNodes
+				}
+				row.OpLabel = l.Plural(plural, c.Subtree+1)
 			}
 			row.Where = whereText(map[string]string{builder.DiffAdded: "in", builder.DiffRemoved: "from"}[c.Op], c)
 		case builder.DiffMoved:
@@ -103,16 +109,29 @@ func resolveVersion(e *entity.Entity, n int) int {
 	return n
 }
 
-func opLabel(op string) string {
+// Change badge words, shared by the compare screen, the review change page and the Branch page.
+var (
+	msgVersionsOpAdded        = i18n.AM("admin.versions.op_added", "Added")
+	msgVersionsOpRemoved      = i18n.AM("admin.versions.op_removed", "Removed")
+	msgVersionsOpMoved        = i18n.AM("admin.versions.op_moved", "Moved")
+	msgVersionsOpChanged      = i18n.AM("admin.versions.op_changed", "Changed")
+	msgVersionsOpAddedNodes   = i18n.AP("admin.versions.op_added_nodes", "Added ({n} nodes)", "one", "Added ({n} node)")
+	msgVersionsOpRemovedNodes = i18n.AP("admin.versions.op_removed_nodes", "Removed ({n} nodes)", "one", "Removed ({n} node)")
+)
+
+// opID is the catalog id of an op's badge word. The templates read it with a
+// dynamic `tr $ .OpID`, the one non-literal id: the four words are declared
+// above and TestOpIDCoversEveryOp proves each has English text.
+func opID(op string) string {
 	switch op {
 	case builder.DiffAdded:
-		return "Added"
+		return msgVersionsOpAdded
 	case builder.DiffRemoved:
-		return "Removed"
+		return msgVersionsOpRemoved
 	case builder.DiffMoved:
-		return "Moved"
+		return msgVersionsOpMoved
 	}
-	return "Changed"
+	return msgVersionsOpChanged
 }
 
 func opBadge(op string) string {

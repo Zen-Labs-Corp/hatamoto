@@ -11664,6 +11664,36 @@
     {
       "id": "admin.tabs.no_match",
       "text": "No match"
+    },
+    {
+      "id": "admin.versions.op_added",
+      "text": "Added"
+    },
+    {
+      "id": "admin.versions.op_added_nodes",
+      "text": "Added ({n} nodes)",
+      "plural": {
+        "one": "Added ({n} node)"
+      }
+    },
+    {
+      "id": "admin.versions.op_changed",
+      "text": "Changed"
+    },
+    {
+      "id": "admin.versions.op_moved",
+      "text": "Moved"
+    },
+    {
+      "id": "admin.versions.op_removed",
+      "text": "Removed"
+    },
+    {
+      "id": "admin.versions.op_removed_nodes",
+      "text": "Removed ({n} nodes)",
+      "plural": {
+        "one": "Removed ({n} node)"
+      }
     }
   ]
 }

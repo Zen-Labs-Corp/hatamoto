@@ -159,8 +159,8 @@ type diffRow struct {
 	Path, Kind, Left, Right string // Kind: changed | added | removed
 }
 
-// OpLabel and BadgeKind are the Change column's Badge, the same words and tones as the layout table.
-func (d diffRow) OpLabel() string   { return opLabel(d.Kind) }
+// OpID and BadgeKind are the Change column's Badge, the same words and tones as the layout table.
+func (d diffRow) OpID() string      { return opID(d.Kind) }
 func (d diffRow) BadgeKind() string { return opBadge(d.Kind) }
 
 type compareData struct {
