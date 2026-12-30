@@ -55,16 +55,17 @@ const text = (page) => page.locator("main").innerText();
 const strip = (page) => page.locator("[data-hm-branch-strip]");
 const stripText = async (page) => ((await strip(page).count()) ? (await strip(page).first().innerText()).replace(/\s+/g, " ") : "");
 
-// Clicks Save to branch, presses Save in the "used in" dialog when one opens, and waits for the page the POST answers with.
-async function saveToBranch(page) {
+// Clicks the save button, presses Save in the "used in" dialog when one opens, and waits for the page the POST answers with.
+async function save(page, name) {
   const posted = page.waitForResponse((r) => r.request().method() === "POST" && !/\/analyze$/.test(r.url()));
-  await page.getByRole("button", { name: "Save to branch" }).first().click();
+  await page.getByRole("button", { name }).first().click();
   const ok = page.locator("[data-hm-usage-ok]:visible");
   await Promise.race([posted, ok.first().waitFor({ state: "visible", timeout: 5000 }).then(() => ok.first().click(), () => {})]);
   const res = await posted;
   await page.waitForLoadState("load");
   return res.status();
 }
+const saveToBranch = (page) => save(page, "Save to branch");
 
 const p = await session(OWNER);
 // A visitor with no cookies: a fresh context that never signs in.
@@ -154,8 +155,7 @@ for (const [i, id] of ids.entries()) {
   }
   await live.goto(`${base}${admin}/entities/${id}`);
   await live.locator("main form #name").first().fill(`QA live title ${i}`);
-  await Promise.all([live.waitForLoadState("load"), live.getByRole("button", { name: /^(Save|Update)\b/ }).first().click()]);
-  await live.waitForLoadState("load");
+  await save(live, /^(Save|Update)\b/); // About sits in a menu, so live asks to confirm the pages that change with it
 }
 await p.goto(branchUrl);
 const conflicted = await text(p);
