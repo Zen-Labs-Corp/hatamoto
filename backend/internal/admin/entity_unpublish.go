@@ -114,6 +114,9 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 		if stored == nil {
 			return ""
 		}
+		if branchFrom(ctx) != nil { // the schedule is stored live and has no branch item
+			return a.T(r, msgBranchLiveOnly)
+		}
 		if err := st.ClearUnpublish(ctx, e.ID); err != nil {
 			if errors.Is(err, entity.ErrNotAllowed) {
 				return sentence(err.Error())
@@ -130,6 +133,9 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 	}
 	if stored != nil && stored.At.Equal(at) && stored.RedirectTarget == f.UnpublishRedirect {
 		return ""
+	}
+	if branchFrom(ctx) != nil {
+		return a.T(r, msgBranchLiveOnly)
 	}
 	if err := st.SetUnpublish(ctx, e.ID, at, f.UnpublishRedirect); err != nil {
 		if errors.Is(err, entity.ErrNotAllowed) {

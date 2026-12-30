@@ -256,6 +256,14 @@
       "text": "Your email"
     },
     {
+      "id": "admin.branch.live_only",
+      "text": "Switch to Live to change this."
+    },
+    {
+      "id": "admin.branch.live_only_title",
+      "text": "Switch to Live"
+    },
+    {
       "id": "admin.chrome.access_mode",
       "text": "Your site is in {mode} mode. Visitors cannot see it."
     },

@@ -1,0 +1,105 @@
+package admin
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/branch"
+)
+
+// branchRig is a rig whose owner session works on the branch of fake.
+func branchRig(t *testing.T) (*rig, *fakeBranches, *branch.Branch) {
+	t.Helper()
+	fake, b := newFakeBranches("QA branch")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	g.sessions.byToken["owner-token"].BranchID = &b.ID
+	return g, fake, b
+}
+
+func TestBranchLiveOnlyScreens(t *testing.T) {
+	g, fake, _ := branchRig(t)
+	posts := []string{
+		"/admin/settings/types", "/admin/plugins/check-updates", "/admin/settings/users", "/admin/theme/colours",
+		"/admin/forms", "/admin/settings/webhooks", "/admin/comments/bulk",
+	}
+	for _, p := range posts {
+		rec := g.do(http.MethodPost, p, "owner-token", url.Values{"x": {"1"}}, nil)
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Switch to Live to change this.") {
+			t.Errorf("POST %s = %d, want 409 with the live-only text: %s", p, rec.Code, rec.Body.String())
+		}
+	}
+	if len(fake.saves) != 0 || len(fake.creates) != 0 {
+		t.Errorf("a refused write reached the branch store: %v %v", fake.saves, fake.creates)
+	}
+	for _, p := range []string{"/admin/settings/types", "/admin/plugins", "/admin/settings/users", "/admin/theme/colours", "/admin/forms", "/admin/settings/webhooks", "/admin/comments"} {
+		if rec := g.do(http.MethodGet, p, "owner-token", nil, nil); rec.Code == http.StatusConflict {
+			t.Errorf("GET %s = %d, want the screen, not the refusal", p, rec.Code)
+		}
+	}
+	if !liveOnly("/settings/types") || !liveOnly("/theme/colours") || liveOnly("/theme/menus") || liveOnly("/theme/menus/x") || liveOnly("/entities") {
+		t.Error("liveOnly misclassifies a screen")
+	}
+}
+
+func TestBranchGuardAllowsEntitySave(t *testing.T) {
+	g, _, b := branchRig(t)
+	var posted string
+	var reached bool
+	h := g.a.branchGuard(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		reached = true
+		posted = branchFrom(r.Context()).Posted()
+	}))
+	form := url.Values{branchItemField: {"3"}}
+	r := httptest.NewRequest(http.MethodPost, "/admin/entities/"+uuid.NewString(), strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Pattern = "POST /admin/entities/{id}"
+	r = r.WithContext(contextWithBranch(r.Context(), &branchReq{B: b}))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if !reached || rec.Code == http.StatusConflict || posted != "3" {
+		t.Errorf("entity save reached=%v code=%d posted=%q, want it through with token 3", reached, rec.Code, posted)
+	}
+	// Through the real mux the route is not refused either.
+	rec = g.do(http.MethodPost, "/admin/entities/"+uuid.NewString(), "owner-token", url.Values{"name": {"x"}}, nil)
+	if rec.Code == http.StatusConflict {
+		t.Errorf("POST /entities/{id} on a branch = 409, want it to reach the handler")
+	}
+	// A route outside the list is refused.
+	rec = g.do(http.MethodPost, "/admin/entities/"+uuid.NewString()+"/duplicate", "owner-token", url.Values{"x": {"1"}}, nil)
+	if rec.Code != http.StatusConflict {
+		t.Errorf("duplicate on a branch = %d, want 409", rec.Code)
+	}
+}
+
+func TestBranchGuardOffBranch(t *testing.T) {
+	fake, _ := newFakeBranches("QA branch")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	rec := g.do(http.MethodPost, "/admin/settings/types", "owner-token", url.Values{"x": {"1"}}, nil)
+	if rec.Code == http.StatusConflict {
+		t.Errorf("POST off a branch = 409, want the unchanged behaviour")
+	}
+	if len(fake.sets) != 0 {
+		t.Errorf("a session without a branch was written: %v", fake.sets)
+	}
+}
+
+func TestBranchClosedFallsBackToLive(t *testing.T) {
+	g, fake, b := branchRig(t)
+	fake.branches[b.ID].Status = branch.StatusMerged
+	rec := g.do(http.MethodGet, "/admin/profile", "owner-token", nil, nil)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "data-hm-branch-strip") {
+		t.Fatalf("GET on a merged branch = %d, want 200 on live without a strip", rec.Code)
+	}
+	if len(fake.sets) != 1 || fake.sets[0].Branch != nil || fake.sets[0].Session != g.sessions.byToken["owner-token"].ID {
+		t.Errorf("session branch writes = %+v, want one clear", fake.sets)
+	}
+	rec = g.do(http.MethodPost, "/admin/settings/types", "owner-token", url.Values{"x": {"1"}}, nil)
+	if rec.Code == http.StatusConflict {
+		t.Errorf("a closed branch still refuses writes")
+	}
+}
