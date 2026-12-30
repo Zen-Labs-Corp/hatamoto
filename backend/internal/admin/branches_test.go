@@ -145,7 +145,7 @@ func TestBranchPagesGolden(t *testing.T) {
 	// One live-changed conflict on the first item turns the page's merge reason, its chip and its item card.
 	based := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
 	fake.items[b.ID][0].BasedAt = &based
-	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: "00000000-0000-4000-8000-0000000000e1", Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: "00000000-0000-4000-8000-0000000000e1", Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}, LiveToken: "v5"}}
 	rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "editor-token", nil, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET conflicts page = %d", rec.Code)
