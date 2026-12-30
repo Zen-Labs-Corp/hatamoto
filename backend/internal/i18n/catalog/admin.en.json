@@ -3929,6 +3929,66 @@
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
     },
     {
+      "id": "admin.js.bs_ss_colours",
+      "text": "Colours"
+    },
+    {
+      "id": "admin.js.bs_ss_corners",
+      "text": "Corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_help",
+      "text": "Small, Medium and Large corners are used by buttons, inputs and cards."
+    },
+    {
+      "id": "admin.js.bs_ss_corners_lg",
+      "text": "Large corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_md",
+      "text": "Medium corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_sm",
+      "text": "Small corners"
+    },
+    {
+      "id": "admin.js.bs_ss_err_colour",
+      "text": "Choose a colour, for example #1a2b3c."
+    },
+    {
+      "id": "admin.js.bs_ss_err_radius",
+      "text": "Use a size like 8px or 0.5rem."
+    },
+    {
+      "id": "admin.js.bs_ss_not_accepted",
+      "text": "Some values were not accepted. Check them and try again."
+    },
+    {
+      "id": "admin.js.bs_ss_picker",
+      "text": "{label} picker"
+    },
+    {
+      "id": "admin.js.bs_ss_save",
+      "text": "Save site styles"
+    },
+    {
+      "id": "admin.js.bs_ss_save_failed",
+      "text": "The site styles could not be saved. Reload the page and try again."
+    },
+    {
+      "id": "admin.js.bs_ss_secondary",
+      "text": "Secondary colour (for themes that use it)"
+    },
+    {
+      "id": "admin.js.bs_ss_theme_link",
+      "text": "Open full theme settings"
+    },
+    {
+      "id": "admin.js.bs_ss_title",
+      "text": "Site styles"
+    },
+    {
       "id": "admin.js.bs_st_align",
       "text": "Align"
     },

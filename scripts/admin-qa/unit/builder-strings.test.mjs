@@ -92,6 +92,9 @@ const pack = {
   "admin.js.bs_cu_aria_none": "[p] {name} none",
   "admin.js.bs_pp_drift_on": "[p] {prop}|{at}|{own}|{preset}|{from}",
   "admin.js.bs_pp_none": "[p] none",
+  "admin.js.bs_ss_secondary": "[p] secondary",
+  "admin.js.bs_ss_corners_md": "[p] medium corners",
+  "admin.js.bs_ss_err_radius": "[p] radius",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -399,7 +402,14 @@ test("the class panel reads the pack", async () => {
   assert.ok(src.includes('tx(bsT(), "admin.js.bs_pp_reset_aria", "Reset {prop} to the class on all screen sizes", { prop: lowerEn(styleName(r.key)) })'));
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel", "presetpanel"];
+test("Site styles reads the pack", async () => {
+  const { THEME_COLOURS, CORNERS, validate } = await import(new URL("../../../backend/web/admin/js/builder/sitestyles.js", import.meta.url));
+  assert.equal(THEME_COLOURS.find((c) => c[0] === "secondary")[1], "[p] secondary");
+  assert.equal(CORNERS[1][1], "[p] medium corners");
+  assert.equal(validate({ radius_sm: "x" }).radius_sm, "[p] radius");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel", "presetpanel", "sitestyles"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
