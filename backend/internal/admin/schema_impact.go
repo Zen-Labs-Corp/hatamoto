@@ -23,6 +23,7 @@ var (
 	msgSchemasNoneFound           = i18n.AM("admin.schemas.none_found", "No dependents found in what could be checked")
 	msgSchemasAllPackages         = i18n.AM("admin.schemas.all_packages", "all packages")
 	msgSchemasBuiltAgainst        = i18n.AM("admin.schemas.built_against", "built against {type}@{version}")
+	msgSchemasWhereManifest       = i18n.AM("admin.schemas.where_manifest", "manifest")
 	msgSchemasMatchUses           = i18n.AM("admin.schemas.match_uses", "uses")
 	msgSchemasMatchOutdated       = i18n.AM("admin.schemas.match_outdated", "out of date")
 	msgSchemasMatchMay            = i18n.AM("admin.schemas.match_may", "may use")
@@ -130,7 +131,7 @@ func (a *Admin) impactView(r *http.Request, l i18n.Localizer, cur *entity.Entity
 		v.Changes = append(v.Changes, changeLine(l, c))
 	}
 	for _, p := range rep.Plugins {
-		where, field := "manifest", strings.Join(p.Fields, ", ")
+		where, field := l.T(msgSchemasWhereManifest), strings.Join(p.Fields, ", ")
 		match := l.T(msgSchemasMatchUses)
 		if p.Via == "uses_types" {
 			field = l.T(msgSchemasBuiltAgainst, i18n.A("type", rep.Type), i18n.A("version", p.Declared))

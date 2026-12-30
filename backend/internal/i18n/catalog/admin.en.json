@@ -667,6 +667,10 @@
       "text": "Copy"
     },
     {
+      "id": "admin.common.default",
+      "text": "Default"
+    },
+    {
       "id": "admin.common.delete",
       "text": "Delete"
     },
@@ -8773,10 +8777,6 @@
       "text": "JSON Schema"
     },
     {
-      "id": "admin.schemas.json_schema_label",
-      "text": "JSON schema"
-    },
-    {
       "id": "admin.schemas.kind_boolean",
       "text": "Yes / no"
     },
@@ -8929,10 +8929,6 @@
       "text": "Add the first one below."
     },
     {
-      "id": "admin.schemas.node_default",
-      "text": "Default"
-    },
-    {
       "id": "admin.schemas.node_no_print",
       "text": "Do not print"
     },
@@ -8971,10 +8967,6 @@
     {
       "id": "admin.schemas.override_help",
       "text": "An entry can override this."
-    },
-    {
-      "id": "admin.schemas.pattern_default",
-      "text": "Default"
     },
     {
       "id": "admin.schemas.press_save",
@@ -9095,6 +9087,10 @@
     {
       "id": "admin.schemas.webpage_node",
       "text": "WebPage node"
+    },
+    {
+      "id": "admin.schemas.where_manifest",
+      "text": "manifest"
     },
     {
       "id": "admin.sections.back",

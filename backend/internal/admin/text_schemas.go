@@ -90,7 +90,7 @@ var (
 	_                            = i18n.AM("admin.schemas.breadcrumb_help", "The visible breadcrumb does not change. An entry can override this.")
 	_                            = i18n.AM("admin.schemas.advanced", "Advanced: edit the JSON Schema directly")
 	_                            = i18n.AM("admin.schemas.advanced_help", "For fields the builder cannot make, such as groups of fields. Saving this replaces the field list above.")
-	_                            = i18n.AM("admin.schemas.json_schema", "JSON Schema")
+	msgSchemasJSONSchema         = i18n.AM("admin.schemas.json_schema", "JSON Schema")
 	_                            = i18n.AM("admin.schemas.create_json", "Create from JSON")
 	_                            = i18n.AM("admin.schemas.save_json", "Save JSON schema")
 	_                            = i18n.AM("admin.schemas.comments", "Comments")

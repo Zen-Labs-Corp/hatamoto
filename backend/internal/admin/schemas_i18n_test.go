@@ -316,11 +316,15 @@ func TestSchemaErrorsFollowUserLanguage(t *testing.T) {
 	}
 	body = post(func(f url.Values) { f.Set("f.r1.name", "summary") })
 	wantOwn(t, body, control, "Two fields cannot share a name")
-	wantOwn(t, post(func(f url.Values) { f.Set("archive_path", "blog") }), control, "Start with a slash, for example /blog", "Archive address")
+	archive := post(func(f url.Values) { f.Set("archive_path", "blog") })
+	wantOwn(t, archive, control, "Start with a slash, for example /blog")
+	wantAt(t, archive, `<a href="#archive_path">`, "Archive address", ": ")
 	wantOwn(t, post(func(f url.Values) { f.Set("schema_org_type", "Nope") }), control, "Choose one of the listed types")
 	wantOwn(t, post(func(f url.Values) { f.Set("editor", "tiptap") }), control, "Choose Form or Post editor")
 	wantOwn(t, post(func(f url.Values) { f.Set("feed", "true") }), control, "Set an archive address before turning on the feed.", "Feed")
-	wantOwn(t, post(func(f url.Values) { f.Set("op", "save_json"); f.Set("schema_json", "{") }), control, "This is not valid JSON", "JSON schema")
+	wantOwn(t, post(func(f url.Values) { f.Set("op", "save_json"); f.Set("schema_json", "{") }), control, "This is not valid JSON")
+	badJSON := post(func(f url.Values) { f.Set("op", "save_json"); f.Set("schema_json", "{") })
+	wantAt(t, badJSON, `<a href="#schema_json">`, "JSON Schema", ": ")
 	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "") }), control, "Choose a field kind")
 	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "select"); f.Set("f.r2.options", "") }), control, "Add at least one choice, one per line")
 	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "reference"); f.Set("f.r2.ref", "") }), control, "Choose which entity type this links to")
@@ -415,4 +419,45 @@ func TestSchemaImpactFollowsUserLanguage(t *testing.T) {
 	if got := one.Headline(); got != "This change breaks 1 installed item" {
 		t.Errorf("Headline = %q", got)
 	}
+}
+
+// A plugin that reads the type shows in the impact table, in the page language.
+func TestSchemaImpactPluginRow(t *testing.T) {
+	t.Parallel()
+
+	rig := func() *contentRig {
+		return newContentRigWith(t, func(d *Deps) {
+			d.Content.SchemaImpact = func(_ context.Context, cur *entity.EntitySchema, proposed jsontext.Value, renames map[string]string) (*schemaimpact.Report, error) {
+				rep, err := schemaimpact.Build(cur, proposed, renames, themeRefs)
+				if rep != nil {
+					rep.Plugins = append(rep.Plugins,
+						schemaimpact.PluginUse{Name: "shop", Via: "uses_types", Declared: "abc", MatchesCurrent: false},
+						schemaimpact.PluginUse{Name: "feeds", Via: "entity_schema", Fields: []string{"featured"}})
+				}
+				return rep, err
+			}
+		})
+	}
+	path := "/admin/settings/types/" + fid(1).String()
+
+	en := rig().do("GET", path, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"Plugin shop", "Plugin feeds", ">manifest<", "built against service@abc", "out of date"} {
+		if !strings.Contains(en, want) {
+			t.Errorf("English page misses %q", want)
+		}
+	}
+
+	c := rig()
+	pseudoDefault(t, c.rig)
+	body := c.do("GET", path, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{
+		i18n.Format(i18ntest.Pseudo("Plugin {name}"), i18n.A("name", "shop")),
+		i18n.Format(i18ntest.Pseudo("built against {type}@{version}"), i18n.A("type", "service"), i18n.A("version", "abc")),
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("pseudo page misses %q", want)
+		}
+	}
+	wantOwn(t, body, c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String(), "out of date", "manifest")
+	wantAt(t, body, `data-label="`+i18ntest.Pseudo("Where")+`"><span class="hm-table__mono">`, "manifest", "</span></td>")
 }
