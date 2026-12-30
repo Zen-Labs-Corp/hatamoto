@@ -181,6 +181,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.previewSites != nil {
 		d.PreviewSites = s.previewSites
 	}
+	if s.previewPinStore != nil {
+		d.PreviewPins = s.previewPinStore
+	}
 	if s.siteConfig != nil && s.infra != nil && s.cfg != nil {
 		s.pageCache = s.newPageCacheService()
 		d.PageCache = s.pageCache

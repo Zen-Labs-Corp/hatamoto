@@ -10,6 +10,7 @@
 {{template "hm/radiocard" (dict "Legend" "How long the link works" "Name" "lifetime" "IDPrefix" "sharepreview-lifetime" "Cols" 3 "Items" .Lifetimes)}}
 {{template "hm/field" (dict "ID" "sharepreview-password" "Name" "password" "Label" "Password" "Type" "password" "Help" "Optional. Visitors type it once." "Attrs" (attrmap "autocomplete" "new-password"))}}
 {{template "hm/field" (dict "ID" "sharepreview-drafts" "Name" "include_drafts" "Control" "switch" "Label" "Include drafts" "Value" "1" "Checked" true)}}
+{{template "hm/field" (dict "ID" "sharepreview-comments" "Name" "allow_comments" "Control" "switch" "Label" "Allow comments" "Help" "Visitors can pin comments on pages." "Value" "1" "Checked" true)}}
 </div>
 {{template "hm/foot"}}{{template "hm/button" (dict "Label" "Cancel" "Attrs" (attrmap "popovertarget" "hm-sharepreview" "popovertargetaction" "hide"))}}{{template "hm/button" (dict "Label" "See all preview sites" "Href" .ListHref)}}{{template "hm/button" (dict "Label" "Create link" "Variant" "primary" "Type" "submit")}}{{template "hm/foot-end"}}
 </form>{{end}}
