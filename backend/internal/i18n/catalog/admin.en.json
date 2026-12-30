@@ -11838,6 +11838,162 @@
       "text": "No match"
     },
     {
+      "id": "admin.translations.add_locale",
+      "text": "Add a locale"
+    },
+    {
+      "id": "admin.translations.back",
+      "text": "Back to translations"
+    },
+    {
+      "id": "admin.translations.col_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.translations.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.translations.col_language",
+      "text": "Language"
+    },
+    {
+      "id": "admin.translations.copies_caption",
+      "text": "Copies of {name} by language"
+    },
+    {
+      "id": "admin.translations.create_aria",
+      "text": "Create {language} {tag} copy"
+    },
+    {
+      "id": "admin.translations.fields_by_language",
+      "text": "Fields by language"
+    },
+    {
+      "id": "admin.translations.grid_caption",
+      "text": "Fields of {name} by language"
+    },
+    {
+      "id": "admin.translations.hidden",
+      "text": "(hidden)"
+    },
+    {
+      "id": "admin.translations.hreflang_caption",
+      "text": "What search engines see for {name}"
+    },
+    {
+      "id": "admin.translations.intro",
+      "text": "Each language keeps its own copy of this page. The original is the copy the others are compared with."
+    },
+    {
+      "id": "admin.translations.languages",
+      "text": "Languages"
+    },
+    {
+      "id": "admin.translations.link_description",
+      "text": "Pick a page of the same type in a language this page does not have yet."
+    },
+    {
+      "id": "admin.translations.link_existing",
+      "text": "Link an existing page"
+    },
+    {
+      "id": "admin.translations.link_page",
+      "text": "Link page"
+    },
+    {
+      "id": "admin.translations.load_fail",
+      "text": "The translations could not be loaded."
+    },
+    {
+      "id": "admin.translations.make_original",
+      "text": "Make original"
+    },
+    {
+      "id": "admin.translations.no_copy",
+      "text": "no copy"
+    },
+    {
+      "id": "admin.translations.no_copy_hidden",
+      "text": "no copy, hidden"
+    },
+    {
+      "id": "admin.translations.no_languages",
+      "text": "No languages"
+    },
+    {
+      "id": "admin.translations.no_languages_body",
+      "text": "Add languages in the site settings."
+    },
+    {
+      "id": "admin.translations.nothing_yet",
+      "text": "Nothing yet"
+    },
+    {
+      "id": "admin.translations.nothing_yet_body",
+      "text": "Search engines see a language once its copy is live and the language is public."
+    },
+    {
+      "id": "admin.translations.older",
+      "text": "{date} (older than original)"
+    },
+    {
+      "id": "admin.translations.one_language_body",
+      "text": "Add a second language to keep translated copies of this page side by side."
+    },
+    {
+      "id": "admin.translations.one_language_title",
+      "text": "This site has one language"
+    },
+    {
+      "id": "admin.translations.original",
+      "text": "Original"
+    },
+    {
+      "id": "admin.translations.out_of_date",
+      "text": "Out of date"
+    },
+    {
+      "id": "admin.translations.page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.translations.row_copy",
+      "text": "{language} copy"
+    },
+    {
+      "id": "admin.translations.search_engines_see",
+      "text": "Search engines see"
+    },
+    {
+      "id": "admin.translations.search_title",
+      "text": "Search title"
+    },
+    {
+      "id": "admin.translations.settings_load_fail",
+      "text": "The site settings could not be loaded."
+    },
+    {
+      "id": "admin.translations.shared_body",
+      "text": "This page is not tied to one language, so it has no translated copies."
+    },
+    {
+      "id": "admin.translations.shared_title",
+      "text": "Shared by every locale"
+    },
+    {
+      "id": "admin.translations.title",
+      "text": "Translations of {name}"
+    },
+    {
+      "id": "admin.translations.unlink",
+      "text": "Unlink"
+    },
+    {
+      "id": "admin.translations.unlink_confirm",
+      "text": "The page stays as it is, but it is no longer listed as a translation."
+    },
+    {
       "id": "admin.versions.back",
       "text": "Back to versions"
     },

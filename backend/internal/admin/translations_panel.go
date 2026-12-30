@@ -45,7 +45,7 @@ func (a *Admin) translationsPanel(ctx context.Context, r *http.Request, e *entit
 	if canEdit {
 		d.Link = &linkDialog{}
 	}
-	a.fillTranslations(ctx, &d, e, members, set.Default(), set)
+	a.fillTranslations(ctx, a.requestLocalizer(r), &d, e, members, set.Default(), set)
 	p := &translationsPanelData{Intro: d.Intro, Copies: d.Copies, CopyForms: d.CopyForms}
 	if len(members) > 1 {
 		if orig := entity.OriginalOf(members, set.Default()); orig != nil && orig.ID != e.ID {
