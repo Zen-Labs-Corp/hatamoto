@@ -55,7 +55,7 @@ Every role can see entries, drafts, the media list, menus, redirects, content ty
 | Read and moderate comments, manage comment blocklists | Yes | Yes | No | No | No | No |
 | Create and switch branches (`branch.use`) | Yes | Yes | No | No | No | No |
 
-Merging a branch comes in a later release. Scheduling an entry counts as publishing. A contributor never publishes, so a contributor's entry always waits for someone with publish rights.
+On a branch, saving the site title, colours and fonts, theme strings or the active theme's settings needs an Owner, as on Live: an editor on a branch cannot open or save those screens. Merging a branch comes in a later release. Scheduling an entry counts as publishing. A contributor never publishes, so a contributor's entry always waits for someone with publish rights.
 
 Managing the taxonomies themselves, meaning the groups of terms such as categories and tags, is for owners only. Editors can assign existing terms to entries.
 

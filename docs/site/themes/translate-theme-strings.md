@@ -54,7 +54,7 @@ A theme is layered over the built-in theme, so it inherits the built-in theme's 
 
 ## How the owner translates them
 
-The owner opens **Theme > Strings** (`<admin>/theme/strings`, owners only). On a site with more than one locale there is a tab for each locale; pick one. The page lists every string of the active theme with its key, the theme's default text and a field for the chosen locale. A blank field means "use the default". Saving writes only the filled fields and clears the page cache.
+The owner opens **Theme > Strings** (`<admin>/theme/strings`, owners only). On a site with more than one locale there is a tab for each locale; pick one. The page lists every string of the active theme with its key, the theme's default text and a field for the chosen locale. A blank field means "use the default". Saving writes only the filled fields and clears the page cache. On a branch the owner's save goes to the branch instead, one string at a time, and the live site keeps its texts until the branch is merged (see [Prepare changes on a branch](../admin/branches.md)).
 
 The text shown on a public page is the first of these that exists:
 
