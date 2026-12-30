@@ -163,12 +163,11 @@ var (
 	audioPreloadRE = regexp.MustCompile(`^(none|metadata|auto)$`)
 )
 
-// newRichTextPolicy builds a bluemonday policy that matches the frontend
-// DOMPurify allowlist (lib/sanitize.ts): the same tag set, a `style`
-// attribute that keeps only a literal text or background colour, and iframe
-// `src` restricted to the embed host allowlist. This is the
-// server-side defense-in-depth applied at the write boundary so malicious HTML
-// never reaches storage even if it bypassed the client.
+// newRichTextPolicy builds the bluemonday policy that is the server boundary
+// for rich text: a fixed tag set, a `style` attribute that keeps only a
+// literal text or background colour, and iframe `src` restricted to the embed
+// host allowlist. It is applied at the write boundary so malicious HTML never
+// reaches storage even if it bypassed the client.
 func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	p := bluemonday.NewPolicy()
 
@@ -192,6 +191,10 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	p.AllowAttrs("controls").Matching(audioControlRE).OnElements("audio")
 	p.AllowAttrs("preload").Matching(audioPreloadRE).OnElements("audio")
 	p.AllowAttrs("src").OnElements("audio")
+
+	// Fact embeds: an empty span naming an entry and a field; the renderer fills in the value.
+	p.AllowAttrs(FactEntryAttr).Matching(factEntryRE).OnElements("span")
+	p.AllowAttrs(FactFieldAttr).Matching(factFieldRE).OnElements("span")
 
 	// class is used throughout (prose, entity-link, embed wrappers).
 	p.AllowAttrs("class").Globally()
