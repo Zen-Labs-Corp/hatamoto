@@ -34,6 +34,24 @@ var (
 	msgVersionsDetailData   = i18n.AM("admin.versions.detail_data", "data {key}")
 )
 
+// Node restore flow.
+var (
+	msgVersionsNodeChanged      = i18n.AM("admin.versions.node_changed", "This page changed since you opened the comparison")
+	msgVersionsNodeChangedBody  = i18n.AM("admin.versions.node_changed_body", "Nothing was restored. Open the comparison again to see the current page.")
+	msgVersionsNodePending      = i18n.AM("admin.versions.node_pending", "You have a change waiting")
+	msgVersionsNodePendingBody  = i18n.AM("admin.versions.node_pending_body", "Nothing was restored. {reason}")
+	msgVersionsNotRestorable    = i18n.AM("admin.versions.not_restorable", "That version cannot be restored from.")
+	msgVersionsLoadOne          = i18n.AM("admin.versions.load_one_fail", "The version could not be loaded.")
+	msgVersionsNodeNotFound     = i18n.AM("admin.versions.node_not_found", "Node not found")
+	msgVersionsNoLayout         = i18n.AM("admin.versions.no_layout", "That version has no layout to restore from.")
+	msgVersionsNodeNotIn        = i18n.AM("admin.versions.node_not_in", "That node is not in version {version}.")
+	msgVersionsNodeCollide      = i18n.AM("admin.versions.node_collide", "That node cannot be restored: an id of the restored node is used by a different node ({id}). Nothing was changed.")
+	msgVersionsNodeRestoreFail  = i18n.AM("admin.versions.node_restore_fail", "The node could not be restored.")
+	msgVersionsNodeRestoreHead  = i18n.AM("admin.versions.node_restore_heading", "The node could not be restored")
+	msgVersionsRestoredNode     = i18n.AM("admin.versions.restored_node", "Restored “{name}” from version {version}.")
+	msgVersionsRestoredNodeMove = i18n.AM("admin.versions.restored_node_moved", "Restored “{name}” from version {version}. Its old parent is gone, so it was put at the end of the top level.")
+)
+
 // layoutView is the "Layout changes" card of the compare screen.
 type layoutView struct {
 	Diffed      bool // both sides parsed: page_doc/page_sections leave the field table
@@ -242,13 +260,20 @@ var (
 	errIDCollide = errors.New("an id of the restored node is used by a different node")
 )
 
+// collideError is errIDCollide with the id a different node already uses.
+type collideError struct{ ID string }
+
+func (e *collideError) Error() string { return fmt.Sprintf("%s (%s)", errIDCollide, e.ID) }
+func (e *collideError) Unwrap() error { return errIDCollide }
+
 // restoreNode puts node id of old into cur. A node cur still holds gets its
 // own fields (kind, props, styles, bindings) back and keeps the children it
 // has now; one that moved is also returned next to the siblings it had. A node
 // that was removed goes back with its whole old subtree the same way. When the
 // old parent is gone the node is put at the end of the top level and note says
 // so. A subtree id that a different node of cur uses is errIDCollide and cur is
-// left as it was.
+// left as it was. note is English and only signals the move: the handler words
+// the flash from a catalog id and never shows it.
 func restoreNode(cur, old *builder.Doc, id string) (note string, err error) {
 	src, oldParent := old.Find(id)
 	if src == nil {
@@ -291,7 +316,7 @@ func restoreNode(cur, old *builder.Doc, id string) (note string, err error) {
 		return note, nil
 	}
 	if used := usedID(&work, &node); used != "" {
-		return "", fmt.Errorf("%w (%s)", errIDCollide, used)
+		return "", &collideError{ID: used}
 	}
 	note = placeNode(&work, &node, parentID, oldSibs, oldIndex)
 	*cur = work
@@ -415,57 +440,58 @@ func (a *Admin) handleVersionRestoreNode(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	id := e.ID.String()
 	versions := a.adminPath + "/entities/" + id + "/versions"
 	if base, _ := strconv.Atoi(r.FormValue("base_version")); base != e.Version {
-		a.ErrorBack(w, r, http.StatusConflict, "This page changed since you opened the comparison",
-			"Nothing was restored. Open the comparison again to see the current page.", versions, "Back to versions")
+		a.errorBackT(w, r, http.StatusConflict, msgVersionsNodeChanged, msgVersionsNodeChangedBody, versions, msgVersionsBack)
 		return
 	}
 	if a.ownPendingBlocks(r.Context(), e) {
-		a.ErrorBack(w, r, http.StatusConflict, "You have a change waiting", "Nothing was restored. "+a.T(r, msgEntitiesReviewOwnPending), versions, "Back to versions")
+		a.errorBackT(w, r, http.StatusConflict, msgVersionsNodePending, msgVersionsNodePendingBody, versions, msgVersionsBack, i18n.A("reason", l.T(msgEntitiesReviewOwnPending)))
 		return
 	}
 	n, err := strconv.Atoi(r.PathValue("version"))
 	if err != nil || n < 1 || n >= e.Version {
-		a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "That version cannot be restored from.", versions, "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsNotRestorable, versions, msgVersionsBack)
 		return
 	}
 	v, err := a.deps.Content.Entities.GetVersion(r.Context(), e.ID, n)
 	if err != nil {
 		if errors.Is(err, entity.ErrVersionNotFound) {
-			a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "That version no longer exists.", versions, "Back to versions")
+			a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsGone, versions, msgVersionsBack)
 			return
 		}
-		a.serverError(w, r, "The version could not be loaded", err)
+		a.serverErrorT(w, r, msgVersionsLoadOne, err)
 		return
 	}
 	old, state := builderDoc(&entity.Entity{Attributes: v.Attributes})
 	cur, curState := builderDoc(e)
 	nodeID := r.PathValue("node")
 	if state != docOK || curState != docOK || nodeID == "" {
-		a.ErrorBack(w, r, http.StatusNotFound, "Node not found", "That version has no layout to restore from.", versions, "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNodeNotFound, msgVersionsNoLayout, versions, msgVersionsBack)
 		return
 	}
 	src, _ := old.Find(nodeID)
 	if src == nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Node not found", "That node is not in version "+strconv.Itoa(n)+".", versions, "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNodeNotFound, msgVersionsNodeNotIn, versions, msgVersionsBack, i18n.A("version", strconv.Itoa(n)))
 		return
 	}
 	name := nodeName(src)
 	note, err := restoreNode(cur, old, nodeID)
 	if err != nil {
-		if errors.Is(err, errIDCollide) {
-			a.SetFlash(w, r, "error", "That node cannot be restored: "+err.Error()+". Nothing was changed.")
+		var collide *collideError
+		if errors.As(err, &collide) {
+			a.flashT(w, r, "error", msgVersionsNodeCollide, i18n.A("id", collide.ID))
 			Redirect(w, r, versions)
 			return
 		}
-		a.serverError(w, r, "The node could not be restored", err)
+		a.serverErrorT(w, r, msgVersionsNodeRestoreFail, err)
 		return
 	}
 	raw, err := jsonx.Marshal(cur)
 	if err != nil {
-		a.serverError(w, r, "The node could not be restored", err)
+		a.serverErrorT(w, r, msgVersionsNodeRestoreFail, err)
 		return
 	}
 	summary := fmt.Sprintf("Restored node “%s” from version %d", name, n)
@@ -476,10 +502,10 @@ func (a *Admin) handleVersionRestoreNode(w http.ResponseWriter, r *http.Request)
 		}
 		var p *saveProblem
 		if errors.As(err, &p) {
-			a.ErrorBack(w, r, p.Status, "The node could not be restored", p.Msg, versions, "Back to versions")
+			a.ErrorBack(w, r, p.Status, l.T(msgVersionsNodeRestoreHead), p.Msg, versions, l.T(msgVersionsBack))
 			return
 		}
-		a.serverError(w, r, "The node could not be restored", err)
+		a.serverErrorT(w, r, msgVersionsNodeRestoreFail, err)
 		return
 	}
 	if saved.Sent {
@@ -487,11 +513,11 @@ func (a *Admin) handleVersionRestoreNode(w http.ResponseWriter, r *http.Request)
 		Redirect(w, r, a.adminPath+"/entities/"+id+"/edit")
 		return
 	}
-	msg := fmt.Sprintf("Restored “%s” from version %d.", name, n)
-	if note != "" {
-		msg += " " + note
+	msgID := msgVersionsRestoredNode
+	if note != "" { // the old parent is gone: the node went to the end of the top level
+		msgID = msgVersionsRestoredNodeMove
 	}
-	a.SetFlash(w, r, "success", msg)
+	a.flashT(w, r, "success", msgID, i18n.A("name", name), i18n.A("version", strconv.Itoa(n)))
 	Redirect(w, r, a.adminPath+"/entities/"+id+"/edit")
 }
 

@@ -59,6 +59,15 @@ var (
 	msgVersionsNotExist    = i18n.AM("admin.versions.not_exist", "That version does not exist.")
 	msgVersionsViewTitle   = i18n.AM("admin.versions.version_title", "Version {label} of {name}")
 	msgVersionsCompare     = i18n.AM("admin.versions.compare", "Compare")
+
+	// Restore flows.
+	msgVersionsRestoreQ        = i18n.AM("admin.versions.restore_q", "Restore version {version} of “{name}”?")
+	msgVersionsRestoreBody     = i18n.AM("admin.versions.restore_body", "The content becomes this version again. The current content is kept as a new version, so nothing is lost.")
+	msgVersionsRestoreConflict = i18n.AM("admin.versions.restore_conflict", "This entry was changed while you were restoring, so nothing was restored. Check the current version and restore again.")
+	msgVersionsRestoreUnfit    = i18n.AM("admin.versions.restore_unfit", "That version no longer fits this entity type's fields, so it cannot be restored.")
+	msgVersionsRestoreLayout   = i18n.AM("admin.versions.restore_layout", "That version's page layout is invalid, so it cannot be restored.")
+	msgVersionsRestoreFail     = i18n.AM("admin.versions.restore_fail", "The version could not be restored.")
+	msgVersionsRestored        = i18n.AM("admin.versions.restored", "Restored version {version}.")
 )
 
 type versionsData struct {
@@ -366,9 +375,10 @@ func (a *Admin) handleVersionRestoreConfirm(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	id := e.ID.String()
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: fmt.Sprintf("Restore version %d of “%s”?", n, e.Name), Message: "The content becomes this version again. The current content is kept as a new version, so nothing is lost.",
-		Post: a.adminPath + "/entities/" + id + "/versions/" + strconv.Itoa(n) + "/restore", Label: "Restore version", Back: a.adminPath + "/entities/" + id + "/versions",
+		Title: l.T(msgVersionsRestoreQ, i18n.A("version", strconv.Itoa(n)), i18n.A("name", e.Name)), Message: l.T(msgVersionsRestoreBody),
+		Post: a.adminPath + "/entities/" + id + "/versions/" + strconv.Itoa(n) + "/restore", Label: l.T(msgVersionsRestoreVersion), Back: a.adminPath + "/entities/" + id + "/versions",
 	})
 }
 
@@ -391,18 +401,18 @@ func (a *Admin) handleVersionRestore(w http.ResponseWriter, r *http.Request) {
 			a.SetFlash(w, r, "error", sentence(entityErrorText(a.requestLocalizer(r), err)))
 			Redirect(w, r, a.adminPath+"/entities/"+id+"/versions")
 		case errors.Is(err, entity.ErrVersionConflict):
-			a.SetFlash(w, r, "error", "This entry was changed while you were restoring, so nothing was restored. Check the current version and restore again.")
+			a.flashT(w, r, "error", msgVersionsRestoreConflict)
 			Redirect(w, r, a.adminPath+"/entities/"+id+"/versions")
 		case errors.Is(err, entity.ErrVersionNotFound):
-			a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "That version no longer exists.", a.adminPath+"/entities/"+id+"/versions", "Back to versions")
+			a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsGone, a.adminPath+"/entities/"+id+"/versions", msgVersionsBack)
 		case errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrRestoreInvalid):
-			a.SetFlash(w, r, "error", "That version no longer fits this entity type's fields, so it cannot be restored.")
+			a.flashT(w, r, "error", msgVersionsRestoreUnfit)
 			Redirect(w, r, a.adminPath+"/entities/"+id+"/versions")
 		case errors.Is(err, entity.ErrInvalidDoc):
-			a.SetFlash(w, r, "error", "That version's page layout is invalid, so it cannot be restored.")
+			a.flashT(w, r, "error", msgVersionsRestoreLayout)
 			Redirect(w, r, a.adminPath+"/entities/"+id+"/versions")
 		default:
-			a.serverError(w, r, "The version could not be restored", err)
+			a.serverErrorT(w, r, msgVersionsRestoreFail, err)
 		}
 		return
 	}
@@ -411,7 +421,7 @@ func (a *Admin) handleVersionRestore(w http.ResponseWriter, r *http.Request) {
 		detail["took_ownership"] = true
 	}
 	a.auditEntity(r, auditEntityRestoreVersion, e.ID, e, detail)
-	a.SetFlash(w, r, "success", fmt.Sprintf("Restored version %d.", n))
+	a.flashT(w, r, "success", msgVersionsRestored, i18n.A("version", strconv.Itoa(n)))
 	Redirect(w, r, a.adminPath+"/entities/"+id)
 }
 

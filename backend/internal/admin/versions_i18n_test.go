@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -256,5 +258,98 @@ func TestLayoutDetailsFollowUserLanguage(t *testing.T) {
 		if i >= len(got) || got[i] != w {
 			t.Errorf("detail %d = %v, want %q", i, got, w)
 		}
+	}
+}
+
+// flashOfRedirect is the message the redirect rec sets as a flash.
+func flashOfRedirect(t *testing.T, a *Admin, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	for _, c := range rec.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	f := a.takeFlash(httptest.NewRecorder(), req)
+	if f == nil {
+		t.Fatalf("no flash after %d", rec.Code)
+	}
+	return f.Message
+}
+
+func TestVersionRestoreFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	id := fid(11).String()
+	c, control := pseudoEditorRig(t, nil)
+	for _, s := range []string{"Second summary", "Third summary"} {
+		c.post("/admin/entities/"+id, url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"}, "attr.summary": {s}, "attr.featured": {"true"}, "_present.attr.featured": {"true"}})
+	}
+	body := c.do("GET", "/admin/entities/"+id+"/versions/1/restore", "owner-token", nil, nil).Body.String()
+	if want := i18n.Format(i18ntest.Pseudo("Restore version {version} of “{name}”?"), i18n.A("version", "1"), i18n.A("name", "Alpha service")); !strings.Contains(body, want) {
+		t.Errorf("missing the confirm title %q", want)
+	}
+	wantOwn(t, body, control, "The content becomes this version again. The current content is kept as a new version, so nothing is lost.")
+	rec := c.post("/admin/entities/"+id+"/versions/1/restore", url.Values{})
+	if rec.Code != 303 {
+		t.Fatalf("restore = %d", rec.Code)
+	}
+	if got, want := flashOfRedirect(t, c.a, rec), i18n.Format(i18ntest.Pseudo("Restored version {version}."), i18n.A("version", "1")); got != want {
+		t.Errorf("flash = %q, want %q", got, want)
+	}
+	rec = c.post("/admin/entities/"+id+"/versions/99/restore", url.Values{})
+	wantAll(t, rec.Body.String(), "Version not found", "That version no longer exists.", "Back to versions")
+}
+
+func TestVersionRestoreNodeFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	// a stale comparison
+	r := newVersionsRig(t)
+	pseudoDefault(t, r.rig)
+	code, body := r.restore("owner-token", "2", "stats", baseForm("1"), nil)
+	if code != 409 {
+		t.Fatalf("stale = %d", code)
+	}
+	wantAll(t, body, "This page changed since you opened the comparison", "Nothing was restored. Open the comparison again to see the current page.", "Back to versions")
+	code, body = r.restore("owner-token", "2", "nope", baseForm("3"), nil)
+	if code != 404 {
+		t.Fatalf("missing node = %d", code)
+	}
+	wantAll(t, body, "Node not found")
+	if want := i18n.Format(i18ntest.Pseudo("That node is not in version {version}."), i18n.A("version", "2")); !strings.Contains(body, want) {
+		t.Errorf("missing %q", want)
+	}
+
+	// the node comes back
+	rec := r.do("POST", r.url(r.page, "/versions/2/nodes/stats/restore"), "owner-token", baseForm("3"), nil)
+	want := i18n.Format(i18ntest.Pseudo("Restored “{name}” from version {version}."), i18n.A("name", "stats"), i18n.A("version", "2"))
+	if rec.Code != 303 {
+		t.Fatalf("restore = %d", rec.Code)
+	}
+	if got := flashOfRedirect(t, r.a, rec); got != want {
+		t.Errorf("flash = %q, want %q", got, want)
+	}
+
+	// the old parent is gone: the moved sentence, not the plain one
+	r = newVersionsRig(t)
+	pseudoDefault(t, r.rig)
+	r.setDoc(t, `{"v":2,"nodes":[{"id":"p","t":"container","c":[{"id":"x","t":"text","p":{"text":"Ex"}}]}]}`)
+	r.setDoc(t, `{"v":2,"nodes":[{"id":"a","t":"text","p":{"text":"a"}}]}`)
+	rec = r.do("POST", r.url(r.page, "/versions/4/nodes/x/restore"), "owner-token", baseForm("5"), nil)
+	if rec.Code != 303 {
+		t.Fatalf("moved restore = %d", rec.Code)
+	}
+	moved := i18n.Format(i18ntest.Pseudo("Restored “{name}” from version {version}. Its old parent is gone, so it was put at the end of the top level."), i18n.A("name", "Ex"), i18n.A("version", "4"))
+	if got := flashOfRedirect(t, r.a, rec); got != moved {
+		t.Errorf("flash = %q, want %q", got, moved)
+	}
+
+	// an id collision
+	r = newVersionsRig(t)
+	pseudoDefault(t, r.rig)
+	r.setDoc(t, `{"v":2,"nodes":[{"id":"hero","t":"container","c":[{"id":"s2","t":"text","p":{"text":"other"}}]}]}`)
+	rec = r.do("POST", r.url(r.page, "/versions/2/nodes/stats/restore"), "owner-token", baseForm("4"), nil)
+	collide := i18n.Format(i18ntest.Pseudo("That node cannot be restored: an id of the restored node is used by a different node ({id}). Nothing was changed."), i18n.A("id", "s2"))
+	if got := flashOfRedirect(t, r.a, rec); got != collide {
+		t.Errorf("flash = %q, want %q", got, collide)
 	}
 }

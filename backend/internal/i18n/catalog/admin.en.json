@@ -11838,11 +11838,55 @@
       "text": "The versions could not be loaded."
     },
     {
+      "id": "admin.versions.load_one_fail",
+      "text": "The version could not be loaded."
+    },
+    {
       "id": "admin.versions.more",
       "text": "and {n} more changes.",
       "plural": {
         "one": "and {n} more change."
       }
+    },
+    {
+      "id": "admin.versions.no_layout",
+      "text": "That version has no layout to restore from."
+    },
+    {
+      "id": "admin.versions.node_changed",
+      "text": "This page changed since you opened the comparison"
+    },
+    {
+      "id": "admin.versions.node_changed_body",
+      "text": "Nothing was restored. Open the comparison again to see the current page."
+    },
+    {
+      "id": "admin.versions.node_collide",
+      "text": "That node cannot be restored: an id of the restored node is used by a different node ({id}). Nothing was changed."
+    },
+    {
+      "id": "admin.versions.node_not_found",
+      "text": "Node not found"
+    },
+    {
+      "id": "admin.versions.node_not_in",
+      "text": "That node is not in version {version}."
+    },
+    {
+      "id": "admin.versions.node_pending",
+      "text": "You have a change waiting"
+    },
+    {
+      "id": "admin.versions.node_pending_body",
+      "text": "Nothing was restored. {reason}"
+    },
+    {
+      "id": "admin.versions.node_restore_fail",
+      "text": "The node could not be restored."
+    },
+    {
+      "id": "admin.versions.node_restore_heading",
+      "text": "The node could not be restored"
     },
     {
       "id": "admin.versions.not_exist",
@@ -11851,6 +11895,10 @@
     {
       "id": "admin.versions.not_found",
       "text": "Version not found"
+    },
+    {
+      "id": "admin.versions.not_restorable",
+      "text": "That version cannot be restored from."
     },
     {
       "id": "admin.versions.op_added",
@@ -11887,20 +11935,56 @@
       "text": "Restore"
     },
     {
+      "id": "admin.versions.restore_body",
+      "text": "The content becomes this version again. The current content is kept as a new version, so nothing is lost."
+    },
+    {
       "id": "admin.versions.restore_confirm",
       "text": "The content becomes version {version} again. The current content is kept as a new version, so nothing is lost."
+    },
+    {
+      "id": "admin.versions.restore_conflict",
+      "text": "This entry was changed while you were restoring, so nothing was restored. Check the current version and restore again."
+    },
+    {
+      "id": "admin.versions.restore_fail",
+      "text": "The version could not be restored."
+    },
+    {
+      "id": "admin.versions.restore_layout",
+      "text": "That version's page layout is invalid, so it cannot be restored."
     },
     {
       "id": "admin.versions.restore_node",
       "text": "Restore this node from v{version}"
     },
     {
+      "id": "admin.versions.restore_q",
+      "text": "Restore version {version} of “{name}”?"
+    },
+    {
       "id": "admin.versions.restore_this",
       "text": "Restore this version"
     },
     {
+      "id": "admin.versions.restore_unfit",
+      "text": "That version no longer fits this entity type's fields, so it cannot be restored."
+    },
+    {
       "id": "admin.versions.restore_version",
       "text": "Restore version"
+    },
+    {
+      "id": "admin.versions.restored",
+      "text": "Restored version {version}."
+    },
+    {
+      "id": "admin.versions.restored_node",
+      "text": "Restored “{name}” from version {version}."
+    },
+    {
+      "id": "admin.versions.restored_node_moved",
+      "text": "Restored “{name}” from version {version}. Its old parent is gone, so it was put at the end of the top level."
     },
     {
       "id": "admin.versions.row_current",
