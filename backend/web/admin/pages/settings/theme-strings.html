@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "strings-branchlist"}}{{$v := .V}}<div class="hm-setlist">{{range .Changed}}<div class="hm-setrow"><div class="hm-setrow__text"><p class="hm-setrow__name">{{.Label}} {{template "hm/badge" (dict "Label" (tr $v "admin.branch.settings.changed") "Kind" "info" "Size" "sm")}}</p><p class="hm-muted">{{tr $ "admin.branch.settings.live" "value" .Live}}</p></div><div class="hm-setrow__control">{{template "hm/button" (dict "Label" (tr $v "admin.branch.settings.reset") "Variant" "ghost" "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "hm_branch_reset" "value" .Path "formnovalidate" "formnovalidate"))}}</div></div>{{end}}</div>{{end}}{{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 {{if .Empty}}{{template "hm/empty" dict "Title" "This theme has no strings to translate" "Body" "A theme lists the words it prints in its theme.json. This one lists none." "Compact" true}}
 {{else}}{{if .Multi}}{{template "hm/tabs" dict "Label" "Locale" "Items" .Tabs}}
 {{end}}{{template "hm/callout" dict "Kind" "info" "ID" "theme-strings-help" "Title" "Leave blank to use the theme default" "Body" "A blank text prints the theme default. On a site with several locales it prints the default locale's text first."}}
@@ -8,7 +8,7 @@
 {{template "hm/csrf" $}}
 <input type="hidden" name="locale" value="{{.Tag}}">{{with .Branch}}<input type="hidden" name="hm_branch_items" value="{{.Items}}"><button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">{{tr $ "admin.branch.save"}}</button>{{if .Changed}}
 {{template "strings-branchlist" (dict "V" $ "Changed" .Changed)}}{{end}}{{end}}
-{{template "hm/table" .Table}}
+{{template "hm/table" (localized $ .Table)}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>
 {{end}}{{end}}{{end}}

@@ -11,8 +11,8 @@
 <form method="post" action="{{adminPath}}/settings/general/identity" class="hm-cardform">
 {{template "hm/csrf" $}}{{with .Branch}}<input type="hidden" name="hm_branch_items" value="{{.Items}}">{{end}}
 {{template "hm/card-start" dict "ID" "identity-card" "Class" "hm-card--sticky-foot" "Title" "Identity" "DescriptionHTML" .IdentNote}}
-{{template "hm/formerrors" dict "Errors" .Ident.Summary}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "company_name")}}
+{{template "hm/formerrors" dict "Errors" .Ident.Summary "V" $}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "company_name")}}
 {{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" "Tagline" "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "tagline")}}
 {{template "hm/pair-start"}}
 {{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Attrs" $lock "Help" (or $liveOnly .Ident.URLHelp "The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain.") "Error" (index .Ident.SiteErrs "url")}}
@@ -58,7 +58,7 @@
 <form method="post" action="{{adminPath}}/settings/general/email" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "email-card" "Title" "Email" "Heading" "h2" "Description" "Password resets, invitations and form notifications."}}
-{{template "hm/formerrors" dict "Errors" .Notify.Summary}}
+{{template "hm/formerrors" dict "Errors" .Notify.Summary "V" $}}
 {{template "hm/field" dict "ID" "notify" "Name" "notify" "Label" "Notification email" "Type" "email" "Value" .Notify.Value "Help" "Where form messages and alerts go." "Error" .Notify.Error}}
 <div class="hm-setlist"><div class="hm-setrow">
 <div class="hm-setrow__text"><p class="hm-setrow__name">Status</p>
