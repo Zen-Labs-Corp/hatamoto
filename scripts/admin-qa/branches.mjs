@@ -127,12 +127,14 @@ check(branchPage.includes(PAGE) || branchPage.includes(NEW_TITLE), "the Branch p
 check(/menu/i.test(branchPage), "the Branch page lists the menu");
 await shot(p, "04-branch-page.png");
 
-// Review (A1): the Branch page groups the changes, with a Live (now) and a Branch column, at desktop and mobile width.
+// Review (A1): the Branch page groups the changes, with a Live and a Branch column, at desktop and mobile width.
 const branchUrl = p.url();
 const reviewText = await text(p);
 check(/Pages \(\d+\)/.test(reviewText), "the Branch page has a Pages group with a count", reviewText.slice(0, 200));
 check(/Menus \(\d+\)/.test(reviewText), "the Branch page has a Menus group with a count");
-check(reviewText.includes("Live (now)") && reviewText.includes("Branch"), "the Branch page has a Live (now) and a Branch column");
+// "Live (now)" is the name of the editor's card and the conflict cards; the diff table's columns are Live and Branch.
+const diffHeads = (await p.locator("main table th").allTextContents()).map((t) => t.trim());
+check(diffHeads.includes("Live") && diffHeads.includes("Branch"), "the Branch page has a Live and a Branch column", diffHeads.join(" | "));
 await shot(p, "11-review-desktop.png");
 await p.setViewportSize(sizes[390]);
 await p.goto(branchUrl);
@@ -160,7 +162,8 @@ for (const [i, id] of ids.entries()) {
 await p.goto(branchUrl);
 const conflicted = await text(p);
 check(conflicted.includes("Changed on live since"), 'the Branch page shows "Changed on live since"', conflicted.slice(0, 200));
-const badges = () => p.getByText("Changed on live since").count();
+// The badge names the change; the action row repeats the text, so count the rows that offer Keep branch.
+const badges = () => p.getByRole("button", { name: "Keep branch" }).count();
 const total = await badges();
 check(total === ids.length, "one conflict badge for each page changed on Live", `${total} of ${ids.length}`);
 await shot(p, "13-conflicts-desktop.png");
