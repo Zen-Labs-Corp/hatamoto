@@ -15,6 +15,8 @@ import (
 func expandShortcodes(sanitised string, v *PageView) template.HTML {
 	if v != nil {
 		sanitised = shortcode.Expand(sanitised, shortcodeRegistry(v))
+		// Facts last: a value is plain text and must never be read as a shortcode.
+		sanitised = expandFacts(sanitised, v)
 	}
 	return template.HTML(sanitised) // #nosec G203 -- sanitised by the caller, handlers emit template-escaped widget markup
 }
