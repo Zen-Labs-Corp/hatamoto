@@ -112,4 +112,30 @@ func TestStore(t *testing.T) {
 			t.Fatal("orphan row marks every page")
 		}
 	})
+
+	t.Run("an embed row is a use of its page", func(t *testing.T) {
+		target := seedEntity(t, db, sch, "embed-target-"+slug, "published", `{}`)
+		mustExec(t, db, `INSERT INTO hatamoto_entry_refs (user_kind, user_id, field_path, locale, target_entity_id, user_entity_id) VALUES ('embed', $1::text, 'hours.friday', '', $2, $1::uuid)`, live, target)
+		mustExec(t, db, `INSERT INTO hatamoto_entry_refs (user_kind, user_id, field_path, locale, target_entity_id, user_entity_id) VALUES ('entity', $1::text, 'related', '', $2, $1::uuid)`, live, target)
+		t.Cleanup(func() { mustExec(t, db, `DELETE FROM hatamoto_entry_refs WHERE target_entity_id = $1`, target) })
+		uses, total, err := st.Uses(ctx, target, 10)
+		if err != nil || total != 2 || len(uses) != 2 {
+			t.Fatalf("Uses = %v, %d, %v; want 2 uses", uses, total, err)
+		}
+		var embed *UseView
+		for i := range uses {
+			if uses[i].Kind == KindEmbed {
+				embed = &uses[i]
+			}
+		}
+		if embed == nil || embed.Name != "live-"+slug || embed.Detail != "hours.friday" || embed.EntityID == nil || *embed.EntityID != live {
+			t.Fatalf("embed use = %+v", embed)
+		}
+		if counts, err := st.CountByTargets(ctx, []uuid.UUID{target}); err != nil || counts[target] != 2 {
+			t.Fatalf("CountByTargets = %v, %v", counts, err)
+		}
+		if ids, every, err := st.UsersOf(ctx, []uuid.UUID{target}); err != nil || every || len(ids) != 1 || ids[0] != live {
+			t.Fatalf("UsersOf = %v, %v, %v; want the page once", ids, every, err)
+		}
+	})
 }

@@ -176,6 +176,42 @@ An entry with `date_start` `2026-12-05`, `time_start` `18:30`, `date_end` `2026-
 
 With `status` set to `other`, the node has no `eventStatus` key. With an empty `time_start`, `startDate` is `2026-12-05`.
 
+#### Taking a property from a referenced entry
+
+A property that points at another entry normally prints nothing useful, because what is stored is an id. `x-schema-org-from` on that property names a path inside the referenced entry, and the value found there prints instead of the id. The property needs `x-entity-schema` (the type it points at) and `x-schema-org-property`, and holds a single entry, not a list.
+
+The path is dotted, with up to four segments, such as `address` or `contact.phone`. A text, number or yes/no value prints as is. An object prints as a node, typed and mapped by the annotations of the referenced entry's own schema, as if it sat on that entry. The entry is read in the language of the page, then in the default language.
+
+This event points at a venue and prints the venue's address as its `location`:
+
+```json
+{
+  "type": "object",
+  "x-schema-org-type": "Event",
+  "properties": {
+    "name": {"type": "string", "x-schema-org-property": "name"},
+    "venue": {
+      "type": "string",
+      "x-entity-schema": "venue",
+      "x-schema-org-property": "location",
+      "x-schema-org-from": "address"
+    }
+  }
+}
+```
+
+The venue's `address` attribute is an object with `x-schema-org-type` set to `PostalAddress` and a `city` that prints as `addressLocality`. For a venue whose city is Oslo, the event prints:
+
+```json
+{
+  "@type": "Event",
+  "name": "Story hour",
+  "location": {"@type": "PostalAddress", "addressLocality": "Oslo"}
+}
+```
+
+It goes one reference deep. If the path ends at a property that is itself a reference to another entry, or crosses one, nothing prints for it. Nothing prints either when the referenced entry is not published, has no value at the path, or the property is empty. It applies to the JSON-LD of the page itself. The knowledge-graph feed and other listings leave the property out. The checker reports an `x-schema-org-from` on a property with no `x-entity-schema` or no `x-schema-org-property`, on a list, or with a path that is not valid.
+
 #### Pointing at the site's organisation
 
 `x-schema-org-site-org` is an array of property names at the root of the schema. Each name prints as a reference to the site's organisation. The allowed names are `hiringOrganization`, `organizer`, `provider`, `publisher`, `author`, `sponsor`, `funder`, `seller`, `brand`, `producer` and `copyrightHolder`. The list holds at most 8 names.

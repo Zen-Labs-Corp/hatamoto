@@ -15,6 +15,9 @@ import (
 func (e *Engine) RenderNode(w io.Writer, v *PageView, n *builder.Node, canvas bool) error {
 	f := enterRangeFunnel()
 	defer f.exit()
+	if v.factRoot == nil {
+		e.setFactRoot(v)
+	}
 	var b bytes.Buffer
 	if n != nil {
 		n = e.expandRefs(requestCtx(v), n, &refState{})
@@ -77,6 +80,9 @@ func (e *Engine) RenderTop(v *PageView, n *builder.Node) (Fragment, bool, error)
 	defer f.exit()
 	if n == nil || nodeHidden(n) || !builder.ValidID(n.ID) {
 		return Fragment{}, false, nil
+	}
+	if v.factRoot == nil {
+		e.setFactRoot(v)
 	}
 	c := e.current()
 	n = e.expandRefs(requestCtx(v), n, &refState{})

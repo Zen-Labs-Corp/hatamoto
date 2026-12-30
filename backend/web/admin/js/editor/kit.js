@@ -7,6 +7,7 @@
 // the form posts, is hidden while the editor is mounted and is shown again on
 // destroy(). Without JavaScript the textarea is simply the editor.
 import { tx } from "@hm/shelllogic";
+import { adminBase } from "@hm/adminpath";
 import { Editor, getSchema, getMarkRange } from "@tiptap/core";
 import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -453,7 +454,7 @@ export function mediaBridge(root, onPick, { type } = {}) {
 
 // ---- rich text ---------------------------------------------------------------------
 
-function richSpecs(editor, { askLink, askImage, withImage }) {
+function richSpecs(editor, { askLink, askImage, withImage, askFact, withFact }) {
   const chain = () => editor.chain().focus();
   const s = (key, title, label, run, active, can) => ({ key, title, label, run, active, can });
   return [
@@ -467,6 +468,7 @@ function richSpecs(editor, { askLink, askImage, withImage }) {
     s("quote", tx(editorT(), "admin.js.ed_quote", "Quote"), tx(editorT(), "admin.js.ed_quote", "Quote"), () => chain().toggleBlockquote().run(), (e) => e.isActive("blockquote")),
     s("codeblock", tx(editorT(), "admin.js.ed_code_block", "Code block"), tx(editorT(), "admin.js.ed_lbl_code", "Code"), () => chain().toggleCodeBlock().run(), (e) => e.isActive("codeBlock")),
     s("link", tx(editorT(), "admin.js.ed_link", "Link"), tx(editorT(), "admin.js.ed_link", "Link"), askLink, (e) => e.isActive("link")),
+    ...(withFact ? [s("fact", tx(editorT(), "admin.js.ed_insert_fact", "Insert fact"), tx(editorT(), "admin.js.ed_lbl_fact", "Fact"), askFact)] : []),
     ...(withImage ? [s("image", tx(editorT(), "admin.js.ed_insert_image", "Insert image from the library"), tx(editorT(), "admin.js.ed_lbl_image", "Image"), askImage)] : []),
     s("table", tx(editorT(), "admin.js.ed_insert_table", "Insert table"), tx(editorT(), "admin.js.ed_lbl_table", "Table"), () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
     s("rule", tx(editorT(), "admin.js.ed_rule", "Horizontal rule"), tx(editorT(), "admin.js.ed_lbl_rule", "Rule"), () => chain().setHorizontalRule().run()),
@@ -477,7 +479,7 @@ function richSpecs(editor, { askLink, askImage, withImage }) {
 
 /**
  * Turns textarea into a Tiptap rich text editor. opts: {placeholder, siteHosts,
- * media (default true: image button), onChange(html), container (append the editor
+ * media (default true: image button), facts (default true: the Insert fact button), onChange(html), container (append the editor
  * there instead of after the textarea), label (accessible name),
  * extensions (extra Tiptap extensions appended to the shared set),
  * toolbar (specs) => specs: reorders, drops or adds toolbar buttons,
@@ -541,10 +543,18 @@ export function mountRichText(textarea, opts = {}) {
   });
   settle();
   link = linkPopover(editor);
+  // Fact flow: pick one field of one entry and insert it at the caret; only the reference is stored.
+  const askFact = async () => {
+    const { pickFact } = await import("@hm/factpicker");
+    const r = await pickFact({ adminPath: adminBase() });
+    if (r) editor.chain().focus().insertContent({ type: "factEmbed", attrs: { entry: r.entry, field: r.field, preview: r.preview } }).run();
+  };
   const specs = richSpecs(editor, {
     askLink,
     askImage: () => pick?.(),
     withImage: opts.media !== false,
+    askFact,
+    withFact: opts.facts !== false,
   });
   bar.current = toolbar(tx(editorT(), "admin.js.ed_formatting", "{label} formatting", { label }), opts.toolbar ? opts.toolbar(specs) : specs);
   wrap.append(bar.current.bar, content);

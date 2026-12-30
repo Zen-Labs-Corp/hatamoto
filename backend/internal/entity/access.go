@@ -280,3 +280,10 @@ func TeaserOf(e *Entity) *Entity {
 	c.Attributes = TeaserAttributes(e.Attributes)
 	return &c
 }
+
+// PublicTarget reports whether e may be quoted on a public, shared page: it
+// carries its schema and is not access-gated (members, paid, tiers or unknown).
+// It never depends on the viewer, because the page is cached for everyone.
+func PublicTarget(e *Entity) bool {
+	return e != nil && e.Schema != nil && !AccessOf(e.Attributes).Gated()
+}

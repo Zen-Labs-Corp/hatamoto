@@ -91,6 +91,7 @@ GET /admin/people -> admin.(*Admin).handlePeople-fm
 GET /admin/people/duplicates -> admin.(*Admin).handlePeopleDuplicates-fm
 GET /admin/people/new -> admin.(*Admin).handlePersonNew-fm
 GET /admin/pick/entities -> admin.(*Admin).handlePickEntities-fm
+GET /admin/pick/fact-fields -> admin.(*Admin).handlePickFactFields-fm
 GET /admin/pick/terms -> admin.(*Admin).handlePickTerms-fm
 GET /admin/plugins -> admin.(*Admin).handlePlugins-fm
 GET /admin/plugins/browse -> admin.(*Admin).handleBrowse-fm

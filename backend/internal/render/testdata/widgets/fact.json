@@ -1,0 +1,4 @@
+{"v":2,"nodes":[{"id":"root","t":"container","p":{"tag":"section"},"c":[
+  {"id":"f1","t":"fact","p":{"entry":"0b6f7f3e-8a5c-4c52-9d0e-1a2b3c4d5e6f","field":"hours.friday","label":"Friday"}},
+  {"id":"f2","t":"fact","p":{"entry":"0b6f7f3e-8a5c-4c52-9d0e-1a2b3c4d5e6f","field":"seats","format":"number"}}
+]}]}

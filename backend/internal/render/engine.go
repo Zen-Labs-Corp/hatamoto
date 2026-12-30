@@ -758,6 +758,7 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	v.Site.Dir = siteDir(v.Site.Language)
 	v.strs = resolveStrings(c.theme.Strings, v.StringOverrides)
 	localizeHomeCrumb(v)
+	e.setFactRoot(v)
 	d := &pageData{
 		PageView:   *v,
 		CSSHref:    AssetPrefix + c.cssName,

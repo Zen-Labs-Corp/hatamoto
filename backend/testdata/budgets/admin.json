@@ -17,10 +17,10 @@
       "cap": 117866
     },
     "editor_js_total_gzip": {
-      "value": 352187,
+      "value": 356670,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 353211
+      "cap": 357694
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -48,6 +48,14 @@
     }
   },
   "history": [
+    {
+      "reason": "builder components: instance panel, component icon and the Components tab module (editor_js_first_gzip 111923 -> 112098, cap 112063 -> 112238; editor_js_total_gzip 317366 -> 319536, cap 317374 -> 319544, measured)",
+      "date": "2026-12-17"
+    },
+    {
+      "reason": "builder components: Make component toolbar button and inspector card (editor_js_first_gzip 112098 -> 112310, cap 112238 -> 112450; editor_js_total_gzip 319536 -> 319806, cap 319544 -> 319814, measured)",
+      "date": "2026-12-17"
+    },
     {
       "reason": "builder components: prop-bound fields stay editable in the component builder (editor_js_total_gzip 319806 -> 319935, cap 319814 -> 319943, measured)",
       "date": "2026-12-17"
@@ -126,6 +134,10 @@
     },
     {
       "reason": "admin strings 8a (#792): editor/mount.js reads the field name without the required marker; editor_js_total_gzip 352051 -> 352187, cap 353075 -> 353211 (1 KiB headroom kept), measured",
+      "date": "2026-12-30"
+    },
+    {
+      "reason": "ref-fact-embeds: fact picker, editor factEmbed node and builder Fact inspector branch, rebased onto main; editor_js_total_gzip 352187 -> 356670, cap 353211 -> 357694 (1 KiB headroom kept), measured",
       "date": "2026-12-30"
     }
   ]

@@ -10,6 +10,7 @@ import { plainLabel } from "@hm/builder/inspector";
 import { MAX_FILTERS, MAX_DAYS, MAX_VALUE, attrsFor, sortable, opsFor, valueKind, cleanFilters, staleAfterSchemaChange } from "@hm/builder/loopattrs";
 import { declFor, cleanParams, setCount, nextParams, filtersLabel, tooLong, MAX_PARAM_BYTES } from "@hm/builder/loopparams";
 import { tx, txn } from "@hm/shelllogic";
+import { adminURL } from "@hm/adminpath";
 
 const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
@@ -63,6 +64,12 @@ const CONTACT_FIELDS = {
 
 // The order the Content tab lists a kind's props in: the first ones in this order, any other after them (as the server lists them).
 const ORDER = { heading: ["text", "level"], button: ["text", "href"], image: ["src", "alt", "caption", "href", "lightbox"] };
+/** The preview line of a Fact: the field's label and its stored value, from a /pick/fact-fields answer. */
+export const factPreview = (data, path) => {
+  const f = (data?.fields ?? []).find((x) => x.path === path);
+  return f ? tx(bsT(), "admin.js.bs_fact_preview", "Preview: {label}: {value}", { label: f.label, value: f.value }) : "";
+};
+
 export const orderProps = (node, props) => {
   const first = ORDER[node.t];
   return first ? [...first.map((k) => props.find((p) => p.key === k)).filter(Boolean), ...props.filter((p) => !first.includes(p.key))] : props;
@@ -205,6 +212,48 @@ export function createContent(ctx) {
     return field;
   }
 
+  // The Fact's entry and field: read-only text and one Pick button that sets both props in one command.
+  const factFieldRows = new Map(); // node id -> the Field row's text, so Pick can redraw it
+  function factField(node, p, id, name) {
+    const cur = node.p ?? {};
+    if (p.key === "field") {
+      const path = h("p", { class: "hm-muted", "aria-labelledby": id, text: cur.field || tx(bsT(), "admin.js.bs_ic_not_set", "Not set") });
+      factFieldRows.set(node.id, path);
+      return h("div", { class: "hm-field hm-bs-field" }, h("span", { class: "hm-field__label", id, text: name }), path);
+    }
+    const shown = h("p", { class: "hm-muted", id, text: cur.entry ? tx(bsT(), "admin.js.bs_fact_entry", "Entry: {label}", { label: cur.entry }) : tx(bsT(), "admin.js.bs_ic_not_set", "Not set") });
+    const status = h("p", { class: "hm-muted", role: "status" });
+    const load = (entry, path) => {
+      if (!entry || !path) return void (status.textContent = "");
+      fetch(adminURL(`/pick/fact-fields?entry=${encodeURIComponent(entry)}`), { credentials: "same-origin", headers: { accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => {
+          if (data.entry?.label) shown.textContent = tx(bsT(), "admin.js.bs_fact_entry", "Entry: {label}", { label: data.entry.label });
+          status.textContent = factPreview(data, path);
+        })
+        .catch(() => void (status.textContent = ""));
+    };
+    const pick = h("button", { type: "button", class: "hm-btn hm-btn--sm", "aria-label": tx(bsT(), "admin.js.bs_fact_pick_aria", "Pick an entry and field"), text: tx(bsT(), "admin.js.bs_fact_pick", "Pick\u2026") });
+    pick.addEventListener("click", () => {
+      import("@hm/factpicker")
+        .then(({ pickFact }) => pickFact({ adminPath: adminURL(), current: { entry: cur.entry, field: cur.field } }))
+        .then((r) => {
+          if (!r) return;
+          const now = find(api.getDoc(), node.id)?.p ?? {};
+          if (now.entry === r.entry && now.field === r.field) return;
+          const ops = [{ op: "setProp", id: node.id, key: "entry", value: r.entry }, { op: "setProp", id: node.id, key: "field", value: r.field }];
+          if (!commit(ops, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }) })) return;
+          shown.textContent = tx(bsT(), "admin.js.bs_fact_entry", "Entry: {label}", { label: r.entryLabel || r.entry });
+          const row = factFieldRows.get(node.id);
+          if (row) row.textContent = r.field;
+          status.textContent = tx(bsT(), "admin.js.bs_fact_preview", "Preview: {label}: {value}", { label: r.fieldLabel || r.field, value: r.preview ?? "" });
+        })
+        .catch(console.error);
+    });
+    load(cur.entry, cur.field);
+    return h("div", { class: "hm-field hm-bs-field" }, h("span", { class: "hm-field__label", text: name }), shown, pick, status);
+  }
+
   function baseField(node, p) {
     const id = `hm-bs-p${++uid}`;
     const cur = node.p?.[p.key];
@@ -216,6 +265,7 @@ export function createContent(ctx) {
     const extra = [];
     const kind = controlOf(p);
     if (kind === "richtext") return richField(node, p, id, name);
+    if (node.t === "fact" && (p.key === "entry" || p.key === "field")) return factField(node, p, id, name);
     if (kind === "check") {
       const sw = switchRow(id, name);
       el = sw.input;

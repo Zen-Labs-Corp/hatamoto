@@ -12,6 +12,7 @@ import { TableRow } from "@tiptap/extension-table-row";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { EntityLink } from "@hm/editor/entitylink";
+import { FactEmbed } from "@hm/editor/facts";
 
 const editorT = () => globalThis.document?.querySelector?.("[data-hm-editor-t]");
 
@@ -54,6 +55,7 @@ export function createEditorExtensions(opts = {}) {
       siteHosts,
       entityClass: entityLinkClass,
     }),
+    FactEmbed,
     ...(document ? [document] : []),
   ];
   if (!prose) {

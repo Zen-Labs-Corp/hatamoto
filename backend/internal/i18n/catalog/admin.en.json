@@ -2535,6 +2535,22 @@
       "text": "Shown when the pointer rests on the element."
     },
     {
+      "id": "admin.js.bs_fact_entry",
+      "text": "Entry: {label}"
+    },
+    {
+      "id": "admin.js.bs_fact_pick",
+      "text": "Pick…"
+    },
+    {
+      "id": "admin.js.bs_fact_pick_aria",
+      "text": "Pick an entry and field"
+    },
+    {
+      "id": "admin.js.bs_fact_preview",
+      "text": "Preview: {label}: {value}"
+    },
+    {
       "id": "admin.js.bs_fg_corners",
       "text": "Corners & border"
     },
@@ -5862,6 +5878,54 @@
       "text": "Use the address of a post, video or chart from a provider in {page}."
     },
     {
+      "id": "admin.js.ed_fact_back",
+      "text": "Back"
+    },
+    {
+      "id": "admin.js.ed_fact_cancel",
+      "text": "Cancel"
+    },
+    {
+      "id": "admin.js.ed_fact_entry",
+      "text": "Choose an entry"
+    },
+    {
+      "id": "admin.js.ed_fact_field",
+      "text": "Choose a field"
+    },
+    {
+      "id": "admin.js.ed_fact_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.js.ed_fact_next",
+      "text": "Next"
+    },
+    {
+      "id": "admin.js.ed_fact_none",
+      "text": "This entry has no fields that can be shown as a fact."
+    },
+    {
+      "id": "admin.js.ed_fact_none_found",
+      "text": "No entries found"
+    },
+    {
+      "id": "admin.js.ed_fact_preview",
+      "text": "Preview: {value}"
+    },
+    {
+      "id": "admin.js.ed_fact_search",
+      "text": "Search entries"
+    },
+    {
+      "id": "admin.js.ed_fact_step",
+      "text": "Step {n} of 2: {what}"
+    },
+    {
+      "id": "admin.js.ed_fact_title",
+      "text": "Insert fact"
+    },
+    {
       "id": "admin.js.ed_fields_reloaded",
       "text": "That part of the page changed, so the fields were reloaded."
     },
@@ -6046,6 +6110,10 @@
       "text": "Insert block"
     },
     {
+      "id": "admin.js.ed_insert_fact",
+      "text": "Insert fact"
+    },
+    {
       "id": "admin.js.ed_insert_image",
       "text": "Insert image from the library"
     },
@@ -6064,6 +6132,10 @@
     {
       "id": "admin.js.ed_lbl_code",
       "text": "Code"
+    },
+    {
+      "id": "admin.js.ed_lbl_fact",
+      "text": "Fact"
     },
     {
       "id": "admin.js.ed_lbl_image",

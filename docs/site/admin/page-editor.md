@@ -50,6 +50,18 @@ In this guide you open a page, add a block, change its text and publish the resu
 
 11. Open the **More** menu (the three dots) for **Versions**, **Page settings** (the address and search details), **Keyboard shortcuts**, and, for owners, **Site styles**. At the bottom, in red, is **Delete page**; it asks you to confirm first. When you edit a block or a layout part, the same entry reads **Delete block** or **Delete part**.
 
+### Insert a fact from another entry
+
+A fact is one value from another entry, such as the Friday hours from a "Business hours" entry, placed inside a sentence. The page stores which entry and field you picked, never the value, so editing the entry updates every page that shows it.
+
+1. Edit a text, or any rich-text field, and press **Insert fact** in its toolbar.
+
+2. In step 1 of 2, **Choose an entry**: search by name and select one. Press **Next**.
+
+3. In step 2 of 2, **Choose a field**: the list shows the fields of that entry that hold one value (text, numbers and yes/no, including those inside a group). Select one. A line reads "Preview: " followed by the value it has now. Press **Insert**, or **Back** to change the entry.
+
+The fact appears in the text as a small chip with the value it had when you picked it. Delete it like a character. On the public page the chip is replaced by the current value, in the language of the page. If the entry is a draft, deleted or has no value there, the fact shows nothing. You only see entries and values you are allowed to read.
+
 ### Reuse what you built
 
 1. Select an element, then open the **Insert** tab and press **Save as block…** or **Save as template…**. Each opens a small window where you type a name.

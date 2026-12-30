@@ -92,6 +92,7 @@ GET /admin/people anon=303 editor=503 owner=503
 GET /admin/people/duplicates anon=303 editor=503 owner=503
 GET /admin/people/new anon=303 editor=503 owner=503
 GET /admin/pick/entities anon=303 editor=503 owner=503
+GET /admin/pick/fact-fields anon=303 editor=404 owner=404
 GET /admin/pick/terms anon=303 editor=503 owner=503
 GET /admin/plugins anon=303 editor=403 owner=503
 GET /admin/plugins/browse anon=303 editor=403 owner=503

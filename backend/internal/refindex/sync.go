@@ -19,6 +19,16 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// EmbedsFunc returns the entry embeds found in one entity's stored attributes:
+// Path is the embedded field path, Value the entry id.
+type EmbedsFunc func(attributes jsontext.Value) []Ref
+
+// embedsOf is set once at init by internal/entity (refindex cannot import it); nil means no embed rows.
+var embedsOf EmbedsFunc
+
+// SetEmbeds registers the embed extractor. Call it only from a package init.
+func SetEmbeds(fn EmbedsFunc) { embedsOf = fn }
+
 // refRow is one row to insert; userEntity is uuid.Nil unless the user is an entity.
 type refRow struct {
 	userID     string
@@ -77,8 +87,8 @@ func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 	// Locked first, as a save locks its entity before touching the index: the
 	// other order deadlocks a rebuild batch with a save. The DELETE then also
 	// sees the rows a save committed meanwhile.
-	if _, err := q.Exec(ctx, `DELETE FROM hatamoto_entry_refs WHERE user_kind = $1 AND user_id = ANY($2::text[])`,
-		KindEntity, userIDs); err != nil {
+	if _, err := q.Exec(ctx, `DELETE FROM hatamoto_entry_refs WHERE user_kind = ANY($1::text[]) AND user_id = ANY($2::text[])`,
+		[]string{KindEntity, KindEmbed}, userIDs); err != nil {
 		return fmt.Errorf("failed to clear entity refs: %w", err)
 	}
 
@@ -115,7 +125,27 @@ func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 		u := users[f.user]
 		out = append(out, refRow{userID: u.id.String(), path: f.Path, locale: u.locale, target: target, userEntity: u.id})
 	}
-	return insertRows(ctx, q, KindEntity, out)
+	if err := insertRows(ctx, q, KindEntity, out); err != nil {
+		return err
+	}
+	if embedsOf == nil {
+		return nil
+	}
+	var embeds []refRow
+	for _, u := range users {
+		n := 0
+		for _, r := range embedsOf(u.attributes) {
+			target, err := uuid.Parse(r.Value)
+			if err != nil {
+				continue
+			}
+			if n++; n > MaxRefsPerUser {
+				break
+			}
+			embeds = append(embeds, refRow{userID: u.id.String(), path: r.Path, locale: u.locale, target: target, userEntity: u.id})
+		}
+	}
+	return insertRows(ctx, q, KindEmbed, embeds)
 }
 
 // resolveSlugs maps each slug to the newest published entity with that slug,

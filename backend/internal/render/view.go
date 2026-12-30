@@ -3,6 +3,7 @@ package render
 import (
 	"context"
 	"encoding/json/jsontext"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -272,12 +273,27 @@ type PageView struct {
 	loops int
 	// ext is the external (plugin) data of this render; nil until a source is asked for.
 	ext *extState
+	// factRoot is the view whose facts state this render shares: set before any
+	// copy of the view, so copies reach the root. factSrc and factLog are the
+	// fact resolver and logger of the engine; facts is the lazily allocated state.
+	factRoot *PageView
+	factSrc  FactResolver
+	factLog  *slog.Logger
+	facts    *factState
 }
 
 // Loops and SetLoops read and restore the render's loop counter. The canvas
 // renders a nested loop a second time and must count it where the first pass did.
 func (v *PageView) Loops() int     { return v.loops }
 func (v *PageView) SetLoops(n int) { v.loops = n }
+
+// FactResolver is an optional DataSource extension: FactEntries returns the
+// attributes of the published entries ids name, each resolved to its
+// translation in locale, else the default locale; ids that resolve to nothing
+// are absent. ok is false when the lookup failed.
+type FactResolver interface {
+	FactEntries(ids []string, locale string) (attrs map[string]map[string]any, ok bool)
+}
 
 // RelatedItem is the whitelisted view of a listed entity (recent, related,
 // query and archive/taxonomy/author/search items).

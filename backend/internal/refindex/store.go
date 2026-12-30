@@ -35,7 +35,7 @@ type UseView struct {
 // the target filter (ANY of an id array); an entry's own use of itself is left out.
 const liveUses = `
 	FROM hatamoto_entry_refs r
-	LEFT JOIN hatamoto_entities e ON r.user_kind = 'entity' AND e.id = r.user_entity_id
+	LEFT JOIN hatamoto_entities e ON r.user_kind IN ('entity', 'embed') AND e.id = r.user_entity_id
 	LEFT JOIN hatamoto_menus m ON r.user_kind = 'menu_item' AND m.id::text = r.user_id
 	LEFT JOIN hatamoto_menu_items mi ON r.user_kind = 'menu_item' AND mi.id::text = r.field_path
 	LEFT JOIN hatamoto_theme_settings ts ON r.user_kind = 'theme_setting' AND ts.theme = r.user_id
@@ -60,7 +60,7 @@ func (s *Store) Uses(ctx context.Context, target uuid.UUID, limit int) ([]UseVie
 		       CASE r.user_kind WHEN 'menu_item' THEN COALESCE(mi.label, '') ELSE r.field_path END,
 		       COALESCE(e.status, ''), e.id
 		`+liveUses+`
-		ORDER BY CASE r.user_kind WHEN 'entity' THEN 0 WHEN 'menu_item' THEN 1 ELSE 2 END,
+		ORDER BY CASE r.user_kind WHEN 'entity' THEN 0 WHEN 'embed' THEN 0 WHEN 'menu_item' THEN 1 ELSE 2 END,
 		         COALESCE(e.name, m.name, ts.theme, ''), r.field_path, r.user_id
 		LIMIT $2`, ids, limit)
 	if err != nil {
@@ -114,6 +114,7 @@ func (s *Store) UsersOf(ctx context.Context, targets []uuid.UUID) (entityIDs []u
 		return nil, false, fmt.Errorf("failed to list entry users: %w", err)
 	}
 	defer rows.Close()
+	seen := map[uuid.UUID]bool{} // a page that references and embeds a target appears under two kinds
 	for rows.Next() {
 		var kind string
 		var id *uuid.UUID
@@ -121,7 +122,10 @@ func (s *Store) UsersOf(ctx context.Context, targets []uuid.UUID) (entityIDs []u
 			return nil, false, fmt.Errorf("failed to scan an entry user: %w", err)
 		}
 		if id != nil {
-			entityIDs = append(entityIDs, *id)
+			if !seen[*id] {
+				seen[*id] = true
+				entityIDs = append(entityIDs, *id)
+			}
 		} else {
 			everyPage = true
 		}

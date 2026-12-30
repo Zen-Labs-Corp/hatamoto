@@ -315,6 +315,7 @@ function prepare(box, ctx, strict) {
       } else if (tag === "br" && !attrsOf(el)) continue;
       else if (tag === "img" && !inText) continue;
       else if (tag === "sup" && ctx.schema.nodes.footnoteRef && el.matches(".hm-fn-ref")) continue;
+      else if (tag === "span" && ctx.schema.nodes.factEmbed && el.matches("span[data-fact-entry]")) continue;
       else if (!MARKS.has(tag) || (tag === "a" && !el.hasAttribute("href")) || (attrsOf(el) && !solid(el.textContent) && !el.querySelector("img")) || (strict && !parseInline([el], ctx, false))) atom(el);
       else {
         if (tag === "span" && attrsOf(el)) {

@@ -94,6 +94,18 @@ func TestUsagePanelSplitsRows(t *testing.T) {
 	}
 }
 
+// TestUsagePanelEmbedCountsAsLivePage checks an embed use from a published page lists its path.
+func TestUsagePanelEmbedCountsAsLivePage(t *testing.T) {
+	t.Parallel()
+	u := pageUse(11)
+	u.Kind = refindex.KindEmbed
+	u.FieldPath = "hours.friday"
+	p, _ := usageRig(t, &fakeEntryRefs{uses: []refindex.UseView{u}})
+	if p == nil || len(p.LivePaths) != 1 || p.LivePaths[0] != "/services/alpha" || p.PageCount != 1 {
+		t.Fatalf("panel = %+v", p)
+	}
+}
+
 func TestUsagePanelDraftMenuTheme(t *testing.T) {
 	t.Parallel()
 	draft := pageUse(12)

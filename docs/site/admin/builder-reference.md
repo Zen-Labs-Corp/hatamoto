@@ -76,12 +76,14 @@ On top of these the builder ships widgets, grouped in the palette:
 | Group | Widgets |
 |---|---|
 | Layout | `columns` (2 to 6) |
-| Content | `stat`, `richtext`, `html`, `list`, `table`, `quote`, `buttons`, `contactbutton` |
+| Content | `stat`, `richtext`, `html`, `list`, `table`, `fact`, `quote`, `buttons`, `contactbutton` |
 | Media | `icon`, `gallery`, `video`, `pdf`, `map` (plus the base `image`) |
 | Interactive | `accordion`, `tabs` (with panels) |
 | Data | `form`, `menu`, `breadcrumbs`, `loop` (query loop) |
 
 **Contact button** (`contactbutton`) is a button-looking link that opens WhatsApp, a phone call, a text message or an email. Pick the channel, then fill in the optional fields: **Number or address** (leave it blank to use the phone number or email from your business details, in the language of the page), **Message** (text that is ready in the message box) and **Button text** (blank gives a plain default such as "Chat on WhatsApp"). It is an ordinary link with no script and no third-party request until a visitor taps it. If there is no number or address anywhere, the button is not published and the editor shows it greyed out. It is hidden when the page is printed. To show one button on every page, use [Theme > Contact button](settings-users-email.md#contact-button-a-floating-link).
+
+**Fact** (`fact`) shows one field of another entry, such as the Friday opening hours kept in a "Business hours" entry, so you type the value once and every page that shows it stays current. In the inspector press **Pick…**: choose the entry, then the field, the same two steps as the editor's **Insert fact** (see [Edit a page](page-editor.md#insert-a-fact-from-another-entry)). The inspector then shows the entry and a line such as "Preview: Friday hours: 9 to 5". **Label** is optional text printed before the value, as "Friday hours: 9 to 5". **Format** is **text** (the value as stored), **number** (digits grouped for the language of the page) or **date** (written like "2 January 2026", with English month names). A value that is not a number or a date is shown as text. When the entry is missing or not published, or the field is empty, the public page shows nothing; on the canvas the block reads "Fact (no value)" so you can still select it. Only published entries are shown.
 
 Structural widgets are inserted with their seeded children as one undo step. Accordions and tabs work without JavaScript, and a small script enhances tabs and video only on pages that use them. A video renders as a link first and loads the player after a click, from YouTube no-cookie or Vimeo, so loading the page makes no third-party request. A PDF widget shows a file from the media library in the browser's own viewer on a wide screen, with a download link above it; on a phone it shows only the link, because phones do not display PDFs well inside a page. The preview in the editor, and every page of a site that runs a community script, show the link only, because those pages cannot frame a file. It runs no script.
 

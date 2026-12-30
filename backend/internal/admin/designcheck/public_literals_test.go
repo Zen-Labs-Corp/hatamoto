@@ -92,6 +92,7 @@ var literalRows = []literalRow{
 	{"render/refusalwords.go", "", "builder", "plugin refusal words shown in admin"},
 	{"render/smoke.go", "", "dev", "smoke render fixture data, never served"},
 	{"render/widget_data.go", "This page", "builder", "canvas breadcrumb trail"},
+	{"render/widget_fact.go", "Fact (no value)", "builder", "canvas-only placeholder; the public page renders nothing"},
 	{"form/definition.go", "", "owner", "form editor validation"},
 	{"form/autocomplete.go", "", "owner", "form editor validation"},
 	{"form/service.go", "Thank you for your submission!", "content", "default saved with a new form; the owner edits it per form"},

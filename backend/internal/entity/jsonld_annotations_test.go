@@ -218,3 +218,14 @@ func TestAnnotationsAbsentUnchanged(t *testing.T) {
 		t.Error("time_start printed")
 	}
 }
+
+// A malformed x-entity-schema or x-schema-org-from must not drop the schema's JSON-LD.
+func TestJSONLD_MalformedRefAnnotationsKeepSchema(t *testing.T) {
+	schema := `{"type":"object","x-schema-org-type":"Event","properties":{
+		"name":{"type":"string","x-schema-org-property":"name"},
+		"ref":{"type":"string","x-entity-schema":["a","b"],"x-schema-org-from":["address"],"x-schema-org-property":"location"}}}`
+	doc := GenerateSchemaDrivernJSONLD(overrideEntity("event", `{}`, schema, `{"name":"Fair","ref":"x"}`), "https://example.org")
+	if doc == nil || doc["name"] != "Fair" {
+		t.Fatalf("JSON-LD dropped by a malformed annotation: %v", doc)
+	}
+}
