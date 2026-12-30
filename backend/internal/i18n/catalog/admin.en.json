@@ -8367,6 +8367,10 @@
       "text": "Archive title"
     },
     {
+      "id": "admin.schemas.attr_none",
+      "text": "None"
+    },
+    {
       "id": "admin.schemas.author_from",
       "text": "Author from"
     },
@@ -8463,6 +8467,10 @@
       "text": "I understand that saving can break what is listed above"
     },
     {
+      "id": "admin.schemas.confirm_needed",
+      "text": "Confirm the breaking change"
+    },
+    {
       "id": "admin.schemas.core_help",
       "text": "Part of the built-in type: the name and kind cannot change."
     },
@@ -8481,6 +8489,18 @@
     {
       "id": "admin.schemas.crumb_label",
       "text": "Breadcrumb label"
+    },
+    {
+      "id": "admin.schemas.default_not_printed",
+      "text": "Default (not printed)"
+    },
+    {
+      "id": "admin.schemas.default_printed",
+      "text": "Default (printed)"
+    },
+    {
+      "id": "admin.schemas.delete_confirm",
+      "text": "This entity type will be deleted. This only works while no entities use it."
     },
     {
       "id": "admin.schemas.delete_confirm_named",
@@ -8505,6 +8525,10 @@
     {
       "id": "admin.schemas.deleted",
       "text": "Entity type deleted."
+    },
+    {
+      "id": "admin.schemas.edit_title",
+      "text": "Edit entity type"
     },
     {
       "id": "admin.schemas.editor",
@@ -8542,16 +8566,84 @@
       "text": "Entity type"
     },
     {
+      "id": "admin.schemas.err_archive_slash",
+      "text": "Start with a slash, for example /blog"
+    },
+    {
+      "id": "admin.schemas.err_choices",
+      "text": "Add at least one choice, one per line"
+    },
+    {
+      "id": "admin.schemas.err_editor",
+      "text": "Choose Form or Post editor"
+    },
+    {
+      "id": "admin.schemas.err_field_dup",
+      "text": "Two fields cannot share a name"
+    },
+    {
+      "id": "admin.schemas.err_field_name",
+      "text": "Use letters, digits and underscores, starting with a letter"
+    },
+    {
       "id": "admin.schemas.err_fields",
       "text": "Fix the fields marked below"
+    },
+    {
+      "id": "admin.schemas.err_item",
+      "text": "Choose what each item holds"
     },
     {
       "id": "admin.schemas.err_json",
       "text": "This is not valid JSON"
     },
     {
+      "id": "admin.schemas.err_kind",
+      "text": "Choose a field kind"
+    },
+    {
+      "id": "admin.schemas.err_ref",
+      "text": "Choose which entity type this links to"
+    },
+    {
+      "id": "admin.schemas.err_schema_org",
+      "text": "Choose one of the listed types"
+    },
+    {
+      "id": "admin.schemas.err_slug_taken",
+      "text": "Another entity type already uses that slug"
+    },
+    {
+      "id": "admin.schemas.example",
+      "text": "Example:"
+    },
+    {
       "id": "admin.schemas.feed",
       "text": "Publish an RSS and Atom feed of this type"
+    },
+    {
+      "id": "admin.schemas.feed_at",
+      "text": "Served at {path}/feed.xml and {path}/atom.xml."
+    },
+    {
+      "id": "admin.schemas.feed_bool",
+      "text": "Turn the feed on or off."
+    },
+    {
+      "id": "admin.schemas.feed_needs_archive",
+      "text": "Set an archive address before turning on the feed."
+    },
+    {
+      "id": "admin.schemas.feed_not_root",
+      "text": "Use an archive address other than / for the feed."
+    },
+    {
+      "id": "admin.schemas.feed_short",
+      "text": "Feed"
+    },
+    {
+      "id": "admin.schemas.feed_unset",
+      "text": "Set an archive address first. The feed is served at that address plus /feed.xml and /atom.xml."
     },
     {
       "id": "admin.schemas.field_name",
@@ -8560,6 +8652,10 @@
     {
       "id": "admin.schemas.field_name_help",
       "text": "Used in the data and the API. Renaming a field hides what was saved under the old name."
+    },
+    {
+      "id": "admin.schemas.field_named",
+      "text": "Field {name}"
     },
     {
       "id": "admin.schemas.fields",
@@ -8590,12 +8686,76 @@
       "text": "Each item holds"
     },
     {
+      "id": "admin.schemas.item_text",
+      "text": "Text"
+    },
+    {
       "id": "admin.schemas.json_schema",
       "text": "JSON Schema"
     },
     {
+      "id": "admin.schemas.json_schema_label",
+      "text": "JSON schema"
+    },
+    {
+      "id": "admin.schemas.kind_boolean",
+      "text": "Yes / no"
+    },
+    {
       "id": "admin.schemas.kind_custom",
       "text": "Custom (kept as it is; edit it in the JSON below)"
+    },
+    {
+      "id": "admin.schemas.kind_custom_name",
+      "text": "Custom"
+    },
+    {
+      "id": "admin.schemas.kind_html",
+      "text": "HTML"
+    },
+    {
+      "id": "admin.schemas.kind_image",
+      "text": "Image"
+    },
+    {
+      "id": "admin.schemas.kind_integer",
+      "text": "Whole number"
+    },
+    {
+      "id": "admin.schemas.kind_number",
+      "text": "Number"
+    },
+    {
+      "id": "admin.schemas.kind_reference",
+      "text": "Link to other entities"
+    },
+    {
+      "id": "admin.schemas.kind_repeater",
+      "text": "Repeating group (list)"
+    },
+    {
+      "id": "admin.schemas.kind_richtext",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.schemas.kind_select",
+      "text": "Choice from a list"
+    },
+    {
+      "id": "admin.schemas.kind_tags",
+      "text": "Tags (list of words)"
+    },
+    {
+      "id": "admin.schemas.kind_text",
+      "text": "Text (one line)"
+    },
+    {
+      "id": "admin.schemas.kind_textarea",
+      "text": "Text (several lines)"
+    },
+    {
+      "id": "admin.schemas.kind_url",
+      "text": "Web address"
     },
     {
       "id": "admin.schemas.label",
@@ -8678,12 +8838,28 @@
       "text": "Add the first one below."
     },
     {
+      "id": "admin.schemas.node_default",
+      "text": "Default"
+    },
+    {
+      "id": "admin.schemas.node_no_print",
+      "text": "Do not print"
+    },
+    {
+      "id": "admin.schemas.node_print",
+      "text": "Print"
+    },
+    {
       "id": "admin.schemas.not_found",
       "text": "Entity type not found"
     },
     {
       "id": "admin.schemas.not_found_body",
       "text": "That entity type does not exist or was deleted."
+    },
+    {
+      "id": "admin.schemas.other_slugs",
+      "text": "Other slugs"
     },
     {
       "id": "admin.schemas.override_help",
@@ -8756,6 +8932,10 @@
     {
       "id": "admin.schemas.structured_desc",
       "text": "The JSON-LD printed in the page head for entities of this type."
+    },
+    {
+      "id": "admin.schemas.structured_type",
+      "text": "Structured data type"
     },
     {
       "id": "admin.schemas.term_set_help",

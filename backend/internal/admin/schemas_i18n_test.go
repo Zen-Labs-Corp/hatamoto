@@ -81,6 +81,25 @@ func TestSchemaEditFollowsUserLanguage(t *testing.T) {
 		}
 	}
 
+	// kind names: the Add-a-field select, a row summary, the Each-item select
+	wantAt(t, svc, `<option value="text">`, "Text (one line)", "</option>")
+	wantAt(t, svc, `<option value="repeater">`, "Repeating group (list)", "</option>")
+	wantAt(t, svc, `<option value="textarea">`, "Text", "</option>")
+	wantAt(t, svc, `<span class="hm-muted">`, "Text (one line)", "</span>")
+	wantAt(t, svc, `<span class="hm-muted">`, "Custom", "</span>")
+	// the node switches and the attribute selects
+	wantAt(t, svc, `<option value="" selected>`, "Default (not printed)", "</option>")
+	wantAt(t, svc, `<option value="" selected>`, "Default (printed)", "</option>")
+	wantAt(t, svc, `<option value="" selected>`, "None", "</option>")
+	wantOwn(t, svc, control, "Print", "Do not print", "Set an archive address first. The feed is served at that address plus /feed.xml and /atom.xml.")
+	// the red Delete button
+	confirm := template.HTMLEscapeString(i18ntest.Pseudo("This entity type will be deleted. This only works while no entities use it."))
+	if !strings.Contains(svc, `data-hm-confirm="`+confirm+`"`) {
+		t.Errorf("missing the delete confirm text %q", confirm)
+	}
+	wantAt(t, svc, `data-hm-confirm-label="`, "Delete entity type", `"`)
+	wantAt(t, svc, "<span>", "Delete", "</span>")
+
 	recipe := c.do("GET", "/admin/settings/types/"+fid(3).String(), "owner-token", nil, nil).Body.String()
 	one := i18n.Format(i18ntest.Pseudo("{n} entity uses this type"), i18n.N(1))
 	if !strings.Contains(recipe, one) {
@@ -94,6 +113,21 @@ func TestSchemaEditFollowsUserLanguage(t *testing.T) {
 	wantOwn(t, page, control, "Comments", "The default for new comments on entities of this type.", "Comment defaults for built-in types are not available yet.")
 
 	fresh := c.do("GET", "/admin/settings/types/new", "owner-token", nil, nil).Body.String()
+	wantAt(t, fresh, "<h1>", "New entity type", "</h1>")
+	logs := c.ents.addSchema(62, "Log", "log", `{"type":"object","properties":{}}`, `{"url_pattern":"/log/{slug}","archive_path":"/log/","feed":true}`, false)
+	feed := c.do("GET", "/admin/settings/types/"+logs.ID.String(), "owner-token", nil, nil).Body.String()
+	if want := i18n.Format(i18ntest.Pseudo("Served at {path}/feed.xml and {path}/atom.xml."), i18n.A("path", "/log")); !strings.Contains(feed, want) {
+		t.Errorf("missing the feed help %q", want)
+	}
+	preview := func(q string) string {
+		return c.do("GET", "/admin/settings/types/preview-pattern?url_pattern="+url.QueryEscape(q), "owner-token", nil, nil).Body.String()
+	}
+	if got := preview(""); !strings.Contains(got, i18ntest.Pseudo("Built-in address: /{slug}, or /blog/{slug} for posts.")) {
+		t.Errorf("built-in address line stayed English: %s", got)
+	}
+	if got := preview("/x/{slug}"); !strings.HasPrefix(got, template.HTMLEscapeString(i18ntest.Pseudo("Example:"))+" <code>/x/example-page</code>") {
+		t.Errorf("example line = %s", got)
+	}
 	wantOwn(t, fresh, control, "Create from JSON", "No fields yet", "Add the first one below.",
 		"Identifies the type in addresses and the API. It cannot be changed later. Leave it empty to make one from the name.")
 
@@ -112,7 +146,14 @@ func TestSchemaEditFollowsUserLanguage(t *testing.T) {
 		t.Errorf("missing the Used by description %q", desc)
 	}
 
-	en := newImpactRig(t).do("GET", "/admin/settings/types/"+fid(1).String(), "owner-token", nil, nil).Body.String()
+	enRig := newImpactRig(t)
+	if got := enRig.do("GET", "/admin/settings/types/preview-pattern?url_pattern="+url.QueryEscape("/x/{slug}"), "owner-token", nil, nil).Body.String(); !strings.HasPrefix(got, "Example: <code>") {
+		t.Errorf("English preview = %s", got)
+	}
+	if got := enRig.do("GET", "/admin/settings/types/new", "owner-token", nil, nil).Body.String(); !strings.Contains(got, "<h1>New entity type</h1>") {
+		t.Error("English new-type title changed")
+	}
+	en := enRig.do("GET", "/admin/settings/types/"+fid(1).String(), "owner-token", nil, nil).Body.String()
 	if !strings.Contains(en, "Addresses and search") || !strings.Contains(en, "Sitemap: managed in SEO &gt; Sitemap") ||
 		!strings.Contains(en, "Basics") || strings.Contains(en, i18ntest.Pseudo("Basics")) {
 		t.Error("English page is not English")
@@ -245,6 +286,59 @@ func TestSchemaListFollowsUserLanguage(t *testing.T) {
 	for _, w := range []string{"Entity types", "Built in", "Default"} {
 		if !strings.Contains(en, w) || strings.Contains(en, i18ntest.Pseudo(w)) {
 			t.Errorf("English list page does not read %q", w)
+		}
+	}
+}
+
+func TestSchemaErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c := newContentRig(t)
+	pseudoDefault(t, c.rig)
+	control := c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String()
+	path := "/admin/settings/types/" + fid(1).String()
+	n := 0
+	post := func(change func(url.Values)) string {
+		t.Helper()
+		n++
+		rec := c.post(path, schemaPost(c, change))
+		if rec.Code != 422 {
+			t.Fatalf("status = %d, want 422 (post #%d)", rec.Code, n)
+		}
+		return rec.Body.String()
+	}
+
+	body := post(func(f url.Values) { f.Set("f.r0.name", "9x") })
+	wantOwn(t, body, control, "Use letters, digits and underscores, starting with a letter", "Fix the fields marked below")
+	if want := i18n.Format(i18ntest.Pseudo("Field {name}"), i18n.A("name", "9x")); !strings.Contains(body, want) {
+		t.Errorf("missing the summary label %q", want)
+	}
+	body = post(func(f url.Values) { f.Set("f.r1.name", "summary") })
+	wantOwn(t, body, control, "Two fields cannot share a name")
+	wantOwn(t, post(func(f url.Values) { f.Set("archive_path", "blog") }), control, "Start with a slash, for example /blog", "Archive address")
+	wantOwn(t, post(func(f url.Values) { f.Set("schema_org_type", "Nope") }), control, "Choose one of the listed types")
+	wantOwn(t, post(func(f url.Values) { f.Set("editor", "tiptap") }), control, "Choose Form or Post editor")
+	wantOwn(t, post(func(f url.Values) { f.Set("feed", "true") }), control, "Set an archive address before turning on the feed.", "Feed")
+	wantOwn(t, post(func(f url.Values) { f.Set("op", "save_json"); f.Set("schema_json", "{") }), control, "This is not valid JSON", "JSON schema")
+	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "") }), control, "Choose a field kind")
+	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "select"); f.Set("f.r2.options", "") }), control, "Add at least one choice, one per line")
+	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "reference"); f.Set("f.r2.ref", "") }), control, "Choose which entity type this links to")
+	wantOwn(t, post(func(f url.Values) { f.Set("f.r2.kind", "repeater"); f.Set("f.r2.item", "") }), control, "Choose what each item holds")
+
+	rec := c.post("/admin/settings/types", url.Values{"name": {"Other"}, "slug": {"service"}, "field": {"r0"}, "f.r0.name": {"quote"}, "f.r0.kind": {"text"}})
+	if rec.Code != 422 {
+		t.Fatalf("duplicate slug = %d", rec.Code)
+	}
+	wantOwn(t, rec.Body.String(), control, "Another entity type already uses that slug")
+
+	// two feed errors only the store reports (the fake has no feed check)
+	l := c.a.requestLocalizer(httptest.NewRequest("GET", "/admin", nil))
+	for msg, en := range map[string]string{
+		"settings.feed needs an archive_path other than /: the feed ...": "Use an archive address other than / for the feed.",
+		"settings.feed must be true or false":                            "Turn the feed on or off.",
+	} {
+		if got := settingsMessage(l, &entity.SettingsError{Field: "feed", Msg: msg}); got != i18ntest.Pseudo(en) {
+			t.Errorf("settingsMessage(%q) = %q, want the pseudo %q", msg, got, en)
 		}
 	}
 }

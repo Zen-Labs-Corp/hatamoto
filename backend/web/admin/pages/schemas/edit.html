@@ -35,7 +35,7 @@
 <ol class="hm-fieldlist" role="list" data-hm-field-list>
 {{range $i, $f := .Fields}}<li class="hm-fieldrow" id="row-{{$f.Key}}" data-hm-field-row>
 <input type="hidden" name="field" value="{{$f.Key}}"><input type="hidden" name="f.{{$f.Key}}.raw" value="{{$f.Raw}}"><input type="hidden" name="f.{{$f.Key}}.orig" value="{{$f.Orig}}">
-<details{{if or $f.Open $f.Err}} open{{end}}><summary class="hm-fieldrow__summary"><span class="hm-fieldrow__handle" aria-hidden="true" hidden>⠿</span> <span class="hm-fieldrow__title">{{or $f.Title $f.Name (tr $ "admin.schemas.new_field")}}</span> <span class="hm-muted">{{$f.KindLabel}}</span>{{if $f.Name}} <code>{{$f.Name}}</code>{{end}}{{if $f.Required}} {{template "hm/badge" (dict "Label" (tr $ "admin.sf.required") "Kind" "neutral" "Size" "sm")}}{{end}}</summary>
+<details{{if or $f.Open $f.Err}} open{{end}}><summary class="hm-fieldrow__summary"><span class="hm-fieldrow__handle" aria-hidden="true" hidden>⠿</span> <span class="hm-fieldrow__title">{{or $f.Title $f.Name (tr $ "admin.schemas.new_field")}}</span> <span class="hm-muted">{{$.Data.KindName $f.Kind}}</span>{{if $f.Name}} <code>{{$f.Name}}</code>{{end}}{{if $f.Required}} {{template "hm/badge" (dict "Label" (tr $ "admin.sf.required") "Kind" "neutral" "Size" "sm")}}{{end}}</summary>
 <div class="hm-fieldrow__body hm-stack">
 {{template "hm/pair-start"}}
 {{template "hm/field" dict "ID" (printf "f-%s-title" $f.Key) "Name" (printf "f.%s.title" $f.Key) "Label" (tr $ "admin.schemas.label") "Value" $f.Title "Help" (tr $ "admin.schemas.label_help") "Attrs" (attrmap "autocomplete" "off" "data-hm-name-from" (printf "f-%s-name" $f.Key))}}
@@ -67,7 +67,7 @@
 {{template "hm/indicator" dict "ID" "pattern-busy" "Text" (tr $ "admin.schemas.checking")}}<p class="hm-field__help" id="url_pattern-preview" aria-live="polite">{{if .Settings.URLPattern}}{{tr $ "admin.schemas.press_save"}}{{else}}<span class="hm-muted">{{tr $ "admin.schemas.builtin_address"}}</span>{{end}}</p>
 {{with index .Errors "url_pattern"}}<p class="hm-field__error" id="url_pattern-error">{{.}}</p>{{end}}</div>
 {{template "hm/field" dict "ID" "archive_path" "Name" "archive_path" "Label" (tr $ "admin.schemas.archive_path") "Value" .Settings.ArchivePath "Help" (tr $ "admin.schemas.archive_path_help") "Error" (index .Errors "archive_path") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "feed" "Name" "feed" "Label" (tr $ "admin.schemas.feed") "Control" "switch" "Value" "true" "Checked" .Settings.Feed "Help" .Settings.FeedHelp "Error" (index .Errors "feed")}}
+{{template "hm/field" dict "ID" "feed" "Name" "feed" "Label" (tr $ "admin.schemas.feed") "Control" "switch" "Value" "true" "Checked" .Settings.Feed "Help" .FeedHelp "Error" (index .Errors "feed")}}
 {{template "hm/field" dict "ID" "archive_title" "Name" "archive_title" "Label" (tr $ "admin.schemas.archive_title") "Value" .Settings.ArchiveTitle "Error" (index .Errors "archive_title") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "archive_crumb_label" "Name" "archive_crumb_label" "Label" (tr $ "admin.schemas.crumb_label") "Help" (tr $ "admin.schemas.crumb_help") "Value" .Settings.ArchiveCrumbLabel "Error" (index .Errors "archive_crumb_label") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "archive_description" "Name" "archive_description" "Label" (tr $ "admin.schemas.archive_description") "Control" "textarea" "Rows" 2 "Value" .Settings.ArchiveDescription "Error" (index .Errors "archive_description")}}

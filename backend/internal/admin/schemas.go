@@ -54,6 +54,51 @@ var (
 	msgSchemasInUse              = i18n.AM("admin.schemas.in_use", "This entity type is still used by entities. Delete or move them first.")
 	msgSchemasDeleteTitle        = i18n.AM("admin.schemas.delete_title", "Delete “{name}”?")
 	msgSchemasDeleteMsg          = i18n.AM("admin.schemas.delete_msg", "The entity type is deleted. This only works while no entities use it.")
+	msgSchemasKindText           = i18n.AM("admin.schemas.kind_text", "Text (one line)")
+	msgSchemasKindTextarea       = i18n.AM("admin.schemas.kind_textarea", "Text (several lines)")
+	msgSchemasKindRichtext       = i18n.AM("admin.schemas.kind_richtext", "Rich text")
+	msgSchemasKindHTML           = i18n.AM("admin.schemas.kind_html", "HTML")
+	msgSchemasKindNumber         = i18n.AM("admin.schemas.kind_number", "Number")
+	msgSchemasKindInteger        = i18n.AM("admin.schemas.kind_integer", "Whole number")
+	msgSchemasKindBoolean        = i18n.AM("admin.schemas.kind_boolean", "Yes / no")
+	msgSchemasKindSelect         = i18n.AM("admin.schemas.kind_select", "Choice from a list")
+	msgSchemasKindImage          = i18n.AM("admin.schemas.kind_image", "Image")
+	msgSchemasKindURL            = i18n.AM("admin.schemas.kind_url", "Web address")
+	msgSchemasKindTags           = i18n.AM("admin.schemas.kind_tags", "Tags (list of words)")
+	msgSchemasKindReference      = i18n.AM("admin.schemas.kind_reference", "Link to other entities")
+	msgSchemasKindRepeater       = i18n.AM("admin.schemas.kind_repeater", "Repeating group (list)")
+	msgSchemasItemText           = i18n.AM("admin.schemas.item_text", "Text")
+	msgSchemasKindCustomName     = i18n.AM("admin.schemas.kind_custom_name", "Custom")
+	msgSchemasErrKind            = i18n.AM("admin.schemas.err_kind", "Choose a field kind")
+	msgSchemasErrChoices         = i18n.AM("admin.schemas.err_choices", "Add at least one choice, one per line")
+	msgSchemasErrRef             = i18n.AM("admin.schemas.err_ref", "Choose which entity type this links to")
+	msgSchemasErrItem            = i18n.AM("admin.schemas.err_item", "Choose what each item holds")
+	msgSchemasErrFieldName       = i18n.AM("admin.schemas.err_field_name", "Use letters, digits and underscores, starting with a letter")
+	msgSchemasErrFieldDup        = i18n.AM("admin.schemas.err_field_dup", "Two fields cannot share a name")
+	msgSchemasFeedAt             = i18n.AM("admin.schemas.feed_at", "Served at {path}/feed.xml and {path}/atom.xml.")
+	msgSchemasFeedUnset          = i18n.AM("admin.schemas.feed_unset", "Set an archive address first. The feed is served at that address plus /feed.xml and /atom.xml.")
+	msgSchemasErrArchiveSlash    = i18n.AM("admin.schemas.err_archive_slash", "Start with a slash, for example /blog")
+	msgSchemasErrSchemaOrg       = i18n.AM("admin.schemas.err_schema_org", "Choose one of the listed types")
+	msgSchemasErrEditor          = i18n.AM("admin.schemas.err_editor", "Choose Form or Post editor")
+	msgSchemasFeedNeedsArchive   = i18n.AM("admin.schemas.feed_needs_archive", "Set an archive address before turning on the feed.")
+	msgSchemasFeedNotRoot        = i18n.AM("admin.schemas.feed_not_root", "Use an archive address other than / for the feed.")
+	msgSchemasFeedBool           = i18n.AM("admin.schemas.feed_bool", "Turn the feed on or off.")
+	msgSchemasExample            = i18n.AM("admin.schemas.example", "Example:")
+	msgSchemasNodeDefault        = i18n.AM("admin.schemas.node_default", "Default")
+	msgSchemasDefaultPrinted     = i18n.AM("admin.schemas.default_printed", "Default (printed)")
+	msgSchemasDefaultNotPrinted  = i18n.AM("admin.schemas.default_not_printed", "Default (not printed)")
+	msgSchemasNodePrint          = i18n.AM("admin.schemas.node_print", "Print")
+	msgSchemasNodeNoPrint        = i18n.AM("admin.schemas.node_no_print", "Do not print")
+	msgSchemasAttrNone           = i18n.AM("admin.schemas.attr_none", "None")
+	msgSchemasFeedShort          = i18n.AM("admin.schemas.feed_short", "Feed")
+	msgSchemasOtherSlugs         = i18n.AM("admin.schemas.other_slugs", "Other slugs")
+	msgSchemasStructuredType     = i18n.AM("admin.schemas.structured_type", "Structured data type")
+	msgSchemasJSONSchemaLabel    = i18n.AM("admin.schemas.json_schema_label", "JSON schema")
+	msgSchemasConfirmNeeded      = i18n.AM("admin.schemas.confirm_needed", "Confirm the breaking change")
+	msgSchemasFieldNamed         = i18n.AM("admin.schemas.field_named", "Field {name}")
+	msgSchemasEditTitle          = i18n.AM("admin.schemas.edit_title", "Edit entity type")
+	msgSchemasDeleteConfirm      = i18n.AM("admin.schemas.delete_confirm", "This entity type will be deleted. This only works while no entities use it.")
+	msgSchemasErrSlugTaken       = i18n.AM("admin.schemas.err_slug_taken", "Another entity type already uses that slug")
 )
 
 func (a *Admin) mountSchemas(authed *httpx.Group) {
@@ -141,28 +186,41 @@ func (f schemaField) LockAttrs() map[string]string {
 	return map[string]string{"autocomplete": "off"}
 }
 
-// KindLabel names the field's kind.
-func (f schemaField) KindLabel() string {
-	for _, k := range fieldKinds {
-		if k.Value == f.Kind {
-			return k.Label
-		}
-	}
-	return "Custom"
-}
+// kindDef is a field kind the editor offers; ID is the catalog id of its name.
+type kindDef struct{ Value, ID string }
 
-type kindDef struct{ Value, Label string }
+// kindChoice is a kindDef named in one language, as the selects list it.
+type kindChoice struct{ Value, Label string }
 
 // fieldKinds are the kinds the editor builds; "custom" is a property it keeps
 // as it is.
 var fieldKinds = []kindDef{
-	{"text", "Text (one line)"}, {"textarea", "Text (several lines)"}, {"richtext", "Rich text"}, {"html", "HTML"},
-	{"number", "Number"}, {"integer", "Whole number"}, {"boolean", "Yes / no"}, {"select", "Choice from a list"},
-	{"image", "Image"}, {"url", "Web address"}, {"tags", "Tags (list of words)"}, {"reference", "Link to other entities"}, {"repeater", "Repeating group (list)"},
+	{"text", msgSchemasKindText}, {"textarea", msgSchemasKindTextarea}, {"richtext", msgSchemasKindRichtext}, {"html", msgSchemasKindHTML},
+	{"number", msgSchemasKindNumber}, {"integer", msgSchemasKindInteger}, {"boolean", msgSchemasKindBoolean}, {"select", msgSchemasKindSelect},
+	{"image", msgSchemasKindImage}, {"url", msgSchemasKindURL}, {"tags", msgSchemasKindTags}, {"reference", msgSchemasKindReference}, {"repeater", msgSchemasKindRepeater},
 }
 
 // itemKinds are the kinds a repeater's items can have.
-var itemKinds = []kindDef{{"textarea", "Text"}, {"number", "Number"}, {"boolean", "Yes / no"}, {"image", "Image"}, {"url", "Web address"}}
+var itemKinds = []kindDef{{"textarea", msgSchemasItemText}, {"number", msgSchemasKindNumber}, {"boolean", msgSchemasKindBoolean}, {"image", msgSchemasKindImage}, {"url", msgSchemasKindURL}}
+
+// kindChoices names list in l's language.
+func kindChoices(l i18n.Localizer, list []kindDef) []kindChoice {
+	out := make([]kindChoice, len(list))
+	for i, k := range list {
+		out[i] = kindChoice{Value: k.Value, Label: l.T(k.ID)}
+	}
+	return out
+}
+
+// KindName names a field's kind; a property the editor keeps as it is reads "Custom".
+func (f *schemaForm) KindName(kind string) string {
+	for _, k := range fieldKinds {
+		if k.Value == kind {
+			return f.loc().T(k.ID)
+		}
+	}
+	return f.loc().T(msgSchemasKindCustomName)
+}
 
 func isKind(list []kindDef, v string) bool {
 	return slices.ContainsFunc(list, func(k kindDef) bool { return k.Value == v })
@@ -401,6 +459,7 @@ func scalarInto(kind string, into map[string]any) {
 // buildProperty merges the edits of one row into the property it had, so every
 // keyword the editor does not show (format, items.*, maxLength, pattern, enum
 // values, x-*) survives a save. Only a changed kind rewrites the type keys.
+// The second result is the catalog id of the row error, "" when there is none.
 func buildProperty(f schemaField) (jsontext.Value, string) {
 	base := decodeProperty(f.Raw)
 	origKind := ""
@@ -417,7 +476,7 @@ func buildProperty(f schemaField) (jsontext.Value, string) {
 		return marshal()
 	}
 	if !isKind(fieldKinds, f.Kind) {
-		return nil, "Choose a field kind"
+		return nil, msgSchemasErrKind
 	}
 	changed := f.Kind != origKind
 	if changed {
@@ -440,7 +499,7 @@ func buildProperty(f schemaField) (jsontext.Value, string) {
 				}
 			}
 			if len(opts) == 0 {
-				return nil, "Add at least one choice, one per line"
+				return nil, msgSchemasErrChoices
 			}
 			base["type"], base["enum"] = "string", opts
 		}
@@ -450,7 +509,7 @@ func buildProperty(f schemaField) (jsontext.Value, string) {
 		}
 	case "reference":
 		if f.Ref == "" {
-			return nil, "Choose which entity type this links to"
+			return nil, msgSchemasErrRef
 		}
 		if changed {
 			base["type"], base["items"] = "array", map[string]any{"type": "string"}
@@ -458,7 +517,7 @@ func buildProperty(f schemaField) (jsontext.Value, string) {
 		base["x-entity-schema"] = f.Ref
 	case "repeater":
 		if !isKind(itemKinds, f.Item) {
-			return nil, "Choose what each item holds"
+			return nil, msgSchemasErrItem
 		}
 		items, _ := base["items"].(map[string]any)
 		if changed || items == nil || classify(items) != f.Item {
@@ -484,7 +543,7 @@ func setText(m map[string]any, k, v string) {
 
 // buildSchema writes the rows over base (the schema being edited), keeping its
 // other top-level keys. Row errors are set on the rows.
-func buildSchema(base jsontext.Value, rows []schemaField) (jsontext.Value, bool) {
+func buildSchema(l i18n.Localizer, base jsontext.Value, rows []schemaField) (jsontext.Value, bool) {
 	ok := true
 	seen := map[string]bool{}
 	var props bytes.Buffer
@@ -495,15 +554,15 @@ func buildSchema(base jsontext.Value, rows []schemaField) (jsontext.Value, bool)
 		f.Err = ""
 		switch {
 		case !fieldNameRx.MatchString(f.Name):
-			f.Err = "Use letters, digits and underscores, starting with a letter"
+			f.Err = l.T(msgSchemasErrFieldName)
 		case seen[f.Name]:
-			f.Err = "Two fields cannot share a name"
+			f.Err = l.T(msgSchemasErrFieldDup)
 		}
 		var prop jsontext.Value
 		if f.Err == "" {
 			var msg string
 			if prop, msg = buildProperty(*f); msg != "" {
-				f.Err = msg
+				f.Err = l.T(msg)
 			}
 		}
 		if f.Err != "" {
@@ -577,12 +636,12 @@ type schemaSettingsForm struct {
 	SectionPages, LocaleNeutral, Feed                                 bool
 }
 
-// FeedHelp is the feed checkbox hint: the two addresses of the stored archive.
-func (s schemaSettingsForm) FeedHelp() string {
+// feedHelp is the feed checkbox hint: the two addresses of the stored archive.
+func (s schemaSettingsForm) feedHelp(l i18n.Localizer) string {
 	if a := strings.TrimRight(strings.TrimSpace(s.ArchivePath), "/"); a != "" {
-		return "Served at " + a + "/feed.xml and " + a + "/atom.xml."
+		return l.T(msgSchemasFeedAt, i18n.A("path", a))
 	}
-	return "Set an archive address first. The feed is served at that address plus /feed.xml and /atom.xml."
+	return l.T(msgSchemasFeedUnset)
 }
 
 func settingsFormFrom(raw jsontext.Value) schemaSettingsForm {
@@ -612,7 +671,7 @@ func settingsFormFromPost(r *http.Request) schemaSettingsForm {
 
 // settingsJSON writes the form over the existing settings (keeping keys the
 // form does not edit, such as overrides) and checks it.
-func (s schemaSettingsForm) settingsJSON(base jsontext.Value) (jsontext.Value, map[string]string) {
+func (s schemaSettingsForm) settingsJSON(l i18n.Localizer, base jsontext.Value) (jsontext.Value, map[string]string) {
 	errs := map[string]string{}
 	m := map[string]jsontext.Value{}
 	if len(base) > 0 {
@@ -673,18 +732,18 @@ func (s schemaSettingsForm) settingsJSON(base jsontext.Value) (jsontext.Value, m
 		}
 	}
 	if s.ArchivePath != "" && !strings.HasPrefix(s.ArchivePath, "/") {
-		errs["archive_path"] = "Start with a slash, for example /blog"
+		errs["archive_path"] = l.T(msgSchemasErrArchiveSlash)
 	}
 	if s.SchemaOrgType != "" && !entity.IsAllowedSchemaOrgType(s.SchemaOrgType) {
-		errs["schema_org_type"] = "Choose one of the listed types"
+		errs["schema_org_type"] = l.T(msgSchemasErrSchemaOrg)
 	}
 	if s.Editor != "" && s.Editor != entity.EditorPost {
-		errs["editor"] = "Choose Form or Post editor"
+		errs["editor"] = l.T(msgSchemasErrEditor)
 	}
 	out, _ := jsonx.Marshal(m)
 	if len(errs) == 0 {
 		if err := entity.ValidateSchemaSettingsForWrite(out); err != nil {
-			errs[settingsFormKey(err)] = settingsMessage(err)
+			errs[settingsFormKey(err)] = settingsMessage(l, err)
 		}
 	}
 	return out, errs
@@ -692,7 +751,7 @@ func (s schemaSettingsForm) settingsJSON(base jsontext.Value) (jsontext.Value, m
 
 // settingsMessage is a schema settings error for people. The feed errors are
 // worded in plain sentences instead of naming the stored setting.
-func settingsMessage(err error) string {
+func settingsMessage(l i18n.Localizer, err error) string {
 	msg := strings.TrimPrefix(err.Error(), entity.ErrInvalidSchema.Error()+": ")
 	var se *entity.SettingsError
 	if !errors.As(err, &se) || se.Field != "feed" {
@@ -700,11 +759,11 @@ func settingsMessage(err error) string {
 	}
 	switch {
 	case strings.Contains(se.Msg, "requires settings.archive_path"):
-		return "Set an archive address before turning on the feed."
+		return l.T(msgSchemasFeedNeedsArchive)
 	case strings.Contains(se.Msg, "other than /"):
-		return "Use an archive address other than / for the feed."
+		return l.T(msgSchemasFeedNotRoot)
 	case strings.Contains(se.Msg, "must be true or false"):
-		return "Turn the feed on or off."
+		return l.T(msgSchemasFeedBool)
 	}
 	return sentence(strings.TrimPrefix(se.Msg, "settings.feed: "))
 }
@@ -734,11 +793,12 @@ func patternMessage(err error) string {
 
 // handlePatternPreview answers the live preview next to the pattern field.
 func (a *Admin) handlePatternPreview(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	pat := strings.TrimSpace(r.URL.Query().Get("url_pattern"))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if pat == "" {
-		fmt.Fprint(w, `<span class="hm-muted">Built-in address: /{slug}, or /blog/{slug} for posts.</span>`)
+		fmt.Fprint(w, `<span class="hm-muted">`+html.EscapeString(l.T(msgSchemasBuiltinAddress))+`</span>`)
 		return
 	}
 	p, err := urlpattern.Parse(pat)
@@ -753,7 +813,7 @@ func (a *Admin) handlePatternPreview(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `<span class="hm-field__error">%s</span>`, html.EscapeString(patternMessage(err)))
 		return
 	}
-	fmt.Fprintf(w, `Example: <code>%s</code>`, html.EscapeString(out))
+	fmt.Fprintf(w, `%s <code>%s</code>`, html.EscapeString(l.T(msgSchemasExample)), html.EscapeString(out))
 }
 
 // ---- editor ----------------------------------------------------------------
@@ -769,7 +829,7 @@ type schemaForm struct {
 	JSONErr          string
 	Errors           map[string]string
 	Summary          []ui.FieldError
-	Kinds, Items     []kindDef
+	Kinds, Items     []kindChoice
 	Refs             []string
 	RefNames         map[string]string // schema slug -> name
 	SchemaOrgTypes   []string
@@ -784,7 +844,20 @@ type schemaForm struct {
 	Impact *impactView
 	// UsedBy is the card listing what uses the type as stored (nil: hidden).
 	UsedBy *impactView
+	// l is the language of the words the template methods build; the zero
+	// value reads English.
+	l i18n.Localizer
 }
+
+func (f *schemaForm) loc() i18n.Localizer {
+	if f.l.IsZero() {
+		return adminEnglish
+	}
+	return f.l
+}
+
+// FeedHelp is the feed checkbox hint in the page's language.
+func (f *schemaForm) FeedHelp() string { return f.Settings.feedHelp(f.loc()) }
 
 // WebPageOptions are the choices of the schema's WebPage node: the default
 // (named for the type the schema has now), print, or do not print. A stored
@@ -795,30 +868,30 @@ func (f *schemaForm) WebPageOptions() []ui.Option {
 	// Annotations or a plugin builder decide the document type, so the label
 	// does not guess.
 	if _, hasBuilder := entity.LookupJSONLDBuilder(f.Slug); hasBuilder || strings.Contains(f.JSON, "x-schema-org-type") {
-		return nodeSwitchOptions(f.Settings.EmitWebPage, "Default")
+		return nodeSwitchOptions(f.loc(), f.Settings.EmitWebPage, f.loc().T(msgSchemasNodeDefault))
 	}
 	printed := f.Settings.SchemaOrgType == "WebPage" || (f.Settings.SchemaOrgType == "" && f.Slug == "page")
-	return nodeSwitchOptions(f.Settings.EmitWebPage, defaultLabel(printed))
+	return nodeSwitchOptions(f.loc(), f.Settings.EmitWebPage, defaultLabel(f.loc(), printed))
 }
 
 // BreadcrumbOptions are the choices of the schema's BreadcrumbList node. The
 // list is printed by default.
 func (f *schemaForm) BreadcrumbOptions() []ui.Option {
-	return nodeSwitchOptions(f.Settings.EmitBreadcrumb, defaultLabel(true))
+	return nodeSwitchOptions(f.loc(), f.Settings.EmitBreadcrumb, defaultLabel(f.loc(), true))
 }
 
-func defaultLabel(printed bool) string {
+func defaultLabel(l i18n.Localizer, printed bool) string {
 	if printed {
-		return "Default (printed)"
+		return l.T(msgSchemasDefaultPrinted)
 	}
-	return "Default (not printed)"
+	return l.T(msgSchemasDefaultNotPrinted)
 }
 
-func nodeSwitchOptions(current, defaultLabel string) []ui.Option {
+func nodeSwitchOptions(l i18n.Localizer, current, defaultLabel string) []ui.Option {
 	return []ui.Option{
 		{Value: "", Label: defaultLabel, Selected: current != string(entity.NodeSwitchOn) && current != string(entity.NodeSwitchOff)},
-		{Value: string(entity.NodeSwitchOn), Label: "Print", Selected: current == string(entity.NodeSwitchOn)},
-		{Value: string(entity.NodeSwitchOff), Label: "Do not print", Selected: current == string(entity.NodeSwitchOff)},
+		{Value: string(entity.NodeSwitchOn), Label: l.T(msgSchemasNodePrint), Selected: current == string(entity.NodeSwitchOn)},
+		{Value: string(entity.NodeSwitchOff), Label: l.T(msgSchemasNodeNoPrint), Selected: current == string(entity.NodeSwitchOff)},
 	}
 }
 
@@ -854,7 +927,7 @@ func (f *schemaForm) AuthorFromOptions() []ui.Option {
 // attributeOptions is the empty choice, then the fields label accepts. A saved
 // name that is no longer offered stays selectable so a save keeps it.
 func (f *schemaForm) attributeOptions(current string, label func(schemaField) (string, bool)) []ui.Option {
-	opts := []ui.Option{{Value: "", Label: "None", Selected: current == ""}}
+	opts := []ui.Option{{Value: "", Label: f.loc().T(msgSchemasAttrNone), Selected: current == ""}}
 	found := current == ""
 	for _, fld := range f.Fields {
 		text, ok := label(fld)
@@ -900,7 +973,10 @@ func (f *schemaForm) lockBuiltin(s *entity.EntitySchema) {
 }
 
 func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status int, f *schemaForm) {
-	f.Kinds, f.Items, f.SchemaOrgTypes = fieldKinds, itemKinds, entity.AllowedSchemaOrgTypes
+	v := a.NewView(w, r, "")
+	l := v.localizer()
+	f.l = l
+	f.Kinds, f.Items, f.SchemaOrgTypes = kindChoices(l, fieldKinds), kindChoices(l, itemKinds), entity.AllowedSchemaOrgTypes
 	f.Comments = a.schemaCommentsPanel(r, f.ID, f.Builtin)
 	if f.UsedBy == nil && f.Impact == nil && !f.New && a.deps.Content.SchemaImpact != nil {
 		// A re-render after an error keeps the dependents on the page. The
@@ -918,31 +994,36 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"url_pattern", "Address pattern"}, {"archive_path", "Archive address"}, {"feed", "Feed"}, {"aliases", "Other slugs"}, {"schema_org_type", "Structured data type"}, {"modified_from", "Modified from"}, {"author_from", "Author from"}, {"term_set_url", "Term set URL"}, {"emit_webpage", "WebPage node"}, {"emit_breadcrumb", "BreadcrumbList node"}, {"editor", "Editor"}, {"archive_title", "Archive title"}, {"archive_crumb_label", "Breadcrumb label"}, {"archive_description", "Archive description"}, {"schema_json", "JSON schema"}, {"confirm_breaking", ""}} {
+	for _, k := range []struct{ id, label string }{{"name", msgCommonName}, {"slug", msgSchemasSlug}, {"url_pattern", msgSchemasURLPattern}, {"archive_path", msgSchemasArchivePath}, {"feed", msgSchemasFeedShort}, {"aliases", msgSchemasOtherSlugs}, {"schema_org_type", msgSchemasStructuredType}, {"modified_from", msgSchemasModifiedFrom}, {"author_from", msgSchemasAuthorFrom}, {"term_set_url", msgSchemasTermSetURL}, {"emit_webpage", msgSchemasWebPageNode}, {"emit_breadcrumb", msgSchemasBreadcrumbNode}, {"editor", msgSchemasEditor}, {"archive_title", msgSchemasArchiveTitle}, {"archive_crumb_label", msgSchemasCrumbLabel}, {"archive_description", msgSchemasArchiveDescription}, {"schema_json", msgSchemasJSONSchemaLabel}, {"confirm_breaking", ""}} {
 		if m := f.Errors[k.id]; m != "" {
-			if k.id == "confirm_breaking" {
-				m = "Confirm the breaking change"
+			label := ""
+			if k.label != "" {
+				label = l.T(k.label)
 			}
-			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			if k.id == "confirm_breaking" {
+				m = l.T(msgSchemasConfirmNeeded)
+			}
+			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: label, Message: m})
 		}
 	}
 	for _, fld := range f.Fields {
 		if fld.Err != "" {
-			f.Summary = append(f.Summary, ui.FieldError{ID: "f-" + fld.Key + "-name", Label: "Field " + fld.Name, Message: fld.Err})
+			named := l.T(msgSchemasFieldNamed, i18n.A("name", fld.Name))
+			f.Summary = append(f.Summary, ui.FieldError{ID: "f-" + fld.Key + "-name", Label: named, Message: fld.Err})
 		}
 	}
 	title := f.Name
 	if f.New {
-		title = "New entity type"
+		title = l.T(msgSchemasNewType)
 	} else if title == "" {
-		title = "Edit entity type"
+		title = l.T(msgSchemasEditTitle)
 	}
 	if !f.New && !f.Builtin {
 		del := a.adminPath + "/settings/types/" + f.ID + "/delete"
-		f.Actions = []ui.Button{{Label: "Delete", Variant: "danger-text", Href: del, Attrs: map[string]string{
-			"data-hm-confirm": "This entity type will be deleted. This only works while no entities use it.", "data-hm-confirm-label": "Delete entity type", "data-hm-post": del, "data-hm-danger": ""}}}
+		f.Actions = []ui.Button{{Label: l.T(msgCommonDelete), Variant: "danger-text", Href: del, Attrs: map[string]string{
+			"data-hm-confirm": l.T(msgSchemasDeleteConfirm), "data-hm-confirm-label": l.T(msgSchemasDeleteType), "data-hm-post": del, "data-hm-danger": ""}}}
 	}
-	v := a.NewView(w, r, title)
+	v.Title = title
 	v.Data = f
 	v.Width = "narrow"
 	v.Crumbs = a.areaCrumbs("types", Crumb{Label: title})
@@ -1007,12 +1088,12 @@ func (a *Admin) handleSchemaEdit(w http.ResponseWriter, r *http.Request) {
 }
 
 // schemaFormErr maps a write error onto the form; false when it is not fixable there.
-func schemaFormErr(f *schemaForm, err error) bool {
+func schemaFormErr(l i18n.Localizer, f *schemaForm, err error) bool {
 	switch {
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
-		f.Errors["slug"] = "Another entity type already uses that slug"
+		f.Errors["slug"] = l.T(msgSchemasErrSlugTaken)
 	case errors.Is(err, entity.ErrInvalidSchema):
-		msg := settingsMessage(err)
+		msg := settingsMessage(l, err)
 		var se *entity.SettingsError
 		switch {
 		case errors.As(err, &se):
@@ -1104,7 +1185,7 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 	if existing != nil {
 		baseSchema, baseSettings = existing.Schema, existing.Settings
 	}
-	settings, serrs := f.Settings.settingsJSON(baseSettings)
+	settings, serrs := f.Settings.settingsJSON(l, baseSettings)
 	for k, v := range serrs {
 		f.Errors[k] = v
 	}
@@ -1117,7 +1198,7 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 		}
 	} else {
 		var ok bool
-		if schema, ok = buildSchema(baseSchema, f.Fields); !ok {
+		if schema, ok = buildSchema(l, baseSchema, f.Fields); !ok {
 			f.Errors["fields"] = l.T(msgSchemasErrFields)
 		}
 	}
@@ -1160,7 +1241,7 @@ func (a *Admin) saveSchema(w http.ResponseWriter, r *http.Request, f *schemaForm
 			a.schemaNotFound(w, r)
 			return
 		}
-		if schemaFormErr(f, err) {
+		if schemaFormErr(l, f, err) {
 			if useJSON {
 				f.Fields = fieldRows(schema)
 			}
