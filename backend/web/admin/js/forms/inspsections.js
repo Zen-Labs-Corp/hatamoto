@@ -230,6 +230,10 @@ export function createSections({ field, fields, commit, errors = {}, announce = 
     const kids = [];
     if (field.type === "number") kids.push(num("min", tx(fdT(), "admin.js.fd_min_number", "Smallest number")), num("max", tx(fdT(), "admin.js.fd_max_number", "Largest number")));
     else kids.push(num("min_length", tx(fdT(), "admin.js.fd_min_length", "Shortest answer")), num("max_length", tx(fdT(), "admin.js.fd_max_length", "Longest answer")));
+    const auto = h("input", { class: "hm-field__control", type: "text", id: `${dom}-autocomplete`, "data-fd-key": "autocomplete", autocomplete: "off", spellcheck: "false" });
+    auto.value = field.autocomplete ?? "";
+    auto.addEventListener("input", () => set("autocomplete", auto.value.trim(), typing("autocomplete")));
+    kids.push(row(tx(fdT(), "admin.js.fd_autocomplete", "Autofill"), auto, { id: auto.id, help: tx(fdT(), "admin.js.fd_autocomplete_help", "Helps browsers fill this in: name, email, tel, street-address. Leave empty for the usual choice; off turns it off.") }));
     kids.push(str("pattern", tx(fdT(), "admin.js.fd_pattern", "Must match (pattern)")), str("message", tx(fdT(), "admin.js.fd_pattern_message", "Message when it does not match")));
     if (field.type === "email") {
       const sw = switchRow(`${dom}-free`, tx(fdT(), "admin.js.fd_free_email", "Refuse free email providers"));

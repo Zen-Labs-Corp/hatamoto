@@ -6,6 +6,11 @@ import (
 	"testing"
 )
 
+func autocompleteProblem(s string) (msg string) {
+	checkAutocomplete(s, func(m string) { msg = m })
+	return msg
+}
+
 func TestAutocompleteProblem(t *testing.T) {
 	t.Parallel()
 	valid := []string{"email", "off", "ON", "section-a shipping street-address", "work email", "billing tel", "  Given-Name "}

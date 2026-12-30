@@ -167,6 +167,39 @@ func TestFormDefinitionPrefill(t *testing.T) {
 	}
 }
 
+func TestFormDefinitionAutocomplete(t *testing.T) {
+	t.Parallel()
+
+	field := func(token string) string {
+		return `[{"id":"e","type":"email","label":"Email","name":"email","autocomplete":"` + token + `"}]`
+	}
+	g, ff, _ := newFormRig(t)
+	fm := ff.addForm("Contact", contactFields...)
+	id := fm.ID.String()
+
+	for _, token := range []string{"cc-number", "emial"} {
+		rec := g.putDefinition(id, "owner-token", definitionBody(fm.Version(), field(token)), nil)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: status = %d, want 422: %s", token, rec.Code, rec.Body.String())
+			continue
+		}
+		if out := decodeDefinitionReply(t, rec); len(out.Errors) != 1 || out.Errors[0].FieldID != "e" {
+			t.Errorf("%s: errors = %+v, want one on e", token, out.Errors)
+		}
+	}
+	if ff.saves != 0 {
+		t.Fatalf("an invalid definition was saved")
+	}
+
+	rec := g.putDefinition(id, "owner-token", definitionBody(fm.Version(), field("email")), nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	if got := ff.forms[fm.ID]; len(got.Fields) != 1 || got.Fields[0].Autocomplete != "email" {
+		t.Errorf("stored = %+v", got.Fields)
+	}
+}
+
 func TestFormDefinitionSecondSaveWithSameVersionConflicts(t *testing.T) {
 	t.Parallel()
 

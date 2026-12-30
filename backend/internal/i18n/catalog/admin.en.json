@@ -4888,6 +4888,14 @@
       "text": "Archive"
     },
     {
+      "id": "admin.js.fd_autocomplete",
+      "text": "Autofill"
+    },
+    {
+      "id": "admin.js.fd_autocomplete_help",
+      "text": "Helps browsers fill this in: name, email, tel, street-address. Leave empty for the usual choice; off turns it off."
+    },
+    {
       "id": "admin.js.fd_check_consent",
       "text": "Asks for consent when answers are stored"
     },

@@ -86,6 +86,20 @@ test("the inspector's text sync never targets an object-valued setting", () => {
   assert.equal(box.value, "date");
 });
 
+test("text-like inputs get an Autofill box that commits the token; other types do not", () => {
+  const box = (type, extra = {}) => {
+    const built = build({ id: "a", type, label: "L", name: "n", ...extra });
+    return { ...built, el: built.all.find((e) => e.dataset.fdKey === "autocomplete") };
+  };
+  for (const t of ["text", "email", "phone", "textarea", "number", "url"]) assert.ok(box(t).el, t);
+  for (const t of ["file", "hidden", "checkbox", "consent", "radio", "heading"]) assert.ok(!box(t).el, t);
+  const { el, sent } = box("text", { autocomplete: "name" });
+  assert.equal(el.value, "name");
+  el.value = "  email ";
+  el.on.input[0]();
+  assert.deepEqual(sent.at(-1)[0], { op: "setField", id: "a", key: "autocomplete", value: "email" });
+});
+
 test("canPrefill mirrors the server's allowed set", () => {
   for (const t of ["text", "email", "phone", "number", "date", "url", "textarea", "select", "radio"]) assert.ok(canPrefill({ type: t }), t);
   assert.ok(canPrefill({ type: "checkbox" }));

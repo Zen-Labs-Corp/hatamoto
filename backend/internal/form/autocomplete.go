@@ -42,30 +42,27 @@ func normAutocomplete(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
 
-const acHelp = "Use an autofill word such as name, email, tel or street-address"
-
-// autocompleteProblem returns "" for a valid token list and a plain message
-// otherwise. Card, password, one-time-code and webauthn tokens are refused:
-// a public form stores and mails its answers in clear.
-func autocompleteProblem(s string) string {
+// checkAutocomplete reports a problem through bad for an invalid token list.
+// Card, password, one-time-code and webauthn tokens are refused: a public
+// form stores and mails its answers in clear.
+func checkAutocomplete(s string, bad func(string)) {
 	if len(s) > maxAutocompleteLen {
-		return "Autofill is too long"
+		bad("Autofill is too long")
+		return
 	}
 	toks := strings.Fields(strings.ToLower(s))
-	if len(toks) == 0 {
-		return acHelp
-	}
 	if len(toks) == 1 && (toks[0] == "on" || toks[0] == "off") {
-		return ""
+		return
 	}
 	for _, t := range toks {
 		if strings.HasPrefix(t, "cc-") || t == "new-password" || t == "current-password" ||
 			t == "one-time-code" || t == "webauthn" {
-			return "Card, password and one-time-code autofill is not allowed on a public form"
+			bad("Card, password and one-time-code autofill is not allowed on a public form")
+			return
 		}
 	}
 	rest := toks
-	if len(rest[0]) > len("section-") && strings.HasPrefix(rest[0], "section-") {
+	if len(rest) > 0 && len(rest[0]) > len("section-") && strings.HasPrefix(rest[0], "section-") {
 		rest = rest[1:]
 	}
 	if len(rest) > 0 && (rest[0] == "shipping" || rest[0] == "billing") {
@@ -73,11 +70,10 @@ func autocompleteProblem(s string) string {
 	}
 	switch {
 	case len(rest) == 1 && (acField[rest[0]] || acContact[rest[0]]):
-		return ""
 	case len(rest) == 2 && acContactHint[rest[0]] && acContact[rest[1]]:
-		return ""
+	default:
+		bad("Use an autofill word such as name, email, tel or street-address")
 	}
-	return acHelp
 }
 
 // AutocompleteToken is the autocomplete value to render: the explicit token

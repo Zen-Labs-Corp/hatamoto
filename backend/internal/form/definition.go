@@ -156,8 +156,8 @@ func ValidateDefinition(fields []FormField) DefinitionErrors {
 		if f.Autocomplete != "" {
 			if !autocompleteType(f.Type) {
 				bad("This field type has no autofill")
-			} else if m := autocompleteProblem(f.Autocomplete); m != "" {
-				bad(m)
+			} else {
+				checkAutocomplete(f.Autocomplete, bad)
 			}
 		}
 		if f.Link != "" && !validConsentLink(f.Link) {
