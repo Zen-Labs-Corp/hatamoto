@@ -76,17 +76,6 @@ func TestBranchDesignSaveStagesPerKey(t *testing.T) {
 	}
 }
 
-func TestBranchDesignFetchModeStages(t *testing.T) {
-	g := newSiteBranchRig(t)
-	rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", url.Values{"accent": {"#abcdef"}}, map[string]string{"X-Hm-Fetch": "1"})
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("POST = %d, want 204: %s", rec.Code, rec.Body.String())
-	}
-	if len(g.fake.saves) != 1 || g.fake.saves[0].Item.TargetID != "site:theme_extra.colors.accent" {
-		t.Fatalf("saves = %+v, want one item site:theme_extra.colors.accent", g.fake.saves)
-	}
-}
-
 func TestBranchDesignResetDropsItem(t *testing.T) {
 	g := newSiteBranchRig(t)
 	g.do(http.MethodPost, "/admin/theme/colours", "owner-token", designPost(g, url.Values{"primary": {"#112233"}}), nil)
@@ -117,4 +106,20 @@ func TestBranchSettingsDesignGolden(t *testing.T) {
 		}
 	}
 	compareGolden(t, "pages/settings-design-branch.html", normalizePage(body))
+}
+
+// The builder's Site styles drawer posts in fetch mode without item tokens; on a branch that save must be refused,
+// not staged (a second save would read as stale and a revert would be dropped silently).
+func TestBranchDesignFetchSaveRefused(t *testing.T) {
+	g := newSiteBranchRig(t)
+	form := designPost(g, url.Values{"primary": {"#112233"}})
+	for range 2 {
+		rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", form, map[string]string{"X-Hm-Fetch": "1"})
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Switch to Live to change this.") {
+			t.Fatalf("fetch POST = %d %s, want the live-only refusal", rec.Code, rec.Body.String())
+		}
+	}
+	if len(g.fake.saves) != 0 || len(g.fake.drops) != 0 {
+		t.Fatalf("saves %+v drops %v, want none", g.fake.saves, g.fake.drops)
+	}
 }

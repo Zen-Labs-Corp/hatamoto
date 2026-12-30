@@ -683,6 +683,11 @@ func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
 	if onBranch && a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, a.adminPath+"/theme/colours") {
 		return
 	}
+	if onBranch && fetchMode(r) {
+		// The builder's Site styles drawer posts no item tokens and reads live values: it stays live only.
+		a.branchRefused(w, r, ErrBranchUnsupported)
+		return
+	}
 	f := designForm{
 		Primary: r.PostFormValue("primary"), Secondary: r.PostFormValue("secondary"), Accent: r.PostFormValue("accent"),
 		Background: r.PostFormValue("background"), Text: r.PostFormValue("text"),
