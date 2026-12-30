@@ -8,6 +8,8 @@ import "hatamoto.dev/core/internal/i18n"
 var (
 	msgCommonCancel = i18n.AM("admin.common.cancel", "Cancel")
 	_               = i18n.AM("admin.common.save", "Save")
+	msgCommonView   = i18n.AM("admin.common.view", "View")
+	msgCommonBack   = i18n.AM("admin.common.back", "Back")
 	_               = i18n.AM("admin.common.confirm", "Confirm")
 	_               = i18n.AM("admin.common.continue", "Continue")
 	_               = i18n.AM("admin.common.copy", "Copy")

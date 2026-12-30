@@ -14,6 +14,7 @@ import (
 // are built in Go). A row that converts such a page adds it here.
 var chromeConverted = map[string]bool{
 	"pages/confirm.html":       true,
+	"pages/schemas/list.html":  true,
 	"pages/sections/list.html": true,
 }
 

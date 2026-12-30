@@ -102,7 +102,7 @@ func TestFieldBuilderRoundTripsWhatItDoesNotEdit(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			rows := fieldRows(jsontext.Value(schema))
-			got, ok := buildSchema(jsontext.Value(schema), rows)
+			got, ok := buildSchema(adminEnglish, jsontext.Value(schema), rows)
 			if !ok {
 				t.Fatalf("rows rejected: %+v", rows)
 			}
@@ -129,7 +129,7 @@ func TestFieldBuilderEditsMergeIntoTheProperty(t *testing.T) {
 	rows := fieldRows(jsontext.Value(schema))
 	rows[0].Title, rows[0].Help = "E-mail", "Where we write"
 	rows[1].Options = "a\nb\nc"
-	out, ok := buildSchema(jsontext.Value(schema), rows)
+	out, ok := buildSchema(adminEnglish, jsontext.Value(schema), rows)
 	if !ok {
 		t.Fatal("rejected")
 	}
@@ -145,7 +145,7 @@ func TestFieldBuilderEditsMergeIntoTheProperty(t *testing.T) {
 	// changing the kind does drop what no longer applies
 	rows = fieldRows(jsontext.Value(schema))
 	rows[0].Kind = "boolean"
-	out, _ = buildSchema(jsontext.Value(schema), rows)
+	out, _ = buildSchema(adminEnglish, jsontext.Value(schema), rows)
 	s = struct{ Properties map[string]map[string]any }{} // v2 merges into existing maps, v1 replaced the entries
 	_ = jsonx.Unmarshal(out, &s, jsonx.StoredLoose)
 	if m := s.Properties["mail"]; m["type"] != "boolean" || m["format"] != nil || m["maxLength"] != nil {
