@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/render"
@@ -224,6 +225,7 @@ func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	created := createdID(r)
+	marks := a.branchMarks(r.Context(), changeset.KindMenu)
 	t := ui.Table{
 		ID: "menus", CreatedID: created, Caption: "Menus", BaseURL: a.adminPath + "/theme/menus", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "location", Label: "Location"}, {Key: "slug", Label: "Identifier"}},
@@ -247,6 +249,7 @@ func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 		}})
 	}
 	t.Rows = pinFirst(t.Rows, created)
+	a.markTable(r, &t, marks)
 	v := a.NewView(w, r, "Menus")
 	v.Data = struct {
 		Table     ui.Table

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/person"
@@ -538,6 +539,11 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			ConfirmLabel: "Delete entity", Confirm: deleteConfirm})
 		t.Rows = append(t.Rows, row)
 	}
+	marks := a.branchMarks(ctx, changeset.KindEntity)
+	if resolved != nil && res.Page == 1 && p.q == "" && hasNewMark(marks) {
+		t.Rows = append(a.branchNewRows(r, p.status, resolved.Slug, len(children) > 0, hasAuthor), t.Rows...)
+	}
+	a.markTable(r, &t, marks)
 	if resolved != nil {
 		t.Empty.Actions = nil // the header's "New <type>" is the call to action; a generic one would create the wrong thing
 	}
@@ -566,7 +572,7 @@ func (a *Admin) newTypeAction(label, slug string, draft bool) ui.Action {
 // the Create menu, or one type's list with a single "New <type>" button. Both
 // carry the Entities subnav built from types.
 func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listParams, t ui.Table, total int, types []typeTab, resolved *entity.EntitySchema) {
-	d := entitiesData{Table: t, Title: "Content", Description: "Pages, posts and other content on your site."}
+	d := entitiesData{Table: t, Title: a.branchHeading(r, "Content"), Description: "Pages, posts and other content on your site."}
 	if total >= 0 {
 		d.Status = fmt.Sprintf("%d %s", total, plural(total, "entity", "entities"))
 	}
@@ -574,7 +580,7 @@ func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listPar
 	active := ""
 	if resolved != nil {
 		active = resolved.Slug
-		d.Title, d.Description = typePluralFor(resolved.Slug, resolved.Name), ""
+		d.Title, d.Description = a.branchHeading(r, typePluralFor(resolved.Slug, resolved.Name)), ""
 		if total >= 0 {
 			d.Description = fmt.Sprintf("%d %s", total, strings.ToLower(plural(total, resolved.Name, typePluralFor(resolved.Slug, resolved.Name))))
 		}
@@ -925,6 +931,9 @@ func (a *Admin) handleEntityStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if a.refuseNotAllowed(w, r, err) {
 			return
 		}
@@ -1033,6 +1042,9 @@ func (a *Admin) handleEntityDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	back := a.entityBack(r, a.adminPath+"/entities")
 	if err := c.Entities.DeleteEntity(a.entityAuditCtx(r, a.entityDeleteDetail(r, id, nil)), id); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if a.refuseNotAllowed(w, r, err) {
 			return
 		}

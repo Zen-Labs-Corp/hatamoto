@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/redirect"
 )
@@ -125,6 +126,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if size != redirectsPerPage {
 		query.Set("per_page", strconv.Itoa(size))
 	}
+	marks := a.branchMarks(r.Context(), changeset.KindRedirect)
 	t := ui.Table{
 		ID: "redirects", Caption: "Redirect rules", BaseURL: a.adminPath + "/settings/redirects", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{{Key: "source", Label: "From"}, {Key: "target", Label: "To"}, {Key: "code", Label: "Type"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "state", Label: "State"}},
@@ -163,6 +165,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 	if page == 1 {
 		t.Rows = pinFirst(t.Rows, t.CreatedID)
 	}
+	a.markTable(r, &t, marks)
 	exportURL := a.adminPath + "/settings/redirects/export.csv"
 	if q != "" {
 		exportURL += "?" + url.Values{"q": {q}}.Encode()

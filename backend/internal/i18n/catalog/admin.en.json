@@ -295,6 +295,10 @@
       "text": "Type"
     },
     {
+      "id": "admin.branch.col_mark",
+      "text": "Branch"
+    },
+    {
       "id": "admin.branch.col_name",
       "text": "Name"
     },
@@ -341,6 +345,10 @@
     {
       "id": "admin.branch.failed",
       "text": "The branch could not be created."
+    },
+    {
+      "id": "admin.branch.heading_suffix",
+      "text": "(on branch {name})"
     },
     {
       "id": "admin.branch.items_caption",
@@ -397,6 +405,18 @@
     {
       "id": "admin.branch.no_items",
       "text": "Nothing has been saved on this branch yet."
+    },
+    {
+      "id": "admin.branch.on_changed",
+      "text": "Changed on branch"
+    },
+    {
+      "id": "admin.branch.on_deleted",
+      "text": "Deleted on branch"
+    },
+    {
+      "id": "admin.branch.on_new",
+      "text": "New on branch"
     },
     {
       "id": "admin.branch.option_label",

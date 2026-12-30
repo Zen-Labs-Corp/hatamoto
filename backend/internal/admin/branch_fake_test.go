@@ -86,8 +86,23 @@ func (f *fakeBranches) Item(_ context.Context, id uuid.UUID, kind changeset.Kind
 	return nil, nil
 }
 
-func (f *fakeBranches) Marks(context.Context, uuid.UUID, changeset.Kind) (map[string]string, error) {
-	return map[string]string{}, nil
+// Marks maps each item of kind to "changed", "new" or "deleted", like changeset.Engine.BranchMarks.
+func (f *fakeBranches) Marks(_ context.Context, id uuid.UUID, kind changeset.Kind) (map[string]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[string]string{}
+	for _, it := range f.items[id] {
+		switch {
+		case it.Kind != kind:
+		case it.Op == changeset.OpDelete:
+			out[it.Key()] = "deleted"
+		case it.TargetID == "":
+			out[it.Key()] = "new"
+		default:
+			out[it.Key()] = "changed"
+		}
+	}
+	return out, nil
 }
 
 // Save keeps one item per object, like changeset.Engine.StageBranch: the token must be the item's revision ("" for

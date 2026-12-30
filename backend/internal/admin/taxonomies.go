@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/seo"
 	"hatamoto.dev/core/internal/taxonomy"
@@ -160,6 +161,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	for _, k := range kinds {
 		d.Tabs = append(d.Tabs, ui.Tab{Label: kindLabel(k), Href: a.taxView(k, view), Count: counts[k], Active: k == kind})
 	}
+	marks := a.branchMarks(ctx, changeset.KindTerm)
 	t := ui.Table{
 		ID: "terms", Caption: "Terms of kind " + kind, BaseURL: a.adminPath + "/settings/taxonomies", CSRF: csrfToken(ctx),
 		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "slug", Label: "Slug"}, {Key: "entities", Label: "Entities", Align: "right"}},
@@ -208,6 +210,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	if view == seoView {
 		d.Table = a.termsSEOTable(ctx, t, nodes, kind)
 	}
+	a.markTable(r, &d.Table, marks)
 	d.Form = termFormOptions(nodes, kinds, kind, termForm{})
 	d.Actions = []ui.Button{{Label: "New term", Href: a.adminPath + "/settings/taxonomies/new?kind=" + url.QueryEscape(kind), Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-term"}}}
 	v := a.NewView(w, r, "Taxonomies")
