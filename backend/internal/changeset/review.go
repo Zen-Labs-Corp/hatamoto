@@ -441,7 +441,7 @@ func (e *Engine) RevertPreview(ctx context.Context, csID int64) (movedSince int,
 		for _, b := range batch {
 			last = b.Seq
 			total++
-			moved, err := e.movedSincePublish(ctx, tx, StoredItem{Item: Item{Kind: b.Kind, TargetID: b.TargetID}, AfterToken: b.AfterToken}, nil)
+			moved, err := e.movedSincePublish(ctx, tx, StoredItem{Item: Item{Kind: b.Kind, TargetID: b.TargetID}, AfterToken: b.AfterToken}, nil, false)
 			if err != nil {
 				return 0, 0, fmt.Errorf("item %d (%s): %w", b.Seq, b.Kind, err)
 			}

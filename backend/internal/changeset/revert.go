@@ -2,6 +2,7 @@ package changeset
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 
@@ -34,7 +35,7 @@ func (e *Engine) Revert(ctx context.Context, csID int64) (Result, error) {
 			if it.Result != ResultApplied {
 				continue
 			}
-			moved, err := e.movedSincePublish(ctx, tx, it, restored)
+			moved, err := e.movedSincePublish(ctx, tx, it, restored, true)
 			if err != nil {
 				return fmt.Errorf("item %d (%s): %w", it.Seq, it.Kind, err)
 			}
@@ -102,11 +103,21 @@ func (e *Engine) Revert(ctx context.Context, csID int64) (Result, error) {
 
 // movedSincePublish reports whether the live object of it changed after the
 // publish (an owner edit, a later changeset): revert must not overwrite that.
-func (e *Engine) movedSincePublish(ctx context.Context, tx pgx.Tx, it StoredItem, restored map[string]bool) (bool, error) {
+// lock is false for a read-only transaction, which must not lock the settings row.
+func (e *Engine) movedSincePublish(ctx context.Context, tx pgx.Tx, it StoredItem, restored map[string]bool, lock bool) (bool, error) {
 	if it.AfterToken == "" || restored[string(it.Kind)+":"+it.TargetID] {
 		return false, nil
 	}
-	tok, err := liveToken(ctx, tx, it.Kind, it.TargetID)
+	var tok string
+	var err error
+	if isSettingsKind(it.Kind) && !lock {
+		var v jsontext.Value
+		if v, err = settingLiveValue(ctx, tx, it.Kind, it.TargetID, false); err == nil {
+			tok = SettingToken(v)
+		}
+	} else {
+		tok, err = liveToken(ctx, tx, it.Kind, it.TargetID)
+	}
 	if err != nil {
 		return false, err
 	}
