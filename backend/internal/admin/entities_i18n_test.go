@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/user"
@@ -373,4 +374,188 @@ func TestEntityReviewBannerFollowsUserLanguage(t *testing.T) {
 		t.Fatalf("held save = %d, want 422", rec.Code)
 	}
 	wantBanner(rec.Body.String(), "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below.", i18n.A("what", i18ntest.Pseudo("the status")))
+}
+
+// updateRefuses refuses every update with err, the way the service does for a
+// parent that no longer exists.
+type updateRefuses struct {
+	EntityStore
+	err error
+}
+
+func (s updateRefuses) UpdateEntity(context.Context, uuid.UUID, *uuid.UUID, *entity.UpdateEntityInput) (*entity.Entity, error) {
+	return nil, s.err
+}
+
+// profileControl is the pseudo text of /admin/profile: words that are on it prove
+// nothing about the page under test.
+func profileControl(c *contentRig, token string) string {
+	return c.do("GET", "/admin/profile", token, nil, nil).Body.String()
+}
+
+// Call sites of the entity editor that the first pack tests did not reach: each
+// assertion fails when its call site is reverted to English.
+func TestEntityTestGapFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	t.Run("status help", func(t *testing.T) {
+		t.Parallel()
+		c, us := newRolesRig(t)
+		pseudoDefault(t, c.rig)
+		tok := c.freshToken(us[user.RoleContributor].ID)
+		own := c.entityBy(us[user.RoleContributor], entity.StatusDraft)
+		body := c.do("GET", "/admin/entities/"+own.ID.String(), tok, nil, nil).Body.String()
+		wantOwn(t, body, profileControl(c, tok), "An editor or reviewer publishes drafts.")
+
+		rc, rus, held := newReviewEditorRig(t, &fakeReviewFlow{held: true})
+		pseudoDefault(t, rc.rig)
+		*held = true
+		author := rus[user.RoleAuthor]
+		rtok := rc.freshToken(author.ID)
+		e := rc.entityBy(author, entity.StatusDraft)
+		body = rc.do("GET", "/admin/entities/"+e.ID.String(), rtok, nil, nil).Body.String()
+		wantOwn(t, body, profileControl(rc, rtok), "Publishing sends this entry for review.")
+	})
+
+	t.Run("locale help and shared choice", func(t *testing.T) {
+		t.Parallel()
+		c, _ := translationsRig(t, "en", "fr", "es")
+		pseudoDefault(t, c.rig)
+		control := profileControl(c, "owner-token")
+		c.ents.ents[fid(11)].Locale = "en"
+		body := c.do("GET", alphaURL, "owner-token", nil, nil).Body.String()
+		if want := template.HTMLEscapeString(P("Changing it moves this page to another locale's address space.")); !strings.Contains(body, want) {
+			t.Errorf("missing the locale help %q", want)
+		}
+		c.recipe.Settings = jsontext.Value(`{"locale_neutral":true}`)
+		fresh := c.do("GET", "/admin/entities/new?type=recipe", "owner-token", nil, nil).Body.String()
+		wantOwn(t, fresh, control, "All languages (shared)", "Choose one language, or share the entry across all of them.")
+	})
+
+	t.Run("parent picker", func(t *testing.T) {
+		t.Parallel()
+		c, control := pseudoEditorRig(t, func(c *contentRig) {
+			c.service.Settings = []byte(`{"url_pattern":"/services/{path}"}`)
+			c.ents.ents[fid(12)].ParentID = ptr(fid(99)) // a parent that is gone
+		})
+		wantOwn(t, c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String(), control, "No parent (top level)")
+		wantOwn(t, c.do("GET", "/admin/entities/"+fid(12).String(), "owner-token", nil, nil).Body.String(), control, "Current parent")
+		frag := c.do("GET", "/admin/entities/parent-options?parent_q=x&parent="+fid(99).String(), "owner-token", nil, nil).Body.String()
+		wantOwn(t, frag, control, "No parent (top level)", "Current parent")
+	})
+
+	t.Run("header and title", func(t *testing.T) {
+		t.Parallel()
+		r := newEditorRig(t)
+		r.ent.Attributes = jsontext.Value(builderOnlyDoc)
+		pseudoDefault(t, r.rig)
+		control := profileControl(r.contentRig, "owner-token")
+		wantOwn(t, r.do("GET", r.path(), "owner-token", nil, nil).Body.String(), control, "Visual editor")
+
+		c, control := pseudoEditorRig(t, func(c *contentRig) {
+			c.ents.addEntity(15, c.service, "", "nameless", entity.StatusDraft, `{}`, t0)
+		})
+		body := c.do("GET", "/admin/entities/"+fid(15).String(), "owner-token", nil, nil).Body.String()
+		wantAt(t, body, "<title>", "Edit entity", " · ")
+		wantAt(t, body, "<h1>", "Edit entity", "</h1>")
+		if strings.Contains(control, "<h1>"+P("Edit entity")) {
+			t.Error("the control page has the title too")
+		}
+	})
+
+	t.Run("summary labels and savestate", func(t *testing.T) {
+		t.Parallel()
+		c, _ := translationsRig(t, "en", "fr", "es")
+		pseudoDefault(t, c.rig)
+		c.ents.ents[fid(11)].Locale = "en"
+		c.ents.addSchema(60, "Meta", "meta", `{"type":"object","properties":{"meta_title":{"type":"string","maxLength":3},"meta_description":{"type":"string","maxLength":3},"og_image":{"type":"string","maxLength":3},"og_title":{"type":"string","maxLength":3},"og_description":{"type":"string","maxLength":3}}}`, `{}`, false)
+		anchored := func(body, id, label string) {
+			t.Helper()
+			wantAt(t, body, `<a href="#`+id+`">`, label, ": ")
+		}
+		post := func(path string, form url.Values) string {
+			t.Helper()
+			rec := c.post(path, form)
+			if rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("POST %s %v = %d, want 422\n%s", path, form, rec.Code, rec.Body.String())
+			}
+			return rec.Body.String()
+		}
+
+		body := post(alphaURL, alphaForm(url.Values{"status": {"bogus"}}))
+		anchored(body, "status", "Status")
+		wantAt(t, body, `hm-savestate__text">`, "Unsaved changes", "<")
+		anchored(post(alphaURL, alphaForm(url.Values{"locale": {"xx"}})), "locale", "Locale")
+		anchored(post(alphaURL, alphaForm(url.Values{"seo_title_exact": {"true"}, "seo_title": {""}})), "seo_title_exact", "Exact title")
+		anchored(post(alphaURL, alphaForm(url.Values{"seo_custom_jsonld": {"{nope"}})), "seo_custom_jsonld", "Custom JSON-LD")
+
+		body = post("/admin/entities", url.Values{"type": {"meta"}, "name": {"Meta one"}, "slug": {"meta-one"}, "seo_title": {"too long"}, "seo_description": {"too long"},
+			"seo_og_image": {"too long"}, "seo_og_title": {"too long"}, "seo_og_description": {"too long"}})
+		for id, label := range map[string]string{"seo_title": "SEO title", "seo_description": "SEO description", "seo_og_image": "Social image",
+			"seo_og_title": "Social title", "seo_og_description": "Social description"} {
+			anchored(body, id, label)
+		}
+
+		c.a.deps.Content.Entities = updateClash{c.a.deps.Content.Entities}
+		anchored(post(alphaURL, alphaForm(nil)), "slug", "Slug")
+		c.a.deps.Content.Entities = updateRefuses{EntityStore: c.a.deps.Content.Entities, err: entity.ErrParentNotFound}
+		anchored(post(alphaURL, alphaForm(nil)), "parent", "Parent")
+	})
+
+	t.Run("unpublish clear", func(t *testing.T) {
+		t.Parallel()
+		c, control := pseudoEditorRig(t, nil)
+		at := time.Now().UTC().Add(72 * time.Hour).Truncate(time.Minute)
+		if err := c.unpub.SetUnpublish(context.Background(), fid(11), at, ""); err != nil {
+			t.Fatal(err)
+		}
+		wantOwn(t, c.do("GET", alphaURL, "owner-token", nil, nil).Body.String(), control, "Remove the scheduled unpublish")
+	})
+
+	t.Run("held save names what it cannot carry", func(t *testing.T) {
+		c, users, held := newReviewEditorRig(t, &fakeReviewFlow{held: true})
+		pseudoDefault(t, c.rig)
+		*held = true
+		author := users[user.RoleAuthor]
+		tok := c.freshToken(author.ID)
+		e := c.entityBy(author, entity.StatusScheduled)
+		soon := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Minute)
+		e.PublishedAt = &soon
+		path := "/admin/entities/" + e.ID.String()
+		form := parseForm(t, c.get(t, tok, path, ""))
+		form.Set("name", "Typed by author")
+		form.Set("status", "scheduled")
+		form.Set("schedule", soon.Add(48*time.Hour).Format(scheduleLayout))
+		form.Set("unpublish_at", soon.Add(96*time.Hour).Format(scheduleLayout))
+		form.Set("_terms", "1")
+		form.Add("term", fid(31).String())
+		rec := c.do("POST", path, tok, form, nil)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("held save = %d, want 422\n%s", rec.Code, rec.Body.String())
+		}
+		what := P("the publish date") + ", " + P("the scheduled unpublish") + ", " + P("the terms")
+		want := template.HTMLEscapeString(i18n.Format(P("A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."), i18n.A("what", what)))
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("missing the refusal %q", want)
+		}
+	})
+
+	t.Run("draft nouns", func(t *testing.T) {
+		t.Parallel()
+		c, control := pseudoEditorRig(t, func(c *contentRig) {
+			c.ents.addSchema(61, "Post", "post", `{"type":"object"}`, `{}`, false)
+		})
+		body := c.do("GET", "/admin/entities/new?type=post", "owner-token", nil, nil).Body.String()
+		want := i18n.Format(P("Start a new {noun}"), i18n.A("noun", P("post")))
+		if !strings.Contains(body, want) || strings.Contains(control, want) {
+			t.Errorf("missing %q on the post start page", want)
+		}
+		// The block type is made under Theme, so the start page never offers it:
+		// its noun is checked on the function.
+		block := &entity.EntitySchema{Slug: entity.BlockSchemaSlug, IsBuiltin: true}
+		if got := draftNounT(c.a.ctxLocalizer(context.Background()), block); got != P("block") {
+			t.Errorf("block noun = %q, want %q", got, P("block"))
+		}
+	})
 }

@@ -380,7 +380,7 @@ func (a *Admin) handleVersionRestoreNode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if a.ownPendingBlocks(r.Context(), e) {
-		a.ErrorBack(w, r, http.StatusConflict, "You have a change waiting", "Nothing was restored. "+reviewOwnPendingMsg, versions, "Back to versions")
+		a.ErrorBack(w, r, http.StatusConflict, "You have a change waiting", "Nothing was restored. "+a.T(r, msgEntitiesReviewOwnPending), versions, "Back to versions")
 		return
 	}
 	n, err := strconv.Atoi(r.PathValue("version"))
@@ -440,7 +440,7 @@ func (a *Admin) handleVersionRestoreNode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if saved.Sent {
-		a.SetFlash(w, r, "success", reviewSentFlash)
+		a.flashT(w, r, "success", msgEntitiesReviewSentFlash)
 		Redirect(w, r, a.adminPath+"/entities/"+id+"/edit")
 		return
 	}

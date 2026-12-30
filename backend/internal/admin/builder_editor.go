@@ -179,7 +179,7 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 	}
 	sh := &builderShell{
 		SchemaName: sc.Name + "s", ListHref: a.adminPath + "/entities?type=" + url.QueryEscape(sc.Slug),
-		VersionsHref: a.adminPath + "/entities/" + id + "/versions", DeleteHref: a.adminPath + "/entities/" + id + "/delete", DuplicateHref: a.duplicateHref(r, sc, id), StatusBadge: statusBadge(e.Status),
+		VersionsHref: a.adminPath + "/entities/" + id + "/versions", DeleteHref: a.adminPath + "/entities/" + id + "/delete", DuplicateHref: a.duplicateHref(r, sc, id), StatusBadge: statusBadge(a.requestLocalizer(r), e.Status),
 		ShareHref: a.shareHrefFor(id, string(e.Status)),
 	}
 	if c := a.deps.Content; c.PublicPath != nil && e.Status == entity.StatusPublished {

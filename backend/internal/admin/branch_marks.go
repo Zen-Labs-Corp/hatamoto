@@ -92,6 +92,7 @@ func (a *Admin) branchHeading(r *http.Request, title string) string {
 // table has, so the rows line up.
 func (a *Admin) branchNewRows(r *http.Request, status, schema string, withChildren, withAuthor bool) []ui.Row {
 	var rows []ui.Row
+	l := a.requestLocalizer(r)
 	for _, n := range a.branchNewEntities(r.Context(), schema) {
 		if status != "" && status != string(n.Status) {
 			continue
@@ -102,7 +103,7 @@ func (a *Admin) branchNewRows(r *http.Request, status, schema string, withChildr
 		if withChildren {
 			cells = append(cells, ui.Cell{Text: "-"})
 		}
-		cells = append(cells, ui.Cell{Badge: statusBadge(n.Status)})
+		cells = append(cells, ui.Cell{Badge: statusBadge(l, n.Status)})
 		if withAuthor {
 			cells = append(cells, ui.Cell{Text: "-"})
 		}

@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // ownershipPanel is the "who owns this page" card of the entity editors.
@@ -80,16 +81,22 @@ func (a *Admin) ownershipPanel(r *http.Request, e *entity.Entity) *ownershipPane
 	return p
 }
 
+// Admin text of the sentence a save adds when it took a plugin's page over.
+var (
+	msgEntitiesTookOver        = i18n.AM("admin.entities.took_over", "This page is yours now, so {plugin} no longer updates it.")
+	msgEntitiesTookOverUnknown = i18n.AM("admin.entities.took_over_unknown", "This page is yours now, so its plugin no longer updates it.")
+)
+
 // tookOverNote is the sentence a save adds to its flash when it took a plugin's
 // page over, so the person is told that the page left the plugin's care.
 func (a *Admin) tookOverNote(r *http.Request, id uuid.UUID) string {
-	who := "its plugin"
+	l := a.requestLocalizer(r)
 	if own := a.deps.Content.Ownership; own != nil {
 		if o, err := own.Get(r.Context(), id); err == nil && o != nil && o.Plugin != "" {
-			who = a.pluginLabel(o.Plugin)
+			return l.T(msgEntitiesTookOver, i18n.A("plugin", a.pluginLabel(o.Plugin)))
 		}
 	}
-	return fmt.Sprintf("This page is yours now, so %s no longer updates it.", who)
+	return l.T(msgEntitiesTookOverUnknown)
 }
 
 // pluginLabel is the name people know a plugin by: the title of its first

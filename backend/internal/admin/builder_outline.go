@@ -744,7 +744,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		return
 	}
 	if saved.Sent {
-		msg := reviewSentFlash
+		msg := a.T(r, msgEntitiesReviewSentFlash)
 		if verb == "publish" {
 			msg = "Saved. " + msg
 		}

@@ -38,7 +38,7 @@ func DefaultNav() *Nav { return defaultNav(DefaultAdminPath) }
 // (schemas arrive ordered by name). active is the resolved type slug, "" for
 // the unfiltered list and for an unknown ?type=.
 func entitiesNavFor(types []typeTab, active string) []EntityNavEntry {
-	return entitiesNavIn(DefaultAdminPath, types, active)
+	return entitiesNavIn(adminEnglish, DefaultAdminPath, types, active)
 }
 
 // landingPath is where sign-in and setup end under the default prefix.

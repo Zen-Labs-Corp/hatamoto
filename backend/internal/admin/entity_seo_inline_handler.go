@@ -125,7 +125,7 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(res.Changed) > 0 {
 			if a.ownPendingBlocks(r.Context(), e) {
-				fail(http.StatusConflict, res.Current, reviewOwnPendingMsg)
+				fail(http.StatusConflict, res.Current, a.T(r, msgEntitiesReviewOwnPending))
 				return
 			}
 			b, _ := jsonx.Marshal(res.Attrs)
@@ -138,7 +138,7 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 			}
 			if errors.Is(err, entity.ErrSentForReview) {
 				cur := seoFieldsOf(attrsMap(e.Attributes))
-				reply(http.StatusOK, seoInlineReply{Status: "pending_review", Message: reviewSentNote, Values: cur, Counters: seoCounters(cur)})
+				reply(http.StatusOK, seoInlineReply{Status: "pending_review", Message: a.T(r, msgEntitiesReviewSent), Values: cur, Counters: seoCounters(cur)})
 				return
 			}
 			if errors.Is(err, entity.ErrReviewPending) {

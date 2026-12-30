@@ -103,57 +103,63 @@ func (a *Admin) unpublishErrors(r *http.Request, f *entityForm, current *entity.
 	}
 }
 
+// Admin text of the notes a save adds when the scheduled unpublish failed.
+var (
+	msgEntitiesUnpublishClearFail = i18n.AM("admin.entities.unpublish_clear_fail", "The scheduled unpublish could not be removed.")
+	msgEntitiesUnpublishSaveFail  = i18n.AM("admin.entities.unpublish_save_fail", "The scheduled unpublish could not be saved.")
+)
+
 // saveUnpublish stores or clears the schedule after a save and returns a note
 // for the flash message when it could not be done.
-func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, schema string) string {
+func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, schema string) saveNote {
 	st := a.deps.Content.Unpublish
 	f := p.f
 	if st == nil || !f.UnpublishPosted {
-		return ""
+		return saveNote{}
 	}
 	ctx := r.Context()
 	stored, _ := st.UnpublishFor(ctx, e.ID)
 	if f.UnpublishAt == "" {
 		if stored == nil {
-			return ""
+			return saveNote{}
 		}
 		if branchFrom(ctx) != nil { // the schedule is stored live and has no branch item
-			return a.T(r, msgBranchLiveOnly)
+			return saveNote{text: a.T(r, msgBranchLiveOnly)}
 		}
 		if err := st.ClearUnpublish(ctx, e.ID); err != nil {
 			if errors.Is(err, entity.ErrNotAllowed) {
-				return sentence(err.Error())
+				return saveNote{text: sentence(err.Error())}
 			}
 			a.logger().Error("clear scheduled unpublish failed", "err", err)
-			return "The scheduled unpublish could not be removed."
+			return saveNote{text: a.T(r, msgEntitiesUnpublishClearFail), failed: true}
 		}
 		a.auditEntity(r, auditEntityUnpublishClear, e.ID, e, map[string]any{"schema": schema})
-		return ""
+		return saveNote{}
 	}
 	at, err := time.ParseInLocation(scheduleLayout, f.UnpublishAt, a.siteLocation(ctx))
 	if err != nil {
-		return ""
+		return saveNote{}
 	}
 	if stored != nil && stored.At.Equal(at) && stored.RedirectTarget == f.UnpublishRedirect {
-		return ""
+		return saveNote{}
 	}
 	if branchFrom(ctx) != nil {
-		return a.T(r, msgBranchLiveOnly)
+		return saveNote{text: a.T(r, msgBranchLiveOnly)}
 	}
 	if err := st.SetUnpublish(ctx, e.ID, at, f.UnpublishRedirect); err != nil {
 		if errors.Is(err, entity.ErrNotAllowed) {
-			return sentence(err.Error())
+			return saveNote{text: sentence(err.Error())}
 		}
 		a.logger().Error("schedule unpublish failed", "err", err)
-		return "The scheduled unpublish could not be saved."
+		return saveNote{text: a.T(r, msgEntitiesUnpublishSaveFail), failed: true}
 	}
 	a.auditEntity(r, auditEntityUnpublishSchedule, e.ID, e, map[string]any{
 		"schema": schema, "unpublish_at": at.UTC().Format(time.RFC3339), "redirect": f.UnpublishRedirect})
-	return ""
+	return saveNote{}
 }
 
 // unpublishCell is the status text of a published row that is scheduled to
 // end, "" when it is not.
-func unpublishCell(u entity.Unpublish, loc *time.Location) string {
-	return "Published, ends " + u.At.In(loc).Format("2 Jan")
+func unpublishCell(l i18n.Localizer, u entity.Unpublish, loc *time.Location) string {
+	return l.T(msgEntitiesPublishedEnds, i18n.A("date", u.At.In(loc).Format("2 Jan")))
 }

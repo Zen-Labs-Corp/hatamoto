@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/person"
 )
 
@@ -19,12 +20,12 @@ type EntityNavEntry struct {
 // entitiesNavIn builds the subnav under prefix from the counts the list already
 // loaded (schemas arrive ordered by name). active is the resolved type slug, ""
 // for the unfiltered list and for an unknown ?type=.
-func entitiesNavIn(prefix string, types []typeTab, active string) []EntityNavEntry {
+func entitiesNavIn(l i18n.Localizer, prefix string, types []typeTab, active string) []EntityNavEntry {
 	total := 0
 	for _, t := range types {
 		total += t.Count
 	}
-	out := []EntityNavEntry{{ID: "", Href: urlUnder(prefix, "entities"), Label: "All entities", Count: total, Current: active == ""}}
+	out := []EntityNavEntry{{ID: "", Href: urlUnder(prefix, "entities"), Label: l.T(msgEntitiesAllEntities), Count: total, Current: active == ""}}
 	for _, t := range types {
 		// Empty types stay in the Create menu and Manage entity types, not in the subnav. With no
 		// counts at all (a failed count, a fresh site) every type is shown.

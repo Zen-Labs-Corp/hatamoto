@@ -628,7 +628,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	d.VersionsHref, d.DetailsHref = a.adminPath+"/entities/"+f.ID+"/versions", a.adminPath+"/entities/"+f.ID
 	d.DuplicateHref = a.duplicateHref(r, sc, f.ID)
 	d.ShareHref = a.shareHrefFor(f.ID, string(e.Status))
-	d.StatusBadge = statusBadge(e.Status)
+	d.StatusBadge = statusBadge(a.requestLocalizer(r), e.Status)
 	if d.Ownership = a.ownershipPanel(r, e); d.Ownership != nil {
 		d.Ownership.CardID = "be-own"
 	}
@@ -808,8 +808,8 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 	case op == "publish" && e.Status != entity.StatusPublished:
 		msg = "Saved and published."
 	}
-	if note := a.afterSave(r, p, updated, sc, e.Status); note != "" {
-		msg, kind = "Saved. "+note, noteKind(note)
+	if notes := a.afterSave(r, p, updated, sc, e.Status); len(notes) > 0 {
+		msg, kind = a.T(r, msgEntitiesSaved)+" "+notes.String(), notes.saveKind()
 	}
 	if updated.TookOwnership {
 		msg += " " + a.tookOverNote(r, e.ID)
