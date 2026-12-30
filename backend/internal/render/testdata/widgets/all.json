@@ -792,6 +792,15 @@
       "to": "+41 79 123 45 67",
       "message": "Hello"
      }
+    },
+    {
+     "id": "nft",
+     "t": "fact",
+     "p": {
+      "entry": "0b6f7f3e-8a5c-4c52-9d0e-1a2b3c4d5e6f",
+      "field": "hours.friday",
+      "label": "Friday"
+     }
     }
    ]
   },

@@ -1,0 +1,4 @@
+/* fact: one field of an entry, with an optional label */
+.hm-fact__l {
+  color: var(--hm-muted-text, #555);
+}
