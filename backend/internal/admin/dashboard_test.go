@@ -256,7 +256,7 @@ func TestGardenPageEmpty(t *testing.T) {
 			t.Errorf("empty page lacks %q", want)
 		}
 	}
-	if !slices.ContainsFunc(gardenKoans, func(k string) bool { return strings.Contains(body, template.HTMLEscapeString(k)) }) {
+	if !slices.ContainsFunc(gardenKoans, func(k string) bool { return strings.Contains(body, template.HTMLEscapeString(adminEnglish.T(k))) }) {
 		t.Error("the empty page shows no koan")
 	}
 	if strings.Contains(body, "Needs a decision") || strings.Contains(body, `class="hm-garden"`) {

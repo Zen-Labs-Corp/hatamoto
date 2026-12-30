@@ -7200,6 +7200,294 @@
       "text": "Waiting…"
     },
     {
+      "id": "admin.koan.k01",
+      "text": "Why are you still carrying her?"
+    },
+    {
+      "id": "admin.koan.k02",
+      "text": "Before enlightenment, chop wood, carry water. After enlightenment, chop wood, carry water."
+    },
+    {
+      "id": "admin.koan.k03",
+      "text": "If you meet the Buddha, kill the Buddha."
+    },
+    {
+      "id": "admin.koan.k04",
+      "text": "What is the sound of one hand clapping?"
+    },
+    {
+      "id": "admin.koan.k05",
+      "text": "Does a dog have Buddha nature? Mu."
+    },
+    {
+      "id": "admin.koan.k06",
+      "text": "Show me your original face, the one you had before your parents were born."
+    },
+    {
+      "id": "admin.koan.k07",
+      "text": "Have you eaten your rice? Then wash your bowl."
+    },
+    {
+      "id": "admin.koan.k08",
+      "text": "Not the wind, not the flag. The mind is moving."
+    },
+    {
+      "id": "admin.koan.k09",
+      "text": "Every day is a good day."
+    },
+    {
+      "id": "admin.koan.k10",
+      "text": "The ten thousand things return to the one. Where does the one return?"
+    },
+    {
+      "id": "admin.koan.k11",
+      "text": "Is that so?"
+    },
+    {
+      "id": "admin.koan.k12",
+      "text": "Your cup is already full. How can I show you Zen?"
+    },
+    {
+      "id": "admin.koan.k13",
+      "text": "The cypress tree in the courtyard."
+    },
+    {
+      "id": "admin.koan.k14",
+      "text": "When hungry, eat. When tired, sleep."
+    },
+    {
+      "id": "admin.koan.k15",
+      "text": "Sitting quietly, doing nothing, spring comes, and the grass grows by itself."
+    },
+    {
+      "id": "admin.koan.k16",
+      "text": "The thief left it behind: the moon at my window."
+    },
+    {
+      "id": "admin.koan.k17",
+      "text": "I know only what is enough."
+    },
+    {
+      "id": "admin.koan.k18",
+      "text": "An old pond. A frog jumps in. The sound of water."
+    },
+    {
+      "id": "admin.koan.k19",
+      "text": "No snowflake ever falls in the wrong place."
+    },
+    {
+      "id": "admin.koan.k20",
+      "text": "In the beginner's mind there are many possibilities. In the expert's mind there are few."
+    },
+    {
+      "id": "admin.koan.k21",
+      "text": "Step forward from the top of a hundred-foot pole."
+    },
+    {
+      "id": "admin.koan.k22",
+      "text": "A finger pointing at the moon is not the moon."
+    },
+    {
+      "id": "admin.koan.k23",
+      "text": "Three pounds of flax."
+    },
+    {
+      "id": "admin.koan.k24",
+      "text": "The great way has no gate."
+    },
+    {
+      "id": "admin.koan.k25",
+      "text": "Empty-handed I entered the world. Barefoot I leave it."
+    },
+    {
+      "id": "admin.koan.k26",
+      "text": "Ordinary mind is the way."
+    },
+    {
+      "id": "admin.koan.k27",
+      "text": "Do not seek the truth. Only stop cherishing opinions."
+    },
+    {
+      "id": "admin.koan.k28",
+      "text": "The great way is not difficult for those who have no preferences."
+    },
+    {
+      "id": "admin.koan.k29",
+      "text": "First mountains are mountains. Then they are not. Then they are mountains again."
+    },
+    {
+      "id": "admin.koan.k30",
+      "text": "Zhaozhou took off his sandals, put them on his head and walked out."
+    },
+    {
+      "id": "admin.koan.k31",
+      "text": "The obstacle is the path."
+    },
+    {
+      "id": "admin.koan.k32",
+      "text": "Let go, or be dragged."
+    },
+    {
+      "id": "admin.koan.k33",
+      "text": "Juzhi raised one finger."
+    },
+    {
+      "id": "admin.koan.k34",
+      "text": "Why did Bodhidharma come from the West? Sitting long, getting tired."
+    },
+    {
+      "id": "admin.koan.k35",
+      "text": "Form is emptiness, emptiness is form."
+    },
+    {
+      "id": "admin.koan.k36",
+      "text": "“Master!” “Yes?” “Be awake!” “Yes!”"
+    },
+    {
+      "id": "admin.koan.k37",
+      "text": "To study the self is to forget the self."
+    },
+    {
+      "id": "admin.koan.k38",
+      "text": "If you cannot find the truth right where you are, where else do you expect to find it?"
+    },
+    {
+      "id": "admin.koan.k39",
+      "text": "Firewood becomes ash. It does not become firewood again."
+    },
+    {
+      "id": "admin.koan.k40",
+      "text": "The moon in the water: the water is not broken, the moon is not wet."
+    },
+    {
+      "id": "admin.koan.k41",
+      "text": "Too lazy to be ambitious, I let the world take care of itself."
+    },
+    {
+      "id": "admin.koan.k42",
+      "text": "Ten days of rice in my bag, a bundle of twigs by the fire. Why ask about delusion and enlightenment?"
+    },
+    {
+      "id": "admin.koan.k43",
+      "text": "Do not seek to follow in the footsteps of the wise. Seek what they sought."
+    },
+    {
+      "id": "admin.koan.k44",
+      "text": "Every day is a journey, and the journey itself is home."
+    },
+    {
+      "id": "admin.koan.k45",
+      "text": "This world of dew is a world of dew, and yet, and yet."
+    },
+    {
+      "id": "admin.koan.k46",
+      "text": "O snail, climb Mount Fuji, but slowly, slowly."
+    },
+    {
+      "id": "admin.koan.k47",
+      "text": "The barn has burned down. Now I can see the moon."
+    },
+    {
+      "id": "admin.koan.k48",
+      "text": "This very place is the lotus land. This very body, the Buddha."
+    },
+    {
+      "id": "admin.koan.k49",
+      "text": "Go and have some tea."
+    },
+    {
+      "id": "admin.koan.k50",
+      "text": "When you walk, walk. When you sit, sit. Above all, don't wobble."
+    },
+    {
+      "id": "admin.koan.k51",
+      "text": "Just be ordinary, nothing special."
+    },
+    {
+      "id": "admin.koan.k52",
+      "text": "Hauling water, carrying firewood: this is miraculous power."
+    },
+    {
+      "id": "admin.koan.k53",
+      "text": "Tea and Zen are one taste."
+    },
+    {
+      "id": "admin.koan.k54",
+      "text": "Flowers are flowers, and people are people, only because they know when to fall."
+    },
+    {
+      "id": "admin.koan.k55",
+      "text": "Fall seven times, stand up eight."
+    },
+    {
+      "id": "admin.koan.k56",
+      "text": "The bamboo shadows sweep the stairs, yet no dust is stirred."
+    },
+    {
+      "id": "admin.koan.k57",
+      "text": "Blue mountains are blue mountains. White clouds are white clouds."
+    },
+    {
+      "id": "admin.koan.k58",
+      "text": "The wild geese do not mean to cast a reflection. The water has no mind to hold it."
+    },
+    {
+      "id": "admin.koan.k59",
+      "text": "Vast emptiness, nothing holy."
+    },
+    {
+      "id": "admin.koan.k60",
+      "text": "Bring me your mind and I will put it to rest."
+    },
+    {
+      "id": "admin.koan.k61",
+      "text": "You are that."
+    },
+    {
+      "id": "admin.koan.k62",
+      "text": "Not this, not this."
+    },
+    {
+      "id": "admin.koan.k63",
+      "text": "What the eye cannot see, but by which the eye sees: know that."
+    },
+    {
+      "id": "admin.koan.k64",
+      "text": "That is full, this is full. Take the full from the full and the full remains."
+    },
+    {
+      "id": "admin.koan.k65",
+      "text": "Who am I?"
+    },
+    {
+      "id": "admin.koan.k66",
+      "text": "I laugh when I hear that the fish in the water is thirsty."
+    },
+    {
+      "id": "admin.koan.k67",
+      "text": "The musk is in the deer, but it seeks it in the grass."
+    },
+    {
+      "id": "admin.koan.k68",
+      "text": "Slowly, mind, slowly. The gardener pours a hundred buckets, but the fruit comes in its season."
+    },
+    {
+      "id": "admin.koan.k69",
+      "text": "You have a right to the work, never to its fruits."
+    },
+    {
+      "id": "admin.koan.k70",
+      "text": "One who sees inaction in action, and action in inaction, is wise."
+    },
+    {
+      "id": "admin.koan.k71",
+      "text": "You are not the doer. You are not the one who enjoys."
+    },
+    {
+      "id": "admin.koan.k72",
+      "text": "There is no birth, no death, no one bound, no one seeking freedom."
+    },
+    {
       "id": "admin.language.english",
       "text": "English"
     },

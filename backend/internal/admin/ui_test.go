@@ -483,7 +483,7 @@ func normalizePage(s string) string {
 	s = userAttr.ReplaceAllString(s, `data-hm-user="USER"`)
 	// the Overview's empty state shows a random koan
 	for _, k := range gardenKoans {
-		s = strings.ReplaceAll(s, template.HTMLEscapeString(k), "KOAN")
+		s = strings.ReplaceAll(s, template.HTMLEscapeString(adminEnglish.T(k)), "KOAN")
 	}
 	return s
 }

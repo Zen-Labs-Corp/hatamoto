@@ -142,3 +142,23 @@ func TestGardenMarkStoresEnglishTitle(t *testing.T) {
 		t.Errorf("keys and fingerprints moved with the language:\nen %v\npseudo %v", en, ps)
 	}
 }
+
+func TestDashboardKoanFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t, func(d *Deps) {
+		d.AdminLanguages = shippedLanguages(t)
+		d.Growth.Forms, d.Growth.Redirects = newFakeForms(), newFakeRedirects()
+		hidden := newFakeSite("Acme Site")
+		hidden.cfg.ThemeExtra = []byte(`{"launch_checklist_hidden":true}`)
+		d.Site = hidden
+	})
+	g.owner.Language = ptr(i18ntest.PseudoTag)
+	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
+	wantAll(t, body, "Nothing to tend")
+	if !slices.ContainsFunc(gardenKoans, func(id string) bool {
+		return strings.Contains(body, template.HTMLEscapeString(i18ntest.Pseudo(adminEnglish.T(id))))
+	}) {
+		t.Errorf("no pseudo koan in:\n%s", firstLines(body, 14))
+	}
+}

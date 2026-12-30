@@ -486,7 +486,7 @@ func (a *Admin) buildGarden(ctx context.Context, l i18n.Localizer, v viewer, u *
 		}
 	}
 	if g.Total == 0 {
-		g.EmptyBody = gardenEmptyBody(g)
+		g.EmptyBody = gardenEmptyBody(l, g)
 	}
 	return g
 }
@@ -507,9 +507,9 @@ func (a *Admin) gardenHealthView(l i18n.Localizer, checks []*healthCheck) *garde
 
 // gardenEmptyBody is the line under "Nothing to tend": a koan, or nothing when a read
 // failed, since a failed read cannot say that nothing is pending.
-func gardenEmptyBody(g *gardenView) string {
+func gardenEmptyBody(l i18n.Localizer, g *gardenView) string {
 	if len(g.Failed) > 0 {
 		return ""
 	}
-	return gardenKoan()
+	return l.T(gardenKoan())
 }

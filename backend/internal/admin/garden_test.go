@@ -504,7 +504,8 @@ func TestGardenEmptyBodyKoan(t *testing.T) {
 		t.Errorf("%d koans, want 72", len(gardenKoans))
 	}
 	seen := map[string]bool{}
-	for _, k := range gardenKoans {
+	for _, id := range gardenKoans {
+		k := adminEnglish.T(id)
 		if strings.TrimSpace(k) == "" || seen[k] {
 			t.Errorf("empty or repeated koan %q", k)
 		}
@@ -515,10 +516,10 @@ func TestGardenEmptyBodyKoan(t *testing.T) {
 			t.Errorf("missing koan %q", want)
 		}
 	}
-	if body := gardenEmptyBody(&gardenView{}); !seen[body] {
+	if body := gardenEmptyBody(adminEnglish, &gardenView{}); !seen[body] {
 		t.Errorf("empty body %q is not a koan", body)
 	}
-	if body := gardenEmptyBody(&gardenView{Failed: []string{"forms"}}); body != "" {
+	if body := gardenEmptyBody(adminEnglish, &gardenView{Failed: []string{"forms"}}); body != "" {
 		t.Errorf("a failed read still shows %q", body)
 	}
 }
