@@ -26,7 +26,7 @@ func branchRig(t *testing.T) (*rig, *fakeBranches, *branch.Branch) {
 func TestBranchLiveOnlyScreens(t *testing.T) {
 	g, fake, _ := branchRig(t)
 	posts := []string{
-		"/admin/settings/types", "/admin/plugins/check-updates", "/admin/settings/users", "/admin/theme/colours",
+		"/admin/settings/types", "/admin/plugins/check-updates", "/admin/settings/users", "/admin/theme/additional-css",
 		"/admin/forms", "/admin/settings/webhooks", "/admin/comments/bulk",
 	}
 	for _, p := range posts {
@@ -38,12 +38,12 @@ func TestBranchLiveOnlyScreens(t *testing.T) {
 	if len(fake.saves) != 0 || len(fake.creates) != 0 {
 		t.Errorf("a refused write reached the branch store: %v %v", fake.saves, fake.creates)
 	}
-	for _, p := range []string{"/admin/settings/types", "/admin/plugins", "/admin/settings/users", "/admin/theme/colours", "/admin/forms", "/admin/settings/webhooks", "/admin/comments"} {
+	for _, p := range []string{"/admin/settings/types", "/admin/plugins", "/admin/settings/users", "/admin/theme/themes", "/admin/forms", "/admin/settings/webhooks", "/admin/comments"} {
 		if rec := g.do(http.MethodGet, p, "owner-token", nil, nil); rec.Code == http.StatusConflict {
 			t.Errorf("GET %s = %d, want the screen, not the refusal", p, rec.Code)
 		}
 	}
-	if !liveOnly("/settings/types") || !liveOnly("/theme/colours") || liveOnly("/theme/menus") || liveOnly("/theme/menus/x") || liveOnly("/entities") {
+	if !liveOnly("/settings/types") || !liveOnly("/theme/themes") || liveOnly("/theme/menus") || liveOnly("/theme/menus/x") || liveOnly("/entities") {
 		t.Error("liveOnly misclassifies a screen")
 	}
 }

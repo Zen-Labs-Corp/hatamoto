@@ -60,12 +60,22 @@ var branchWritable = map[string]bool{
 
 // liveOnlyPrefixes are the screens that show "Switch to Live to change this." on a branch. It is display only:
 // the allow-list refuses the writes.
-var liveOnlyPrefixes = []string{"/settings/types", "/plugins", "/settings/users", "/forms", "/settings/webhooks", "/comments", "/theme/"}
+var liveOnlyPrefixes = []string{"/plugins", "/forms", "/comments", "/theme/", "/settings/"}
+
+// branchSettingsScreens are the screens under a live-only prefix that a branch can still change.
+var branchSettingsScreens = []string{"/theme/menus", "/theme/colours", "/theme/strings", "/settings/general", "/settings/taxonomies", "/settings/redirects"}
 
 // liveOnly reports whether the admin screen at path (without the admin prefix) is live-only on a branch.
 func liveOnly(path string) bool {
-	if path == "/theme/menus" || strings.HasPrefix(path, "/theme/menus/") {
-		return false
+	for _, p := range branchSettingsScreens {
+		if path == p || strings.HasPrefix(path, p+"/") {
+			return false
+		}
+	}
+	if rest, ok := strings.CutPrefix(path, "/theme/themes/"); ok {
+		if name, tail, _ := strings.Cut(rest, "/"); name != "" && (tail == "settings" || strings.HasPrefix(tail, "settings/")) {
+			return false
+		}
 	}
 	for _, p := range liveOnlyPrefixes {
 		if path == p || strings.HasPrefix(path, strings.TrimSuffix(p, "/")+"/") {
