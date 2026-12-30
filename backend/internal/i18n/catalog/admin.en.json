@@ -324,6 +324,14 @@
       "text": "Created {when}"
     },
     {
+      "id": "admin.branch.chip_merged",
+      "text": "Merged {date} by {name}"
+    },
+    {
+      "id": "admin.branch.chip_merged_plain",
+      "text": "Merged {date}"
+    },
+    {
       "id": "admin.branch.chip_owner",
       "text": "Owner: {name}"
     },
@@ -366,6 +374,10 @@
     {
       "id": "admin.branch.col_status",
       "text": "Status"
+    },
+    {
+      "id": "admin.branch.comment_label",
+      "text": "Comment"
     },
     {
       "id": "admin.branch.conflict_changed",
@@ -801,10 +813,6 @@
       "text": "Branch {name} is live."
     },
     {
-      "id": "admin.branch.merge_later",
-      "text": "Merging comes in the next release"
-    },
-    {
       "id": "admin.branch.merge_refused",
       "text": "You may not merge this branch: it changes {group}."
     },
@@ -839,14 +847,6 @@
     {
       "id": "admin.branch.note_in_review",
       "text": "In review: stage {n} of {total} ({name})"
-    },
-    {
-      "id": "admin.branch.note_merged",
-      "text": "Merged {date} by {name}."
-    },
-    {
-      "id": "admin.branch.note_merged_plain",
-      "text": "Merged {date}."
     },
     {
       "id": "admin.branch.note_new",
@@ -1029,8 +1029,16 @@
       "text": "Discarded"
     },
     {
+      "id": "admin.branch.status_in_review",
+      "text": "In review"
+    },
+    {
       "id": "admin.branch.status_merged",
       "text": "Merged"
+    },
+    {
+      "id": "admin.branch.status_merged_undone",
+      "text": "Merged (undone)"
     },
     {
       "id": "admin.branch.status_open",

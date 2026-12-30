@@ -116,7 +116,10 @@ func TestBranchPagesGolden(t *testing.T) {
 	b.OwnerName = "Owner Olga"
 	b.Changes = 2
 	b.CreatedAt = time.Date(2026, 12, 30, 10, 0, 0, 0, time.UTC)
-	fake.branches = map[uuid.UUID]*branch.Branch{b.ID: b}
+	// A second branch waits for review; it shows in the list.
+	rv := &branch.Branch{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000b2"), Name: "Autumn menu", OwnerName: "Editor Ed", Status: branch.StatusInReview, ChangesetID: 2, Changes: 1,
+		CreatedAt: time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)}
+	fake.branches = map[uuid.UUID]*branch.Branch{b.ID: b, rv.ID: rv}
 	owner := uuid.MustParse("00000000-0000-4000-8000-0000000000a1")
 	fake.items[b.ID] = []changeset.BranchItem{
 		{ID: 1, Kind: changeset.KindEntity, Op: changeset.OpUpsert, TargetID: "00000000-0000-4000-8000-0000000000e1", Payload: []byte(`{"name":"About us"}`), Rev: 2, SavedBy: &owner, SavedAt: time.Date(2026, 12, 30, 11, 30, 0, 0, time.UTC)},
@@ -128,11 +131,11 @@ func TestBranchPagesGolden(t *testing.T) {
 	b.OwnerID = shared.sessions.byToken["editor-token"].UserID
 
 	for _, c := range []struct{ path, golden string }{{"/admin/branches", "pages/branches.html"}, {"/admin/branches/" + b.ID.String(), "pages/branch.html"}} {
-		rig := g
+		rig, token := g, "editor-token"
 		if c.golden == "pages/branch.html" {
-			rig = shared
+			rig, token = shared, "owner-token"
 		}
-		rec := rig.do(http.MethodGet, c.path, "editor-token", nil, nil)
+		rec := rig.do(http.MethodGet, c.path, token, nil, nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s = %d", c.path, rec.Code)
 		}
@@ -146,7 +149,7 @@ func TestBranchPagesGolden(t *testing.T) {
 	based := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
 	fake.items[b.ID][0].BasedAt = &based
 	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: "00000000-0000-4000-8000-0000000000e1", Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}, LiveToken: "v5"}}
-	rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "editor-token", nil, nil)
+	rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET conflicts page = %d", rec.Code)
 	}
@@ -154,6 +157,38 @@ func TestBranchPagesGolden(t *testing.T) {
 		t.Errorf("conflicts page a11y: %v", issues)
 	}
 	compareGolden(t, "pages/branch-conflicts.html", normalizePage(rec.Body.String()))
+	fake.conflicts[b.ID] = nil
+
+	// A merged, a discarded and an in-review branch: read-only pages with their notes and the buttons that remain.
+	shared.a.clock = func() time.Time { return time.Date(2026, 12, 31, 9, 0, 0, 0, time.UTC) }
+	merged := time.Date(2026, 12, 30, 15, 0, 0, 0, time.UTC)
+	mergedBy := uuid.MustParse("00000000-0000-4000-8000-0000000000a2")
+	reviewBy := uuid.MustParse("00000000-0000-4000-8000-0000000000a3")
+	for _, c := range []struct {
+		golden string
+		set    func()
+	}{
+		{"pages/branch-merged.html", func() {
+			b.Status, b.MergedAt, b.MergedBy, b.MergedByName = branch.StatusMerged, &merged, &mergedBy, "Owner Olga"
+		}},
+		{"pages/branch-discarded.html", func() {
+			b.Status, b.MergedAt, b.MergedBy, b.MergedByName = branch.StatusDiscarded, nil, nil, ""
+		}},
+		{"pages/branch-in-review.html", func() {
+			b.Status = branch.StatusInReview
+			fake.reviewState = changeset.BranchReviewRow{Requester: reviewBy.String(), Stages: []changeset.StageSpec{{Name: "Review", Group: "reviewers"}, {Name: "Sign-off", Group: "reviewers"}}}
+		}},
+	} {
+		c.set()
+		rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d", c.golden, rec.Code)
+		}
+		if issues := a11y.Check(rec.Body.String(), a11y.Options{Page: true}); len(issues) > 0 {
+			t.Errorf("%s a11y: %v", c.golden, issues)
+		}
+		compareGolden(t, c.golden, normalizePage(rec.Body.String()))
+	}
 	if rec := g.do(http.MethodGet, "/admin/branches/"+uuid.NewString(), "editor-token", nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown branch = %d, want 404", rec.Code)
 	}
@@ -229,12 +264,12 @@ func TestBranchMergeDisabledWithReason(t *testing.T) {
 		return c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
 	}
 	body := page()
-	has(t, body, `aria-describedby="merge-reason"`, `Merging comes in the next release`)
-	if !strings.Contains(body, "disabled") {
-		t.Error("the Merge button is not disabled")
+	has(t, body, `data-hm-open="branch-merge"`, `action="/admin/branches/`+b.ID.String()+`/merge"`)
+	if strings.Contains(body, "Merging comes in the next release") || strings.Contains(body, `aria-describedby="branch-merge-reason"`) {
+		t.Error("an owner with no conflicts sees a disabled Merge button")
 	}
 	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
-	has(t, page(), `Resolve 1 conflict first`, `Keep branch`, `Take live`)
+	has(t, page(), `aria-describedby="branch-merge-reason"`, `disabled="disabled"`, `Resolve 1 conflict first`, `Keep branch`, `Take live`)
 }
 
 // listWithConflicts is a fake with branches A (1 conflict), B (none) and C (merged, with a conflict set that must never be read).
@@ -278,4 +313,17 @@ func TestBranchListConflictBudget(t *testing.T) {
 		t.Errorf("the list took %v, want it to stop waiting after the 500 ms budget", took)
 	}
 	has(t, rec.Body.String(), `<a href="/admin/branches/`+a.ID.String()+`">?</a>`)
+}
+
+func TestBranchInReviewPageShowsDiffsWithoutConflictActions(t *testing.T) {
+	c, fake, b, _, _ := branchGrowthRig(t)
+	fake.items[b.ID] = pageItems(t)
+	fake.branches[b.ID].Status = branch.StatusInReview
+	c.sessions.byToken["owner-token"].BranchID = nil
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	body := c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
+	has(t, body, `>Live</th><th scope="col">Branch</th>`, "In review", "Resolve 1 conflict first")
+	if strings.Contains(body, ">Keep branch<") || strings.Contains(body, ">Take live<") {
+		t.Error("an in-review branch offers Keep branch or Take live")
+	}
 }

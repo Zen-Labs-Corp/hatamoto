@@ -42,7 +42,7 @@ func (a *Admin) branchConflictCounts(ctx context.Context, list []branch.Branch) 
 		}()
 	}
 	for _, b := range list {
-		if b.Status == branch.StatusOpen {
+		if b.Status.Active() {
 			open <- b.ID
 		}
 	}

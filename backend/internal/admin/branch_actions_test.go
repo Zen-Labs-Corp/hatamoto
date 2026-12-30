@@ -166,7 +166,7 @@ func TestBranchActionsMergedUndoWindow(t *testing.T) {
 	if got.Undo == nil || got.Undo.Disabled || got.Merge != nil || got.Discard != nil {
 		t.Fatalf("actions = %+v, want only Undo", got)
 	}
-	if !strings.Contains(got.Note, "by Ana.") || !strings.Contains(got.Note, "You can undo the merge until "+merged.Add(branch.UndoWindow).UTC().Format("2 Jan 2006")) {
+	if !strings.Contains(got.Note, "You can undo the merge until "+merged.Add(branch.UndoWindow).UTC().Format("2 Jan 2006")) {
 		t.Errorf("note = %q", got.Note)
 	}
 	if lines := strings.Join(actionDialog(t, got, got.Undo.DialogID).Lines, "\n"); !strings.Contains(lines, "2 changes made on live since the merge stay as they are.") {

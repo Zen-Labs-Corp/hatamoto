@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -95,6 +96,7 @@ func (f *fakeBranches) List(_ context.Context, includeClosed bool) ([]branch.Bra
 			out = append(out, *b)
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 

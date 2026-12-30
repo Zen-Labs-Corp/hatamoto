@@ -15,21 +15,19 @@ import (
 
 // Admin text of the action block of the Branch page.
 var (
-	msgBranchSendReview      = i18n.AM("admin.branch.send_review", "Send for review")
-	msgBranchApprove         = i18n.AM("admin.branch.approve", "Approve")
-	msgBranchSendBack        = i18n.AM("admin.branch.send_back", "Send back")
-	msgBranchWithdraw        = i18n.AM("admin.branch.withdraw", "Withdraw request")
-	msgBranchUndo            = i18n.AM("admin.branch.undo", "Undo merge")
-	msgBranchDiscard         = i18n.AM("admin.branch.discard", "Discard branch")
-	msgBranchApplyBlocked    = i18n.AM("admin.branch.apply_blocked", "This branch changes {group} that you may not change.")
-	msgBranchOwnerOnly       = i18n.AM("admin.branch.owner_only", "Only an owner can merge this branch")
-	msgBranchNoteMerged      = i18n.AM("admin.branch.note_merged", "Merged {date} by {name}.")
-	msgBranchNoteMergedPlain = i18n.AM("admin.branch.note_merged_plain", "Merged {date}.")
-	msgBranchNoteUndoable    = i18n.AM("admin.branch.note_undoable", "You can undo the merge until {date}.")
-	msgBranchNoteUndone      = i18n.AM("admin.branch.note_undone", "The merge was undone {date}.")
-	msgBranchNoteDiscarded   = i18n.AM("admin.branch.note_discarded", "This branch was discarded.")
-	msgBranchNoteSentBack    = i18n.AM("admin.branch.note_sent_back", "Sent back: {note}")
-	msgBranchNoteInReview    = i18n.AM("admin.branch.note_in_review", "In review: stage {n} of {total} ({name})")
+	msgBranchSendReview    = i18n.AM("admin.branch.send_review", "Send for review")
+	msgBranchApprove       = i18n.AM("admin.branch.approve", "Approve")
+	msgBranchSendBack      = i18n.AM("admin.branch.send_back", "Send back")
+	msgBranchWithdraw      = i18n.AM("admin.branch.withdraw", "Withdraw request")
+	msgBranchUndo          = i18n.AM("admin.branch.undo", "Undo merge")
+	msgBranchDiscard       = i18n.AM("admin.branch.discard", "Discard branch")
+	msgBranchApplyBlocked  = i18n.AM("admin.branch.apply_blocked", "This branch changes {group} that you may not change.")
+	msgBranchOwnerOnly     = i18n.AM("admin.branch.owner_only", "Only an owner can merge this branch")
+	msgBranchNoteUndoable  = i18n.AM("admin.branch.note_undoable", "You can undo the merge until {date}.")
+	msgBranchNoteUndone    = i18n.AM("admin.branch.note_undone", "The merge was undone {date}.")
+	msgBranchNoteDiscarded = i18n.AM("admin.branch.note_discarded", "This branch was discarded.")
+	msgBranchNoteSentBack  = i18n.AM("admin.branch.note_sent_back", "Sent back: {note}")
+	msgBranchNoteInReview  = i18n.AM("admin.branch.note_in_review", "In review: stage {n} of {total} ({name})")
 
 	msgBranchDlgMergeTitle   = i18n.AM("admin.branch.dlg_merge_title", "Merge {name} into live?")
 	msgBranchDlgMergeCounts  = i18n.AM("admin.branch.dlg_merge_counts", "This puts {counts} live.")
@@ -230,7 +228,7 @@ func (a *Admin) branchActions(r *http.Request, b *branch.Branch, items []changes
 		discard()
 	case branch.StatusMerged:
 		notes = a.mergedNotes(r, b, canMerge)
-		if canMerge && b.CanUndo(time.Now()) {
+		if canMerge && b.CanUndo(a.now()) {
 			kept, _, err := a.deps.Branches.UndoPreview(ctx, b.ID)
 			if err != nil {
 				return nil, fmt.Errorf("failed to preview the undo of the branch: %w", err)
@@ -253,25 +251,25 @@ func (a *Admin) branchActions(r *http.Request, b *branch.Branch, items []changes
 	return out, nil
 }
 
-// mergedNotes is the read-only lines of a merged branch: who merged it and when, and the undo window or the undo.
+// mergedNotes is the read-only lines of a merged branch: the undo window or the undo.
 func (a *Admin) mergedNotes(r *http.Request, b *branch.Branch, canMerge bool) []string {
 	l := a.requestLocalizer(r)
 	loc := a.siteLocation(r.Context())
 	day := func(t time.Time) i18n.Arg { return i18n.Arg{Name: "date", Value: t.In(loc).Format("2 Jan 2006")} }
 	var notes []string
-	if b.MergedAt != nil {
-		switch {
-		case b.MergedByName != "":
-			notes = append(notes, l.T(msgBranchNoteMerged, day(*b.MergedAt), i18n.Arg{Name: "name", Value: b.MergedByName}))
-		default:
-			notes = append(notes, l.T(msgBranchNoteMergedPlain, day(*b.MergedAt)))
-		}
-	}
 	switch {
 	case b.UndoneAt != nil:
 		notes = append(notes, l.T(msgBranchNoteUndone, day(*b.UndoneAt)))
-	case canMerge && b.CanUndo(time.Now()):
+	case canMerge && b.CanUndo(a.now()):
 		notes = append(notes, l.T(msgBranchNoteUndoable, day(b.UndoUntil())))
 	}
 	return notes
+}
+
+// now is the current time, from the clock seam when a test set one.
+func (a *Admin) now() time.Time {
+	if a.clock != nil {
+		return a.clock()
+	}
+	return time.Now()
 }
