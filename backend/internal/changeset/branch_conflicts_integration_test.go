@@ -163,7 +163,7 @@ func TestBranchConflictsSettingsKey(t *testing.T) {
 	if list, err := f.eng.BranchConflicts(f.ctx, cs); err != nil || len(list) != 0 {
 		t.Fatalf("before: %v %v", list, err)
 	}
-	if _, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_site_config SET company_name = 'Moved'`); err != nil {
+	if _, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_site_config SET company_name = $1`, "Moved "+uuid.NewString()); err != nil {
 		t.Fatal(err)
 	}
 	list, err := f.eng.BranchConflicts(f.ctx, cs)
