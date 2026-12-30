@@ -29,16 +29,21 @@ type Store struct {
 // branchSelect is the column list and scan order of a Branch.
 const branchSelect = `
 	SELECT b.id, b.name, b.owner_id, COALESCE(NULLIF(u.name, ''), u.email, ''), b.status, COALESCE(b.changeset_id, 0),
-	       COALESCE(c.item_count, 0), b.created_at, b.merged_at, b.discarded_at
+	       COALESCE(c.item_count, 0), b.created_at, b.merged_at, b.discarded_at,
+	       b.merged_by, COALESCE(NULLIF(mu.name, ''), mu.email, ''), b.undone_at,
+	       b.review_requested_by, COALESCE(NULLIF(ru.name, ''), ru.email, ''), b.review_requested_at, COALESCE(b.review_note, '')
 	FROM hatamoto_branches b
 	LEFT JOIN hatamoto_users u ON u.id = b.owner_id
+	LEFT JOIN hatamoto_users mu ON mu.id = b.merged_by
+	LEFT JOIN hatamoto_users ru ON ru.id = b.review_requested_by
 	LEFT JOIN hatamoto_changesets c ON c.id = b.changeset_id`
 
 // scanBranch reads one row of branchSelect.
 func scanBranch(row pgx.Row) (Branch, error) {
 	var b Branch
 	var status string
-	err := row.Scan(&b.ID, &b.Name, &b.OwnerID, &b.OwnerName, &status, &b.ChangesetID, &b.Changes, &b.CreatedAt, &b.MergedAt, &b.DiscardedAt)
+	err := row.Scan(&b.ID, &b.Name, &b.OwnerID, &b.OwnerName, &status, &b.ChangesetID, &b.Changes, &b.CreatedAt, &b.MergedAt, &b.DiscardedAt,
+		&b.MergedBy, &b.MergedByName, &b.UndoneAt, &b.ReviewRequestedBy, &b.ReviewRequesterName, &b.ReviewRequestedAt, &b.ReviewNote)
 	b.Status = Status(status)
 	return b, err
 }
@@ -57,7 +62,7 @@ func (s *Store) Create(ctx context.Context, name string, owner uuid.UUID, ownerE
 			return fmt.Errorf("failed to lock the branch list: %w", err)
 		}
 		var open int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM hatamoto_branches WHERE status = 'open'`).Scan(&open); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM hatamoto_branches WHERE status IN ('open', 'in_review')`).Scan(&open); err != nil {
 			return fmt.Errorf("failed to count open branches: %w", err)
 		}
 		if open >= MaxOpen {
@@ -70,7 +75,7 @@ func (s *Store) Create(ctx context.Context, name string, owner uuid.UUID, ownerE
 		_, err = tx.Exec(ctx, `INSERT INTO hatamoto_branches (id, name, owner_id, changeset_id, created_at) VALUES ($1, $2, $3, $4, $5)`,
 			id, name, owner, csID, s.now())
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "hatamoto_branches_open_name" {
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && (pgErr.ConstraintName == "hatamoto_branches_open_name" || pgErr.ConstraintName == "hatamoto_branches_active_name") {
 			return ErrNameTaken
 		}
 		if err != nil {
@@ -108,12 +113,12 @@ func (s *Store) Get(ctx context.Context, id uuid.UUID) (*Branch, error) {
 	return &b, nil
 }
 
-// List returns the open branches, newest first; with includeClosed the merged
+// List returns the open and in-review branches, newest first; with includeClosed the merged
 // and discarded ones follow, newest first.
 func (s *Store) List(ctx context.Context, includeClosed bool) ([]Branch, error) {
 	rows, err := s.DB.Pool().Query(ctx, branchSelect+`
-		WHERE $1 OR b.status = 'open'
-		ORDER BY (b.status = 'open') DESC, b.created_at DESC, b.id`, includeClosed)
+		WHERE $1 OR b.status IN ('open', 'in_review')
+		ORDER BY (b.status IN ('open', 'in_review')) DESC, b.created_at DESC, b.id`, includeClosed)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list branches: %w", err)
 	}
@@ -181,15 +186,15 @@ func (s *Store) Drop(ctx context.Context, id uuid.UUID, kind changeset.Kind, key
 	return s.Engine.DropBranchItem(ctx, b.ChangesetID, kind, key, token)
 }
 
-// Conflicts lists the items of an open branch that conflict with live now; nil
-// for a branch that is not open or has no changeset (see
+// Conflicts lists the items of an open or in-review branch that conflict with live now; nil
+// for a branch that is not active or has no changeset (see
 // changeset.Engine.BranchConflicts).
 func (s *Store) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.BranchConflict, error) {
 	b, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if b.Status != StatusOpen || b.ChangesetID == 0 {
+	if !b.Status.Active() || b.ChangesetID == 0 {
 		return nil, nil
 	}
 	return s.Engine.BranchConflicts(ctx, b.ChangesetID)

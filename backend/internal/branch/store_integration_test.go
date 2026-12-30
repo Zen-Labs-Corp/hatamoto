@@ -232,3 +232,54 @@ func TestStoreConflictsOnlyOpen(t *testing.T) {
 		t.Fatalf("rebase on a merged branch = %v, want ErrNotOpen", err)
 	}
 }
+
+// TestStoreInReviewCountsAsActive checks that a branch in review holds its name and a cap slot, takes no saves and still reports conflicts.
+func TestStoreInReviewCountsAsActive(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	b, err := s.Create(ctx, "Review", owner, "ed@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schemaID, entityID uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO hatamoto_entity_schemas (name, slug, schema) VALUES ('T', 't', '{"type":"object"}') RETURNING id`).Scan(&schemaID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO hatamoto_entities (schema_id, name, slug) VALUES ($1, 'N', 'n') RETURNING id`, schemaID).Scan(&entityID); err != nil {
+		t.Fatal(err)
+	}
+	item := changeset.Item{Kind: changeset.KindEntity, Op: changeset.OpUpsert, TargetID: entityID.String(), Payload: []byte(`{"schema":"t","name":"N2","slug":"n"}`)}
+	saved, err := s.Save(ctx, b.ID, changeset.BranchSave{Item: item, By: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_entities SET version = version + 1, updated_at = now() WHERE id = $1`, entityID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_branches SET status = 'in_review' WHERE id = $1`, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := s.List(ctx, false); err != nil || len(list) != 1 || list[0].Status != StatusInReview {
+		t.Fatalf("List(false) = %+v (%v), want the branch in review", list, err)
+	}
+	if _, err := s.Create(ctx, "REVIEW", owner, "ed@example.test"); !errors.Is(err, ErrNameTaken) {
+		t.Fatalf("same name in another case = %v, want ErrNameTaken", err)
+	}
+	for i := 0; i < MaxOpen-1; i++ {
+		if _, err := s.Create(ctx, "fill "+strings.Repeat("x", i+1), owner, "ed@example.test"); err != nil {
+			t.Fatalf("fill %d: %v", i, err)
+		}
+	}
+	if _, err := s.Create(ctx, "one too many", owner, "ed@example.test"); !errors.Is(err, ErrCapReached) {
+		t.Fatalf("create past the cap = %v, want ErrCapReached", err)
+	}
+	if _, err := s.Save(ctx, b.ID, changeset.BranchSave{Item: item, Token: saved.Token(), By: owner}); !errors.Is(err, ErrNotOpen) {
+		t.Fatalf("save on a branch in review = %v, want ErrNotOpen", err)
+	}
+	if _, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), saved.Token(), "", owner); !errors.Is(err, ErrNotOpen) {
+		t.Fatalf("rebase on a branch in review = %v, want ErrNotOpen", err)
+	}
+	if list, err := s.Conflicts(ctx, b.ID); err != nil || len(list) != 1 {
+		t.Fatalf("conflicts of a branch in review = %v (%v), want one", list, err)
+	}
+}
