@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -165,5 +166,30 @@ func TestBranchGuardRecordsEmptyItemField(t *testing.T) {
 		if br == nil || br.HasPosted() != c.has || br.Posted() != c.posted {
 			t.Errorf("form %v: has=%v posted=%q, want has=%v posted=%q", c.form, br.HasPosted(), br.Posted(), c.has, c.posted)
 		}
+	}
+}
+
+// On a branch a content action is audited as a branch save, never as the live action.
+func TestBranchAuditRelabelsLiveActions(t *testing.T) {
+	g, _, b := branchRig(t)
+	var got []AuditEvent
+	g.a.deps.Audit = func(_ context.Context, e AuditEvent) { got = append(got, e) }
+	live := httptest.NewRequest(http.MethodPost, "/admin/settings/redirects", nil)
+	onBranch := live.WithContext(contextWithBranch(live.Context(), &branchReq{B: b}))
+
+	g.a.audit(onBranch, AuditRedirectDeleted, "r1", map[string]any{"source": "/old"})
+	g.a.audit(onBranch, AuditMediaUploaded, "m1", nil)
+	g.a.audit(live, AuditRedirectDeleted, "r2", nil)
+	if len(got) != 3 {
+		t.Fatalf("events = %+v", got)
+	}
+	if e := got[0]; e.Action != "branch.save" || e.Detail["action"] != AuditRedirectDeleted || e.Detail["branch"] != b.ID.String() || e.Target != "r1" {
+		t.Errorf("branch delete audited as %+v, want branch.save naming the action and the branch", e)
+	}
+	if got[1].Action != AuditMediaUploaded {
+		t.Errorf("a live upload on a branch audited as %q, want it unchanged", got[1].Action)
+	}
+	if got[2].Action != AuditRedirectDeleted {
+		t.Errorf("a live delete audited as %q, want it unchanged", got[2].Action)
 	}
 }
