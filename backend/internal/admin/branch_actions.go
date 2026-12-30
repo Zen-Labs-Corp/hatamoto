@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/branch"
 	"hatamoto.dev/core/internal/changeset"
@@ -203,7 +205,11 @@ func (a *Admin) branchActions(r *http.Request, b *branch.Branch, items []changes
 				i18n.Arg{Name: "total", Value: strconv.Itoa(len(rv.Stages))}, i18n.Arg{Name: "name", Value: rv.Stages[stage].Name}))
 		}
 		requester := rv.Requester == u.ID
-		if !requester && a.can(ctx, authz.ActionEntityReviewDecide) {
+		own := false
+		if id, perr := uuid.Parse(u.ID); perr == nil {
+			own = branch.HasOwnChanges(b, items, id)
+		}
+		if !requester && !own && a.can(ctx, authz.ActionEntityReviewDecide) {
 			lastLine := msgBranchDlgApproveMore
 			if last {
 				lastLine = msgBranchDlgApproveLast

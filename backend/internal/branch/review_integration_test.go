@@ -224,3 +224,48 @@ func TestBranchReviewWithdrawReopens(t *testing.T) {
 		t.Error("want one branch.review_withdraw row")
 	}
 }
+
+// TestBranchApproveRefusedForAuthorOfChanges covers three people: the owner saves, the saver sends, a third approves.
+func TestBranchApproveRefusedForAuthorOfChanges(t *testing.T) {
+	f := newReviewFx(t)
+	id := f.liveEntity("mg-own-" + f.slug)
+	b := f.newBranch("own")
+	f.saveEntity(b, id, "from branch")
+	// The approver saves a menu on the owner's branch; the owner sends it for review.
+	menuItem := changeset.Item{Kind: changeset.KindMenu, Op: changeset.OpUpsert, SourceKey: "m1", Payload: mustJSON(map[string]any{"name": "M", "slug": f.slug + "-own"})}
+	if _, err := f.s.Save(f.apCtx, b.ID, changeset.BranchSave{Item: menuItem, By: f.approver.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.s.SendForReview(f.ctx, b.ID, f.by); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.s.Approve(f.apCtx, b.ID, f.approver, "", nil); !errors.Is(err, ErrOwnChanges) {
+		t.Fatalf("approve by a person who saved an item = %v, want ErrOwnChanges", err)
+	}
+	if n := f.decisions(b); n != 0 {
+		t.Errorf("%d stage decisions recorded", n)
+	}
+	// The sender is the requester and the owner; a third person who saved nothing may approve.
+	third := uuid.New()
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO hatamoto_users (id, email, role, name) VALUES ($1, 'third@example.test', 'owner', 'Third')`, third); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.s.Approve(database.WithUser(context.Background(), third), b.ID, Actor{ID: third, Email: "third@example.test"}, "", nil)
+	if err != nil || res.Merge.Branch.Status != StatusMerged {
+		t.Fatalf("approve by a third person = %+v (%v)", res, err)
+	}
+}
+
+// TestBranchApproveRefusedForBranchOwner: the owner never saved or sent, but owns the branch.
+func TestBranchApproveRefusedForBranchOwner(t *testing.T) {
+	f := newReviewFx(t)
+	id := f.liveEntity("mg-ow2-" + f.slug)
+	b := f.newBranch("owner2")
+	f.saveEntity(b, id, "from branch")
+	if _, err := f.s.SendForReview(f.apCtx, b.ID, f.approver); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.s.Approve(f.ctx, b.ID, f.by, "", nil); !errors.Is(err, ErrOwnChanges) {
+		t.Fatalf("approve by the owner = %v, want ErrOwnChanges", err)
+	}
+}

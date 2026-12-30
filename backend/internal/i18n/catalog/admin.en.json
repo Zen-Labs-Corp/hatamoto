@@ -622,6 +622,10 @@
       "text": "That branch is not merged."
     },
     {
+      "id": "admin.branch.err_own_changes",
+      "text": "You made changes in this branch, so someone else has to approve it."
+    },
+    {
       "id": "admin.branch.err_review_required",
       "text": "This branch needs review before it is merged."
     },

@@ -35,6 +35,7 @@ var (
 	msgBranchErrReviewReq   = i18n.AM("admin.branch.err_review_required", "This branch needs review before it is merged.")
 	msgBranchErrNotMerged   = i18n.AM("admin.branch.err_not_merged", "That branch is not merged.")
 	msgBranchErrUndone      = i18n.AM("admin.branch.err_already_undone", "That merge was already undone.")
+	msgBranchErrOwnChanges  = i18n.AM("admin.branch.err_own_changes", "You made changes in this branch, so someone else has to approve it.")
 	msgBranchErrNoReview    = i18n.AM("admin.branch.err_no_review", "Nothing in this branch needs review.")
 	msgBranchErrComment     = i18n.AM("admin.branch.err_comment", "Write a comment to send the branch back.")
 	msgBranchErrNotFound    = i18n.AM("admin.branch.err_not_found", "That branch could not be found.")
@@ -83,6 +84,8 @@ func (a *Admin) branchActionFailed(w http.ResponseWriter, r *http.Request, refus
 	case errors.Is(err, branch.ErrItemNotAllowed), errors.Is(err, branch.ErrNotDecider), errors.Is(err, changeset.ErrSelfDecision):
 		a.forbidden(w, r)
 		return
+	case errors.Is(err, branch.ErrOwnChanges):
+		status, msg = http.StatusForbidden, msgBranchErrOwnChanges
 	case errors.Is(err, branch.ErrNotFound):
 		status, msg = http.StatusNotFound, msgBranchErrNotFound
 	case errors.Is(err, branch.ErrCommentNeeded):

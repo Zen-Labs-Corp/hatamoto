@@ -22,6 +22,8 @@ var (
 	ErrReviewNotNeeded = errors.New("nothing in this branch needs review")
 	// ErrNotDecider means the signed-in person may not decide the current review stage.
 	ErrNotDecider = errors.New("you cannot decide this stage")
+	// ErrOwnChanges means the approver owns the branch or saved a change in it, so someone else must approve.
+	ErrOwnChanges = errors.New("you made changes in this branch, so someone else must approve it")
 	// ErrNotInReview means the branch is not waiting for review.
 	ErrNotInReview = errors.New("branch is not in review")
 	// ErrCommentNeeded means sending a branch back needs a comment.
@@ -33,6 +35,19 @@ type ApproveResult struct {
 	// Pending is true when another stage still has to approve; Merge is then empty.
 	Pending bool
 	Merge   MergeResult
+}
+
+// HasOwnChanges is true when who owns b or saved one of its items: the four-eyes rule keeps them from approving it.
+func HasOwnChanges(b *Branch, items []changeset.BranchItem, who uuid.UUID) bool {
+	if b.OwnerID != nil && *b.OwnerID == who {
+		return true
+	}
+	for _, it := range items {
+		if it.SavedBy != nil && *it.SavedBy == who {
+			return true
+		}
+	}
+	return false
 }
 
 // ReviewPlan is the chain a merge by the signed-in person would need now; nil when it merges directly.
@@ -110,12 +125,15 @@ func (s *Store) SendForReview(ctx context.Context, id uuid.UUID, by Actor) (*Bra
 }
 
 // Approve records the signed-in reviewer's approval of the current stage and merges the branch when every
-// stage is approved. The requester cannot approve their own request. check is the caller's item permission
+// stage is approved. The requester, the branch owner and anyone who saved an item cannot approve it. check is the caller's item permission
 // check; it runs only when this approval is the last stage (it merges).
 func (s *Store) Approve(ctx context.Context, id uuid.UUID, by Actor, comment string, check changeset.BranchItemCheck) (ApproveResult, error) {
 	b, items, rv, err := s.reviewTarget(ctx, id, by)
 	if err != nil {
 		return ApproveResult{}, err
+	}
+	if HasOwnChanges(b, items, by.ID) {
+		return ApproveResult{}, ErrOwnChanges
 	}
 	stage := rv.Approvals
 	// Every stage approved and the branch still in review: an earlier merge failed after the last decision.
