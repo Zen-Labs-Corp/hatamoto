@@ -122,11 +122,16 @@
 <div class="hm-card__head"><h2 class="hm-card__title" id="export-card-title">Your export</h2></div>
 <div class="hm-card__body">
 <div class="hm-field">
-<label class="hm-field__label" for="export">Export file <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
-<input class="hm-field__control" type="file" id="export" name="export" required aria-describedby="export-help" accept=".zip,.json,.xml,.rss,.atom,application/zip,application/json,application/xml,application/rss+xml,application/atom+xml">
+<label class="hm-field__label" for="export">Export file</label>
+<input class="hm-field__control" type="file" id="export" name="export" aria-describedby="export-help" accept=".zip,.json,.xml,.rss,.atom,application/zip,application/json,application/xml,application/rss+xml,application/atom+xml">
 <p class="hm-field__help" id="export-help">Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to 256 MB. Nothing is written until you have seen the scan report.</p>
 </div>
-</div><footer class="hm-card__foot"><button type="submit" class="hm-btn hm-btn--primary"><span>Scan the file</span></button></footer></section>
+<div class="hm-field">
+<label class="hm-field__label" for="feed_url">Feed address</label>
+<input class="hm-field__control" type="url" id="feed_url" name="feed_url" placeholder="https://old-site.example.com/feed.xml" aria-describedby="feed_url-help" autocomplete="off">
+<p class="hm-field__help" id="feed_url-help">Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to 64 MB; private network addresses are refused.</p>
+</div>
+</div><footer class="hm-card__foot"><button type="submit" class="hm-btn hm-btn--primary"><span>Scan the source</span></button></footer></section>
 </form>
 <p class="hm-muted"><a href="/admin/settings/import/csv">Import a CSV file instead</a></p>
 <section class="hm-card" id="runs" aria-labelledby="runs-title">

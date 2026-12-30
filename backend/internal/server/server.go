@@ -1245,6 +1245,7 @@ func (s *Server) Start() error {
 	}
 	if s.db != nil {
 		go s.runContentEpochPoller(s.lifecycleCtx)
+		go s.runEntityEventConsumer(s.lifecycleCtx)
 	}
 
 	// Crawler hits that predate page attribution are linked once at start, on

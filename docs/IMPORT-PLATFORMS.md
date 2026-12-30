@@ -12,7 +12,7 @@ For a WordPress site see [IMPORT-WORDPRESS.md](IMPORT-WORDPRESS.md). For a plain
 |---|---|---|
 | `substack` | The export zip: `posts.csv` plus one `posts/<id>.<slug>.html` per post | One wrapper directory is allowed. Other CSV files are counted, never read (see Not imported). |
 | `ghost` | The JSON content export (a file with a top-level `db`), or a zip holding it | A zip may also hold `redirects.json` (see Redirects). Only one content JSON per zip. |
-| `feed` | An RSS 2.0 or Atom feed with full content (a file, or from the CLI an `http(s)` address) | A feed lists only recent items; take the full archive from an export where you can. |
+| `feed` | An RSS 2.0 or Atom feed with full content (a file, or an `http(s)` address in the wizard and the CLI) | A feed lists only recent items; take the full archive from an export where you can. |
 
 The wizard detects the source from the file's content, not its name, and sends you to `<admin>/settings/import/<source>/<run id>`. The CLI takes the source from the command. A member list (a CSV with an `email` column and subscription columns) is refused with "Member lists are imported in Plugins > members > Import." when a plugin named `members` is installed, otherwise "Member lists are imported by your membership plugin.". The importer never reads member rows and stores no email address from any export.
 
@@ -97,7 +97,7 @@ The URL check requests every old address on the new site and expects 200, or one
 - Zip: at most 20,000 entries (a zip that declares more is refused before anything is read), 64 MB per unpacked file, 512 MB unpacked in total, compression ratio at most 200:1 (checked on the bytes actually read), entry names up to 255 bytes. Absolute or `..` names, backslashes, links, special files, encrypted entries and duplicate names (any case) are refused. Hidden files and `__MACOSX` are skipped. Nothing is unpacked to disk.
 - XML (feeds): nesting depth 64, 5,000,000 elements; entity declarations are refused.
 - At most 50,000 posts, tags or authors per file.
-- Images and feed addresses go through the safe fetcher (no private hosts, no redirects into them).
+- Images and feed addresses go through the safe fetcher (no private hosts, no redirects into them). A feed fetched from an address (wizard and CLI) is capped at 64 MB and 60 seconds, the same as a feed file.
 
 ## Not imported
 
@@ -119,8 +119,8 @@ What a re-run does to things you changed in Hatamoto:
 
 ## Admin wizard
 
-1. **Source**: upload the file (up to 256 MB). Nothing is written.
-2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. For a feed, choose the content type (press **Show the fields of this type** after changing it), map each feed field to an attribute, and choose to keep or copy the audio. Pick the author when the file names none, choose whether to import drafts (on by default), then **Import posts**. "Download report" gives the JSON.
+1. **Source**: upload the file (up to 256 MB). For a feed you can type its address in **Feed address** instead; give a file or an address, not both. The address is fetched once, up to 64 MB, with the same safe fetcher as images, so a private network host is refused (only the CLI has `--allow-private-hosts`). Nothing is written.
+2. **Scan report**: rows for Posts (with paid, members-only, drafts), Authors, Tags, Images, Old addresses, Kept as is and Not imported, plus Warnings. For a feed, choose the content type (press **Show the fields of this type** after changing it), map each feed field to an attribute (the screen preselects an attribute whose name matches the field, such as `audio_url`, `enclosure_url`, `guid`, `season` or `number`, when its type can hold the value), and choose to keep or copy the audio. Pick the author when the file names none, choose whether to import drafts (on by default), then **Import posts**. "Download report" gives the JSON.
 3. **Import**: runs in the background with progress; you can leave and come back. **Stop the import** keeps what was imported.
 4. **URL check**: the result, failed items and images, the redirects created, and old addresses that do not resolve.
 

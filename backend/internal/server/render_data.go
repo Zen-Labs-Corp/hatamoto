@@ -42,6 +42,11 @@ type renderData struct {
 	variants map[string]cachedVariants
 	popular  map[string]popularRank // rankings of the popular orders, see rankedPopular
 
+	// attrs caches AttrValues of a live render; an as-of render reads its source.
+	attrs attrValuesCache
+	// attrQuery replaces the repository read of AttrValues (tests).
+	attrQuery func(ctx context.Context, schemas []string, attr string, limit int) ([]entity.AttrValueCount, error)
+
 	// now replaces the clock of the popular window (tests); nil is time.Now.
 	now func() time.Time
 	// landingSource replaces the rollup read of the popular ranking (tests).
@@ -313,8 +318,20 @@ func (d *renderData) termID(ctx context.Context, ref string) (uuid.UUID, bool) {
 func (d *renderData) AttrValues(schema, attr string, limit int) []render.AttrCount {
 	ctx, cancel := d.ctx()
 	defer cancel()
-	rows, err := entity.NewPostgresPublicRepository(d.s.db).
-		ListAttrValues(ctx, schemaSlugs(d.s.urlSnapshot(ctx), schema), attr, limit)
+	schemas := schemaSlugs(d.s.urlSnapshot(ctx), schema)
+	key := attrValuesKey(entity.VisibleLocales(ctx), schemas, attr, limit)
+	rows, gen, hit := d.attrs.get(key)
+	var err error
+	if d.src != nil || !hit {
+		query := d.attrQuery
+		if query == nil {
+			query = entity.NewPostgresPublicRepository(d.s.db).ListAttrValues
+		}
+		rows, err = query(ctx, schemas, attr, limit)
+		if err == nil && d.src == nil {
+			d.attrs.put(key, gen, rows)
+		}
+	}
 	if err != nil {
 		d.fail()
 		d.s.logger.Warn("render: attr values", "error", err, "schema", schema)

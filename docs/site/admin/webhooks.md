@@ -48,7 +48,7 @@ A row's menu offers **Edit**, **Pause** or **Resume**, **Send test**, **New secr
 | `comment.spam` | same fields as `comment.created` |
 | `comment.deleted` | `comment_id`, `entity_id`, `parent_id` |
 
-`form.submitted` carries ids only, because submitted fields are personal data. The only other data is `attribution`: the first and last touch (`channel`, `source`, `medium`, `campaign`, `landing`) of the submitter's browser tab, left out when none was recorded. An import sends one `import.completed` per batch and no per-entity events. **Send test** delivers a synthetic `webhook.test` event that cannot be subscribed to. Changes made with the CLI fire no events, so they send nothing.
+`form.submitted` carries ids only, because submitted fields are personal data. The only other data is `attribution`: the first and last touch (`channel`, `source`, `medium`, `campaign`, `landing`) of the submitter's browser tab, left out when none was recorded. An import sends one `import.completed` per batch and no per-entity events. **Send test** delivers a synthetic `webhook.test` event that cannot be subscribed to. Changes made with the CLI send events only for `entity create`, `publish` and `unpublish`, and only through a running server, a few seconds after the command.
 
 Comment events:
 

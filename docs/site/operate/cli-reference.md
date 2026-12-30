@@ -165,7 +165,7 @@ Rebuilds the index of where each entry is used: reference fields, menu items and
 
 ### What the command line does not do
 
-The command line is a separate process. Its page and menu writes make a running server clear its page cache within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes; see [Multiple replicas and health checks](multi-replica-and-health.md#the-page-cache)). It does not fire `entity.*` plugin events (so [webhooks](../admin/webhooks.md) send nothing for command-line changes), does not run plugin `before_save` checks and does not reindex internal links. Use the API or the MCP server when those must run. See [Multiple replicas and health checks](multi-replica-and-health.md).
+The command line is a separate process. Its page and menu writes make a running server clear its page cache within a few seconds (while the site is idle with the back-off on, up to the idle beat of 5 to 15 minutes; see [Multiple replicas and health checks](multi-replica-and-health.md#the-page-cache)). `entity create`, `publish` and `unpublish` also queue their `entity.*` event in the database, and a running server sends it to plugins and [webhooks](../admin/webhooks.md) within a few seconds, once. The command line does not run plugin `before_save` checks and does not reindex internal links. Use the API or the MCP server when those must run. See [Multiple replicas and health checks](multi-replica-and-health.md).
 
 ## Redirects
 

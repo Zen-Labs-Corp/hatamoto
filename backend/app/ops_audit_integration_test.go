@@ -97,3 +97,53 @@ func TestCliAuditRefusingSinkFailsEntityCreate(t *testing.T) {
 		t.Fatalf("entities %d, out %q", n, out.String())
 	}
 }
+
+// A CLI entity change queues the event a running server delivers to plugins:
+// one row per change, with the previous status and the actor, written in the
+// same transaction (a refused audit row leaves no event behind).
+func TestCliEntityChangesQueueServerEvents(t *testing.T) {
+	ctx, db := cliAuditDB(t)
+	logger := quietLogger()
+	var out bytes.Buffer
+	if err := runEntity(ctx, db, []string{"create", "--schema", "page", "--name", "Queued", "--publish"}, &out, logger); err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	if err := db.Pool().QueryRow(ctx, `SELECT id::text FROM hatamoto_entities WHERE name='Queued'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if err := runEntity(ctx, db, []string{"unpublish", id}, &out, logger); err != nil {
+		t.Fatal(err)
+	}
+	if err := runEntity(ctx, db, []string{"get", id}, &out, logger); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Pool().Query(ctx, `SELECT kind, prev_status, actor FROM hatamoto_entity_events WHERE entity_id=$1 ORDER BY id`, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var k, p, a string
+		if err := rows.Scan(&k, &p, &a); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, k+"/"+p+"/"+a)
+	}
+	want := []string{"entity.created//cli", "entity.published/draft/cli", "entity.updated/published/cli"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("queued events = %v, want %v", got, want)
+	}
+
+	auditstate.Register(cliAuditRefuser{})
+	t.Cleanup(auditstate.Reset)
+	if err := runEntity(ctx, db, []string{"publish", id}, &out, logger); err == nil {
+		t.Fatal("publish succeeded with a refusing sink")
+	}
+	var n int
+	_ = db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_entity_events WHERE entity_id=$1`, id).Scan(&n)
+	if n != len(want) {
+		t.Fatalf("rows after a refused change = %d, want %d", n, len(want))
+	}
+}

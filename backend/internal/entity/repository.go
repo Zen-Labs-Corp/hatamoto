@@ -349,8 +349,9 @@ func (r *PostgresSchemaRepository) CountEntities(ctx context.Context, schemaID u
 
 // PostgresEntityRepository implements EntityRepository using PostgreSQL.
 type PostgresEntityRepository struct {
-	db      *database.DB
-	auditTx TxAudit
+	db          *database.DB
+	auditTx     TxAudit
+	queueEvents bool
 }
 
 // NewPostgresEntityRepository creates a new PostgreSQL entity repository.
@@ -423,8 +424,14 @@ func (r *PostgresEntityRepository) Create(ctx context.Context, userID *uuid.UUID
 		return nil, fmt.Errorf("failed to create entity: %w", err)
 	}
 
-	if a, ok := r.auditActor(ctx); ok {
+	a, audited := r.auditActor(ctx)
+	if audited {
 		if err := r.recordTx(ctx, tx, a, auditCreate, e.ID, map[string]any{"name": e.Name, "slug": e.Slug, "status": string(e.Status)}); err != nil {
+			return nil, err
+		}
+	}
+	if r.queueEvents {
+		if err := r.queueEvent(ctx, tx, a, EventCreated, e.ID, ""); err != nil {
 			return nil, err
 		}
 	}
@@ -786,6 +793,7 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 	}
 
 	query := `
+		WITH prev AS (SELECT status FROM hatamoto_entities WHERE id = $1)
 		UPDATE hatamoto_entities
 		SET status = $2,
 		    updated_by = $3,
@@ -797,7 +805,8 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 		    updated_at = NOW()
 		WHERE id = $1 AND ($5::int IS NULL OR version = $5)
 		RETURNING id, schema_id, name, slug, locale, status, attributes, metadata,
-		          version, created_by, updated_by, created_at, updated_at, published_at
+		          version, created_by, updated_by, created_at, updated_at, published_at,
+		          (SELECT status FROM prev)
 	`
 
 	q, finish, err := r.auditedQuerier(ctx, conn)
@@ -807,9 +816,10 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 	defer finish.rollback()
 
 	var e Entity
+	var prev EntityStatus
 	err = q.QueryRow(ctx, query, id, status, userID, publishedAt, expected).Scan(
 		&e.ID, &e.SchemaID, &e.Name, &e.Slug, &e.Locale, &e.Status, &e.Attributes, &e.Metadata,
-		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt,
+		&e.Version, &e.CreatedBy, &e.UpdatedBy, &e.CreatedAt, &e.UpdatedAt, &e.PublishedAt, &prev,
 	)
 
 	if err != nil {
@@ -830,6 +840,10 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 		return nil, fmt.Errorf("failed to update entity status: %w", err)
 	}
 
+	if r.queueEvents {
+		ev := statusEvent(prev, status)
+		finish.queued = &ev
+	}
 	if err := finish.commit(ctx, auditStatusAction(status), id, map[string]any{"name": e.Name, "slug": e.Slug, "to": string(status)}); err != nil {
 		return nil, err
 	}

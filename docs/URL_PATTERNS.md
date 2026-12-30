@@ -298,8 +298,9 @@ The Go renderer resolves every public path (there is no JSON resolve API). A tra
    rules; see `REDIRECTS.md`).
 2. Tries the router's candidates in order; each looks up a published **base**
    row (`variant_key IS NULL`) by schema (schema + aliases) and slug, or, for a
-   `{path}` pattern, by the parent chain; a pattern with date tokens also
-   requires the date to match.
+   `{path}` pattern, by the parent chain, or, for a `{parent}` pattern, by slug
+   and direct parent slug (so two parents can each have a child with the same
+   slug); a pattern with date tokens also requires the date to match.
 3. Loads the page and renders it. The canonical URL comes from the match.
    404 when nothing serves the path.
 

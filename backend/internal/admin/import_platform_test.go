@@ -2,10 +2,14 @@ package admin
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -203,7 +207,7 @@ func TestPlatformImportRefusesUnreadableFiles(t *testing.T) {
 	if rec = post("notes.txt", "hello"); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "not a content export we can read") {
 		t.Errorf("unknown file: %d", rec.Code)
 	}
-	if rec = platformUpload(g, "/admin/settings/import/platforms", "owner-token", "export", "", nil); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Choose the export file.") {
+	if rec = platformUpload(g, "/admin/settings/import/platforms", "owner-token", "export", "", nil); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Choose the export file or enter a feed address.") {
 		t.Errorf("no file: %d", rec.Code)
 	}
 	if len(f.began) != 0 {
@@ -585,5 +589,165 @@ func TestPlatformFeedScanMapsOnlyTheFieldsTheFeedHas(t *testing.T) {
 	post := g.do("POST", "/admin/settings/import/feed/"+pfID(9).String()+"/start", "owner-token", url.Values{"schema": {"items"}, "map_season": {"season"}}, nil)
 	if post.Code != http.StatusSeeOther || len(f.started) != 1 || f.started[0].Fields != nil {
 		t.Errorf("start: %d %+v", post.Code, f.started)
+	}
+}
+
+// platformFeedAddress posts the upload form with a feed address and no file.
+func platformFeedAddress(g *rig, addr string) *httptest.ResponseRecorder {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("feed_url", addr)
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/platforms", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	out := httptest.NewRecorder()
+	g.h.ServeHTTP(out, req)
+	return out
+}
+
+// deadlineRecorder records SetWriteDeadline calls like a real server connection.
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadlines []time.Time
+}
+
+func (d *deadlineRecorder) SetWriteDeadline(t time.Time) error {
+	d.deadlines = append(d.deadlines, t)
+	return nil
+}
+
+// The synchronous feed fetch (up to 60 s) must not outlive the write timeout.
+func TestPlatformImportFeedAddressExtendsTheWriteDeadline(t *testing.T) {
+	g, _ := platformRig(t)
+	var atFetch []time.Time
+	var rec *deadlineRecorder
+	g.a.feedFetch = func(context.Context, string) (string, error) {
+		atFetch = append([]time.Time(nil), rec.deadlines...)
+		return "", errors.New("fetch feed: timeout")
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("feed_url", "https://notes.example.test/feed.xml")
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/platforms", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec = &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	g.h.ServeHTTP(rec, req)
+	if len(atFetch) == 0 || time.Until(atFetch[len(atFetch)-1]) < 60*time.Second {
+		t.Fatalf("write deadline before the fetch = %v, want at least 60s ahead", atFetch)
+	}
+}
+
+func TestPlatformImportBeginFetchesAFeedAddress(t *testing.T) {
+	g, f := platformRig(t)
+	var fetched []string
+	g.a.feedFetch = func(_ context.Context, addr string) (string, error) {
+		fetched = append(fetched, addr)
+		p := filepath.Join(t.TempDir(), "feed.xml")
+		return p, os.WriteFile(p, []byte(platformFeedFile), 0o600)
+	}
+	rec := platformFeedAddress(g, "https://notes.example.test/feed.xml")
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/settings/import/feed/"+fixedID(1).String() {
+		t.Fatalf("begin: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(fetched) != 1 || fetched[0] != "https://notes.example.test/feed.xml" {
+		t.Errorf("fetched %v", fetched)
+	}
+	if len(f.began) != 1 || f.began[0].Platform != platformimport.SourceFeed || f.began[0].WXRName != "notes.example.test.xml" {
+		t.Fatalf("source: %+v", f.began)
+	}
+}
+
+func TestPlatformImportFeedAddressRefusals(t *testing.T) {
+	g, f := platformRig(t)
+	g.a.feedFetch = func(_ context.Context, addr string) (string, error) {
+		if strings.Contains(addr, "dns") {
+			return "", errors.New("fetch feed: dial tcp: lookup db.internal.corp on 10.1.2.3:53: no such host")
+		}
+		if strings.Contains(addr, "gone") {
+			return "", errors.New("fetch feed: the site answered 404 Not Found")
+		}
+		p := filepath.Join(t.TempDir(), "notes.txt")
+		return p, os.WriteFile(p, []byte("not a feed"), 0o600)
+	}
+	if body := platformFeedAddress(g, "https://notes.example.test/dns.xml").Body.String(); !strings.Contains(body, "The feed could not be fetched.") ||
+		strings.Contains(body, "10.1.2.3") || strings.Contains(body, "internal.corp") {
+		t.Errorf("the fetch error leaks detail: %s", body)
+	}
+	for addr, want := range map[string]string{
+		"ftp://notes.example.test/feed.xml":    "http:// or https://",
+		"notes.example.test/feed.xml":          "http:// or https://",
+		"https://notes.example.test/gone.xml":  "The feed could not be fetched",
+		"https://notes.example.test/page.html": "did not return an RSS or Atom feed",
+	} {
+		rec := platformFeedAddress(g, addr)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s: %d, want a refusal with %q", addr, rec.Code, want)
+		}
+	}
+	if len(f.began) != 0 {
+		t.Errorf("a refused address began a run: %+v", f.began)
+	}
+}
+
+// The wizard has no allow-private switch: a feed on a private host is refused by the real fetcher.
+func TestPlatformImportFeedAddressRefusesPrivateHosts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(platformFeedFile)) }))
+	defer srv.Close()
+	g, f := platformRig(t)
+	rec := platformFeedAddress(g, srv.URL+"/feed.xml")
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "private or internal network") {
+		t.Fatalf("private host: %d", rec.Code)
+	}
+	if len(f.began) != 0 {
+		t.Errorf("a private host began a run: %+v", f.began)
+	}
+}
+
+func TestPlatformImportFileAndAddressTogetherAreRefused(t *testing.T) {
+	g, f := platformRig(t)
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	_ = mw.WriteField("_csrf", csrfValue)
+	_ = mw.WriteField("feed_url", "https://notes.example.test/feed.xml")
+	part, _ := mw.CreateFormFile("export", "notes.xml")
+	_, _ = part.Write([]byte(platformFeedFile))
+	_ = mw.Close()
+	req := httptest.NewRequest("POST", "/admin/settings/import/platforms", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+	rec := httptest.NewRecorder()
+	g.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "not both") || len(f.began) != 0 {
+		t.Fatalf("both: %d began %d", rec.Code, len(f.began))
+	}
+}
+
+// A chosen type's attributes are preselected by name and alias when their type fits.
+func TestPlatformFeedScanSuggestsAttributesByNameAndType(t *testing.T) {
+	g, f := platformFeedRig(t)
+	g.a.deps.Content.Entities.(*fakeEntities).addSchema(903, "Episodes", "episodes",
+		`{"type":"object","properties":{"enclosure_url":{"type":"string"},"audio_bytes":{"type":"integer"},"number":{"type":"integer"},"guid":{"type":"string"},"season":{"type":"string"}}}`, `{}`, false)
+	f.runs[pfID(9)].Platform.FeedFields = []string{"audio_url", "audio_length", "episode", "guid", "season"}
+	body := g.do("POST", "/admin/settings/import/feed/"+pfID(9).String()+"/start", "owner-token", url.Values{"schema": {"episodes"}, "action": {"fields"}}, nil).Body.String()
+	selected := func(field string) string {
+		sel := regexp.MustCompile(`(?s)<select[^>]*name="map_` + field + `".*?</select>`).FindString(body)
+		m := regexp.MustCompile(`<option value="([^"]*)" selected`).FindStringSubmatch(sel)
+		if m == nil {
+			t.Fatalf("no map_%s select", field)
+		}
+		return m[1]
+	}
+	for field, want := range map[string]string{"audio_url": "enclosure_url", "audio_length": "audio_bytes", "episode": "number", "guid": "guid", "season": ""} {
+		if got := selected(field); got != want {
+			t.Errorf("map_%s preselects %q, want %q", field, got, want)
+		}
 	}
 }
