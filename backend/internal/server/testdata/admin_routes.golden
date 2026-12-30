@@ -315,6 +315,7 @@ POST /admin/analytics/traffic/settings -> admin.(*Admin).handleTrafficSettings-f
 POST /admin/branches -> admin.(*Admin).handleBranchCreate-fm
 POST /admin/branches/switch -> admin.(*Admin).handleBranchSwitch-fm
 POST /admin/branches/{$} -> admin.(*Admin).handleBranchCreate-fm
+POST /admin/branches/{id}/preview-link -> admin.(*Admin).handleBranchPreviewLink-fm
 POST /admin/builder/blocks/{id}/detach -> admin.(*Admin).handleBlockDetach-fm
 POST /admin/builder/presets -> admin.(*Admin).handlePresetCreate-fm
 POST /admin/comments/bulk -> admin.(*Admin).handleCommentsBulk-fm
