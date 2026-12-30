@@ -39,7 +39,7 @@ func (s *Service) checkFeedCollision(ctx context.Context, slug string, prev, nex
 		return nil
 	}
 	if strings.TrimRight(st.ArchivePath, "/") == "" {
-		return settingsErr("feed", "settings.feed needs an archive_path other than /: the feed would be the site feed")
+		return settingsCodeErr("feed", SettingsFeedRoot, nil, "settings.feed needs an archive_path other than /: the feed would be the site feed")
 	}
 	if prev != nil {
 		ps := feedSettings(prev)
@@ -55,10 +55,10 @@ func (s *Service) checkFeedCollision(ctx context.Context, slug string, prev, nex
 		p := TypeFeedPath(st.ArchivePath, file)
 		for _, c := range snap.Configs() {
 			if c.SchemaSlug != slug && c.Feed && strings.TrimRight(c.ArchivePath, "/") == strings.TrimRight(st.ArchivePath, "/") {
-				return settingsErr("feed", "settings.feed: the %s feed already answers at %s", c.Name, p)
+				return settingsCodeErr("feed", SettingsFeedClashFeed, map[string]string{"name": c.Name, "path": p}, "settings.feed: the %s feed already answers at %s", c.Name, p)
 			}
 			if strings.TrimRight(c.ArchivePath, "/") == p {
-				return settingsErr("feed", "settings.feed: the %s archive already answers at %s", c.Name, p)
+				return settingsCodeErr("feed", SettingsFeedClashArchive, map[string]string{"name": c.Name, "path": p}, "settings.feed: the %s archive already answers at %s", c.Name, p)
 			}
 		}
 		cands := snap.Router().Resolve(p)
@@ -73,7 +73,7 @@ func (s *Service) checkFeedCollision(ctx context.Context, slug string, prev, nex
 			for _, ent := range rows {
 				if ent.Status == StatusPublished && ent.Schema != nil && slices.Contains(c.SchemaSlugs, ent.Schema.Slug) &&
 					(ent.ParentID != nil) == (c.Vars.Parent != "") {
-					return settingsErr("feed", "settings.feed: an entry or page already answers at %s", p)
+					return settingsCodeErr("feed", SettingsFeedClashEntry, map[string]string{"path": p}, "settings.feed: an entry or page already answers at %s", p)
 				}
 			}
 		}

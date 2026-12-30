@@ -3,6 +3,7 @@ package entity
 import (
 	"encoding/json/jsontext"
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/google/uuid"
@@ -33,7 +34,21 @@ func TestCreateSchemaFeedRefusedWhenEntryAtFeedPath(t *testing.T) {
 		var se *SettingsError
 		if !errors.As(err, &se) || se.Field != "feed" {
 			t.Errorf("%s: err = %v, want a feed SettingsError", file, err)
+			continue
 		}
+		if want := map[string]string{"path": "/changelog/" + file}; se.Code != SettingsFeedClashEntry || !maps.Equal(se.Args, want) {
+			t.Errorf("%s: code %q args %v, want %q %v", file, se.Code, se.Args, SettingsFeedClashEntry, want)
+		}
+	}
+}
+
+func TestCreateSchemaFeedAtRootIsCoded(t *testing.T) {
+	t.Parallel()
+	svc, _, _ := newTestService()
+	_, err := svc.CreateSchema(t.Context(), feedInput(`{`+feedTestPattern+`,"archive_path":"/","feed":true}`))
+	var se *SettingsError
+	if !errors.As(err, &se) || se.Code != SettingsFeedRoot || se.Args != nil {
+		t.Errorf("err = %v, want code %q", err, SettingsFeedRoot)
 	}
 }
 

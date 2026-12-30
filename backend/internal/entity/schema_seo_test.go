@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -279,4 +280,15 @@ func TestPatchSchemaSEOTxSitemapBuiltinAndValidation(t *testing.T) {
 			t.Errorf("%+v: err = %v, want SettingsError", sp, err)
 		}
 	}
+}
+
+func TestSettingsCodesSitemap(t *testing.T) {
+	t.Parallel()
+	svc, sr, _ := newTestService()
+	page := seedSchema(t, sr, func(s *EntitySchema) { s.Slug, s.IsBuiltin = "page", true })
+	over := 1.5
+	checkSettingsCode(t, "priority", svc.UpdateSchemaSEOSettings(context.Background(), page.ID, SchemaSEOPatch{Sitemap: &SchemaSitemapPatch{Priority: &over}}),
+		SettingsSitemapPriority, nil, "")
+	checkSettingsCode(t, "changefreq", svc.UpdateSchemaSEOSettings(context.Background(), page.ID, SchemaSEOPatch{Sitemap: &SchemaSitemapPatch{ChangeFreq: "sometimes"}}),
+		SettingsSitemapChangeFreq, map[string]string{"values": strings.Join(sitemapChangeFreqs, ", ")}, "")
 }
