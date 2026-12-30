@@ -88,3 +88,20 @@ func TestBlogAutosaveRefusalFollowsUserLanguage(t *testing.T) {
 		t.Errorf("autosave = %d %s, want JSON 403 holding %q", rec.Code, rec.Body.String(), want)
 	}
 }
+
+// The save flash of the writing editor is the pack's "Saved.", so the note a
+// take-over adds is not glued to English.
+func TestBlogSaveFlashFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	r := newBlogRig(t)
+	pseudoDefault(t, r.rig)
+	f := r.form(t)
+	f.Set("_op", "save")
+	rec := r.post(r.path(), f)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("save = %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+	}
+	if got, want := flashText(t, rec), i18ntest.Pseudo("Saved."); got != want {
+		t.Errorf("save flash = %q, want %q", got, want)
+	}
+}

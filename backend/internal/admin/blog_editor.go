@@ -801,7 +801,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 	}
 	updated.PublishedAt = e.PublishedAt
 	a.dropRecovery(r.Context(), actorID(r), e.ID)
-	msg, kind := "Saved.", "success"
+	msg, kind := a.T(r, msgEntitiesSaved), "success"
 	switch {
 	case e.Status == entity.StatusPublished && p.f.Status == string(entity.StatusPublished):
 		msg = "Updated."
