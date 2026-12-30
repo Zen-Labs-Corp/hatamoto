@@ -1242,7 +1242,7 @@ func (a *Admin) readEntityForm(r *http.Request, sc *entity.EntitySchema, prev ma
 		p.f.Errors["name"] = a.T(r, msgEntitiesSchemaInvalid)
 		return p
 	}
-	attrs, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{Prefix: attrPrefix, Location: a.siteLocation(r.Context())})
+	attrs, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{Prefix: attrPrefix, Location: a.siteLocation(r.Context()), Localizer: a.requestLocalizer(r)})
 	p.attrs, p.errs = attrs, errs
 	p.f.SEO.keepUnpostedSchema(r, prev)
 	p.f.SEO.keepUnpostedRobots(r, prev)
@@ -1287,7 +1287,7 @@ func (a *Admin) validateEntityForm(r *http.Request, p *posted, sc *entity.Entity
 	f.SEO.robotsErrors(l, f.Errors)
 	f.SEO.crumbErrors(l, f.Errors, p.picked, p.termsSet)
 	if raw, err := jsonx.Marshal(p.attrs); err == nil {
-		if verrs := schemaform.Validate(sc.Schema, raw); len(verrs) > 0 {
+		if verrs := schemaform.Validate(l, sc.Schema, raw); len(verrs) > 0 {
 			if p.errs == nil {
 				p.errs = schemaform.Errors{}
 			}

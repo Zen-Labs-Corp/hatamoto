@@ -9,9 +9,9 @@ const (
 
 // naiveToRFC3339 converts a datetime-local value to RFC 3339 in loc. Values that
 // are not naive (already RFC 3339, or anything else) come back unchanged for the
-// validator to judge. msg is set for a local time that does not exist (the
+// validator to judge. gap is set for a local time that does not exist (the
 // clocks skip it).
-func naiveToRFC3339(v string, loc *time.Location) (out, msg string) {
+func naiveToRFC3339(v string, loc *time.Location) (out string, gap bool) {
 	for _, layout := range []string{pickerMinutes, pickerSeconds} {
 		if len(v) != len(layout) {
 			continue
@@ -21,11 +21,11 @@ func naiveToRFC3339(v string, loc *time.Location) (out, msg string) {
 			continue
 		}
 		if t.Format(layout) != v {
-			return "", "That time does not exist in " + loc.String() + " (the clocks change then). Pick another"
+			return "", true
 		}
-		return t.Format(time.RFC3339), ""
+		return t.Format(time.RFC3339), false
 	}
-	return v, ""
+	return v, false
 }
 
 // pickerValue turns a stored RFC 3339 value into the datetime-local value in

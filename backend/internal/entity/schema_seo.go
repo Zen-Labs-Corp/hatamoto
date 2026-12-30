@@ -130,10 +130,11 @@ func patchSchemaSEOSettings(raw jsontext.Value, p SchemaSEOPatch) (jsontext.Valu
 // drops the object when nothing is left.
 func patchSitemapObject(obj map[string]jsontext.Value, sp SchemaSitemapPatch) error {
 	if pr := sp.Priority; pr != nil && (*pr < 0 || *pr > 1) {
-		return settingsErr("sitemap[priority]", "priority must be between 0 and 1")
+		return settingsCodeErr("sitemap[priority]", SettingsSitemapPriority, nil, "priority must be between 0 and 1")
 	}
 	if sp.ChangeFreq != "" && !slices.Contains(sitemapChangeFreqs, sp.ChangeFreq) {
-		return settingsErr("sitemap[changefreq]", "changefreq must be one of %s", strings.Join(sitemapChangeFreqs, ", "))
+		values := strings.Join(sitemapChangeFreqs, ", ")
+		return settingsCodeErr("sitemap[changefreq]", SettingsSitemapChangeFreq, map[string]string{"values": values}, "changefreq must be one of %s", values)
 	}
 	sm := map[string]jsontext.Value{}
 	if raw, ok := obj["sitemap"]; ok {

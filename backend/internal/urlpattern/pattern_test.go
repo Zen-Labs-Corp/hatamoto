@@ -204,3 +204,42 @@ func TestMatchDateAndPath(t *testing.T) {
 		}
 	}
 }
+
+func TestParseErrorCodes(t *testing.T) {
+	t.Parallel()
+	// PatternSlugAndPath has no input: whichever of {slug} and {path} comes
+	// first already fails as not last.
+	cases := []struct{ in, code, arg string }{
+		{"x", PatternStartSlash, ""},
+		{"/", PatternNeedsToken, ""},
+		{"/a//{slug}", PatternEmptySegment, ""},
+		{"/a{b}/{slug}", PatternBadSegment, "a{b}"},
+		{"/{year}/{year}/{slug}", PatternDuplicateToken, "{year}"},
+		{"/{slug}/a", PatternTokenNotLast, "{slug}"},
+		{"/{slug}/{path}", PatternTokenNotLast, "{slug}"},
+		{"/{parent}/{path}", PatternParentWithPath, ""},
+		{"/x/{year}", PatternNeedsToken, ""},
+	}
+	for _, c := range cases {
+		_, err := Parse(c.in)
+		var pe *PatternError
+		if !errors.As(err, &pe) {
+			t.Errorf("Parse(%q) err = %v, want a *PatternError", c.in, err)
+			continue
+		}
+		if pe.Code != c.code || pe.Arg != c.arg || pe.Pattern != c.in {
+			t.Errorf("Parse(%q) = %q/%q/%q, want %q/%q", c.in, pe.Pattern, pe.Code, pe.Arg, c.code, c.arg)
+		}
+		if !errors.Is(err, ErrInvalidPattern) {
+			t.Errorf("Parse(%q) does not wrap ErrInvalidPattern", c.in)
+		}
+	}
+	for in, want := range map[string]string{
+		"x":              `invalid url pattern "x": must start with '/'`,
+		"/{slug}/{path}": `invalid url pattern "/{slug}/{path}": {slug} must be the last segment`,
+	} {
+		if _, err := Parse(in); err == nil || err.Error() != want {
+			t.Errorf("Parse(%q) Error() = %v, want %q", in, err, want)
+		}
+	}
+}

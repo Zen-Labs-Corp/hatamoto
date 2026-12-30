@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"golang.org/x/net/html"
+	"hatamoto.dev/core/internal/i18n"
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/jsonx"
@@ -599,7 +600,7 @@ func TestValidateMessages(t *testing.T) {
 		"contact":{"type":"object","required":["phone"],"properties":{"phone":{"type":"string","title":"Phone number"}}},
 		"faqs":{"type":"array","items":{"type":"object","required":["q"],"properties":{"q":{"type":"string","title":"Question"}}}}}}`)
 	attrs := jsontext.Value(`{"title":"ab","slug":"NOPE","email":"x","age":10,"kind":"z","n":"str","tags":["a"],"contact":{},"faqs":[{"q":"ok"},{}]}`)
-	errs := Validate(schema, attrs)
+	errs := Validate(i18n.Localizer{}, schema, attrs)
 	want := map[string]string{
 		"title":         "Use at least 3 characters",
 		"slug":          "Slug is not in the expected format",
@@ -616,13 +617,13 @@ func TestValidateMessages(t *testing.T) {
 			t.Errorf("%s: got %v, want %q", path, errs[path], msg)
 		}
 	}
-	if errs2 := Validate(schema, jsontext.Value(`{"contact":{"phone":"1"},"title":"abcd"}`)); len(errs2) != 0 {
+	if errs2 := Validate(i18n.Localizer{}, schema, jsontext.Value(`{"contact":{"phone":"1"},"title":"abcd"}`)); len(errs2) != 0 {
 		t.Errorf("valid document reported errors: %v", errs2)
 	}
-	if e := Validate(schema, jsontext.Value(`{"title":"toolong!","contact":{"phone":"1"}}`)); len(e["title"]) == 0 || e["title"][0] != "Use at most 5 characters" {
+	if e := Validate(i18n.Localizer{}, schema, jsontext.Value(`{"title":"toolong!","contact":{"phone":"1"}}`)); len(e["title"]) == 0 || e["title"][0] != "Use at most 5 characters" {
 		t.Errorf("maxLength: %v", e)
 	}
-	if e := Validate(schema, jsontext.Value(`{"title":"abcd","contact":{"phone":"1"},"tags":["a","b","c","d"]}`)); len(e["tags"]) == 0 || e["tags"][0] != "Add at most 3" {
+	if e := Validate(i18n.Localizer{}, schema, jsontext.Value(`{"title":"abcd","contact":{"phone":"1"},"tags":["a","b","c","d"]}`)); len(e["tags"]) == 0 || e["tags"][0] != "Add at most 3" {
 		t.Errorf("maxItems: %v", e)
 	}
 }

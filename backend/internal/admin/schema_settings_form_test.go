@@ -225,13 +225,17 @@ func TestSchemaEditFeedErrorShownOnTheField(t *testing.T) {
 func TestSettingsMessageFeed(t *testing.T) {
 	t.Parallel()
 
-	for msg, want := range map[string]string{
-		"settings.feed requires settings.archive_path":                      "Set an archive address before turning on the feed.",
-		"settings.feed needs an archive_path other than /: the feed ...":    "Use an archive address other than / for the feed.",
-		"settings.feed: the Blog archive already answers at /blog/feed.xml": "The Blog archive already answers at /blog/feed.xml.",
+	for _, c := range []struct {
+		err  entity.SettingsError
+		want string
+	}{
+		{entity.SettingsError{Field: "feed", Code: entity.SettingsFeedArchive, Msg: "settings.feed requires settings.archive_path"}, "Set an archive address before turning on the feed."},
+		{entity.SettingsError{Field: "feed", Code: entity.SettingsFeedRoot, Msg: "settings.feed needs an archive_path other than /: the feed ..."}, "Use an archive address other than / for the feed."},
+		{entity.SettingsError{Field: "feed", Code: entity.SettingsFeedClashArchive, Msg: "settings.feed: the Blog archive already answers at /blog/feed.xml",
+			Args: map[string]string{"name": "Blog", "path": "/blog/feed.xml"}}, "The Blog archive already answers at /blog/feed.xml."},
 	} {
-		if got := settingsMessage(adminEnglish, &entity.SettingsError{Field: "feed", Msg: msg}); got != want {
-			t.Errorf("settingsMessage(%q) = %q, want %q", msg, got, want)
+		if got := settingsMessage(adminEnglish, &c.err); got != c.want {
+			t.Errorf("settingsMessage(%q) = %q, want %q", c.err.Msg, got, c.want)
 		}
 	}
 }

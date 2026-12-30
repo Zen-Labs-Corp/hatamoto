@@ -338,12 +338,12 @@ func TestSchemaErrorsFollowUserLanguage(t *testing.T) {
 
 	// two feed errors only the store reports (the fake has no feed check)
 	l := c.a.requestLocalizer(httptest.NewRequest("GET", "/admin", nil))
-	for msg, en := range map[string]string{
-		"settings.feed needs an archive_path other than /: the feed ...": "Use an archive address other than / for the feed.",
-		"settings.feed must be true or false":                            "Turn the feed on or off.",
+	for code, en := range map[string]string{
+		entity.SettingsFeedRoot: "Use an archive address other than / for the feed.",
+		entity.SettingsFeedBool: "Turn the feed on or off.",
 	} {
-		if got := settingsMessage(l, &entity.SettingsError{Field: "feed", Msg: msg}); got != i18ntest.Pseudo(en) {
-			t.Errorf("settingsMessage(%q) = %q, want the pseudo %q", msg, got, en)
+		if got := settingsMessage(l, &entity.SettingsError{Field: "feed", Code: code, Msg: "settings.feed ..."}); got != i18ntest.Pseudo(en) {
+			t.Errorf("settingsMessage(%q) = %q, want the pseudo %q", code, got, en)
 		}
 	}
 }

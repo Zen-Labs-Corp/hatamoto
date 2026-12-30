@@ -3,6 +3,8 @@ package entity
 import (
 	"encoding/json/jsontext"
 	"errors"
+	"maps"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -365,5 +367,60 @@ func TestValidateSchemaSettingsForWriteArchiveGroups(t *testing.T) {
 				t.Fatalf("err=%v want field %q", err, tc.wantErr)
 			}
 		})
+	}
+}
+
+func TestSettingsCodes(t *testing.T) {
+	t.Parallel()
+	const ok = `"attribute":"sort","divisor":1000,"path":"v{n}"`
+	long := func(n int) string { return strings.Repeat("x", n) }
+	cases := []struct {
+		name, settings string
+		code           string
+		args           map[string]string
+		errText        string // pinned when set
+	}{
+		{"archive title", `{"archive_title":"` + long(201) + `"}`, SettingsTooLong, map[string]string{"key": "archive_title", "max": "200"},
+			"invalid JSON schema: settings.archive_title must be at most 200 characters"},
+		{"crumb label", `{"archive_crumb_label":"` + long(201) + `"}`, SettingsTooLong, map[string]string{"key": "archive_crumb_label", "max": "200"}, ""},
+		{"archive description", `{"archive_description":"` + long(501) + `"}`, SettingsTooLong, map[string]string{"key": "archive_description", "max": "500"}, ""},
+		{"group title", `{"archive_path":"/i","archive_groups":{` + ok + `,"title":"` + long(201) + `"}}`, SettingsTooLong, map[string]string{"key": "archive_groups.title", "max": "200"}, ""},
+		{"group description", `{"archive_path":"/i","archive_groups":{` + ok + `,"description":"` + long(501) + `"}}`, SettingsTooLong, map[string]string{"key": "archive_groups.description", "max": "500"}, ""},
+		{"feed not bool", `{"archive_path":"/i","feed":"yes"}`, SettingsFeedBool, nil, ""},
+		{"feed without archive", `{"feed":true}`, SettingsFeedArchive, nil, ""},
+		{"modified_from", `{"modified_from":"9 bad"}`, SettingsAttrKey, map[string]string{"key": "modified_from"}, ""},
+		{"author_from", `{"author_from":"9 bad"}`, SettingsAttrKey, map[string]string{"key": "author_from"}, ""},
+		{"term_set_url", `{"term_set_url":"glossary"}`, SettingsTermSetURL, nil,
+			"invalid JSON schema: settings.term_set_url must start with '/' or be an http(s) URL"},
+		{"emit_webpage", `{"emit_webpage":"maybe"}`, SettingsNodeSwitch, map[string]string{"key": "emit_webpage", "on": strconv.Quote(string(NodeSwitchOn)), "off": strconv.Quote(string(NodeSwitchOff))}, ""},
+	}
+	for _, c := range cases {
+		err := ValidateSchemaSettingsForWrite(jsontext.Value(c.settings))
+		checkSettingsCode(t, c.name, err, c.code, c.args, c.errText)
+	}
+
+	withContent := jsontext.Value(`{"type":"object","properties":{"content":{"type":"string"}}}`)
+	checkSettingsCode(t, "editor person", ValidateEditorSetting(PersonSchemaSlug, withContent, jsontext.Value(`{"editor":"post"}`)),
+		SettingsEditorPerson, map[string]string{"editor": `"post"`},
+		`invalid JSON schema: settings.editor "post" cannot be used for the person type, which has its own form`)
+	checkSettingsCode(t, "editor content", ValidateEditorSetting("guide", jsontext.Value(`{}`), jsontext.Value(`{"editor":"post"}`)),
+		SettingsEditorContent, map[string]string{"editor": `"post"`}, "")
+}
+
+func checkSettingsCode(t *testing.T, name string, err error, code string, args map[string]string, errText string) {
+	t.Helper()
+	var se *SettingsError
+	if !errors.As(err, &se) {
+		t.Errorf("%s: err = %v, want a SettingsError", name, err)
+		return
+	}
+	if se.Code != code || !maps.Equal(se.Args, args) {
+		t.Errorf("%s: code %q args %v, want %q %v", name, se.Code, se.Args, code, args)
+	}
+	if !errors.Is(err, ErrInvalidSchema) {
+		t.Errorf("%s: err does not wrap ErrInvalidSchema", name)
+	}
+	if errText != "" && err.Error() != errText {
+		t.Errorf("%s: Error() = %q, want %q", name, err.Error(), errText)
 	}
 }

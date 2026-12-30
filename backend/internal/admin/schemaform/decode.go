@@ -2,13 +2,13 @@ package schemaform
 
 import (
 	"encoding/json/jsontext"
-	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -26,6 +26,12 @@ type decoder struct {
 	errs      Errors
 	keepEmpty bool // structural re-render: keep blank repeater items
 }
+
+// t is a message in the form's language (Options.Localizer; zero is English).
+func (d *decoder) t(id string, args ...i18n.Arg) string { return loc(d.opt.Localizer).T(id, args...) }
+
+// plural is a counted message in the form's language.
+func (d *decoder) plural(id string, n int) string { return loc(d.opt.Localizer).Plural(id, n) }
 
 func (d *decoder) errorf(path, msg string) {
 	if d.errs == nil {
@@ -117,7 +123,7 @@ func (d *decoder) node(name string, n *Node, readPath, errPath string, required 
 				return v, set
 			}
 		}
-		d.errorf(errPath, "Choose one of the options")
+		d.errorf(errPath, d.t(msgSfErrChooseOption))
 		return nil, untouched
 	case "text", "image", "textarea", "richtext", "html":
 		if !d.has(readPath) {
@@ -140,9 +146,9 @@ func (d *decoder) node(name string, n *Node, readPath, errPath string, required 
 					return p, set
 				}
 			}
-			out, msg := naiveToRFC3339(v, d.opt.Location)
-			if msg != "" {
-				d.errorf(errPath, msg)
+			out, gap := naiveToRFC3339(v, d.opt.Location)
+			if gap {
+				d.errorf(errPath, d.t(msgEntitiesTimeMissing, i18n.A("zone", d.opt.Location.String())))
 				return nil, untouched
 			}
 			v = out
@@ -159,14 +165,14 @@ func (d *decoder) node(name string, n *Node, readPath, errPath string, required 
 		if n.Type == "integer" {
 			i, err := strconv.ParseInt(v, 10, 64)
 			if err != nil {
-				d.errorf(errPath, "Enter a whole number")
+				d.errorf(errPath, d.t(msgSfErrWholeNumber))
 				return nil, untouched
 			}
 			return i, set
 		}
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {
-			d.errorf(errPath, "Enter a number")
+			d.errorf(errPath, d.t(msgSfErrNumber))
 			return nil, untouched
 		}
 		return f, set
@@ -204,18 +210,18 @@ func (d *decoder) node(name string, n *Node, readPath, errPath string, required 
 			}
 		}
 		if len(list) > MaxItems {
-			d.errorf(errPath, fmt.Sprintf("Add at most %d items", MaxItems))
+			d.errorf(errPath, d.plural(msgSfErrMaxList, MaxItems))
 			return nil, untouched
 		}
 		if k == "entityref" {
 			for _, id := range list {
 				if _, err := uuid.Parse(id); err != nil {
-					d.errorf(errPath, "Enter valid entity IDs")
+					d.errorf(errPath, d.t(msgSfErrEntityIDs))
 					return nil, untouched
 				}
 			}
 			if n.XMultiple != nil && !*n.XMultiple && len(list) > 1 {
-				d.errorf(errPath, "Choose only one")
+				d.errorf(errPath, d.t(msgSfErrOnlyOne))
 				return nil, untouched
 			}
 		}
@@ -345,7 +351,7 @@ func (d *decoder) repeater(n *Node, readPath, errPath string, pv any) (any, outc
 	}
 	idx, ok := d.indices(readPath)
 	if !ok {
-		d.errorf(errPath, fmt.Sprintf("Add at most %d items", MaxItems))
+		d.errorf(errPath, d.plural(msgSfErrMaxList, MaxItems))
 		return nil, untouched
 	}
 	it := n.Items
@@ -412,7 +418,7 @@ func (d *decoder) repeater(n *Node, readPath, errPath string, pv any) (any, outc
 	}
 	if added {
 		if len(items) >= MaxItems {
-			d.errorf(errPath, fmt.Sprintf("Add at most %d items", MaxItems))
+			d.errorf(errPath, d.plural(msgSfErrMaxList, MaxItems))
 		} else if scalar {
 			items = append(items, "")
 		} else {

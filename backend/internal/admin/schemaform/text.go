@@ -22,3 +22,43 @@ var (
 	_ = i18n.AM("admin.sf.secret_lost", "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin.")
 	_ = i18n.AM("admin.sf.clear_secret", "Clear the stored value")
 )
+
+// Messages of Decode and Validate (field errors), read through the form's
+// Localizer.
+var (
+	msgSfErrChooseOption = i18n.AM("admin.sf.err_choose_option", "Choose one of the options")
+	msgSfErrWholeNumber  = i18n.AM("admin.sf.err_whole_number", "Enter a whole number")
+	msgSfErrNumber       = i18n.AM("admin.sf.err_number", "Enter a number")
+	msgSfErrEntityIDs    = i18n.AM("admin.sf.err_entity_ids", "Enter valid entity IDs")
+	msgSfErrOnlyOne      = i18n.AM("admin.sf.err_only_one", "Choose only one")
+	msgSfErrMaxList      = i18n.AP("admin.sf.err_max_list", "Add at most {n} items", "one", "Add at most {n} item")
+)
+
+// Messages of Validate. A labelled sentence and its "This field" twin are two
+// whole ids; min and max length keep today's singular wording ("1 characters").
+var (
+	msgSfErrRequiredNamed = i18n.AM("admin.sf.err_required_named", "{label} is required")
+	msgSfErrRequired      = i18n.AM("admin.sf.err_required", "This field is required")
+	msgSfErrMinLength     = i18n.AP("admin.sf.err_min_length", "Use at least {n} characters", "one", "Use at least {n} characters")
+	msgSfErrMaxLength     = i18n.AP("admin.sf.err_max_length", "Use at most {n} characters", "one", "Use at most {n} characters")
+	msgSfErrPatternNamed  = i18n.AM("admin.sf.err_pattern_named", "{label} is not in the expected format")
+	msgSfErrPattern       = i18n.AM("admin.sf.err_pattern", "This field is not in the expected format")
+	msgSfErrEmail         = i18n.AM("admin.sf.err_email", "Enter a valid email address")
+	msgSfErrURL           = i18n.AM("admin.sf.err_url", "Enter a valid URL")
+	msgSfErrDate          = i18n.AM("admin.sf.err_date", "Enter a valid date")
+	msgSfErrTime          = i18n.AM("admin.sf.err_time", "Enter a valid time")
+	msgSfErrMinNumber     = i18n.AM("admin.sf.err_min_number", "Enter a number of at least {min}")
+	msgSfErrMaxNumber     = i18n.AM("admin.sf.err_max_number", "Enter a number of at most {max}")
+	msgSfErrYesNo         = i18n.AM("admin.sf.err_yes_no", "Choose yes or no")
+	msgSfErrList          = i18n.AM("admin.sf.err_list", "Enter a list")
+	msgSfErrObject        = i18n.AM("admin.sf.err_object", "Enter an object")
+	msgSfErrValidValue    = i18n.AM("admin.sf.err_valid_value", "Enter a valid value")
+	msgSfErrMinItems      = i18n.AP("admin.sf.err_min_items", "Add at least {n} items", "one", "Add at least {n} item")
+	msgSfErrMaxItems      = i18n.AP("admin.sf.err_max_items", "Add at most {n}", "one", "Add at most {n}")
+	msgSfErrInvalidNamed  = i18n.AM("admin.sf.err_invalid_named", "{label} is not valid")
+	msgSfErrInvalid       = i18n.AM("admin.sf.err_invalid", "This field is not valid")
+)
+
+// msgEntitiesTimeMissing is declared in internal/admin (entity_edit.go); an id
+// is declared once, so this refers to it by its string.
+const msgEntitiesTimeMissing = "admin.entities.time_missing"

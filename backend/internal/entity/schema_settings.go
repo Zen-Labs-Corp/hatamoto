@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -221,14 +222,44 @@ const (
 // SettingsError is a schema settings value that is not acceptable. Field names
 // the setting at fault ("url_pattern", "archive_path", "aliases", ...; empty
 // when the settings as a whole are malformed), so callers need not parse the
-// message.
-type SettingsError struct{ Field, Msg string }
+// message. Code names the rule that failed so a caller can word it in its own
+// language, and Args holds the values the message shows, exactly as Msg prints
+// them (quotes included). Code is "" for rules no form reaches. Msg is always
+// set and Error() reads from it.
+type SettingsError struct {
+	Field, Msg string
+	Code       string
+	Args       map[string]string
+}
+
+// Codes of SettingsError.
+const (
+	SettingsTooLong           = "too_long"           // Args: key, max
+	SettingsEditorPerson      = "editor_person"      // Args: editor (quoted)
+	SettingsEditorContent     = "editor_content"     // Args: editor (quoted)
+	SettingsFeedBool          = "feed_bool"          // settings.feed is not true or false
+	SettingsFeedArchive       = "feed_needs_archive" // settings.feed without an archive path
+	SettingsFeedRoot          = "feed_root"          // the archive path is /
+	SettingsFeedClashFeed     = "feed_clash_feed"    // Args: name, path
+	SettingsFeedClashArchive  = "feed_clash_archive" // Args: name, path
+	SettingsFeedClashEntry    = "feed_clash_entry"   // Args: path
+	SettingsAttrKey           = "attr_key"           // Args: key
+	SettingsTermSetURL        = "term_set_url"
+	SettingsNodeSwitch        = "node_switch"        // Args: key, on, off (quoted)
+	SettingsSitemapPriority   = "sitemap_priority"   // sitemap priority outside 0 to 1
+	SettingsSitemapChangeFreq = "sitemap_changefreq" // Args: values
+)
 
 func (e *SettingsError) Error() string { return ErrInvalidSchema.Error() + ": " + e.Msg }
 func (e *SettingsError) Unwrap() error { return ErrInvalidSchema }
 
 func settingsErr(field, format string, args ...any) error {
 	return &SettingsError{Field: field, Msg: fmt.Sprintf(format, args...)}
+}
+
+// settingsCodeErr is settingsErr with a Code and the Args its message shows.
+func settingsCodeErr(field, code string, args map[string]string, format string, a ...any) error {
+	return &SettingsError{Field: field, Msg: fmt.Sprintf(format, a...), Code: code, Args: args}
 }
 
 // URLSettings decodes Settings. An empty or null value yields zero settings.
@@ -280,13 +311,13 @@ func ValidateSchemaSettings(raw jsontext.Value) error {
 		}
 	}
 	if n := utf8.RuneCountInString(strings.TrimSpace(st.ArchiveTitle)); n > MaxArchiveTitleLen {
-		return settingsErr("archive_title", "settings.archive_title must be at most %d characters", MaxArchiveTitleLen)
+		return settingsCodeErr("archive_title", SettingsTooLong, map[string]string{"key": "archive_title", "max": strconv.Itoa(MaxArchiveTitleLen)}, "settings.archive_title must be at most %d characters", MaxArchiveTitleLen)
 	}
 	if n := utf8.RuneCountInString(strings.TrimSpace(st.ArchiveCrumbLabel)); n > MaxArchiveTitleLen {
-		return settingsErr("archive_crumb_label", "settings.archive_crumb_label must be at most %d characters", MaxArchiveTitleLen)
+		return settingsCodeErr("archive_crumb_label", SettingsTooLong, map[string]string{"key": "archive_crumb_label", "max": strconv.Itoa(MaxArchiveTitleLen)}, "settings.archive_crumb_label must be at most %d characters", MaxArchiveTitleLen)
 	}
 	if n := utf8.RuneCountInString(strings.TrimSpace(st.ArchiveDescription)); n > MaxArchiveDescriptionLen {
-		return settingsErr("archive_description", "settings.archive_description must be at most %d characters", MaxArchiveDescriptionLen)
+		return settingsCodeErr("archive_description", SettingsTooLong, map[string]string{"key": "archive_description", "max": strconv.Itoa(MaxArchiveDescriptionLen)}, "settings.archive_description must be at most %d characters", MaxArchiveDescriptionLen)
 	}
 	return nil
 }
@@ -329,10 +360,10 @@ func ValidateSchemaSettingsForWrite(raw jsontext.Value) error {
 	if v, ok := obj["feed"]; ok {
 		b := string(bytes.TrimSpace(v))
 		if b != "true" && b != "false" {
-			return settingsErr("feed", "settings.feed must be true or false")
+			return settingsCodeErr("feed", SettingsFeedBool, nil, "settings.feed must be true or false")
 		}
 		if b == "true" && st.ArchivePath == "" {
-			return settingsErr("feed", "settings.feed requires settings.archive_path")
+			return settingsCodeErr("feed", SettingsFeedArchive, nil, "settings.feed requires settings.archive_path")
 		}
 	}
 	if v, ok := obj["archive_limit"]; ok {
@@ -373,7 +404,7 @@ func validateStructuredData(obj map[string]jsontext.Value) error {
 			return err
 		}
 		if s != "" && !ValidAttrKey(s) {
-			return settingsErr(key, "settings.%s is not a valid attribute key", key)
+			return settingsCodeErr(key, SettingsAttrKey, map[string]string{"key": key}, "settings.%s is not a valid attribute key", key)
 		}
 	}
 	u, _, err := str("term_set_url")
@@ -381,7 +412,7 @@ func validateStructuredData(obj map[string]jsontext.Value) error {
 		return err
 	}
 	if u != "" && !validTermSetURL(u) {
-		return settingsErr("term_set_url", "settings.term_set_url must start with '/' or be an http(s) URL")
+		return settingsCodeErr("term_set_url", SettingsTermSetURL, nil, "settings.term_set_url must start with '/' or be an http(s) URL")
 	}
 	for _, key := range []string{"emit_webpage", "emit_breadcrumb"} {
 		s, _, err := str(key)
@@ -389,7 +420,7 @@ func validateStructuredData(obj map[string]jsontext.Value) error {
 			return err
 		}
 		if s != "" && s != string(NodeSwitchOn) && s != string(NodeSwitchOff) {
-			return settingsErr(key, "settings.%s must be empty, %q or %q", key, NodeSwitchOn, NodeSwitchOff)
+			return settingsCodeErr(key, SettingsNodeSwitch, map[string]string{"key": key, "on": strconv.Quote(string(NodeSwitchOn)), "off": strconv.Quote(string(NodeSwitchOff))}, "settings.%s must be empty, %q or %q", key, NodeSwitchOn, NodeSwitchOff)
 		}
 	}
 	return nil
@@ -433,11 +464,11 @@ func validateArchiveGroups(raw jsontext.Value, archivePath string) error {
 	}
 	for field, v := range map[string]string{"label": g.Label, "title": g.Title} {
 		if utf8.RuneCountInString(strings.TrimSpace(v)) > MaxArchiveTitleLen {
-			return settingsErr("archive_groups."+field, "settings.archive_groups.%s must be at most %d characters", field, MaxArchiveTitleLen)
+			return settingsCodeErr("archive_groups."+field, SettingsTooLong, map[string]string{"key": "archive_groups." + field, "max": strconv.Itoa(MaxArchiveTitleLen)}, "settings.archive_groups.%s must be at most %d characters", field, MaxArchiveTitleLen)
 		}
 	}
 	if utf8.RuneCountInString(strings.TrimSpace(g.Description)) > MaxArchiveDescriptionLen {
-		return settingsErr("archive_groups.description", "settings.archive_groups.description must be at most %d characters", MaxArchiveDescriptionLen)
+		return settingsCodeErr("archive_groups.description", SettingsTooLong, map[string]string{"key": "archive_groups.description", "max": strconv.Itoa(MaxArchiveDescriptionLen)}, "settings.archive_groups.description must be at most %d characters", MaxArchiveDescriptionLen)
 	}
 	return nil
 }
@@ -451,7 +482,7 @@ func ValidateEditorSetting(slug string, schema, settings jsontext.Value) error {
 		return nil
 	}
 	if slug == PersonSchemaSlug {
-		return settingsErr("editor", "settings.editor %q cannot be used for the person type, which has its own form", EditorPost)
+		return settingsCodeErr("editor", SettingsEditorPerson, map[string]string{"editor": strconv.Quote(EditorPost)}, "settings.editor %q cannot be used for the person type, which has its own form", EditorPost)
 	}
 	var decl struct {
 		Properties map[string]struct {
@@ -460,7 +491,7 @@ func ValidateEditorSetting(slug string, schema, settings jsontext.Value) error {
 	}
 	_ = jsonx.Unmarshal(schema, &decl, jsonx.StoredLoose)
 	if decl.Properties["content"].Type != "string" {
-		return settingsErr("editor", "settings.editor %q needs the schema to declare a string property named content", EditorPost)
+		return settingsCodeErr("editor", SettingsEditorContent, map[string]string{"editor": strconv.Quote(EditorPost)}, "settings.editor %q needs the schema to declare a string property named content", EditorPost)
 	}
 	return nil
 }

@@ -1877,6 +1877,22 @@
       "text": "Moving a published entry to another parent (Indent or Outdent) changes its URL; a redirect from the old address is added, as when an editor saves the change."
     },
     {
+      "id": "admin.entities.order_status_archived",
+      "text": "archived"
+    },
+    {
+      "id": "admin.entities.order_status_draft",
+      "text": "draft"
+    },
+    {
+      "id": "admin.entities.order_status_published",
+      "text": "published"
+    },
+    {
+      "id": "admin.entities.order_status_scheduled",
+      "text": "scheduled"
+    },
+    {
       "id": "admin.entities.order_title",
       "text": "Reorder {types}"
     },
@@ -10452,6 +10468,18 @@
       "text": "Turn the feed on or off."
     },
     {
+      "id": "admin.schemas.feed_clash_archive",
+      "text": "The {name} archive already answers at {path}."
+    },
+    {
+      "id": "admin.schemas.feed_clash_entry",
+      "text": "An entry or page already answers at {path}."
+    },
+    {
+      "id": "admin.schemas.feed_clash_feed",
+      "text": "The {name} feed already answers at {path}."
+    },
+    {
       "id": "admin.schemas.feed_needs_archive",
       "text": "Set an archive address before turning on the feed."
     },
@@ -10719,6 +10747,38 @@
       "text": "An entry can override this."
     },
     {
+      "id": "admin.schemas.pattern_bad_segment",
+      "text": "Segment {segment}: tokens must be a whole segment and one of {parent}, {slug}, {path}, {year}, {month}, {day}."
+    },
+    {
+      "id": "admin.schemas.pattern_dup_token",
+      "text": "Duplicate token {token}."
+    },
+    {
+      "id": "admin.schemas.pattern_empty_segment",
+      "text": "Empty segment."
+    },
+    {
+      "id": "admin.schemas.pattern_needs_token",
+      "text": "Must contain {slug} or {path}."
+    },
+    {
+      "id": "admin.schemas.pattern_parent_path",
+      "text": "{parent} is redundant with {path}."
+    },
+    {
+      "id": "admin.schemas.pattern_slug_or_path",
+      "text": "Use {slug} or {path}, not both."
+    },
+    {
+      "id": "admin.schemas.pattern_start_slash",
+      "text": "Must start with '/'."
+    },
+    {
+      "id": "admin.schemas.pattern_token_last",
+      "text": "{token} must be the last segment."
+    },
+    {
       "id": "admin.schemas.press_save",
       "text": "Press Save to check this pattern."
     },
@@ -10757,6 +10817,33 @@
     {
       "id": "admin.schemas.section_pages",
       "text": "Entities named like the archive address become section pages"
+    },
+    {
+      "id": "admin.schemas.set_attr_key",
+      "text": "Settings.{key} is not a valid attribute key."
+    },
+    {
+      "id": "admin.schemas.set_editor_content",
+      "text": "Settings.editor {editor} needs the schema to declare a string property named content."
+    },
+    {
+      "id": "admin.schemas.set_editor_person",
+      "text": "Settings.editor {editor} cannot be used for the person type, which has its own form."
+    },
+    {
+      "id": "admin.schemas.set_node_switch",
+      "text": "Settings.{key} must be empty, {on} or {off}."
+    },
+    {
+      "id": "admin.schemas.set_term_url",
+      "text": "Settings.term_set_url must start with '/' or be an http(s) URL."
+    },
+    {
+      "id": "admin.schemas.set_too_long",
+      "text": "Settings.{key} must be at most {n} characters.",
+      "plural": {
+        "one": "Settings.{key} must be at most {n} character."
+      }
     },
     {
       "id": "admin.schemas.sitemap_group",
@@ -11308,6 +11395,125 @@
     {
       "id": "admin.sf.entity_ids",
       "text": "Entity IDs, separated by commas"
+    },
+    {
+      "id": "admin.sf.err_choose_option",
+      "text": "Choose one of the options"
+    },
+    {
+      "id": "admin.sf.err_date",
+      "text": "Enter a valid date"
+    },
+    {
+      "id": "admin.sf.err_email",
+      "text": "Enter a valid email address"
+    },
+    {
+      "id": "admin.sf.err_entity_ids",
+      "text": "Enter valid entity IDs"
+    },
+    {
+      "id": "admin.sf.err_invalid",
+      "text": "This field is not valid"
+    },
+    {
+      "id": "admin.sf.err_invalid_named",
+      "text": "{label} is not valid"
+    },
+    {
+      "id": "admin.sf.err_list",
+      "text": "Enter a list"
+    },
+    {
+      "id": "admin.sf.err_max_items",
+      "text": "Add at most {n}",
+      "plural": {
+        "one": "Add at most {n}"
+      }
+    },
+    {
+      "id": "admin.sf.err_max_length",
+      "text": "Use at most {n} characters",
+      "plural": {
+        "one": "Use at most {n} characters"
+      }
+    },
+    {
+      "id": "admin.sf.err_max_list",
+      "text": "Add at most {n} items",
+      "plural": {
+        "one": "Add at most {n} item"
+      }
+    },
+    {
+      "id": "admin.sf.err_max_number",
+      "text": "Enter a number of at most {max}"
+    },
+    {
+      "id": "admin.sf.err_min_items",
+      "text": "Add at least {n} items",
+      "plural": {
+        "one": "Add at least {n} item"
+      }
+    },
+    {
+      "id": "admin.sf.err_min_length",
+      "text": "Use at least {n} characters",
+      "plural": {
+        "one": "Use at least {n} characters"
+      }
+    },
+    {
+      "id": "admin.sf.err_min_number",
+      "text": "Enter a number of at least {min}"
+    },
+    {
+      "id": "admin.sf.err_number",
+      "text": "Enter a number"
+    },
+    {
+      "id": "admin.sf.err_object",
+      "text": "Enter an object"
+    },
+    {
+      "id": "admin.sf.err_only_one",
+      "text": "Choose only one"
+    },
+    {
+      "id": "admin.sf.err_pattern",
+      "text": "This field is not in the expected format"
+    },
+    {
+      "id": "admin.sf.err_pattern_named",
+      "text": "{label} is not in the expected format"
+    },
+    {
+      "id": "admin.sf.err_required",
+      "text": "This field is required"
+    },
+    {
+      "id": "admin.sf.err_required_named",
+      "text": "{label} is required"
+    },
+    {
+      "id": "admin.sf.err_time",
+      "text": "Enter a valid time"
+    },
+    {
+      "id": "admin.sf.err_url",
+      "text": "Enter a valid URL"
+    },
+    {
+      "id": "admin.sf.err_valid_value",
+      "text": "Enter a valid value"
+    },
+    {
+      "id": "admin.sf.err_whole_number",
+      "text": "Enter a whole number"
+    },
+    {
+      "id": "admin.sf.err_yes_no",
+      "text": "Choose yes or no"
     },
     {
       "id": "admin.sf.item_count",

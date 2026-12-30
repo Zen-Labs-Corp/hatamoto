@@ -141,3 +141,24 @@ func TestOrderFollowsUserLanguage(t *testing.T) {
 		}
 	})
 }
+
+func TestOrderStatusFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	c := newContentRig(t)
+	pseudoDefault(t, c.rig)
+	for i, st := range []entity.EntityStatus{entity.StatusDraft, entity.StatusPublished, entity.StatusScheduled, entity.StatusArchived} {
+		c.ents.addEntity(90+i, c.service, "Status "+string(st), "status-"+string(st), st, `{"summary":"x"}`, t0.Add(time.Duration(i)*time.Minute))
+	}
+	body := c.get(t, "owner-token", "/admin/entities/order?type=service", "")
+	for i, st := range []string{"draft", "published", "scheduled", "archived"} {
+		row := body[strings.Index(body, `id="row-`+fid(90+i).String()+`"`):]
+		row = row[:strings.Index(row, "</tr>")]
+		wantAt(t, row, `<td data-label="`+i18ntest.Pseudo("Status")+`">`, st, `</td>`)
+	}
+	if got := orderStatusText(adminEnglish, "published"); got != "published" {
+		t.Errorf("English status = %q, want it lower case as before", got)
+	}
+	if got := orderStatusText(adminEnglish, "unlisted"); got != "unlisted" {
+		t.Errorf("unknown status = %q, want it passed through", got)
+	}
+}
