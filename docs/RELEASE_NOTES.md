@@ -27,7 +27,7 @@
 - **What.** A fact shows the value in the language of the page, then in the default language. In a past-date view it shows the value of that date.
 - **What.** In structured data, `x-schema-org-from` on a property that points at another entry prints a value from that entry, such as a venue's address as an event's location. It goes one reference deep and applies to the JSON-LD of the page.
 - **What.** The **Used in** card and the CDN purge now include pages that embed a fact of the entry. A fact inside a reusable block does not purge the pages that use the block.
-- **Compatibility.** An older binary shows nothing where a fact is: its sanitiser drops the span attributes, and it does not know the `fact` block.
+- **Compatibility.** An older binary shows nothing where a fact is: its sanitiser drops the span attributes, and it does not know the `fact` block. If you roll back to an older release, saving a page that has facts there removes them for good, and they do not come back when you upgrade again. Do not edit such pages on the older release.
 - **Migration.** None. **Rollback floor:** unchanged.
 
 ## Next release: see where an entry is used before you save it
