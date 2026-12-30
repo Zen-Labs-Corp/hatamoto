@@ -163,7 +163,8 @@ func apache(in Input, rules []rule) string {
 		w("\tRewriteCond %%{QUERY_STRING} (^|&)%s=[^&] [OR]", previewName)
 		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;] [OR]", previewName)
 		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;] [OR]", asOfName)
-		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", previewSiteName) // last bypass cond: no [OR]
+		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;] [OR]", previewSiteName)
+		w("\tRewriteCond %%{HTTP_COOKIE} (^|;\\s*)%s=[^;]", branchName) // last bypass cond: no [OR]
 		rawPath()
 		w("\tRewriteRule ^ %s%%1 [P,NE,L]", upstream)
 		for _, p := range in.Proxy {

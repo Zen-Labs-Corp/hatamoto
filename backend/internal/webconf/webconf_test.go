@@ -707,6 +707,9 @@ func TestGoldensPassAsOfCookieToHatamoto(t *testing.T) {
 	if !strings.Contains(caddy, "\t@hatamoto_as_of_cookie header_regexp Cookie (^|;\\s*)hm_as_of=\n\thandle @hatamoto_as_of_cookie {\n\t\treverse_proxy 127.0.0.1:8090\n") {
 		t.Error("caddy same host does not proxy the hm_as_of cookie to Hatamoto")
 	}
+	if !strings.Contains(caddy, "\t@hatamoto_branch header_regexp Cookie (^|;\\s*)hm_branch=\n\thandle @hatamoto_branch {\n\t\treverse_proxy 127.0.0.1:8090\n") {
+		t.Error("caddy same host does not proxy the hm_branch cookie to Hatamoto")
+	}
 	if !strings.Contains(caddy, "\t@hatamoto_preview_site header_regexp Cookie (^|;\\s*)hm_preview=\n\thandle @hatamoto_preview_site {") {
 		t.Error("caddy same host does not proxy the hm_preview cookie to Hatamoto")
 	}
@@ -714,14 +717,17 @@ func TestGoldensPassAsOfCookieToHatamoto(t *testing.T) {
 	if got := strings.Count(nginx, "if ($cookie_hm_preview != \"\") {\n\t\t\treturn 418;"); got != 5 {
 		t.Errorf("nginx hm_preview bypasses = %d, want 5", got)
 	}
+	if got := strings.Count(nginx, "if ($cookie_hm_branch != \"\") {\n\t\t\treturn 418;"); got != 5 {
+		t.Errorf("nginx hm_branch bypasses = %d, want 5", got)
+	}
 	n := strings.Count(nginx, "if ($cookie_hm_as_of != \"\") {\n\t\t\treturn 418;")
 	if p := strings.Count(nginx, "if ($cookie_hm_theme_preview != \"\") {"); n != p || n != 5 {
 		t.Errorf("nginx hm_as_of bypasses = %d, theme preview bypasses = %d, want 5 each", n, p)
 	}
 	apache := read("apache-samehost.golden")
-	want := "RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_theme_preview=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_as_of=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_preview=[^;]\n\tRewriteCond %{THE_REQUEST}"
+	want := "RewriteCond %{QUERY_STRING} (^|&)hm_theme_preview=[^&] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_theme_preview=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_as_of=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_preview=[^;] [OR]\n\tRewriteCond %{HTTP_COOKIE} (^|;\\s*)hm_branch=[^;]\n\tRewriteCond %{THE_REQUEST}"
 	if !strings.Contains(apache, want) {
-		t.Error("apache same host lacks the hm_as_of and hm_preview conditions as the last bypass lines")
+		t.Error("apache same host lacks the hm_as_of, hm_preview and hm_branch conditions as the last bypass lines")
 	}
 	for _, g := range []string{"caddy-liveorigin.golden", "nginx-liveorigin.golden", "apache-liveorigin.golden"} {
 		if strings.Contains(read(g), "hm_as_of") {
