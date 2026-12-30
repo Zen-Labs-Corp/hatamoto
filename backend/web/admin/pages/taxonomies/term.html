@@ -11,7 +11,7 @@
 {{template "hm/field" dict "ID" "description" "Name" "description" "Label" "Description" "Control" "textarea" "Rows" 3 "Value" .Desc "Error" (index .Errors "description")}}
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "ID" "seo" "Title" "Search appearance"}}
-{{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "Noun" "term" "AnalyzeURL" "" "Include" "#hm-termform" "NoHeading" true}}
+{{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "AnalyzeURL" "" "Include" "#hm-termform" "NoHeading" true}}
 {{template "hm/card-end"}}
 <div class="hm-savebar">{{template "hm/button" dict "Label" "Cancel" "Href" .Back}}{{template "hm/button" dict "Label" "Merge into another term" "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}</div>
 </form>{{with .Locales}}

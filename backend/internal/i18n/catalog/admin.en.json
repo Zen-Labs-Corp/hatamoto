@@ -11629,16 +11629,175 @@
       "text": "Turn on"
     },
     {
+      "id": "admin.seo.aeo_heading",
+      "text": "Answerability (AEO)"
+    },
+    {
+      "id": "admin.seo.aeo_intro",
+      "text": "How easily an assistant can quote this page."
+    },
+    {
+      "id": "admin.seo.breadcrumb_list",
+      "text": "BreadcrumbList"
+    },
+    {
+      "id": "admin.seo.breadcrumb_list_help",
+      "text": "The visible breadcrumb does not change."
+    },
+    {
+      "id": "admin.seo.canonical_address",
+      "text": "Canonical address"
+    },
+    {
+      "id": "admin.seo.canonical_help",
+      "text": "Only when this {noun} also lives at another address."
+    },
+    {
       "id": "admin.seo.canonical_url",
       "text": "Canonical URL"
+    },
+    {
+      "id": "admin.seo.card_label",
+      "text": "Share card preview"
+    },
+    {
+      "id": "admin.seo.checking",
+      "text": "Checking"
+    },
+    {
+      "id": "admin.seo.checks_heading",
+      "text": "SEO checks"
+    },
+    {
+      "id": "admin.seo.checks_pass",
+      "text": "{pass} of {n} checks pass",
+      "plural": {
+        "one": "{pass} of {n} checks pass"
+      }
+    },
+    {
+      "id": "admin.seo.chk_direct_answers",
+      "text": "Short direct answers"
+    },
+    {
+      "id": "admin.seo.chk_faq",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.seo.chk_headings",
+      "text": "Headings"
+    },
+    {
+      "id": "admin.seo.chk_image_alt",
+      "text": "Image descriptions"
+    },
+    {
+      "id": "admin.seo.chk_keyword_description",
+      "text": "Keyword in description"
+    },
+    {
+      "id": "admin.seo.chk_keyword_heading",
+      "text": "Keyword in a subheading"
+    },
+    {
+      "id": "admin.seo.chk_keyword_intro",
+      "text": "Keyword in first paragraph"
+    },
+    {
+      "id": "admin.seo.chk_keyword_slug",
+      "text": "Keyword in address"
+    },
+    {
+      "id": "admin.seo.chk_keyword_title",
+      "text": "Keyword in title"
+    },
+    {
+      "id": "admin.seo.chk_keyword_use",
+      "text": "Keyword use"
+    },
+    {
+      "id": "admin.seo.chk_lead",
+      "text": "Opening summary"
+    },
+    {
+      "id": "admin.seo.chk_length",
+      "text": "Length"
+    },
+    {
+      "id": "admin.seo.chk_links_external",
+      "text": "External links"
+    },
+    {
+      "id": "admin.seo.chk_links_internal",
+      "text": "Internal links"
+    },
+    {
+      "id": "admin.seo.chk_llms",
+      "text": "llms.txt"
+    },
+    {
+      "id": "admin.seo.chk_question_headings",
+      "text": "Question headings"
+    },
+    {
+      "id": "admin.seo.chk_readability",
+      "text": "Readability"
+    },
+    {
+      "id": "admin.seo.choose_library",
+      "text": "Choose from library"
+    },
+    {
+      "id": "admin.seo.crawler",
+      "text": "Crawler version"
+    },
+    {
+      "id": "admin.seo.crawler_help",
+      "text": "When Serve crawler versions is on in SEO settings, AI crawlers get a plain fact sheet at this address. People and search engines still get the page."
+    },
+    {
+      "id": "admin.seo.crawler_preview",
+      "text": "Preview the crawler version"
+    },
+    {
+      "id": "admin.seo.crawler_preview_aria",
+      "text": "Preview the crawler version (opens in a new tab)"
+    },
+    {
+      "id": "admin.seo.crawler_save_first",
+      "text": "Save with the switch on to preview it."
+    },
+    {
+      "id": "admin.seo.crumb_title",
+      "text": "Breadcrumb title"
+    },
+    {
+      "id": "admin.seo.crumb_title_help",
+      "text": "A shorter name for this {noun} in the breadcrumb trail. Empty uses its name."
     },
     {
       "id": "admin.seo.custom_jsonld",
       "text": "Custom JSON-LD"
     },
     {
+      "id": "admin.seo.custom_jsonld_help",
+      "text": "Must be valid JSON with @context and @type. Max 16 KB. It is added next to the generated data, never merged into it."
+    },
+    {
+      "id": "admin.seo.custom_jsonld_label",
+      "text": "Custom JSON-LD (added alongside)"
+    },
+    {
       "id": "admin.seo.description",
       "text": "SEO description"
+    },
+    {
+      "id": "admin.seo.description_help",
+      "text": "A short summary for search results. About 155 characters."
+    },
+    {
+      "id": "admin.seo.drawer_unavailable",
+      "text": "Page checks unavailable right now. Try Re-analyse."
     },
     {
       "id": "admin.seo.err_canonical",
@@ -11673,6 +11832,42 @@
       "text": "\"Use this title exactly\" needs an SEO title; it was not saved."
     },
     {
+      "id": "admin.seo.hide_sitemap",
+      "text": "Hide from sitemap (page stays indexable)"
+    },
+    {
+      "id": "admin.seo.image_preview_max",
+      "text": "Maximum image preview"
+    },
+    {
+      "id": "admin.seo.keyword",
+      "text": "Focus keyword"
+    },
+    {
+      "id": "admin.seo.keyword_help",
+      "text": "The phrase this {noun} should rank for. The checks below look for it."
+    },
+    {
+      "id": "admin.seo.llms",
+      "text": "Include in /llms.txt"
+    },
+    {
+      "id": "admin.seo.llms_help",
+      "text": "Lists this {noun} for AI assistants that read /llms.txt."
+    },
+    {
+      "id": "admin.seo.mark_could_be_better",
+      "text": "Could be better"
+    },
+    {
+      "id": "admin.seo.mark_good",
+      "text": "Good"
+    },
+    {
+      "id": "admin.seo.mark_needs_work",
+      "text": "Needs work"
+    },
+    {
       "id": "admin.seo.max_image_preview",
       "text": "Max image preview"
     },
@@ -11681,16 +11876,124 @@
       "text": "Max snippet"
     },
     {
+      "id": "admin.seo.no_description",
+      "text": "No description yet."
+    },
+    {
+      "id": "admin.seo.no_structured_data",
+      "text": "No structured data can be built until the entry has a name."
+    },
+    {
+      "id": "admin.seo.noarchive",
+      "text": "Ask search engines not to show a cached copy"
+    },
+    {
+      "id": "admin.seo.node_default_auto",
+      "text": "Use schema default (Auto)"
+    },
+    {
+      "id": "admin.seo.node_default_off",
+      "text": "Use schema default (Off)"
+    },
+    {
+      "id": "admin.seo.node_default_on",
+      "text": "Use schema default (On)"
+    },
+    {
+      "id": "admin.seo.node_off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.seo.node_on",
+      "text": "On"
+    },
+    {
+      "id": "admin.seo.nofollow",
+      "text": "Ask search engines not to follow links on this {noun}"
+    },
+    {
+      "id": "admin.seo.noindex",
+      "text": "Ask search engines not to list this {noun}"
+    },
+    {
+      "id": "admin.seo.nosnippet",
+      "text": "Ask search engines not to show a text snippet"
+    },
+    {
+      "id": "admin.seo.noun_term",
+      "text": "term"
+    },
+    {
+      "id": "admin.seo.panel_heading",
+      "text": "SEO"
+    },
+    {
       "id": "admin.seo.primary_auto",
       "text": "Automatic (first category)"
+    },
+    {
+      "id": "admin.seo.primary_term",
+      "text": "Primary term"
+    },
+    {
+      "id": "admin.seo.primary_term_help",
+      "text": "The term shown in the breadcrumb trail when the site shows one. Save after ticking terms to pick from them."
+    },
+    {
+      "id": "admin.seo.schema_default_fixed",
+      "text": "Use type default (the type's schema)"
+    },
+    {
+      "id": "admin.seo.schema_default_type",
+      "text": "Use type default ({type})"
     },
     {
       "id": "admin.seo.schema_type",
       "text": "Schema type"
     },
     {
+      "id": "admin.seo.schema_type_help",
+      "text": "Overrides the type of this {noun}'s structured data. It has no effect on types whose markup comes from a plugin."
+    },
+    {
+      "id": "admin.seo.score_label",
+      "text": "SEO score"
+    },
+    {
+      "id": "admin.seo.search_checks",
+      "text": "Search checks"
+    },
+    {
+      "id": "admin.seo.serp_description",
+      "text": "Description"
+    },
+    {
+      "id": "admin.seo.serp_heading",
+      "text": "Search result preview"
+    },
+    {
+      "id": "admin.seo.serp_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.seo.site_name",
+      "text": "Site name"
+    },
+    {
+      "id": "admin.seo.snippet_length",
+      "text": "Maximum snippet length"
+    },
+    {
+      "id": "admin.seo.snippet_length_help",
+      "text": "Characters. Empty uses the site default, -1 means no limit."
+    },
+    {
       "id": "admin.seo.social_description",
       "text": "Social description"
+    },
+    {
+      "id": "admin.seo.social_description_help",
+      "text": "Empty uses the SEO description."
     },
     {
       "id": "admin.seo.social_image",
@@ -11701,12 +12004,75 @@
       "text": "Social title"
     },
     {
+      "id": "admin.seo.social_title_help",
+      "text": "Shown when the page is shared. Empty uses the title template for this type."
+    },
+    {
+      "id": "admin.seo.structured_data",
+      "text": "Structured data: {type}"
+    },
+    {
+      "id": "admin.seo.tab_advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.seo.tab_schema",
+      "text": "Schema"
+    },
+    {
+      "id": "admin.seo.tab_search",
+      "text": "Search"
+    },
+    {
+      "id": "admin.seo.tab_social",
+      "text": "Social"
+    },
+    {
+      "id": "admin.seo.tabs_label",
+      "text": "SEO settings"
+    },
+    {
+      "id": "admin.seo.term_jsonld_note",
+      "text": "The public archive page adds its own structured data: a collection page and breadcrumbs."
+    },
+    {
       "id": "admin.seo.title",
       "text": "SEO title"
     },
     {
+      "id": "admin.seo.title_exact",
+      "text": "Use this title exactly as written"
+    },
+    {
+      "id": "admin.seo.title_exact_help",
+      "text": "Don't add \"{suffix}\""
+    },
+    {
       "id": "admin.seo.title_exact_short",
       "text": "Exact title"
+    },
+    {
+      "id": "admin.seo.title_help",
+      "text": "Shown in search results. About 60 characters."
+    },
+    {
+      "id": "admin.seo.to_fix",
+      "text": "{n} to fix",
+      "plural": {
+        "one": "{n} to fix"
+      }
+    },
+    {
+      "id": "admin.seo.untitled",
+      "text": "Untitled"
+    },
+    {
+      "id": "admin.seo.webpage",
+      "text": "WebPage"
+    },
+    {
+      "id": "admin.seo.webpage_help",
+      "text": "Print the default WebPage data for this {noun}, or not."
     },
     {
       "id": "admin.sf.add_item",

@@ -235,11 +235,10 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 227,
+      "total": 226,
       "files": {
         "blogedit.html": 106,
         "builder.html": 116,
-        "builderseo.html": 1,
         "edit.html": 2,
         "list.html": 1,
         "translations.html": 1
@@ -499,7 +498,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 567,
+      "total": 491,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -536,7 +535,6 @@
         "pluginsnav.html": 2,
         "profilefields.html": 13,
         "secretbanner.html": 3,
-        "seopanel.html": 76,
         "sharepreview.html": 12,
         "stat.html": 4,
         "steps.html": 3,

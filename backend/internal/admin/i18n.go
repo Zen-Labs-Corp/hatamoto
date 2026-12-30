@@ -175,6 +175,12 @@ func adminLocalizerOf(v any) i18n.Localizer {
 		if p != nil {
 			return orEnglish(p.L)
 		}
+	case seoPanel:
+		return orEnglish(p.L)
+	case *seoPanel:
+		if p != nil {
+			return orEnglish(p.L)
+		}
 	case ui.Pagination:
 		return orEnglish(p.L)
 	case *ui.Pagination:

@@ -408,9 +408,10 @@ func (a *Admin) renderTermEdit(w http.ResponseWriter, r *http.Request, status in
 		in.BaseURL = a.deps.BaseURL(r)
 	}
 	a.withSEOSettings(r, &in, "")
-	f.Panel = buildPanel(in)
+	l := a.requestLocalizer(r)
+	f.Panel = buildPanel(l, in, l.T(msgSEONounTerm))
 	f.Locales = a.termLocalesFor(r, t)
-	f.Panel.JSONLDNote = "The public archive page adds its own structured data: a collection page and breadcrumbs."
+	f.Panel.JSONLDNote = l.T(msgSEOTermJSONLDNote)
 	v := a.NewView(w, r, "Edit "+t.Name)
 	v.Data = f
 	v.Width = "narrow"

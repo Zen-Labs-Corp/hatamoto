@@ -299,7 +299,7 @@ func TestBlogPanelCountsMatchTheChecks(t *testing.T) {
 		"weak": {Title: "Go", Slug: "go", Content: "<p>short</p>"},
 		"good": {Title: "Go servers in production: a guide", MetaDescription: strings.Repeat("Ship Go servers with confidence. ", 4), Slug: "go-servers-guide", Keyword: "Go servers", InLLMs: true, Content: postBody + strings.Repeat("<p>More words to read here.</p>", 80)},
 	} {
-		p := buildPanel(in)
+		p := buildPanel(adminEnglish, in, "post")
 		all := append(append([]seoCheck{{Status: p.SERP.TitleStatus}, {Status: p.SERP.DescStatus}}, p.SEO...), p.Answer...)
 		var pass, warn, fail int
 		for _, c := range all {
@@ -321,7 +321,7 @@ func TestBlogPanelCountsMatchTheChecks(t *testing.T) {
 func TestBlogPanelFor(t *testing.T) {
 	t.Parallel()
 
-	p := buildPanel(seoInput{Title: "Go", Slug: "go", Content: "<p>short</p>", InLLMs: false})
+	p := buildPanel(adminEnglish, seoInput{Title: "Go", Slug: "go", Content: "<p>short</p>", InLLMs: false}, "post")
 	status := func(cs []seoCheck, id string) string {
 		for _, c := range cs {
 			if c.ID == id {
@@ -334,11 +334,11 @@ func TestBlogPanelFor(t *testing.T) {
 		status(p.Answer, "question-headings") != checkWarn || status(p.Answer, "faq") != checkWarn || status(p.Answer, "llms") != checkWarn {
 		t.Errorf("weak draft: %+v", p)
 	}
-	good := buildPanel(seoInput{
+	good := buildPanel(adminEnglish, seoInput{
 		Title: "Go servers in production: a guide", MetaDescription: strings.Repeat("Ship Go servers with confidence. ", 4), Slug: "go-servers-guide", Keyword: "Go servers", InLLMs: true, Published: true,
 		BaseURL: "https://example.test", Path: "/blog/x",
 		Content: postBody + strings.Repeat("<p>More words to read here.</p>", 80),
-	})
+	}, "post")
 	for id, want := range map[string]string{"keyword-title": checkPass, "keyword-intro": checkPass, "keyword-description": checkPass, "keyword-slug": checkPass, "headings": checkPass, "links-internal": checkPass, "links-external": checkPass, "image-alt": checkFail} {
 		if got := status(good.SEO, id); got != want {
 			t.Errorf("%s = %s, want %s", id, got, want)
@@ -352,15 +352,15 @@ func TestBlogPanelFor(t *testing.T) {
 	if good.SERP.URL != "https://example.test/blog/x" || good.SERP.DescStatus != checkPass || good.FAQ != 1 {
 		t.Errorf("serp: %+v", good.SERP)
 	}
-	long := buildPanel(seoInput{Content: "<h2>What is it?</h2><p>" + strings.Repeat("word ", 90) + "</p>"})
+	long := buildPanel(adminEnglish, seoInput{Content: "<h2>What is it?</h2><p>" + strings.Repeat("word ", 90) + "</p>"}, "post")
 	if status(long.Answer, "direct-answers") != checkWarn {
 		t.Error("a long paragraph under a question is not a direct answer")
 	}
-	faqOnly := buildPanel(seoInput{Content: `<p>Intro</p><div class="faq"><div class="faq-item"><h3 class="faq-q">Is it?</h3><div class="faq-a"><p>Yes.</p></div></div></div>`})
+	faqOnly := buildPanel(adminEnglish, seoInput{Content: `<p>Intro</p><div class="faq"><div class="faq-item"><h3 class="faq-q">Is it?</h3><div class="faq-a"><p>Yes.</p></div></div></div>`}, "post")
 	if status(faqOnly.SEO, "headings") != checkPass || status(faqOnly.Answer, "question-headings") != checkWarn {
 		t.Errorf("FAQ questions are not outline headings: %+v", faqOnly)
 	}
-	skip := buildPanel(seoInput{Content: "<h2>One</h2><h4>Skipped</h4>"})
+	skip := buildPanel(adminEnglish, seoInput{Content: "<h2>One</h2><h4>Skipped</h4>"}, "post")
 	if status(skip.SEO, "headings") != checkWarn {
 		t.Error("skipped heading level")
 	}
