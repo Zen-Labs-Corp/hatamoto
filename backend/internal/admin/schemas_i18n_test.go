@@ -236,6 +236,7 @@ func TestSchemaListFollowsUserLanguage(t *testing.T) {
 	wantAt(t, body, `data-label="`+i18ntest.Pseudo("Address pattern")+`">`, "Default", "</td>")
 	wantAt(t, body, `role="menuitem" href="/admin/settings/types/`+fid(1).String()+`">`, "Edit", "</a>")
 	wantAt(t, body, `data-hm-danger>`, "Delete", "</a>")
+	wantAt(t, body, `hm-table__actions"><span class="hm-visually-hidden">`, "Actions", "</span>")
 	wantAt(t, body, `data-hm-confirm-label="`, "Delete entity type", `"`)
 	confirm := template.HTMLEscapeString(i18n.Format(i18ntest.Pseudo("“{name}” will be deleted. This only works while no entities use it."), i18n.A("name", "Service")))
 	if !strings.Contains(body, `data-hm-confirm="`+confirm+`"`) {
