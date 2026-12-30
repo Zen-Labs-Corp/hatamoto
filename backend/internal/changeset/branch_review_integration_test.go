@@ -5,66 +5,42 @@ package changeset
 import (
 	"testing"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
-// TestBranchChangesetNotInReviewQueue checks that a branch's changeset is
-// invisible to the review queue and to the one-pending-edit rule.
-func TestBranchChangesetNotInReviewQueue(t *testing.T) {
+// TestBranchReviewSetAndReset checks that a branch changeset takes a review, keeps its decisions apart and goes back to none.
+func TestBranchReviewSetAndReset(t *testing.T) {
 	f := newFixture(t)
-	id := f.liveEntity("br-" + f.tag)
-	stages := []StageSpec{{Name: "Review", Group: "reviewers"}}
-
-	// Control: a normal review edit of another object is listed.
-	ctrlTarget := f.liveEntity("rc-" + f.tag)
-	ctrlIt := f.branchEntityItem(ctrlTarget, "c")
-	ctrl, err := f.eng.SubmitEdit(f.ctx, EditOptions{Requester: "user-c", Stages: stages}, ctrlIt)
+	cs, err := f.eng.BeginEdit(f.ctx, EditOptions{Requester: "owner-1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	cs, err := f.eng.BeginEdit(f.ctx, EditOptions{Requester: "branch-owner", Stages: stages})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.db.Pool().Exec(f.ctx, `INSERT INTO hatamoto_branches (name, changeset_id) VALUES ($1, $2)`, "q-"+uuid.NewString()[:8], cs); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _, _ = f.db.Pool().Exec(f.ctx, `DELETE FROM hatamoto_branches WHERE changeset_id = $1`, cs) })
-	if _, err := f.eng.StageBranch(f.ctx, cs, BranchSave{Item: f.branchEntityItem(id, "b"), By: uuid.New()}); err != nil {
-		t.Fatal(err)
-	}
-
-	pending, err := f.eng.PendingStages(f.ctx, 100000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sawCtrl bool
-	for _, p := range pending {
-		sawCtrl = sawCtrl || p.ID == ctrl
-		if p.ID == cs {
-			t.Error("PendingStages lists the branch changeset")
+	f.stage(cs, f.entityItem("br-"+f.tag, "br-"+f.tag, "v1"))
+	inTx := func(fn func(tx pgx.Tx) error) {
+		t.Helper()
+		if err := f.db.WithTx(f.ctx, fn); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if !sawCtrl {
-		t.Error("PendingStages lost the control edit")
+	inTx(func(tx pgx.Tx) error {
+		return f.eng.SetBranchReviewTx(f.ctx, tx, cs, "editor-1", []StageSpec{{Name: "Review", Group: "reviewers"}})
+	})
+	got, err := f.eng.BranchReview(f.ctx, cs)
+	if err != nil || got.Requester != "editor-1" || len(got.Stages) != 1 || got.Stages[0].Group != "reviewers" || got.Approvals != 0 || got.Rejected {
+		t.Fatalf("review = %+v (%v), want requester editor-1 with one stage", got, err)
 	}
-	rows, err := f.eng.ListEdits(f.ctx, EditFilter{TargetID: id}, 100, 0)
-	if err != nil || len(rows) != 0 {
-		t.Errorf("ListEdits of the branch target = %d rows (%v), want 0", len(rows), err)
+	if err := f.decide(cs, 0, "third", StageRejected); err != nil {
+		t.Fatal(err)
 	}
-	rows, err = f.eng.ListEdits(f.ctx, EditFilter{TargetID: ctrlTarget}, 100, 0)
-	if err != nil || len(rows) != 1 || rows[0].ID != ctrl {
-		t.Errorf("ListEdits control = %+v (%v), want the control edit", rows, err)
+	if got, _ := f.eng.BranchReview(f.ctx, cs); !got.Rejected {
+		t.Fatalf("review = %+v, want rejected", got)
 	}
-	before := f.count(`SELECT count(*) FROM hatamoto_changesets c WHERE c.kind = 'edit' AND c.state = 'staged'`)
-	n, err := f.eng.CountPendingEdits(f.ctx)
-	if err != nil || n >= before {
-		t.Errorf("CountPendingEdits = %d (%v), want less than the %d staged edits", n, err, before)
+	inTx(func(tx pgx.Tx) error { return f.eng.ResetBranchReviewTx(f.ctx, tx, cs, "owner-1") })
+	got, err = f.eng.BranchReview(f.ctx, cs)
+	if err != nil || got.Requester != "owner-1" || len(got.Stages) != 0 || got.Approvals != 0 || got.Rejected {
+		t.Fatalf("review after reset = %+v (%v), want no stages, no decisions, owner", got, err)
 	}
-
-	// Another requester may submit a review edit of the same target.
-	if _, err := f.eng.SubmitEdit(f.ctx, EditOptions{Requester: "user-other", Stages: stages}, f.branchEntityItem(id, "r")); err != nil {
-		t.Errorf("SubmitEdit beside a branch item: %v", err)
+	if _, err := f.eng.Publish(f.ctx, cs); err != nil {
+		t.Fatalf("publish after reset: %v", err)
 	}
 }
