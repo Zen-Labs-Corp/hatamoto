@@ -1729,6 +1729,10 @@
       "text": "View on site"
     },
     {
+      "id": "admin.entities.view_seo",
+      "text": "SEO"
+    },
+    {
       "id": "admin.entities.visual_editor",
       "text": "Visual editor"
     },

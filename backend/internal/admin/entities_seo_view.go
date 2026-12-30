@@ -10,6 +10,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/seo"
 )
 
@@ -22,7 +23,7 @@ const defaultView = "default"
 
 // viewTabs is the Columns toggle. Both links keep every filter, the sort and the
 // search; the page resets.
-func (p listParams) viewTabs(prefix string) []ui.Tab {
+func (p listParams) viewTabs(l i18n.Localizer, prefix string) []ui.Tab {
 	href := func(view string) string {
 		q := p.query()
 		q.Del("view")
@@ -35,8 +36,8 @@ func (p listParams) viewTabs(prefix string) []ui.Tab {
 		return prefix + "/entities?" + q.Encode()
 	}
 	return []ui.Tab{
-		{Label: "Default", Href: href(defaultView), Active: p.view == ""},
-		{Label: "SEO", Href: href(seoView), Active: p.view == seoView},
+		{Label: l.T(msgCommonDefault), Href: href(defaultView), Active: p.view == ""},
+		{Label: l.T(msgEntitiesViewSEO), Href: href(seoView), Active: p.view == seoView},
 	}
 }
 

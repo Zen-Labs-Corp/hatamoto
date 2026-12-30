@@ -148,6 +148,7 @@ var (
 	msgEntitiesListDesc           = i18n.AM("admin.entities.list_desc", "Pages, posts and other content on your site.")
 	msgEntitiesCountEntities      = i18n.AP("admin.entities.count_entities", "{n} entities", "one", "{n} entity")
 	msgEntitiesCountTyped         = i18n.AM("admin.entities.count_typed", "{n} {noun}")
+	msgEntitiesViewSEO            = i18n.AM("admin.entities.view_seo", "SEO")
 	msgEntitiesReorder            = i18n.AM("admin.entities.reorder", "Reorder")
 	msgEntitiesExportCSV          = i18n.AM("admin.entities.export_csv", "Export CSV")
 	msgEntitiesCreate             = i18n.AM("admin.entities.create", "Create")
@@ -675,7 +676,7 @@ func (a *Admin) renderEntities(w http.ResponseWriter, r *http.Request, p listPar
 		}
 	}
 	d.Results = d.Table
-	d.Results.ViewTabs = p.viewTabs(a.adminPath) // the Columns toggle sits in the table header
+	d.Results.ViewTabs = p.viewTabs(l, a.adminPath) // the Columns toggle sits in the table header
 	d.Results.SearchLabel, d.Results.PrimaryFilters, d.Results.PopoverFilters, d.Results.Segmented = "", nil, nil, nil
 	v := a.NewView(w, r, d.Title)
 	v.entityNav, v.entityManage = entitiesNavIn(l, a.adminPath, types, active), owner

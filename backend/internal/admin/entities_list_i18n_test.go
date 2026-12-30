@@ -73,6 +73,14 @@ func TestEntityListFollowsUserLanguage(t *testing.T) {
 		for _, bulk := range []string{"Publish", "Move to draft", "Archive"} {
 			wantAt(t, body, `>`, bulk, "<")
 		}
+		// the table chrome follows the pack too
+		wantOwn(t, body, control, "Filters", "Default", "SEO", "Columns")
+		if want := `aria-label="` + escaped("Select {label}", i18n.A("label", "Alpha service")); !strings.Contains(body, want) {
+			t.Errorf("missing the row checkbox label %q", want)
+		}
+		if want := `aria-label="` + escaped("Actions for {name}", i18n.A("name", "Alpha service")); !strings.Contains(body, want) {
+			t.Errorf("missing the row menu label %q", want)
+		}
 	})
 
 	t.Run("one type", func(t *testing.T) {
