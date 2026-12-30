@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -17,6 +18,7 @@ type fakePinClaims struct {
 	due     []previewpin.Due
 	claimed int
 	pending []uuid.UUID
+	since   []*time.Time
 }
 
 func (f *fakePinClaims) ClaimDigest(context.Context) ([]previewpin.Due, error) {
@@ -24,8 +26,8 @@ func (f *fakePinClaims) ClaimDigest(context.Context) ([]previewpin.Due, error) {
 	return f.due, nil
 }
 
-func (f *fakePinClaims) MarkPending(_ context.Context, id uuid.UUID) error {
-	f.pending = append(f.pending, id)
+func (f *fakePinClaims) MarkPending(_ context.Context, id uuid.UUID, since *time.Time) error {
+	f.pending, f.since = append(f.pending, id), append(f.since, since)
 	return nil
 }
 
@@ -97,7 +99,7 @@ func TestPreviewPinNotifyFirstPinThenDigest(t *testing.T) {
 
 	// First pin of the hour: the store says sendNow, one mail goes out. The second pin
 	// (sendNow false) never reaches the notifier.
-	n.sendNow(context.Background(), &previewpin.Pin{SiteID: site, PagePath: "/a", Body: "first"})
+	n.sendNow(context.Background(), &previewpin.Pin{SiteID: site, PagePath: "/a", Body: "first"}, &previewpin.Mail{Count: 1})
 	if len(mail.sent) != 1 || mail.sent[0].Count != 1 || mail.sent[0].Excerpt != "first" || mail.sent[0].PreviewName != "Spring" {
 		t.Fatalf("immediate mail = %+v", mail.sent)
 	}
@@ -111,8 +113,19 @@ func TestPreviewPinNotifySendFailureRequeues(t *testing.T) {
 	creator, site := uuid.New(), uuid.New()
 	store := &fakePinClaims{}
 	mail := &fakePinMailer{configured: true, err: errors.New("smtp down")}
-	newPinNotifier(store, mail, creator).sendNow(context.Background(), &previewpin.Pin{SiteID: site})
-	if len(store.pending) != 1 || store.pending[0] != site {
-		t.Errorf("pending = %v", store.pending)
+	since := time.Now().Add(-2 * time.Hour)
+	newPinNotifier(store, mail, creator).sendNow(context.Background(), &previewpin.Pin{SiteID: site}, &previewpin.Mail{Count: 1, Since: &since})
+	if len(store.pending) != 1 || store.pending[0] != site || store.since[0] != &since {
+		t.Errorf("pending = %v since = %v", store.pending, store.since)
+	}
+}
+
+func TestPreviewPinNotifyNowCountsHeldPins(t *testing.T) {
+	creator, site := uuid.New(), uuid.New()
+	mail := &fakePinMailer{configured: true}
+	newPinNotifier(&fakePinClaims{}, mail, creator).sendNow(context.Background(),
+		&previewpin.Pin{SiteID: site, PagePath: "/c", Body: "third"}, &previewpin.Mail{Count: 2, FirstPage: "/b"})
+	if len(mail.sent) != 1 || mail.sent[0].Count != 2 || mail.sent[0].Page != "/b" || mail.sent[0].Excerpt != "" {
+		t.Errorf("mail = %+v", mail.sent)
 	}
 }

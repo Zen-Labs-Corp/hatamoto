@@ -29,7 +29,7 @@ type previewPinMailer interface {
 // when a mail is due; the notifier never stamps.
 type previewPinClaims interface {
 	ClaimDigest(ctx context.Context) ([]previewpin.Due, error)
-	MarkPending(ctx context.Context, siteID uuid.UUID) error
+	MarkPending(ctx context.Context, siteID uuid.UUID, since *time.Time) error
 }
 
 // previewPinNotifier mails the creator of a preview site about new pins.
@@ -76,9 +76,10 @@ func (n *previewPinNotifier) run(ctx context.Context) error {
 	return nil
 }
 
-// sendNow mails the creator about one pin the store released for an immediate mail. When
-// the send fails the site goes back to the digest.
-func (n *previewPinNotifier) sendNow(ctx context.Context, pin *previewpin.Pin) {
+// sendNow mails the creator about the pins the store released for an immediate mail: the
+// new pin and any pin an unsent digest was holding. When the send fails the site goes back
+// to the digest, which counts them again.
+func (n *previewPinNotifier) sendNow(ctx context.Context, pin *previewpin.Pin, m *previewpin.Mail) {
 	name, createdBy, ok := n.lookup(ctx, pin.SiteID)
 	if !ok || createdBy == nil {
 		return
@@ -88,14 +89,16 @@ func (n *previewPinNotifier) sendNow(ctx context.Context, pin *previewpin.Pin) {
 		return
 	}
 	siteName, link := n.url(ctx, pin.SiteID)
-	err := n.mail.SendPreviewPins(ctx, to, email.PreviewPinsData{
-		SiteName: siteName, PreviewName: name, Count: 1, Page: pin.PagePath, Excerpt: pin.Body, URL: link,
-	})
+	data := email.PreviewPinsData{SiteName: siteName, PreviewName: name, Count: m.Count, Page: m.FirstPage, URL: link}
+	if m.Count <= 1 {
+		data.Count, data.Page, data.Excerpt = 1, pin.PagePath, pin.Body
+	}
+	err := n.mail.SendPreviewPins(ctx, to, data)
 	if err == nil {
 		return
 	}
 	n.log.WarnContext(ctx, "preview pins: mail failed", "site", pin.SiteID, "error", err)
-	if err := n.store.MarkPending(ctx, pin.SiteID); err != nil {
+	if err := n.store.MarkPending(ctx, pin.SiteID, m.Since); err != nil {
 		n.log.WarnContext(ctx, "preview pins: mark pending", "site", pin.SiteID, "error", err)
 	}
 }
@@ -106,7 +109,7 @@ func (s *Server) previewPinMailReady() bool {
 }
 
 // previewPinNotifyNow mails the creator of the pin's site, off the request.
-func (s *Server) previewPinNotifyNow(pin *previewpin.Pin) {
+func (s *Server) previewPinNotifyNow(pin *previewpin.Pin, m *previewpin.Mail) {
 	n := s.previewPinNotifier
 	if n == nil {
 		return
@@ -114,7 +117,7 @@ func (s *Server) previewPinNotifyNow(pin *previewpin.Pin) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(context.Background()), previewPinMailTimeout)
 		defer cancel()
-		n.sendNow(ctx, pin)
+		n.sendNow(ctx, pin, m)
 	}()
 }
 

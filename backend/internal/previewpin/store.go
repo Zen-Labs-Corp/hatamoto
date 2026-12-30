@@ -99,19 +99,30 @@ func collect(rows pgx.Rows) ([]Pin, error) {
 	return out, rows.Err()
 }
 
+// Mail is an immediate creator mail the store released: every open pin created
+// since the previous stamp (Since, nil when the site was never mailed), so one
+// mail also covers pins an unsent digest was holding. After a failed send, pass
+// Since to MarkPending.
+type Mail struct {
+	Since     *time.Time
+	Count     int
+	FirstPage string
+}
+
 // Create stores a pin with the next seq of its site in one transaction that
 // holds the site row lock, so seq and the open-pin cap are race-free. It also
-// stamps the creator notification: sendNow is true when the caller must mail
-// the creator now (mailReady and no mail within the last hour); otherwise the
-// site is left pending for the hourly digest.
-func (s *Store) Create(ctx context.Context, p NewPin, mailReady bool) (pin *Pin, sendNow bool, err error) {
+// stamps the creator notification: the returned Mail is non-nil when the caller
+// must mail the creator now (mailReady and no mail within the last hour);
+// otherwise the site is left pending for the hourly digest.
+func (s *Store) Create(ctx context.Context, p NewPin, mailReady bool) (pin *Pin, mail *Mail, err error) {
 	now := s.now().UTC()
 	err = database.InTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		var allow, active bool
+		var prev *time.Time
 		if err := tx.QueryRow(ctx, `
-			SELECT allow_comments, revoked_at IS NULL AND expires_at > $2
+			SELECT allow_comments, revoked_at IS NULL AND expires_at > $2, last_notified_at
 			  FROM hatamoto_preview_sites WHERE id = $1 FOR UPDATE`,
-			p.SiteID, now).Scan(&allow, &active); err != nil {
+			p.SiteID, now).Scan(&allow, &active, &prev); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNotFound
 			}
@@ -140,21 +151,30 @@ func (s *Store) Create(ctx context.Context, p NewPin, mailReady bool) (pin *Pin,
 			return err
 		}
 		pin = created
-		return tx.QueryRow(ctx, `
-			UPDATE hatamoto_preview_sites
-			   SET last_notified_at = CASE WHEN $2 AND (last_notified_at IS NULL OR last_notified_at <= $3 - interval '1 hour')
-			                               THEN $3 ELSE last_notified_at END,
-			       notify_pending = NOT ($2 AND (last_notified_at IS NULL OR last_notified_at <= $3 - interval '1 hour'))
-			 WHERE id = $1
-			RETURNING COALESCE(last_notified_at = $3, false)`, p.SiteID, mailReady, now).Scan(&sendNow)
+		send := mailReady && (prev == nil || !prev.After(now.Add(-time.Hour)))
+		if !send {
+			_, err := tx.Exec(ctx, `UPDATE hatamoto_preview_sites SET notify_pending = true WHERE id = $1`, p.SiteID)
+			return err
+		}
+		m := &Mail{Since: prev}
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*), COALESCE((array_agg(page_path ORDER BY seq))[1], '')
+			  FROM hatamoto_preview_pins
+			 WHERE site_id = $1 AND resolved_at IS NULL AND created_at > COALESCE($2::timestamptz, '-infinity')`,
+			p.SiteID, prev).Scan(&m.Count, &m.FirstPage); err != nil {
+			return err
+		}
+		mail = m
+		_, err = tx.Exec(ctx, `UPDATE hatamoto_preview_sites SET last_notified_at = $2, notify_pending = false WHERE id = $1`, p.SiteID, now)
+		return err
 	})
 	if err != nil {
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrClosed) || errors.Is(err, ErrTooMany) {
-			return nil, false, err
+			return nil, nil, err
 		}
-		return nil, false, fmt.Errorf("previewpin: create: %w", err)
+		return nil, nil, fmt.Errorf("previewpin: create: %w", err)
 	}
-	return pin, sendNow, nil
+	return pin, mail, nil
 }
 
 // ListPage returns the open pins of one page, in seq order. A revoked or expired

@@ -3,6 +3,7 @@ package previewpin
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -16,10 +17,16 @@ type Due struct {
 	FirstPage string
 }
 
-// MarkPending re-queues a site for the digest, after a failed immediate mail.
-func (s *Store) MarkPending(ctx context.Context, siteID uuid.UUID) error {
-	if _, err := s.db.Pool().Exec(ctx,
-		`UPDATE hatamoto_preview_sites SET notify_pending = true WHERE id = $1`, siteID); err != nil {
+// MarkPending re-queues a site for the digest, after a failed immediate mail. It
+// moves last_notified_at back to since (Mail.Since), so the digest counts the
+// pins the failed mail covered; nil since clears the stamp.
+func (s *Store) MarkPending(ctx context.Context, siteID uuid.UUID, since *time.Time) error {
+	if _, err := s.db.Pool().Exec(ctx, `
+		UPDATE hatamoto_preview_sites
+		   SET notify_pending = true,
+		       last_notified_at = CASE WHEN $2::timestamptz IS NULL THEN NULL
+		                               ELSE LEAST(last_notified_at, $2::timestamptz) END
+		 WHERE id = $1`, siteID, since); err != nil {
 		return fmt.Errorf("previewpin: mark pending: %w", err)
 	}
 	return nil

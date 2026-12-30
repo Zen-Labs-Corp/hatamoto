@@ -29,11 +29,11 @@ const (
 
 // previewPinStore is the part of *previewpin.Store the public handlers use.
 type previewPinStore interface {
-	Create(ctx context.Context, p previewpin.NewPin, mailReady bool) (*previewpin.Pin, bool, error)
+	Create(ctx context.Context, p previewpin.NewPin, mailReady bool) (*previewpin.Pin, *previewpin.Mail, error)
 	ListPage(ctx context.Context, siteID uuid.UUID, path string) ([]previewpin.Pin, error)
 	Get(ctx context.Context, id uuid.UUID) (*previewpin.Pin, error)
 	Site(ctx context.Context, siteID uuid.UUID) (string, bool, time.Time, error)
-	MarkPending(ctx context.Context, siteID uuid.UUID) error
+	MarkPending(ctx context.Context, siteID uuid.UUID, since *time.Time) error
 }
 
 func couldNotPost(w http.ResponseWriter) {
@@ -85,7 +85,7 @@ func (s *Server) handlePreviewPinPost(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	pin, sendNow, err := s.previewPins.Create(ctx, in, s.previewPinMailReady())
+	pin, mail, err := s.previewPins.Create(ctx, in, s.previewPinMailReady())
 	switch {
 	case errors.Is(err, previewpin.ErrNotFound), errors.Is(err, previewpin.ErrClosed):
 		http.NotFound(w, r)
@@ -98,8 +98,8 @@ func (s *Server) handlePreviewPinPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
-	if sendNow {
-		s.previewPinNotifyNow(pin)
+	if mail != nil {
+		s.previewPinNotifyNow(pin, mail)
 	}
 	writeJSON(w, http.StatusCreated, map[string]interface{}{"id": pin.ID, "seq": pin.Seq})
 }

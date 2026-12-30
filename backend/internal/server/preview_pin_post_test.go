@@ -24,12 +24,12 @@ type fakePinStore struct {
 	pins    []previewpin.Pin
 }
 
-func (f *fakePinStore) Create(_ context.Context, p previewpin.NewPin, _ bool) (*previewpin.Pin, bool, error) {
+func (f *fakePinStore) Create(_ context.Context, p previewpin.NewPin, _ bool) (*previewpin.Pin, *previewpin.Mail, error) {
 	if f.err != nil {
-		return nil, false, f.err
+		return nil, nil, f.err
 	}
 	f.created = append(f.created, p)
-	return &previewpin.Pin{ID: uuid.New(), SiteID: p.SiteID, Seq: len(f.created)}, false, nil
+	return &previewpin.Pin{ID: uuid.New(), SiteID: p.SiteID, Seq: len(f.created)}, nil, nil
 }
 
 func (f *fakePinStore) ListPage(context.Context, uuid.UUID, string) ([]previewpin.Pin, error) {
@@ -44,7 +44,7 @@ func (f *fakePinStore) Site(context.Context, uuid.UUID) (string, bool, time.Time
 	return "", false, time.Time{}, previewpin.ErrNotFound
 }
 
-func (f *fakePinStore) MarkPending(context.Context, uuid.UUID) error { return nil }
+func (f *fakePinStore) MarkPending(context.Context, uuid.UUID, *time.Time) error { return nil }
 
 type pinRig struct {
 	s      *Server

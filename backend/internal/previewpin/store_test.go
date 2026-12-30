@@ -144,20 +144,20 @@ func TestPinNotifyStamp(t *testing.T) {
 		}
 		return pending
 	}
-	if _, send, err := s.Create(ctx, pin(id), true); err != nil || !send || state() {
+	if _, send, err := s.Create(ctx, pin(id), true); err != nil || send == nil || state() {
 		t.Fatalf("first pin: send=%v pending=%v err=%v", send, state(), err)
 	}
-	if _, send, err := s.Create(ctx, pin(id), true); err != nil || send || !state() {
+	if _, send, err := s.Create(ctx, pin(id), true); err != nil || send != nil || !state() {
 		t.Fatalf("second pin within the hour: send=%v pending=%v err=%v", send, state(), err)
 	}
 	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_preview_sites SET last_notified_at = now() - interval '61 minutes' WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	if _, send, err := s.Create(ctx, pin(id), true); err != nil || !send || state() {
+	if _, send, err := s.Create(ctx, pin(id), true); err != nil || send == nil || state() {
 		t.Fatalf("pin after 61 min: send=%v pending=%v err=%v", send, state(), err)
 	}
 	other := site(t, db)
-	if _, send, err := s.Create(ctx, pin(other), false); err != nil || send {
+	if _, send, err := s.Create(ctx, pin(other), false); err != nil || send != nil {
 		t.Fatalf("mail not ready: send=%v err=%v", send, err)
 	}
 	var pending bool
