@@ -197,6 +197,11 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 			hp.uncached, hp.log404, hp.siteBar = true, nil, bar.decorate
 			return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
 		}
+		// The cookie no longer renders a branch (logout, closed branch, lost role). Drop it,
+		// so forms are not refused on a live page that shows no branch bar.
+		if h.branchView != nil {
+			h.branchView.clearCookie(w, r)
+		}
 	}
 	if src, bar, ended, ok := h.previewSites.requestSource(r); ended {
 		h.previewSites.writeEnded(w, r)

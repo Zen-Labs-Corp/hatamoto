@@ -306,19 +306,22 @@ func (g *branchGate) forLink(ctx context.Context, id uuid.UUID, liveDrafts bool)
 // handleBranchEntry sets (branch=<id>) or clears (branch=off) the branch view cookie for a
 // user who may use branches, then redirects to next. Setting needs a same-site signal
 // (asOfEntrySameSite) so another site cannot switch an editor into a branch view, and an
-// open branch; clearing is always open to a signed-in user.
+// open branch; clearing is always open, so a stranded cookie can be removed without a session.
 func (s *Server) handleBranchEntry(w http.ResponseWriter, r *http.Request) {
 	g := s.branchView
 	if g == nil {
 		http.NotFound(w, r)
 		return
 	}
-	claims, ok := g.claims(r)
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
 	q := r.URL.Query()
+	var claims *auth.Claims
+	if q.Get(branchParam) != "off" {
+		var ok bool
+		if claims, ok = g.claims(r); !ok {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	if q.Get(branchParam) == "off" {
 		g.clearCookie(w, r)
 	} else {

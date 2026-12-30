@@ -256,14 +256,15 @@ func TestBranchEntry(t *testing.T) {
 		}
 	}
 
-	// Clearing needs no same-site signal and no open branch, only a session.
+	// Clearing needs no same-site signal, no open branch and no session.
 	w = do(branchEntryPath+"?branch=off&next=/x", "editor", "")
 	cs = w.Result().Cookies()
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/x" || len(cs) != 1 || cs[0].MaxAge != -1 || cs[0].Value != "" {
 		t.Errorf("off = %d %+v", w.Code, cs)
 	}
-	if w := do(branchEntryPath+"?branch=off", "", ""); w.Code != http.StatusNotFound {
-		t.Errorf("off without session = %d, want 404", w.Code)
+	// A stranded cookie must be clearable without a session.
+	if w := do(branchEntryPath+"?branch=off", "", ""); w.Code != http.StatusSeeOther || len(w.Result().Cookies()) != 1 || w.Result().Cookies()[0].MaxAge != -1 {
+		t.Errorf("off without session = %d %+v, want 303 and a cleared cookie", w.Code, w.Result().Cookies())
 	}
 	{
 		w := &Server{}

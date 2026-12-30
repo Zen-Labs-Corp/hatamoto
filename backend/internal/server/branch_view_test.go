@@ -97,6 +97,19 @@ func TestBranchViewForRequestOrderAsOfWins(t *testing.T) {
 	}
 }
 
+// A cookie that no longer renders a branch (here: no session) is cleared on the live response.
+func TestBranchViewStaleCookieCleared(t *testing.T) {
+	f := newBranchViewFixture(t)
+	r := httptest.NewRequest("GET", "/about", nil)
+	r.AddCookie(f.cookies[0])
+	rec := httptest.NewRecorder()
+	h, _, _, done := f.h.forRequest(rec, r)
+	cs := rec.Result().Cookies()
+	if done || h != f.h || len(cs) != 1 || cs[0].Name != branchCookie || cs[0].MaxAge != -1 {
+		t.Errorf("stale cookie: done=%v live=%v cookies=%+v", done, h == f.h, cs)
+	}
+}
+
 func TestBranchViewUncached(t *testing.T) {
 	f := newBranchViewFixture(t)
 	r := httptest.NewRequest("GET", "/about", nil)
