@@ -92,6 +92,8 @@ var auditLabels = map[string]string{
 	"changeset.edit_discard":       "Withdrew or discarded a change waiting for review",
 	"branch.create":                "Created a branch",
 	"branch.save":                  "Saved a change on a branch",
+	"branch.conflict_keep":         "Kept a branch change over live",
+	"branch.conflict_take_live":    "Took live over a branch change",
 	"settings.review":              "Turned review on or off",
 	"changeset.suggestion.approve": "Approved a plugin suggestion",
 	"changeset.suggestion.reject":  "Rejected a plugin suggestion",

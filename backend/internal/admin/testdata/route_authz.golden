@@ -320,6 +320,8 @@ POST /admin/analytics/traffic/settings anon=303 editor=403 owner=503
 POST /admin/branches anon=303 editor=404 owner=404
 POST /admin/branches/switch anon=303 editor=404 owner=404
 POST /admin/branches/{$} anon=303 editor=404 owner=404
+POST /admin/branches/{id}/items/{item}/keep anon=303 editor=404 owner=404
+POST /admin/branches/{id}/items/{item}/take-live anon=303 editor=404 owner=404
 POST /admin/branches/{id}/preview-link anon=303 editor=404 owner=404
 POST /admin/builder/blocks/{id}/detach anon=303 editor=404 owner=404
 POST /admin/builder/presets anon=303 editor=400 owner=400

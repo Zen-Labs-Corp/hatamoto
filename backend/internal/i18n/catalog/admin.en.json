@@ -256,6 +256,21 @@
       "text": "Your email"
     },
     {
+      "id": "admin.branch.also_every",
+      "text": "It also shows on every page through: {list}."
+    },
+    {
+      "id": "admin.branch.also_pages",
+      "text": "This change also changes {n} pages.",
+      "plural": {
+        "one": "This change also changes {n} page."
+      }
+    },
+    {
+      "id": "admin.branch.also_show_all",
+      "text": "Show all pages"
+    },
+    {
       "id": "admin.branch.apply",
       "text": "Apply"
     },
@@ -275,12 +290,23 @@
       }
     },
     {
+      "id": "admin.branch.chip_conflicts",
+      "text": "{n} conflicts",
+      "plural": {
+        "one": "{n} conflict"
+      }
+    },
+    {
       "id": "admin.branch.chip_created",
       "text": "Created {when}"
     },
     {
       "id": "admin.branch.chip_owner",
       "text": "Owner: {name}"
+    },
+    {
+      "id": "admin.branch.col_branch",
+      "text": "Branch"
     },
     {
       "id": "admin.branch.col_change",
@@ -291,8 +317,16 @@
       "text": "Changes"
     },
     {
-      "id": "admin.branch.col_kind",
-      "text": "Type"
+      "id": "admin.branch.col_conflicts",
+      "text": "Conflicts"
+    },
+    {
+      "id": "admin.branch.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.branch.col_live",
+      "text": "Live"
     },
     {
       "id": "admin.branch.col_mark",
@@ -303,24 +337,48 @@
       "text": "Name"
     },
     {
-      "id": "admin.branch.col_object",
-      "text": "Object"
-    },
-    {
       "id": "admin.branch.col_owner",
       "text": "Owner"
     },
     {
-      "id": "admin.branch.col_saved_at",
-      "text": "Saved at"
-    },
-    {
-      "id": "admin.branch.col_saved_by",
-      "text": "Saved by"
-    },
-    {
       "id": "admin.branch.col_status",
       "text": "Status"
+    },
+    {
+      "id": "admin.branch.conflict_changed",
+      "text": "Changed on live"
+    },
+    {
+      "id": "admin.branch.conflict_gone",
+      "text": "Deleted on live"
+    },
+    {
+      "id": "admin.branch.conflict_no_rights",
+      "text": "You may not change this item. Ask someone who can."
+    },
+    {
+      "id": "admin.branch.conflict_since",
+      "text": "Changed on live since {date}"
+    },
+    {
+      "id": "admin.branch.conflict_title",
+      "text": "Conflict with live"
+    },
+    {
+      "id": "admin.branch.conflict_type",
+      "text": "Content type changed on live"
+    },
+    {
+      "id": "admin.branch.conflict_url",
+      "text": "URL taken on live"
+    },
+    {
+      "id": "admin.branch.conflict_url_at",
+      "text": "URL {path} taken on live"
+    },
+    {
+      "id": "admin.branch.conflicts_summary",
+      "text": "Conflicts"
     },
     {
       "id": "admin.branch.create",
@@ -333,6 +391,25 @@
     {
       "id": "admin.branch.dialog_desc",
       "text": "A branch keeps your changes away from the live site."
+    },
+    {
+      "id": "admin.branch.diff_caption",
+      "text": "Differences between live and the branch for {label}"
+    },
+    {
+      "id": "admin.branch.diff_same",
+      "text": "No field differs from live."
+    },
+    {
+      "id": "admin.branch.diff_unchanged",
+      "text": "{n} unchanged fields are not shown.",
+      "plural": {
+        "one": "{n} unchanged field is not shown."
+      }
+    },
+    {
+      "id": "admin.branch.edit_item",
+      "text": "Edit"
     },
     {
       "id": "admin.branch.empty_body",
@@ -355,12 +432,76 @@
       "text": "Branch closed"
     },
     {
+      "id": "admin.branch.group_empty",
+      "text": "No changes of this type."
+    },
+    {
+      "id": "admin.branch.group_media",
+      "text": "Media ({n})"
+    },
+    {
+      "id": "admin.branch.group_menus",
+      "text": "Menus ({n})"
+    },
+    {
+      "id": "admin.branch.group_pages",
+      "text": "Pages ({n})"
+    },
+    {
+      "id": "admin.branch.group_redirects",
+      "text": "Redirects ({n})"
+    },
+    {
+      "id": "admin.branch.group_site_settings",
+      "text": "Site settings ({n})"
+    },
+    {
+      "id": "admin.branch.group_terms",
+      "text": "Terms ({n})"
+    },
+    {
+      "id": "admin.branch.group_theme_settings",
+      "text": "Theme settings ({n})"
+    },
+    {
       "id": "admin.branch.heading_suffix",
       "text": "(on branch {name})"
     },
     {
-      "id": "admin.branch.items_caption",
-      "text": "Changes on this branch"
+      "id": "admin.branch.item_gone",
+      "text": "That change is no longer on the branch."
+    },
+    {
+      "id": "admin.branch.keep_branch",
+      "text": "Keep branch"
+    },
+    {
+      "id": "admin.branch.keep_live_moved",
+      "text": "Live changed again. Review the new live version before you decide."
+    },
+    {
+      "id": "admin.branch.keep_not_found",
+      "text": "That branch could not be found."
+    },
+    {
+      "id": "admin.branch.keep_refused",
+      "text": "Take live or edit instead."
+    },
+    {
+      "id": "admin.branch.keep_type_refused",
+      "text": "Edit the entry to match the changed content type."
+    },
+    {
+      "id": "admin.branch.keep_unavailable",
+      "text": "Keep branch is not possible here. Edit the item or take live."
+    },
+    {
+      "id": "admin.branch.kept",
+      "text": "Kept the branch version. It now replaces the live {fields}."
+    },
+    {
+      "id": "admin.branch.kept_plain",
+      "text": "Kept the branch version."
     },
     {
       "id": "admin.branch.list_title",
@@ -369,6 +510,26 @@
     {
       "id": "admin.branch.live",
       "text": "Live"
+    },
+    {
+      "id": "admin.branch.live_now",
+      "text": "Live (now)"
+    },
+    {
+      "id": "admin.branch.live_now_col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.branch.live_now_col_live",
+      "text": "Live"
+    },
+    {
+      "id": "admin.branch.live_now_desc",
+      "text": "These fields have a different value on live than the one in this editor."
+    },
+    {
+      "id": "admin.branch.live_now_page",
+      "text": "Branch page"
     },
     {
       "id": "admin.branch.live_only",
@@ -391,16 +552,27 @@
       "text": "Branch unavailable"
     },
     {
-      "id": "admin.branch.mark_changed",
-      "text": "Changed"
+      "id": "admin.branch.menu_branch_tree",
+      "text": "Branch menu"
     },
     {
-      "id": "admin.branch.mark_deleted",
-      "text": "Deleted"
+      "id": "admin.branch.menu_live_tree",
+      "text": "Live menu"
     },
     {
-      "id": "admin.branch.mark_new",
-      "text": "New"
+      "id": "admin.branch.merge",
+      "text": "Merge into live"
+    },
+    {
+      "id": "admin.branch.merge_blocked",
+      "text": "Resolve {n} conflicts first",
+      "plural": {
+        "one": "Resolve {n} conflict first"
+      }
+    },
+    {
+      "id": "admin.branch.merge_later",
+      "text": "Merging comes in the next release"
     },
     {
       "id": "admin.branch.name_help",
@@ -427,6 +599,14 @@
       "text": "Nothing has been saved on this branch yet."
     },
     {
+      "id": "admin.branch.note_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.branch.note_new_url",
+      "text": "New, URL {path}"
+    },
+    {
       "id": "admin.branch.on_changed",
       "text": "Changed on branch"
     },
@@ -437,6 +617,10 @@
     {
       "id": "admin.branch.on_new",
       "text": "New on branch"
+    },
+    {
+      "id": "admin.branch.open_item",
+      "text": "Open"
     },
     {
       "id": "admin.branch.option_label",
@@ -453,6 +637,14 @@
     {
       "id": "admin.branch.save",
       "text": "Save to branch"
+    },
+    {
+      "id": "admin.branch.saved",
+      "text": "Saved {when}"
+    },
+    {
+      "id": "admin.branch.saved_by",
+      "text": "Saved by {name}, {when}"
     },
     {
       "id": "admin.branch.settings.changed",
@@ -613,6 +805,22 @@
     {
       "id": "admin.branch.table_caption",
       "text": "Branches"
+    },
+    {
+      "id": "admin.branch.take_live",
+      "text": "Take live"
+    },
+    {
+      "id": "admin.branch.take_live_confirm",
+      "text": "The branch change to {label} is lost. Live stays as it is."
+    },
+    {
+      "id": "admin.branch.take_live_label",
+      "text": "Take live"
+    },
+    {
+      "id": "admin.branch.took_live",
+      "text": "Took the live version. The branch change is gone."
     },
     {
       "id": "admin.branch.unavailable",

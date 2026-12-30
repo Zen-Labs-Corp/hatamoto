@@ -32,6 +32,10 @@ type BranchItem struct {
 	Rev       int
 	SavedBy   *uuid.UUID
 	SavedAt   time.Time
+	// SchemaFP is the content type fingerprint an entity item was saved against ("" for other kinds and older items).
+	SchemaFP string
+	// BasedAt is when the item was first based on live; nil for items saved before it was recorded.
+	BasedAt *time.Time
 }
 
 // Token is the item token an editor sends back with its next save: the item's
@@ -121,12 +125,17 @@ func (e *Engine) StageBranch(ctx context.Context, csID int64, s BranchSave) (Bra
 			out = BranchItem{Kind: it.Kind, Op: OpDelete, SourceKey: key}
 			return nil
 		}
+		fp, err := itemFingerprint(ctx, tx, it)
+		if err != nil {
+			return err
+		}
 		var size int64
 		err = tx.QueryRow(ctx, `
 			UPDATE hatamoto_changeset_items
-			SET op = $2, payload = $3, blob_keys = $4, branch_rev = COALESCE(branch_rev, 0) + 1, saved_by = $5, saved_at = clock_timestamp()
+			SET op = $2, payload = $3, blob_keys = $4, branch_rev = COALESCE(branch_rev, 0) + 1, saved_by = $5, saved_at = clock_timestamp(),
+				schema_fp = CASE WHEN $6 <> '' THEN $6 ELSE schema_fp END
 			WHERE id = $1 RETURNING octet_length(payload::text)`,
-			itemID, it.Op, payload, keys, s.By).Scan(&size)
+			itemID, it.Op, payload, keys, s.By, fp).Scan(&size)
 		if err != nil {
 			return fmt.Errorf("failed to save the item: %w", err)
 		}
@@ -258,11 +267,15 @@ func (e *Engine) insertBranchItem(ctx context.Context, tx pgx.Tx, csID int64, s 
 	if err := insertItem(ctx, tx, csID, it, "", payload, keys); err != nil {
 		return err
 	}
+	fp, err := itemFingerprint(ctx, tx, it)
+	if err != nil {
+		return err
+	}
 	var id int64
-	err := tx.QueryRow(ctx, `
-		UPDATE hatamoto_changeset_items SET branch_rev = 1, saved_by = $2, saved_at = clock_timestamp()
+	err = tx.QueryRow(ctx, `
+		UPDATE hatamoto_changeset_items SET branch_rev = 1, saved_by = $2, saved_at = clock_timestamp(), based_at = clock_timestamp(), schema_fp = NULLIF($3, '')
 		WHERE id = (SELECT id FROM hatamoto_changeset_items WHERE changeset_id = $1 ORDER BY seq DESC LIMIT 1) RETURNING id`,
-		csID, s.By).Scan(&id)
+		csID, s.By, fp).Scan(&id)
 	if err != nil {
 		return fmt.Errorf("failed to mark the saved item: %w", err)
 	}
@@ -271,14 +284,14 @@ func (e *Engine) insertBranchItem(ctx context.Context, tx pgx.Tx, csID int64, s 
 
 // branchItemSelect is the column list and scan order of a BranchItem.
 const branchItemSelect = `SELECT id, kind, op, COALESCE(target_id, ''), COALESCE(source_key, ''), COALESCE(base_token, ''),
-	payload, COALESCE(branch_rev, 0), saved_by, COALESCE(saved_at, 'epoch') FROM hatamoto_changeset_items`
+	payload, COALESCE(branch_rev, 0), saved_by, COALESCE(saved_at, 'epoch'), COALESCE(schema_fp, ''), based_at FROM hatamoto_changeset_items`
 
 // scanBranchItem reads one row of branchItemSelect.
 func scanBranchItem(row pgx.Row) (BranchItem, error) {
 	var b BranchItem
 	var kind string
 	var payload []byte
-	if err := row.Scan(&b.ID, &kind, &b.Op, &b.TargetID, &b.SourceKey, &b.BaseToken, &payload, &b.Rev, &b.SavedBy, &b.SavedAt); err != nil {
+	if err := row.Scan(&b.ID, &kind, &b.Op, &b.TargetID, &b.SourceKey, &b.BaseToken, &payload, &b.Rev, &b.SavedBy, &b.SavedAt, &b.SchemaFP, &b.BasedAt); err != nil {
 		return b, err
 	}
 	b.Kind = Kind(kind)

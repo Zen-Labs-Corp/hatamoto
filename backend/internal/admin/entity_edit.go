@@ -222,11 +222,12 @@ type termGroup struct {
 }
 
 type entityForm struct {
-	ContentDir     string          // dir attribute of the entry's text controls; empty when it matches the admin's
-	Ownership      *ownershipPanel // nil: no plugin imported the entity
-	Comments       *commentsPanel  // nil: no comment service, switch off, or a new entity
-	Usage          *usagePanel     // nil: no index, nothing uses the entry, or a new entity
-	DeleteConfirm  string          // the editor Delete button's confirmation; carries the usage sentence
+	ContentDir     string           // dir attribute of the entry's text controls; empty when it matches the admin's
+	Ownership      *ownershipPanel  // nil: no plugin imported the entity
+	Comments       *commentsPanel   // nil: no comment service, switch off, or a new entity
+	Usage          *usagePanel      // nil: no index, nothing uses the entry, or a new entity
+	BranchLive     *branchLivePanel // nil: not on a branch, or the branch has no change to this entry
+	DeleteConfirm  string           // the editor Delete button's confirmation; carries the usage sentence
 	Parent         parentChoice
 	UpdatedAt      string // when the entity was last saved, for the save indicator; empty on a new or re-rendered form
 	ParentOrig     string // the parent when the form was opened; a save that posts it back leaves the parent alone
@@ -996,6 +997,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Ownership = a.ownershipPanel(r, e)
 		f.Comments = a.commentsPanel(r, f.ID)
 		f.Usage = a.usagePanel(r, e, "usage")
+		f.BranchLive = a.branchLivePanel(r, e)
 		f.DeleteConfirm = withUsage(l, f.Usage, l.T(msgEntitiesDeleteConfirm))
 	}
 	// token labels are schema.org type names, not translated

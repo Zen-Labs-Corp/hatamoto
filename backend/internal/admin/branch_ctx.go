@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"sync"
 
@@ -42,6 +43,12 @@ type BranchService interface {
 	Save(ctx context.Context, id uuid.UUID, s changeset.BranchSave) (changeset.BranchItem, error)
 	// Drop removes the branch's item of kind for key; no item is not an error.
 	Drop(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token string) error
+	// Conflicts lists the items of an open branch that conflict with live now; nil for a branch that is not open.
+	Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.BranchConflict, error)
+	// Rebase re-bases one item on live as it is now (Keep branch) and keeps its payload.
+	Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error)
+	// LiveSetting is the live value of a settings key (JSON null when absent).
+	LiveSetting(ctx context.Context, kind changeset.Kind, target string) (jsontext.Value, error)
 	// SetSessionBranch sets the branch of an admin session; nil means the live site.
 	SetSessionBranch(ctx context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error
 }

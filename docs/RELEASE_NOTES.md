@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: branches show where they clash with the live site
+
+- **What.** The Branch page groups what a branch changes (Pages, Menus, Terms, Redirects, Media, Theme settings, Site settings) and shows a **Live (now)** and a **Branch** column for each change, plus "This change also changes N pages." When someone changed the same thing on Live, a badge says so ("Changed on live since", "Deleted on live", "URL taken on live" or "Content type changed on live"). **Keep branch** makes the branch values replace the live ones, **Take live** drops the branch change, and **Edit** opens the editor on the branch with a **Live (now)** card. The Branches list has a **Conflicts** column. **Merge into live** stays off until the next release.
+- **Compatibility.** Keep branch and Take live need the permission that saves that kind of object. Two new audit actions, `branch.conflict_keep` and `branch.conflict_take_live`. No API or MCP access.
+- **Migration.** Two nullable columns on `hatamoto_changeset_items` (expand-only), the content type fingerprint and the time an item was first based on live (`schema_fp`, `based_at`). Nothing else is stored about a clash. **Rollback floor:** unchanged; the older binary ignores the columns.
+
 ## Next release: branches: prepare changes away from the live site
 
 - **What.** Create a branch, switch to it in the top bar, and save entries, terms, menus, redirects and media alt text to it while the site stays unchanged. A strip shows which branch you are on, entries carry a **Save to branch** button, lists mark what the branch changes, and a Branches list and a Branch page show every branch and what it holds. **View site** in the branch strip opens the site with the branch applied (2 hours, with a bar and **Exit branch view**), and **Share preview link** on the Branch page shares it with people who have no account (1, 7 or 30 days, optional password, listed under **Preview sites**, ended by a revoke, the expiry or a merge or discard). The sitemap, feeds, `robots.txt`, `llms.txt`, static export and IndexNow stay live. Not yet: conflicts between branches, merge.

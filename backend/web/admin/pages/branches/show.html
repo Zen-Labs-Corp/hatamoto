@@ -1,7 +1,11 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "V" $ "Title" .Branch.Name "Badge" .Status "Chips" .Chips "Actions" .Actions "CSRF" $.CSRF}}
 {{with .Link}}{{with .Secret}}{{template "hm/secretbanner" .}}{{end}}{{if .Error}}{{template "hm/callout" (dict "Kind" "error" "Title" (tr $ "admin.branch.share_failed_title") "Body" .Error)}}{{end}}{{end}}
-{{template "hm/table" (localized $ .Table)}}
+{{with .Merge}}<div class="hm-row">{{template "hm/button" (dict "Label" (tr $ "admin.branch.merge") "Variant" "primary" "Attrs" (attrmap "disabled" "disabled" "aria-describedby" "merge-reason"))}}<p id="merge-reason" class="hm-muted">{{.Reason}}</p></div>
+{{end}}{{if .Empty}}{{template "hm/empty" (dict "Icon" "layers" "Title" (tr $ "admin.branch.no_items") "Compact" true)}}{{else}}{{range .Groups}}{{template "hm/card-start" (dict "ID" .ID "Title" .Title)}}
+{{if .Items}}{{range .Items}}{{template "hm/branchchange" (dict "V" $ "C" .)}}
+{{end}}{{else}}<p class="hm-muted">{{tr $ "admin.branch.group_empty"}}</p>{{end}}{{template "hm/card-end"}}
+{{end}}{{end}}
 <p><a href="{{adminPath}}/branches">{{tr $ "admin.branch.back_to_list"}}</a></p>
 {{with .Link}}{{template "hm/dialog-start" dict "ID" "branch-preview-link" "Title" (tr $ "admin.branch.share_title") "Description" (tr $ "admin.branch.share_desc") "Static" true}}
 <form id="branch-preview-link-form" method="post" action="{{.Action}}" class="hm-stack">

@@ -69,6 +69,10 @@ var branchWritable = map[string]bool{
 	"POST /branches":                   true,
 	"POST /branches/switch":            true,
 	"POST /branches/{id}/preview-link": true, // writes a preview link row, no content
+
+	// Keep branch and Take live change only the branch's own item, never live.
+	"POST /branches/{id}/items/{item}/keep":      true,
+	"POST /branches/{id}/items/{item}/take-live": true,
 }
 
 // liveOnlyPrefixes are the screens that show "Switch to Live to change this." on a branch. It is display only:

@@ -109,24 +109,36 @@ func checkSettingItem(it Item) error {
 // settingLiveToken is the token of one live settings key (see liveToken). It
 // never returns "" or ErrInvalidItem for a target that parses.
 func settingLiveToken(ctx context.Context, tx pgx.Tx, kind Kind, targetID string) (string, error) {
-	object, path, err := ParseSettingTarget(targetID)
+	v, err := settingLiveValue(ctx, tx, kind, targetID, true)
 	if err != nil {
 		return "", err
 	}
-	var v jsontext.Value
+	return SettingToken(v), nil
+}
+
+// settingLiveValue is the live stored value of one settings key (nil when
+// absent). lock takes the site config row FOR UPDATE, which a read-only
+// transaction must not ask for.
+func settingLiveValue(ctx context.Context, tx pgx.Tx, kind Kind, targetID string, lock bool) (jsontext.Value, error) {
+	object, path, err := ParseSettingTarget(targetID)
+	if err != nil {
+		return nil, err
+	}
 	if kind == KindSiteSettings {
-		if v, _, err = siteconfig.KeyValueTx(ctx, tx, path); err != nil {
-			if errors.Is(err, siteconfig.ErrKeyNotAllowed) {
-				return "", fmt.Errorf("%w: %w", ErrInvalidItem, err)
-			}
-			return "", err
+		read := siteconfig.KeyValueReadTx
+		if lock {
+			read = siteconfig.KeyValueTx
 		}
-		return SettingToken(v), nil
+		v, _, err := read(ctx, tx, path)
+		if errors.Is(err, siteconfig.ErrKeyNotAllowed) {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidItem, err)
+		}
+		return v, err
 	}
 	var raw []byte
 	err = tx.QueryRow(ctx, `SELECT settings -> $2::text FROM hatamoto_theme_settings WHERE theme = $1`, object, path).Scan(&raw)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("failed to read theme setting: %w", err)
+		return nil, fmt.Errorf("failed to read theme setting: %w", err)
 	}
-	return SettingToken(raw), nil
+	return raw, nil
 }

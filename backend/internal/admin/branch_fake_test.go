@@ -2,7 +2,9 @@ package admin
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -29,12 +31,29 @@ type fakeBranches struct {
 	createErr error
 	// getErr, when set, is what Get returns.
 	getErr error
+	// conflicts is what Conflicts returns per branch; conflictDelay makes it wait (honouring ctx) first.
+	conflicts     map[uuid.UUID][]changeset.BranchConflict
+	conflictDelay time.Duration
+	// conflictCalls lists the branches Conflicts was asked about.
+	conflictCalls []uuid.UUID
+	rebases       []rebaseCall
+	// liveSettings is the live value LiveSetting returns by "kind:target".
+	liveSettings map[string]jsontext.Value
+	// liveTokens is the live token Rebase compares the posted one with, by "kind:key"; no entry means no check.
+	liveTokens map[string]string
+}
+
+// rebaseCall is one Rebase call of the fake.
+type rebaseCall struct {
+	Kind  changeset.Kind
+	Key   string
+	Token string
 }
 
 // newFakeBranches returns a fake with one open branch named name, and that branch.
 func newFakeBranches(name string) (*fakeBranches, *branch.Branch) {
 	b := &branch.Branch{ID: uuid.MustParse("00000000-0000-4000-8000-0000000000b1"), Name: name, Status: branch.StatusOpen, ChangesetID: 1}
-	return &fakeBranches{branches: map[uuid.UUID]*branch.Branch{b.ID: b}, items: map[uuid.UUID][]changeset.BranchItem{}}, b
+	return &fakeBranches{branches: map[uuid.UUID]*branch.Branch{b.ID: b}, items: map[uuid.UUID][]changeset.BranchItem{}, conflicts: map[uuid.UUID][]changeset.BranchConflict{}}, b
 }
 
 func (f *fakeBranches) Get(_ context.Context, id uuid.UUID) (*branch.Branch, error) {
@@ -172,6 +191,64 @@ func (f *fakeBranches) Drop(_ context.Context, id uuid.UUID, kind changeset.Kind
 		return nil
 	}
 	return nil
+}
+
+// Conflicts returns the conflicts set for the branch, after conflictDelay, or the context error if that ends first.
+func (f *fakeBranches) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.BranchConflict, error) {
+	f.mu.Lock()
+	delay, list := f.conflictDelay, f.conflicts[id]
+	f.conflictCalls = append(f.conflictCalls, id)
+	f.mu.Unlock()
+	if delay > 0 {
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return list, nil
+}
+
+// Rebase re-bases the item like changeset.Engine.RebaseBranchItem: the token must be its revision, the revision goes
+// up, the base token becomes "rebased" and the item's conflict goes away.
+func (f *fakeBranches) Rebase(_ context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rebases = append(f.rebases, rebaseCall{Kind: kind, Key: key, Token: token})
+	list := f.items[id]
+	for i, it := range list {
+		if it.Kind != kind || it.Key() != key {
+			continue
+		}
+		if token != it.Token() {
+			return changeset.BranchItem{}, &changeset.BranchStaleError{SavedBy: it.SavedBy}
+		}
+		if now, ok := f.liveTokens[string(kind)+":"+key]; ok && now != seenLive {
+			return changeset.BranchItem{}, changeset.ErrLiveMoved
+		}
+		list[i].Rev++
+		list[i].BaseToken = "rebased"
+		list[i].SavedBy = &by
+		var left []changeset.BranchConflict
+		for _, c := range f.conflicts[id] {
+			if c.Kind != kind || c.Key != key {
+				left = append(left, c)
+			}
+		}
+		f.conflicts[id] = left
+		return list[i], nil
+	}
+	return changeset.BranchItem{}, changeset.ErrNotFound
+}
+
+// LiveSetting returns the value set for kind and target, JSON null when none.
+func (f *fakeBranches) LiveSetting(_ context.Context, kind changeset.Kind, target string) (jsontext.Value, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if v, ok := f.liveSettings[string(kind)+":"+target]; ok {
+		return v, nil
+	}
+	return jsontext.Value("null"), nil
 }
 
 func (f *fakeBranches) SetSessionBranch(_ context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error {

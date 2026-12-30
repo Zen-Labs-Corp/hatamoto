@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -141,6 +142,18 @@ func TestBranchPagesGolden(t *testing.T) {
 		}
 		compareGolden(t, c.golden, normalizePage(body))
 	}
+	// One live-changed conflict on the first item turns the page's merge reason, its chip and its item card.
+	based := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	fake.items[b.ID][0].BasedAt = &based
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: "00000000-0000-4000-8000-0000000000e1", Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}, LiveToken: "v5"}}
+	rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "editor-token", nil, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET conflicts page = %d", rec.Code)
+	}
+	if issues := a11y.Check(rec.Body.String(), a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("conflicts page a11y: %v", issues)
+	}
+	compareGolden(t, "pages/branch-conflicts.html", normalizePage(rec.Body.String()))
 	if rec := g.do(http.MethodGet, "/admin/branches/"+uuid.NewString(), "editor-token", nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown branch = %d, want 404", rec.Code)
 	}
@@ -188,4 +201,81 @@ func TestBranchSwitchClearsViewCookieSecure(t *testing.T) {
 		}
 	}
 	t.Fatal("no branch view cookie cleared")
+}
+
+func TestBranchChangesGroupedByKind(t *testing.T) {
+	c, fake, b, _, _ := branchGrowthRig(t)
+	fake.items[b.ID] = pageItems(t)
+	body := c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
+	prev := -1
+	for _, h := range []string{"Pages (2)", "Menus (1)", "Terms (0)", "Redirects (1)", "Media (0)", "Theme settings (1)", "Site settings (1)"} {
+		at := strings.Index(body, h)
+		if at <= prev {
+			t.Fatalf("heading %q at %d, after %d: groups are missing or out of order", h, at, prev)
+		}
+		prev = at
+	}
+	// Each page item shows a Live and a Branch column.
+	if n := strings.Count(body, `>Live</th><th scope="col">Branch</th>`); n < 3 {
+		t.Errorf("%d Live | Branch tables, want one per entity, redirect and settings item", n)
+	}
+	has(t, body, `href="/admin/settings/general/identity"`, `href="/admin/theme/themes/sunrise/settings"`)
+}
+
+func TestBranchMergeDisabledWithReason(t *testing.T) {
+	c, fake, b, _, _ := branchGrowthRig(t)
+	fake.items[b.ID] = pageItems(t)
+	page := func() string {
+		return c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
+	}
+	body := page()
+	has(t, body, `aria-describedby="merge-reason"`, `Merging comes in the next release`)
+	if !strings.Contains(body, "disabled") {
+		t.Error("the Merge button is not disabled")
+	}
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	has(t, page(), `Resolve 1 conflict first`, `Keep branch`, `Take live`)
+}
+
+// listWithConflicts is a fake with branches A (1 conflict), B (none) and C (merged, with a conflict set that must never be read).
+func listWithConflicts() (fake *fakeBranches, a, b, c *branch.Branch) {
+	fake, a = newFakeBranches("Alpha")
+	b = &branch.Branch{ID: uuid.New(), Name: "Bravo", Status: branch.StatusOpen, ChangesetID: 2}
+	c = &branch.Branch{ID: uuid.New(), Name: "Charlie", Status: branch.StatusMerged, ChangesetID: 3}
+	fake.branches[b.ID], fake.branches[c.ID] = b, c
+	one := []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	fake.conflicts[a.ID], fake.conflicts[c.ID] = one, one
+	return fake, a, b, c
+}
+
+func TestBranchListConflictCount(t *testing.T) {
+	fake, a, b, c := listWithConflicts()
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	list, _ := fake.List(context.Background(), true)
+	got := g.a.branchConflictCounts(context.Background(), list)
+	if got[a.ID] != "1" || got[b.ID] != "0" {
+		t.Errorf("counts = %v, want Alpha 1 and Bravo 0", got)
+	}
+	if _, ok := got[c.ID]; ok {
+		t.Error("a merged branch has a count")
+	}
+	for _, id := range fake.conflictCalls {
+		if id == c.ID {
+			t.Error("Conflicts was called for a merged branch")
+		}
+	}
+	body := g.do(http.MethodGet, "/admin/branches?closed=1", "editor-token", nil, nil).Body.String()
+	has(t, body, `<a href="/admin/branches/`+a.ID.String()+`">1</a>`, ">Conflicts<")
+}
+
+func TestBranchListConflictBudget(t *testing.T) {
+	fake, a, _, _ := listWithConflicts()
+	fake.conflictDelay = 2 * time.Second
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	start := time.Now()
+	rec := g.do(http.MethodGet, "/admin/branches", "editor-token", nil, nil)
+	if took := time.Since(start); took > 1500*time.Millisecond {
+		t.Errorf("the list took %v, want it to stop waiting after the 500 ms budget", took)
+	}
+	has(t, rec.Body.String(), `<a href="/admin/branches/`+a.ID.String()+`">?</a>`)
 }
