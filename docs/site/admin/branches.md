@@ -113,7 +113,7 @@ When the review switch is on and the branch changes an entry that needs review, 
 ::: steps
 1. Press **Send for review** on the Branch page and confirm. The whole branch goes to the reviewers as one request, and its status reads **In review**. Nothing goes live yet. The branch is read-only while it waits.
 
-2. A reviewer opens **Branches**, finds the request in the list and opens it. **Approve** passes the request to the next stage. At the last stage it merges the branch. **Send back** reopens the branch for its owner, with the reviewer's comment, which the Branch page shows. You cannot approve your own request.
+2. A reviewer opens **Branches**, finds the request in the list and opens it. **Approve** passes the request to the next stage. At the last stage it merges the branch. **Send back** reopens the branch for its owner, with the reviewer's comment, which the Branch page shows. You cannot approve a branch you own or one in which you saved a change, so someone else has to. Preview links and **View site** pause while the branch is in review and work again when it is open.
 
 3. The requester, the owner of the branch or an Owner can press **Withdraw request**. The branch opens again and the decisions so far are cleared.
 :::
