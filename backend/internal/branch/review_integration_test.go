@@ -288,3 +288,28 @@ func TestBranchApproveRefusedWhenWithdrawnMeanwhile(t *testing.T) {
 		t.Errorf("live content = %q, a withdrawn branch published", got)
 	}
 }
+
+func TestBranchApproveDoubleSubmitIsAlready(t *testing.T) {
+	f := newReviewFx(t)
+	b, id := f.threeItemBranch("dblapprove")
+	if _, err := f.s.SendForReview(f.ctx, b.ID, f.by); err != nil {
+		t.Fatal(err)
+	}
+	// The second request passes every check, then the first one approves and merges before it decides.
+	f.count.beforeDecide = func() {
+		f.count.beforeDecide = nil
+		if _, err := f.s.Approve(f.apCtx, b.ID, f.approver, "", nil); err != nil {
+			t.Error(err)
+		}
+	}
+	res, err := f.s.Approve(f.apCtx, b.ID, f.approver, "", nil)
+	if err != nil || !res.Merge.Already {
+		t.Fatalf("second approve = %+v (%v), want Already and no error", res, err)
+	}
+	if got := f.content(id); got != "from branch" {
+		t.Errorf("live content = %q", got)
+	}
+	if n := f.audits("branch.merge", b.ID.String()); n != 1 {
+		t.Fatalf("%d branch.merge rows", n)
+	}
+}

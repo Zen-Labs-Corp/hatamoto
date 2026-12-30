@@ -133,12 +133,8 @@ func (s *Store) Merge(ctx context.Context, id uuid.UUID, by Actor, check changes
 // mergeCore runs PublishWhole(csID, check) and finishMerge; Approve reuses it (requester "" for a direct merge).
 func (s *Store) mergeCore(ctx context.Context, b *Branch, items []changeset.BranchItem, by Actor, requester string, check changeset.BranchItemCheck) (MergeResult, error) {
 	res, err := s.eng().PublishWhole(ctx, b.ChangesetID, check, string(b.Status))
-	if errors.Is(err, changeset.ErrBranchStatus) {
-		// Discard or Withdraw won the race for the branch row.
-		if b.Status == StatusInReview {
-			return MergeResult{}, ErrNotInReview
-		}
-		return MergeResult{}, ErrNotOpen
+	if errors.Is(err, changeset.ErrBranchStatus) || errors.Is(err, changeset.ErrNotStaged) {
+		return s.afterLostRace(ctx, b, items, by, requester, err)
 	}
 	if errors.Is(err, changeset.ErrConflictsOpen) {
 		return MergeResult{}, fmt.Errorf("%w: %w", ErrConflictsOpen, err)
@@ -147,6 +143,28 @@ func (s *Store) mergeCore(ctx context.Context, b *Branch, items []changeset.Bran
 		return MergeResult{}, err
 	}
 	return s.finishRepair(ctx, b, by, kindCounts(items), res.Applied, requester)
+}
+
+// afterLostRace answers a PublishWhole that found the branch changed or the changeset already published, as when a
+// double click sends two merges. A branch that is merged now (or published and still to be marked) is the Already
+// outcome; otherwise Discard or Withdraw won and the branch is no longer in the status the caller needed.
+func (s *Store) afterLostRace(ctx context.Context, b *Branch, items []changeset.BranchItem, by Actor, requester string, cause error) (MergeResult, error) {
+	cur, err := s.Get(ctx, b.ID)
+	if err != nil {
+		return MergeResult{}, err
+	}
+	if cur.Status == StatusMerged {
+		return MergeResult{Branch: cur, Already: true}, nil
+	}
+	if cur.Status == b.Status && errors.Is(cause, changeset.ErrNotStaged) {
+		if h, err := s.eng().Header(ctx, b.ChangesetID); err == nil && h.State == changeset.StatePublished {
+			return s.finishRepair(ctx, b, by, kindCounts(items), len(items), requester)
+		}
+	}
+	if b.Status == StatusInReview {
+		return MergeResult{}, ErrNotInReview
+	}
+	return MergeResult{}, ErrNotOpen
 }
 
 // finishRepair runs finishMerge and returns the merged branch; a branch another request merged meanwhile is Already.

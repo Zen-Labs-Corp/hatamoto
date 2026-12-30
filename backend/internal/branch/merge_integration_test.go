@@ -31,6 +31,8 @@ type countingEngine struct {
 	publishes atomic.Int32
 	// before, when set, runs just before the real publish: the window a racing request slips into.
 	before func()
+	// beforeDecide, when set, runs just before the real stage decision.
+	beforeDecide func()
 }
 
 // PublishWhole counts the call and runs the real one.
@@ -40,6 +42,14 @@ func (c *countingEngine) PublishWhole(ctx context.Context, csID int64, check cha
 		c.before()
 	}
 	return c.Engine.PublishWhole(ctx, csID, check, branchStatus)
+}
+
+// DecideStage runs beforeDecide and then the real decision.
+func (c *countingEngine) DecideStage(ctx context.Context, csID int64, d changeset.StageDecision) error {
+	if c.beforeDecide != nil {
+		c.beforeDecide()
+	}
+	return c.Engine.DecideStage(ctx, csID, d)
 }
 
 // mergeFx is a store on a scratch database with the entity, menu, redirect and theme writers.
@@ -398,5 +408,26 @@ func TestBranchMergeRefusedWhenDiscardedMeanwhile(t *testing.T) {
 	}
 	if n := f.audits("branch.merge", b.ID.String()); n != 0 {
 		t.Errorf("%d branch.merge rows", n)
+	}
+}
+
+func TestBranchMergeDoubleSubmitIsAlready(t *testing.T) {
+	f := newMergeFx(t)
+	id := f.liveEntity("mg-dbl-" + f.slug)
+	b := f.newBranch("double")
+	f.saveEntity(b, id, "from branch")
+	// The second request passes every check, then the first one merges before it publishes.
+	f.count.before = func() {
+		f.count.before = nil
+		if _, err := f.s.Merge(f.ctx, b.ID, f.by, nil); err != nil {
+			t.Error(err)
+		}
+	}
+	res, err := f.s.Merge(f.ctx, b.ID, f.by, nil)
+	if err != nil || !res.Already {
+		t.Fatalf("second merge = %+v (%v), want Already and no error", res, err)
+	}
+	if n := f.audits("branch.merge", b.ID.String()); n != 1 {
+		t.Fatalf("%d branch.merge rows", n)
 	}
 }

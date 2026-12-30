@@ -96,9 +96,9 @@ func (a *Admin) branchActionFailed(w http.ResponseWriter, r *http.Request, refus
 		msg = msgBranchErrStale
 	case errors.Is(err, branch.ErrUndoExpired):
 		msg = msgBranchErrExpired
-	case errors.Is(err, branch.ErrNotOpen):
+	case errors.Is(err, branch.ErrNotOpen), errors.Is(err, changeset.ErrNotStaged):
 		msg = msgBranchUnavailable
-	case errors.Is(err, branch.ErrNotInReview):
+	case errors.Is(err, branch.ErrNotInReview), errors.Is(err, changeset.ErrStageOrder):
 		msg = msgBranchErrNotInReview
 	case errors.Is(err, branch.ErrReviewRequired):
 		msg = msgBranchErrReviewReq
