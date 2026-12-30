@@ -151,12 +151,30 @@ func (a *Admin) saveSetting(ctx context.Context, b *branchReq, kind changeset.Ki
 	return nil
 }
 
+// siteSettingAction is the permission that saves the site settings key path: the Identity keys need settings.manage,
+// the colours, fonts and theme strings need theme.manage.
+func siteSettingAction(path string) authz.Action {
+	switch path {
+	case "company_name", "tagline", "logo_url", "favicon_url":
+		return authz.ActionSettingsManage
+	}
+	return authz.ActionThemeManage
+}
+
 // resetSetting handles a Reset button (hm_branch_reset=<path>): it drops that key's item and redirects to back. It
 // reports whether the request was a reset, in which case it has answered.
 func (a *Admin) resetSetting(w http.ResponseWriter, r *http.Request, act authz.Action, kind changeset.Kind, object, back string) bool {
 	path := r.PostFormValue(branchResetField)
 	if path == "" {
 		return false
+	}
+	if kind == changeset.KindSiteSettings {
+		// Only an allowlisted key goes, and it needs the permission its own screen saves it with.
+		if !siteconfig.BranchKeyAllowed(path) {
+			a.Error(w, r, http.StatusBadRequest, "Bad request", "That setting cannot be reset.")
+			return true
+		}
+		act = siteSettingAction(path)
 	}
 	if a.settingsDenied(w, r, act) {
 		return true

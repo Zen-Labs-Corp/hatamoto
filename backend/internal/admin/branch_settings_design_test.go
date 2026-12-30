@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/changeset"
 )
 
@@ -121,5 +122,30 @@ func TestBranchDesignFetchSaveRefused(t *testing.T) {
 	}
 	if len(g.fake.saves) != 0 || len(g.fake.drops) != 0 {
 		t.Fatalf("saves %+v drops %v, want none", g.fake.saves, g.fake.drops)
+	}
+}
+
+// Reset drops only allowlisted keys, and each key needs the permission that saves it.
+func TestBranchResetOnlyAllowlistedKeys(t *testing.T) {
+	g := newSiteBranchRig(t)
+	for _, path := range []string{"custom_domain", "theme_extra.colors", "site_access_password_hash"} {
+		form := designPost(g, nil)
+		form.Set(branchResetField, path)
+		if rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", form, nil); rec.Code != http.StatusBadRequest {
+			t.Errorf("reset %q = %d, want 400", path, rec.Code)
+		}
+	}
+	if len(g.fake.drops) != 0 {
+		t.Fatalf("drops = %v, want none", g.fake.drops)
+	}
+	for path, want := range map[string]authz.Action{
+		"company_name": authz.ActionSettingsManage, "tagline": authz.ActionSettingsManage,
+		"logo_url": authz.ActionSettingsManage, "favicon_url": authz.ActionSettingsManage,
+		"primary_color": authz.ActionThemeManage, "theme_extra.colors.text": authz.ActionThemeManage,
+		"theme_extra.themeStrings.sunrise.en.search": authz.ActionThemeManage,
+	} {
+		if got := siteSettingAction(path); got != want {
+			t.Errorf("siteSettingAction(%q) = %v, want %v", path, got, want)
+		}
 	}
 }
