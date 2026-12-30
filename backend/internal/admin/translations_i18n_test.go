@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -82,4 +83,39 @@ func TestTranslationsPanelFollowsUserLanguage(t *testing.T) {
 	body = b.get(t, "owner-token", b.path(), "")
 	has(t, body, P("Translations unavailable"), P("The translations could not be loaded."))
 	wantAt(t, body, `href="`+b.path()+`"><span>`, "Retry", "</span></a>")
+}
+
+func TestTranslationActionsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	c, _ := groupedRig(t)
+	pseudoDefault(t, c.rig)
+
+	rec := c.post(trBase+"/link", url.Values{})
+	if rec.Code != 303 {
+		t.Fatalf("link without a page: %d", rec.Code)
+	}
+	if f := saveFlashOf(t, rec); f.Kind != "error" || f.Message != P("Pick the page to link first.") {
+		t.Errorf("link flash = %+v", f)
+	}
+
+	body := c.get(t, "owner-token", trBase+"/unlink?member="+fid(12).String(), "")
+	has(t, body,
+		i18n.Format(P("Unlink this copy of “{name}”?"), i18n.A("name", "Alpha service")),
+		P("The page stays as it is, but it is no longer listed as a translation, and search engines stop seeing the link between them."))
+
+	rec = c.post(trBase+"/unlink?member=nope", nil)
+	if rec.Code != 404 {
+		t.Fatalf("bad member: %d", rec.Code)
+	}
+	has(t, rec.Body.String(), P("Translation not found"), P("That translation does not exist or was deleted."), P("Back to translations"))
+
+	rec = c.post(trBase+"/original", url.Values{"member": {fid(12).String()}})
+	if rec.Code != 303 {
+		t.Fatalf("original: %d", rec.Code)
+	}
+	if f := saveFlashOf(t, rec); f.Kind != "success" || f.Message != P("Changed the original.") {
+		t.Errorf("original flash = %+v", f)
+	}
 }

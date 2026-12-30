@@ -11842,6 +11842,10 @@
       "text": "Add a locale"
     },
     {
+      "id": "admin.translations.already_grouped",
+      "text": "That page already has translations. Unlink it first."
+    },
+    {
       "id": "admin.translations.back",
       "text": "Back to translations"
     },
@@ -11902,8 +11906,20 @@
       "text": "Link an existing page"
     },
     {
+      "id": "admin.translations.link_fail",
+      "text": "The translations could not be linked."
+    },
+    {
       "id": "admin.translations.link_page",
       "text": "Link page"
+    },
+    {
+      "id": "admin.translations.link_refused",
+      "text": "That page cannot be linked: it needs the same type and a locale this page does not have yet."
+    },
+    {
+      "id": "admin.translations.linked",
+      "text": "Linked the page."
     },
     {
       "id": "admin.translations.load_fail",
@@ -11930,6 +11946,14 @@
       "text": "Add languages in the site settings."
     },
     {
+      "id": "admin.translations.not_found",
+      "text": "Translation not found"
+    },
+    {
+      "id": "admin.translations.not_found_body",
+      "text": "That translation does not exist or was deleted."
+    },
+    {
       "id": "admin.translations.nothing_yet",
       "text": "Nothing yet"
     },
@@ -11954,6 +11978,18 @@
       "text": "Original"
     },
     {
+      "id": "admin.translations.original_changed",
+      "text": "Changed the original."
+    },
+    {
+      "id": "admin.translations.original_fail",
+      "text": "The original could not be changed."
+    },
+    {
+      "id": "admin.translations.original_first",
+      "text": "Link a translation first, then choose the original."
+    },
+    {
       "id": "admin.translations.out_of_date",
       "text": "Out of date"
     },
@@ -11970,6 +12006,10 @@
       "text": "You are editing the {tag} copy of the {original} original."
     },
     {
+      "id": "admin.translations.pick_page",
+      "text": "Pick the page to link first."
+    },
+    {
       "id": "admin.translations.retry",
       "text": "Retry"
     },
@@ -11980,6 +12020,10 @@
     {
       "id": "admin.translations.search_engines_see",
       "text": "Search engines see"
+    },
+    {
+      "id": "admin.translations.search_fail",
+      "text": "search failed"
     },
     {
       "id": "admin.translations.search_title",
@@ -12010,8 +12054,24 @@
       "text": "Unlink"
     },
     {
+      "id": "admin.translations.unlink_body",
+      "text": "The page stays as it is, but it is no longer listed as a translation, and search engines stop seeing the link between them."
+    },
+    {
       "id": "admin.translations.unlink_confirm",
       "text": "The page stays as it is, but it is no longer listed as a translation."
+    },
+    {
+      "id": "admin.translations.unlink_fail",
+      "text": "The page could not be unlinked."
+    },
+    {
+      "id": "admin.translations.unlink_q",
+      "text": "Unlink this copy of “{name}”?"
+    },
+    {
+      "id": "admin.translations.unlinked",
+      "text": "Unlinked the page."
     },
     {
       "id": "admin.versions.back",
