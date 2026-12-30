@@ -94,15 +94,19 @@ func embedField(b *strings.Builder, slug string, f FormField) {
 		if f.Placeholder != "" {
 			ph = ` placeholder="` + e(f.Placeholder) + `"`
 		}
+		ac := ""
+		if t := f.AutocompleteToken(); t != "" {
+			ac = ` autocomplete="` + e(t) + `"`
+		}
 		switch f.Type {
 		case FieldTypeTextarea:
-			w(`<textarea id="` + id + `" name="` + name + `" rows="5"` + ph + req + "></textarea>\n")
+			w(`<textarea id="` + id + `" name="` + name + `"` + ac + ` rows="5"` + ph + req + "></textarea>\n")
 		case FieldTypeSelect:
 			first := f.Placeholder
 			if first == "" {
 				first = "Select…"
 			}
-			w(`<select id="` + id + `" name="` + name + `"` + req + `><option value="">` + e(first) + `</option>`)
+			w(`<select id="` + id + `" name="` + name + `"` + ac + req + `><option value="">` + e(first) + `</option>`)
 			for _, o := range f.Options {
 				w(`<option value="` + e(o.Value) + `">` + e(o.Label) + `</option>`)
 			}
@@ -114,7 +118,7 @@ func embedField(b *strings.Builder, slug string, f FormField) {
 			}
 			w(`<input id="` + id + `" name="` + name + `" type="file"` + accept + req + ">\n")
 		default:
-			w(`<input id="` + id + `" name="` + name + `" type="` + embedInputType(f.Type) + `"` + ph + req + ">\n")
+			w(`<input id="` + id + `" name="` + name + `" type="` + embedInputType(f.Type) + `"` + ac + ph + req + ">\n")
 		}
 	}
 	if f.HelpText != "" {

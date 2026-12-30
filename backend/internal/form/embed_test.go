@@ -61,3 +61,31 @@ func TestEmbedHTMLHoneypot(t *testing.T) {
 		t.Errorf("honeypot present when off:\n%s", out)
 	}
 }
+
+func TestEmbedHTMLAutocomplete(t *testing.T) {
+	f := &Form{Slug: "c", Settings: FormSettings{HoneypotOff: true}, Fields: []FormField{
+		{Type: FieldTypeText, Name: "full_name", Label: "N"},
+		{Type: FieldTypeEmail, Name: "mail", Label: "E"},
+		{Type: FieldTypeEmail, Name: "other", Label: "O", Autocomplete: "off"},
+		{Type: FieldTypeText, Name: "note", Label: "Note"},
+		{Type: FieldTypeSelect, Name: "country", Label: "C"},
+		{Type: FieldTypeTextarea, Name: "address", Label: "A"},
+		{Type: FieldTypeConsent, Name: "email", Label: "ok"},
+		{Type: FieldTypeCheckbox, Name: "phone", Label: "x", Options: []FieldOption{{Label: "X", Value: "x"}}},
+	}}
+	out := EmbedHTML(f, "/x")
+	for _, want := range []string{
+		`name="full_name" type="text" autocomplete="name"`,
+		`name="mail" type="email" autocomplete="email"`,
+		`name="other" type="email" autocomplete="off"`,
+		`name="country" autocomplete="country-name"`,
+		`name="address" autocomplete="street-address" rows`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if n := strings.Count(out, "autocomplete="); n != 5 {
+		t.Errorf("%d autocomplete attributes, want 5 (none on note, consent, checkbox):\n%s", n, out)
+	}
+}

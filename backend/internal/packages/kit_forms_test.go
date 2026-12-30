@@ -102,6 +102,31 @@ func TestKitFormsKeepFieldIDs(t *testing.T) {
 	}
 }
 
+func TestKitFormsAutocompleteNeedsFeature(t *testing.T) {
+	t.Parallel()
+	field := `{"id":"f1","type":"text","name":"topic","label":"Topic","autocomplete":"organization"}`
+	_, err := parseKit([]byte(formsKit(`"kit.forms"`, formJSON("enquiry", field, ""))))
+	if err == nil {
+		t.Fatal("autocomplete without forms.autocomplete was accepted")
+	}
+	for _, want := range []string{"forms[0] (enquiry)", "f1", "forms.autocomplete"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want it to contain %q", err, want)
+		}
+	}
+	k, err := parseKit([]byte(formsKit(`"kit.forms","forms.autocomplete"`, formJSON("enquiry", field, ""))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Forms[0].Fields[0].Autocomplete; got != "organization" {
+		t.Fatalf("autocomplete = %q", got)
+	}
+	bad := `{"id":"f1","type":"text","name":"topic","label":"Topic","autocomplete":"cc-number"}`
+	if _, err := parseKit([]byte(formsKit(`"kit.forms","forms.autocomplete"`, formJSON("enquiry", bad, "")))); err == nil {
+		t.Fatal("card token accepted")
+	}
+}
+
 func TestKitFormsPrefillNeedsFeature(t *testing.T) {
 	t.Parallel()
 	field := `{"id":"f1","type":"text","name":"topic","label":"Topic","prefill":{"param":"topic"}}`

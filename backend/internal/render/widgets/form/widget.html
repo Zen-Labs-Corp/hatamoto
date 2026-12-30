@@ -1,4 +1,4 @@
-<div {{.Attrs}}>{{if .X.Slug}}{{if .X.Submitted}}<p class="hm-form__success" role="status">{{.X.Success}}</p>{{end}}{{if .X.Failed}}<p class="hm-form__error" role="alert">{{.X.FailText}}</p>{{end}}<form class="hm-form" method="post" action="/forms/{{.X.Slug}}/submit"{{if .X.HasFile}} enctype="multipart/form-data"{{end}} data-hm-form-logic{{if .Canvas}} data-hm-form="{{.X.Slug}}"{{end}}>
+<div {{.Attrs}}>{{if .X.Slug}}{{if .X.Submitted}}<p class="hm-form__success" role="status" tabindex="-1"{{if not .Canvas}} autofocus{{end}}>{{.X.Success}}</p>{{end}}{{if .X.Failed}}<p class="hm-form__error" role="alert">{{.X.FailText}}</p>{{end}}<form class="hm-form" method="post" action="/forms/{{.X.Slug}}/submit"{{if .X.HasFile}} enctype="multipart/form-data"{{end}} data-hm-form-logic{{if .Canvas}} data-hm-form="{{.X.Slug}}"{{end}}>
 <input type="hidden" name="_redirect" value="{{.X.Path}}"><input type="hidden" name="page_url" value="{{.X.Path}}">
 <div class="hm-form__hp" aria-hidden="true"><label>{{.X.HoneypotLabel}}<input type="text" name="hm_website" tabindex="-1" autocomplete="off"></label></div>
 {{range .X.Fields}}{{if .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.HiddenValue}}">
@@ -15,10 +15,10 @@
 {{else if eq .Type "radio"}}<fieldset class="hm-form__group"><legend>{{.Label}}{{if .Required}} <abbr title="{{$.X.RequiredTitle}}">*</abbr>{{end}}</legend>{{$req := .Required}}{{$n := .Name}}{{$v := .Value}}{{range .Options}}<label class="hm-form__check"><input type="radio" name="{{$n}}" value="{{.Value}}"{{if and $v (eq .Value $v)}} checked{{end}}{{if $req}} required{{end}}> <span>{{.Label}}</span></label>{{end}}</fieldset>
 <small class="hm-form__error" id="{{.ID}}-error" data-hm-error-for="{{.Name}}" hidden></small>
 {{else}}<label class="hm-form__label" for="{{.ID}}">{{.Label}}{{if .Required}} <abbr title="{{$.X.RequiredTitle}}">*</abbr>{{end}}</label>
-{{if eq .Type "textarea"}}<textarea id="{{.ID}}" name="{{.Name}}" rows="5"{{with .Placeholder}} placeholder="{{.}}"{{end}}{{if .Required}} required{{end}}>{{.Value}}</textarea>
-{{else if eq .Type "select"}}{{$v := .Value}}<select id="{{.ID}}" name="{{.Name}}"{{if .Required}} required{{end}}><option value="">{{if .Placeholder}}{{.Placeholder}}{{else}}{{$.X.SelectText}}{{end}}</option>{{range .Options}}<option value="{{.Value}}"{{if and $v (eq .Value $v)}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+{{if eq .Type "textarea"}}<textarea id="{{.ID}}" name="{{.Name}}"{{with .Autocomplete}} autocomplete="{{.}}"{{end}} rows="5"{{with .Placeholder}} placeholder="{{.}}"{{end}}{{if .Required}} required{{end}}>{{.Value}}</textarea>
+{{else if eq .Type "select"}}{{$v := .Value}}<select id="{{.ID}}" name="{{.Name}}"{{with .Autocomplete}} autocomplete="{{.}}"{{end}}{{if .Required}} required{{end}}><option value="">{{if .Placeholder}}{{.Placeholder}}{{else}}{{$.X.SelectText}}{{end}}</option>{{range .Options}}<option value="{{.Value}}"{{if and $v (eq .Value $v)}} selected{{end}}>{{.Label}}</option>{{end}}</select>
 {{else if eq .Type "file"}}<input id="{{.ID}}" name="{{.Name}}" type="file"{{with .Accept}} accept="{{.}}"{{end}}{{if .Required}} required{{end}}><small class="hm-form__help">{{.Hint}}</small>
-{{else}}<input id="{{.ID}}" name="{{.Name}}" type="{{.InputType}}"{{with .Placeholder}} placeholder="{{.}}"{{end}}{{with .Value}} value="{{.}}"{{end}}{{if .Required}} required{{end}}>{{end}}
+{{else}}<input id="{{.ID}}" name="{{.Name}}" type="{{.InputType}}"{{with .Autocomplete}} autocomplete="{{.}}"{{end}}{{with .Placeholder}} placeholder="{{.}}"{{end}}{{with .Value}} value="{{.}}"{{end}}{{if .Required}} required{{end}}>{{end}}
 <small class="hm-form__error" id="{{.ID}}-error" data-hm-error-for="{{.Name}}" hidden></small>{{end}}
 {{with .HelpText}}<small class="hm-form__help">{{.}}</small>{{end}}
 </div>

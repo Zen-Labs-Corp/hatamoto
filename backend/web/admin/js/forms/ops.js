@@ -18,10 +18,15 @@ const PREFILL_TYPES = ["text", "email", "phone", "textarea", "number", "url", "d
 /** Whether the field can start with a value from the link (mirrors form.CanPrefill). */
 export const canPrefill = (f) => PREFILL_TYPES.includes(f.type) || (f.type === "checkbox" && !f.options?.length);
 
-/** The field as another type: it loses a link value the new type cannot use (the save would be refused). */
+const AUTOCOMPLETE_TYPES = ["text", "email", "phone", "textarea", "number", "url"];
+/** Whether the field takes an Autofill token (mirrors form.autocompleteType). */
+export const canAutocomplete = (f) => AUTOCOMPLETE_TYPES.includes(f.type);
+
+/** The field as another type: it loses a link value or Autofill token the new type cannot use (the save would be refused). */
 export function withType(f, type) {
   const next = { ...f, type };
   if (!canPrefill(next)) delete next.prefill;
+  if (!canAutocomplete(next)) delete next.autocomplete;
   return next;
 }
 

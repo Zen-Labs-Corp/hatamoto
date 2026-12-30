@@ -1,4 +1,4 @@
-// Form: field logic (mirrors form.Visible), inline errors, page URL for hidden fields.
+// Form: field logic, inline errors, submit.
 const T = document.querySelector('script[data-hm-i18n="form"]')?.dataset || {};
 for (const form of document.querySelectorAll("form[data-hm-form-logic]")) {
   const rules = [...form.querySelectorAll("[data-hm-logic-field]")];
@@ -91,8 +91,10 @@ for (const form of document.querySelectorAll("form[data-hm-form-logic]")) {
       const ok = document.createElement("p");
       ok.className = "hm-form__success";
       ok.role = "status";
+      ok.tabIndex = -1;
       ok.textContent = body.message || T.hmSent || "Thank you, your message has been sent.";
       form.replaceWith(ok);
+      ok.focus();
     });
   }
 }

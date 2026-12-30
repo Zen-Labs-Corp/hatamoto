@@ -711,7 +711,7 @@ func formView(f *form.Form, q url.Values) render.FormView {
 	for _, fld := range fields {
 		rf := render.FormField{
 			Name: fld.Name, Label: fld.Label, Type: fld.Type, Required: fld.Required,
-			Placeholder: fld.Placeholder, HelpText: fld.HelpText,
+			Placeholder: fld.Placeholder, HelpText: fld.HelpText, Autocomplete: fld.AutocompleteToken(),
 			Width: fld.Width, Text: fld.Text, Link: fld.Link,
 		}
 		if rf.Width == "" {

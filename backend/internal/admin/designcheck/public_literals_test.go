@@ -93,6 +93,7 @@ var literalRows = []literalRow{
 	{"render/smoke.go", "", "dev", "smoke render fixture data, never served"},
 	{"render/widget_data.go", "This page", "builder", "canvas breadcrumb trail"},
 	{"form/definition.go", "", "owner", "form editor validation"},
+	{"form/autocomplete.go", "", "owner", "form editor validation"},
 	{"form/service.go", "Thank you for your submission!", "content", "default saved with a new form; the owner edits it per form"},
 	{"form/templates.go", "", "content", "starter forms copied into the owner's forms"},
 	{"consent/settings.go", "Choose where the banner shows.", "owner", "consent settings validation, admin only"},

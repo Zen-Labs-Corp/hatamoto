@@ -17,7 +17,8 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 	}
 	v := minimalView()
 	v.Forms = map[string]FormView{"contact": {Slug: "contact", Name: "C", Fields: []FormField{
-		{Name: "a", Label: "A", Type: "text"},
+		{Name: "a", Label: "A", Type: "text", Autocomplete: "name"},
+		{Name: "plain", Label: "Plain", Type: "text"},
 		{Type: "heading", Text: "Head <b>"},
 		{Type: "paragraph", Text: "Para"},
 		{Type: "divider"},
@@ -25,6 +26,7 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 		{Name: "ok", Label: "I agree", Type: "consent", Required: true, Link: "/privacy"},
 		{Name: "bad", Label: "Bad", Type: "consent", Link: "javascript:alert(1)"},
 	}}}
+	v.Submitted = true
 	v.Sections = []Section{{ID: "s", Type: "contact_form", Content: map[string]any{"form_slug": "contact"}}}
 	var buf bytes.Buffer
 	if err := e.RenderPage(&buf, v); err != nil {
@@ -32,6 +34,7 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 	}
 	out := mainInner(t, buf.String())
 	for _, want := range []string{
+		`role="status" tabindex="-1" autofocus>`,
 		`<h3 class="hm-form__heading">Head &lt;b&gt;</h3>`, `<p class="hm-form__text">Para</p>`, `<hr class="hm-form__divider">`,
 		`<input type="hidden" name="src" value="v1">`,
 		`<label class="hm-form__consent"><input type="checkbox" id="hm-form-contact-ok" name="ok" value="Yes" required> <span><a href="/privacy" rel="noopener">I agree</a>`,
@@ -39,6 +42,10 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q\n%s", want, out)
 		}
+	}
+	// The honeypot's autocomplete="off" plus field "a"; "plain", consent and hidden carry none.
+	if n := strings.Count(out, ` autocomplete="`); n != 2 || !strings.Contains(out, `name="a" type="text" autocomplete="name"`) {
+		t.Errorf("autocomplete attributes: %d\n%s", n, out)
 	}
 	for _, bad := range []string{"javascript:", `name="src" type=`, `id="hm-form-contact-">`} {
 		if strings.Contains(out, bad) {

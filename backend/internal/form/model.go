@@ -78,11 +78,13 @@ func ParseVersion(v string) (time.Time, error) { return time.Parse(time.RFC3339N
 
 // FormField represents a single field in a form.
 type FormField struct {
-	ID           string            `json:"id"`
-	Type         string            `json:"type"`
-	Label        string            `json:"label"`
-	Name         string            `json:"name"`
-	Placeholder  string            `json:"placeholder,omitempty"`
+	ID          string `json:"id"`
+	Type        string `json:"type"`
+	Label       string `json:"label"`
+	Name        string `json:"name"`
+	Placeholder string `json:"placeholder,omitempty"`
+	// Autocomplete is an HTML autofill token list; empty infers one, see AutocompleteToken.
+	Autocomplete string            `json:"autocomplete,omitempty"`
 	Required     bool              `json:"required"`
 	Options      []FieldOption     `json:"options,omitempty"`
 	Validation   *FieldValidation  `json:"validation,omitempty"`

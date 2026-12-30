@@ -17,6 +17,10 @@ const KitFormsFeature = "kit.forms"
 // form fields carries prefill.
 const KitPrefillFeature = "forms.prefill"
 
+// KitAutocompleteFeature is the core feature a kit must require when one of
+// its form fields carries an autocomplete token.
+const KitAutocompleteFeature = "forms.autocomplete"
+
 // maxKitFormNameRunes mirrors the form designer's name limit (internal/admin
 // forms_definition.go, which does not export it); a longer name also overflows
 // the name column when the kit is applied.
@@ -70,6 +74,9 @@ func (k *Kit) validateForms() error {
 			return refuse("%s: settings.success_redirect_url: %q is not a path on this site", f, u)
 		}
 		for _, fld := range kf.Fields {
+			if fld.Autocomplete != "" && !slices.Contains(k.Requires, KitAutocompleteFeature) {
+				return refuse("%s: %s: a field with autocomplete needs %q in requires", f, fld.ID, KitAutocompleteFeature)
+			}
 			if fld.Prefill != nil && !slices.Contains(k.Requires, KitPrefillFeature) {
 				return refuse("%s: %s: a field with prefill needs %q in requires", f, fld.ID, KitPrefillFeature)
 			}

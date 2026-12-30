@@ -1845,6 +1845,17 @@ message in place (or, when the form has a success redirect URL, goes there
 after the `hm:conversion` event), falling back to the native post on any failure; Escape closes
 the menu. A theme may replace or drop `hm.js`.
 
+A theme that builds its own form markup gets two more things on the form view.
+Each field has `.Autocomplete`, the HTML autofill words to use (the owner's
+setting, or one inferred for email, phone and a few exact names such as
+`full_name`); render it as `autocomplete="{{.}}"` on the input, textarea or
+select when it is not empty, and leave the attribute out otherwise. And the
+success message is `<p class="hm-form__success" role="status" tabindex="-1"
+autofocus>`: `autofocus` moves focus to it when the page loads after a plain
+post (`?submitted=1`), and `hm.js` focuses the message it inserts in place, so
+keyboard and screen reader users land on the confirmation. Do the same in your
+own markup and scripts.
+
 Comments work the same way. The comment form posts with a plain `POST` and the
 server answers `303`. The default form also carries `hx-post`, `hx-target` and
 `hx-swap` attributes: a theme that loads [htmx](https://htmx.org) gets the answer

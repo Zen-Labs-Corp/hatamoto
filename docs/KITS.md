@@ -105,7 +105,7 @@ owner edits or deletes like any other.
 | `forms` | array of `{slug, name, fields, settings}` | at most 12 | none |
 | `forms[].slug` | string | the kit slug rule; the form's address | required |
 | `forms[].name` | string | display name | required |
-| `forms[].fields` | array | the form designer's field JSON; ids are kept as written, so logic references resolve; a field may carry `prefill` | required |
+| `forms[].fields` | array | the form designer's field JSON; ids are kept as written, so logic references resolve; a field may carry `prefill` or `autocomplete` | required |
 | `forms[].settings` | object | the designer's settings JSON. `notify_email` is refused: the form notifies the site's admin email. `success_redirect_url` is a path on this site. `retention_days` is one of the values Forms allows | none |
 | `theme_settings` | object `{"<theme>": {"<key>": value}}` | each theme must be in `themes`; needs `kit.theme-settings` in `requires` | none |
 | `theme_settings.<theme>.<key>` | any JSON value but null | a setting the theme declares in its `settings_schema`, of the declared type; secret (`writeOnly`) settings are refused | none |
@@ -140,7 +140,8 @@ A form with one text field and a year of retention:
   24 items per menu, 12 forms, and 8 plugins and 8 themes. Child pages count
   toward the 32 pages.
 - A kit with forms must list `kit.forms` in `requires`, and also `forms.prefill`
-  when one of its form fields uses `prefill`; otherwise the kit is refused.
+  when one of its form fields uses `prefill`, and `forms.autocomplete` when one
+  uses `autocomplete`; otherwise the kit is refused.
 - A kit with `theme_settings` must list `kit.theme-settings` in `requires`;
   otherwise the kit is refused.
 - A kit with `plugin_settings` or any `force_settings` must list
@@ -184,7 +185,7 @@ A form with one text field and a year of retention:
   only adds; it never changes what is already there.
 - `requires` lists core feature names. Core publishes the list of features it
   has; the names are `comment.identity`, `comment.policy`, `comment.rank`,
-  `comment.signin`, `content.access`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.plugin-settings`, `kit.theme-settings`,
+  `comment.signin`, `content.access`, `forms.autocomplete`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.plugin-settings`, `kit.theme-settings`,
   `media.access`, `media.private`, `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`,
   `schema.feed` and `site.age-confirm`. If a required feature is missing, the apply is refused
   and the message names the missing features. A `switches.comment_policy` entry
@@ -363,7 +364,7 @@ turns on writes `comments.policy`.
 
 Core knows a fixed list of feature names a kit may put in `requires`:
 `comment.identity`, `comment.policy`, `comment.rank`, `comment.signin`,
-`content.access`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.plugin-settings`, `kit.theme-settings`, `media.access`, `media.private`,
+`content.access`, `forms.autocomplete`, `forms.prefill`, `kit.forms`, `kit.page-doc`, `kit.plugin-settings`, `kit.theme-settings`, `media.access`, `media.private`,
 `plugin.entity-write`, `plugin.page-sections`, `plugin.suggest-edits`, `schema.feed` and
 `site.age-confirm`. `kit.Features()` (package `internal/kit`)
 returns the ones this build has. This build has all of them. `content.access` means entries
@@ -376,7 +377,7 @@ level that `/media/` enforces through the same provider (SDK 0.32; see
 private: its files have no public address and are served only through expiring links that a
 plugin holding the `media.private` permission mints (SDK 0.32; see
 [Private media links](PLUGIN_API.md#private-media-links-sdk-032)). `kit.forms` means a kit's
-`forms[]` are created on apply, `kit.page-doc` means a kit page's `page_doc` is stored on apply, `kit.theme-settings` means a kit's `theme_settings` are stored on apply, `kit.plugin-settings` means a kit's `plugin_settings` and `force_settings` apply: values for its plugins' and themes' settings, updated only where the site still holds what the kit last wrote, and `forms.prefill` means a visible form field can start with a
+`forms[]` are created on apply, `kit.page-doc` means a kit page's `page_doc` is stored on apply, `kit.theme-settings` means a kit's `theme_settings` are stored on apply, `kit.plugin-settings` means a kit's `plugin_settings` and `force_settings` apply: values for its plugins' and themes' settings, updated only where the site still holds what the kit last wrote, `forms.autocomplete` means a form field can carry an `autocomplete` token, and `forms.prefill` means a visible form field can start with a
 value from a query parameter of the page. `plugin.page-sections` means a plugin's `render.page`
 also runs on any page holding one of its own section types (SDK 0.32). `site.age-confirm` means
 the site can ask visitors to confirm their age before they see it (`switches.age_confirm`).
