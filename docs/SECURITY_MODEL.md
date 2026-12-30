@@ -486,6 +486,20 @@ A preview site link lets anyone who holds it read the live site plus draft and s
 | Guessing a token is throttled by the shared `/preview/` rate limit, and a password allows 10 wrong tries per 15 minutes for each link | `internal/server` | handler tests |
 | Creating and revoking sites needs `preview_site.manage` (Owner and Editor; API keys cannot) and is audit-logged | `internal/admin`, `authz` | `TestPreviewSiteCreateAndRevoke`, route matrix goldens |
 
+### Branch view
+
+The branch view shows an editor the site with one branch applied. Another editor can send the same view to people without an account through a preview link, which is a shared preview site that names the branch and follows the table above.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| `hm_branch` is an HMAC-signed cookie (HttpOnly, SameSite=Lax) holding the branch id, the user id and an expiry 2 hours out. The key is derived from the server secret under its own label, so no other cookie can stand in for it | `internal/server` | `TestBranchSignParse` |
+| Every request re-checks the signature, a live admin session of the same user with `branch.use` and an open branch. A failure serves the live site and says nothing, so the cookie reveals nothing to someone who lacks the session | `internal/server` | `TestBranchGateRequestSource` |
+| The entry route `/-/branch` sets the cookie only for a same-site navigation and an open branch, and clears it for any signed-in user | `internal/server` | `TestBranchEntry` |
+| Responses are `no-store`, `noindex` and `Vary: Cookie` and never enter the page cache. A request without the cookie costs a substring check and shares no state with the branch view | `internal/server` | `TestBranchViewUncached`, `TestBranchViewLiveUnchanged` |
+| The view is read-only: form, comment and sign-in writes answer 409 and plugin writes are refused. An as-of view wins over a branch view | `internal/server` | `TestBranchViewForRequestOrderAsOfWins` |
+| A preview link to a branch answers 410 "This preview has ended" once the branch is merged or discarded | `internal/server` | `TestBranchPreviewLinkEndToEnd` |
+| Sitemap, feeds, `robots.txt`, `llms.txt`, static export and IndexNow read the live site and ignore the cookie | `internal/server` | `TestBranchViewFeedsStayLive` |
+
 ### Form file links
 
 A form file link lets anyone who holds it download one uploaded file without signing in, so the link is a bearer secret. Only a plugin that holds `forms.files.link` (and `forms.read`) can mint one.
