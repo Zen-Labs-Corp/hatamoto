@@ -160,9 +160,8 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 69,
+      "total": 57,
       "files": {
-        "boxmodel.js": 12,
         "commandk.js": 5,
         "inspcontent.js": 1,
         "keys.js": 20,

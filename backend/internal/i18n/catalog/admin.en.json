@@ -814,6 +814,58 @@
       "text": "Customer quote"
     },
     {
+      "id": "admin.js.bs_bm_element",
+      "text": "Element"
+    },
+    {
+      "id": "admin.js.bs_bm_hint",
+      "text": "Drag a number or a handle. Shift moves by 10."
+    },
+    {
+      "id": "admin.js.bs_bm_link_all",
+      "text": "Link all sides"
+    },
+    {
+      "id": "admin.js.bs_bm_margin",
+      "text": "Margin"
+    },
+    {
+      "id": "admin.js.bs_bm_not_set",
+      "text": "not set"
+    },
+    {
+      "id": "admin.js.bs_bm_padding",
+      "text": "Padding"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_preset",
+      "text": "Padding: {size}"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_sizes",
+      "text": "Padding sizes"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_tb_preset",
+      "text": "Padding top and bottom: {size}"
+    },
+    {
+      "id": "admin.js.bs_bm_reset_margin",
+      "text": "Reset margin"
+    },
+    {
+      "id": "admin.js.bs_bm_reset_padding",
+      "text": "Reset padding"
+    },
+    {
+      "id": "admin.js.bs_bm_side",
+      "text": "{name}, {value}"
+    },
+    {
+      "id": "admin.js.bs_bm_side_note",
+      "text": "{name}, {value}, {note}"
+    },
+    {
       "id": "admin.js.bs_bp_at",
       "text": "{state}, {device}"
     },

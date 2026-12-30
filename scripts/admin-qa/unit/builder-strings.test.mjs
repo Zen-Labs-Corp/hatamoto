@@ -380,7 +380,16 @@ test("source chips and token labels read the pack", async () => {
   assert.ok(src.includes('const lowerEn = (s) => (bsT()?.dataset?.hmT ? s : s.toLowerCase());'));
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui"];
+test("the box model sentences are whole and read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/boxmodel.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_bm_reset_padding", "Reset padding"], ["bs_bm_padding_tb_preset", "Padding top and bottom: {size}"], ["bs_bm_side_note", "{name}, {value}, {note}"]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)}`), id);
+  }
+  assert.ok(!/Reset \$\{ring\}/.test(src));
+  assert.ok(!/\\u00d7/.test(src));
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
