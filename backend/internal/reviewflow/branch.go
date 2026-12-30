@@ -79,6 +79,10 @@ func (f *Flow) itemStages(ctx context.Context, s authz.Subject, on bool, it chan
 			return nil, fmt.Errorf("failed to read the item target: %w", err)
 		}
 		live, err := f.Entities.GetEntity(ctx, id)
+		if errors.Is(err, entity.ErrEntityNotFound) {
+			// Deleted on live since the branch saved it: a conflict the merge refuses, so it asks for no review.
+			return nil, nil
+		}
 		if err != nil {
 			return nil, fmt.Errorf("failed to read the live entry: %w", err)
 		}

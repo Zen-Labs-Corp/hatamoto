@@ -51,3 +51,26 @@ func TestBranchStagesUnion(t *testing.T) {
 		t.Fatalf("menu alone = %v, %v; want none", got, err)
 	}
 }
+
+// goneEntities answers every read as a live entry that was deleted.
+type goneEntities struct{}
+
+func (goneEntities) GetEntity(context.Context, uuid.UUID) (*entity.Entity, error) {
+	return nil, entity.ErrEntityNotFound
+}
+
+func TestBranchStagesLiveEntryDeleted(t *testing.T) {
+	authztest.Use(t, &authztest.Recorder{})
+	reviewstate.Reset()
+	t.Cleanup(reviewstate.Reset)
+	reviewstate.Register(policyFunc(func(context.Context, reviewstate.Edit) ([]reviewstate.Stage, error) {
+		return []reviewstate.Stage{{Name: "Editors", Group: "editors"}}, nil
+	}))
+	gone := changeset.BranchItem{Kind: changeset.KindEntity, Op: changeset.OpUpsert, TargetID: testEntity().ID.String(),
+		Payload: []byte(`{"attributes":{"content":"x"}}`)}
+	f := &Flow{Switch: fakeSwitch{on: true}, Entities: goneEntities{}}
+	got, err := f.BranchStages(session("editor"), []changeset.BranchItem{gone})
+	if err != nil || got != nil {
+		t.Fatalf("deleted live entry = %v, %v; want no stages and no error", got, err)
+	}
+}
