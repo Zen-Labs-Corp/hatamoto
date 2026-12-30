@@ -8351,6 +8351,10 @@
       "text": "Comma separated."
     },
     {
+      "id": "admin.schemas.all_packages",
+      "text": "all packages"
+    },
+    {
       "id": "admin.schemas.archive_description",
       "text": "Archive description"
     },
@@ -8387,6 +8391,10 @@
       "text": "Back to entity types"
     },
     {
+      "id": "admin.schemas.badge_live",
+      "text": "live"
+    },
+    {
       "id": "admin.schemas.basics",
       "text": "Basics"
     },
@@ -8401,6 +8409,10 @@
     {
       "id": "admin.schemas.breaking_why",
       "text": "Saving changes it, because the edit removes, renames or retypes a field, or makes one required:"
+    },
+    {
+      "id": "admin.schemas.built_against",
+      "text": "built against {type}@{version}"
     },
     {
       "id": "admin.schemas.builtin_address",
@@ -8427,6 +8439,46 @@
       "text": "Built-in type"
     },
     {
+      "id": "admin.schemas.caption_breaks",
+      "text": "What this change can break"
+    },
+    {
+      "id": "admin.schemas.caption_dependents",
+      "text": "Installed dependents"
+    },
+    {
+      "id": "admin.schemas.change_added",
+      "text": "Added {field}"
+    },
+    {
+      "id": "admin.schemas.change_added_required",
+      "text": "Added {field} as required"
+    },
+    {
+      "id": "admin.schemas.change_optional",
+      "text": "{field} is now optional"
+    },
+    {
+      "id": "admin.schemas.change_options",
+      "text": "Changed the options of {field}"
+    },
+    {
+      "id": "admin.schemas.change_removed",
+      "text": "Removed {field}"
+    },
+    {
+      "id": "admin.schemas.change_renamed",
+      "text": "Renamed {field} to {to}"
+    },
+    {
+      "id": "admin.schemas.change_required",
+      "text": "{field} is now required"
+    },
+    {
+      "id": "admin.schemas.change_retyped",
+      "text": "Changed the type of {field} from {from} to {to}"
+    },
+    {
       "id": "admin.schemas.checking",
       "text": "Checking"
     },
@@ -8445,6 +8497,22 @@
     {
       "id": "admin.schemas.col_entities",
       "text": "Entities"
+    },
+    {
+      "id": "admin.schemas.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.schemas.col_match",
+      "text": "Match"
+    },
+    {
+      "id": "admin.schemas.col_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.schemas.col_where",
+      "text": "Where"
     },
     {
       "id": "admin.schemas.comments",
@@ -8674,6 +8742,17 @@
       "text": "Current fingerprint:"
     },
     {
+      "id": "admin.schemas.headline_breaks",
+      "text": "This change breaks {n} installed items",
+      "plural": {
+        "one": "This change breaks {n} installed item"
+      }
+    },
+    {
+      "id": "admin.schemas.headline_compat",
+      "text": "This change is not backward compatible"
+    },
+    {
       "id": "admin.schemas.help_text",
       "text": "Help text"
     },
@@ -8786,6 +8865,18 @@
       "text": "New entries default to all languages (no locale) when the site has more than one language. Existing entries are not changed."
     },
     {
+      "id": "admin.schemas.match_may",
+      "text": "may use"
+    },
+    {
+      "id": "admin.schemas.match_outdated",
+      "text": "out of date"
+    },
+    {
+      "id": "admin.schemas.match_uses",
+      "text": "uses"
+    },
+    {
       "id": "admin.schemas.modified_from",
       "text": "Modified from"
     },
@@ -8850,12 +8941,28 @@
       "text": "Print"
     },
     {
+      "id": "admin.schemas.none_found",
+      "text": "No dependents found in what could be checked"
+    },
+    {
+      "id": "admin.schemas.none_in_checked",
+      "text": "No installed items were found in what could be checked."
+    },
+    {
       "id": "admin.schemas.not_found",
       "text": "Entity type not found"
     },
     {
       "id": "admin.schemas.not_found_body",
       "text": "That entity type does not exist or was deleted."
+    },
+    {
+      "id": "admin.schemas.nothing_safe",
+      "text": "Nothing installed uses this type, so installed themes and plugins are safe. Existing entries keep their old data, and apps that read this type may rely on it."
+    },
+    {
+      "id": "admin.schemas.nothing_uses",
+      "text": "Nothing installed uses this type"
     },
     {
       "id": "admin.schemas.other_slugs",
@@ -8926,6 +9033,14 @@
       "text": "Identifies the type in addresses and the API. It cannot be changed later. Leave it empty to make one from the name."
     },
     {
+      "id": "admin.schemas.src_plugin",
+      "text": "Plugin {name}"
+    },
+    {
+      "id": "admin.schemas.src_theme",
+      "text": "Theme {name}"
+    },
+    {
       "id": "admin.schemas.structured",
       "text": "Structured data"
     },
@@ -8944,6 +9059,10 @@
     {
       "id": "admin.schemas.term_set_url",
       "text": "Term set URL"
+    },
+    {
+      "id": "admin.schemas.tick_box",
+      "text": "Tick the box to save"
     },
     {
       "id": "admin.schemas.title",

@@ -195,7 +195,7 @@ func TestSchemaEditStatesFollowUserLanguage(t *testing.T) {
 	}
 	body = rec.Body.String()
 	wantOwn(t, body, control, "Could not check some packages")
-	unchecked := i18n.Format(i18ntest.Pseudo("Could not check: {list}. Templates in them may use this type."), i18n.A("list", "all packages"))
+	unchecked := i18n.Format(i18ntest.Pseudo("Could not check: {list}. Templates in them may use this type."), i18n.A("list", i18ntest.Pseudo("all packages")))
 	if !strings.Contains(body, unchecked) {
 		t.Errorf("missing the unchecked sentence %q", unchecked)
 	}
@@ -341,5 +341,78 @@ func TestSchemaErrorsFollowUserLanguage(t *testing.T) {
 		if got := settingsMessage(l, &entity.SettingsError{Field: "feed", Msg: msg}); got != i18ntest.Pseudo(en) {
 			t.Errorf("settingsMessage(%q) = %q, want the pseudo %q", msg, got, en)
 		}
+	}
+}
+
+func TestSchemaImpactFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	c := newImpactRig(t)
+	pseudoDefault(t, c.rig)
+	control := c.do("GET", "/admin/profile", "owner-token", nil, nil).Body.String()
+
+	svc := c.do("GET", "/admin/settings/types/"+fid(1).String(), "owner-token", nil, nil).Body.String()
+	wantOwn(t, svc, control, "Installed dependents")
+	wantAt(t, svc, `<th scope="col" class="hm-col-title">`, "Source", "</th>")
+	for _, col := range []string{"Where", "Field", "Match"} {
+		wantAt(t, svc, `<th scope="col">`, col, "</th>")
+	}
+	wantAt(t, svc, `data-label="`+i18ntest.Pseudo("Match")+`">`, "uses", "</td>")
+	wantAt(t, svc, `<span class="hm-badge__dot" aria-hidden="true"></span>`, "live", "</span>")
+	if want := i18n.Format(i18ntest.Pseudo("Theme {name}"), i18n.A("name", "fancy")); !strings.Contains(svc, want) {
+		t.Errorf("missing the Used by source %q", want)
+	}
+
+	// dropping featured breaks the theme that reads it
+	rec := c.post("/admin/settings/types/"+fid(1).String(), schemaPost(c.contentRig, func(f url.Values) { dropRow(f, "r2") }))
+	if rec.Code != 422 {
+		t.Fatalf("breaking save = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if want := i18n.Format(i18ntest.Pseudo("This change breaks {n} installed items"), i18n.N(2)); !strings.Contains(body, want) {
+		t.Errorf("missing the headline %q", want)
+	}
+	if want := i18n.Format(i18ntest.Pseudo("Removed {field}"), i18n.A("field", "featured")); !strings.Contains(body, want) {
+		t.Errorf("missing the change line %q", want)
+	}
+	if want := i18n.Format(i18ntest.Pseudo("Theme {name}"), i18n.A("name", "fancy")); !strings.Contains(body, want) {
+		t.Errorf("missing the source %q", want)
+	}
+	wantOwn(t, body, control, "Tick the box to save", "Confirm the breaking change")
+	// the refusal lists each dependent as "source: where, field (match)"
+	wantAt(t, body, ", featured (", "uses", ")</li>")
+	wantAt(t, body, ", featured (", "may use", ")</li>")
+	// the table of a proposed change is captioned for it
+	req := httptest.NewRequest("GET", "/admin/settings/types/"+fid(1).String(), nil)
+	view := c.a.impactView(req, c.a.requestLocalizer(req), c.service, c.proposed(t, fieldRows(c.service.Schema)), nil)
+	if view.Table.Caption != i18ntest.Pseudo("What this change can break") {
+		t.Errorf("caption = %q", view.Table.Caption)
+	}
+
+	recipe := c.do("GET", "/admin/settings/types/"+fid(3).String(), "owner-token", nil, nil).Body.String()
+	wantOwn(t, recipe, control, "Nothing installed uses this type")
+
+	// nothing reads minutes: the change is breaking but breaks nothing installed
+	rec = c.post("/admin/settings/types/"+fid(3).String(), url.Values{"name": {"Recipe"}, "field": {"r1"}, "f.r1.name": {"difficulty"}, "f.r1.orig": {"difficulty"}, "f.r1.kind": {"select"}, "f.r1.options": {"easy\nhard"}})
+	if rec.Code != 422 {
+		t.Fatalf("breaking recipe save = %d", rec.Code)
+	}
+	wantOwn(t, rec.Body.String(), control, "This change is not backward compatible",
+		"Nothing installed uses this type, so installed themes and plugins are safe. Existing entries keep their old data, and apps that read this type may rely on it.")
+
+	failing := newContentRigWith(t, func(d *Deps) {
+		d.Content.SchemaImpact = func(context.Context, *entity.EntitySchema, jsontext.Value, map[string]string) (*schemaimpact.Report, error) {
+			return nil, errors.New("scan failed")
+		}
+	})
+	pseudoDefault(t, failing.rig)
+	rec = failing.post("/admin/settings/types/"+fid(1).String(), schemaPost(failing, func(f url.Values) { dropRow(f, "r2") }))
+	wantOwn(t, rec.Body.String(), control, "No installed items were found in what could be checked.")
+	wantOwn(t, failing.do("GET", "/admin/settings/types/"+fid(1).String(), "owner-token", nil, nil).Body.String(), control, "No dependents found in what could be checked")
+
+	// English: the one-item headline keeps its singular form
+	one := &impactView{Dependents: []string{"x"}}
+	if got := one.Headline(); got != "This change breaks 1 installed item" {
+		t.Errorf("Headline = %q", got)
 	}
 }

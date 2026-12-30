@@ -983,7 +983,7 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 		// impact table already covers them when a change was refused.
 		if id, err := uuid.Parse(f.ID); err == nil {
 			if cur, err := a.deps.Content.Entities.GetSchema(r.Context(), id); err == nil {
-				f.UsedBy = a.impactView(r, cur, nil, nil)
+				f.UsedBy = a.impactView(r, l, cur, nil, nil)
 			}
 		}
 	}
