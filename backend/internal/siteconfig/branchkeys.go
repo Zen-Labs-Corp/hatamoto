@@ -259,12 +259,24 @@ func rebuildExtra(raw []byte, path string, value jsontext.Value, del bool) (json
 
 // KeyValueTx reads one key of the live row inside tx, locking the row FOR UPDATE.
 func KeyValueTx(ctx context.Context, tx pgx.Tx, path string) (jsontext.Value, bool, error) {
+	return keyValueTx(ctx, tx, path, " FOR UPDATE")
+}
+
+// KeyValueReadTx reads one key of the live row inside tx without a row lock, so
+// it also works in a read-only transaction.
+func KeyValueReadTx(ctx context.Context, tx pgx.Tx, path string) (jsontext.Value, bool, error) {
+	return keyValueTx(ctx, tx, path, "")
+}
+
+// keyValueTx is KeyValueTx with the row lock clause lock ("" or " FOR UPDATE";
+// a constant, never input).
+func keyValueTx(ctx context.Context, tx pgx.Tx, path, lock string) (jsontext.Value, bool, error) {
 	if !BranchKeyAllowed(path) {
 		return nil, false, fmt.Errorf("%w: %q", ErrKeyNotAllowed, path)
 	}
 	if col, ok := branchColumns[path]; ok {
 		var s *string
-		if err := tx.QueryRow(ctx, fmt.Sprintf(`SELECT %s FROM hatamoto_site_config WHERE id = TRUE FOR UPDATE`, col)).Scan(&s); err != nil {
+		if err := tx.QueryRow(ctx, fmt.Sprintf(`SELECT %s FROM hatamoto_site_config WHERE id = TRUE%s`, col, lock)).Scan(&s); err != nil {
 			return nil, false, fmt.Errorf("failed to read %s: %w", path, err)
 		}
 		if s == nil {
@@ -274,7 +286,7 @@ func KeyValueTx(ctx context.Context, tx pgx.Tx, path string) (jsontext.Value, bo
 		return b, err == nil, err
 	}
 	var raw []byte
-	if err := tx.QueryRow(ctx, `SELECT theme_extra FROM hatamoto_site_config WHERE id = TRUE FOR UPDATE`).Scan(&raw); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT theme_extra FROM hatamoto_site_config WHERE id = TRUE`+lock).Scan(&raw); err != nil {
 		return nil, false, fmt.Errorf("failed to read theme_extra: %w", err)
 	}
 	m, err := parseExtra(raw)
