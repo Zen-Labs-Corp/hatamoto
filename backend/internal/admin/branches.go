@@ -98,6 +98,8 @@ func (a *Admin) mountBranches(authed *httpx.Group) {
 	g.HandleFunc("POST /switch", a.handleBranchSwitch)
 	g.HandleFunc("GET /{id}", a.handleBranch)
 	g.HandleFunc("POST /{id}/preview-link", a.handleBranchPreviewLink)
+	g.HandleFunc("POST /{id}/items/{item}/keep", a.handleBranchKeep)
+	g.HandleFunc("POST /{id}/items/{item}/take-live", a.handleBranchTakeLive)
 }
 
 // branchesOn reports whether branches are on, and answers 404 when they are not.

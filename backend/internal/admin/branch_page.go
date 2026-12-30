@@ -56,6 +56,7 @@ var (
 	_ = i18n.AM("admin.branch.take_live", "Take live")
 	_ = i18n.AM("admin.branch.take_live_label", "Take live")
 	_ = i18n.AM("admin.branch.keep_unavailable", "Keep branch is not possible here. Edit the item or take live.")
+	_ = i18n.AM("admin.branch.conflict_no_rights", "You may not change this item. Ask someone who can.")
 	_ = i18n.AM("admin.branch.edit_item", "Edit")
 	_ = i18n.AM("admin.branch.open_item", "Open")
 	_ = i18n.AM("admin.branch.conflict_title", "Conflict with live")
@@ -106,6 +107,8 @@ type branchConflictView struct {
 	// CanKeep is false when keeping the branch version cannot work: the URL is taken or the live object is gone.
 	CanKeep                bool
 	KeepAction, TakeAction string
+	// CanAct is false when the person may not keep or drop the item; the page then shows no actions.
+	CanAct bool
 	// TakeConfirm is the text Take live asks the person to confirm.
 	TakeConfirm string
 	// EditHref is the item's editor ("" when there is none); EditSwitch means the session must switch to the branch first.
@@ -302,7 +305,8 @@ func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changese
 		return false
 	}
 	base := a.adminPath + "/branches/" + b.ID.String() + "/items/" + strconv.FormatInt(it.ID, 10)
-	v := &branchConflictView{CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live",
+	allowed, _ := a.mayActOnBranchItem(r.Context(), it)
+	v := &branchConflictView{CanAct: allowed, CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live",
 		TakeConfirm: a.T(r, msgBranchTakeConfirm, i18n.Arg{Name: "label", Value: a.branchItemLabel(it)})}
 	switch {
 	case has(changeset.ConflictLiveGone):

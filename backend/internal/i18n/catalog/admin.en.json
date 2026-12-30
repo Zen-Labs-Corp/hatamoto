@@ -349,6 +349,10 @@
       "text": "Deleted on live"
     },
     {
+      "id": "admin.branch.conflict_no_rights",
+      "text": "You may not change this item. Ask someone who can."
+    },
+    {
       "id": "admin.branch.conflict_since",
       "text": "Changed on live since {date}"
     },
@@ -460,12 +464,36 @@
       "text": "(on branch {name})"
     },
     {
+      "id": "admin.branch.item_gone",
+      "text": "That change is no longer on the branch."
+    },
+    {
       "id": "admin.branch.keep_branch",
       "text": "Keep branch"
     },
     {
+      "id": "admin.branch.keep_not_found",
+      "text": "That branch could not be found."
+    },
+    {
+      "id": "admin.branch.keep_refused",
+      "text": "Take live or edit instead."
+    },
+    {
+      "id": "admin.branch.keep_type_refused",
+      "text": "Edit the entry to match the changed content type."
+    },
+    {
       "id": "admin.branch.keep_unavailable",
       "text": "Keep branch is not possible here. Edit the item or take live."
+    },
+    {
+      "id": "admin.branch.kept",
+      "text": "Kept the branch version. It now replaces the live {fields}."
+    },
+    {
+      "id": "admin.branch.kept_plain",
+      "text": "Kept the branch version."
     },
     {
       "id": "admin.branch.list_title",
@@ -761,6 +789,10 @@
     {
       "id": "admin.branch.take_live_label",
       "text": "Take live"
+    },
+    {
+      "id": "admin.branch.took_live",
+      "text": "Took the live version. The branch change is gone."
     },
     {
       "id": "admin.branch.unavailable",

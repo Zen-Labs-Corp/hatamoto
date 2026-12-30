@@ -14,9 +14,9 @@
 {{with $it.AlsoLine}}<p>{{.}}</p><ul class="hm-usage" role="list">{{range $it.AlsoPaths}}<li><code>{{.}}</code></li>{{end}}</ul>
 {{if $it.AlsoMore}}<details class="hm-disclosure hm-usage-more"><summary>{{tr $v "admin.branch.also_show_all"}}</summary><div class="hm-disclosure__body"><ul class="hm-usage" role="list">{{range $it.AlsoMore}}<li><code>{{.}}</code></li>{{end}}</ul></div></details>{{end}}{{end}}
 {{with $it.EveryLine}}<p>{{.}}</p>{{end}}
-{{with $it.Conflict}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Title" .Label)}}<div class="hm-row">
+{{with $it.Conflict}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Title" .Label)}}{{if .CanAct}}<div class="hm-row">
 {{if .CanKeep}}<form method="post" action="{{.KeepAction}}">{{template "hm/csrf" $v}}<input type="hidden" name="token" value="{{$it.Token}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.keep_branch") "Type" "submit" "Size" "sm")}}</form>{{end}}
 <form method="post" action="{{.TakeAction}}">{{template "hm/csrf" $v}}<input type="hidden" name="token" value="{{$it.Token}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.take_live") "Type" "submit" "Size" "sm" "Variant" "danger" "Attrs" (attrmap "data-hm-confirm" .TakeConfirm "data-hm-confirm-label" (tr $v "admin.branch.take_live_label") "data-hm-danger" ""))}}</form>
 {{if .EditSwitch}}<form method="post" action="{{adminPath}}/branches/switch">{{template "hm/csrf" $v}}<input type="hidden" name="branch" value="{{$v.Data.Branch.ID}}"><input type="hidden" name="next" value="{{.EditHref}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.edit_item") "Type" "submit" "Size" "sm")}}</form>{{else if .EditHref}}{{template "hm/button" (dict "Label" (tr $v "admin.branch.edit_item") "Href" .EditHref "Size" "sm")}}{{end}}</div>
-{{if not .CanKeep}}<p>{{tr $v "admin.branch.keep_unavailable"}}</p>{{end}}{{template "hm/callout-end"}}{{end}}
+{{if not .CanKeep}}<p>{{tr $v "admin.branch.keep_unavailable"}}</p>{{end}}{{else}}<p>{{tr $v "admin.branch.conflict_no_rights"}}</p>{{end}}{{template "hm/callout-end"}}{{end}}
 </div></details>{{else}}<p>{{if $it.Href}}<a href="{{$it.Href}}">{{$it.Label}}</a>{{else}}{{$it.Label}}{{end}} {{template "hm/badge" $it.Mark}}{{with $it.Saved}} <span class="hm-muted">{{.}}</span>{{end}}</p>{{end}}{{end}}
