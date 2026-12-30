@@ -288,12 +288,6 @@
         "submissionstab.html": 7
       }
     },
-    "web/admin/pages/history": {
-      "total": 5,
-      "files": {
-        "index.html": 5
-      }
-    },
     "web/admin/pages/import": {
       "total": 446,
       "files": {
@@ -543,7 +537,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 664,
+      "total": 657,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -605,8 +599,7 @@
         "taginput.html": 1,
         "translations-panel.html": 6,
         "unpublishfields.html": 5,
-        "usage-card.html": 9,
-        "viewondate.html": 7
+        "usage-card.html": 9
       }
     }
   }

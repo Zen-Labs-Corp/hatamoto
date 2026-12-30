@@ -364,6 +364,10 @@
       "text": "Toggle sidebar"
     },
     {
+      "id": "admin.common.all_kinds",
+      "text": "All kinds"
+    },
+    {
       "id": "admin.common.cancel",
       "text": "Cancel"
     },
@@ -382,6 +386,10 @@
     {
       "id": "admin.common.email",
       "text": "Email"
+    },
+    {
+      "id": "admin.common.kind",
+      "text": "Kind"
     },
     {
       "id": "admin.common.name",
@@ -442,6 +450,249 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.history.and_more",
+      "text": "{change} and {n} more",
+      "plural": {
+        "one": "{change} and {n} more"
+      }
+    },
+    {
+      "id": "admin.history.chip_from",
+      "text": "From {date}"
+    },
+    {
+      "id": "admin.history.chip_to",
+      "text": "To {date}"
+    },
+    {
+      "id": "admin.history.col_by",
+      "text": "By"
+    },
+    {
+      "id": "admin.history.col_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.history.col_when",
+      "text": "When"
+    },
+    {
+      "id": "admin.history.date",
+      "text": "Date"
+    },
+    {
+      "id": "admin.history.empty",
+      "text": "No changes yet"
+    },
+    {
+      "id": "admin.history.empty_body",
+      "text": "Published changes to content, menus, settings and more appear here."
+    },
+    {
+      "id": "admin.history.entry_published",
+      "text": "Entry \"{name}\" published"
+    },
+    {
+      "id": "admin.history.entry_published_plain",
+      "text": "Entry published"
+    },
+    {
+      "id": "admin.history.entry_unpublished",
+      "text": "Entry \"{name}\" unpublished"
+    },
+    {
+      "id": "admin.history.entry_unpublished_plain",
+      "text": "Entry unpublished"
+    },
+    {
+      "id": "admin.history.entry_updated",
+      "text": "Entry \"{name}\" updated"
+    },
+    {
+      "id": "admin.history.entry_updated_plain",
+      "text": "Entry updated"
+    },
+    {
+      "id": "admin.history.from",
+      "text": "From"
+    },
+    {
+      "id": "admin.history.group_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.history.group_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.history.group_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.history.group_models",
+      "text": "Content models"
+    },
+    {
+      "id": "admin.history.group_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.history.group_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.history.group_terms",
+      "text": "Terms"
+    },
+    {
+      "id": "admin.history.group_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.history.intro",
+      "text": "Every published change to the site, newest first. Open the site as it was at any of them."
+    },
+    {
+      "id": "admin.history.kind_entry",
+      "text": "Entry"
+    },
+    {
+      "id": "admin.history.kind_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.history.kind_menu",
+      "text": "Menu"
+    },
+    {
+      "id": "admin.history.kind_menu_item",
+      "text": "Menu item"
+    },
+    {
+      "id": "admin.history.kind_model",
+      "text": "Content model"
+    },
+    {
+      "id": "admin.history.kind_redirect",
+      "text": "Redirect"
+    },
+    {
+      "id": "admin.history.kind_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.history.kind_term",
+      "text": "Term"
+    },
+    {
+      "id": "admin.history.kind_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.history.kind_theme_settings",
+      "text": "Theme settings"
+    },
+    {
+      "id": "admin.history.load",
+      "text": "The history could not be loaded."
+    },
+    {
+      "id": "admin.history.newest",
+      "text": "Newest"
+    },
+    {
+      "id": "admin.history.no_match",
+      "text": "No matching changes"
+    },
+    {
+      "id": "admin.history.no_match_body",
+      "text": "Try another kind or a wider date range."
+    },
+    {
+      "id": "admin.history.not_recorded",
+      "text": "Not recorded"
+    },
+    {
+      "id": "admin.history.older",
+      "text": "Older"
+    },
+    {
+      "id": "admin.history.open_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.history.row_label",
+      "text": "{change} at {when}"
+    },
+    {
+      "id": "admin.history.starts_on",
+      "text": "History starts on {date}. Earlier changes were not recorded."
+    },
+    {
+      "id": "admin.history.thing_added",
+      "text": "{kind} \"{name}\" added"
+    },
+    {
+      "id": "admin.history.thing_added_plain",
+      "text": "{kind} added"
+    },
+    {
+      "id": "admin.history.thing_changed",
+      "text": "{kind} \"{name}\" changed"
+    },
+    {
+      "id": "admin.history.thing_changed_plain",
+      "text": "{kind} changed"
+    },
+    {
+      "id": "admin.history.thing_other",
+      "text": "{kind} \"{name}\" {verb}"
+    },
+    {
+      "id": "admin.history.thing_other_plain",
+      "text": "{kind} {verb}"
+    },
+    {
+      "id": "admin.history.thing_removed",
+      "text": "{kind} \"{name}\" removed"
+    },
+    {
+      "id": "admin.history.thing_removed_plain",
+      "text": "{kind} removed"
+    },
+    {
+      "id": "admin.history.time",
+      "text": "Time"
+    },
+    {
+      "id": "admin.history.times_in",
+      "text": "Times are in {zone}. Leave empty for the end of the day."
+    },
+    {
+      "id": "admin.history.to",
+      "text": "To"
+    },
+    {
+      "id": "admin.history.unknown_user",
+      "text": "Unknown user"
+    },
+    {
+      "id": "admin.history.view_here",
+      "text": "View site here"
+    },
+    {
+      "id": "admin.history.view_here_aria",
+      "text": "View site here, {when} (opens in a new tab)"
+    },
+    {
+      "id": "admin.history.view_on_date",
+      "text": "View site on a date"
+    },
+    {
+      "id": "admin.history.view_on_date_title",
+      "text": "View the public site as it was on"
     },
     {
       "id": "admin.js.aia_ai_share",
