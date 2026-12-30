@@ -1752,6 +1752,46 @@
       "text": "Another change to this entry is waiting for review since {when}."
     },
     {
+      "id": "admin.entities.ro_authors_own",
+      "text": "Authors edit their own content."
+    },
+    {
+      "id": "admin.entities.ro_cannot_change_body",
+      "text": "It is no longer a draft. An editor or reviewer can change it."
+    },
+    {
+      "id": "admin.entities.ro_cannot_change_title",
+      "text": "You cannot change this entry"
+    },
+    {
+      "id": "admin.entities.ro_caption",
+      "text": "Content of {name}"
+    },
+    {
+      "id": "admin.entities.ro_content_aria",
+      "text": "Content of this entry"
+    },
+    {
+      "id": "admin.entities.ro_empty_body",
+      "text": "Nothing is saved in this entry yet."
+    },
+    {
+      "id": "admin.entities.ro_empty_title",
+      "text": "No content"
+    },
+    {
+      "id": "admin.entities.ro_value",
+      "text": "Value"
+    },
+    {
+      "id": "admin.entities.ro_written_by",
+      "text": "Written by {name}"
+    },
+    {
+      "id": "admin.entities.ro_written_by_unknown",
+      "text": "Written by another user"
+    },
+    {
       "id": "admin.entities.row_settings",
       "text": "Settings"
     },
