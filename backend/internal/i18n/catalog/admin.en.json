@@ -11633,6 +11633,74 @@
       "text": "Canonical URL"
     },
     {
+      "id": "admin.seo.chk_direct_answers",
+      "text": "Short direct answers"
+    },
+    {
+      "id": "admin.seo.chk_faq",
+      "text": "FAQ block"
+    },
+    {
+      "id": "admin.seo.chk_headings",
+      "text": "Headings"
+    },
+    {
+      "id": "admin.seo.chk_image_alt",
+      "text": "Image descriptions"
+    },
+    {
+      "id": "admin.seo.chk_keyword_description",
+      "text": "Keyword in description"
+    },
+    {
+      "id": "admin.seo.chk_keyword_heading",
+      "text": "Keyword in a subheading"
+    },
+    {
+      "id": "admin.seo.chk_keyword_intro",
+      "text": "Keyword in first paragraph"
+    },
+    {
+      "id": "admin.seo.chk_keyword_slug",
+      "text": "Keyword in address"
+    },
+    {
+      "id": "admin.seo.chk_keyword_title",
+      "text": "Keyword in title"
+    },
+    {
+      "id": "admin.seo.chk_keyword_use",
+      "text": "Keyword use"
+    },
+    {
+      "id": "admin.seo.chk_lead",
+      "text": "Opening summary"
+    },
+    {
+      "id": "admin.seo.chk_length",
+      "text": "Length"
+    },
+    {
+      "id": "admin.seo.chk_links_external",
+      "text": "External links"
+    },
+    {
+      "id": "admin.seo.chk_links_internal",
+      "text": "Internal links"
+    },
+    {
+      "id": "admin.seo.chk_llms",
+      "text": "llms.txt"
+    },
+    {
+      "id": "admin.seo.chk_question_headings",
+      "text": "Question headings"
+    },
+    {
+      "id": "admin.seo.chk_readability",
+      "text": "Readability"
+    },
+    {
       "id": "admin.seo.custom_jsonld",
       "text": "Custom JSON-LD"
     },
@@ -11673,6 +11741,10 @@
       "text": "\"Use this title exactly\" needs an SEO title; it was not saved."
     },
     {
+      "id": "admin.seo.keyword",
+      "text": "Focus keyword"
+    },
+    {
       "id": "admin.seo.max_image_preview",
       "text": "Max image preview"
     },
@@ -11681,12 +11753,48 @@
       "text": "Max snippet"
     },
     {
+      "id": "admin.seo.node_default_auto",
+      "text": "Use schema default (Auto)"
+    },
+    {
+      "id": "admin.seo.node_default_off",
+      "text": "Use schema default (Off)"
+    },
+    {
+      "id": "admin.seo.node_default_on",
+      "text": "Use schema default (On)"
+    },
+    {
+      "id": "admin.seo.node_off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.seo.node_on",
+      "text": "On"
+    },
+    {
+      "id": "admin.seo.noun_term",
+      "text": "term"
+    },
+    {
       "id": "admin.seo.primary_auto",
       "text": "Automatic (first category)"
     },
     {
+      "id": "admin.seo.schema_default_fixed",
+      "text": "Use type default (the type's schema)"
+    },
+    {
+      "id": "admin.seo.schema_default_type",
+      "text": "Use type default ({type})"
+    },
+    {
       "id": "admin.seo.schema_type",
       "text": "Schema type"
+    },
+    {
+      "id": "admin.seo.site_name",
+      "text": "Site name"
     },
     {
       "id": "admin.seo.social_description",
@@ -11699,6 +11807,10 @@
     {
       "id": "admin.seo.social_title",
       "text": "Social title"
+    },
+    {
+      "id": "admin.seo.term_jsonld_note",
+      "text": "The public archive page adds its own structured data: a collection page and breadcrumbs."
     },
     {
       "id": "admin.seo.title",

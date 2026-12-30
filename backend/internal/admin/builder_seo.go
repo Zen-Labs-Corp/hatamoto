@@ -13,6 +13,7 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -48,7 +49,7 @@ func (a *Admin) handleBuilderSEO(w http.ResponseWriter, r *http.Request) {
 		Errors     map[string]string
 		Noun       string
 		AnalyzeURL string
-	}{a.builderPanel(e, sc, in), f, nil, "page", a.adminPath + "/entities/" + e.ID.String() + "/builder/analyze"}
+	}{a.builderPanel(a.requestLocalizer(r), e, sc, in), f, nil, "page", a.adminPath + "/entities/" + e.ID.String() + "/builder/analyze"}
 	a.Render(w, r, http.StatusOK, "entities/builderseo", v)
 }
 
@@ -106,14 +107,14 @@ func (a *Admin) handleBuilderAnalyze(w http.ResponseWriter, r *http.Request) {
 	}
 	in := a.builderSEOInput(r, e, sc, f, mainHTML(rec.Body.Bytes()), r.PostForm.Get("name"))
 	v := a.NewView(w, r, "Search checks")
-	v.Data = struct{ Panel seoPanel }{a.builderPanel(e, sc, in)}
+	v.Data = struct{ Panel seoPanel }{a.builderPanel(a.requestLocalizer(r), e, sc, in)}
 	a.Render(w, r, http.StatusOK, "entities/seopanel", v)
 }
 
 // builderPanel is the panel for in with the structured data the stored page
 // will carry, built as the entity form builds it.
-func (a *Admin) builderPanel(e *entity.Entity, sc *entity.EntitySchema, in seoInput) seoPanel {
-	panel := buildPanel(in)
+func (a *Admin) builderPanel(l i18n.Localizer, e *entity.Entity, sc *entity.EntitySchema, in seoInput) seoPanel {
+	panel := buildPanel(l, in, l.T(msgEntitiesNounPage))
 	panel.JSONLD, panel.JSONLDType = a.jsonLDPreview(e, sc, &posted{f: &entityForm{Name: in.Title, Slug: e.Slug}, attrs: attrsMap(e.Attributes)}, in)
 	return panel
 }

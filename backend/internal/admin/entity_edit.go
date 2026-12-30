@@ -1061,7 +1061,8 @@ func (a *Admin) entityPanel(r *http.Request, e *entity.Entity, sc *entity.Entity
 	if e != nil {
 		a.markHome(r.Context(), &in, e.ID)
 	}
-	panel := buildPanel(in)
+	l := a.requestLocalizer(r)
+	panel := buildPanel(l, in, draftNounT(l, sc))
 	panel.withSchemaFields(sc, in)
 	if e != nil {
 		panel.JSONLD, panel.JSONLDType = a.jsonLDPreview(e, sc, &posted{f: f, attrs: attrs}, in)

@@ -476,7 +476,8 @@ func (a *Admin) panelFor(r *http.Request, e *entity.Entity, sc *entity.EntitySch
 	if e != nil {
 		a.markHome(r.Context(), &in, e.ID)
 	}
-	panel := buildPanel(in)
+	l := a.requestLocalizer(r)
+	panel := buildPanel(l, in, draftNounT(l, sc))
 	panel.withSchemaFields(sc, in)
 	panel.JSONLD, panel.JSONLDType = a.jsonLDPreview(e, sc, p, in)
 	return panel
