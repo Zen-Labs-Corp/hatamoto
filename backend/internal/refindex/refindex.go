@@ -10,7 +10,7 @@ const (
 	KindThemeSetting = "theme_setting"
 	// KindBuilderBlock is reserved: no source writes it yet.
 	KindBuilderBlock = "builder_block"
-	// KindEmbed is reserved for entry embeds.
+	// KindEmbed marks the entry embeds (facts) of an entity; SyncEntitiesTx writes them from the extractor entity registers.
 	KindEmbed = "embed"
 )
 

@@ -104,7 +104,7 @@ func Rebuild(ctx context.Context, db *database.DB) (Stats, error) {
 		DELETE FROM hatamoto_entry_refs r WHERE
 		  (r.user_kind = 'menu_item' AND NOT EXISTS (SELECT 1 FROM hatamoto_menus m WHERE m.id::text = r.user_id))
 		  OR (r.user_kind = 'theme_setting' AND NOT EXISTS (SELECT 1 FROM hatamoto_theme_settings t WHERE t.theme = r.user_id))
-		  OR (r.user_kind = 'entity' AND r.user_entity_id IS NULL)`); err != nil {
+		  OR (r.user_kind IN ('entity', 'embed') AND r.user_entity_id IS NULL)`); err != nil {
 		return st, fmt.Errorf("failed to drop orphan refs: %w", err)
 	}
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM hatamoto_entry_refs`).Scan(&st.Rows); err != nil {
