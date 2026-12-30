@@ -9,15 +9,16 @@ import (
 )
 
 var (
-	msgErrBackAdmin  = i18n.AM("admin.error.back_admin", "Back to the admin")
-	msgErrGoSignIn   = i18n.AM("admin.error.go_sign_in", "Go to sign in")
-	msgErrTryAgain   = i18n.AM("admin.error.try_again", "Try again")
-	msgErrSomething  = i18n.AM("admin.error.something_wrong", "Something went wrong")
-	msgErrNotFound   = i18n.AM("admin.error.not_found", "Page not found")
-	msgErrNoAddress  = i18n.AM("admin.error.no_address", "That address does not exist in the admin.")
-	msgErrNotAllowed = i18n.AM("admin.error.not_allowed", "Not allowed")
-	msgErrRoleDenied = i18n.AM("admin.error.role_denied", "Your role does not have access to this page.")
-	msgErrInternal   = i18n.AM("admin.error.internal", "internal error")
+	msgErrBackAdmin    = i18n.AM("admin.error.back_admin", "Back to the admin")
+	msgErrGoSignIn     = i18n.AM("admin.error.go_sign_in", "Go to sign in")
+	msgErrTryAgain     = i18n.AM("admin.error.try_again", "Try again")
+	msgErrSomething    = i18n.AM("admin.error.something_wrong", "Something went wrong")
+	msgErrNotFound     = i18n.AM("admin.error.not_found", "Page not found")
+	msgErrNoAddress    = i18n.AM("admin.error.no_address", "That address does not exist in the admin.")
+	msgErrNotAllowed   = i18n.AM("admin.error.not_allowed", "Not allowed")
+	msgErrRoleDenied   = i18n.AM("admin.error.role_denied", "Your role does not have access to this page.")
+	msgErrInternal     = i18n.AM("admin.error.internal", "internal error")
+	msgErrNotAvailable = i18n.AM("admin.error.not_available", "Not available")
 )
 
 // errorData feeds the full-page error: Code and Icon draw the status on hm/empty, Actions are
@@ -53,6 +54,12 @@ func (a *Admin) errorT(w http.ResponseWriter, r *http.Request, status int, headi
 // httpErrorT is http.Error with a catalog id.
 func (a *Admin) httpErrorT(w http.ResponseWriter, r *http.Request, status int, id string) {
 	http.Error(w, a.T(r, id), status)
+}
+
+// errorBackT is ErrorBack with catalog ids, all read in r's admin language.
+func (a *Admin) errorBackT(w http.ResponseWriter, r *http.Request, status int, headingID, messageID, back, backLabelID string, args ...i18n.Arg) {
+	l := a.requestLocalizer(r)
+	a.ErrorBack(w, r, status, l.T(headingID), l.T(messageID, args...), back, l.T(backLabelID))
 }
 
 // ErrorBack is Error with a way back that suits the screen the error is on.

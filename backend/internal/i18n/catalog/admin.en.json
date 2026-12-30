@@ -416,6 +416,10 @@
       "text": "Not allowed"
     },
     {
+      "id": "admin.error.not_available",
+      "text": "Not available"
+    },
+    {
       "id": "admin.error.not_found",
       "text": "Page not found"
     },
