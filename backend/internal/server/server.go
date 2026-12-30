@@ -67,6 +67,7 @@ import (
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/previewlink"
+	"hatamoto.dev/core/internal/previewpin"
 	"hatamoto.dev/core/internal/previewsite"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/refindex"
@@ -174,6 +175,8 @@ type Server struct {
 	previewLinks      *previewlink.Store     // shared draft preview links; nil without a database
 	previewSites      *previewsite.Store     // shared preview sites; nil without a database
 	previewSiteGate   *previewSiteGate       // nil without a secret or store
+	previewPinStore   *previewpin.Store      // preview site pins; nil without a database (admin deps)
+	previewPins       previewPinStore        // the same store as the public handlers see it; tests inject fakes
 	mediaService      *media.Service
 	pmSigner          *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
 	bundles           bundleSource    // /-/pm/ bundle layouts; nil without a database
@@ -569,6 +572,8 @@ func (s *Server) setupDependencies() {
 	s.entityService.SetUnpublishStore(entity.NewUnpublishStore(s.db))
 	s.previewLinks = previewlink.New(s.db)
 	s.previewSites = previewsite.New(s.db)
+	pins := previewpin.New(s.db)
+	s.previewPinStore, s.previewPins = pins, pins
 	// {year}/{month}/{day} URL tokens are read in the site time zone.
 	s.entityService.URLRegistry().SetTimezone(func(ctx context.Context) string {
 		if cfg, err := s.siteConfig.Get(ctx); err == nil {
