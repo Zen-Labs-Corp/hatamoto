@@ -1,0 +1,11 @@
+{{/* hm/branchactions: the action block of the Branch page (Data: V the page view, A a *branchActions). Buttons open the confirmation dialogs below them (data-hm-open, as on the Changes page); a disabled button names its reason in a note it points to with aria-describedby. */}}
+{{define "hm/branchbutton"}}{{$b := .B}}{{if $b.Disabled}}{{template "hm/button" (dict "Label" $b.Label "Variant" .Variant "Attrs" (attrmap "disabled" "disabled" "aria-describedby" (print $b.DialogID "-reason")))}}<p id="{{$b.DialogID}}-reason" class="hm-muted">{{$b.Reason}}</p>{{else}}{{template "hm/button" (dict "Label" $b.Label "Variant" .Variant "Href" (print "#" $b.DialogID) "Attrs" (attrmap "data-hm-open" $b.DialogID))}}{{end}}{{end}}
+{{define "hm/branchactions"}}{{$v := .V}}{{with .A}}{{if or .Merge .Review .Decide .Withdraw .Undo .Discard}}<div class="hm-row">
+{{with .Merge}}{{template "hm/branchbutton" (dict "B" . "Variant" "primary")}}{{end}}{{with .Review}}{{template "hm/branchbutton" (dict "B" . "Variant" "primary")}}{{end}}{{with .Decide}}{{template "hm/branchbutton" (dict "B" .Approve "Variant" "primary")}}{{template "hm/branchbutton" (dict "B" .SendBack "Variant" "secondary")}}{{end}}{{with .Withdraw}}{{template "hm/branchbutton" (dict "B" . "Variant" "secondary")}}{{end}}{{with .Undo}}{{template "hm/branchbutton" (dict "B" . "Variant" "danger")}}{{end}}{{with .Discard}}{{template "hm/branchbutton" (dict "B" . "Variant" "danger")}}{{end}}
+</div>
+{{end}}{{with .Note}}<p class="hm-muted">{{.}}</p>
+{{end}}{{range .Dialogs}}{{template "hm/dialog-start" (dict "ID" .ID "Title" .Title "Danger" .Danger "Static" .Comment)}}
+{{range .Lines}}<p>{{.}}</p>
+{{end}}<form id="{{.FormID}}" method="post" action="{{.Action}}" class="hm-stack">{{template "hm/csrf" $v}}{{if .Comment}}{{template "hm/field" (dict "V" $v "ID" (print .ID "-comment") "Name" "comment" "Label" (tr $v "admin.branch.comment_label") "Control" "textarea" "Rows" 3 "Required" .CommentRequired)}}{{end}}</form>
+{{template "hm/dialog-end" (dict "V" $v "Primary" .Primary "PrimaryVariant" .PrimaryVariant "PrimaryAttrs" (attrmap "form" .FormID))}}
+{{end}}{{end}}{{end}}

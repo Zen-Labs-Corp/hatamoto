@@ -38,3 +38,17 @@ A new changeset kind was ruled out because the existing kinds drive the review s
 4. Merging only some of the items of a branch.
 5. API and MCP access to branches.
 6. Rolling back to an older binary while branches are open. [UPGRADES](../UPGRADES.md) describes the steps for now.
+
+## Amendment: merge (2026-12-30)
+
+Merge, review and undo are now part of branches. The decisions:
+
+1. A merge publishes every item of the branch through one all-or-nothing call of the changeset engine, in one transaction, and marks the branch merged in the same transaction. It refuses while any item conflicts with live. The existing publish, revert and review paths keep their behaviour.
+2. A new permission, `branch.merge`, belongs to the Owner and covers merging and undoing. Merge, the last approval and undo also run the caller's save check on every item inside the transaction, so a person never applies through a branch what they could not save directly. Keep branch on a deleted entry needs the delete permission.
+3. A branch has a fourth status, `in_review`. Review sends the whole branch as one request, and only entry items need reviewers. The final approval merges, with the approver as the actor and the requester in the audit detail. A change to live after the request blocks the approval. The branch flow does not reuse the single-change publish for review or withdrawal.
+4. A merge can be undone once, within 30 days, by reverting the changeset. A change made on live after the merge is kept and reported. A merged branch is never reopened.
+5. Discard deletes the items and ends the preview links. The branch row and its audit entries stay. Merged and discarded branches are read-only.
+6. The history schema gets no reason column. The label "Merged branch <name>" lives in the `branch.merge` audit detail, and the history of each entry names the merging person.
+7. A merge or undo that touches anything but entries clears the rendered pages and queues a purge of every page, because those changes reach pages that no entry event names.
+
+The items in "When to revisit" stay open, except that merging is no longer one of them. Merging some of the items of a branch, scheduled merges, and API and MCP merge remain out of scope.

@@ -316,9 +316,16 @@ POST /admin/analytics/traffic/settings -> admin.(*Admin).handleTrafficSettings-f
 POST /admin/branches -> admin.(*Admin).handleBranchCreate-fm
 POST /admin/branches/switch -> admin.(*Admin).handleBranchSwitch-fm
 POST /admin/branches/{$} -> admin.(*Admin).handleBranchCreate-fm
+POST /admin/branches/{id}/discard -> admin.(*Admin).handleBranchDiscard-fm
 POST /admin/branches/{id}/items/{item}/keep -> admin.(*Admin).handleBranchKeep-fm
 POST /admin/branches/{id}/items/{item}/take-live -> admin.(*Admin).handleBranchTakeLive-fm
+POST /admin/branches/{id}/merge -> admin.(*Admin).handleBranchMerge-fm
 POST /admin/branches/{id}/preview-link -> admin.(*Admin).handleBranchPreviewLink-fm
+POST /admin/branches/{id}/review -> admin.(*Admin).handleBranchReview-fm
+POST /admin/branches/{id}/review/approve -> admin.(*Admin).handleBranchApprove-fm
+POST /admin/branches/{id}/review/send-back -> admin.(*Admin).handleBranchSendBack-fm
+POST /admin/branches/{id}/review/withdraw -> admin.(*Admin).handleBranchWithdraw-fm
+POST /admin/branches/{id}/undo -> admin.(*Admin).handleBranchUndo-fm
 POST /admin/builder/blocks/{id}/detach -> admin.(*Admin).handleBlockDetach-fm
 POST /admin/builder/presets -> admin.(*Admin).handlePresetCreate-fm
 POST /admin/comments/bulk -> admin.(*Admin).handleCommentsBulk-fm

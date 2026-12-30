@@ -32,7 +32,7 @@ var (
 	msgBranchConfChanged    = i18n.AM("admin.branch.conflict_changed", "Changed on live")
 	msgBranchConfSince      = i18n.AM("admin.branch.conflict_since", "Changed on live since {date}")
 	msgBranchMergeBlocked   = i18n.AP("admin.branch.merge_blocked", "Resolve {n} conflicts first", "one", "Resolve {n} conflict first")
-	msgBranchMergeLater     = i18n.AM("admin.branch.merge_later", "Merging comes in the next release")
+	msgBranchMergeLabel     = i18n.AM("admin.branch.merge", "Merge into live")
 	msgBranchAlsoPages      = i18n.AP("admin.branch.also_pages", "This change also changes {n} pages.", "one", "This change also changes {n} page.")
 	msgBranchAlsoEvery      = i18n.AM("admin.branch.also_every", "It also shows on every page through: {list}.")
 	msgBranchUnchanged      = i18n.AP("admin.branch.diff_unchanged", "{n} unchanged fields are not shown.", "one", "{n} unchanged field is not shown.")
@@ -41,8 +41,8 @@ var (
 	msgBranchTakeConfirm    = i18n.AM("admin.branch.take_live_confirm", "The branch change to {label} is lost. Live stays as it is.")
 
 	// Text only the Branch page templates read.
-	_ = i18n.AM("admin.branch.merge", "Merge into live")
 	_ = i18n.AM("admin.branch.group_empty", "No changes of this type.")
+	_ = i18n.AM("admin.branch.comment_label", "Comment")
 	_ = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
 	_ = i18n.AM("admin.branch.col_field", "Field")
 	_ = i18n.AM("admin.branch.col_change", "Change")
@@ -119,17 +119,6 @@ type branchConflictView struct {
 	EditSwitch bool
 }
 
-// branchMergeView is the disabled Merge into live button and its reason.
-type branchMergeView struct{ Reason string }
-
-// branchMerge is the Merge into live button of an open branch with the given number of conflicts.
-func (a *Admin) branchMerge(r *http.Request, conflicts int) *branchMergeView {
-	if conflicts > 0 {
-		return &branchMergeView{Reason: a.requestLocalizer(r).Plural(msgBranchMergeBlocked, conflicts)}
-	}
-	return &branchMergeView{Reason: a.T(r, msgBranchMergeLater)}
-}
-
 // branchGroupTitle is the heading of the group of kind with n items.
 func (a *Admin) branchGroupTitle(r *http.Request, kind changeset.Kind, n int) string {
 	msg := msgBranchGroupPages
@@ -150,12 +139,12 @@ func (a *Admin) branchGroupTitle(r *http.Request, kind changeset.Kind, n int) st
 	return a.T(r, msg, i18n.Arg{Name: "n", Value: strconv.Itoa(n)})
 }
 
-// branchPage builds the grouped changes of b with their diffs and, for an open branch, their conflicts. It also
+// branchPage builds the grouped changes of b with their diffs and, for an active (open or in review) branch, their conflicts. It also
 // returns the number of items that conflict.
 func (a *Admin) branchPage(r *http.Request, b *branch.Branch, items []changeset.BranchItem) (groups []branchGroup, conflicts int, err error) {
-	open := b.Status == branch.StatusOpen
+	active := b.Status.Active()
 	byItem := map[int64]changeset.BranchConflict{}
-	if open {
+	if active {
 		list, err := a.deps.Branches.Conflicts(r.Context(), b.ID)
 		if err != nil {
 			return nil, 0, err
@@ -166,7 +155,7 @@ func (a *Admin) branchPage(r *http.Request, b *branch.Branch, items []changeset.
 	}
 	views := map[changeset.Kind][]branchItemView{}
 	for _, it := range items {
-		v := a.buildItemView(r, b, it, open)
+		v := a.buildItemView(r, b, it, active)
 		if c, ok := byItem[it.ID]; ok {
 			v.Conflict, v.Open = a.buildConflictView(r, b, it, c), true
 		}
@@ -181,7 +170,7 @@ func (a *Admin) branchPage(r *http.Request, b *branch.Branch, items []changeset.
 
 // buildItemView builds the view of one item. A diff that cannot be read is left out and logged, so one broken item
 // does not hide the rest of the page.
-func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.BranchItem, open bool) branchItemView {
+func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.BranchItem, active bool) branchItemView {
 	v := branchItemView{ID: it.ID, Label: a.branchItemLabel(it), Token: it.Token(), Saved: a.savedLine(r, it)}
 	mark := "changed"
 	switch {
@@ -197,7 +186,7 @@ func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.Br
 	if mark == "new" && it.Kind == changeset.KindEntity {
 		v.Note = a.newEntryNote(r, it)
 	}
-	if !open {
+	if !active {
 		return v
 	}
 	d, err := a.branchDiff(r.Context(), it)
@@ -309,7 +298,7 @@ func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changese
 	}
 	base := a.adminPath + "/branches/" + b.ID.String() + "/items/" + strconv.FormatInt(it.ID, 10)
 	allowed, _ := a.mayActOnBranchItem(r.Context(), it)
-	v := &branchConflictView{CanAct: allowed, CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), LiveToken: c.LiveToken, KeepAction: base + "/keep", TakeAction: base + "/take-live",
+	v := &branchConflictView{CanAct: allowed && b.Status == branch.StatusOpen, CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), LiveToken: c.LiveToken, KeepAction: base + "/keep", TakeAction: base + "/take-live",
 		TakeConfirm: a.T(r, msgBranchTakeConfirm, i18n.Arg{Name: "label", Value: a.branchItemLabel(it)})}
 	switch {
 	case has(changeset.ConflictLiveGone):

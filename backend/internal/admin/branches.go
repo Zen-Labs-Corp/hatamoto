@@ -46,6 +46,10 @@ var (
 	msgBranchEmptyBody     = i18n.AM("admin.branch.empty_body", "A branch holds changes away from the live site until they are merged. Create one to start.")
 	msgBranchOpen          = i18n.AM("admin.branch.status_open", "Open")
 	msgBranchMerged        = i18n.AM("admin.branch.status_merged", "Merged")
+	msgBranchMergedUndone  = i18n.AM("admin.branch.status_merged_undone", "Merged (undone)")
+	msgBranchInReview      = i18n.AM("admin.branch.status_in_review", "In review")
+	msgBranchChipMerged    = i18n.AM("admin.branch.chip_merged", "Merged {date} by {name}")
+	msgBranchChipMergedAt  = i18n.AM("admin.branch.chip_merged_plain", "Merged {date}")
 	msgBranchDiscarded     = i18n.AM("admin.branch.status_discarded", "Discarded")
 	msgBranchChipOwner     = i18n.AM("admin.branch.chip_owner", "Owner: {name}")
 	msgBranchChipCreated   = i18n.AM("admin.branch.chip_created", "Created {when}")
@@ -83,8 +87,8 @@ type branchFacts struct {
 	Open      bool
 	// Empty is set when nothing has been saved on the branch.
 	Empty bool
-	// Merge is the disabled Merge into live button of an open branch.
-	Merge *branchMergeView
+	// Merge is the action block: the merge, review, undo and discard buttons, their dialogs and the status note.
+	Merge *branchActions
 	// Actions are the page header buttons; Link is the Share preview link dialog, nil when the user may not share.
 	Actions []ui.Button
 	Link    *branchLinkForm
@@ -100,6 +104,15 @@ func (a *Admin) mountBranches(authed *httpx.Group) {
 	g.HandleFunc("POST /{id}/preview-link", a.handleBranchPreviewLink)
 	g.HandleFunc("POST /{id}/items/{item}/keep", a.handleBranchKeep)
 	g.HandleFunc("POST /{id}/items/{item}/take-live", a.handleBranchTakeLive)
+	g.HandleFunc("POST /{id}/discard", a.handleBranchDiscard)
+	g.HandleFunc("POST /{id}/review", a.handleBranchReview)
+	g.HandleFunc("POST /{id}/review/approve", a.handleBranchApprove)
+	g.HandleFunc("POST /{id}/review/send-back", a.handleBranchSendBack)
+	g.HandleFunc("POST /{id}/review/withdraw", a.handleBranchWithdraw)
+	// Merging and undoing rewrite live content, so they need branch.merge and the password again.
+	m := g.Group("", a.RequireCan(authz.ActionBranchMerge), a.RequireSudo)
+	m.HandleFunc("POST /{id}/merge", a.handleBranchMerge)
+	m.HandleFunc("POST /{id}/undo", a.handleBranchUndo)
 }
 
 // branchesOn reports whether branches are on, and answers 404 when they are not.
@@ -112,9 +125,14 @@ func (a *Admin) branchesOn(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // branchStatusBadge names the status of a branch.
-func (a *Admin) branchStatusBadge(r *http.Request, s branch.Status) *ui.Badge {
-	switch s {
+func (a *Admin) branchStatusBadge(r *http.Request, b *branch.Branch) *ui.Badge {
+	switch b.Status {
+	case branch.StatusInReview:
+		return &ui.Badge{Label: a.T(r, msgBranchInReview), Kind: "warning"}
 	case branch.StatusMerged:
+		if b.UndoneAt != nil {
+			return &ui.Badge{Label: a.T(r, msgBranchMergedUndone), Kind: "muted"}
+		}
 		return &ui.Badge{Label: a.T(r, msgBranchMerged), Kind: "info"}
 	case branch.StatusDiscarded:
 		return &ui.Badge{Label: a.T(r, msgBranchDiscarded), Kind: "muted"}
@@ -150,7 +168,7 @@ func (a *Admin) renderBranches(w http.ResponseWriter, r *http.Request, status in
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: b.ID.String(), Label: b.Name, Cells: []ui.Cell{
 			{Text: b.Name, Link: a.adminPath + "/branches/" + b.ID.String()}, {Text: b.OwnerName},
-			{Text: strconv.Itoa(b.Changes)}, conflicts, {Badge: a.branchStatusBadge(r, b.Status)},
+			{Text: strconv.Itoa(b.Changes)}, conflicts, {Badge: a.branchStatusBadge(r, &b)},
 		}})
 	}
 	p := branchesPage{Table: t, ShowClosed: closed, Name: name, Error: errText, NameError: errText,
@@ -337,7 +355,7 @@ func (a *Admin) renderBranch(w http.ResponseWriter, r *http.Request, status int,
 	}
 	v := a.NewView(w, r, b.Name)
 	v.Crumbs = []Crumb{{Label: a.T(r, msgBranchesTitle), Href: a.adminPath + "/branches"}, {Label: b.Name}}
-	facts := branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Groups: groups, Conflicts: conflicts, Open: b.Status == branch.StatusOpen, Empty: len(items) == 0, Chips: []string{
+	facts := branchFacts{Branch: b, Status: a.branchStatusBadge(r, b), Groups: groups, Conflicts: conflicts, Open: b.Status == branch.StatusOpen, Empty: len(items) == 0, Chips: []string{
 		a.T(r, msgBranchChipOwner, i18n.Arg{Name: "name", Value: b.OwnerName}),
 		a.T(r, msgBranchChipCreated, i18n.Arg{Name: "when", Value: b.CreatedAt.In(loc).Format("2 Jan 2006 15:04")}),
 		a.T(r, msgBranchChipChanges, i18n.N(b.Changes)),
@@ -345,8 +363,17 @@ func (a *Admin) renderBranch(w http.ResponseWriter, r *http.Request, status int,
 	if conflicts > 0 {
 		facts.Chips = append(facts.Chips, a.requestLocalizer(r).Plural(msgBranchChipConflicts, conflicts))
 	}
-	if facts.Open {
-		facts.Merge = a.branchMerge(r, conflicts)
+	if b.Status == branch.StatusMerged && b.MergedAt != nil {
+		when := i18n.Arg{Name: "date", Value: b.MergedAt.In(loc).Format("2 Jan 2006")}
+		if b.MergedByName != "" {
+			facts.Chips = append(facts.Chips, a.T(r, msgBranchChipMerged, when, i18n.Arg{Name: "name", Value: b.MergedByName}))
+		} else {
+			facts.Chips = append(facts.Chips, a.T(r, msgBranchChipMergedAt, when))
+		}
+	}
+	if facts.Merge, err = a.branchActions(r, b, items, groups, conflicts); err != nil {
+		a.serverError(w, r, "The branch actions could not be built", err)
+		return
 	}
 	if a.mayShareBranch(r.Context(), b) {
 		form.Action = a.adminPath + "/branches/" + b.ID.String() + "/preview-link"

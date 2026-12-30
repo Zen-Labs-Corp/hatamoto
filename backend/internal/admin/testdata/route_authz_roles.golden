@@ -320,9 +320,16 @@ POST /admin/analytics/traffic/settings anon=303 read-only=403 author=403 contrib
 POST /admin/branches anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/branches/switch anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/branches/{$} anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/discard anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/branches/{id}/items/{item}/keep anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/branches/{id}/items/{item}/take-live anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/merge anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/branches/{id}/preview-link anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/review anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/review/approve anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/review/send-back anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/review/withdraw anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/branches/{id}/undo anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/builder/blocks/{id}/detach anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/builder/presets anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/comments/bulk anon=303 read-only=403 author=403 contributor=403 reviewer=403

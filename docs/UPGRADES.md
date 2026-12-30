@@ -188,17 +188,18 @@ workflow runs both scripts with full git history so the baseline resolves.
 
 ## Branches and rollback
 
-The branch migration only adds a table and nullable columns, so the previous binary runs on it. That binary does not know branches. It lists each open branch as an edit waiting for review, and it refuses other edits of an entry that is on a branch. Before you roll back, discard the open branches in the admin, or run these statements in one transaction:
+The branch migrations only add a table, nullable columns and an index, and widen one check, so the previous binary runs on them. The merge migration widens the `status` check of `hatamoto_branches` with `in_review` and adds a partial unique index on the name of an active branch. The previous binary writes only `open`, `merged` and `discarded`, which the wider check accepts. That binary does not know branches. It lists each open branch as an edit waiting for review, and it refuses other edits of an entry that is on a branch. Before you roll back, discard the open and in review branches in the admin, or run these statements in one transaction:
 
 ```sql
 BEGIN;
-UPDATE hatamoto_branches SET status = 'discarded', discarded_at = now() WHERE status = 'open';
+UPDATE hatamoto_branches SET status = 'discarded', discarded_at = now() WHERE status IN ('open', 'in_review');
+DELETE FROM hatamoto_changeset_stage_decisions WHERE changeset_id IN (SELECT changeset_id FROM hatamoto_branches WHERE status = 'discarded');
 DELETE FROM hatamoto_changeset_items WHERE changeset_id IN (SELECT changeset_id FROM hatamoto_branches WHERE status = 'discarded');
 UPDATE hatamoto_changesets SET state = 'discarded' WHERE id IN (SELECT changeset_id FROM hatamoto_branches WHERE status = 'discarded');
 COMMIT;
 ```
 
-Setting the state alone leaves the items behind, and the engine deletes them when it closes a changeset, so the second statement does the same. A branch keeps no uploaded files, so there is nothing else to remove. The changes on those branches are lost. Copy anything you want to keep first.
+Setting the state alone leaves the items behind, and the engine deletes them when it closes a changeset, so the third statement does the same. The second statement drops the stage decisions of a branch that was in review. A branch keeps no uploaded files, so there is nothing else to remove. The changes on those branches are lost. Copy anything you want to keep first.
 
 An older binary cannot apply `site_settings` or `theme_settings` items, which hold settings saved on a branch. Merge or discard every branch that holds settings before you roll back.
 

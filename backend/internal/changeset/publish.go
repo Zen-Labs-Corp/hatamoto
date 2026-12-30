@@ -24,6 +24,27 @@ func (e *Engine) Publish(ctx context.Context, csID int64) (Result, error) {
 	return res, err
 }
 
+// ErrConflictsOpen means a publish that must apply every item found an item whose live object moved; nothing was published.
+var ErrConflictsOpen = errors.New("changes conflict with live")
+
+// ErrBranchStatus means the branch of a whole publish is no longer in the status the publish needs; nothing was published.
+var ErrBranchStatus = errors.New("branch changed status during the publish")
+
+// BranchItemCheck refuses a publish of branch items the caller may not apply; nil allows every item.
+type BranchItemCheck func(ctx context.Context, items []BranchItem) error
+
+// PublishWhole publishes like Publish, but all or nothing: an item whose live object moved since it was
+// staged rolls the whole transaction back with ErrConflictsOpen and the changeset stays staged. check, when
+// set, runs over the changeset's items inside the transaction after the changeset is locked, so no branch
+// save can slip in between; its error rolls the publish back and is returned wrapped.
+// branchStatus, when set, locks the branch row of the changeset before the changeset itself and refuses with
+// ErrBranchStatus unless the branch has that status, so Discard and Withdraw cannot slip in between.
+// A branch merge uses it after its own conflict check, so a live edit in between cannot split the merge.
+func (e *Engine) PublishWhole(ctx context.Context, csID int64, check BranchItemCheck, branchStatus string) (Result, error) {
+	res, _, err := e.publishWith(ctx, csID, publishOpts{mode: publishWhole, check: check, branchStatus: branchStatus})
+	return res, err
+}
+
 // publishCommitTimeout bounds the COMMIT of a publish, not the work before it.
 var publishCommitTimeout = 30 * time.Second
 
@@ -36,6 +57,8 @@ const (
 	// publishReviewed honours the decisions: dropped items are skipped, and a
 	// high or critical item that is not approved refuses the publish.
 	publishReviewed
+	// publishWhole applies every item like publishAll, but any item skipped as a conflict rolls the whole publish back.
+	publishWhole
 )
 
 // publishGate, when given, runs inside the publish transaction after the
@@ -43,7 +66,23 @@ const (
 // back. A gate marks the published changeset automatic with approvalID.
 type publishGate func(tx pgx.Tx, cs changesetRow) error
 
+// publishOpts are the knobs of publishWith.
+type publishOpts struct {
+	mode       publishMode
+	gate       publishGate
+	approvalID int64
+	check      BranchItemCheck
+	// branchStatus is the status the branch of the changeset must have; "" skips the branch lock.
+	branchStatus string
+}
+
+// publish runs publishWith for the callers that need no item check.
 func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate publishGate, approvalID int64) (Result, int, error) {
+	return e.publishWith(ctx, csID, publishOpts{mode: mode, gate: gate, approvalID: approvalID})
+}
+
+func (e *Engine) publishWith(ctx context.Context, csID int64, o publishOpts) (Result, int, error) {
+	mode, gate, approvalID := o.mode, o.gate, o.approvalID
 	var (
 		res     Result
 		keys    []string
@@ -57,6 +96,17 @@ func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate
 	// a COMMIT cut off mid-flight may still have committed, and the undo below
 	// would then delete files of rows that exist.
 	err := e.DB.WithTxDetachedCommit(ctx, publishCommitTimeout, func(tx pgx.Tx) error {
+		// The branch row first, like Discard and Withdraw, so no two locks are taken in opposite order.
+		if o.branchStatus != "" {
+			var got string
+			err := tx.QueryRow(ctx, `SELECT status FROM hatamoto_branches WHERE changeset_id = $1 FOR UPDATE`, csID).Scan(&got)
+			if err != nil {
+				return fmt.Errorf("failed to lock the branch: %w", err)
+			}
+			if got != o.branchStatus {
+				return ErrBranchStatus
+			}
+		}
 		cs, err := lockChangeset(ctx, tx, csID)
 		if err != nil {
 			return err
@@ -77,6 +127,15 @@ func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate
 		if gate != nil {
 			if err := gate(tx, cs); err != nil {
 				return err
+			}
+		}
+		if o.check != nil {
+			branchItems, err := readBranchItems(ctx, tx, csID)
+			if err != nil {
+				return err
+			}
+			if err := o.check(ctx, branchItems); err != nil {
+				return fmt.Errorf("failed the item check: %w", err)
 			}
 		}
 		items, err := loadItems(ctx, tx, csID, false)
@@ -101,8 +160,8 @@ func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate
 		}
 		var applied []appliedRef
 		for _, it := range items {
-			// publishAll carries no decision, and a suggested edit is never applied without one.
-			if it.Suggested && mode == publishAll {
+			// publishAll and publishWhole carry no decision, and a suggested edit is never applied without one.
+			if it.Suggested && mode != publishReviewed {
 				return ErrUndecided
 			}
 			keys = append(keys, it.BlobKeys...)
@@ -120,6 +179,9 @@ func (e *Engine) publish(ctx context.Context, csID int64, mode publishMode, gate
 			if len(res.Items) > n {
 				applied = append(applied, appliedRef{it.ID, it.Kind, res.Items[n].TargetID})
 			}
+		}
+		if mode == publishWhole && len(res.Conflicts) > 0 {
+			return fmt.Errorf("%w: %d items", ErrConflictsOpen, len(res.Conflicts))
 		}
 		if err := recordAfterTokens(ctx, tx, applied); err != nil {
 			return err

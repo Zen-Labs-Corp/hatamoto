@@ -561,6 +561,8 @@ type Admin struct {
 	// feedFetch downloads a feed address of the platform import wizard into a
 	// temp file (the caller removes it); nil uses the safe fetcher. A test seam.
 	feedFetch func(ctx context.Context, addr string) (string, error)
+	// clock returns the current time; nil uses time.Now. A test seam for the undo window of a merged branch.
+	clock func() time.Time
 	// areas and settings are this Admin's secondary-nav areas: the shared
 	// ones, unless module pages add Settings sections.
 	areas    []*adminArea

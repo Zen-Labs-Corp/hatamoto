@@ -148,6 +148,8 @@ bash "$QA/backups-seed.sh"
 [ "${QA_SEED_HOSTING:-}" != 1 ] || bash "$QA/hosting-seed.sh"
 # review-edit-flow.mjs: an author with a published post and the review switch on (it would change every other screen, so only when asked for).
 case " $* " in *" review-edit-flow.mjs "*) bash "$QA/review-edit-seed.sh" ;; esac
+# branches.mjs: a second editor, so one editor can send a branch for review and another approve it.
+case " $* " in *" branches.mjs "*) bash "$QA/branches-seed.sh" ;; esac
 # mcp-oauth-flow.mjs: an author signs in too, to show the limited consent text (ADR 0021).
 case " $* " in *" mcp-oauth-flow.mjs "*)
   printf '%s' "${QA_PASSWORD:-qa-password-123}" | "$HATAMOTO_BIN" user create --email "${QA_AUTHOR_EMAIL:-author@qa.test}" --name "QA Author" --role author --password-stdin >/dev/null 2>&1 || true ;;

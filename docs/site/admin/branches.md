@@ -1,13 +1,13 @@
 ---
 title: Prepare changes on a branch
 nav_title: Branches
-description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it (alt text and settings are not shown in View site yet) while the live site stays as it is, and switch back to Live.
+description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it while the live site stays as it is, then merge it into live, send it for review, undo the merge or discard it.
 next: content.md, media-menus-redirects.md, roles-and-permissions.md
 ---
 
-In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was. A branch can also hold some site settings, which step 7 describes.
+In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was. A branch can also hold some site settings, which step 7 describes. Later sections show how to put the branch live, have it reviewed first, undo a merge and throw a branch away.
 
-Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. You can prepare changes on a branch and look at the whole site as it would be with them. The Branch page shows where someone changed the same thing on the live site, and lets you settle each case. Merging the branch into the live site comes in a later release.
+Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. You can prepare changes on a branch and look at the whole site as it would be with them. The Branch page shows where someone changed the same thing on the live site, and lets you settle each case.
 
 ## Before you start
 
@@ -90,11 +90,45 @@ The Branch page shows what the branch would change and where it clashes with the
 
 Nothing is stored about a clash. It is worked out each time you open the page, so it follows the live site. Keep branch and Take live need the permission that saves that kind of object, so an editor cannot settle a settings change. Taking live on a new parent page leaves its new child pages on the branch, and they need fixing before the branch can be merged.
 
-**Merge into live** stays off until the next release.
+## Merge a branch into live
+
+Merging puts every change of the branch on the live site at once. It is all or nothing: if one change cannot be applied, nothing goes live and the branch stays as it was.
+
+::: steps
+1. Open the Branch page. **Merge into live** is off while a clash is open, and it says how many to settle first, for example **Resolve 2 conflicts first**. Settle each one as described above.
+
+2. Press **Merge into live**. A dialog names the branch and counts what goes live, for example "This puts 3 pages, 1 menu and 1 theme setting live." It also says you can undo this for 30 days. Press **Merge into live** again to confirm. Only an Owner can merge, and merging asks you to confirm your password first, then to submit again.
+
+3. The Branch page now shows **Merged** and the line "You can undo the merge until" followed by a date. The branch is read-only from now on. Changes to entries show up in the history of each page with you as the person who made them.
+:::
+
+The merge applies each change with the permission that saves that kind of object. A branch that holds a site setting or a theme setting can only be merged, approved or undone by an Owner. A change to a deleted page also needs the permission to delete. If you lack one of them, the merge answers "You may not merge this branch" and changes nothing.
+
+Changes to pages, entries, menus, terms and redirects are purged from the page cache and the CDN the same way as when you save them on Live. A branch that also changes settings or theme settings clears the whole page cache and asks the CDN to purge every page, because those changes can affect any page.
+
+## Send a branch for review
+
+When the review switch is on and the branch changes an entry that needs review, you cannot merge it yourself unless you may skip review. Press **Send for review** instead.
+
+::: steps
+1. Press **Send for review** on the Branch page and confirm. The whole branch goes to the reviewers as one request, and its status reads **In review**. Nothing goes live yet. The branch is read-only while it waits.
+
+2. A reviewer opens **Branches**, finds the request in the list and opens it. **Approve** passes the request to the next stage. At the last stage it merges the branch. **Send back** reopens the branch for its owner, with the reviewer's comment, which the Branch page shows. You cannot approve a branch you own or one in which you saved a change, so someone else has to. Preview links and **View site** pause while the branch is in review and work again when it is open.
+
+3. The requester, the owner of the branch or an Owner can press **Withdraw request**. The branch opens again and the decisions so far are cleared.
+:::
+
+If someone changes one of the same objects on Live after you sent the request, the clash blocks the approval. A reviewer sends the branch back, its owner settles the clash and sends it again. Approving needs the same permissions as merging, so a branch with settings changes needs an Owner to approve the last stage. Review covers entries only. Menus, terms, redirects, media and settings in the same branch go along with the request and are not reviewed on their own.
+
+## Undo a merge or discard a branch
+
+For 30 days after a merge, the Branch page shows **Undo merge**. The dialog says how many changes made on Live since the merge will stay as they are. It asks you to confirm your password first, as merging does. The merged changes come off the live site, except those somebody changed again on Live afterwards: the page says how many stayed, for example "Merge undone. 1 change made on live since stays as it is." After 30 days the button is gone. A merge can be undone once, and a merged branch cannot be opened again.
+
+**Discard branch** is on the Branch page of an open or in review branch. Its owner or an Owner can use it. The dialog says how many changes are deleted. Discarding deletes the changes of the branch and ends its preview links. The audit record stays. Merged and discarded branches cannot be changed. They are hidden in **Branches** until you tick **Show merged and discarded**.
 
 ## Check it worked
 
-Press **View site** in the strip and the changed page shows the new title. Open the changed page in a private window. It shows the old title, and the menu on the site is the old menu. In the admin, switch back to the branch: the editor shows the new title and the **Branch page** lists both changes.
+Press **View site** in the strip and the changed page shows the new title. Open the changed page in a private window. It shows the old title, and the menu on the site is the old menu. In the admin, switch back to the branch: the editor shows the new title and the **Branch page** lists both changes. After you merge, the private window shows the new title and the new menu, and the Branch page reads **Merged**.
 
 A site can have 20 open branches at most. At the limit, **New branch** shows "You have 20 open branches, the most a site can have." and creates nothing.
 
