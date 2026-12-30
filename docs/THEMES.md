@@ -1125,8 +1125,9 @@ Facts follow the date too. A fact in rich text or a Fact block shows the
 value its entry had on that date, because the page reads the entry through the
 same dated view as the rest of the page and entry attributes are shadowed.
 
-Limits: plugins always run today's code, and the theme's string overrides and
-any plugin output are today's, so a past page is not always pixel-exact.
+String overrides are site settings, so they follow the date like the rest of
+the site's settings. Limits: plugins always run today's code and any plugin
+output is today's, so a past page is not always pixel-exact.
 
 ## Preview sites
 
