@@ -11666,6 +11666,86 @@
       "text": "No match"
     },
     {
+      "id": "admin.versions.back_details",
+      "text": "Back to details"
+    },
+    {
+      "id": "admin.versions.back_editor",
+      "text": "Back to editor"
+    },
+    {
+      "id": "admin.versions.change_in",
+      "text": "Change this in"
+    },
+    {
+      "id": "admin.versions.col_saved",
+      "text": "Saved"
+    },
+    {
+      "id": "admin.versions.col_summary",
+      "text": "Summary"
+    },
+    {
+      "id": "admin.versions.col_version",
+      "text": "Version"
+    },
+    {
+      "id": "admin.versions.compare",
+      "text": "Compare"
+    },
+    {
+      "id": "admin.versions.compare_current",
+      "text": "Compare with current"
+    },
+    {
+      "id": "admin.versions.compare_versions",
+      "text": "Compare versions"
+    },
+    {
+      "id": "admin.versions.created",
+      "text": "Created"
+    },
+    {
+      "id": "admin.versions.current",
+      "text": "Current"
+    },
+    {
+      "id": "admin.versions.earlier",
+      "text": "Earlier"
+    },
+    {
+      "id": "admin.versions.empty_body",
+      "text": "A version is kept each time the content changes."
+    },
+    {
+      "id": "admin.versions.empty_title",
+      "text": "No earlier versions"
+    },
+    {
+      "id": "admin.versions.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.versions.label",
+      "text": "v{version}"
+    },
+    {
+      "id": "admin.versions.label_current",
+      "text": "v{version} (current)"
+    },
+    {
+      "id": "admin.versions.live",
+      "text": "Live"
+    },
+    {
+      "id": "admin.versions.live_content",
+      "text": "Live content"
+    },
+    {
+      "id": "admin.versions.load_fail",
+      "text": "The versions could not be loaded."
+    },
+    {
       "id": "admin.versions.op_added",
       "text": "Added"
     },
@@ -11694,6 +11774,72 @@
       "plural": {
         "one": "Removed ({n} node)"
       }
+    },
+    {
+      "id": "admin.versions.restore",
+      "text": "Restore"
+    },
+    {
+      "id": "admin.versions.restore_confirm",
+      "text": "The content becomes version {version} again. The current content is kept as a new version, so nothing is lost."
+    },
+    {
+      "id": "admin.versions.restore_version",
+      "text": "Restore version"
+    },
+    {
+      "id": "admin.versions.row_current",
+      "text": "current version"
+    },
+    {
+      "id": "admin.versions.row_version",
+      "text": "version {version}"
+    },
+    {
+      "id": "admin.versions.rule_forever",
+      "text": "Versions that were live are kept forever."
+    },
+    {
+      "id": "admin.versions.rule_keep",
+      "text": "Keeps the last {n} draft versions of each item.",
+      "plural": {
+        "one": "Keeps the last {n} draft versions of each item."
+      }
+    },
+    {
+      "id": "admin.versions.rule_years",
+      "text": "Versions that were live are kept for {n} years.",
+      "plural": {
+        "one": "Versions that were live are kept for {n} year."
+      }
+    },
+    {
+      "id": "admin.versions.settings_publishing",
+      "text": "Settings {sep} Publishing"
+    },
+    {
+      "id": "admin.versions.tip",
+      "text": "v{version}, {date}"
+    },
+    {
+      "id": "admin.versions.tip_current",
+      "text": "v{version}, {date}: current"
+    },
+    {
+      "id": "admin.versions.tip_summary",
+      "text": "v{version}, {date}: {summary}"
+    },
+    {
+      "id": "admin.versions.title",
+      "text": "Versions of {name}"
+    },
+    {
+      "id": "admin.versions.tracker",
+      "text": "Versions, oldest first"
+    },
+    {
+      "id": "admin.versions.with",
+      "text": "with"
     }
   ]
 }

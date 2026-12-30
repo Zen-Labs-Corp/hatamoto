@@ -227,7 +227,7 @@ func (a *Admin) renderShare(w http.ResponseWriter, r *http.Request, status int, 
 	d.Table = t
 	v := a.NewView(w, r, "Share a preview of "+e.Name)
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(e.Name, id, Crumb{Label: "Share preview"})
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Share preview"})
 	w.Header().Set("Cache-Control", "no-store")
 	a.Render(w, r, status, "entities/share", v)
 }

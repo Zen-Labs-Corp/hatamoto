@@ -92,7 +92,7 @@ func (a *Admin) copyTarget(w http.ResponseWriter, r *http.Request) (*entity.Enti
 func (a *Admin) renderCopyNew(w http.ResponseWriter, r *http.Request, status int, e *entity.Entity, f copyForm) {
 	v := a.NewView(w, r, f.Title)
 	v.Width = "narrow"
-	v.Crumbs = a.entityCrumbs(e.Name, e.ID.String(), Crumb{Label: "Translations", Href: f.Back}, Crumb{Label: "Create copy"})
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, e.ID.String(), Crumb{Label: "Translations", Href: f.Back}, Crumb{Label: "Create copy"})
 	v.Data = f
 	a.Render(w, r, status, "entities/translation-new", v)
 }

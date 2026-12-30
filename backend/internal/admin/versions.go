@@ -13,7 +13,41 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Versions tab text. The Go-read ids are here; ids only a template reads are in text_versions.go.
+var (
+	msgVersionsLoadFail       = i18n.AM("admin.versions.load_fail", "The versions could not be loaded.")
+	msgVersionsBackDetails    = i18n.AM("admin.versions.back_details", "Back to details")
+	msgVersionsBackEditor     = i18n.AM("admin.versions.back_editor", "Back to editor")
+	msgVersionsTitle          = i18n.AM("admin.versions.title", "Versions of {name}")
+	msgVersionsColVersion     = i18n.AM("admin.versions.col_version", "Version")
+	msgVersionsColSaved       = i18n.AM("admin.versions.col_saved", "Saved")
+	msgVersionsColSummary     = i18n.AM("admin.versions.col_summary", "Summary")
+	msgVersionsEmptyTitle     = i18n.AM("admin.versions.empty_title", "No earlier versions")
+	msgVersionsEmptyBody      = i18n.AM("admin.versions.empty_body", "A version is kept each time the content changes.")
+	msgVersionsCurrent        = i18n.AM("admin.versions.current", "Current")
+	msgVersionsLiveContent    = i18n.AM("admin.versions.live_content", "Live content")
+	msgVersionsCreated        = i18n.AM("admin.versions.created", "Created")
+	msgVersionsEarlier        = i18n.AM("admin.versions.earlier", "Earlier")
+	msgVersionsLive           = i18n.AM("admin.versions.live", "Live")
+	msgVersionsCompareCurrent = i18n.AM("admin.versions.compare_current", "Compare with current")
+	msgVersionsRestore        = i18n.AM("admin.versions.restore", "Restore")
+	msgVersionsRestoreVersion = i18n.AM("admin.versions.restore_version", "Restore version")
+	msgVersionsRestoreConfirm = i18n.AM("admin.versions.restore_confirm", "The content becomes version {version} again. The current content is kept as a new version, so nothing is lost.")
+	msgVersionsTracker        = i18n.AM("admin.versions.tracker", "Versions, oldest first")
+	msgVersionsTip            = i18n.AM("admin.versions.tip", "v{version}, {date}")
+	msgVersionsTipSummary     = i18n.AM("admin.versions.tip_summary", "v{version}, {date}: {summary}")
+	msgVersionsTipCurrent     = i18n.AM("admin.versions.tip_current", "v{version}, {date}: current")
+	msgVersionsLabel          = i18n.AM("admin.versions.label", "v{version}")
+	msgVersionsLabelCurrent   = i18n.AM("admin.versions.label_current", "v{version} (current)")
+	msgVersionsRowCurrent     = i18n.AM("admin.versions.row_current", "current version")
+	msgVersionsRowVersion     = i18n.AM("admin.versions.row_version", "version {version}")
+	msgVersionsRuleKeep       = i18n.AP("admin.versions.rule_keep", "Keeps the last {n} draft versions of each item.", "one", "Keeps the last {n} draft versions of each item.")
+	msgVersionsRuleForever    = i18n.AM("admin.versions.rule_forever", "Versions that were live are kept forever.")
+	msgVersionsRuleYears      = i18n.AP("admin.versions.rule_years", "Versions that were live are kept for {n} years.", "one", "Versions that were live are kept for {n} year.")
 )
 
 type versionsData struct {
@@ -39,10 +73,11 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	c := a.deps.Content
 	vs, err := c.Entities.ListVersions(r.Context(), e.ID, versionLimit)
 	if err != nil {
-		a.serverError(w, r, "The versions could not be loaded", err)
+		a.serverErrorT(w, r, msgVersionsLoadFail, err)
 		return
 	}
 	loc := a.siteLocation(r.Context())
@@ -65,7 +100,7 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 		if n, ok := names[*u]; ok {
 			return n
 		}
-		n := "Unknown user"
+		n := l.T(msgHistoryUnknownUsr)
 		if a.deps.Users != nil {
 			if usr, err := a.deps.Users.GetByID(r.Context(), *u); err == nil {
 				n = displayName(usr)
@@ -74,25 +109,25 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 		names[*u] = n
 		return n
 	}
-	back := ui.Button{Label: "Back to details", Href: a.adminPath + "/entities/" + id}
+	back := ui.Button{Label: l.T(msgVersionsBackDetails), Href: a.adminPath + "/entities/" + id}
 	if usesVisualEditor(sc, e) {
-		back = ui.Button{Label: "Back to editor", Href: a.adminPath + "/entities/" + id + "/edit"}
+		back = ui.Button{Label: l.T(msgVersionsBackEditor), Href: a.adminPath + "/entities/" + id + "/edit"}
 	}
 	d := versionsData{Name: e.Name, ID: id, Tabs: a.entityTabsFor(r.Context(), e, "versions"), Count: len(vs), Actions: []ui.Button{back},
-		Rule: versionsRule(keep, years)}
+		Rule: versionsRule(l, keep, years)}
 	if a.can(r.Context(), authz.ActionSettingsManage) && a.deps.VersionRetention != nil {
 		d.SettingsHref = a.adminPath + versionRetentionPath
 	}
 	t := ui.Table{
-		ID: "versions", Caption: "Versions of " + e.Name, BaseURL: a.adminPath + "/entities/" + id + "/versions", CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "version", Label: "Version"}, {Key: "saved", Label: "Saved"}, {Key: "by", Label: "By"}, {Key: "summary", Label: "Summary"}},
-		Empty:   ui.Empty{Icon: "file-text", Title: "No earlier versions", Body: "A version is kept each time the content changes."},
+		ID: "versions", Caption: l.T(msgVersionsTitle, i18n.A("name", e.Name)), BaseURL: a.adminPath + "/entities/" + id + "/versions", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "version", Label: l.T(msgVersionsColVersion)}, {Key: "saved", Label: l.T(msgVersionsColSaved)}, {Key: "by", Label: l.T(msgHistoryColBy)}, {Key: "summary", Label: l.T(msgVersionsColSummary)}},
+		Empty:   ui.Empty{Icon: "file-text", Title: l.T(msgVersionsEmptyTitle), Body: l.T(msgVersionsEmptyBody)},
 	}
-	t.Rows = append(t.Rows, ui.Row{ID: "current", Label: "current version", Cells: []ui.Cell{
-		{Text: "v" + strconv.Itoa(e.Version), Tag: &ui.Badge{Label: "Current", Kind: "success"}}, {Text: fmtDateTime(e.UpdatedAt.In(loc))}, {Text: who(e.UpdatedBy)}, {Text: "Live content"},
+	t.Rows = append(t.Rows, ui.Row{ID: "current", Label: l.T(msgVersionsRowCurrent), Cells: []ui.Cell{
+		{Text: versionLabel(l, e.Version, false), Tag: &ui.Badge{Label: l.T(msgVersionsCurrent), Kind: "success"}}, {Text: fmtDateTime(e.UpdatedAt.In(loc))}, {Text: who(e.UpdatedBy)}, {Text: l.T(msgVersionsLiveContent)},
 	}})
-	d.Compare.Options = append(d.Compare.Options, ui.Option{Value: "0", Label: fmt.Sprintf("v%d (current)", e.Version)})
-	d.Compare.Options2 = append(d.Compare.Options2, ui.Option{Value: "0", Label: fmt.Sprintf("v%d (current)", e.Version)})
+	d.Compare.Options = append(d.Compare.Options, ui.Option{Value: "0", Label: versionLabel(l, e.Version, true)})
+	d.Compare.Options2 = append(d.Compare.Options2, ui.Option{Value: "0", Label: versionLabel(l, e.Version, true)})
 	for i, v := range vs {
 		vn := strconv.Itoa(v.Version)
 		summary := ""
@@ -100,57 +135,65 @@ func (a *Admin) handleVersions(w http.ResponseWriter, r *http.Request) {
 			summary = *v.ChangeSummary
 		}
 		if v.Version == 1 {
-			summary = "Created" // the snapshot of the content as first saved
+			summary = l.T(msgVersionsCreated) // the snapshot of the content as first saved
 		}
-		tag := &ui.Badge{Label: "Earlier", Kind: "neutral"}
+		tag := &ui.Badge{Label: l.T(msgVersionsEarlier), Kind: "neutral"}
 		if v.LiveAt != nil && time.Since(*v.LiveAt) < entity.VersionLiveWindow {
-			tag = &ui.Badge{Label: "Live", Kind: "success"}
+			tag = &ui.Badge{Label: l.T(msgVersionsLive), Kind: "success"}
 		}
-		t.Rows = append(t.Rows, ui.Row{ID: "v" + vn, Label: "version " + vn, Cells: []ui.Cell{
-			{Text: "v" + vn, Tag: tag}, {Text: fmtDateTime(v.CreatedAt.In(loc))}, {Text: who(v.ChangedBy)}, {Text: summary},
+		t.Rows = append(t.Rows, ui.Row{ID: "v" + vn, Label: l.T(msgVersionsRowVersion, i18n.A("version", vn)), Cells: []ui.Cell{
+			{Text: versionLabel(l, v.Version, false), Tag: tag}, {Text: fmtDateTime(v.CreatedAt.In(loc))}, {Text: who(v.ChangedBy)}, {Text: summary},
 		}, Actions: []ui.Action{
-			{Label: "View", Href: a.adminPath + "/entities/" + id + "/versions/" + vn},
-			{Label: "Compare with current", Href: a.adminPath + "/entities/" + id + "/versions/compare?from=" + vn + "&to=0"},
-			{Label: "Restore", Href: a.adminPath + "/entities/" + id + "/versions/" + vn + "/restore", Post: a.adminPath + "/entities/" + id + "/versions/" + vn + "/restore",
-				Confirm: restoreConfirm(v.Version), ConfirmLabel: "Restore version"},
+			{Label: l.T(msgCommonView), Href: a.adminPath + "/entities/" + id + "/versions/" + vn},
+			{Label: l.T(msgVersionsCompareCurrent), Href: a.adminPath + "/entities/" + id + "/versions/compare?from=" + vn + "&to=0"},
+			{Label: l.T(msgVersionsRestore), Href: a.adminPath + "/entities/" + id + "/versions/" + vn + "/restore", Post: a.adminPath + "/entities/" + id + "/versions/" + vn + "/restore",
+				Confirm: restoreConfirm(l, v.Version), ConfirmLabel: l.T(msgVersionsRestoreVersion)},
 		}})
 		sel := i == 0
-		d.Compare.Options = append(d.Compare.Options, ui.Option{Value: vn, Label: "v" + vn, Selected: sel})
-		d.Compare.Options2 = append(d.Compare.Options2, ui.Option{Value: vn, Label: "v" + vn})
+		d.Compare.Options = append(d.Compare.Options, ui.Option{Value: vn, Label: versionLabel(l, v.Version, false), Selected: sel})
+		d.Compare.Options2 = append(d.Compare.Options2, ui.Option{Value: vn, Label: versionLabel(l, v.Version, false)})
 	}
 	d.Table = t
-	d.History = versionHistory(e, vs, loc)
-	v := a.NewView(w, r, "Versions of "+e.Name)
+	d.History = versionHistory(l, e, vs, loc)
+	v := a.NewView(w, r, l.T(msgVersionsTitle, i18n.A("name", e.Name)))
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(e.Name, id, Crumb{Label: "Versions"})
+	v.Crumbs = a.entityCrumbs(l, e.Name, id, Crumb{Label: l.T(msgEntitiesTabVersions)})
 	a.Render(w, r, http.StatusOK, "entities/versions", v)
 }
 
-func restoreConfirm(n int) string {
-	return "The content becomes version " + strconv.Itoa(n) + " again. The current content is kept as a new version, so nothing is lost."
+func restoreConfirm(l i18n.Localizer, n int) string {
+	return l.T(msgVersionsRestoreConfirm, i18n.A("version", strconv.Itoa(n)))
+}
+
+// versionLabel is "v3", or "v3 (current)" for the live content.
+func versionLabel(l i18n.Localizer, n int, current bool) string {
+	if current {
+		return l.T(msgVersionsLabelCurrent, i18n.A("version", strconv.Itoa(n)))
+	}
+	return l.T(msgVersionsLabel, i18n.A("version", strconv.Itoa(n)))
 }
 
 // restoreButton is a page header action that asks (the same words as the row menu) before it restores.
-func (a *Admin) restoreButton(id string, n int, label string) ui.Button {
+func (a *Admin) restoreButton(l i18n.Localizer, id string, n int, label string) ui.Button {
 	href := a.adminPath + "/entities/" + id + "/versions/" + strconv.Itoa(n) + "/restore"
 	return ui.Button{Label: label, Href: href, Attrs: map[string]string{
-		"data-hm-confirm": restoreConfirm(n), "data-hm-confirm-label": "Restore version", "data-hm-post": href,
+		"data-hm-confirm": restoreConfirm(l, n), "data-hm-confirm-label": l.T(msgVersionsRestoreVersion), "data-hm-post": href,
 	}}
 }
 
 // versionHistory is the tracker strip above the table: one block per version, oldest on the
 // left, the current content last.
-func versionHistory(e *entity.Entity, vs []*entity.EntityVersion, loc *time.Location) ui.Tracker {
-	t := ui.Tracker{Label: "Versions, oldest first", Legend: []ui.TrackerKey{{Kind: "success", Label: "Current"}, {Kind: "info", Label: "Earlier"}}}
+func versionHistory(l i18n.Localizer, e *entity.Entity, vs []*entity.EntityVersion, loc *time.Location) ui.Tracker {
+	t := ui.Tracker{Label: l.T(msgVersionsTracker), Legend: []ui.TrackerKey{{Kind: "success", Label: l.T(msgVersionsCurrent)}, {Kind: "info", Label: l.T(msgVersionsEarlier)}}}
 	for i := len(vs) - 1; i >= 0; i-- {
 		v := vs[i]
-		tip := "v" + strconv.Itoa(v.Version) + ", " + fmtDate(v.CreatedAt.In(loc))
+		tip := l.T(msgVersionsTip, i18n.A("version", strconv.Itoa(v.Version)), i18n.A("date", fmtDate(v.CreatedAt.In(loc))))
 		if v.ChangeSummary != nil && *v.ChangeSummary != "" {
-			tip += ": " + *v.ChangeSummary
+			tip = l.T(msgVersionsTipSummary, i18n.A("version", strconv.Itoa(v.Version)), i18n.A("date", fmtDate(v.CreatedAt.In(loc))), i18n.A("summary", *v.ChangeSummary))
 		}
 		t.Blocks = append(t.Blocks, ui.TrackerBlock{Kind: "info", Tip: tip})
 	}
-	t.Blocks = append(t.Blocks, ui.TrackerBlock{Kind: "success", Tip: "v" + strconv.Itoa(e.Version) + ", " + fmtDate(e.UpdatedAt.In(loc)) + ": current"})
+	t.Blocks = append(t.Blocks, ui.TrackerBlock{Kind: "success", Tip: l.T(msgVersionsTipCurrent, i18n.A("version", strconv.Itoa(e.Version)), i18n.A("date", fmtDate(e.UpdatedAt.In(loc))))})
 	return t
 }
 
@@ -283,11 +326,11 @@ func (a *Admin) handleVersionCompare(w http.ResponseWriter, r *http.Request) {
 	}
 	actions := []ui.Button{{Label: "Back to versions", Href: a.adminPath + "/entities/" + id + "/versions"}}
 	if from > 0 && from != e.Version { // restoring the current content is a no-op
-		actions = append(actions, a.restoreButton(id, from, "Restore this version"))
+		actions = append(actions, a.restoreButton(a.requestLocalizer(r), id, from, "Restore this version"))
 	}
 	v := a.NewView(w, r, "Compare "+ll+" and "+rl)
 	v.Data = compareData{Name: e.Name, ID: id, FromLabel: ll, ToLabel: rl, Tabs: a.entityTabsFor(r.Context(), e, "versions"), Rows: rows, Same: same, Identical: len(rows) == 0 && (layout == nil || len(layout.Rows) == 0), Layout: layout, Actions: actions}
-	v.Crumbs = a.entityCrumbs(e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: "Compare"})
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: "Compare"})
 	a.Render(w, r, http.StatusOK, "entities/compare", v)
 }
 
@@ -397,25 +440,22 @@ func (a *Admin) handleVersionView(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, "Version "+label+" of "+e.Name)
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: label})
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: label})
 	a.Render(w, r, http.StatusOK, "entities/version", v)
 }
 
 // entityCrumbs is the top bar trail of an entity sub-page: Content, the
 // entity itself, then tail.
-func (a *Admin) entityCrumbs(name, id string, tail ...Crumb) []Crumb {
-	return append([]Crumb{{Label: "Content", Href: a.adminPath + "/entities"}, {Label: name, Href: a.adminPath + "/entities/" + id}}, tail...)
+func (a *Admin) entityCrumbs(l i18n.Localizer, name, id string, tail ...Crumb) []Crumb {
+	return append([]Crumb{{Label: l.T(msgNavContent), Href: a.adminPath + "/entities"}, {Label: name, Href: a.adminPath + "/entities/" + id}}, tail...)
 }
 
 // versionsRule states what the daily prune keeps: the last keep versions of an
 // item, and every version that was live for as long as published history is kept.
-func versionsRule(keep int, years *int) string {
-	live := "forever"
+func versionsRule(l i18n.Localizer, keep int, years *int) string {
+	live := l.T(msgVersionsRuleForever)
 	if years != nil {
-		live = fmt.Sprintf("for %d years", *years)
-		if *years == 1 {
-			live = "for 1 year"
-		}
+		live = l.Plural(msgVersionsRuleYears, *years)
 	}
-	return fmt.Sprintf("Keeps the last %d draft versions of each item. Versions that were live are kept %s.", keep, live)
+	return l.Plural(msgVersionsRuleKeep, keep) + " " + live
 }
