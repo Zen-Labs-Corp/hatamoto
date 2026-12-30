@@ -26,12 +26,13 @@ func setOf(v ...string) map[string]bool {
 	return m
 }
 
-// autocompleteType reports whether a field type has a text-like control that
-// can carry an autocomplete attribute.
+// autocompleteType reports whether a field type takes an owner-set autocomplete
+// token. It matches the designer's Autofill box (admin forms/ops.js
+// AUTOCOMPLETE_TYPES).
 func autocompleteType(t string) bool {
 	switch t {
 	case FieldTypeText, FieldTypeEmail, FieldTypePhone, FieldTypeTextarea,
-		FieldTypeSelect, FieldTypeNumber, FieldTypeURL, FieldTypeDate:
+		FieldTypeNumber, FieldTypeURL:
 		return true
 	}
 	return false
@@ -79,7 +80,7 @@ func checkAutocomplete(s string, bad func(string)) {
 // AutocompleteToken is the autocomplete value to render: the explicit token
 // (normalised, "off" included) or an inferred one, "" for no attribute.
 func (f FormField) AutocompleteToken() string {
-	if !autocompleteType(f.Type) {
+	if !autocompleteType(f.Type) && f.Type != FieldTypeSelect {
 		return ""
 	}
 	if t := normAutocomplete(f.Autocomplete); t != "" {

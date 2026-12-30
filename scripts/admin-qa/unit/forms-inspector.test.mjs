@@ -129,3 +129,11 @@ test("switching the type drops a prefill the new type cannot use", () => {
   assert.deepEqual(withType(f, "radio").prefill, { param: "p" });
   assert.ok("prefill" in f);
 });
+
+test("switching the type drops an Autofill token the new type cannot use", () => {
+  const f = { id: "a", type: "text", label: "Name", name: "name", autocomplete: "name" };
+  assert.ok(!("autocomplete" in withType(f, "date")));
+  assert.ok(!("autocomplete" in withType(f, "radio")));
+  assert.equal(withType(f, "email").autocomplete, "name");
+  assert.equal(f.autocomplete, "name");
+});
