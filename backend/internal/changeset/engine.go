@@ -76,34 +76,54 @@ func (e *Engine) Begin(ctx context.Context, runID uuid.UUID, plugin string) (int
 // which publish needs approved in order. Like Begin it creates its own run,
 // born 'finished'.
 func (e *Engine) BeginEdit(ctx context.Context, o EditOptions) (int64, error) {
-	if strings.TrimSpace(o.Requester) == "" {
-		return 0, fmt.Errorf("%w: no requester", ErrInvalidEdit)
+	if err := checkEditOptions(o); err != nil {
+		return 0, err
+	}
+	var id int64
+	err := e.DB.WithTx(ctx, func(tx pgx.Tx) (err error) {
+		id, err = e.BeginEditTx(ctx, tx, o)
+		return err
+	})
+	return id, err
+}
+
+// BeginEditTx is BeginEdit inside the caller's transaction, so a caller can
+// create the changeset and a row that points at it atomically.
+func (e *Engine) BeginEditTx(ctx context.Context, tx pgx.Tx, o EditOptions) (int64, error) {
+	if err := checkEditOptions(o); err != nil {
+		return 0, err
 	}
 	stages := o.Stages
 	if stages == nil {
 		stages = []StageSpec{}
-	}
-	for _, s := range stages {
-		if strings.TrimSpace(s.Name) == "" || strings.TrimSpace(s.Group) == "" {
-			return 0, fmt.Errorf("%w: stage without name or group", ErrInvalidEdit)
-		}
 	}
 	raw, err := jsonx.Marshal(stages)
 	if err != nil {
 		return 0, fmt.Errorf("failed to encode stages: %w", err)
 	}
 	runID := uuid.New()
+	if _, err := tx.Exec(ctx, `INSERT INTO hatamoto_runs (id, plugin, state) VALUES ($1, '', 'finished')`, runID); err != nil {
+		return 0, fmt.Errorf("failed to create run: %w", err)
+	}
 	var id int64
-	err = e.DB.WithTx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO hatamoto_runs (id, plugin, state) VALUES ($1, '', 'finished')`, runID); err != nil {
-			return fmt.Errorf("failed to create run: %w", err)
-		}
-		return tx.QueryRow(ctx, `
-			INSERT INTO hatamoto_changesets (run_id, plugin, expires_at, kind, requested_by, stages)
-			VALUES ($1, '', $2, 'edit', $3, $4) RETURNING id`,
-			runID, NoExpiry, o.Requester, raw).Scan(&id)
-	})
+	err = tx.QueryRow(ctx, `
+		INSERT INTO hatamoto_changesets (run_id, plugin, expires_at, kind, requested_by, stages)
+		VALUES ($1, '', $2, 'edit', $3, $4) RETURNING id`,
+		runID, NoExpiry, o.Requester, raw).Scan(&id)
 	return id, err
+}
+
+// checkEditOptions refuses an edit without a requester or with an unnamed stage.
+func checkEditOptions(o EditOptions) error {
+	if strings.TrimSpace(o.Requester) == "" {
+		return fmt.Errorf("%w: no requester", ErrInvalidEdit)
+	}
+	for _, s := range o.Stages {
+		if strings.TrimSpace(s.Name) == "" || strings.TrimSpace(s.Group) == "" {
+			return fmt.Errorf("%w: stage without name or group", ErrInvalidEdit)
+		}
+	}
+	return nil
 }
 
 // Resolve returns the object plugin ("" is the owner) published under

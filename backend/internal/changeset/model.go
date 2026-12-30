@@ -102,6 +102,10 @@ var (
 	ErrReviewStarted = errors.New("edit review has started")
 	ErrNoWriter      = errors.New("no writer for this kind")
 	ErrUnsupportedOp = errors.New("operation not supported for this kind")
+	// ErrBranchStale means a branch save was made against an item that was saved again since the editor read it.
+	ErrBranchStale = errors.New("branch item changed since it was read")
+	// ErrBranchClosed means the branch was merged or discarded, so it takes no more saves.
+	ErrBranchClosed = errors.New("branch is not open")
 	// ErrQuotaExceeded means the changeset holds as many items or bytes as it may.
 	ErrQuotaExceeded = errors.New("changeset quota exceeded")
 
