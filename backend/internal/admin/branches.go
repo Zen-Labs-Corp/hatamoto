@@ -64,9 +64,6 @@ var (
 	_ = i18n.AM("admin.branch.dialog_desc", "A branch keeps your changes away from the live site.")
 )
 
-// newKeyPrefix is the source key of an object that is new on a branch; the rest is its admin id.
-const newKeyPrefix = "branch:"
-
 // branchesPage is the data of the Branches list.
 type branchesPage struct {
 	Table      ui.Table

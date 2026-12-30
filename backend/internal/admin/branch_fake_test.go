@@ -90,11 +90,48 @@ func (f *fakeBranches) Marks(context.Context, uuid.UUID, changeset.Kind) (map[st
 	return map[string]string{}, nil
 }
 
-func (f *fakeBranches) Save(_ context.Context, _ uuid.UUID, s changeset.BranchSave) (changeset.BranchItem, error) {
+// Save keeps one item per object, like changeset.Engine.StageBranch: the token must be the item's revision ("" for
+// no item), a save bumps the revision in place, and a delete of an object new on the branch drops the item.
+func (f *fakeBranches) Save(_ context.Context, id uuid.UUID, s changeset.BranchSave) (changeset.BranchItem, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.saves = append(f.saves, s)
-	return changeset.BranchItem{}, nil
+	key := s.Item.TargetID
+	if key == "" {
+		key = s.Item.SourceKey
+	}
+	list := f.items[id]
+	at := -1
+	for i, it := range list {
+		if it.Kind == s.Item.Kind && it.Key() == key {
+			at = i
+		}
+	}
+	have := ""
+	if at >= 0 {
+		have = list[at].Token()
+	}
+	if s.Token != have {
+		stale := &changeset.BranchStaleError{}
+		if at >= 0 {
+			stale.SavedBy = list[at].SavedBy
+		}
+		return changeset.BranchItem{}, stale
+	}
+	by := s.By
+	it := changeset.BranchItem{Kind: s.Item.Kind, Op: s.Item.Op, TargetID: s.Item.TargetID, SourceKey: s.Item.SourceKey, Payload: s.Item.Payload, Rev: 1, SavedBy: &by}
+	switch {
+	case at < 0:
+		f.items[id] = append(list, it)
+	case s.Item.Op == changeset.OpDelete && list[at].TargetID == "":
+		f.items[id] = append(list[:at:at], list[at+1:]...)
+		return changeset.BranchItem{Kind: it.Kind, Op: it.Op, SourceKey: key}, nil
+	default:
+		it.Rev = list[at].Rev + 1
+		it.BaseToken = list[at].BaseToken
+		list[at] = it
+	}
+	return it, nil
 }
 
 func (f *fakeBranches) SetSessionBranch(_ context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error {
@@ -102,4 +139,14 @@ func (f *fakeBranches) SetSessionBranch(_ context.Context, sessionID uuid.UUID, 
 	defer f.mu.Unlock()
 	f.sets = append(f.sets, sessionBranchSet{Session: sessionID, Branch: branchID})
 	return nil
+}
+
+// items0 is the id of the fake's first branch.
+func (f *fakeBranches) items0() uuid.UUID {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for id := range f.branches {
+		return id
+	}
+	return uuid.Nil
 }
