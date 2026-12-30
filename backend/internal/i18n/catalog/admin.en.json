@@ -872,6 +872,166 @@
       }
     },
     {
+      "id": "admin.entities.author",
+      "text": "Author"
+    },
+    {
+      "id": "admin.entities.change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.entities.change_parent",
+      "text": "Change parent"
+    },
+    {
+      "id": "admin.entities.delete_entity",
+      "text": "Delete entity"
+    },
+    {
+      "id": "admin.entities.done",
+      "text": "Done"
+    },
+    {
+      "id": "admin.entities.fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.entities.locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.entities.new_author",
+      "text": "Or add a new author"
+    },
+    {
+      "id": "admin.entities.new_author_help",
+      "text": "Type a name to create an author and use it for this entity."
+    },
+    {
+      "id": "admin.entities.new_desc",
+      "text": "Choose what kind of content to create."
+    },
+    {
+      "id": "admin.entities.new_entity",
+      "text": "New entity"
+    },
+    {
+      "id": "admin.entities.new_term",
+      "text": "New term"
+    },
+    {
+      "id": "admin.entities.no_terms",
+      "text": "No terms yet"
+    },
+    {
+      "id": "admin.entities.no_terms_body",
+      "text": "Add one below."
+    },
+    {
+      "id": "admin.entities.open_change",
+      "text": "Open the change"
+    },
+    {
+      "id": "admin.entities.parent",
+      "text": "Parent"
+    },
+    {
+      "id": "admin.entities.parent_help",
+      "text": "Where this page sits in the address."
+    },
+    {
+      "id": "admin.entities.parent_placeholder",
+      "text": "Search entities by name"
+    },
+    {
+      "id": "admin.entities.parent_search",
+      "text": "Search for a parent"
+    },
+    {
+      "id": "admin.entities.person_public",
+      "text": "This person is shown on your site when Public is switched on."
+    },
+    {
+      "id": "admin.entities.publish_at",
+      "text": "Publish at"
+    },
+    {
+      "id": "admin.entities.publishing",
+      "text": "Publishing"
+    },
+    {
+      "id": "admin.entities.publishing_terms",
+      "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.saved_when",
+      "text": "Saved {when}"
+    },
+    {
+      "id": "admin.entities.schedule_help",
+      "text": "Used when the status is Scheduled. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.searching",
+      "text": "Searching"
+    },
+    {
+      "id": "admin.entities.sections_label",
+      "text": "Entity sections"
+    },
+    {
+      "id": "admin.entities.shared_note",
+      "text": "Shared by every locale."
+    },
+    {
+      "id": "admin.entities.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.entities.slug_help",
+      "text": "Used in the address. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.entities.start_desc",
+      "text": "A draft opens in the editor. Nothing is published."
+    },
+    {
+      "id": "admin.entities.start_new",
+      "text": "Start a new {noun}"
+    },
+    {
+      "id": "admin.entities.status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.entities.terms",
+      "text": "Terms"
+    },
+    {
+      "id": "admin.entities.terms_desc",
+      "text": "Tags, categories and other taxonomies."
+    },
+    {
+      "id": "admin.entities.unpublish_at",
+      "text": "Unpublish at"
+    },
+    {
+      "id": "admin.entities.unpublish_clear",
+      "text": "Remove the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.unpublish_help",
+      "text": "The page goes back to draft then. Times are in {zone}."
+    },
+    {
+      "id": "admin.entities.unpublish_redirect",
+      "text": "When it unpublishes, send visitors to"
+    },
+    {
+      "id": "admin.entities.unpublish_redirect_help",
+      "text": "A path such as /news, or a full https address. Leave blank: the page is gone."
+    },
+    {
       "id": "admin.error.back_admin",
       "text": "Back to the admin"
     },
