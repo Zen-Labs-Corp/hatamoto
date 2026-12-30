@@ -118,6 +118,7 @@ func (a *Admin) mountMenus(authed *httpx.Group) {
 	authed.HandleFunc("POST /theme/menus/{id}/delete", a.handleMenuDelete)
 	authed.HandleFunc("GET /pick/entities", a.handlePickEntities)
 	authed.HandleFunc("GET /pick/terms", a.handlePickTerms)
+	authed.HandleFunc("GET /pick/fact-fields", a.handlePickFactFields)
 }
 
 const (
