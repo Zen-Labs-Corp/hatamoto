@@ -30,6 +30,22 @@ var (
 	msgEntitiesUsageThemeSet  = i18n.AM("admin.entities.usage_theme_settings", "Theme “{name}” settings")
 )
 
+// Template-only text of the Used in card and its save dialog (partials/usage-card.html).
+// English never reaches the "one" form of usage_shows_these(_every): one page takes the "this" ids.
+var (
+	_ = i18n.AP("admin.entities.usage_card_title", "Used in {n} places", "one", "Used in {n} place")
+	_ = i18n.AP("admin.entities.usage_show_all", "Show all {n}", "one", "Show all {n}")
+	_ = i18n.AP("admin.entities.usage_capped", "The first {n} are listed.", "one", "The first {n} are listed.")
+	_ = i18n.AM("admin.entities.usage_save_title", "Save “{name}”?")
+	_ = i18n.AM("admin.entities.usage_shows_every", "This change shows on every page:")
+	_ = i18n.AM("admin.entities.usage_shows_this", "This change shows on this page:")
+	_ = i18n.AP("admin.entities.usage_shows_these", "This change shows on these {n} pages:", "one", "This change shows on {n} page:")
+	_ = i18n.AM("admin.entities.usage_shows_this_every", "This change shows on this page, and on every page through the places marked “Every page”:")
+	_ = i18n.AP("admin.entities.usage_shows_these_every", "This change shows on these {n} pages, and on every page through the places marked “Every page”:", "one", "This change shows on {n} page, and on every page through the places marked “Every page”:")
+	_ = i18n.AM("admin.entities.usage_every_page", "Every page")
+	_ = i18n.AM("admin.entities.usage_unpublish_these", "Unpublishing removes it from these pages.")
+)
+
 const (
 	// usageVisible rows show in the card before "Show all".
 	usageVisible = 5

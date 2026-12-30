@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/refindex"
 )
 
@@ -107,4 +109,86 @@ func TestUsageConfirmCountsPagesOnly(t *testing.T) {
 	body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
 	has(t, body, `these 2 pages, and on every page through the places marked “Every page”:`, `Every page <span class="hm-muted">Main menu</span>`)
 	lacks(t, body, `these 3 pages`)
+}
+
+func TestUsageCardFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	want := func(t *testing.T, body, text string) {
+		t.Helper()
+		if !strings.Contains(body, text) {
+			t.Errorf("missing %q", text)
+		}
+	}
+	every := refindex.UseView{Kind: refindex.KindMenuItem, UserID: "m1", FieldPath: "i1", Name: "Main menu", Detail: "Hours"}
+
+	t.Run("card", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			f := sevenUses()
+			f.uses[6].Status = "draft"
+			c.a.deps.Content.EntryRefs = f
+		})
+		body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, `id="usage-title">`+escaped("Used in {n} places", i18n.N(7))+`</h2>`)
+		want(t, body, `<summary>`+escaped("Show all {n}", i18n.N(7))+`</summary>`)
+		wantAt(t, body, `<span class="hm-badge__dot" aria-hidden="true"></span>`, "Draft", `</span></li>`)
+		lacks(t, body, "Used in 7 places", "Show all 7")
+	})
+	t.Run("one use", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{every}}
+		})
+		body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, escaped("Used in {n} place", i18n.N(1)))
+		lacks(t, body, escaped("Used in {n} places", i18n.N(1)))
+	})
+	t.Run("capped", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			f := sevenUses()
+			f.total = 250
+			c.a.deps.Content.EntryRefs = f
+		})
+		body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, `<p class="hm-muted">`+escaped("The first {n} are listed.", i18n.N(7))+`</p>`)
+	})
+	t.Run("dialog", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(11), pageUse(14)}}
+		})
+		body := c.get(t, "owner-token", "/admin/entities/"+fid(12).String(), "")
+		want(t, body, `id="usage-save-title">`+escaped("Save “{name}”?", i18n.A("name", "Beta service"))+`</h2>`)
+		want(t, body, `<p>`+escaped("This change shows on these {n} pages:", i18n.N(2))+`</p>`)
+		wantAt(t, body, `<p data-hm-usage-unpublish hidden>`, "Unpublishing removes it from these pages.", `</p>`)
+		wantAt(t, body, `data-hm-usage-ok=""><span>`, "Save", `</span></button>`)
+
+		c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(11)}}
+		body = c.get(t, "owner-token", "/admin/entities/"+fid(14).String(), "")
+		want(t, body, `<p>`+escaped("This change shows on this page:")+`</p>`)
+
+		c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14), pageUse(12)}}
+		c.a.deps.Content.EntryRefs.(*fakeEntryRefs).uses = append(c.a.deps.Content.EntryRefs.(*fakeEntryRefs).uses, every)
+		body = c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, `<p>`+escaped("This change shows on these {n} pages, and on every page through the places marked “Every page”:", i18n.N(2))+`</p>`)
+		want(t, body, `<li>`+P("Every page")+` <span class="hm-muted">Main menu</span></li>`)
+
+		c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14), every}}
+		body = c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, `<p>`+escaped("This change shows on this page, and on every page through the places marked “Every page”:")+`</p>`)
+
+		c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{every}}
+		body = c.get(t, "owner-token", "/admin/entities/"+fid(11).String(), "")
+		want(t, body, `<p>`+escaped("This change shows on every page:")+`</p>`)
+	})
+	t.Run("blog editor", func(t *testing.T) {
+		t.Parallel()
+		r := newBlogRig(t)
+		pseudoDefault(t, r.rig)
+		r.a.deps.Content.EntryRefs = sevenUses()
+		body := r.get(t, "owner-token", r.path(), "")
+		want(t, body, escaped("Used in {n} places", i18n.N(7)))
+	})
 }

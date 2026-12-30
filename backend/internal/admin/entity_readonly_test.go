@@ -1,10 +1,13 @@
 package admin
 
 import (
+	"html/template"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -77,4 +80,48 @@ func TestReadOnlyEditorKeepsForm(t *testing.T) {
 	e := c.entityBy(users[user.RoleContributor], entity.StatusDraft)
 	body := c.get(t, "owner-token", "/admin/entities/"+e.ID.String(), "")
 	has(t, body, "<form")
+}
+
+func TestEntityReadOnlyFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	c, users := newRolesRig(t)
+	pseudoDefault(t, c.rig)
+	author := users[user.RoleAuthor]
+	tok := c.freshToken(author.ID)
+	others := readOnlyOthers(c, users[user.RoleContributor])
+	e := others["service"]
+	body := c.get(t, tok, "/admin/entities/"+e.ID.String(), "")
+	for _, want := range []string{
+		template.HTMLEscapeString(i18n.Format(P("Written by {name}"), i18n.A("name", "contributor Sam"))),
+		P("Authors edit their own content."), P("Content of this entry"),
+		template.HTMLEscapeString(i18n.Format(P("Content of {name}"), i18n.A("name", e.Name))),
+		P("Entity sections"),
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	wantAt(t, body, `<th scope="col">`, "Field", "</th>")
+	wantAt(t, body, `<th scope="col">`, "Value", "</th>")
+	wantAt(t, body, `hm-card__title" id="card-title">`, "Content", "</h2>")
+
+	orphan := c.entityBy(nil, entity.StatusDraft)
+	orphan.Attributes = []byte(`{}`)
+	body = c.get(t, tok, "/admin/entities/"+orphan.ID.String(), "")
+	for _, en := range []string{"Written by another user", "No content", "Nothing is saved in this entry yet."} {
+		if !strings.Contains(body, P(en)) {
+			t.Errorf("missing pseudo %q", en)
+		}
+	}
+
+	contrib := users[user.RoleContributor]
+	own := c.entityBy(contrib, entity.StatusPublished)
+	body = c.get(t, c.freshToken(contrib.ID), "/admin/entities/"+own.ID.String(), "")
+	for _, en := range []string{"You cannot change this entry", "It is no longer a draft. An editor or reviewer can change it."} {
+		if !strings.Contains(body, P(en)) {
+			t.Errorf("missing pseudo %q", en)
+		}
+	}
 }

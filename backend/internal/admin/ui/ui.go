@@ -135,6 +135,9 @@ type Action struct {
 	// Reason says why (its title and a visually hidden description).
 	Disabled bool
 	Reason   string
+	// WhyID is the suffix of the disabled reason's element id; "" uses Label
+	// (English labels hold no space, a localized label may).
+	WhyID string
 }
 
 // FieldsJSON is Fields as the [[name, value], ...] pairs a confirm dialog posts
@@ -234,6 +237,10 @@ type BulkAction struct {
 	// number of checked rows). Without JavaScript the button posts and the
 	// handler answers with a confirmation page.
 	Confirm string
+	// ConfirmPlural marks a Confirm that is admin.entities.bulk_delete_confirm:
+	// with a pack the button carries its plural forms (data-hm-t) and
+	// content.js picks the one for the ticked count with txn.
+	ConfirmPlural bool
 	// Select adds a choice that posts with the button (the button first, then
 	// the select), for one action with a target such as a language.
 	Select *BulkSelect

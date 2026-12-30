@@ -1004,6 +1004,10 @@
       "text": "Back to entities"
     },
     {
+      "id": "admin.entities.back_to_list",
+      "text": "Back to the list"
+    },
+    {
       "id": "admin.entities.bulk_archive_title",
       "text": "Archive {n} entities?",
       "plural": {
@@ -1016,7 +1020,10 @@
     },
     {
       "id": "admin.entities.bulk_delete_confirm",
-      "text": "Delete {n} selected entities? This cannot be undone."
+      "text": "Delete {n} selected entities? This cannot be undone.",
+      "plural": {
+        "one": "Delete {n} selected entity? This cannot be undone."
+      }
     },
     {
       "id": "admin.entities.bulk_delete_label",
@@ -1336,8 +1343,84 @@
       "text": "The entry could not be loaded."
     },
     {
+      "id": "admin.entities.export_all_statuses",
+      "text": "All statuses"
+    },
+    {
+      "id": "admin.entities.export_back",
+      "text": "Back to the export"
+    },
+    {
+      "id": "admin.entities.export_choose_one",
+      "text": "Choose at least one column."
+    },
+    {
+      "id": "admin.entities.export_choose_title",
+      "text": "Choose the columns"
+    },
+    {
+      "id": "admin.entities.export_col_id",
+      "text": "ID (not imported)"
+    },
+    {
+      "id": "admin.entities.export_col_key",
+      "text": "Key"
+    },
+    {
+      "id": "admin.entities.export_col_order",
+      "text": "Order (not imported)"
+    },
+    {
+      "id": "admin.entities.export_col_page_doc",
+      "text": "{path} (JSON, builder tree)"
+    },
+    {
+      "id": "admin.entities.export_col_parent_key",
+      "text": "Parent key"
+    },
+    {
+      "id": "admin.entities.export_col_published_at",
+      "text": "Published at"
+    },
+    {
+      "id": "admin.entities.export_columns",
+      "text": "Columns"
+    },
+    {
+      "id": "admin.entities.export_columns_desc",
+      "text": "A column named attr:name is an attribute of the entry. Lists are joined with a vertical bar."
+    },
+    {
+      "id": "admin.entities.export_columns_legend",
+      "text": "Columns to include"
+    },
+    {
       "id": "admin.entities.export_csv",
       "text": "Export CSV"
+    },
+    {
+      "id": "admin.entities.export_desc",
+      "text": "Choose the columns. The file opens in a spreadsheet and can be imported again."
+    },
+    {
+      "id": "admin.entities.export_download",
+      "text": "Download CSV"
+    },
+    {
+      "id": "admin.entities.export_title",
+      "text": "Export {types} as CSV"
+    },
+    {
+      "id": "admin.entities.export_unknown_status",
+      "text": "Unknown status"
+    },
+    {
+      "id": "admin.entities.export_unknown_status_body",
+      "text": "That status does not exist."
+    },
+    {
+      "id": "admin.entities.export_which",
+      "text": "Which entries"
     },
     {
       "id": "admin.entities.fields",
@@ -1538,6 +1621,56 @@
     {
       "id": "admin.entities.open_change",
       "text": "Open the change"
+    },
+    {
+      "id": "admin.entities.order_caption",
+      "text": "Order of {types}"
+    },
+    {
+      "id": "admin.entities.order_depth_note",
+      "text": "Depth limit: {n} levels in the URL. Indent is disabled where it would pass the limit.",
+      "plural": {
+        "one": "Depth limit: {n} levels in the URL. Indent is disabled where it would pass the limit."
+      }
+    },
+    {
+      "id": "admin.entities.order_depth_reason",
+      "text": "Moving in would pass the depth limit of {n} levels in the URL.",
+      "plural": {
+        "one": "Moving in would pass the depth limit of {n} levels in the URL."
+      }
+    },
+    {
+      "id": "admin.entities.order_desc_flat",
+      "text": "Use the buttons to move an entry up or down among its siblings."
+    },
+    {
+      "id": "admin.entities.order_desc_nested",
+      "text": "Use the buttons to move an entry up, down, in under the one above or out to its parent's level."
+    },
+    {
+      "id": "admin.entities.order_empty_body",
+      "text": "Create an entry first."
+    },
+    {
+      "id": "admin.entities.order_empty_title",
+      "text": "Nothing to order yet"
+    },
+    {
+      "id": "admin.entities.order_load_fail",
+      "text": "The entries could not be loaded."
+    },
+    {
+      "id": "admin.entities.order_moved_level",
+      "text": "{name} moved to position {pos} of {total} at its new level."
+    },
+    {
+      "id": "admin.entities.order_redirect_note",
+      "text": "Moving a published entry to another parent (Indent or Outdent) changes its URL; a redirect from the old address is added, as when an editor saves the change."
+    },
+    {
+      "id": "admin.entities.order_title",
+      "text": "Reorder {types}"
     },
     {
       "id": "admin.entities.own_already_tracked",
@@ -1752,6 +1885,46 @@
       "text": "Another change to this entry is waiting for review since {when}."
     },
     {
+      "id": "admin.entities.ro_authors_own",
+      "text": "Authors edit their own content."
+    },
+    {
+      "id": "admin.entities.ro_cannot_change_body",
+      "text": "It is no longer a draft. An editor or reviewer can change it."
+    },
+    {
+      "id": "admin.entities.ro_cannot_change_title",
+      "text": "You cannot change this entry"
+    },
+    {
+      "id": "admin.entities.ro_caption",
+      "text": "Content of {name}"
+    },
+    {
+      "id": "admin.entities.ro_content_aria",
+      "text": "Content of this entry"
+    },
+    {
+      "id": "admin.entities.ro_empty_body",
+      "text": "Nothing is saved in this entry yet."
+    },
+    {
+      "id": "admin.entities.ro_empty_title",
+      "text": "No content"
+    },
+    {
+      "id": "admin.entities.ro_value",
+      "text": "Value"
+    },
+    {
+      "id": "admin.entities.ro_written_by",
+      "text": "Written by {name}"
+    },
+    {
+      "id": "admin.entities.ro_written_by_unknown",
+      "text": "Written by another user"
+    },
+    {
       "id": "admin.entities.row_settings",
       "text": "Settings"
     },
@@ -1760,8 +1933,16 @@
       "text": "The entity could not be saved."
     },
     {
+      "id": "admin.entities.save_updated",
+      "text": "Updated."
+    },
+    {
       "id": "admin.entities.saved",
       "text": "Saved."
+    },
+    {
+      "id": "admin.entities.saved_published",
+      "text": "Saved and published."
     },
     {
       "id": "admin.entities.saved_when",
@@ -2032,6 +2213,24 @@
       "text": "Updated to"
     },
     {
+      "id": "admin.entities.usage_capped",
+      "text": "The first {n} are listed.",
+      "plural": {
+        "one": "The first {n} are listed."
+      }
+    },
+    {
+      "id": "admin.entities.usage_card_title",
+      "text": "Used in {n} places",
+      "plural": {
+        "one": "Used in {n} place"
+      }
+    },
+    {
+      "id": "admin.entities.usage_every_page",
+      "text": "Every page"
+    },
+    {
       "id": "admin.entities.usage_kind_menu",
       "text": "Menu"
     },
@@ -2062,8 +2261,49 @@
       }
     },
     {
+      "id": "admin.entities.usage_save_title",
+      "text": "Save “{name}”?"
+    },
+    {
+      "id": "admin.entities.usage_show_all",
+      "text": "Show all {n}",
+      "plural": {
+        "one": "Show all {n}"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_every",
+      "text": "This change shows on every page:"
+    },
+    {
+      "id": "admin.entities.usage_shows_these",
+      "text": "This change shows on these {n} pages:",
+      "plural": {
+        "one": "This change shows on {n} page:"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_these_every",
+      "text": "This change shows on these {n} pages, and on every page through the places marked “Every page”:",
+      "plural": {
+        "one": "This change shows on {n} page, and on every page through the places marked “Every page”:"
+      }
+    },
+    {
+      "id": "admin.entities.usage_shows_this",
+      "text": "This change shows on this page:"
+    },
+    {
+      "id": "admin.entities.usage_shows_this_every",
+      "text": "This change shows on this page, and on every page through the places marked “Every page”:"
+    },
+    {
       "id": "admin.entities.usage_theme_settings",
       "text": "Theme “{name}” settings"
+    },
+    {
+      "id": "admin.entities.usage_unpublish_these",
+      "text": "Unpublishing removes it from these pages."
     },
     {
       "id": "admin.entities.used_in",
@@ -9213,6 +9453,74 @@
     {
       "id": "admin.nav.theme",
       "text": "Theme"
+    },
+    {
+      "id": "admin.order.cannot_move",
+      "text": "{name} cannot move that way."
+    },
+    {
+      "id": "admin.order.down",
+      "text": "Down"
+    },
+    {
+      "id": "admin.order.indent",
+      "text": "Indent"
+    },
+    {
+      "id": "admin.order.move_down",
+      "text": "Move {name} down"
+    },
+    {
+      "id": "admin.order.move_indent_entry",
+      "text": "Move {name} in under the entry above"
+    },
+    {
+      "id": "admin.order.move_indent_term",
+      "text": "Move {name} in under the term above"
+    },
+    {
+      "id": "admin.order.move_outdent",
+      "text": "Move {name} out to its parent's level"
+    },
+    {
+      "id": "admin.order.move_up",
+      "text": "Move {name} up"
+    },
+    {
+      "id": "admin.order.moved",
+      "text": "{name} moved to position {pos} of {total}."
+    },
+    {
+      "id": "admin.order.not_moved",
+      "text": "“{name}” was not moved: {reason}"
+    },
+    {
+      "id": "admin.order.outdent",
+      "text": "Outdent"
+    },
+    {
+      "id": "admin.order.up",
+      "text": "Up"
+    },
+    {
+      "id": "admin.order.why_down",
+      "text": "Already last among its siblings."
+    },
+    {
+      "id": "admin.order.why_indent_entry",
+      "text": "There is no entry above at the same level to move under."
+    },
+    {
+      "id": "admin.order.why_indent_term",
+      "text": "There is no term above at the same level to move under."
+    },
+    {
+      "id": "admin.order.why_outdent",
+      "text": "Already at the top level."
+    },
+    {
+      "id": "admin.order.why_up",
+      "text": "Already first among its siblings."
     },
     {
       "id": "admin.pagination.label",

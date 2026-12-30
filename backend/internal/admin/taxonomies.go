@@ -182,6 +182,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 			order = append(order, orderNode{ID: n.ID, Parent: p})
 		}
 	}
+	l := a.requestLocalizer(r)
 	for _, n := range nodes {
 		if n.Kind != kind {
 			continue
@@ -194,8 +195,8 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: label, Cells: []ui.Cell{
 			{Text: n.Name, Depth: min(n.Depth, 8), Link: a.adminPath + "/settings/taxonomies/terms/" + id}, {Text: n.Slug, Mono: true}, {Text: strconv.Itoa(n.Count)},
 		}, Actions: []ui.Action{
-			a.termMoveAction("up", id, n.Name, kind, order), a.termMoveAction("down", id, n.Name, kind, order),
-			a.termMoveAction("indent", id, n.Name, kind, order), a.termMoveAction("outdent", id, n.Name, kind, order),
+			a.termMoveAction(l, "up", id, n.Name, kind, order), a.termMoveAction(l, "down", id, n.Name, kind, order),
+			a.termMoveAction(l, "indent", id, n.Name, kind, order), a.termMoveAction(l, "outdent", id, n.Name, kind, order),
 			{Label: "Edit", Href: a.adminPath + "/settings/taxonomies/terms/" + id},
 			{Label: "Merge", Href: a.adminPath + "/settings/taxonomies/terms/" + id + "/merge"},
 			{Label: "Delete", Href: a.adminPath + "/settings/taxonomies/terms/" + id + "/delete", Post: a.adminPath + "/settings/taxonomies/terms/" + id + "/delete", Danger: true, ConfirmLabel: "Delete term",

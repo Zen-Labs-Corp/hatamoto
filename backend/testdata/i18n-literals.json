@@ -240,17 +240,14 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 299,
+      "total": 282,
       "files": {
-        "blogedit.html": 108,
+        "blogedit.html": 106,
         "builder.html": 116,
         "builderseo.html": 1,
         "compare.html": 16,
         "edit.html": 2,
-        "export.html": 6,
         "list.html": 1,
-        "order.html": 1,
-        "readonly.html": 8,
         "share.html": 13,
         "translation-new.html": 3,
         "translations.html": 10,
@@ -512,7 +509,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 592,
+      "total": 583,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -556,8 +553,7 @@
         "steps.html": 3,
         "table.html": 1,
         "taginput.html": 1,
-        "translations-panel.html": 6,
-        "usage-card.html": 9
+        "translations-panel.html": 6
       }
     }
   }

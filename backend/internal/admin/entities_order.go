@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -11,8 +10,30 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/urlpattern"
 )
+
+// Admin text of the Order page.
+var (
+	msgEntitiesOrderTitle       = i18n.AM("admin.entities.order_title", "Reorder {types}")
+	msgEntitiesOrderDescFlat    = i18n.AM("admin.entities.order_desc_flat", "Use the buttons to move an entry up or down among its siblings.")
+	msgEntitiesOrderDescNested  = i18n.AM("admin.entities.order_desc_nested", "Use the buttons to move an entry up, down, in under the one above or out to its parent's level.")
+	msgEntitiesOrderDepthNote   = i18n.AP("admin.entities.order_depth_note", "Depth limit: {n} levels in the URL. Indent is disabled where it would pass the limit.", "one", "Depth limit: {n} levels in the URL. Indent is disabled where it would pass the limit.")
+	msgEntitiesOrderRedirect    = i18n.AM("admin.entities.order_redirect_note", "Moving a published entry to another parent (Indent or Outdent) changes its URL; a redirect from the old address is added, as when an editor saves the change.")
+	msgEntitiesBackToList       = i18n.AM("admin.entities.back_to_list", "Back to the list")
+	msgEntitiesOrderCaption     = i18n.AM("admin.entities.order_caption", "Order of {types}")
+	msgEntitiesOrderEmptyTitle  = i18n.AM("admin.entities.order_empty_title", "Nothing to order yet")
+	msgEntitiesOrderEmptyBody   = i18n.AM("admin.entities.order_empty_body", "Create an entry first.")
+	msgEntitiesOrderLoadFail    = i18n.AM("admin.entities.order_load_fail", "The entries could not be loaded.")
+	msgEntitiesOrderDepthReason = i18n.AP("admin.entities.order_depth_reason", "Moving in would pass the depth limit of {n} levels in the URL.", "one", "Moving in would pass the depth limit of {n} levels in the URL.")
+	msgEntitiesOrderMovedLevel  = i18n.AM("admin.entities.order_moved_level", "{name} moved to position {pos} of {total} at its new level.")
+)
+
+// entityTypeNotFound is the 404 of a page for an entity type that does not exist.
+func (a *Admin) entityTypeNotFound(w http.ResponseWriter, r *http.Request) {
+	a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
+}
 
 // orderData feeds entities/order.
 type orderData struct {
@@ -101,19 +122,20 @@ func (a *Admin) orderSchema(r *http.Request, slug string) *entity.EntitySchema {
 
 func (a *Admin) handleEntityOrder(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Content.Entities == nil {
-		a.unavailable(w, r, "Content")
+		a.unavailableT(w, r, msgEntitiesUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	slug := r.URL.Query().Get("type")
 	sc := a.orderSchema(r, slug)
 	if sc == nil {
-		a.notFound(w, r, "Entity type", a.adminPath+"/entities", "Back to entities")
+		a.entityTypeNotFound(w, r)
 		return
 	}
 	locale := a.orderLocale(r, sc)
 	rows, err := a.deps.Content.Entities.OrderRows(r.Context(), sc.ID, locale)
 	if err != nil {
-		a.serverError(w, r, "The entries could not be loaded", err)
+		a.serverErrorT(w, r, msgEntitiesOrderLoadFail, err)
 		return
 	}
 	nested := schemaIsNested(sc)
@@ -125,20 +147,20 @@ func (a *Admin) handleEntityOrder(w http.ResponseWriter, r *http.Request) {
 	nodes, _, list, depth := orderTree(rows)
 	plural := typePluralFor(sc.Slug, sc.Name)
 	d := orderData{
-		Title: "Reorder " + plural, Type: sc.Slug, Nested: nested, Locale: locale,
+		Title: l.T(msgEntitiesOrderTitle, i18n.A("types", plural)), Type: sc.Slug, Nested: nested, Locale: locale,
 		Back:   a.adminPath + "/entities?type=" + url.QueryEscape(sc.Slug),
 		Action: a.adminPath + "/entities/",
 	}
-	d.Actions = []ui.Button{{Label: "Back to the list", Href: d.Back}}
-	d.Description = "Use the buttons to move an entry up or down among its siblings."
+	d.Actions = []ui.Button{{Label: l.T(msgEntitiesBackToList), Href: d.Back}}
+	d.Description = l.T(msgEntitiesOrderDescFlat)
 	if nested {
-		d.Description = "Use the buttons to move an entry up, down, in under the one above or out to its parent's level."
-		d.DepthNote = fmt.Sprintf("Depth limit: %d levels in the URL", urlpattern.MaxPathDepth)
-		d.RedirectNote = "Moving a published entry to another parent (Indent or Outdent) changes its URL; a redirect from the old address is added, as when an editor saves the change."
+		d.Description = l.T(msgEntitiesOrderDescNested)
+		d.DepthNote = l.Plural(msgEntitiesOrderDepthNote, urlpattern.MaxPathDepth)
+		d.RedirectNote = l.T(msgEntitiesOrderRedirect)
 	}
-	t := ui.Table{ID: "order", Caption: "Order of " + plural, BaseURL: d.Back, CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "status", Label: "Status"}},
-		Empty:   ui.Empty{Icon: "file-text", Title: "Nothing to order yet", Body: "Create an entry first."}}
+	t := ui.Table{ID: "order", Caption: l.T(msgEntitiesOrderCaption, i18n.A("types", plural)), BaseURL: d.Back, CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "name", Label: l.T(msgCommonName)}, {Key: "status", Label: l.T(msgEntitiesStatus)}},
+		Empty:   ui.Empty{Icon: "file-text", Title: l.T(msgEntitiesOrderEmptyTitle), Body: l.T(msgEntitiesOrderEmptyBody)}}
 	self := a.adminPath + "/entities/order?type=" + url.QueryEscape(sc.Slug)
 	for i, row := range list {
 		id := nodes[i].ID
@@ -147,12 +169,14 @@ func (a *Admin) handleEntityOrder(w http.ResponseWriter, r *http.Request) {
 			if !nested && (op.Op == "indent" || op.Op == "outdent") {
 				continue
 			}
-			btn := ui.Action{Label: op.Label, Button: true, AriaLabel: "Move " + row.Name + " " + moveNoun(op.Verb, "entry"), Post: d.Action + row.ID + "/move",
-				Fields: map[string]string{"op": op.Op, "back": self}}
+			btn := moveButton(l, op, false, row.Name)
+			btn.Post, btn.Fields = d.Action+row.ID+"/move", map[string]string{"op": op.Op, "back": self}
 			if _, can := planMove(op.Op, nodes, id); !can {
-				btn.Disabled, btn.Reason = true, moveNoun(moveWhyNot[op.Op], "entry")
+				btn.Disabled = true
 			} else if op.Op == "indent" && depth[id]+1+a.subtreeHeight(nodes, id) >= urlpattern.MaxPathDepth {
-				btn.Disabled, btn.Reason = true, fmt.Sprintf("Moving in would pass the depth limit of %d levels in the URL.", urlpattern.MaxPathDepth)
+				btn.Disabled, btn.Reason = true, l.Plural(msgEntitiesOrderDepthReason, urlpattern.MaxPathDepth)
+			} else {
+				btn.Reason = ""
 			}
 			act.Actions = append(act.Actions, btn)
 		}
@@ -188,14 +212,15 @@ func (a *Admin) subtreeHeight(nodes []orderNode, id uuid.UUID) int {
 
 func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 	c := a.deps.Content
+	l := a.requestLocalizer(r)
 	id, ok := uuidParam(r, "id")
 	if !ok || c.Entities == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	e, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil || e.Schema == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.entityNotFound(w, r)
 		return
 	}
 	fallback := a.adminPath + "/entities/order?type=" + url.QueryEscape(e.Schema.Slug)
@@ -215,7 +240,7 @@ func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 	if op := r.PostFormValue("op"); op != "" {
 		rows, err := c.Entities.OrderRows(r.Context(), e.SchemaID, e.Locale)
 		if err != nil {
-			a.serverError(w, r, "The entries could not be loaded", err)
+			a.serverErrorT(w, r, msgEntitiesOrderLoadFail, err)
 			return
 		}
 		if !schemaIsNested(e.Schema) {
@@ -226,7 +251,7 @@ func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 		nodes, _, _, _ := orderTree(rows)
 		plan, can := planMove(op, nodes, id)
 		if !can {
-			fail(e.Name + " cannot move that way.")
+			fail(l.T(msgOrderCannotMove, i18n.A("name", e.Name)))
 			return
 		}
 		in = entity.MoveInput{ParentID: plan.Parent, ClearParent: plan.Clear, Position: plan.Position}
@@ -241,7 +266,7 @@ func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := c.Entities.MoveEntity(r.Context(), id, actorID(r), in)
 	if err != nil {
-		fail("“" + e.Name + "” was not moved: " + entityErrorText(a.requestLocalizer(r), err))
+		fail(l.T(msgOrderNotMoved, i18n.A("name", e.Name), i18n.A("reason", entityErrorText(l, err))))
 		return
 	}
 	detail := map[string]any{"position": res.Position, "of": res.Total}
@@ -257,12 +282,12 @@ func (a *Admin) handleEntityMove(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	msg := fmt.Sprintf("%s moved to position %d of %d", e.Name, res.Position, res.Total)
 	op := r.PostFormValue("op")
+	moved := msgOrderMoved
 	if op == "indent" || op == "outdent" {
-		msg += " at its new level"
+		moved = msgEntitiesOrderMovedLevel
 	}
-	msg += "."
+	msg := l.T(moved, i18n.A("name", e.Name), i18n.A("pos", strconv.Itoa(res.Position)), i18n.A("total", strconv.Itoa(res.Total)))
 	if res.Entity.TookOwnership {
 		msg += " " + a.tookOverNote(r, id)
 	}
@@ -288,19 +313,24 @@ func movedBack(back, op string, id uuid.UUID) string {
 
 // termMoveAction is a visible Up/Down/Indent/Outdent button of the term table; it is
 // shown disabled, with the reason, when the move does nothing.
-func (a *Admin) termMoveAction(op, id, name, kind string, order []orderNode) ui.Action {
-	var mo struct{ Op, Label, Verb string }
+func (a *Admin) termMoveAction(l i18n.Localizer, op, id, name, kind string, order []orderNode) ui.Action {
+	var mo moveOp
 	for _, m := range moveOps {
 		if m.Op == op {
 			mo = m
 		}
 	}
-	act := ui.Action{Label: mo.Label, Button: true, AriaLabel: "Move " + name + " " + moveNoun(mo.Verb, "term"), Post: a.adminPath + "/settings/taxonomies/terms/" + id + "/move",
-		Fields: map[string]string{"op": op, "back": a.adminPath + "/settings/taxonomies?kind=" + url.QueryEscape(kind)}}
+	act := moveButton(l, mo, true, name)
+	act.Post = a.adminPath + "/settings/taxonomies/terms/" + id + "/move"
+	act.Fields = map[string]string{"op": op, "back": a.adminPath + "/settings/taxonomies?kind=" + url.QueryEscape(kind)}
 	if tid, err := uuid.Parse(id); err == nil {
 		if _, can := planMove(op, order, tid); !can {
-			act.Disabled, act.Reason = true, moveNoun(moveWhyNot[op], "term")
+			act.Disabled = true
+		} else {
+			act.Reason = ""
 		}
+	} else {
+		act.Reason = ""
 	}
 	return act
 }
