@@ -59,7 +59,8 @@ func RefPathIDs(ent *Entity) []string {
 // ApplyReferencePaths fills doc from targets (id -> published entity): for each top-level property with
 // SchemaOrgFrom + EntitySchema + SchemaOrgProperty and a string value, read the target's attribute at the path;
 // scalar -> mapScalarProperty; object -> mapObjectProperty with the target schema's SchemaProperty at that path;
-// a target property with x-entity-schema -> skipped (two hops); missing target -> nothing.
+// a target property with x-entity-schema -> skipped (two hops); a missing, access-gated or
+// other-type target -> nothing.
 func ApplyReferencePaths(doc map[string]any, ent *Entity, targets map[string]*Entity) {
 	props := refPathSchema(ent)
 	if len(props) == 0 || len(targets) == 0 {
@@ -73,7 +74,9 @@ func ApplyReferencePaths(doc map[string]any, ent *Entity, targets map[string]*En
 			continue
 		}
 		target := targets[strings.ToLower(id)]
-		if target == nil {
+		// Only a public entry of the annotated type: a gated or foreign-type
+		// target reads as missing, like a fact does.
+		if !PublicTarget(target) || target.Schema.Slug != prop.entitySchemaSlug() {
 			continue
 		}
 		val, tprop, ok := targetValue(target, prop.schemaOrgFromPath())

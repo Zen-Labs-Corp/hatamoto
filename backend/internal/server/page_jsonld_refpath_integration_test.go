@@ -58,7 +58,7 @@ func TestPageJSONLDRefPath_Integration(t *testing.T) {
 		venueSchema, "rpv-"+sfx, `{"url_pattern":"/{slug}"}`)
 	exec(`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,$2,$2,$3,$4)`,
 		eventSchema, "rpe-"+sfx, `{"type":"object","x-schema-org-type":"Event","properties":{"location":{"type":"string",
-			"x-entity-schema":"venue","x-schema-org-property":"location","x-schema-org-from":"address"}}}`, `{"url_pattern":"/{slug}"}`)
+			"x-entity-schema":"rpv-`+sfx+`","x-schema-org-property":"location","x-schema-org-from":"address"}}}`, `{"url_pattern":"/{slug}"}`)
 	insert := func(schema uuid.UUID, slug, attrs string) uuid.UUID {
 		t.Helper()
 		id := uuid.New()

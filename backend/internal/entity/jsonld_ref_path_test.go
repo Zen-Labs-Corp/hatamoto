@@ -27,7 +27,7 @@ func refPathVenue(attrs string) *Entity {
 		`"phone":{"type":"string"},` +
 		`"owner":{"type":"string","x-entity-schema":"person"},` +
 		`"address":{"type":"object","x-schema-org-type":"PostalAddress","properties":{"city":{"type":"string","x-schema-org-property":"addressLocality"}}}}}`
-	return &Entity{Attributes: jsontext.Value(attrs), Schema: &EntitySchema{Schema: jsontext.Value(schema)}}
+	return &Entity{Attributes: jsontext.Value(attrs), Schema: &EntitySchema{Slug: "venue", Schema: jsontext.Value(schema)}}
 }
 
 // TestRefPathObject checks an object path becomes a typed node.
@@ -100,6 +100,36 @@ func TestRefPathAnnotationFindings(t *testing.T) {
 		got := strings.Join(f.Errors, "|")
 		if c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
 			t.Errorf("%s: errors = %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// TestRefPathGatedOrWrongTypeTarget checks a paid, members or other-type target gives no value.
+func TestRefPathGatedOrWrongTypeTarget(t *testing.T) {
+	t.Parallel()
+	other := refPathVenue(`{"phone":"123"}`)
+	other.Schema.Slug = "person"
+	cases := map[string]*Entity{
+		"paid":    refPathVenue(`{"phone":"123","access":"paid"}`),
+		"members": refPathVenue(`{"phone":"123","access":{"level":"members"}}`),
+		"type":    other,
+		"public":  nil,
+	}
+	for name, target := range cases {
+		ent := refPathEntity("phone", `"`+refPathVenueID+`"`)
+		doc := map[string]any{}
+		if target == nil {
+			target = refPathVenue(`{"phone":"123"}`)
+		}
+		ApplyReferencePaths(doc, ent, map[string]*Entity{refPathVenueID: target})
+		if name == "public" {
+			if doc["location"] != "123" {
+				t.Errorf("public target: doc = %#v", doc)
+			}
+			continue
+		}
+		if len(doc) != 0 {
+			t.Errorf("%s target leaked: %#v", name, doc)
 		}
 	}
 }

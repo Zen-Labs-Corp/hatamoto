@@ -127,7 +127,7 @@ func (d *renderData) FactEntries(ids []string, locale string) (map[string]map[st
 // any other path a hand-written span names reads as missing. ok is false for
 // an access-gated (members or paid) entry, which a public page must not quote.
 func factAttrs(e *entity.Entity) (map[string]any, bool) {
-	if entity.AccessOf(e.Attributes).Gated() || e.Schema == nil {
+	if !entity.PublicTarget(e) {
 		return nil, false
 	}
 	var attrs map[string]any
