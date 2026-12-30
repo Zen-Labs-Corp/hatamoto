@@ -1,0 +1,22 @@
+{{/* hm/branchchange: one changed object on the Branch page (Data: V the page view, C a *branchItemView). An open branch shows the Live | Branch comparison, the pages it also changes and, for a conflict, Keep branch, Take live and Edit; a closed branch shows the object only. */}}
+{{define "hm/branchchange"}}{{$v := .V}}{{$it := .C}}{{if or $it.Diff $it.Conflict}}<details class="hm-disclosure"{{if $it.Open}} open{{end}}><summary>{{$it.Label}} {{template "hm/badge" $it.Mark}}{{with $it.Conflict}} {{template "hm/badge" (dict "Label" .Label "Kind" "warning")}}{{end}}</summary><div class="hm-disclosure__body">
+{{with $it.Note}}<p class="hm-muted">{{.}}</p>{{end}}{{if and $it.Href (not $it.Conflict)}}<p><a href="{{$it.Href}}">{{tr $v "admin.branch.open_item"}}</a></p>{{end}}{{with $it.Saved}}<p class="hm-muted">{{.}}</p>{{end}}
+{{with $it.Diff}}{{if or .LiveTree .BranchTree}}<div class="hm-table__scroll" role="region" aria-label="{{tr $v "admin.branch.diff_caption" "label" $it.Label}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $v "admin.branch.diff_caption" "label" $it.Label}}</caption>
+<thead><tr><th scope="col">{{tr $v "admin.branch.menu_live_tree"}}</th><th scope="col">{{tr $v "admin.branch.menu_branch_tree"}}</th></tr></thead>
+<tbody><tr><td><pre class="hm-diff__value">{{range .LiveTree}}{{.}}
+{{end}}</pre></td><td><pre class="hm-diff__value">{{range .BranchTree}}{{.}}
+{{end}}</pre></td></tr></tbody></table></div>
+{{else if .Rows}}<div class="hm-table__scroll" role="region" aria-label="{{tr $v "admin.branch.diff_caption" "label" $it.Label}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $v "admin.branch.diff_caption" "label" $it.Label}}</caption>
+<thead><tr><th scope="col">{{tr $v "admin.branch.col_field"}}</th><th scope="col">{{tr $v "admin.branch.col_live"}}</th><th scope="col">{{tr $v "admin.branch.col_branch"}}</th><th scope="col">{{tr $v "admin.branch.col_change"}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" .OpLabel}}</td></tr>
+{{end}}</tbody></table></div>
+{{with $it.SameLine}}<p class="hm-muted">{{.}}</p>{{end}}{{else}}<p class="hm-muted">{{tr $v "admin.branch.diff_same"}}</p>{{end}}{{end}}
+{{with $it.AlsoLine}}<p>{{.}}</p><ul class="hm-usage" role="list">{{range $it.AlsoPaths}}<li><code>{{.}}</code></li>{{end}}</ul>
+{{if $it.AlsoMore}}<details class="hm-disclosure hm-usage-more"><summary>{{tr $v "admin.branch.also_show_all"}}</summary><div class="hm-disclosure__body"><ul class="hm-usage" role="list">{{range $it.AlsoMore}}<li><code>{{.}}</code></li>{{end}}</ul></div></details>{{end}}{{end}}
+{{with $it.EveryLine}}<p>{{.}}</p>{{end}}
+{{with $it.Conflict}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Title" .Label)}}<div class="hm-row">
+{{if .CanKeep}}<form method="post" action="{{.KeepAction}}">{{template "hm/csrf" $v}}<input type="hidden" name="token" value="{{$it.Token}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.keep_branch") "Type" "submit" "Size" "sm")}}</form>{{end}}
+<form method="post" action="{{.TakeAction}}">{{template "hm/csrf" $v}}<input type="hidden" name="token" value="{{$it.Token}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.take_live") "Type" "submit" "Size" "sm" "Variant" "danger" "Attrs" (attrmap "data-hm-confirm" .TakeConfirm "data-hm-confirm-label" (tr $v "admin.branch.take_live_label") "data-hm-danger" ""))}}</form>
+{{if .EditSwitch}}<form method="post" action="{{adminPath}}/branches/switch">{{template "hm/csrf" $v}}<input type="hidden" name="branch" value="{{$v.Data.Branch.ID}}"><input type="hidden" name="next" value="{{.EditHref}}">{{template "hm/button" (dict "Label" (tr $v "admin.branch.edit_item") "Type" "submit" "Size" "sm")}}</form>{{else if .EditHref}}{{template "hm/button" (dict "Label" (tr $v "admin.branch.edit_item") "Href" .EditHref "Size" "sm")}}{{end}}</div>
+{{if not .CanKeep}}<p>{{tr $v "admin.branch.keep_unavailable"}}</p>{{end}}{{template "hm/callout-end"}}{{end}}
+</div></details>{{else}}<p>{{if $it.Href}}<a href="{{$it.Href}}">{{$it.Label}}</a>{{else}}{{$it.Label}}{{end}} {{template "hm/badge" $it.Mark}}{{with $it.Saved}} <span class="hm-muted">{{.}}</span>{{end}}</p>{{end}}{{end}}

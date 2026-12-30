@@ -14,7 +14,6 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/i18n"
-	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/previewsite"
 )
 
@@ -26,40 +25,32 @@ var (
 
 // Admin text of the Branches list, the Branch page and the branch switch.
 var (
-	msgBranchesTitle     = i18n.AM("admin.branch.list_title", "Branches")
-	msgBranchTitle       = i18n.AM("admin.branch.page_title", "Branch")
-	msgBranchNew         = i18n.AM("admin.branch.new", "New branch")
-	msgBranchCreated     = i18n.AM("admin.branch.created", "Branch created.")
-	msgBranchSwitched    = i18n.AM("admin.branch.switched", "Switched to branch {name}.")
-	msgBranchSwitchedLv  = i18n.AM("admin.branch.switched_live", "Switched to Live.")
-	msgBranchUnavailable = i18n.AM("admin.branch.unavailable", "That branch is not open.")
-	msgBranchCap         = i18n.AM("admin.branch.cap", "You have {max} open branches, the most a site can have.")
-	msgBranchNameTaken   = i18n.AM("admin.branch.name_taken", "An open branch already has that name.")
-	msgBranchNameInvalid = i18n.AM("admin.branch.name_invalid", "Use 1 to 80 characters for the name.")
-	msgBranchFailed      = i18n.AM("admin.branch.failed", "The branch could not be created.")
-	msgBranchTableCap    = i18n.AM("admin.branch.table_caption", "Branches")
-	msgBranchColName     = i18n.AM("admin.branch.col_name", "Name")
-	msgBranchColOwner    = i18n.AM("admin.branch.col_owner", "Owner")
-	msgBranchColChanges  = i18n.AM("admin.branch.col_changes", "Changes")
-	msgBranchColStatus   = i18n.AM("admin.branch.col_status", "Status")
-	msgBranchEmptyTitle  = i18n.AM("admin.branch.empty_title", "No branches")
-	msgBranchEmptyBody   = i18n.AM("admin.branch.empty_body", "A branch holds changes away from the live site until they are merged. Create one to start.")
-	msgBranchOpen        = i18n.AM("admin.branch.status_open", "Open")
-	msgBranchMerged      = i18n.AM("admin.branch.status_merged", "Merged")
-	msgBranchDiscarded   = i18n.AM("admin.branch.status_discarded", "Discarded")
-	msgBranchItemsCap    = i18n.AM("admin.branch.items_caption", "Changes on this branch")
-	msgBranchColKind     = i18n.AM("admin.branch.col_kind", "Type")
-	msgBranchColObject   = i18n.AM("admin.branch.col_object", "Object")
-	msgBranchColChange   = i18n.AM("admin.branch.col_change", "Change")
-	msgBranchColBy       = i18n.AM("admin.branch.col_saved_by", "Saved by")
-	msgBranchColAt       = i18n.AM("admin.branch.col_saved_at", "Saved at")
-	msgBranchChanged     = i18n.AM("admin.branch.mark_changed", "Changed")
-	msgBranchNewMark     = i18n.AM("admin.branch.mark_new", "New")
-	msgBranchDeleted     = i18n.AM("admin.branch.mark_deleted", "Deleted")
-	msgBranchNoItems     = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
-	msgBranchChipOwner   = i18n.AM("admin.branch.chip_owner", "Owner: {name}")
-	msgBranchChipCreated = i18n.AM("admin.branch.chip_created", "Created {when}")
-	msgBranchChipChanges = i18n.AP("admin.branch.chip_changes", "{n} changes", "one", "{n} change")
+	msgBranchesTitle       = i18n.AM("admin.branch.list_title", "Branches")
+	msgBranchTitle         = i18n.AM("admin.branch.page_title", "Branch")
+	msgBranchNew           = i18n.AM("admin.branch.new", "New branch")
+	msgBranchCreated       = i18n.AM("admin.branch.created", "Branch created.")
+	msgBranchSwitched      = i18n.AM("admin.branch.switched", "Switched to branch {name}.")
+	msgBranchSwitchedLv    = i18n.AM("admin.branch.switched_live", "Switched to Live.")
+	msgBranchUnavailable   = i18n.AM("admin.branch.unavailable", "That branch is not open.")
+	msgBranchCap           = i18n.AM("admin.branch.cap", "You have {max} open branches, the most a site can have.")
+	msgBranchNameTaken     = i18n.AM("admin.branch.name_taken", "An open branch already has that name.")
+	msgBranchNameInvalid   = i18n.AM("admin.branch.name_invalid", "Use 1 to 80 characters for the name.")
+	msgBranchFailed        = i18n.AM("admin.branch.failed", "The branch could not be created.")
+	msgBranchTableCap      = i18n.AM("admin.branch.table_caption", "Branches")
+	msgBranchColName       = i18n.AM("admin.branch.col_name", "Name")
+	msgBranchColOwner      = i18n.AM("admin.branch.col_owner", "Owner")
+	msgBranchColChanges    = i18n.AM("admin.branch.col_changes", "Changes")
+	msgBranchColStatus     = i18n.AM("admin.branch.col_status", "Status")
+	msgBranchEmptyTitle    = i18n.AM("admin.branch.empty_title", "No branches")
+	msgBranchEmptyBody     = i18n.AM("admin.branch.empty_body", "A branch holds changes away from the live site until they are merged. Create one to start.")
+	msgBranchOpen          = i18n.AM("admin.branch.status_open", "Open")
+	msgBranchMerged        = i18n.AM("admin.branch.status_merged", "Merged")
+	msgBranchDiscarded     = i18n.AM("admin.branch.status_discarded", "Discarded")
+	msgBranchNoItems       = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
+	msgBranchChipOwner     = i18n.AM("admin.branch.chip_owner", "Owner: {name}")
+	msgBranchChipCreated   = i18n.AM("admin.branch.chip_created", "Created {when}")
+	msgBranchChipChanges   = i18n.AP("admin.branch.chip_changes", "{n} changes", "one", "{n} change")
+	msgBranchChipConflicts = i18n.AP("admin.branch.chip_conflicts", "{n} conflicts", "one", "{n} conflict")
 
 	// Text only the templates read.
 	_ = i18n.AM("admin.branch.show_closed", "Show merged and discarded")
@@ -86,7 +77,14 @@ type branchFacts struct {
 	Status *ui.Badge
 	// Chips are the owner, the creation time and the number of changes.
 	Chips []string
-	Table ui.Table
+	// Groups are the changes by kind; Conflicts counts the items that conflict with live; Open is set for an open branch.
+	Groups    []branchGroup
+	Conflicts int
+	Open      bool
+	// Empty is set when nothing has been saved on the branch.
+	Empty bool
+	// Merge is the disabled Merge into live button of an open branch.
+	Merge *branchMergeView
 	// Actions are the page header buttons; Link is the Share preview link dialog, nil when the user may not share.
 	Actions []ui.Button
 	Link    *branchLinkForm
@@ -268,8 +266,28 @@ func (a *Admin) itemRoute(it changeset.BranchItem) string {
 		return a.adminPath + "/settings/redirects/" + id + "/edit"
 	case changeset.KindMedia:
 		return a.adminPath + "/media/" + id
+	case changeset.KindThemeSettings:
+		if object, _, err := changeset.ParseSettingTarget(it.TargetID); err == nil {
+			return a.adminPath + "/theme/themes/" + object + "/settings"
+		}
+	case changeset.KindSiteSettings:
+		if _, path, err := changeset.ParseSettingTarget(it.TargetID); err == nil {
+			return a.adminPath + siteSettingRoute(path)
+		}
 	}
 	return ""
+}
+
+// siteSettingRoute is the admin address, under the admin path, of the screen that saves the site settings key path:
+// Identity, the theme strings or the colours and fonts; it mirrors siteSettingAction.
+func siteSettingRoute(path string) string {
+	switch {
+	case siteSettingAction(path) == authz.ActionSettingsManage:
+		return "/settings/general/identity"
+	case strings.HasPrefix(path, "theme_extra.themeStrings."):
+		return "/theme/strings"
+	}
+	return "/theme/colours"
 }
 
 // handleBranch shows one branch and the items saved on it.
@@ -301,46 +319,24 @@ func (a *Admin) renderBranch(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	loc := a.siteLocation(r.Context())
-	t := ui.Table{
-		ID: "branch-items", Caption: a.T(r, msgBranchItemsCap), BaseURL: a.adminPath + "/branches/" + b.ID.String(), CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{
-			{Key: "kind", Label: a.T(r, msgBranchColKind)}, {Key: "object", Label: a.T(r, msgBranchColObject)},
-			{Key: "change", Label: a.T(r, msgBranchColChange)}, {Key: "by", Label: a.T(r, msgBranchColBy)}, {Key: "saved", Label: a.T(r, msgBranchColAt)},
-		},
-		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchNoItems), Compact: true},
-	}
-	for _, it := range items {
-		var n itemPayloadName
-		_ = jsonx.Unmarshal(it.Payload, &n, jsonx.StoredLoose)
-		label := n.Name
-		if label == "" {
-			label = n.Slug
-		}
-		if label == "" {
-			label = it.Key()
-		}
-		change := &ui.Badge{Label: a.T(r, msgBranchChanged), Kind: "info"}
-		switch {
-		case it.Op == changeset.OpDelete:
-			change = &ui.Badge{Label: a.T(r, msgBranchDeleted), Kind: "warning"}
-		case it.TargetID == "":
-			change = &ui.Badge{Label: a.T(r, msgBranchNewMark), Kind: "info"}
-		}
-		cell := ui.Cell{Text: label}
-		if it.Op != changeset.OpDelete {
-			cell.Link = a.itemRoute(it)
-		}
-		t.Rows = append(t.Rows, ui.Row{ID: strconv.FormatInt(it.ID, 10), Label: label, Cells: []ui.Cell{
-			{Text: string(it.Kind)}, cell, {Badge: change}, {Text: a.savedBy(r, it)}, {Text: it.SavedAt.In(loc).Format("2 Jan 2006 15:04"), Nowrap: true},
-		}})
+	groups, conflicts, err := a.branchPage(r, b, items)
+	if err != nil {
+		a.serverError(w, r, "The branch conflicts could not be checked", err)
+		return
 	}
 	v := a.NewView(w, r, b.Name)
 	v.Crumbs = []Crumb{{Label: a.T(r, msgBranchesTitle), Href: a.adminPath + "/branches"}, {Label: b.Name}}
-	facts := branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Table: t, Chips: []string{
+	facts := branchFacts{Branch: b, Status: a.branchStatusBadge(r, b.Status), Groups: groups, Conflicts: conflicts, Open: b.Status == branch.StatusOpen, Empty: len(items) == 0, Chips: []string{
 		a.T(r, msgBranchChipOwner, i18n.Arg{Name: "name", Value: b.OwnerName}),
 		a.T(r, msgBranchChipCreated, i18n.Arg{Name: "when", Value: b.CreatedAt.In(loc).Format("2 Jan 2006 15:04")}),
 		a.T(r, msgBranchChipChanges, i18n.N(b.Changes)),
 	}}
+	if conflicts > 0 {
+		facts.Chips = append(facts.Chips, a.requestLocalizer(r).Plural(msgBranchChipConflicts, conflicts))
+	}
+	if facts.Open {
+		facts.Merge = a.branchMerge(r, conflicts)
+	}
 	if a.mayShareBranch(r.Context(), b) {
 		form.Action = a.adminPath + "/branches/" + b.ID.String() + "/preview-link"
 		if form.Name == "" {

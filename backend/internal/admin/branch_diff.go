@@ -71,7 +71,13 @@ func (a *Admin) branchDiff(ctx context.Context, it changeset.BranchItem) (*branc
 	if err != nil {
 		return nil, err
 	}
-	d.Rows, d.Same = diffAttributes(l, r)
+	rows, same := diffAttributes(l, r)
+	for _, row := range rows {
+		if row.Left != "" || row.Right != "" {
+			d.Rows = append(d.Rows, row)
+		}
+	}
+	d.Same = same
 	return d, nil
 }
 

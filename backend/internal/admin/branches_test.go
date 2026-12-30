@@ -141,6 +141,18 @@ func TestBranchPagesGolden(t *testing.T) {
 		}
 		compareGolden(t, c.golden, normalizePage(body))
 	}
+	// One live-changed conflict on the first item turns the page's merge reason, its chip and its item card.
+	based := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	fake.items[b.ID][0].BasedAt = &based
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: "00000000-0000-4000-8000-0000000000e1", Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	rec := shared.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "editor-token", nil, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET conflicts page = %d", rec.Code)
+	}
+	if issues := a11y.Check(rec.Body.String(), a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("conflicts page a11y: %v", issues)
+	}
+	compareGolden(t, "pages/branch-conflicts.html", normalizePage(rec.Body.String()))
 	if rec := g.do(http.MethodGet, "/admin/branches/"+uuid.NewString(), "editor-token", nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown branch = %d, want 404", rec.Code)
 	}
@@ -188,4 +200,38 @@ func TestBranchSwitchClearsViewCookieSecure(t *testing.T) {
 		}
 	}
 	t.Fatal("no branch view cookie cleared")
+}
+
+func TestBranchChangesGroupedByKind(t *testing.T) {
+	c, fake, b, _, _ := branchGrowthRig(t)
+	fake.items[b.ID] = pageItems(t)
+	body := c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
+	prev := -1
+	for _, h := range []string{"Pages (2)", "Menus (1)", "Terms (0)", "Redirects (1)", "Media (0)", "Theme settings (1)", "Site settings (1)"} {
+		at := strings.Index(body, h)
+		if at <= prev {
+			t.Fatalf("heading %q at %d, after %d: groups are missing or out of order", h, at, prev)
+		}
+		prev = at
+	}
+	// Each page item shows a Live and a Branch column.
+	if n := strings.Count(body, `>Live</th><th scope="col">Branch</th>`); n < 3 {
+		t.Errorf("%d Live | Branch tables, want one per entity, redirect and settings item", n)
+	}
+	has(t, body, `href="/admin/settings/general/identity"`, `href="/admin/theme/themes/sunrise/settings"`)
+}
+
+func TestBranchMergeDisabledWithReason(t *testing.T) {
+	c, fake, b, _, _ := branchGrowthRig(t)
+	fake.items[b.ID] = pageItems(t)
+	page := func() string {
+		return c.do(http.MethodGet, "/admin/branches/"+b.ID.String(), "owner-token", nil, nil).Body.String()
+	}
+	body := page()
+	has(t, body, `aria-describedby="merge-reason"`, `Merging comes in the next release`)
+	if !strings.Contains(body, "disabled") {
+		t.Error("the Merge button is not disabled")
+	}
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	has(t, page(), `Resolve 1 conflict first`, `Keep branch`, `Take live`)
 }

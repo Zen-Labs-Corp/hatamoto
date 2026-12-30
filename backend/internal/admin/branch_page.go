@@ -33,6 +33,33 @@ var (
 	msgBranchConfSince      = i18n.AM("admin.branch.conflict_since", "Changed on live since {date}")
 	msgBranchMergeBlocked   = i18n.AP("admin.branch.merge_blocked", "Resolve {n} conflicts first", "one", "Resolve {n} conflict first")
 	msgBranchMergeLater     = i18n.AM("admin.branch.merge_later", "Merging comes in the next release")
+	msgBranchAlsoPages      = i18n.AP("admin.branch.also_pages", "This change also changes {n} pages.", "one", "This change also changes {n} page.")
+	msgBranchAlsoEvery      = i18n.AM("admin.branch.also_every", "It also shows on every page through: {list}.")
+	msgBranchUnchanged      = i18n.AP("admin.branch.diff_unchanged", "{n} unchanged fields are not shown.", "one", "{n} unchanged field is not shown.")
+	msgBranchSavedBy        = i18n.AM("admin.branch.saved_by", "Saved by {name}, {when}")
+	msgBranchSaved          = i18n.AM("admin.branch.saved", "Saved {when}")
+	msgBranchTakeConfirm    = i18n.AM("admin.branch.take_live_confirm", "The branch change to {label} is lost. Live stays as it is.")
+
+	// Text only the Branch page templates read.
+	_ = i18n.AM("admin.branch.merge", "Merge into live")
+	_ = i18n.AM("admin.branch.group_empty", "No changes of this type.")
+	_ = i18n.AM("admin.branch.col_field", "Field")
+	_ = i18n.AM("admin.branch.col_change", "Change")
+	_ = i18n.AM("admin.branch.col_live", "Live")
+	_ = i18n.AM("admin.branch.col_branch", "Branch")
+	_ = i18n.AM("admin.branch.diff_caption", "Differences between live and the branch for {label}")
+	_ = i18n.AM("admin.branch.diff_same", "No field differs from live.")
+	_ = i18n.AM("admin.branch.menu_live_tree", "Live menu")
+	_ = i18n.AM("admin.branch.menu_branch_tree", "Branch menu")
+	_ = i18n.AM("admin.branch.also_show_all", "Show all pages")
+	_ = i18n.AM("admin.branch.keep_branch", "Keep branch")
+	_ = i18n.AM("admin.branch.take_live", "Take live")
+	_ = i18n.AM("admin.branch.take_live_label", "Take live")
+	_ = i18n.AM("admin.branch.keep_unavailable", "Keep branch is not possible here. Edit the item or take live.")
+	_ = i18n.AM("admin.branch.edit_item", "Edit")
+	_ = i18n.AM("admin.branch.open_item", "Open")
+	_ = i18n.AM("admin.branch.conflict_title", "Conflict with live")
+	_ = i18n.AM("admin.branch.conflicts_summary", "Conflicts")
 )
 
 // branchKindOrder is the order of the groups on the Branch page.
@@ -52,12 +79,20 @@ type branchItemView struct {
 	Label string
 	Href  string
 	Mark  *ui.Badge
+	// Saved says who saved the item last and when.
+	Saved string
 	// Note is the line under the label, for example "New, URL /studio".
 	Note string
 	// Diff is nil on a closed branch, or when the live side could not be read.
 	Diff     *branchDiff
 	Conflict *branchConflictView
 	Also     *usagePanel
+	// AlsoLine is "This change also changes N pages."; AlsoPaths lists the first pages, AlsoMore the rest, and
+	// EveryLine names the places that show the entry on every page. All are empty without an Also panel.
+	AlsoLine, EveryLine string
+	// SameLine says how many fields are equal on both sides and so not shown ("" when none).
+	SameLine            string
+	AlsoPaths, AlsoMore []string
 	// Token is the item token the page showed, posted back by Keep branch and Take live.
 	Token string
 	// Open starts the item expanded; conflicts do.
@@ -71,6 +106,8 @@ type branchConflictView struct {
 	// CanKeep is false when keeping the branch version cannot work: the URL is taken or the live object is gone.
 	CanKeep                bool
 	KeepAction, TakeAction string
+	// TakeConfirm is the text Take live asks the person to confirm.
+	TakeConfirm string
 	// EditHref is the item's editor ("" when there is none); EditSwitch means the session must switch to the branch first.
 	EditHref   string
 	EditSwitch bool
@@ -82,7 +119,7 @@ type branchMergeView struct{ Reason string }
 // branchMerge is the Merge into live button of an open branch with the given number of conflicts.
 func (a *Admin) branchMerge(r *http.Request, conflicts int) *branchMergeView {
 	if conflicts > 0 {
-		return &branchMergeView{Reason: a.T(r, msgBranchMergeBlocked, i18n.N(conflicts))}
+		return &branchMergeView{Reason: a.requestLocalizer(r).Plural(msgBranchMergeBlocked, conflicts)}
 	}
 	return &branchMergeView{Reason: a.T(r, msgBranchMergeLater)}
 }
@@ -139,7 +176,7 @@ func (a *Admin) branchPage(r *http.Request, b *branch.Branch, items []changeset.
 // buildItemView builds the view of one item. A diff that cannot be read is left out and logged, so one broken item
 // does not hide the rest of the page.
 func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.BranchItem, open bool) branchItemView {
-	v := branchItemView{ID: it.ID, Label: a.branchItemLabel(it), Token: it.Token()}
+	v := branchItemView{ID: it.ID, Label: a.branchItemLabel(it), Token: it.Token(), Saved: a.savedLine(r, it)}
 	mark := "changed"
 	switch {
 	case it.Op == changeset.OpDelete:
@@ -162,10 +199,25 @@ func (a *Admin) buildItemView(r *http.Request, b *branch.Branch, it changeset.Br
 		a.logger().Warn("failed to compare a branch item with live", "branch", b.ID, "kind", string(it.Kind), "key", it.Key(), "err", err)
 	}
 	v.Diff = d
+	if d != nil && d.Same > 0 && len(d.Rows) > 0 {
+		v.SameLine = a.requestLocalizer(r).Plural(msgBranchUnchanged, d.Same)
+	}
 	if it.Kind == changeset.KindEntity && it.Op != changeset.OpDelete && it.TargetID != "" {
-		v.Also = a.alsoChanges(r, it)
+		a.setAlso(r, &v, a.alsoChanges(r, it))
 	}
 	return v
+}
+
+// savedLine says who saved an item last and when ("" when neither is known).
+func (a *Admin) savedLine(r *http.Request, it changeset.BranchItem) string {
+	if it.SavedAt.IsZero() {
+		return ""
+	}
+	when := i18n.Arg{Name: "when", Value: it.SavedAt.In(a.siteLocation(r.Context())).Format("2 Jan 2006 15:04")}
+	if who := a.savedBy(r, it); who != "" {
+		return a.T(r, msgBranchSavedBy, i18n.Arg{Name: "name", Value: who}, when)
+	}
+	return a.T(r, msgBranchSaved, when)
 }
 
 // branchItemLabel names the object of an item: its name or slug, the settings key, or else its key.
@@ -220,6 +272,25 @@ func (a *Admin) alsoChanges(r *http.Request, it changeset.BranchItem) *usagePane
 	return a.usagePanel(lr, e, "also-"+strconv.FormatInt(it.ID, 10))
 }
 
+// setAlso copies the pages of the usage panel into v: the line, the first usageVisible paths and the rest. A nil panel
+// or one that changes no page and no every-page place leaves v unchanged.
+func (a *Admin) setAlso(r *http.Request, v *branchItemView, p *usagePanel) {
+	if p == nil || p.PageCount == 0 && len(p.EveryPage) == 0 {
+		return
+	}
+	v.Also = p
+	if p.PageCount > 0 {
+		v.AlsoLine = a.requestLocalizer(r).Plural(msgBranchAlsoPages, p.PageCount)
+		v.AlsoPaths = p.LivePaths
+		if len(p.LivePaths) > usageVisible {
+			v.AlsoPaths, v.AlsoMore = p.LivePaths[:usageVisible], p.LivePaths[usageVisible:]
+		}
+	}
+	if len(p.EveryPage) > 0 {
+		v.EveryLine = a.T(r, msgBranchAlsoEvery, i18n.Arg{Name: "list", Value: strings.Join(p.EveryPage, ", ")})
+	}
+}
+
 // buildConflictView builds the conflict badge and actions of it for conflict c.
 func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changeset.BranchItem, c changeset.BranchConflict) *branchConflictView {
 	has := func(want changeset.ConflictReason) bool {
@@ -231,7 +302,8 @@ func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changese
 		return false
 	}
 	base := a.adminPath + "/branches/" + b.ID.String() + "/items/" + strconv.FormatInt(it.ID, 10)
-	v := &branchConflictView{CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live"}
+	v := &branchConflictView{CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live",
+		TakeConfirm: a.T(r, msgBranchTakeConfirm, i18n.Arg{Name: "label", Value: a.branchItemLabel(it)})}
 	switch {
 	case has(changeset.ConflictLiveGone):
 		v.Label = a.T(r, msgBranchConfGone)
