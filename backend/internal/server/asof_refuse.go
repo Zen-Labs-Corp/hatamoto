@@ -16,19 +16,30 @@ func (s *Server) previewVisit(r *http.Request) bool {
 	return s.previewSiteGate.verify(r)
 }
 
+// branchVisit reports whether the browser carries a validly signed, unexpired branch view
+// cookie. It reads no database and no session, so it errs on the safe side like previewVisit.
+func (s *Server) branchVisit(r *http.Request) bool {
+	return s.branchView.verify(r)
+}
+
 // refuseAsOf answers 409 when the request comes from a browser viewing the site as of a
-// past time (verified cookie and an owner or superadmin session) or from a shared preview
-// site, and reports whether it did. Other visitors are never affected: they carry no
-// valid as-of or preview cookie.
+// past time (verified cookie and an owner or superadmin session), from a shared preview
+// site or from a branch view, and reports whether it did. Other visitors are never
+// affected: they carry no valid as-of, preview or branch cookie.
 func (s *Server) refuseAsOf(w http.ResponseWriter, r *http.Request) bool {
 	past := s.viewingPast(r)
-	if !past && !s.previewVisit(r) {
+	preview := !past && s.previewVisit(r)
+	branch := !past && !preview && s.branchVisit(r)
+	if !past && !preview && !branch {
 		return false
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	msg := "Forms are off while viewing the past."
-	if !past {
+	switch {
+	case preview:
 		msg = "Forms are off in this preview."
+	case branch:
+		msg = "Forms are off in this branch view."
 	}
 	http.Error(w, msg, http.StatusConflict)
 	return true

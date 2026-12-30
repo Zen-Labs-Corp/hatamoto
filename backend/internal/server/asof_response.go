@@ -116,6 +116,9 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	if previewSitePresent(r) {
 		b.WriteString(`<p>Preview paused while viewing a past date.</p>`)
 	}
+	if branchPresent(r) {
+		b.WriteString(`<p>Branch view is off while a date is set.</p>`)
+	}
 	b.WriteString(`<p>Forms and comments are off while viewing the past.</p></div>`)
 
 	return spliceBar(body, asOfBarStyle, b.String(), "data-hm-asof", asOfFormNote)
