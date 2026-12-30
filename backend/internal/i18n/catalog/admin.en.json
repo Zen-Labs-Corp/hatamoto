@@ -384,6 +384,18 @@
       "text": "Copy"
     },
     {
+      "id": "admin.common.delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.common.description",
+      "text": "Description"
+    },
+    {
+      "id": "admin.common.edit",
+      "text": "Edit"
+    },
+    {
       "id": "admin.common.email",
       "text": "Email"
     },
@@ -410,6 +422,10 @@
     {
       "id": "admin.common.sign_in",
       "text": "Sign in"
+    },
+    {
+      "id": "admin.common.tags",
+      "text": "Tags"
     },
     {
       "id": "admin.error.back_admin",
@@ -7195,6 +7211,153 @@
     {
       "id": "admin.review.withdrawn",
       "text": "Withdrawn. The change is gone."
+    },
+    {
+      "id": "admin.sections.back",
+      "text": "Back to section templates"
+    },
+    {
+      "id": "admin.sections.col_updated",
+      "text": "Updated"
+    },
+    {
+      "id": "admin.sections.col_used",
+      "text": "Times used"
+    },
+    {
+      "id": "admin.sections.delete_confirm",
+      "text": "The template {name} is deleted. Sections already added to pages from it stay as they are."
+    },
+    {
+      "id": "admin.sections.delete_fail",
+      "text": "The template could not be deleted."
+    },
+    {
+      "id": "admin.sections.delete_msg",
+      "text": "Sections already added to pages from it stay as they are."
+    },
+    {
+      "id": "admin.sections.delete_template",
+      "text": "Delete template"
+    },
+    {
+      "id": "admin.sections.delete_title",
+      "text": "Delete the section template {name}?"
+    },
+    {
+      "id": "admin.sections.deleted",
+      "text": "Section template deleted."
+    },
+    {
+      "id": "admin.sections.description_long",
+      "text": "Use at most 1000 characters"
+    },
+    {
+      "id": "admin.sections.edit_title",
+      "text": "Edit section template {name}"
+    },
+    {
+      "id": "admin.sections.empty",
+      "text": "No templates"
+    },
+    {
+      "id": "admin.sections.empty_action",
+      "text": "Open a page to start"
+    },
+    {
+      "id": "admin.sections.empty_body",
+      "text": "Save a selection in the builder (\"Save as template…\") to reuse it on other pages."
+    },
+    {
+      "id": "admin.sections.kind_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.sections.layout_kind",
+      "text": "Layout template from the builder"
+    },
+    {
+      "id": "admin.sections.list_load",
+      "text": "The section templates could not be loaded."
+    },
+    {
+      "id": "admin.sections.load",
+      "text": "The template could not be loaded."
+    },
+    {
+      "id": "admin.sections.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.sections.name_long",
+      "text": "Use at most 255 characters"
+    },
+    {
+      "id": "admin.sections.not_found",
+      "text": "Template not found"
+    },
+    {
+      "id": "admin.sections.not_found_body",
+      "text": "That section template does not exist."
+    },
+    {
+      "id": "admin.sections.rebuild_hint",
+      "text": "To change what it contains, build it on a page and save it as a template again."
+    },
+    {
+      "id": "admin.sections.save_fail",
+      "text": "The template could not be saved."
+    },
+    {
+      "id": "admin.sections.save_template",
+      "text": "Save template"
+    },
+    {
+      "id": "admin.sections.saved",
+      "text": "Section template saved."
+    },
+    {
+      "id": "admin.sections.saved_content",
+      "text": "Saved content"
+    },
+    {
+      "id": "admin.sections.search",
+      "text": "Search templates"
+    },
+    {
+      "id": "admin.sections.section_type",
+      "text": "Section type"
+    },
+    {
+      "id": "admin.sections.tag_long",
+      "text": "Each tag is at most 40 characters"
+    },
+    {
+      "id": "admin.sections.tags_help",
+      "text": "Separate tags with commas."
+    },
+    {
+      "id": "admin.sections.tags_many",
+      "text": "Use at most 20 tags"
+    },
+    {
+      "id": "admin.sections.template",
+      "text": "Section template"
+    },
+    {
+      "id": "admin.sections.title",
+      "text": "Templates"
+    },
+    {
+      "id": "admin.sections.unavailable",
+      "text": "Section templates is not available on this server."
+    },
+    {
+      "id": "admin.sections.used",
+      "text": "used {n} times",
+      "plural": {
+        "one": "used {n} time"
+      }
     },
     {
       "id": "admin.security.add_passkey",
