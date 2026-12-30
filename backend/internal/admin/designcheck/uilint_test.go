@@ -203,6 +203,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-05", File: "js/builder/navigator.js", Needle: `"Add a section"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/canvas/host.js", Needle: `"Dismiss the tip"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/editor/htmlblocks.js", Needle: `"Edit HTML"`, Reason: reasonEditor},
+	{Rule: "UI-05", File: "js/builder/inspcontent.js", Needle: `"admin.js.bs_fact_pick"`, Reason: "inspector control that opens the fact picker, not a form action"},
 	{Rule: "UI-05", File: "js/factpicker.js", Needle: `"admin.js.ed_fact_cancel"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/factpicker.js", Needle: `"admin.js.ed_fact_back"`, Reason: reasonEditor},
 	{Rule: "UI-05", File: "js/factpicker.js", Needle: `"admin.js.ed_fact_next"`, Reason: reasonEditor},

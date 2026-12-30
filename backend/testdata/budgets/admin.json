@@ -127,6 +127,10 @@
     {
       "reason": "admin strings 8a (#792): editor/mount.js reads the field name without the required marker; editor_js_total_gzip 352051 -> 352187, cap 353075 -> 353211 (1 KiB headroom kept), measured",
       "date": "2026-12-30"
+    },
+    {
+      "reason": "ref-fact-embeds: fact picker, editor factEmbed node and builder Fact inspector branch",
+      "date": "2026-12-30"
     }
   ]
 }
