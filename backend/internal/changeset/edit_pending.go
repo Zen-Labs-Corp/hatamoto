@@ -39,6 +39,7 @@ func (e *Engine) PendingStages(ctx context.Context, limit int) ([]PendingStageRo
 			FROM hatamoto_changeset_stage_decisions WHERE changeset_id = c.id
 		) d ON true
 		WHERE c.kind = 'edit' AND c.state = 'staged' AND NOT COALESCE(d.rejected, false)
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_branches b WHERE b.changeset_id = c.id)
 		  AND COALESCE(d.approvals, 0) < COALESCE(jsonb_array_length(c.stages), 0)
 		ORDER BY c.id ASC LIMIT $1`, limit)
 	if err != nil {

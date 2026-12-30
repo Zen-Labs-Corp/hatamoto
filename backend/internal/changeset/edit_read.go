@@ -44,6 +44,7 @@ const editRowSelect = `
 		FROM hatamoto_changeset_stage_decisions WHERE changeset_id = c.id
 	) d ON true
 	WHERE c.kind = 'edit'
+	  AND NOT EXISTS (SELECT 1 FROM hatamoto_branches b WHERE b.changeset_id = c.id)
 	  AND (NOT $1 OR (c.state = 'staged' AND NOT COALESCE(d.rejected, false)))
 	  AND ($2 = '' OR c.requested_by = $2)
 	  AND ($3 = '' OR i.target_id = $3)`
@@ -89,6 +90,7 @@ func (e *Engine) CountPendingEdits(ctx context.Context) (int, error) {
 	err := e.DB.Pool().QueryRow(ctx, `
 		SELECT count(*) FROM hatamoto_changesets c
 		WHERE c.kind = 'edit' AND c.state = 'staged'
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_branches b WHERE b.changeset_id = c.id)
 		  AND NOT EXISTS (SELECT 1 FROM hatamoto_changeset_stage_decisions d WHERE d.changeset_id = c.id AND d.decision = 'rejected')`).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("failed to count pending edits: %w", err)

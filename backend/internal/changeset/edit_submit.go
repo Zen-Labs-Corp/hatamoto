@@ -68,6 +68,7 @@ func (e *Engine) SubmitEdit(ctx context.Context, o EditOptions, it Item) (int64,
 			FROM hatamoto_changesets c
 			JOIN hatamoto_changeset_items i ON i.changeset_id = c.id
 			WHERE c.kind = 'edit' AND c.state = 'staged' AND i.target_id = $1
+			  AND NOT EXISTS (SELECT 1 FROM hatamoto_branches b WHERE b.changeset_id = c.id)
 			ORDER BY c.id LIMIT 1 FOR UPDATE OF c`, it.TargetID).Scan(&oldID, &oldBy, &sentBack)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
