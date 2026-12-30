@@ -6639,6 +6639,22 @@
       "text": "Save and continue"
     },
     {
+      "id": "admin.review.approve",
+      "text": "Approve and publish"
+    },
+    {
+      "id": "admin.review.approved_live",
+      "text": "Approved. The change is live."
+    },
+    {
+      "id": "admin.review.approved_not_applied",
+      "text": "Approved, but not applied: the entry changed at the same moment."
+    },
+    {
+      "id": "admin.review.approved_pending",
+      "text": "Approved. It waits for the next reviewer."
+    },
+    {
       "id": "admin.review.back_change",
       "text": "Back to the change"
     },
@@ -6655,20 +6671,104 @@
       "text": "Sandboxed frame, no scripts"
     },
     {
+      "id": "admin.review.badge_sent_back",
+      "text": "Sent back"
+    },
+    {
+      "id": "admin.review.badge_waiting",
+      "text": "Waiting for review"
+    },
+    {
+      "id": "admin.review.caption",
+      "text": "What this change would do"
+    },
+    {
+      "id": "admin.review.changes",
+      "text": "Changes"
+    },
+    {
+      "id": "admin.review.changes_desc",
+      "text": "What the entry would look like after approval."
+    },
+    {
+      "id": "admin.review.close_desc",
+      "text": "The change is thrown away. The entry stays as it is now."
+    },
+    {
+      "id": "admin.review.col_after",
+      "text": "After approval"
+    },
+    {
       "id": "admin.review.col_by",
       "text": "Requested by"
+    },
+    {
+      "id": "admin.review.col_change",
+      "text": "Change"
     },
     {
       "id": "admin.review.col_entry",
       "text": "Entry"
     },
     {
+      "id": "admin.review.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.review.col_live",
+      "text": "Live now"
+    },
+    {
       "id": "admin.review.col_since",
       "text": "Waiting since"
     },
     {
+      "id": "admin.review.comment",
+      "text": "Comment"
+    },
+    {
+      "id": "admin.review.comment_help",
+      "text": "Required when you send it back."
+    },
+    {
+      "id": "admin.review.decision",
+      "text": "Your decision"
+    },
+    {
+      "id": "admin.review.decision_desc",
+      "text": "Approve to publish this change, or send it back with a comment."
+    },
+    {
+      "id": "admin.review.deleted",
+      "text": "This entry was deleted after the change was sent for review."
+    },
+    {
+      "id": "admin.review.detail_title",
+      "text": "Review: {name}"
+    },
+    {
+      "id": "admin.review.discard",
+      "text": "Discard"
+    },
+    {
+      "id": "admin.review.discard_title",
+      "text": "Discard this change"
+    },
+    {
+      "id": "admin.review.discarded_flash",
+      "text": "Discarded. The change is gone."
+    },
+    {
       "id": "admin.review.frame_title",
       "text": "Isolated preview of {name}"
+    },
+    {
+      "id": "admin.review.intro_change",
+      "text": "{who} asked to change this entry on {date}."
+    },
+    {
+      "id": "admin.review.intro_publish",
+      "text": "{who} asked to publish this entry on {date}."
     },
     {
       "id": "admin.review.isolated",
@@ -6683,12 +6783,36 @@
       "text": "The change could not be loaded."
     },
     {
+      "id": "admin.review.need_comment",
+      "text": "Add a comment so the author knows what to change."
+    },
+    {
+      "id": "admin.review.needs_group",
+      "text": "This stage needs the group {group}, which this site does not define. An owner can discard the change."
+    },
+    {
+      "id": "admin.review.no_diff",
+      "text": "No differences"
+    },
+    {
+      "id": "admin.review.no_diff_body",
+      "text": "This change leaves the entry as it is now."
+    },
+    {
       "id": "admin.review.not_found",
       "text": "Change not found"
     },
     {
       "id": "admin.review.not_found_body",
       "text": "That change does not exist, or it is no longer waiting for review."
+    },
+    {
+      "id": "admin.review.not_waiting",
+      "text": "Not waiting for review"
+    },
+    {
+      "id": "admin.review.not_waiting_body",
+      "text": "This change is no longer waiting for a decision."
     },
     {
       "id": "admin.review.nothing_preview",
@@ -6719,6 +6843,14 @@
       "text": "Review preview is not available on this server."
     },
     {
+      "id": "admin.review.publish",
+      "text": "Publish"
+    },
+    {
+      "id": "admin.review.publish_failed",
+      "text": "Approved. Publishing failed: try again."
+    },
+    {
       "id": "admin.review.queue_caption",
       "text": "Changes waiting for review"
     },
@@ -6739,16 +6871,79 @@
       "text": "The review queue could not be loaded."
     },
     {
+      "id": "admin.review.retry_desc",
+      "text": "This change is approved but is not live yet."
+    },
+    {
+      "id": "admin.review.save_failed",
+      "text": "The decision could not be saved. Try again."
+    },
+    {
+      "id": "admin.review.self",
+      "text": "You cannot approve your own change."
+    },
+    {
+      "id": "admin.review.send_back",
+      "text": "Send back"
+    },
+    {
+      "id": "admin.review.sent_back_by_note",
+      "text": "Sent back by {reviewer}: {comment}"
+    },
+    {
+      "id": "admin.review.sent_back_flash",
+      "text": "Sent back. The author sees your comment on the entry."
+    },
+    {
+      "id": "admin.review.sent_back_note",
+      "text": "Sent back: {comment}"
+    },
+    {
+      "id": "admin.review.someone",
+      "text": "Someone"
+    },
+    {
       "id": "admin.review.stage",
       "text": "Stage {n} of {total}: {name}"
+    },
+    {
+      "id": "admin.review.stage_note",
+      "text": "{stage}."
+    },
+    {
+      "id": "admin.review.stage_waiting",
+      "text": "{stage}. Waiting for: group {group}."
+    },
+    {
+      "id": "admin.review.stale",
+      "text": "This entry changed after it was sent for review. Send it back so it can be redone."
     },
     {
       "id": "admin.review.unavailable",
       "text": "Review is not available on this server."
     },
     {
+      "id": "admin.review.unchanged",
+      "text": "{n} unchanged fields are not shown.",
+      "plural": {
+        "one": "{n} unchanged field is not shown."
+      }
+    },
+    {
       "id": "admin.review.unknown",
       "text": "Unknown"
+    },
+    {
+      "id": "admin.review.withdraw",
+      "text": "Withdraw"
+    },
+    {
+      "id": "admin.review.withdraw_title",
+      "text": "Withdraw this change"
+    },
+    {
+      "id": "admin.review.withdrawn",
+      "text": "Withdrawn. The change is gone."
     },
     {
       "id": "admin.security.add_passkey",
