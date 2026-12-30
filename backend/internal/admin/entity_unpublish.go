@@ -103,6 +103,12 @@ func (a *Admin) unpublishErrors(r *http.Request, f *entityForm, current *entity.
 	}
 }
 
+// Admin text of the notes a save adds when the scheduled unpublish failed.
+var (
+	msgEntitiesUnpublishClearFail = i18n.AM("admin.entities.unpublish_clear_fail", "The scheduled unpublish could not be removed.")
+	msgEntitiesUnpublishSaveFail  = i18n.AM("admin.entities.unpublish_save_fail", "The scheduled unpublish could not be saved.")
+)
+
 // saveUnpublish stores or clears the schedule after a save and returns a note
 // for the flash message when it could not be done.
 func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, schema string) saveNote {
@@ -125,7 +131,7 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 				return saveNote{text: sentence(err.Error())}
 			}
 			a.logger().Error("clear scheduled unpublish failed", "err", err)
-			return saveNote{text: "The scheduled unpublish could not be removed.", failed: true}
+			return saveNote{text: a.T(r, msgEntitiesUnpublishClearFail), failed: true}
 		}
 		a.auditEntity(r, auditEntityUnpublishClear, e.ID, e, map[string]any{"schema": schema})
 		return saveNote{}
@@ -145,7 +151,7 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 			return saveNote{text: sentence(err.Error())}
 		}
 		a.logger().Error("schedule unpublish failed", "err", err)
-		return saveNote{text: "The scheduled unpublish could not be saved.", failed: true}
+		return saveNote{text: a.T(r, msgEntitiesUnpublishSaveFail), failed: true}
 	}
 	a.auditEntity(r, auditEntityUnpublishSchedule, e.ID, e, map[string]any{
 		"schema": schema, "unpublish_at": at.UTC().Format(time.RFC3339), "redirect": f.UnpublishRedirect})

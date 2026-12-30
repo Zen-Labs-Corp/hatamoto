@@ -809,7 +809,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 		msg = "Saved and published."
 	}
 	if notes := a.afterSave(r, p, updated, sc, e.Status); len(notes) > 0 {
-		msg, kind = "Saved. "+notes.String(), notes.saveKind()
+		msg, kind = a.T(r, msgEntitiesSaved)+" "+notes.String(), notes.saveKind()
 	}
 	if updated.TookOwnership {
 		msg += " " + a.tookOverNote(r, e.ID)

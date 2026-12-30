@@ -26,15 +26,17 @@ var (
 	msgEntitiesHeldPublishDate = i18n.AM("admin.entities.held_publish_date", "the publish date")
 	msgEntitiesHeldUnpublish   = i18n.AM("admin.entities.held_unpublish", "the scheduled unpublish")
 	msgEntitiesHeldTerms       = i18n.AM("admin.entities.held_terms", "the terms")
-	msgEntitiesHeldExtras      = i18n.AM("admin.entities.held_extras", "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below.")
+	// msgEntitiesReviewSent is what a status change or schedule that was staged adds
+	// to the save flash. It is a notice, not a failure: see saveNotes.saveKind.
+	msgEntitiesReviewSent = i18n.AM("admin.entities.review_sent", "Sent for review.")
+	// msgEntitiesReviewSentFlash is the flash after a save or publish that was staged.
+	msgEntitiesReviewSentFlash = i18n.AM("admin.entities.review_sent_flash", "Sent for review. It goes live when a reviewer approves it.")
+	// msgEntitiesReviewOwnPending is why a partial edit built from the live row is
+	// refused while the viewer has a change of their own waiting for this entry.
+	msgEntitiesReviewOwnPending = i18n.AM("admin.entities.review_own_pending", "You have a change waiting for review on this entry. Edit it in the editor, or withdraw it first, so it is not replaced.")
+
+	msgEntitiesHeldExtras = i18n.AM("admin.entities.held_extras", "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below.")
 )
-
-// reviewSentNote is what a status change or schedule that was staged adds to the
-// save flash. It is a notice, not a failure: see saveNotes.saveKind.
-const reviewSentNote = "Sent for review."
-
-// reviewSentFlash is the flash after a save or publish that was staged.
-const reviewSentFlash = "Sent for review. It goes live when a reviewer approves it."
 
 // reviewState is what an editor shows about review for one entry and viewer.
 // The zero value is the editor as it is with review off.
@@ -125,17 +127,13 @@ func (a *Admin) sentForReview(w http.ResponseWriter, r *http.Request, e *entity.
 func (a *Admin) sentForReviewAt(w http.ResponseWriter, r *http.Request, to string, err error) bool {
 	switch {
 	case errors.Is(err, entity.ErrSentForReview):
-		a.SetFlash(w, r, "success", reviewSentFlash)
+		a.flashT(w, r, "success", msgEntitiesReviewSentFlash)
 	default:
 		return false
 	}
 	Redirect(w, r, to)
 	return true
 }
-
-// reviewOwnPendingMsg is why a partial edit built from the live row is refused
-// while the viewer has a change of their own waiting for this entry.
-const reviewOwnPendingMsg = "You have a change waiting for review on this entry. Edit it in the editor, or withdraw it first, so it is not replaced."
 
 // ownPendingBlocks reports whether a save of e built from the live row would
 // replace a change the viewer has pending (waiting, sent back or out of date):

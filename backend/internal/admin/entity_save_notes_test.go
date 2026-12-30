@@ -1,13 +1,20 @@
 package admin
 
 import (
+	"context"
 	"encoding/base64"
+	"errors"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/user"
 )
@@ -118,6 +125,124 @@ func TestEntitySaveFlashKind(t *testing.T) {
 		f := saveFlashOf(t, c.do("POST", path, tok, form, nil))
 		if f.Message != "Saved. Sent for review." || f.Kind != "success" {
 			t.Errorf("flash = %+v", f)
+		}
+	})
+}
+
+// failingAuthors cannot create an author.
+type failingAuthors struct{ *fakeAuthors }
+
+func (failingAuthors) Resolve(context.Context, string) (entity.Byline, error) {
+	return entity.Byline{}, errors.New("no")
+}
+
+// failingUnpublish cannot store a schedule.
+type failingUnpublish struct{ *fakeUnpublish }
+
+func (failingUnpublish) SetUnpublish(context.Context, uuid.UUID, time.Time, string) error {
+	return errors.New("no")
+}
+
+func TestEntitySaveFlashesFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	createForm := func(extra url.Values) url.Values {
+		f := url.Values{"type": {"service"}, "name": {"Fresh service"}, "slug": {"fresh"}, "status": {"published"}, "attr.summary": {"S"}, "_terms": {"1"}}
+		for k, v := range extra {
+			f[k] = v
+		}
+		return f
+	}
+	saveForm := func(extra url.Values) url.Values {
+		f := url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"}, "attr.summary": {"S"}, "_terms": {"1"}}
+		for k, v := range extra {
+			f[k] = v
+		}
+		return f
+	}
+	for _, tc := range []struct {
+		name  string
+		token string
+		path  string
+		form  url.Values
+		prep  func(*contentRig)
+		want  string
+		kind  string
+	}{
+		{"created", "owner-token", "/admin/entities", createForm(nil), nil, P("Entity created."), "success"},
+		{"saved", "owner-token", "/admin/entities/" + fid(11).String(), saveForm(nil), nil, P("Saved."), "success"},
+		{"term not created", "owner-token", "/admin/entities", createForm(url.Values{"new_term_name": {"Odd"}, "new_term_kind": {"Not A Kind"}}), nil,
+			P("Entity created.") + " " + P("The new term could not be created."), "error"},
+		{"term exists", "owner-token", "/admin/entities/" + fid(11).String(), saveForm(url.Values{"new_term_name": {"News"}, "new_term_kind": {"category"}}), nil,
+			P("Saved.") + " " + i18n.Format(P("The term “{name}” already exists: tick it in the list."), i18n.A("name", "News")), "error"},
+		{"owners create terms", "editor-token", "/admin/entities", createForm(url.Values{"new_term_name": {"Sneaky"}}), nil,
+			P("Entity created.") + " " + P("Only owners can create terms."), "success"},
+		{"author not created", "owner-token", "/admin/entities", createForm(url.Values{"new_author": {"Grace Hopper"}}),
+			func(c *contentRig) { c.a.deps.Content.Authors = failingAuthors{c.authors} },
+			P("Entity created.") + " " + P("The new author could not be created, so the author was left as it was."), "error"},
+		{"unpublish not saved", "owner-token", "/admin/entities/" + fid(11).String(),
+			saveForm(url.Values{"unpublish_at": {time.Now().UTC().Add(72 * time.Hour).Format(scheduleLayout)}}),
+			func(c *contentRig) { c.a.deps.Content.Unpublish = failingUnpublish{c.unpub} },
+			P("Saved.") + " " + P("The scheduled unpublish could not be saved."), "error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := pseudoEditorRig(t, tc.prep)
+			f := saveFlashOf(t, c.do("POST", tc.path, tc.token, tc.form, nil))
+			if f.Message != tc.want || f.Kind != tc.kind {
+				t.Errorf("flash = %+v, want %s %q", f, tc.kind, tc.want)
+			}
+		})
+	}
+
+	t.Run("sent for review", func(t *testing.T) {
+		c, users, held := newReviewEditorRig(t, &fakeReviewFlow{held: true})
+		pseudoDefault(t, c.rig)
+		*held = true
+		author := users[user.RoleAuthor]
+		e := c.entityBy(author, entity.StatusDraft)
+		path := "/admin/entities/" + e.ID.String()
+		tok := c.freshToken(author.ID)
+		form := parseForm(t, c.get(t, tok, path, ""))
+		form.Set("status", "published")
+		f := saveFlashOf(t, c.do("POST", path, tok, form, nil))
+		if want := P("Saved.") + " " + P("Sent for review."); f.Message != want || f.Kind != "success" {
+			t.Errorf("flash = %+v, want %q", f, want)
+		}
+
+		e = c.entityBy(author, entity.StatusPublished)
+		path = "/admin/entities/" + e.ID.String()
+		form = parseForm(t, c.get(t, tok, path, ""))
+		form.Set("name", "Changed by author")
+		f = saveFlashOf(t, c.do("POST", path, tok, form, nil))
+		if want := P("Sent for review. It goes live when a reviewer approves it."); f.Message != want || f.Kind != "success" {
+			t.Errorf("flash = %+v, want %q", f, want)
+		}
+	})
+
+	t.Run("own change waiting", func(t *testing.T) {
+		c, users, held := newReviewEditorRig(t, &fakeReviewFlow{held: true})
+		c.a.deps.Review = &ownPendingFlow{fakeReviewFlow{held: true}}
+		pseudoDefault(t, c.rig)
+		*held = true
+		author := users[user.RoleAuthor]
+		e := c.entityBy(author, entity.StatusPublished)
+		form := url.Values{"title": {"Typed title"}, "orig_title": {""}, "description": {""}, "orig_description": {""}, "orig_noindex": {""}}
+		rec := c.do("POST", "/admin/entities/"+e.ID.String()+"/seo", c.freshToken(author.ID), form, map[string]string{"Accept": "application/json"})
+		if r := decodeSEOReply(t, rec); r.Message != P("You have a change waiting for review on this entry. Edit it in the editor, or withdraw it first, so it is not replaced.") {
+			t.Errorf("message = %q", r.Message)
+		}
+	})
+
+	t.Run("page is yours now", func(t *testing.T) {
+		c, _ := ownershipRig(t)
+		pseudoDefault(t, c.rig)
+		c.a.deps.Growth.Plugins = &fakePlugins{list: []PluginInfo{{Name: "demo", Runs: []RunDecl{{Name: "sync", Title: "Demo Import"}}}}}
+		c.ents.tookOwnership = true
+		c.a.deps.Content.Ownership.(*fakeOwnership).own = yoursOwnership
+		f := saveFlashOf(t, c.post("/admin/entities/"+fid(12).String(), url.Values{"name": {"Beta renamed"}, "slug": {"beta"}, "status": {"draft"}, "attr.summary": {"New"}}))
+		want := P("Saved.") + " " + i18n.Format(P("This page is yours now, so {plugin} no longer updates it."), i18n.A("plugin", "Demo Import"))
+		if f.Message != want || f.Kind != "success" {
+			t.Errorf("flash = %+v, want %q", f, want)
 		}
 	})
 }

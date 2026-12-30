@@ -900,6 +900,10 @@
       "text": "No author"
     },
     {
+      "id": "admin.entities.author_note",
+      "text": "The new author could not be created, so the author was left as it was."
+    },
+    {
       "id": "admin.entities.author_org",
       "text": "Site organisation"
     },
@@ -922,6 +926,10 @@
     {
       "id": "admin.entities.create_type",
       "text": "Create an entity type"
+    },
+    {
+      "id": "admin.entities.created",
+      "text": "Entity created."
     },
     {
       "id": "admin.entities.crumb_new",
@@ -1132,12 +1140,24 @@
       "text": "Publishing and terms"
     },
     {
+      "id": "admin.entities.review_own_pending",
+      "text": "You have a change waiting for review on this entry. Edit it in the editor, or withdraw it first, so it is not replaced."
+    },
+    {
+      "id": "admin.entities.review_sent",
+      "text": "Sent for review."
+    },
+    {
       "id": "admin.entities.review_sent_back",
       "text": "Sent back: {comment}"
     },
     {
       "id": "admin.entities.review_sent_back_by",
       "text": "Sent back by {name}: {comment}"
+    },
+    {
+      "id": "admin.entities.review_sent_flash",
+      "text": "Sent for review. It goes live when a reviewer approves it."
     },
     {
       "id": "admin.entities.review_stale",
@@ -1158,6 +1178,10 @@
     {
       "id": "admin.entities.save_fail",
       "text": "The entity could not be saved."
+    },
+    {
+      "id": "admin.entities.saved",
+      "text": "Saved."
     },
     {
       "id": "admin.entities.saved_when",
@@ -1244,6 +1268,10 @@
       "text": "Scheduled"
     },
     {
+      "id": "admin.entities.status_set_fail",
+      "text": "The status could not be set: {reason}"
+    },
+    {
       "id": "admin.entities.subtitle_version",
       "text": "{type} · version {n}"
     },
@@ -1264,12 +1292,28 @@
       "text": "Versions"
     },
     {
+      "id": "admin.entities.term_create_fail",
+      "text": "The new term could not be created."
+    },
+    {
+      "id": "admin.entities.term_exists",
+      "text": "The term “{name}” already exists: tick it in the list."
+    },
+    {
       "id": "admin.entities.terms",
       "text": "Terms"
     },
     {
       "id": "admin.entities.terms_desc",
       "text": "Tags, categories and other taxonomies."
+    },
+    {
+      "id": "admin.entities.terms_owner_only",
+      "text": "Only owners can create terms."
+    },
+    {
+      "id": "admin.entities.terms_save_fail",
+      "text": "The terms could not be saved."
     },
     {
       "id": "admin.entities.time_invalid",
@@ -1282,6 +1326,14 @@
     {
       "id": "admin.entities.time_past",
       "text": "Pick a time in the future"
+    },
+    {
+      "id": "admin.entities.took_over",
+      "text": "This page is yours now, so {plugin} no longer updates it."
+    },
+    {
+      "id": "admin.entities.took_over_unknown",
+      "text": "This page is yours now, so its plugin no longer updates it."
     },
     {
       "id": "admin.entities.unavailable",
@@ -1308,6 +1360,10 @@
       "text": "Remove the scheduled unpublish"
     },
     {
+      "id": "admin.entities.unpublish_clear_fail",
+      "text": "The scheduled unpublish could not be removed."
+    },
+    {
       "id": "admin.entities.unpublish_first",
       "text": "Pick the date and time to unpublish first"
     },
@@ -1326,6 +1382,10 @@
     {
       "id": "admin.entities.unpublish_redirect_help",
       "text": "A path such as /news, or a full https address. Leave blank: the page is gone."
+    },
+    {
+      "id": "admin.entities.unpublish_save_fail",
+      "text": "The scheduled unpublish could not be saved."
     },
     {
       "id": "admin.entities.view_on_site",

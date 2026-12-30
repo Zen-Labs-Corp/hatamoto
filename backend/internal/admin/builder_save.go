@@ -273,7 +273,7 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 			if op != opAutosave {
 				a.dropRecovery(ctx, actor, e.ID) // the staged change supersedes the actor's own recovery copy
 			}
-			return &savedPage{Entity: e, Note: reviewSentFlash, Sent: true}, nil
+			return &savedPage{Entity: e, Note: a.ctxLocalizer(ctx).T(msgEntitiesReviewSentFlash), Sent: true}, nil
 		case errors.Is(err, entity.ErrReviewPending):
 			return nil, &saveProblem{http.StatusConflict, "review_pending", sentence(err.Error()), 0}
 		case errors.Is(err, entity.ErrReviewUnsupported):
@@ -304,7 +304,7 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 	case res.PublishSkipped != "":
 		out.Note = strings.TrimSpace("Saved, but not published. The page still has its generated address. Change it under Details to publish. " + out.Note)
 	case errors.Is(res.PublishErr, entity.ErrSentForReview):
-		out.Sent, out.Note = true, reviewSentFlash
+		out.Sent, out.Note = true, a.ctxLocalizer(ctx).T(msgEntitiesReviewSentFlash)
 	case errors.Is(res.PublishErr, entity.ErrNotAllowed):
 		out.PublishRefused = res.PublishErr
 		out.Note = "Saved, but the page could not be published: " + entityErrorText(res.PublishErr)

@@ -76,6 +76,18 @@ var (
 	msgEntitiesTabTranslationsCount = i18n.AM("admin.entities.tab_translations_count", "Translations {have}/{total}")
 )
 
+// Admin text of the flash after a create or a save and of its notes.
+var (
+	msgEntitiesCreated        = i18n.AM("admin.entities.created", "Entity created.")
+	msgEntitiesSaved          = i18n.AM("admin.entities.saved", "Saved.")
+	msgEntitiesAuthorNote     = i18n.AM("admin.entities.author_note", "The new author could not be created, so the author was left as it was.")
+	msgEntitiesTermsOwnerOnly = i18n.AM("admin.entities.terms_owner_only", "Only owners can create terms.")
+	msgEntitiesTermExists     = i18n.AM("admin.entities.term_exists", "The term “{name}” already exists: tick it in the list.")
+	msgEntitiesTermCreateFail = i18n.AM("admin.entities.term_create_fail", "The new term could not be created.")
+	msgEntitiesTermsSaveFail  = i18n.AM("admin.entities.terms_save_fail", "The terms could not be saved.")
+	msgEntitiesStatusSetFail  = i18n.AM("admin.entities.status_set_fail", "The status could not be set: {reason}")
+)
+
 // Admin text of the entity editor's validation messages and the error summary
 // labels. The SEO labels and messages are reused by the SEO panel.
 var (
@@ -1385,7 +1397,7 @@ func (a *Admin) handleEntityCreate(w http.ResponseWriter, r *http.Request) {
 		a.serverErrorT(w, r, msgEntitiesCreateFail, err)
 		return
 	}
-	msg, kind := "Entity created.", "success"
+	msg, kind := a.T(r, msgEntitiesCreated), "success"
 	if notes := a.afterSave(r, p, created, sc, created.Status); len(notes) > 0 {
 		msg, kind = msg+" "+notes.String(), notes.createKind()
 	}
@@ -1443,7 +1455,7 @@ func (a *Admin) resolveAuthor(r *http.Request, sc *entity.EntitySchema, p *poste
 		b, err := c.Authors.Resolve(r.Context(), p.f.NewAuthor)
 		if err != nil {
 			a.logger().Error("create author failed", "err", err)
-			p.authorNote = saveNote{text: "The new author could not be created, so the author was left as it was.", failed: true}
+			p.authorNote = saveNote{text: a.T(r, msgEntitiesAuthorNote), failed: true}
 			return bylineChoice{}
 		}
 		return bylineChoice{set: true, person: b.PersonID, org: b.Org}
@@ -1508,7 +1520,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 		if err == nil && (before != entity.StatusScheduled || e.PublishedAt == nil || !e.PublishedAt.Equal(at)) {
 			actx := a.entityAuditCtx(r, map[string]any{"schema": sc.Slug, "from": string(before), "to": string(want)})
 			if _, err := c.Entities.ScheduleEntity(actx, e.ID, actorID(r), at); errors.Is(err, entity.ErrSentForReview) {
-				notes = append(notes, saveNote{text: reviewSentNote, sent: true})
+				notes = append(notes, saveNote{text: a.T(r, msgEntitiesReviewSent), sent: true})
 			} else if err != nil {
 				notes = append(notes, a.statusNote(r, err))
 			}
@@ -1516,7 +1528,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 	case want != before && entity.ValidStatus(want):
 		actx := a.entityAuditCtx(r, map[string]any{"schema": sc.Slug, "from": string(before)})
 		if _, err := c.Entities.UpdateEntityStatus(actx, e.ID, actorID(r), want); errors.Is(err, entity.ErrSentForReview) {
-			notes = append(notes, saveNote{text: reviewSentNote, sent: true})
+			notes = append(notes, saveNote{text: a.T(r, msgEntitiesReviewSent), sent: true})
 		} else if err != nil {
 			notes = append(notes, a.statusNote(r, err))
 		}
@@ -1543,7 +1555,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 		}
 		if len(created) > 0 {
 			if !a.can(ctx, authz.ActionTermManage) {
-				notes = append(notes, saveNote{text: "Only owners can create terms."})
+				notes = append(notes, saveNote{text: a.T(r, msgEntitiesTermsOwnerOnly)})
 				created = nil
 			}
 		}
@@ -1553,9 +1565,9 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 			case err == nil:
 				ids = append(ids, t.ID)
 			case errors.Is(err, taxonomy.ErrTermSlugConflict):
-				notes = append(notes, saveNote{text: "The term “" + nt.Name + "” already exists: tick it in the list."})
+				notes = append(notes, saveNote{text: a.T(r, msgEntitiesTermExists, i18n.A("name", nt.Name))})
 			default:
-				notes = append(notes, saveNote{text: "The new term could not be created.", failed: true})
+				notes = append(notes, saveNote{text: a.T(r, msgEntitiesTermCreateFail), failed: true})
 			}
 		}
 		if err := c.Terms.ReplaceEntityTerms(ctx, e.ID, ids); err != nil {
@@ -1563,7 +1575,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 				notes = append(notes, saveNote{text: a.T(r, msgBranchLiveOnly)})
 			} else {
 				a.logger().Error("replace entity terms failed", "err", err)
-				notes = append(notes, saveNote{text: "The terms could not be saved.", failed: true})
+				notes = append(notes, saveNote{text: a.T(r, msgEntitiesTermsSaveFail), failed: true})
 			}
 		}
 	}
@@ -1575,7 +1587,7 @@ func (a *Admin) statusNote(r *http.Request, err error) saveNote {
 	if errors.Is(err, ErrBranchUnsupported) {
 		return saveNote{text: a.T(r, msgBranchLiveOnly)}
 	}
-	return saveNote{text: "The status could not be set: " + entityErrorText(err), failed: true}
+	return saveNote{text: a.T(r, msgEntitiesStatusSetFail, i18n.A("reason", entityErrorText(err))), failed: true}
 }
 
 func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
@@ -1663,10 +1675,10 @@ func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated.PublishedAt = e.PublishedAt
-	msg := "Saved."
+	msg := a.T(r, msgEntitiesSaved)
 	kind := "success"
 	if notes := a.afterSave(r, p, updated, sc, e.Status); len(notes) > 0 {
-		msg, kind = "Saved. "+notes.String(), notes.saveKind()
+		msg, kind = msg+" "+notes.String(), notes.saveKind()
 	}
 	if updated.TookOwnership {
 		msg += " " + a.tookOverNote(r, e.ID)
