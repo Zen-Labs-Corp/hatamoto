@@ -4,6 +4,9 @@
 // `pattern` and `tokens`), the one source the server validates with. Run: node --test scripts/admin-qa/unit/builder-controls.test.mjs
 
 import { COLOUR_NAME } from "@hm/builder/colournames";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 /** Units a length control may offer; which of them a key accepts is probed from the entry's own pattern. */
 const UNITS = ["px", "rem", "em", "%", "vh", "vw", "deg"];
@@ -167,9 +170,9 @@ export function rowState({ own = null, inh = null, presetVal = null, presetState
  */
 export function sourceOf(s) {
   const given = (v) => v !== null && v !== undefined;
-  if (s.source === "local") return given(s.classValue) && s.classValue !== s.value ? { kind: "custom", text: "Custom value" } : { kind: "set", text: "Set here" };
-  if (s.source === "preset") return { kind: "class", text: `From class .${s.from}`.trim() };
-  if (s.source === "inherited") return { kind: "inherited", text: `Inherited from ${s.from}`.trim() };
+  if (s.source === "local") return given(s.classValue) && s.classValue !== s.value ? { kind: "custom", text: tx(bsT(), "admin.js.bs_co_custom_value", "Custom value") } : { kind: "set", text: tx(bsT(), "admin.js.bs_co_set_here", "Set here") };
+  if (s.source === "preset") return { kind: "class", text: tx(bsT(), "admin.js.bs_co_from_class", "From class .{name}", { name: s.from }).trim() };
+  if (s.source === "inherited") return { kind: "inherited", text: tx(bsT(), "admin.js.bs_co_inherited_from", "Inherited from {from}", { from: s.from }).trim() };
   return { kind: "none", text: "" };
 }
 export const sourceLabel = (s) => sourceOf(s).text;
@@ -230,8 +233,11 @@ export function pushRecent(user, hex, storage = globalThis.localStorage) {
 /** A token's option label: "Spacing 4 (1rem)", "Font size 2xl (2rem)", else the plain name. */
 export function tokenLabel(entry, name, palette) {
   const step = name.startsWith("space-") ? name.slice(6) : null;
-  if (entry?.kind === "space" && step !== null) return `Spacing ${step} (${palette?.space?.[step] ?? ""})`.replace(" ()", "");
-  if (entry?.kind === "fs" && palette?.fs?.[name]) return `Font size ${name} (${palette.fs[name]})`;
+  if (entry?.kind === "space" && step !== null) {
+    const value = palette?.space?.[step] ?? "";
+    return value === "" ? tx(bsT(), "admin.js.bs_co_spacing_step", "Spacing {step}", { step }) : tx(bsT(), "admin.js.bs_co_spacing_step_value", "Spacing {step} ({value})", { step, value });
+  }
+  if (entry?.kind === "fs" && palette?.fs?.[name]) return tx(bsT(), "admin.js.bs_co_font_size_value", "Font size {name} ({value})", { name, value: palette.fs[name] });
   return name;
 }
 

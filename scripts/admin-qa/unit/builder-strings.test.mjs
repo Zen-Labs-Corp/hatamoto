@@ -87,6 +87,9 @@ const pack = {
   "admin.js.bs_bp_at": "[p] {state} @ {device}",
   "admin.js.bs_bp_device_max": "[p] {device} max {px}",
   "admin.js.bs_sn_pt": "[p] pt",
+  "admin.js.bs_co_inherited_from": "[p] from {from}",
+  "admin.js.bs_co_spacing_step_value": "[p] space {step} = {value}",
+  "admin.js.bs_cu_aria_none": "[p] {name} none",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -365,7 +368,19 @@ test("breakpoint, state and base property names read the pack at call time", asy
   }
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp"];
+test("source chips and token labels read the pack", async () => {
+  const { sourceOf, tokenLabel } = await import(new URL("../../../backend/web/admin/js/builder/controls.js", import.meta.url));
+  assert.equal(sourceOf({ source: "inherited", from: "X" }).text, "[p] from X");
+  assert.equal(sourceOf({ source: "local", value: 1 }).text, "Set here");
+  assert.equal(tokenLabel({ kind: "space" }, "space-4", { space: { 4: "1rem" } }), "[p] space 4 = 1rem");
+  assert.equal(tokenLabel({ kind: "space" }, "space-4", { space: {} }), "Spacing 4");
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/controlsui.js", import.meta.url), "utf8");
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_cu_aria_none", "{name}, None, not set"'));
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_cu_reset", "Reset {name}"'));
+  assert.ok(src.includes('const lowerEn = (s) => (bsT()?.dataset?.hmT ? s : s.toLowerCase());'));
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

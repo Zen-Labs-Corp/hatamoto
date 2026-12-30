@@ -4,7 +4,12 @@
 // The decision itself (rowState, sourceOf) is the pure controls.js.
 import { h, actButton, chip } from "@hm/builder/dom";
 import { attachScrub } from "@hm/builder/scrub";
+import { tx } from "@hm/shelllogic";
 import { sourceOf, probe, splitValue, joinValue, boundsFor, stepFor, stepValue, tokenOrder, tokenLabel, hexFor, loadRecent, pushRecent } from "@hm/builder/controls";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
+/** English lowercases a property name inside a sentence; a pack's name keeps its own case (the owner exists only under a pack). */
+const lowerEn = (s) => (bsT()?.dataset?.hmT ? s : s.toLowerCase());
 
 /**
  * row({id, name, label, body, status, note, onReset, scrub}) -> {el, reset, paint(state)}.
@@ -20,7 +25,7 @@ export function row({ id, name, label, body, status, note, onReset, scrub, compa
   if (scrub) scrubLabel(label, { id, name, ...scrub });
   const dot = h("span", { class: "hm-bs-dot", "aria-hidden": "true" });
   const src = chip("", { class: "hm-bs-src", hidden: true });
-  const reset = actButton("", { class: "hm-bs-reset", "aria-label": `Reset ${name}`, "aria-describedby": `${id}-s`, onclick: onReset });
+  const reset = actButton("", { class: "hm-bs-reset", "aria-label": tx(bsT(), "admin.js.bs_cu_reset", "Reset {name}", { name }), "aria-describedby": `${id}-s`, onclick: onReset });
   const line = compact && h("div", { class: "hm-bs-fld hm-bs-fill" }, ...compact, reset);
   const el = compact ? h("div", { class: "hm-field hm-bs-field hm-bs-fillrow" }, line, ...body, src, status, note) : h("div", { class: "hm-field hm-bs-field" }, h("div", { class: "hm-bs-head" }, dot, label, reset), ...body, src, status, note);
   return {
@@ -44,7 +49,7 @@ export const tplIcon = (name) => document.querySelector?.("template[data-hm-bs-i
 export function shortLabel(label, name, short) {
   if (!short || short === name) return;
   label.textContent = "";
-  label.append(h("span", { text: short }), h("span", { class: "hm-visually-hidden", text: ` ${name.toLowerCase()}` }));
+  label.append(h("span", { text: short }), h("span", { class: "hm-visually-hidden", text: ` ${lowerEn(name)}` }));
 }
 
 /**
@@ -53,7 +58,7 @@ export function shortLabel(label, name, short) {
  */
 function scrubLabel(label, { id, name, get, apply, step, bounds, short }) {
   label.classList.add("hm-bs-scrub");
-  label.setAttribute("title", "Drag to change");
+  label.setAttribute("title", tx(bsT(), "admin.js.bs_cu_drag", "Drag to change"));
   shortLabel(label, name, short);
   attachScrub(label, { axis: "h", get, apply, step, bounds, session: `ls:${id}` });
 }
@@ -77,13 +82,13 @@ export function lengthControl({ id, entry, name, palette, describe, apply, inlin
   let shown = ""; // what an unset field shows as its placeholder (inherited or from the preset): arrow keys start from it
   const tokens = tokenOrder(entry, palette);
   const tok = tokens.length
-    ? h("select", { class: "hm-field__control hm-bs-ctl hm-bs-tok", "aria-label": `${name} site size`, "aria-describedby": describe }, h("option", { value: "", text: "Custom" }), ...tokens.map((t) => h("option", { value: t, text: tokenLabel(entry, t, palette) })))
+    ? h("select", { class: "hm-field__control hm-bs-ctl hm-bs-tok", "aria-label": tx(bsT(), "admin.js.bs_cu_site_size", "{name} site size", { name }), "aria-describedby": describe }, h("option", { value: "", text: tx(bsT(), "admin.js.bs_st_custom", "Custom") }), ...tokens.map((t) => h("option", { value: t, text: tokenLabel(entry, t, palette) })))
     : null;
   const num = h("input", { id, class: "hm-field__control hm-bs-ctl hm-bs-num", type: "number", step: String(stepFor(entry, unit)), autocomplete: "off", "aria-describedby": describe });
   const sel = options.length
-    ? h("select", { class: "hm-field__control hm-bs-ctl hm-bs-unit", "aria-label": `${name} unit`, disabled: options.length === 1 }, ...options.map((u) => h("option", { value: u, text: u })))
+    ? h("select", { class: "hm-field__control hm-bs-ctl hm-bs-unit", "aria-label": tx(bsT(), "admin.js.bs_cu_unit", "{name} unit", { name }), disabled: options.length === 1 }, ...options.map((u) => h("option", { value: u, text: u })))
     : null;
-  const slider = h("input", { type: "range", class: "hm-bs-slider", "aria-label": `${name} slider` });
+  const slider = h("input", { type: "range", class: "hm-bs-slider", "aria-label": tx(bsT(), "admin.js.bs_cu_slider", "{name} slider", { name }) });
   const el = h("div", { class: "hm-bs-len" }, tok, h("div", { class: "hm-bs-len__n" }, num, sel), slider);
 
   const join = (n, u = unit) => joinValue({ kind: "num", num: n, unit: u });
@@ -99,13 +104,13 @@ export function lengthControl({ id, entry, name, palette, describe, apply, inlin
     if (s.kind === "num" && s.num !== "" && (s.unit !== "" || p.bare)) unit = s.unit; // a bare "0" says no unit: keep the key's own
     if (tok) tok.value = s.kind === "token" ? s.token : "";
     if (s.kind === "custom" && tok) {
-      custom = h("option", { value: s.raw, text: `${s.raw} (custom)` });
+      custom = h("option", { value: s.raw, text: tx(bsT(), "admin.js.bs_st_custom_value", "{value} (custom)", { value: s.raw }) });
       tok.append(custom);
       tok.value = s.raw;
     }
     shown = inherited === null ? "" : String(inherited);
-    num.placeholder = s.kind === "custom" && !tok ? `${s.raw} (custom)` : shown;
-    if (sel) sel.value = s.kind === "auto" ? "auto" : options.includes(unit) ? unit : (options[0] ?? "");
+    num.placeholder = s.kind === "custom" && !tok ? tx(bsT(), "admin.js.bs_st_custom_value", "{value} (custom)", { value: s.raw }) : shown;
+    if (sel) sel.value = s.kind === "auto" ? s.kind : options.includes(unit) ? unit : (options[0] ?? "");
     num.value = s.kind === "num" ? s.num : "";
     num.disabled = s.kind === "auto";
     fit();
@@ -219,7 +224,7 @@ function inlineLength({ id, entry, name, palette, describe, apply, short, scrub 
  */
 export function stopSlider({ name, options, apply }) {
   let session = null;
-  const el = h("input", { type: "range", class: "hm-bs-slider", min: "0", max: String(options.length - 1), step: "1", "aria-label": `${name} slider` });
+  const el = h("input", { type: "range", class: "hm-bs-slider", min: "0", max: String(options.length - 1), step: "1", "aria-label": tx(bsT(), "admin.js.bs_cu_slider", "{name} slider", { name }) });
   const text = () => el.setAttribute("aria-valuetext", options[Number(el.value)] ?? "");
   const drag = (final) => () => {
     text();
@@ -259,19 +264,19 @@ export function colourControl({ id, entry, name, palette, describe, apply, user 
   const popId = `hm-bs-pop${id}`;
   let session = null;
   const paintSw = (node, css) => (css ? node.style.setProperty("--hm-bs-sw", css) : node.style.removeProperty("--hm-bs-sw"));
-  const swatch = h("button", { type: "button", id, class: "hm-bs-swatch", popovertarget: popId, "aria-expanded": "false", "aria-describedby": describe }, h("span", { class: "hm-bs-none", "aria-hidden": "true", text: "None" }));
-  const err = h("p", { class: "hm-bs-err", id: `${id}-pe`, hidden: true, text: "Use a palette colour or a hex value like #1e293b." });
-  const hex = h("input", { type: "text", class: "hm-field__control hm-bs-ctl hm-bs-hex", autocomplete: "off", spellcheck: "false", placeholder: "#rrggbb", "aria-label": "Hex colour", "aria-describedby": `${id}-pe` });
-  const native = h("input", { type: "color", class: "hm-bs-native", "aria-label": "Custom colour" });
-  const clear = actButton("Clear");
+  const swatch = h("button", { type: "button", id, class: "hm-bs-swatch", popovertarget: popId, "aria-expanded": "false", "aria-describedby": describe }, h("span", { class: "hm-bs-none", "aria-hidden": "true", text: tx(bsT(), "admin.js.bs_st_none", "None") }));
+  const err = h("p", { class: "hm-bs-err", id: `${id}-pe`, hidden: true, text: tx(bsT(), "admin.js.bs_st_err_color", "Use a palette colour or a hex value like #1e293b.") });
+  const hex = h("input", { type: "text", class: "hm-field__control hm-bs-ctl hm-bs-hex", autocomplete: "off", spellcheck: "false", placeholder: "#rrggbb", "aria-label": tx(bsT(), "admin.js.bs_cu_hex", "Hex colour"), "aria-describedby": `${id}-pe` });
+  const native = h("input", { type: "color", class: "hm-bs-native", "aria-label": tx(bsT(), "admin.js.bs_cu_custom_colour", "Custom colour") });
+  const clear = actButton(tx(bsT(), "admin.js.bs_cu_clear", "Clear"));
   const recentList = h("div", { class: "hm-bs-recent__l" });
-  const recent = h("div", { class: "hm-bs-recent", hidden: true }, h("p", { class: "hm-bs-pal__t", text: "Recent" }), recentList);
+  const recent = h("div", { class: "hm-bs-recent", hidden: true }, h("p", { class: "hm-bs-pal__t", text: tx(bsT(), "admin.js.bs_cu_recent", "Recent") }), recentList);
   const paintRecent = () => {
     const list = loadRecent(user);
     recent.hidden = !list.length;
     recentList.replaceChildren(
       ...list.map((c) => {
-        const b = h("button", { type: "button", class: "hm-bs-copt hm-bs-copt--sw", "aria-label": `Recent colour ${c}`, title: c });
+        const b = h("button", { type: "button", class: "hm-bs-copt hm-bs-copt--sw", "aria-label": tx(bsT(), "admin.js.bs_cu_recent_colour", "Recent colour {colour}", { colour: c }), title: c });
         paintSw(b, c);
         b.addEventListener("click", () => take(c) && close());
         return b;
@@ -279,8 +284,8 @@ export function colourControl({ id, entry, name, palette, describe, apply, user 
     );
   };
   const remember = (v) => /^#[0-9a-f]{3,8}$/i.test(v ?? "") && (pushRecent(user, v), paintRecent());
-  const site = onEditSiteColours ? actButton("Edit site colours", { class: "hm-bs-site", onclick: () => (close(), onEditSiteColours()) }) : null;
-  const noneLabel = h("span", { class: "hm-bs-none-l hm-muted", text: "None" });
+  const site = onEditSiteColours ? actButton(tx(bsT(), "admin.js.bs_cu_edit_site_colours", "Edit site colours"), { class: "hm-bs-site", onclick: () => (close(), onEditSiteColours()) }) : null;
+  const noneLabel = h("span", { class: "hm-bs-none-l hm-muted", text: tx(bsT(), "admin.js.bs_st_none", "None") });
   const text = h("span", { class: "hm-bs-colour__t", "aria-hidden": "true" }); // the swatch's colour or token name, for a one-line row (the swatch button names it for a screen reader)
   text.addEventListener("click", () => swatch.click());
   const opts = palette.colors.map((c) => {
@@ -288,12 +293,12 @@ export function colourControl({ id, entry, name, palette, describe, apply, user 
     paintSw(dot, c.hex || c.css);
     return { c, b: h("button", { type: "button", class: "hm-bs-copt", "aria-pressed": "false", title: `${c.label ?? c.name} ${c.hex}`.trim() }, dot, h("span", { text: c.label ?? c.name }), h("span", { class: "hm-muted", text: c.hex })) };
   });
-  const panel = h("div", { class: "hm-popover-panel", id: popId, popover: "auto", role: "dialog", "aria-label": `${name} colour` },
+  const panel = h("div", { class: "hm-popover-panel", id: popId, popover: "auto", role: "dialog", "aria-label": tx(bsT(), "admin.js.bs_cu_colour_dialog", "{name} colour", { name }) },
     h("div", { class: "hm-popover-panel__body" },
-      h("p", { class: "hm-bs-pal__t", text: "Site colours" }),
+      h("p", { class: "hm-bs-pal__t", text: tx(bsT(), "admin.js.bs_cu_site_colours", "Site colours") }),
       h("div", { class: "hm-bs-copts" }, ...opts.map((o) => o.b)),
       recent,
-      h("label", { class: "hm-bs-custom" }, h("span", { text: "Custom" }), noneLabel, native),
+      h("label", { class: "hm-bs-custom" }, h("span", { text: tx(bsT(), "admin.js.bs_st_custom", "Custom") }), noneLabel, native),
       hex, err, clear, site));
   const el = h("div", { class: "hm-bs-colour" }, swatch, panel);
 
@@ -310,11 +315,12 @@ export function colourControl({ id, entry, name, palette, describe, apply, user 
     const token = v !== null && Object.hasOwn(entry.tokens ?? {}, v) ? v : null;
     const resolved = token ? (palette.colors.find((c) => c.name === token)?.hex ?? "") : (v ?? "");
     paintSw(swatch, resolved || null);
-    text.textContent = v === null ? "None" : token ? (palette.colors.find((c) => c.name === token)?.label ?? token) : (resolved || v);
+    text.textContent = v === null ? tx(bsT(), "admin.js.bs_st_none", "None") : token ? (palette.colors.find((c) => c.name === token)?.label ?? token) : (resolved || v);
     text.toggleAttribute("data-none", v === null);
     swatch.toggleAttribute("data-empty", !resolved);
     swatch.toggleAttribute("data-none", v === null); // the word None is shown only when the name says so too
-    swatch.setAttribute("aria-label", v === null ? `${name}, None, not set` : `${name}, ${token ? (palette.colors.find((c) => c.name === token)?.label ?? token) : "custom"}, ${resolved || v}${own === null ? ", inherited" : ""}`);
+    const colour = v === null ? "" : token ? (palette.colors.find((c) => c.name === token)?.label ?? token) : tx(bsT(), "admin.js.bs_cu_custom", "custom");
+    swatch.setAttribute("aria-label", v === null ? tx(bsT(), "admin.js.bs_cu_aria_none", "{name}, None, not set", { name }) : own === null ? tx(bsT(), "admin.js.bs_cu_aria_inherited", "{name}, {colour}, {value}, inherited", { name, colour, value: resolved || v }) : tx(bsT(), "admin.js.bs_cu_aria_set", "{name}, {colour}, {value}", { name, colour, value: resolved || v }));
     for (const { c, b } of opts) b.setAttribute("aria-pressed", String(own === c.name));
     native.value = hexFor(v, palette) || "#000000";
     native.toggleAttribute("data-empty", own === null || !!token);
