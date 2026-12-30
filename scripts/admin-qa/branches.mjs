@@ -140,10 +140,11 @@ await p.setViewportSize(sizes[1440]);
 
 // Review (A2): the same pages change on Live, so each branch change conflicts. Three pages: Keep branch, Take live, Edit.
 await p.goto(`${base}${admin}/entities`);
-const hrefs = [...new Set(await p.locator(`main a[href*="/entities/"]`).evaluateAll((as) => as.map((a) => a.getAttribute("href"))))]
-  .filter((h) => /\/entities\/[0-9a-f-]{36}/.test(h))
-  .map((h) => h.match(/\/entities\/([0-9a-f-]{36})/)[1]);
-const ids = [pageId, ...hrefs.filter((i) => i !== pageId)].slice(0, 3);
+// One id per entry: a row links to the same entry more than once.
+const listed = (await p.locator(`main a[href*="/entities/"]`).evaluateAll((as) => as.map((a) => a.getAttribute("href"))))
+  .map((h) => h.match(/\/entities\/([0-9a-f-]{36})/)?.[1])
+  .filter(Boolean);
+const ids = [...new Set([pageId, ...listed])].slice(0, 3);
 const live = await session(OWNER); // its own session, so it stays on Live
 for (const [i, id] of ids.entries()) {
   if (i > 0) {
