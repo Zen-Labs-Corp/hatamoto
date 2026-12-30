@@ -19,6 +19,8 @@ import (
 // Admin text of the settings forms on a branch.
 var (
 	msgSettingChanged   = i18n.AM("admin.branch.settings.changed", "Changed on branch")
+	_                   = i18n.AM("admin.branch.settings.live", "Live: {value}")
+	_                   = i18n.AM("admin.branch.settings.reset", "Reset")
 	msgSettingResetDone = i18n.AM("admin.branch.settings.reset_done", "Reset to live.")
 	msgSavedToBranch    = i18n.AM("admin.branch.settings.saved", "Saved to branch.")
 )
