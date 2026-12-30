@@ -1,10 +1,10 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title (tr $ "admin.sections.template")) "CSRF" $.CSRF "V" $}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{adminPath}}/theme/templates/{{.ID}}" class="hm-cardform">
 {{template "hm/card-start" dict}}
 {{template "hm/csrf" $}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "255" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "255" "autocomplete" "off") "V" $}}
 {{template "hm/field" dict "ID" "description" "Name" "description" "Label" (tr $ "admin.common.description") "Control" "textarea" "Rows" 3 "Value" .Description "Error" (index .Errors "description")}}
 {{template "hm/field" dict "ID" "tags" "Name" "tags" "Label" (tr $ "admin.common.tags") "Value" .Tags "Help" (tr $ "admin.sections.tags_help") "Error" (index .Errors "tags") "Attrs" (attrmap "autocomplete" "off")}}
 <p class="hm-muted">{{if .Layout}}{{tr $ "admin.sections.layout_kind"}}{{else}}{{tr $ "admin.sections.section_type"}} <code>{{.Type}}</code>{{end}} · {{tr $ "admin.sections.used" .Used}}. {{tr $ "admin.sections.rebuild_hint"}}</p>

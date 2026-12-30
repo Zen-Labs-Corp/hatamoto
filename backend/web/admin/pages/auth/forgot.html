@@ -12,7 +12,7 @@
 {{else}}<p class="hm-muted">{{tr $ "admin.auth.forgot_intro"}}</p>
 <form method="post" action="{{adminPath}}/forgot" class="hm-stack hm-bare__form">
 {{template "hm/csrf" $}}
-{{template "hm/field" dict "ID" "email" "Name" "email" "Label" (tr $ "admin.common.email") "Type" "email" "Value" .Email "Required" true "Attrs" (attrmap "autocomplete" "email" "autofocus" "autofocus")}}
+{{template "hm/field" dict "ID" "email" "Name" "email" "Label" (tr $ "admin.common.email") "Type" "email" "Value" .Email "Required" true "Attrs" (attrmap "autocomplete" "email" "autofocus" "autofocus") "V" $}}
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" (tr $ "admin.auth.send_link") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}

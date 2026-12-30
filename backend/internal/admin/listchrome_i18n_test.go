@@ -2,14 +2,20 @@ package admin
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"html/template"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/sectiontemplate"
 )
 
 func pseudoL(t *testing.T) i18n.Localizer {
@@ -312,4 +318,44 @@ func TestFormChromeFollowsLanguage(t *testing.T) {
 	if b := renderChrome(t, g, "hm/danger-confirm", dc); !strings.Contains(b, "Cancel") || strings.Contains(b, chromeWant("Cancel")) {
 		t.Error("danger card: English Cancel lost")
 	}
+}
+
+func TestConvertedPagesCarryChromeLanguage(t *testing.T) {
+	// Sign-in: the Required markers follow the default language.
+	ag := newAuthRig(t, true)
+	pseudoDefault(t, ag.rig)
+	wantAll(t, ag.do("GET", "/admin/login", "", nil, nil).Body.String(), "Required")
+	en := newAuthRig(t, true).do("GET", "/admin/login", "", nil, nil).Body.String()
+	if !strings.Contains(en, "Required") || strings.Contains(en, i18ntest.Pseudo("Required")) {
+		t.Error("English sign-in lost its Required marker")
+	}
+
+	// Theme > Templates: the list table, the edit form errors, the confirm page.
+	fs := &fakeSections{m: map[uuid.UUID]*sectiontemplate.SectionTemplate{}}
+	tmpl := &sectiontemplate.SectionTemplate{ID: uuid.New(), Name: "Hero with CTA", SectionType: "hero", Content: jsontext.Value(`{"heading":"Hi"}`), UpdatedAt: time.Now()}
+	fs.m[tmpl.ID] = tmpl
+	g := newRig(t, func(d *Deps) { d.Growth.Sections = fs })
+	pseudoDefault(t, g)
+	wantAll(t, g.do("GET", "/admin/theme/templates", "owner-token", nil, nil).Body.String(), "Apply filters", "Loading results")
+	u := "/admin/theme/templates/" + tmpl.ID.String()
+	rec := g.do("POST", u, "owner-token", url.Values{"name": {""}}, nil)
+	if rec.Code != 422 {
+		t.Fatalf("blank name = %d", rec.Code)
+	}
+	wantAll(t, rec.Body.String(), "Required", "There is a problem with this form")
+	wantAll(t, g.do("GET", u+"/delete", "owner-token", nil, nil).Body.String(), "Cancel")
+}
+
+func TestConvertedHistoryTableCarriesChromeLanguage(t *testing.T) {
+	h := &fakeHistory{earliest: time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)}
+	g := newRig(t, func(d *Deps) {
+		d.History = h
+		d.AsOfLink = fakeAsOfLink
+	})
+	pseudoDefault(t, g)
+	h.page = history.TimelinePage{Changes: []history.Change{
+		{Kind: history.KindMenuItem, Verb: history.VerbAdded, At: time.Date(2026, 3, 13, 16, 0, 0, 0, time.UTC), Label: "Contact", Count: 3},
+	}}
+	body := g.do("GET", "/admin/history", "owner-token", nil, nil).Body.String()
+	wantAll(t, body, "Apply filters", "Loading results")
 }

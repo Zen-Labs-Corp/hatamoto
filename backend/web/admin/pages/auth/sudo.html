@@ -8,8 +8,8 @@
 {{if .Resubmit}}<input type="hidden" name="resubmit" value="1">{{end}}
 {{with .Notice}}<div id="sudo-notice">{{template "hm/flash" (dict "Kind" .Kind "Message" .Message "Inline" true)}}</div>{{end}}
 {{with .Status}}<div id="sudo-status">{{template "hm/flash" (dict "Kind" .Kind "Message" .Message "Inline" true)}}</div>{{end}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.common.password") "Type" "password" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "current-password" "autofocus" "autofocus" "aria-describedby" "sudo-status") (attrmap "autocomplete" "current-password" "autofocus" "autofocus"))}}
-{{if .HasSecondFactor}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" (tr $ "admin.sudo.code_label") "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "aria-describedby" "sudo-status") (attrmap "autocomplete" "one-time-code" "inputmode" "numeric"))}}{{end}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.common.password") "Type" "password" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "current-password" "autofocus" "autofocus" "aria-describedby" "sudo-status") (attrmap "autocomplete" "current-password" "autofocus" "autofocus")) "V" $}}
+{{if .HasSecondFactor}}{{template "hm/field" dict "ID" "code" "Name" "code" "Label" (tr $ "admin.sudo.code_label") "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "one-time-code" "inputmode" "numeric" "aria-describedby" "sudo-status") (attrmap "autocomplete" "one-time-code" "inputmode" "numeric")) "V" $}}{{end}}
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Href" .Home}}
 {{template "hm/button" dict "Label" (tr $ "admin.common.confirm") "Variant" "primary" "Type" "submit"}}
