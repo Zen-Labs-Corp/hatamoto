@@ -1,0 +1,13 @@
+{
+  "name": "community-settings",
+  "version": "1.0.0",
+  "kit": 1,
+  "sdk": "^0.27",
+  "title": "Community settings",
+  "description": "A kit that sets plugin and theme settings.",
+  "requires": ["kit.plugin-settings", "kit.theme-settings"],
+  "plugins": [{"name": "community-plug", "range": "^1", "grant": "all"}],
+  "themes": [{"name": "community-look", "range": "^1"}],
+  "plugin_settings": {"community-plug": {"greeting": "Hello", "per_page": 20}},
+  "theme_settings": {"community-look": {"members_links": true}}
+}

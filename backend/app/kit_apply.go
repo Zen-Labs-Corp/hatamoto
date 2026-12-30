@@ -21,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/kit"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/server"
 	"hatamoto.dev/core/internal/siteaccess"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -39,7 +40,11 @@ func kitDeps(ctx context.Context, m *packages.Manager, db *database.DB, logger *
 	repo.SetAuditTx(auditlog.TxHook(logger))
 	ents := entity.NewService(entity.NewPostgresSchemaRepository(db), repo, logger)
 	ents.URLRegistry().SetLocales(sites.LocaleSource())
-	secret, _ := serverSecret() // only the commenter keys use it; kits never read them
+	secret, _ := serverSecret() // the commenter keys and plugin settings use it; no secret, no plugin settings
+	var pluginSettings *pluginhost.SettingsStore
+	if secret != "" {
+		pluginSettings = pluginhost.NewSettingsStore(db.Pool(), pluginhost.SettingsKey(secret), logger)
+	}
 	comments := comment.New(db, secret, logger)
 	address := func(ctx context.Context) string {
 		if b := strings.TrimRight(strings.TrimSpace(cfg.PublicSite.BaseURL), "/"); b != "" {
@@ -53,7 +58,7 @@ func kitDeps(ctx context.Context, m *packages.Manager, db *database.DB, logger *
 	return kit.Wire(kit.Services{
 		Manager: m, Entities: ents, Menus: menu.NewService(menu.NewPostgresRepository(db), logger),
 		Forms: form.NewService(form.NewPostgresRepository(db), logger),
-		Site:  sites, Comments: comments, SchemaComments: server.KitSchemaComments(comments, db, ents), Pool: db.Pool(), Address: address, Log: logger,
+		Site:  sites, Comments: comments, SchemaComments: server.KitSchemaComments(comments, db, ents), PluginSettings: pluginSettings, Pool: db.Pool(), Address: address, Log: logger,
 	}), comments, nil
 }
 

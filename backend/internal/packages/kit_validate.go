@@ -2,6 +2,7 @@ package packages
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"maps"
 	"regexp"
 	"slices"
@@ -74,6 +75,12 @@ func (k *Kit) validate() error {
 		return err
 	}
 	if err := k.validateThemeSettings(); err != nil {
+		return err
+	}
+	if err := k.validatePluginSettings(); err != nil {
+		return err
+	}
+	if err := k.validateForceSettings(); err != nil {
 		return err
 	}
 	return k.validateSwitches(schemas, pages)
@@ -323,27 +330,79 @@ func (k *Kit) validateMenus() error {
 // non-empty names and values. Keys and types are checked at plan time against
 // the theme's settings_schema.
 func (k *Kit) validateThemeSettings() error {
-	if len(k.ThemeSettings) == 0 {
+	return k.validateSettings("theme_settings", KitThemeSettingsFeature, "theme", k.ThemeSettings, func(name string) bool {
+		return slices.ContainsFunc(k.Themes, func(t KitTheme) bool { return t.Name == name })
+	})
+}
+
+// validatePluginSettings is validateThemeSettings for plugin_settings.
+func (k *Kit) validatePluginSettings() error {
+	return k.validateSettings("plugin_settings", KitPluginSettingsFeature, "plugin", k.PluginSettings, func(name string) bool {
+		return slices.ContainsFunc(k.Plugins, func(p KitPackage) bool { return p.Name == name })
+	})
+}
+
+func (k *Kit) validateSettings(field, feature, what string, vals map[string]map[string]jsontext.Value, isMember func(string) bool) error {
+	if len(vals) == 0 {
 		return nil
 	}
-	if !slices.Contains(k.Requires, KitThemeSettingsFeature) {
-		return refuse("theme_settings: the kit must list %q in requires", KitThemeSettingsFeature)
+	if !slices.Contains(k.Requires, feature) {
+		return refuse("%s: the kit must list %q in requires", field, feature)
 	}
-	for _, theme := range slices.Sorted(maps.Keys(k.ThemeSettings)) {
-		if !slices.ContainsFunc(k.Themes, func(t KitTheme) bool { return t.Name == theme }) {
-			return refuse("theme_settings: %q is not a theme of this kit", theme)
+	for _, name := range slices.Sorted(maps.Keys(vals)) {
+		if !isMember(name) {
+			return refuse("%s: %q is not a %s of this kit", field, name, what)
 		}
-		vals := k.ThemeSettings[theme]
-		if len(vals) == 0 {
-			return refuse("theme_settings.%s: no settings", theme)
+		set := vals[name]
+		if len(set) == 0 {
+			return refuse("%s.%s: no settings", field, name)
 		}
-		for _, key := range slices.Sorted(maps.Keys(vals)) {
+		for _, key := range slices.Sorted(maps.Keys(set)) {
 			if key == "" {
-				return refuse("theme_settings.%s: a setting name is empty", theme)
+				return refuse("%s.%s: a setting name is empty", field, name)
 			}
-			if string(bytes.TrimSpace(vals[key])) == "null" {
-				return refuse("theme_settings.%s.%s: a value is required, not null", theme, key)
+			if string(bytes.TrimSpace(set[key])) == "null" {
+				return refuse("%s.%s.%s: a value is required, not null", field, name, key)
 			}
+		}
+	}
+	return nil
+}
+
+// validateForceSettings checks every force_settings list: the feature, and
+// that each key is one the kit sets for that package.
+func (k *Kit) validateForceSettings() error {
+	for i, p := range k.Plugins {
+		if err := k.checkForce("plugins["+strconv.Itoa(i)+"]", "plugin_settings", p.Name, p.ForceSettings, k.PluginSettings); err != nil {
+			return err
+		}
+	}
+	for i, t := range k.Themes {
+		if err := k.checkForce("themes["+strconv.Itoa(i)+"]", "theme_settings", t.Name, t.ForceSettings, k.ThemeSettings); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (k *Kit) checkForce(field, section, name string, force []string, vals map[string]map[string]jsontext.Value) error {
+	if len(force) == 0 {
+		return nil
+	}
+	if !slices.Contains(k.Requires, KitPluginSettingsFeature) {
+		return refuse("%s.force_settings: the kit must list %q in requires", field, KitPluginSettingsFeature)
+	}
+	seen := map[string]bool{}
+	for _, key := range force {
+		if key == "" {
+			return refuse("%s.force_settings: a setting name is empty", field)
+		}
+		if seen[key] {
+			return refuse("%s.force_settings: %q is listed twice", field, key)
+		}
+		seen[key] = true
+		if _, ok := vals[name][key]; !ok {
+			return refuse("%s.force_settings: %q is not in %s.%s", field, key, section, name)
 		}
 	}
 	return nil

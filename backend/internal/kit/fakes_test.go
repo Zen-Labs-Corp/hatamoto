@@ -10,6 +10,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -45,7 +46,7 @@ func zipOf(t testing.TB, files map[string]string) []byte {
 
 func pluginZip(t testing.TB, name, version, extra string) []byte {
 	perms := `"db","settings","site.scripts"`
-	if extra != "" { // an entity_schema needs the matching write permission
+	if strings.Contains(extra, "entity_schema") { // an entity_schema needs the matching write permission
 		perms += `,"entities.write.own"`
 	}
 	manifest := fmt.Sprintf(`{"name":%q,"version":%q,"sdk":"^0.27","permissions":[%s]%s}`, name, version, perms, extra)
@@ -133,6 +134,13 @@ type fake struct {
 	themeSettings       map[string]map[string]any
 	noThemeSettings     bool
 	themeSettingsFields []pluginhost.FieldError
+	// pluginSettings is the stored settings per plugin; noPluginSettings leaves
+	// Deps.PluginSettings nil; pluginSettingsFields is what SavePluginSettings
+	// reports; pluginUnreadable makes StoredPluginSettings fail as sealed.
+	pluginSettings       map[string]map[string]any
+	noPluginSettings     bool
+	pluginSettingsFields []pluginhost.FieldError
+	pluginUnreadable     bool
 
 	writes []string
 }
@@ -141,7 +149,7 @@ func newFake(t testing.TB) *fake {
 	f := &fake{
 		t: t, blobs: map[string][]byte{}, installed: map[string]string{}, grants: map[string][]string{},
 		schemas: map[string]*schemaRec{"page": {s: &entity.EntitySchema{ID: uuid.New(), Slug: "page"}}},
-		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, forms: map[string]*form.Form{}, applied: map[string]Applied{}, themeSettings: map[string]map[string]any{},
+		pages:   map[string]*entity.Entity{}, menus: map[string]*menu.Menu{}, forms: map[string]*form.Form{}, applied: map[string]Applied{}, themeSettings: map[string]map[string]any{}, pluginSettings: map[string]map[string]any{},
 		address: "https://example.com", pluginCreates: true,
 	}
 	f.home = &entity.Entity{ID: uuid.New(), Slug: "home", Name: "Site", Attributes: seedAttrs(t, "Site")}
@@ -183,7 +191,32 @@ func (f *fake) deps() Deps {
 	if !f.noThemeSettings {
 		d.ThemeSettings = f
 	}
+	if !f.noPluginSettings {
+		d.PluginSettings = f
+	}
 	return d
+}
+
+// Plugin settings
+
+func (f *fake) StoredPluginSettings(_ context.Context, plugin string) (map[string]any, error) {
+	if f.pluginUnreadable {
+		return nil, ErrSettingsUnreadable
+	}
+	out := maps.Clone(f.pluginSettings[plugin])
+	if out == nil {
+		out = map[string]any{}
+	}
+	return out, nil
+}
+
+func (f *fake) SavePluginSettings(_ context.Context, plugin string, values map[string]any) ([]pluginhost.FieldError, error) {
+	if len(f.pluginSettingsFields) > 0 {
+		return f.pluginSettingsFields, nil
+	}
+	f.write("save plugin settings %s", plugin)
+	f.pluginSettings[plugin] = maps.Clone(values)
+	return nil, nil
 }
 
 // Theme settings

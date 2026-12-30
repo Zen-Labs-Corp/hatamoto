@@ -42,7 +42,7 @@ func TestApplyProgressFollowsTheApplyOrder(t *testing.T) {
 			starts = append(starts, s.Phase)
 		}
 	}
-	want := []string{PhasePlugins, PhaseSchemas, PhaseForms, PhaseMenus, PhaseThemes, PhaseThemeSettings, PhasePages, PhaseSwitches}
+	want := []string{PhasePlugins, PhasePluginSettings, PhaseSchemas, PhaseForms, PhaseMenus, PhaseThemes, PhaseThemeSettings, PhasePages, PhaseSwitches}
 	if !slices.Equal(starts, want) {
 		t.Fatalf("phase starts %v, want %v", starts, want)
 	}

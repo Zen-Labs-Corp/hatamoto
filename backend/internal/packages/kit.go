@@ -24,10 +24,12 @@ type Kit struct {
 	Menus       []KitMenu    `json:"menus,omitzero"`
 	Forms       []KitForm    `json:"forms,omitzero"`
 	// ThemeSettings are values for the settings of the kit's own themes
-	// ({"<theme>": {"<key>": value}}), stored on apply only where the site has
-	// no value yet (docs/KITS.md).
+	// ({"<theme>": {"<key>": value}}), applied by the rules of docs/KITS.md.
 	ThemeSettings map[string]map[string]jsontext.Value `json:"theme_settings,omitzero"`
-	Switches      KitSwitches                          `json:"switches,omitzero"`
+	// PluginSettings are values for the settings of the kit's own plugins
+	// ({"<plugin>": {"<key>": value}}), applied by the rules of docs/KITS.md.
+	PluginSettings map[string]map[string]jsontext.Value `json:"plugin_settings,omitzero"`
+	Switches       KitSwitches                          `json:"switches,omitzero"`
 }
 
 // KitPackage is a plugin a kit asks for.
@@ -35,6 +37,9 @@ type KitPackage struct {
 	Name  string   `json:"name"`
 	Range string   `json:"range"`
 	Grant KitGrant `json:"grant,omitzero"`
+	// ForceSettings are keys of this plugin's plugin_settings that replace a
+	// value changed on the site.
+	ForceSettings []string `json:"force_settings,omitzero"`
 }
 
 // KitGrant is docs/KITS.md `plugins[].grant`: the string "all", a list of
@@ -102,6 +107,9 @@ type KitTheme struct {
 	Name     string `json:"name"`
 	Range    string `json:"range"`
 	Activate bool   `json:"activate,omitzero"`
+	// ForceSettings are keys of this theme's theme_settings that replace a
+	// value changed on the site.
+	ForceSettings []string `json:"force_settings,omitzero"`
 }
 
 // KitSchema is a content type a kit creates.
@@ -162,6 +170,10 @@ const KitAgeConfirmFeature = "site.age-confirm"
 // KitThemeSettingsFeature is the core feature a kit with theme_settings must
 // require.
 const KitThemeSettingsFeature = "kit.theme-settings"
+
+// KitPluginSettingsFeature is the core feature a kit with plugin_settings or
+// force_settings must require.
+const KitPluginSettingsFeature = "kit.plugin-settings"
 
 // KitPageDocFeature is the core feature a kit with pages[].page_doc must
 // require.

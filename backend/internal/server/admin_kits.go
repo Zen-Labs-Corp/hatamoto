@@ -29,7 +29,7 @@ type kitsAdmin struct {
 func (s *Server) newKitsAdmin() *kitsAdmin {
 	deps := kit.Wire(kit.Services{
 		Manager: s.packages, Entities: s.entityService, Menus: s.menuService, Forms: s.formService, Site: s.siteConfig,
-		Comments: s.comments, SchemaComments: s.kitSchemaComments(), Pool: s.db.Pool(), Address: s.kitAddress, Log: s.logger,
+		Comments: s.comments, SchemaComments: s.kitSchemaComments(), PluginSettings: s.pluginSettings, Pool: s.db.Pool(), Address: s.kitAddress, Log: s.logger,
 	})
 	return &kitsAdmin{deps: deps, applied: kit.AppliedStore{Pool: s.db.Pool()}, verify: s.packages.VerifyKit}
 }

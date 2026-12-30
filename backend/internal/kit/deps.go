@@ -3,6 +3,7 @@ package kit
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -116,6 +117,20 @@ type ThemeSettings interface {
 	SaveThemeSettings(ctx context.Context, theme string, values map[string]any) ([]pluginhost.FieldError, error)
 }
 
+// ErrSettingsUnreadable is StoredPluginSettings' error when sealed values
+// cannot be opened with this server secret.
+var ErrSettingsUnreadable = errors.New("kit: stored plugin settings cannot be read with this server secret")
+
+// PluginSettings reads and writes a plugin's stored settings (its Settings tab).
+type PluginSettings interface {
+	// StoredPluginSettings is the plugin's stored settings object without the
+	// schema's defaults (empty, never nil, when none is stored).
+	StoredPluginSettings(ctx context.Context, plugin string) (map[string]any, error)
+	// SavePluginSettings validates values against the installed plugin's
+	// settings_schema and stores them; problems come back as field errors.
+	SavePluginSettings(ctx context.Context, plugin string, values map[string]any) ([]pluginhost.FieldError, error)
+}
+
 // Deps are the services Plan and Apply work on.
 type Deps struct {
 	Packages Packages
@@ -126,7 +141,10 @@ type Deps struct {
 	Forms Forms
 	// ThemeSettings is nil when the site cannot store theme settings (a kit
 	// with theme_settings is refused).
-	ThemeSettings  ThemeSettings
+	ThemeSettings ThemeSettings
+	// PluginSettings is nil when the site cannot store plugin settings (a kit
+	// with plugin_settings is refused).
+	PluginSettings PluginSettings
 	Site           Site
 	Comments       Comments
 	SchemaComments SchemaComments
