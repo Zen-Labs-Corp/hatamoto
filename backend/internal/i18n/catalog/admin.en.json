@@ -275,6 +275,14 @@
       "text": "Apply"
     },
     {
+      "id": "admin.branch.apply_blocked",
+      "text": "This branch changes {group} that you may not change."
+    },
+    {
+      "id": "admin.branch.approve",
+      "text": "Approve"
+    },
+    {
       "id": "admin.branch.back_to_list",
       "text": "All branches"
     },
@@ -381,6 +389,55 @@
       "text": "Conflicts"
     },
     {
+      "id": "admin.branch.count_media",
+      "text": "{n} media files",
+      "plural": {
+        "one": "{n} media file"
+      }
+    },
+    {
+      "id": "admin.branch.count_menus",
+      "text": "{n} menus",
+      "plural": {
+        "one": "{n} menu"
+      }
+    },
+    {
+      "id": "admin.branch.count_pages",
+      "text": "{n} pages",
+      "plural": {
+        "one": "{n} page"
+      }
+    },
+    {
+      "id": "admin.branch.count_redirects",
+      "text": "{n} redirects",
+      "plural": {
+        "one": "{n} redirect"
+      }
+    },
+    {
+      "id": "admin.branch.count_site_settings",
+      "text": "{n} site settings",
+      "plural": {
+        "one": "{n} site setting"
+      }
+    },
+    {
+      "id": "admin.branch.count_terms",
+      "text": "{n} terms",
+      "plural": {
+        "one": "{n} term"
+      }
+    },
+    {
+      "id": "admin.branch.count_theme_settings",
+      "text": "{n} theme settings",
+      "plural": {
+        "one": "{n} theme setting"
+      }
+    },
+    {
       "id": "admin.branch.create",
       "text": "Create branch"
     },
@@ -406,6 +463,88 @@
       "plural": {
         "one": "{n} unchanged field is not shown."
       }
+    },
+    {
+      "id": "admin.branch.discard",
+      "text": "Discard branch"
+    },
+    {
+      "id": "admin.branch.dlg_also_pages",
+      "text": "Pages that use changed entries also change: {n}"
+    },
+    {
+      "id": "admin.branch.dlg_approve_last",
+      "text": "This is the last stage. Approving merges the branch into live."
+    },
+    {
+      "id": "admin.branch.dlg_approve_more",
+      "text": "Approving passes the request to the next stage."
+    },
+    {
+      "id": "admin.branch.dlg_approve_title",
+      "text": "Approve {name}?"
+    },
+    {
+      "id": "admin.branch.dlg_back_body",
+      "text": "The branch opens again for its owner, with your comment. Say what has to change."
+    },
+    {
+      "id": "admin.branch.dlg_back_title",
+      "text": "Send {name} back?"
+    },
+    {
+      "id": "admin.branch.dlg_discard_body",
+      "text": "Discard branch {name}? Its {n} changes are deleted. The audit record stays.",
+      "plural": {
+        "one": "Discard branch {name}? Its {n} change is deleted. The audit record stays."
+      }
+    },
+    {
+      "id": "admin.branch.dlg_discard_title",
+      "text": "Discard this branch?"
+    },
+    {
+      "id": "admin.branch.dlg_merge_counts",
+      "text": "This puts {counts} live."
+    },
+    {
+      "id": "admin.branch.dlg_merge_title",
+      "text": "Merge {name} into live?"
+    },
+    {
+      "id": "admin.branch.dlg_review_body",
+      "text": "The changes go to the reviewers as one request. Nothing goes live until it is approved."
+    },
+    {
+      "id": "admin.branch.dlg_review_title",
+      "text": "Send {name} for review?"
+    },
+    {
+      "id": "admin.branch.dlg_undo_body",
+      "text": "The merged changes come off the live site."
+    },
+    {
+      "id": "admin.branch.dlg_undo_days",
+      "text": "You can undo this for 30 days."
+    },
+    {
+      "id": "admin.branch.dlg_undo_kept",
+      "text": "{kept} changes made on live since the merge stay as they are.",
+      "plural": {
+        "one": "{kept} change made on live since the merge stays as it is."
+      }
+    },
+    {
+      "id": "admin.branch.dlg_undo_title",
+      "text": "Undo the merge of {name}?"
+    },
+    {
+      "id": "admin.branch.dlg_withdraw_body",
+      "text": "The branch opens again. The stages and decisions so far are cleared."
+    },
+    {
+      "id": "admin.branch.dlg_withdraw_title",
+      "text": "Withdraw the request for {name}?"
     },
     {
       "id": "admin.branch.edit_item",
@@ -504,6 +643,34 @@
       "text": "Kept the branch version."
     },
     {
+      "id": "admin.branch.kind_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.branch.kind_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.branch.kind_pages",
+      "text": "Pages"
+    },
+    {
+      "id": "admin.branch.kind_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.branch.kind_site_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.branch.kind_terms",
+      "text": "Terms"
+    },
+    {
+      "id": "admin.branch.kind_theme_settings",
+      "text": "Theme settings"
+    },
+    {
       "id": "admin.branch.list_title",
       "text": "Branches"
     },
@@ -599,12 +766,40 @@
       "text": "Nothing has been saved on this branch yet."
     },
     {
+      "id": "admin.branch.note_discarded",
+      "text": "This branch was discarded."
+    },
+    {
+      "id": "admin.branch.note_in_review",
+      "text": "In review: stage {n} of {total} ({name})"
+    },
+    {
+      "id": "admin.branch.note_merged",
+      "text": "Merged {date} by {name}."
+    },
+    {
+      "id": "admin.branch.note_merged_plain",
+      "text": "Merged {date}."
+    },
+    {
       "id": "admin.branch.note_new",
       "text": "New"
     },
     {
       "id": "admin.branch.note_new_url",
       "text": "New, URL {path}"
+    },
+    {
+      "id": "admin.branch.note_sent_back",
+      "text": "Sent back: {note}"
+    },
+    {
+      "id": "admin.branch.note_undoable",
+      "text": "You can undo the merge until {date}."
+    },
+    {
+      "id": "admin.branch.note_undone",
+      "text": "The merge was undone {date}."
     },
     {
       "id": "admin.branch.on_changed",
@@ -627,6 +822,10 @@
       "text": "{name}, {owner}, {changes}"
     },
     {
+      "id": "admin.branch.owner_only",
+      "text": "Only an owner can merge this branch"
+    },
+    {
       "id": "admin.branch.page_title",
       "text": "Branch"
     },
@@ -645,6 +844,14 @@
     {
       "id": "admin.branch.saved_by",
       "text": "Saved by {name}, {when}"
+    },
+    {
+      "id": "admin.branch.send_back",
+      "text": "Send back"
+    },
+    {
+      "id": "admin.branch.send_review",
+      "text": "Send for review"
     },
     {
       "id": "admin.branch.settings.changed",
@@ -825,6 +1032,14 @@
     {
       "id": "admin.branch.unavailable",
       "text": "That branch is not open."
+    },
+    {
+      "id": "admin.branch.undo",
+      "text": "Undo merge"
+    },
+    {
+      "id": "admin.branch.withdraw",
+      "text": "Withdraw request"
     },
     {
       "id": "admin.callout.dismiss",

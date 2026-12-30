@@ -62,7 +62,8 @@ func branchItemAction(kind changeset.Kind, path string) authz.Action {
 	return authz.ActionEntityPublish
 }
 
-// mayActOnBranchItem reports whether the signed-in user may keep or drop it; the error is a settings target that
+// mayActOnBranchItem reports whether the signed-in user may keep, drop or apply it: an entry delete item also needs
+// entity.delete on the entry. The error is a settings target that
 // does not parse.
 func (a *Admin) mayActOnBranchItem(ctx context.Context, it changeset.BranchItem) (bool, error) {
 	path := ""
@@ -80,7 +81,14 @@ func (a *Admin) mayActOnBranchItem(ctx context.Context, it changeset.BranchItem)
 	var p changeset.EntityPayload
 	_ = payloadOf(&it, &p)
 	obj := authz.Object{Kind: "entity", ID: strings.TrimPrefix(it.Key(), newKeyPrefix), Schema: p.Schema, Locale: p.Locale, Status: p.Status}
-	return a.canObj(ctx, act, obj), nil
+	if !a.canObj(ctx, act, obj) {
+		return false, nil
+	}
+	// Deleting an entry needs entity.delete as well, as the save path does.
+	if it.Op == changeset.OpDelete {
+		return a.canObj(ctx, authz.ActionEntityDelete, obj), nil
+	}
+	return true, nil
 }
 
 // conflictTarget loads the open branch and the item a Keep branch or Take live request names and checks the

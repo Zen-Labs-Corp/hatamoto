@@ -32,6 +32,7 @@ var (
 	msgBranchConfChanged    = i18n.AM("admin.branch.conflict_changed", "Changed on live")
 	msgBranchConfSince      = i18n.AM("admin.branch.conflict_since", "Changed on live since {date}")
 	msgBranchMergeBlocked   = i18n.AP("admin.branch.merge_blocked", "Resolve {n} conflicts first", "one", "Resolve {n} conflict first")
+	msgBranchMergeLabel     = i18n.AM("admin.branch.merge", "Merge into live")
 	msgBranchMergeLater     = i18n.AM("admin.branch.merge_later", "Merging comes in the next release")
 	msgBranchAlsoPages      = i18n.AP("admin.branch.also_pages", "This change also changes {n} pages.", "one", "This change also changes {n} page.")
 	msgBranchAlsoEvery      = i18n.AM("admin.branch.also_every", "It also shows on every page through: {list}.")
@@ -41,7 +42,6 @@ var (
 	msgBranchTakeConfirm    = i18n.AM("admin.branch.take_live_confirm", "The branch change to {label} is lost. Live stays as it is.")
 
 	// Text only the Branch page templates read.
-	_ = i18n.AM("admin.branch.merge", "Merge into live")
 	_ = i18n.AM("admin.branch.group_empty", "No changes of this type.")
 	_ = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
 	_ = i18n.AM("admin.branch.col_field", "Field")

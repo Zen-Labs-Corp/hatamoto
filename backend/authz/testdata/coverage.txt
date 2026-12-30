@@ -182,6 +182,7 @@ internal/mcpserver/tools_content.go inline entity.takeover,entity.duplicate,enti
 internal/mcpserver/tools_comments.go inline comment.read,comment.moderate,comment.reply_as_staff roles=owner,editor  # :79-152
 internal/mcpserver/tools_insight.go inline analytics.read roles=owner,editor  # :75-181
 internal/mcpserver/tools_seo.go inline settings.seo.read,settings.seo.write roles=owner  # :59-140
+internal/admin/branch_actions.go inline branch.merge roles=owner  # :branchActions shows Merge, Undo and Discard of others' branches
 internal/admin/admin.go inline content.write roles=owner,editor  # content group guard (entities, editors, media)
 internal/admin/admin.go inline site.write roles=owner,editor  # writeGuard (write_guard.go) on the signed-in admin group
 internal/server/server_core.go inline content.write roles=owner,editor  # REST content group (/entities, /media)
@@ -189,4 +190,5 @@ internal/server/server_core.go inline site.write roles=owner,editor  # middlewar
 internal/entity/service.go inline entity.review.request roles=owner,editor  # asked instead of entity.update/entity.publish when the review gate holds a change
 internal/reviewflow/gate.go inline entity.review.bypass roles=owner  # Plan: who publishes without review
 internal/reviewflow/decide.go inline entity.review.decide roles=owner,editor  # stage group "reviewers" -> this right
+authz/default.go inline branch.merge roles=owner  # policy entry; route gates are the internal/admin/branches.go row
 authz/default.go inline branch.use roles=owner,editor  # policy entry; the admin check sites (Branches pages, branch switch) are the internal/admin/branches.go row; RequireSession re-checks it on every branch request

@@ -22,6 +22,7 @@ var want = map[authz.Action]struct {
 	"audit.read":                      {false, ""},
 	"author.manage":                   {true, ""},
 	"branch.use":                      {true, ""},
+	"branch.merge":                    {false, ""},
 	"builder.block.manage":            {true, ""},
 	"builder.preset.create":           {true, ""},
 	"builder.style":                   {false, ""},

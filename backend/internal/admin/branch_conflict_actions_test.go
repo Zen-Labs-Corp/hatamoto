@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/authzstate"
 	"hatamoto.dev/core/internal/branch"
 	"hatamoto.dev/core/internal/changeset"
 )
@@ -155,5 +157,34 @@ func TestBranchConflictActionsClosedBranch(t *testing.T) {
 	}
 	if got := flashText(t, rec); got != "That branch is not open." {
 		t.Errorf("flash = %q", got)
+	}
+}
+
+// deleteItem is a delete of the entry fid(13) on the branch, with item id 7.
+func deleteItem() changeset.BranchItem {
+	return changeset.BranchItem{ID: 7, Kind: changeset.KindEntity, Op: changeset.OpDelete, TargetID: fid(13).String(), Rev: 1}
+}
+
+// Not parallel: it installs a process-wide authorizer.
+func TestMayActOnBranchItemDeleteNeedsDelete(t *testing.T) {
+	c, fake, b, _ := conflictRig(t)
+	fake.items[b.ID] = append(fake.items[b.ID], deleteItem())
+	authzstate.Set(denyAction{authz.ActionEntityDelete})
+	t.Cleanup(authzstate.Reset)
+
+	ctx := context.WithValue(context.Background(), userKey, &CurrentUser{ID: c.editor.ID.String(), Role: string(c.editor.Role)})
+	items := fake.items[b.ID]
+	if ok, err := c.a.mayActOnBranchItem(ctx, items[0]); err != nil || !ok {
+		t.Errorf("publish item = %v, %v; want allowed", ok, err)
+	}
+	if ok, err := c.a.mayActOnBranchItem(ctx, items[len(items)-1]); err != nil || ok {
+		t.Errorf("delete item = %v, %v; want refused without entity.delete", ok, err)
+	}
+	rec := c.do(http.MethodPost, itemURL(b, 7, "keep"), "editor-token", url.Values{"token": {"1"}}, nil)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("keep on a delete item without entity.delete = %d, want 403", rec.Code)
+	}
+	if len(fake.rebases) != 0 {
+		t.Errorf("a refused keep still re-based %d items", len(fake.rebases))
 	}
 }
