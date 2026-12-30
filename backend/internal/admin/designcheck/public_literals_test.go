@@ -62,6 +62,8 @@ var literalRows = []literalRow{
 	{"server/form_file_link.go", "", "token", "token links: every refusal is the same plain 404 by design"},
 	{"server/form_page.go", "http.NotFound", "degraded", "no render handlers or form service; the themed 404 is localized"},
 	{"server/llms_handlers.go", "", "machine", "llms.txt for crawlers"},
+	{"server/preview_pin_open.go", "", "owner", "open at pin: a signed-in editor's link, every refusal a plain 404"},
+	{"server/preview_pin_post.go", "", "token", "preview pins: the pin layer reads these refusals, only holders of the preview link reach them"},
 	{"server/preview_share.go", "", "token", "shared draft previews: uniform 404 refusals"},
 	{"server/preview_site_handler.go", "", "token", "shared preview sites: uniform refusals and the token-only password page"},
 	{"server/private_media_bundle.go", "", "token", "private media links: uniform refusals"},

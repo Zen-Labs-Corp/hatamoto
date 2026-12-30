@@ -734,8 +734,9 @@ func TestEveryPageTemplateIsExercised(t *testing.T) {
 		"media/list": true, "media/new": true, "media/folder": true, "settings/upload": true, "media/detail": true, "media/picker": true, "settings/tracking-tag": true, // tracking_settings_test.go, media_folder_settings_test.go
 		"history/index": true,                        // history_page_test.go
 		"branches/list": true, "branches/show": true, // branches_test.go
-		"previewsites/list": true,                         // preview_sites_test.go
-		"entities/parent":   true, "entities/order": true, // a fragment: content_forge_test.go
+		"previewsites/list":     true,                         // preview_sites_test.go
+		"previewsites/comments": true,                         // preview_pins_test.go
+		"entities/parent":       true, "entities/order": true, // a fragment: content_forge_test.go
 		"entities/blogedit": true, "entities/seopanel": true, // v1-13: blog_editor_test.go
 		"entities/translation-new": true, "entities/share": true, "taxonomies/term-copy-new": true, // translations_copy_test.go, taxonomies_locales_test.go
 		"entities/buildertranslations": true,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              // a fragment: builder_translations_test.go

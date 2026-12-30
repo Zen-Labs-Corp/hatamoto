@@ -114,6 +114,7 @@ GET /admin/plugins/{name}/settings anon=303 read-only=403 author=403 contributor
 GET /admin/plugins/{name}/ui anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/preview-sites anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/preview-sites/{id}/comments anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/preview/theme/{name} anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/profile anon=303 read-only=200 author=200 contributor=200 reviewer=200
 GET /admin/profile/complete anon=303 read-only=503 author=503 contributor=503 reviewer=503
@@ -424,6 +425,8 @@ POST /admin/plugins/{name}/settings anon=303 read-only=403 author=403 contributo
 POST /admin/plugins/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/update anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/preview-sites anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/preview-sites/{id}/comments/{pin}/reopen anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/preview-sites/{id}/comments/{pin}/resolve anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/preview-sites/{id}/revoke anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/profile anon=303 read-only=503 author=503 contributor=503 reviewer=503
 POST /admin/profile/complete anon=303 read-only=503 author=503 contributor=503 reviewer=503

@@ -40,6 +40,7 @@ Each server runs its own scheduler. A job is one of three kinds:
 | `history_retention` | claimed |
 | `changeset_sweep` | claimed |
 | `preview_sweep` | claimed |
+| `preview_pin_digest` | claimed |
 | `traffic_prune` | claimed |
 | `webhook_prune` | claimed |
 | `comment_drafts_purge` | claimed |

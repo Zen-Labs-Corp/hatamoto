@@ -12,6 +12,7 @@
 {{template "hm/radiocard" (dict "Legend" "How long the link works" "Name" "lifetime" "Cols" 3 "Items" .Lifetimes)}}
 {{template "hm/field" dict "ID" "preview-site-password" "Name" "password" "Label" "Password" "Type" "password" "Help" "Optional. Visitors type it once." "Attrs" (attrmap "autocomplete" "new-password")}}
 {{template "hm/field" dict "ID" "preview-site-drafts" "Name" "include_drafts" "Control" "switch" "Label" "Include drafts" "Value" "1" "Checked" .IncludeDrafts}}
+{{template "hm/field" dict "ID" "preview-site-comments" "Name" "allow_comments" "Control" "switch" "Label" "Allow comments" "Help" "Visitors can pin comments on pages." "Value" "1" "Checked" .AllowComments}}
 </form>
 {{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Create link" "PrimaryAttrs" (attrmap "form" "preview-site-form")}}
 {{end}}{{end}}

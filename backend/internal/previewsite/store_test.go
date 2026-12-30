@@ -117,6 +117,22 @@ func TestBranchID(t *testing.T) {
 	}
 }
 
+func TestAllowComments(t *testing.T) {
+	s, db := fixture(t)
+	ctx := context.Background()
+	_, x := create(t, s, CreateInput{})
+	if got, _, err := s.Get(ctx, x.ID); err != nil || !got.AllowComments || !x.AllowComments {
+		t.Fatalf("a new site has comments off: %+v %v", got, err)
+	}
+	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_preview_sites SET allow_comments = false WHERE id = $1`, x.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := s.Get(ctx, x.ID)
+	if err != nil || got.AllowComments {
+		t.Fatalf("after the switch: %+v %v", got, err)
+	}
+}
+
 func TestPassword(t *testing.T) {
 	s, db := fixture(t)
 	ctx := context.Background()

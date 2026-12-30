@@ -67,6 +67,7 @@ import (
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/pmlink"
 	"hatamoto.dev/core/internal/previewlink"
+	"hatamoto.dev/core/internal/previewpin"
 	"hatamoto.dev/core/internal/previewsite"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/refindex"
@@ -166,28 +167,32 @@ type Server struct {
 	validateSession middleware.SessionValidator
 	// validateAPICookie resolves the API session cookie (API-kind sessions
 	// only); nil means authService's.
-	validateAPICookie middleware.SessionValidator
-	apiCSRFKeyOnce    sync.Once
-	apiCSRFKeyVal     []byte
-	entityService     *entity.Service
-	formUsage         *entity.FormUsageIndex // where each form is placed; cleared by entity changes
-	previewLinks      *previewlink.Store     // shared draft preview links; nil without a database
-	previewSites      *previewsite.Store     // shared preview sites; nil without a database
-	previewSiteGate   *previewSiteGate       // nil without a secret or store
-	mediaService      *media.Service
-	pmSigner          *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
-	bundles           bundleSource    // /-/pm/ bundle layouts; nil without a database
-	bundleSlots       chan struct{}   // one token per running bundle stream
-	mediaStorage      media.BlobStore // the media store; nil for local disk
-	logoSizes         logoSizeCache   // logo pixel sizes by URL; see render_logo.go
-	menuService       *menu.Service
-	formService       *form.Service
-	spam              *spam.Pipeline // nil in tests that skip spam checks
-	spamStore         *spam.Store
-	seoStore          *seo.Store     // site-wide SEO templates; nil in tests that skip them
-	consentStore      *consent.Store // cookie consent settings; nil in tests that skip them
-	consentCounter    *consent.Counter
-	tagsStore         *tags.Store // tracking (tag manager) settings; nil in tests that skip them
+	validateAPICookie  middleware.SessionValidator
+	apiCSRFKeyOnce     sync.Once
+	apiCSRFKeyVal      []byte
+	entityService      *entity.Service
+	formUsage          *entity.FormUsageIndex           // where each form is placed; cleared by entity changes
+	previewLinks       *previewlink.Store               // shared draft preview links; nil without a database
+	previewSites       *previewsite.Store               // shared preview sites; nil without a database
+	previewSiteGate    *previewSiteGate                 // nil without a secret or store
+	previewPinStore    *previewpin.Store                // preview site pins; nil without a database (admin deps)
+	previewPins        previewPinStore                  // the same store as the public handlers see it; tests inject fakes
+	previewPinNotifier *previewPinNotifier              // creator mail of new pins; nil without mail, users or a database
+	previewPinClaims   func(*http.Request) *auth.Claims // test seam: the signed-in session of /-/preview/open; nil = production lookup
+	mediaService       *media.Service
+	pmSigner           *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
+	bundles            bundleSource    // /-/pm/ bundle layouts; nil without a database
+	bundleSlots        chan struct{}   // one token per running bundle stream
+	mediaStorage       media.BlobStore // the media store; nil for local disk
+	logoSizes          logoSizeCache   // logo pixel sizes by URL; see render_logo.go
+	menuService        *menu.Service
+	formService        *form.Service
+	spam               *spam.Pipeline // nil in tests that skip spam checks
+	spamStore          *spam.Store
+	seoStore           *seo.Store     // site-wide SEO templates; nil in tests that skip them
+	consentStore       *consent.Store // cookie consent settings; nil in tests that skip them
+	consentCounter     *consent.Counter
+	tagsStore          *tags.Store // tracking (tag manager) settings; nil in tests that skip them
 	// publicContentAPIOn overrides the public content API switch read; a
 	// test seam (nil in production).
 	publicContentAPIOn func(context.Context) bool
@@ -569,6 +574,8 @@ func (s *Server) setupDependencies() {
 	s.entityService.SetUnpublishStore(entity.NewUnpublishStore(s.db))
 	s.previewLinks = previewlink.New(s.db)
 	s.previewSites = previewsite.New(s.db)
+	pins := previewpin.New(s.db)
+	s.previewPinStore, s.previewPins = pins, pins
 	// {year}/{month}/{day} URL tokens are read in the site time zone.
 	s.entityService.URLRegistry().SetTimezone(func(ctx context.Context) string {
 		if cfg, err := s.siteConfig.Get(ctx); err == nil {
@@ -930,6 +937,7 @@ func (s *Server) setupDependencies() {
 	s.setupComments()
 	s.scheduleCommentDraftsPurge()
 	s.setupCommentNotify()
+	s.setupPreviewPinDigest()
 	s.warnCommentsWithoutAddressAtBoot()
 	s.setupStaticExport()
 }

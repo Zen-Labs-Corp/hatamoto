@@ -33,6 +33,8 @@ var auditLabels = map[string]string{
 	"preview_site.create":          "Shared a preview site",
 	"preview_site.revoke":          "Revoked a preview site",
 	"preview_site.open_first":      "Preview site opened for the first time",
+	"preview_pin.resolve":          "Resolved a preview comment",
+	"preview_pin.reopen":           "Reopened a preview comment",
 	"entity.unpublish":             "Unpublished",
 	"entity.archive":               "Archived",
 	"entity.update":                "Edited",

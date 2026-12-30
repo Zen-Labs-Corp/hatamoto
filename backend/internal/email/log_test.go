@@ -78,6 +78,9 @@ func TestEveryKindLeavesOneRow(t *testing.T) {
 		{KindCommentConfirmation, func() error {
 			return svc.SendCommentConfirmation(ctx, "a@example.com", CommentConfirmationData{SiteName: "S", EntityTitle: "T", URL: "https://x/-/comments/confirm/SECRET", ExpiresIn: "24 hours"})
 		}},
+		{KindPreviewPins, func() error {
+			return svc.SendPreviewPins(ctx, "a@example.com", PreviewPinsData{SiteName: "S", PreviewName: "Spring", Count: 1, URL: "https://x/admin/preview-sites/1/comments"})
+		}},
 	}
 	for i, st := range steps {
 		if err := st.send(); err != nil {

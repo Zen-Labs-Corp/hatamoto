@@ -93,9 +93,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.branchView != nil {
 		branchEntry = s.handleBranchEntry
 	}
-	var previewPost, previewExit http.HandlerFunc
+	var previewPost, previewExit, previewPinJS, previewPins, previewPinPost, previewPinOpen http.HandlerFunc
 	if s.previewSiteGate != nil {
 		previewPost, previewExit = s.handlePreviewSitePassword, s.handlePreviewSiteExit
+		previewPinJS, previewPins, previewPinPost, previewPinOpen = s.handlePreviewPinJS, s.handlePreviewPins, s.handlePreviewPinPost, s.handlePreviewPinOpen
 	}
 	var poolGrowing func() bool
 	var bl *busyLog
@@ -130,6 +131,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		preview:            s.handlePreviewShare,
 		previewPost:        previewPost,
 		previewExit:        previewExit,
+		previewPinJS:       previewPinJS,
+		previewPins:        previewPins,
+		previewPinPost:     previewPinPost,
+		previewPinOpen:     previewPinOpen,
 		fileLink:           s.handleFormFileLink,
 		privateMedia:       s.handlePrivateMediaLink,
 		commentConfirm:     s.handleCommentConfirm,
@@ -202,6 +207,10 @@ type renderRoutes struct {
 	// previewPost (optional) takes the password of a shared preview site; previewExit
 	// leaves it. Both ride on the preview limiter.
 	previewPost, previewExit http.HandlerFunc
+	// previewPinJS, previewPins, previewPinPost and previewPinOpen (optional) are the pin
+	// routes of preview sites under /-/preview/. They ride on the preview limiter; the post
+	// has a per-client limiter of its own.
+	previewPinJS, previewPins, previewPinPost, previewPinOpen http.HandlerFunc
 	// fileLink (optional) serves a form file link, /-/ff/{token}. Mounted
 	// outside capture and the page cache.
 	fileLink http.HandlerFunc
@@ -303,11 +312,10 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 	formLimiter := middleware.NewRateLimiter(0.1, 5).ByIPv6Prefix()
 	handleCORS(r, rt.hosting, http.MethodPost, "/forms/{slug}/submit", rt.formPost, formLimiter.Middleware)
 
+	// Own limiter: the token is a bearer secret, so guessing is throttled per client. The
+	// preview routes are not in capture: nothing about them is logged as page traffic.
+	previewLimiter := middleware.NewRateLimiter(1, 20)
 	if rt.preview != nil {
-		// Own limiter: the token is a bearer secret, so guessing is throttled
-		// per client. The route is not in capture: nothing about it is logged
-		// as page traffic.
-		previewLimiter := middleware.NewRateLimiter(1, 20)
 		r.HandleFunc("GET "+previewPathPrefix+"{token}", previewLimiter.Middleware(http.HandlerFunc(rt.preview)).ServeHTTP)
 		if rt.previewExit != nil {
 			r.HandleFunc("GET "+previewPathPrefix+"exit", previewLimiter.Middleware(rt.previewExit).ServeHTTP)
@@ -315,6 +323,25 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		if rt.previewPost != nil {
 			r.HandleFunc("POST "+previewPathPrefix+"{token}", previewLimiter.Middleware(rt.previewPost).ServeHTTP)
 		}
+	}
+
+	for _, m := range []struct {
+		pattern string
+		h       http.HandlerFunc
+	}{
+		{"GET " + previewPinPrefix + "pin.js", rt.previewPinJS},
+		{"GET " + previewPinPrefix + "pins", rt.previewPins},
+		{"GET " + previewPinPrefix + "open", rt.previewPinOpen},
+	} {
+		if m.h != nil {
+			r.HandleFunc(m.pattern, previewLimiter.Middleware(m.h).ServeHTTP)
+		}
+	}
+	if rt.previewPinPost != nil {
+		// A pin post is a write: the sibling of the comment post limiter values, on top of
+		// the 1 per second preview budget.
+		pinLimiter := middleware.NewRateLimiter(0.2, 5).ByIPv6Prefix()
+		r.HandleFunc("POST "+previewPinPrefix+"pin", previewLimiter.Middleware(pinLimiter.Middleware(rt.previewPinPost)).ServeHTTP)
 	}
 
 	if rt.fileLink != nil {

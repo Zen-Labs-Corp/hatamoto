@@ -38,6 +38,7 @@ var Catalog = []JobDef{
 	{ID: "changeset_sweep", Name: "Change set sweep", Schedule: "hourly", Safe: true, Switch: true, Claim: true},
 	{ID: "entry_refs_rebuild", Name: "Entry usage index rebuild", Schedule: "daily; first run after start", Switch: true, Claim: true},
 	{ID: "preview_sweep", Name: "Preview site sweep", Schedule: "hourly", Switch: true, Claim: true},
+	{ID: "preview_pin_digest", Name: "Preview comment mail", Schedule: "hourly", Switch: true, Claim: true},
 	{ID: "traffic_prune", Name: "Traffic rollup prune", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "webhook_deliver", Name: "Webhook delivery", Schedule: "every 10 seconds; slower while idle", Switch: true},
 	{ID: "webhook_prune", Name: "Webhook log prune", Schedule: "hourly", Safe: true, Switch: true, Claim: true},

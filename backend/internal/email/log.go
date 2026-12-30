@@ -32,6 +32,7 @@ const (
 	KindCommentSurge        Kind = "comment_surge"        // surge mode started, to the owners
 	KindStaticExportFailed  Kind = "static_export_failed" // a static export failed, to the owners
 	KindReviewDecision      Kind = "review_decision"      // a reviewer approved or sent back a change, to its requester
+	KindPreviewPins         Kind = "preview_pins"         // visitors pinned comments on a preview site, to its creator
 	KindPlugin              Kind = "plugin"
 	KindModule              Kind = "module" // a mail a compiled-in module sent; Plugin holds the module name
 	KindOther               Kind = "other"
@@ -73,7 +74,7 @@ var noBodyKinds = []Kind{
 	KindPasswordReset, KindInvite, KindAdminAddressChanged, KindAdminAddressSetup,
 	KindFormNotification, KindFormForward, KindFormConfirmation,
 	KindCommentConfirmation, KindCommentModeration, KindCommentDigest, KindCommentReply,
-	KindCommentReplyDigest, KindCommentSurge, KindStaticExportFailed, KindReviewDecision, KindModule,
+	KindCommentReplyDigest, KindCommentSurge, KindStaticExportFailed, KindReviewDecision, KindPreviewPins, KindModule,
 }
 
 // maskedKinds go to an address a visitor typed, which may not be theirs, or to

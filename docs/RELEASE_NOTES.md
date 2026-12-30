@@ -15,6 +15,14 @@
 - **Compatibility.** Forms without an explicit setting gain only the inferred attribute. A plain post that ends on a form's success page was already fixed in 1.5.11; a regression test now covers it.
 - **Migration.** None. **Rollback floor:** unchanged; the older binary ignores the stored `autocomplete` key.
 
+## Next release: clients can pin comments on a preview site
+
+- **What.** A preview site has an **Allow comments** switch (on by default) in the share dialog. With it on, the bar shows a **Comment** button. A visitor presses it, clicks a spot on the page, types a name (email is optional) and a comment, and the comment appears there as a numbered pin. Everyone with the link sees the pins' names and text, never the email. Under a past-date view the button is hidden.
+- **What.** **Preview sites** has a **Comments** action per site. The page lists each pin with its page, text, author and time, in an Open and a Resolved tab. **Open at pin** opens the page in the preview with the pin focused. **Resolve** and **Reopen** are audit-logged. Owners and editors can use them.
+- **What.** The creator of the preview site gets one mail per hour at most: the first new pin sends at once, and pins that arrive within the hour go out together in the next hourly run (job `preview_pin_digest`). Pins are deleted with the preview site. A site holds up to 200 open pins.
+- **Compatibility.** Existing preview sites get comments on. Pin posts use the spam checks and the `/preview/` rate limit, plus a limit of 5 posts per address with a refill of one every 5 seconds. A page served with a sandboxing Content Security Policy by a community script cannot load the pin layer. Sites on static hosting need no new rule: the pin routes sit under `/-/`.
+- **Migration.** A new table `hatamoto_preview_pins` and three columns on `hatamoto_preview_sites` (expand only). **Rollback floor:** unchanged; an older release ignores the new table and columns.
+
 ## Next release: share a preview of the whole site, drafts included
 
 - **What.** Owners and editors can share a link to the whole site from the top bar (**Share a preview site**). The link works for 1, 7 or 30 days and can have a password. Drafts are included by default. Visitors browse the live site plus draft and scheduled entries, with a bar that says "Preview of" and the end date, and an **Exit preview** link. Preview pages are never cached or indexed, and forms and sign-in are switched off. **Preview sites** lists every active link with its opens and a **Revoke** button. A link that has ended says "This preview has ended" (410).

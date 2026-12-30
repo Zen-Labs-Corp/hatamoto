@@ -336,6 +336,19 @@ first: an entity or redirect at a path under `/f/` wins, and only otherwise does
 form page answer. `f` is not a schema section prefix reservation; it is only reserved
 as an admin address. The page is not in the sitemap or `llms.txt`.
 
+## Preview site routes `/-/preview/*`
+
+A preview site with comments on uses four fixed paths under the proxied `/-/` prefix. They are not part of a schema pattern, and no entity or redirect can take them:
+
+| Path | Purpose |
+|---|---|
+| `GET /-/preview/pin.js` | the embedded pin layer script |
+| `GET /-/preview/pins?path=<page>` | the open pins of one page, plus a timing token |
+| `POST /-/preview/pin` | post one pin |
+| `GET /-/preview/open?pin=<id>` | open at pin, for a signed-in editor |
+
+The data routes answer 404 without a valid `hm_preview` cookie, and every answer is `no-store`.
+
 ## Sitemap rules
 
 * `sitemap.xml` is the index; each `sitemap_group` gets one child

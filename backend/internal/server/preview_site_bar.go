@@ -18,6 +18,8 @@ type previewBar struct {
 	branchID *uuid.UUID
 	// includeDrafts is the link's drafts flag, passed on to the branch source.
 	includeDrafts bool
+	// comments shows the Comment button and loads the pin layer.
+	comments bool
 }
 
 // previewBarStyle styles the bar. Inline, no script, no reference to admin CSS.
@@ -25,6 +27,8 @@ const previewBarStyle = `<style data-hm-pvsite-style>` +
 	`.hm-pvsite-bar{position:sticky;top:0;z-index:2147483000;margin:0;padding:.6rem 1rem;background:#1f3a5f;color:#fff;font:14px/1.4 system-ui,sans-serif;text-align:center}` +
 	`.hm-pvsite-bar p{margin:.15rem 0}.hm-pvsite-bar a{color:#fff;text-decoration:underline;margin:0 .5rem}` +
 	`.hm-pvsite-bar a:focus-visible{outline:2px solid #fff;outline-offset:2px}` +
+	`.hm-pvsite-bar button{font:inherit;color:#1f3a5f;background:#fff;border:0;border-radius:4px;padding:.15rem .6rem;margin:0 .5rem;cursor:pointer}` +
+	`.hm-pvsite-bar button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}.hm-pvsite-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}` +
 	`.hm-pvsite-formnote{font:14px/1.4 system-ui,sans-serif;font-style:italic}` +
 	`</style>`
 
@@ -39,12 +43,18 @@ func (b previewBar) decorate(r *http.Request, body []byte) []byte {
 	}
 	var s strings.Builder
 	s.WriteString(`<div class="hm-pvsite-bar" role="region" aria-label="Preview"><p>Preview of <strong>` + html.EscapeString(b.site) +
-		`</strong>, expires ` + html.EscapeString(b.expires.In(loc).Format("2 Jan 2006")) +
-		`<a href="/preview/exit">Exit preview</a></p>`)
+		`</strong>, expires ` + html.EscapeString(b.expires.In(loc).Format("2 Jan 2006")))
+	if b.comments {
+		s.WriteString(`<button type="button" data-hm-pin-toggle aria-pressed="false">Comment</button>`)
+	}
+	s.WriteString(`<a href="/preview/exit">Exit preview</a></p>`)
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/search") {
 		s.WriteString(`<p>Search shows live results.</p>`)
 	}
 	s.WriteString(`<p>Forms are off in this preview.</p></div>`)
+	if b.comments {
+		s.WriteString(`<script src="/-/preview/pin.js" defer></script>`)
+	}
 	return spliceBar(body, previewBarStyle, s.String(), "data-hm-pvsite", previewFormNote)
 }
 

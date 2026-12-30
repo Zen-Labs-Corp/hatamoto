@@ -183,3 +183,45 @@ func TestPreviewSiteCreateRefusals(t *testing.T) {
 		t.Errorf("%d sites made", len(f.sites))
 	}
 }
+
+func TestPreviewSiteCreateAllowComments(t *testing.T) {
+	t.Parallel()
+	f := &fakeSites{}
+	pins := newFakePins()
+	var audits []AuditEvent
+	g := newRig(t, func(d *Deps) {
+		d.PreviewSites, d.PreviewPins = f, pins
+		d.Audit = func(_ context.Context, e AuditEvent) { audits = append(audits, e) }
+	})
+	post := func(v url.Values) {
+		t.Helper()
+		if rec := g.do("POST", "/admin/preview-sites", "owner-token", v, nil); rec.Code != 200 {
+			t.Fatalf("create: %d", rec.Code)
+		}
+	}
+	post(url.Values{"name": {"With comments"}, "allow_comments": {"1"}})
+	if len(pins.allowed) != 0 {
+		t.Errorf("allow_comments=1 changed the site: %v", pins.allowed)
+	}
+	post(url.Values{"name": {"No comments"}})
+	if len(pins.allowed) != 1 || pins.allowed[f.sites[1].ID] {
+		t.Errorf("unchecked box: allowed = %v", pins.allowed)
+	}
+	b0, _ := jsonx.Marshal(audits[0].Detail)
+	b1, _ := jsonx.Marshal(audits[1].Detail)
+	if !strings.Contains(string(b0), `"comments":true`) || !strings.Contains(string(b1), `"comments":false`) {
+		t.Errorf("audit details = %s %s", b0, b1)
+	}
+}
+
+func TestPreviewSitesListCommentsAction(t *testing.T) {
+	t.Parallel()
+	f := &fakeSites{sites: []previewsite.Site{{ID: fid(61), Name: "Board review", ExpiresAt: t0.Add(48 * time.Hour)}}}
+	g, _ := sitesRig(t, f)
+	if strings.Contains(g.do("GET", "/admin/preview-sites", "owner-token", nil, nil).Body.String(), "/comments") {
+		t.Error("Comments action without a pin store")
+	}
+	with := newRig(t, func(d *Deps) { d.PreviewSites, d.PreviewPins = f, newFakePins() })
+	body := with.do("GET", "/admin/preview-sites", "owner-token", nil, nil).Body.String()
+	has(t, body, "Comments", "/admin/preview-sites/"+fid(61).String()+"/comments", "Allow comments")
+}

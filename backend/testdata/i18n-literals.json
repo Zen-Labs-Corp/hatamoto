@@ -351,9 +351,9 @@
       }
     },
     "web/admin/pages/previewsites": {
-      "total": 11,
+      "total": 13,
       "files": {
-        "list.html": 11
+        "list.html": 13
       }
     },
     "web/admin/pages/profile": {
@@ -512,7 +512,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 590,
+      "total": 592,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -551,7 +551,7 @@
         "profilefields.html": 13,
         "secretbanner.html": 3,
         "seopanel.html": 76,
-        "sharepreview.html": 10,
+        "sharepreview.html": 12,
         "stat.html": 4,
         "steps.html": 3,
         "table.html": 1,

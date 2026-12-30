@@ -220,5 +220,5 @@ func (g *previewSiteGate) requestSource(r *http.Request) (src *previewSiteSource
 	if name == "" {
 		name = site.Name
 	}
-	return src, previewBar{site: name, expires: site.ExpiresAt, loc: g.loc(ctx), branchID: site.BranchID, includeDrafts: site.IncludeDrafts}, false, true
+	return src, previewBar{site: name, expires: site.ExpiresAt, loc: g.loc(ctx), branchID: site.BranchID, includeDrafts: site.IncludeDrafts, comments: site.AllowComments}, false, true
 }

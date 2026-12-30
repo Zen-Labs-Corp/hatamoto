@@ -51,6 +51,7 @@ type previewSitesData struct {
 	// Form values kept for a re-render after an error.
 	Name          string
 	IncludeDrafts bool
+	AllowComments bool
 	NameError     string
 	Error         string
 	Secret        *ui.Secret
@@ -64,6 +65,7 @@ func (a *Admin) mountPreviewSites(authed *httpx.Group) {
 	g.HandleFunc("GET "+previewSitesRel, a.handlePreviewSites)
 	g.HandleFunc("POST "+previewSitesRel, a.handlePreviewSiteCreate)
 	g.HandleFunc("POST "+previewSitesRel+"/{id}/revoke", a.handlePreviewSiteRevoke)
+	a.mountPreviewPins(g)
 }
 
 func (a *Admin) previewSitesHref() string { return a.adminPath + previewSitesRel }
@@ -72,7 +74,7 @@ func (a *Admin) handlePreviewSites(w http.ResponseWriter, r *http.Request) {
 	if !a.havePreviewSites(w, r) {
 		return
 	}
-	a.renderPreviewSites(w, r, http.StatusOK, previewSitesData{IncludeDrafts: true}, "7d")
+	a.renderPreviewSites(w, r, http.StatusOK, previewSitesData{IncludeDrafts: true, AllowComments: true}, "7d")
 }
 
 func (a *Admin) handlePreviewSiteCreate(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +85,7 @@ func (a *Admin) handlePreviewSiteCreate(w http.ResponseWriter, r *http.Request) 
 	if pick == "" {
 		pick = previewsite.DefaultLifetime
 	}
-	d := previewSitesData{Name: r.PostFormValue("name"), IncludeDrafts: r.PostFormValue("include_drafts") == "1"}
+	d := previewSitesData{Name: r.PostFormValue("name"), IncludeDrafts: r.PostFormValue("include_drafts") == "1", AllowComments: r.PostFormValue("allow_comments") == "1"}
 	ttl, ok := previewsite.Lifetimes[pick]
 	if !ok {
 		d.Error = "Pick how long the link works."
@@ -115,12 +117,18 @@ func (a *Admin) handlePreviewSiteCreate(w http.ResponseWriter, r *http.Request) 
 		a.serverError(w, r, "The preview site could not be created", err)
 		return
 	}
+	if !d.AllowComments && a.deps.PreviewPins != nil {
+		if err := a.deps.PreviewPins.SetAllowComments(r.Context(), site.ID, false); err != nil {
+			a.serverError(w, r, "The preview site could not be created", err)
+			return
+		}
+	}
 	a.audit(r, auditPreviewSiteCreate, site.ID.String(), map[string]any{
 		"name": site.Name, "lifetime": pick, "password": site.HasPassword,
-		"include_drafts": site.IncludeDrafts, "token_tail": site.TokenTail,
+		"include_drafts": site.IncludeDrafts, "comments": d.AllowComments, "token_tail": site.TokenTail,
 	})
 	loc := a.siteLocation(r.Context())
-	a.renderPreviewSites(w, r, http.StatusOK, previewSitesData{IncludeDrafts: true, Secret: &ui.Secret{
+	a.renderPreviewSites(w, r, http.StatusOK, previewSitesData{IncludeDrafts: true, AllowComments: true, Secret: &ui.Secret{
 		Heading:     "Your preview link",
 		Note:        "Anyone with the link can see drafts until " + fmtDateTime(site.ExpiresAt.In(loc)) + ".",
 		Value:       a.addressOrigin(r) + "/preview/" + tok,
@@ -181,13 +189,17 @@ func (a *Admin) renderPreviewSites(w http.ResponseWriter, r *http.Request, statu
 		if by == "" {
 			by = "Unknown user"
 		}
+		var comments []ui.Action
+		if a.deps.PreviewPins != nil {
+			comments = []ui.Action{{Label: "Comments", Href: a.previewPinsHref(s.ID)}}
+		}
 		t.Rows = append(t.Rows, ui.Row{ID: s.ID.String(), Label: s.Name, Cells: []ui.Cell{
 			{Text: s.Name}, {Text: by}, {Text: fmtDateTime(s.ExpiresAt.In(loc))}, {Text: strconv.Itoa(s.Opens)},
-		}, Actions: []ui.Action{{
+		}, Actions: append(comments, ui.Action{
 			Label: "Revoke", Post: d.Action + "/" + s.ID.String() + "/revoke", Danger: true, Href: d.Action,
 			Confirm:      "Revoke " + s.Name + "? Anyone with the link sees \"This preview has ended\".",
 			ConfirmLabel: "Revoke",
-		}}})
+		})})
 	}
 	d.Table = t
 	v := a.NewView(w, r, "Preview sites")

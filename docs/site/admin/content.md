@@ -75,13 +75,29 @@ A preview site is a link to the whole site, not one item. Visitors see the live 
 
 3. Copy the link from the page that opens. It is shown once. Later you only see the name, who made it, when it ends and how many times it was opened.
 
-Visitors open the link, type the password if there is one, and then browse the site as usual. Draft and scheduled entries appear as if they were published, at their normal addresses. Archived entries stay hidden. Edits you save show up on the next page load. Search runs on the live index, so a draft does not appear in results, and the bar says so on the search page. A bar at the top shows the name and the end date, with **Exit preview**. Forms, comments and sign-in do nothing in a preview. The pages are never cached, search engines are told not to list them, and the sitemap, feeds and exports stay as they are.
+Visitors open the link, type the password if there is one, and then browse the site as usual. Draft and scheduled entries appear as if they were published, at their normal addresses. Archived entries stay hidden. Edits you save show up on the next page load. Search runs on the live index, so a draft does not appear in results, and the bar says so on the search page. A bar at the top shows the name and the end date, with **Exit preview**. Forms, site comments and sign-in do nothing in a preview. Pins, described below, are the one exception. The pages are never cached, search engines are told not to list them, and the sitemap, feeds and exports stay as they are.
 
 If you are an owner viewing the site on a past date, that view wins and the bar says the preview is paused.
 
 A [branch](branches.md) has its own **Share preview link** on its Branch page, which shows the site with the branch applied.
 
 Open **Preview sites** (the link in the same panel) to see the list. **Revoke** stops a link at once, and anyone who opens it or has it open sees "This preview has ended". An hourly job deletes links an hour after they ended. There can be up to 20 active preview sites; the 21st asks you to revoke an old one first. A password allows 10 wrong tries per 15 minutes for each link.
+
+### Let clients comment on a preview
+
+Comments are on by default for a preview site. The switch **Allow comments** sits in the share dialog, and a site made without it never shows the button.
+
+1. Share a preview site and leave **Allow comments** on. Send the link.
+
+2. The client opens the link and presses **Comment** in the bar. The page now takes a click.
+
+3. The client clicks the spot the comment is about, types a name, an optional email and the comment, and presses **Post**. The comment shows there as a numbered pin.
+
+4. You open **Preview sites**, choose **Comments** on the site's row, and read the list. **Open at pin** opens the page in the preview with the pin in view. **Resolve** moves it to the **Resolved** tab, where **Reopen** brings it back.
+
+Everyone who holds the link sees the pins' names and text on the page. The email is only kept for you and is never shown to visitors or in the list. A preview holds up to 200 open pins, and a post goes through the same spam checks as a public form. Resolve a few, or revoke the link and share a new one, when it is full.
+
+You get one email per hour at most. The first new pin sends at once. Pins that arrive within the hour go out together at the next hourly run, and the mail links to the Comments page. Pins are deleted with the preview site, an hour after it ends. Owners and editors can read and resolve them. A page that the theme serves under a sandboxing Content Security Policy from a community script cannot load the pin layer.
 
 ### Reorder pages and posts
 
