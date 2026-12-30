@@ -814,6 +814,66 @@
       "text": "Customer quote"
     },
     {
+      "id": "admin.js.bs_bm_element",
+      "text": "Element"
+    },
+    {
+      "id": "admin.js.bs_bm_hint",
+      "text": "Drag a number or a handle. Shift moves by 10."
+    },
+    {
+      "id": "admin.js.bs_bm_link_all",
+      "text": "Link all sides"
+    },
+    {
+      "id": "admin.js.bs_bm_margin",
+      "text": "Margin"
+    },
+    {
+      "id": "admin.js.bs_bm_not_set",
+      "text": "not set"
+    },
+    {
+      "id": "admin.js.bs_bm_padding",
+      "text": "Padding"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_preset",
+      "text": "Padding: {size}"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_sizes",
+      "text": "Padding sizes"
+    },
+    {
+      "id": "admin.js.bs_bm_padding_tb_preset",
+      "text": "Padding top and bottom: {size}"
+    },
+    {
+      "id": "admin.js.bs_bm_reset_margin",
+      "text": "Reset margin"
+    },
+    {
+      "id": "admin.js.bs_bm_reset_padding",
+      "text": "Reset padding"
+    },
+    {
+      "id": "admin.js.bs_bm_side",
+      "text": "{name}, {value}"
+    },
+    {
+      "id": "admin.js.bs_bm_side_note",
+      "text": "{name}, {value}, {note}"
+    },
+    {
+      "id": "admin.js.bs_bp_at",
+      "text": "{state}, {device}"
+    },
+    {
+      "id": "admin.js.bs_bp_device_max",
+      "text": "{device} ≤{px}"
+    },
+    {
       "id": "admin.js.bs_call_failed",
       "text": "That did not work. Try again."
     },
@@ -1027,6 +1087,34 @@
       "text": "The command palette did not load. Reload the page."
     },
     {
+      "id": "admin.js.bs_co_custom_value",
+      "text": "Custom value"
+    },
+    {
+      "id": "admin.js.bs_co_font_size_value",
+      "text": "Font size {name} ({value})"
+    },
+    {
+      "id": "admin.js.bs_co_from_class",
+      "text": "From class .{name}"
+    },
+    {
+      "id": "admin.js.bs_co_inherited_from",
+      "text": "Inherited from {from}"
+    },
+    {
+      "id": "admin.js.bs_co_set_here",
+      "text": "Set here"
+    },
+    {
+      "id": "admin.js.bs_co_spacing_step",
+      "text": "Spacing {step}"
+    },
+    {
+      "id": "admin.js.bs_co_spacing_step_value",
+      "text": "Spacing {step} ({value})"
+    },
+    {
       "id": "admin.js.bs_cols_refuse",
       "text": "Move or delete what is inside the last column first."
     },
@@ -1155,6 +1243,74 @@
     {
       "id": "admin.js.bs_ct_to_ph",
       "text": "Blank = business profile"
+    },
+    {
+      "id": "admin.js.bs_cu_aria_inherited",
+      "text": "{name}, {colour}, {value}, inherited"
+    },
+    {
+      "id": "admin.js.bs_cu_aria_none",
+      "text": "{name}, None, not set"
+    },
+    {
+      "id": "admin.js.bs_cu_aria_set",
+      "text": "{name}, {colour}, {value}"
+    },
+    {
+      "id": "admin.js.bs_cu_clear",
+      "text": "Clear"
+    },
+    {
+      "id": "admin.js.bs_cu_colour_dialog",
+      "text": "{name} colour"
+    },
+    {
+      "id": "admin.js.bs_cu_custom",
+      "text": "custom"
+    },
+    {
+      "id": "admin.js.bs_cu_custom_colour",
+      "text": "Custom colour"
+    },
+    {
+      "id": "admin.js.bs_cu_drag",
+      "text": "Drag to change"
+    },
+    {
+      "id": "admin.js.bs_cu_edit_site_colours",
+      "text": "Edit site colours"
+    },
+    {
+      "id": "admin.js.bs_cu_hex",
+      "text": "Hex colour"
+    },
+    {
+      "id": "admin.js.bs_cu_recent",
+      "text": "Recent"
+    },
+    {
+      "id": "admin.js.bs_cu_recent_colour",
+      "text": "Recent colour {colour}"
+    },
+    {
+      "id": "admin.js.bs_cu_reset",
+      "text": "Reset {name}"
+    },
+    {
+      "id": "admin.js.bs_cu_site_colours",
+      "text": "Site colours"
+    },
+    {
+      "id": "admin.js.bs_cu_site_size",
+      "text": "{name} site size"
+    },
+    {
+      "id": "admin.js.bs_cu_slider",
+      "text": "{name} slider"
+    },
+    {
+      "id": "admin.js.bs_cu_unit",
+      "text": "{name} unit"
     },
     {
       "id": "admin.js.bs_cut_n",
@@ -2914,6 +3070,94 @@
       "text": "position {n} of {total}"
     },
     {
+      "id": "admin.js.bs_pp_class",
+      "text": "Class"
+    },
+    {
+      "id": "admin.js.bs_pp_custom_values",
+      "text": "Custom values: {names}."
+    },
+    {
+      "id": "admin.js.bs_pp_detach",
+      "text": "Detach"
+    },
+    {
+      "id": "admin.js.bs_pp_detach_custom",
+      "text": "Detach to custom"
+    },
+    {
+      "id": "admin.js.bs_pp_differs",
+      "text": "Differs from class:"
+    },
+    {
+      "id": "admin.js.bs_pp_drift",
+      "text": "{prop} ({at}): {own}, class has {preset}"
+    },
+    {
+      "id": "admin.js.bs_pp_drift_on",
+      "text": "{prop} ({at}): {own}, class has {preset} on {from}"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_apply",
+      "text": "Apply class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_detach",
+      "text": "Detach class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_reset",
+      "text": "Reset to class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_save_as",
+      "text": "Save as class"
+    },
+    {
+      "id": "admin.js.bs_pp_name_needed",
+      "text": "Give the class a name (lowercase letters, digits, hyphens)."
+    },
+    {
+      "id": "admin.js.bs_pp_new_name",
+      "text": "Name for the new class"
+    },
+    {
+      "id": "admin.js.bs_pp_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.js.bs_pp_removed_name",
+      "text": "{name} (removed)"
+    },
+    {
+      "id": "admin.js.bs_pp_removed_note",
+      "text": "This class was removed, so its styles no longer apply."
+    },
+    {
+      "id": "admin.js.bs_pp_reset",
+      "text": "Reset"
+    },
+    {
+      "id": "admin.js.bs_pp_reset_aria",
+      "text": "Reset {prop} to the class on all screen sizes"
+    },
+    {
+      "id": "admin.js.bs_pp_reset_class",
+      "text": "Reset to class"
+    },
+    {
+      "id": "admin.js.bs_pp_save_class",
+      "text": "Save class"
+    },
+    {
+      "id": "admin.js.bs_pp_save_failed",
+      "text": "The class could not be saved."
+    },
+    {
+      "id": "admin.js.bs_pp_save_offline",
+      "text": "The class could not be saved. Check your connection and try again."
+    },
+    {
       "id": "admin.js.bs_preview_bad",
       "text": "The page could not render."
     },
@@ -3309,6 +3553,14 @@
       "text": "Align content"
     },
     {
+      "id": "admin.js.bs_sn_ai",
+      "text": "Align items"
+    },
+    {
+      "id": "admin.js.bs_sn_as",
+      "text": "Align self"
+    },
+    {
       "id": "admin.js.bs_sn_aspect",
       "text": "Aspect ratio"
     },
@@ -3319,6 +3571,10 @@
     {
       "id": "admin.js.bs_sn_bc",
       "text": "Border colour"
+    },
+    {
+      "id": "admin.js.bs_sn_bg",
+      "text": "Background"
     },
     {
       "id": "admin.js.bs_sn_bgatt",
@@ -3385,12 +3641,24 @@
       "text": "Column gap"
     },
     {
+      "id": "admin.js.bs_sn_color",
+      "text": "Text colour"
+    },
+    {
+      "id": "admin.js.bs_sn_cols",
+      "text": "Columns"
+    },
+    {
       "id": "admin.js.bs_sn_contrast",
       "text": "Contrast"
     },
     {
       "id": "admin.js.bs_sn_cs",
       "text": "Column start"
+    },
+    {
+      "id": "admin.js.bs_sn_dir",
+      "text": "Direction"
     },
     {
       "id": "admin.js.bs_sn_display",
@@ -3405,12 +3673,20 @@
       "text": "Image fit"
     },
     {
+      "id": "admin.js.bs_sn_fs",
+      "text": "Font size"
+    },
+    {
       "id": "admin.js.bs_sn_fst",
       "text": "Font style"
     },
     {
       "id": "admin.js.bs_sn_fw",
       "text": "Font weight"
+    },
+    {
+      "id": "admin.js.bs_sn_gap",
+      "text": "Gap"
     },
     {
       "id": "admin.js.bs_sn_grad",
@@ -3429,8 +3705,16 @@
       "text": "Height"
     },
     {
+      "id": "admin.js.bs_sn_hide",
+      "text": "Hide on"
+    },
+    {
       "id": "admin.js.bs_sn_hue",
       "text": "Hue rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_jc",
+      "text": "Justify"
     },
     {
       "id": "admin.js.bs_sn_js",
@@ -3453,6 +3737,18 @@
       "text": "Max height"
     },
     {
+      "id": "admin.js.bs_sn_maxw",
+      "text": "Max width"
+    },
+    {
+      "id": "admin.js.bs_sn_mb",
+      "text": "Margin bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_minh",
+      "text": "Min height"
+    },
+    {
       "id": "admin.js.bs_sn_minw",
       "text": "Min width"
     },
@@ -3463,6 +3759,10 @@
     {
       "id": "admin.js.bs_sn_mr",
       "text": "Margin right"
+    },
+    {
+      "id": "admin.js.bs_sn_mt",
+      "text": "Margin top"
     },
     {
       "id": "admin.js.bs_sn_objpos",
@@ -3481,8 +3781,28 @@
       "text": "Overflow"
     },
     {
+      "id": "admin.js.bs_sn_pb",
+      "text": "Padding bottom"
+    },
+    {
+      "id": "admin.js.bs_sn_pl",
+      "text": "Padding left"
+    },
+    {
       "id": "admin.js.bs_sn_pos",
       "text": "Position"
+    },
+    {
+      "id": "admin.js.bs_sn_pr",
+      "text": "Padding right"
+    },
+    {
+      "id": "admin.js.bs_sn_pt",
+      "text": "Padding top"
+    },
+    {
+      "id": "admin.js.bs_sn_radius",
+      "text": "Corners"
     },
     {
       "id": "admin.js.bs_sn_rbl",
@@ -3503,6 +3823,10 @@
     {
       "id": "admin.js.bs_sn_rot",
       "text": "Rotate"
+    },
+    {
+      "id": "admin.js.bs_sn_rows",
+      "text": "Rows"
     },
     {
       "id": "admin.js.bs_sn_rs",
@@ -3539,6 +3863,14 @@
     {
       "id": "admin.js.bs_sn_sky",
       "text": "Skew Y"
+    },
+    {
+      "id": "admin.js.bs_sn_span",
+      "text": "Column span"
+    },
+    {
+      "id": "admin.js.bs_sn_ta",
+      "text": "Text align"
     },
     {
       "id": "admin.js.bs_sn_td",
@@ -3581,12 +3913,80 @@
       "text": "Move Y"
     },
     {
+      "id": "admin.js.bs_sn_w",
+      "text": "Width"
+    },
+    {
+      "id": "admin.js.bs_sn_wrap",
+      "text": "Wrap"
+    },
+    {
       "id": "admin.js.bs_sn_z",
       "text": "Stack order"
     },
     {
       "id": "admin.js.bs_spot_moved",
       "text": "That spot has moved. Select the element and use Insert after in the More menu."
+    },
+    {
+      "id": "admin.js.bs_ss_colours",
+      "text": "Colours"
+    },
+    {
+      "id": "admin.js.bs_ss_corners",
+      "text": "Corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_help",
+      "text": "Small, Medium and Large corners are used by buttons, inputs and cards."
+    },
+    {
+      "id": "admin.js.bs_ss_corners_lg",
+      "text": "Large corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_md",
+      "text": "Medium corners"
+    },
+    {
+      "id": "admin.js.bs_ss_corners_sm",
+      "text": "Small corners"
+    },
+    {
+      "id": "admin.js.bs_ss_err_colour",
+      "text": "Choose a colour, for example #1a2b3c."
+    },
+    {
+      "id": "admin.js.bs_ss_err_radius",
+      "text": "Use a size like 8px or 0.5rem."
+    },
+    {
+      "id": "admin.js.bs_ss_not_accepted",
+      "text": "Some values were not accepted. Check them and try again."
+    },
+    {
+      "id": "admin.js.bs_ss_picker",
+      "text": "{label} picker"
+    },
+    {
+      "id": "admin.js.bs_ss_save",
+      "text": "Save site styles"
+    },
+    {
+      "id": "admin.js.bs_ss_save_failed",
+      "text": "The site styles could not be saved. Reload the page and try again."
+    },
+    {
+      "id": "admin.js.bs_ss_secondary",
+      "text": "Secondary colour (for themes that use it)"
+    },
+    {
+      "id": "admin.js.bs_ss_theme_link",
+      "text": "Open full theme settings"
+    },
+    {
+      "id": "admin.js.bs_ss_title",
+      "text": "Site styles"
     },
     {
       "id": "admin.js.bs_st_align",

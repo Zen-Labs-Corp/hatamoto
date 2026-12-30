@@ -5,14 +5,18 @@
 import { h } from "@hm/builder/dom";
 import { clone } from "@hm/builder/savedialog";
 import { COLOUR_NAME } from "@hm/builder/colournames";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i; // as the server: builder.hexRe
 const RADIUS = /^\d{1,3}(\.\d{1,2})?(px|rem|em)$/;
 
 // [form field, label, palette name]: the Theme colours, then the builder colours (Design system tokens).
-export const THEME_COLOURS = [["primary", COLOUR_NAME.primary, "primary"], ["secondary", "Secondary colour (for themes that use it)", null], ["background", COLOUR_NAME.bg, "bg"], ["text", COLOUR_NAME.text, "text"]];
+export const THEME_COLOURS = [["primary", COLOUR_NAME.primary, "primary"], ["secondary", tx(bsT(), "admin.js.bs_ss_secondary", "Secondary colour (for themes that use it)"), null], ["background", COLOUR_NAME.bg, "bg"], ["text", COLOUR_NAME.text, "text"]];
 export const TOKEN_COLOURS = [["color_accent", COLOUR_NAME.accent, "accent"], ["color_surface", COLOUR_NAME.surface, "surface"], ["color_muted", COLOUR_NAME.muted, "muted"]];
-export const CORNERS = [["radius_sm", "Small"], ["radius_md", "Medium"], ["radius_lg", "Large"]];
+// [form field, label]: each corner label is a whole phrase, so a pack can reorder it.
+export const CORNERS = [["radius_sm", tx(bsT(), "admin.js.bs_ss_corners_sm", "Small corners")], ["radius_md", tx(bsT(), "admin.js.bs_ss_corners_md", "Medium corners")], ["radius_lg", tx(bsT(), "admin.js.bs_ss_corners_lg", "Large corners")]];
 
 /** #abc -> #aabbcc, lower case: what a colour input takes. */
 export const longHex = (v) => (/^#[0-9a-f]{3}$/i.test(v) ? `#${[...v.slice(1)].map((c) => c + c).join("")}` : v).toLowerCase();
@@ -20,8 +24,8 @@ export const longHex = (v) => (/^#[0-9a-f]{3}$/i.test(v) ? `#${[...v.slice(1)].m
 /** {field: message} for every colour or corner that is not valid; the server checks again. */
 export function validate(values) {
   const errs = {};
-  for (const [name] of [...THEME_COLOURS, ...TOKEN_COLOURS]) if (name in values && !HEX.test(values[name])) errs[name] = "Choose a colour, for example #1a2b3c.";
-  for (const [name] of CORNERS) if (name in values && !RADIUS.test(values[name])) errs[name] = "Use a size like 8px or 0.5rem.";
+  for (const [name] of [...THEME_COLOURS, ...TOKEN_COLOURS]) if (name in values && !HEX.test(values[name])) errs[name] = tx(bsT(), "admin.js.bs_ss_err_colour", "Choose a colour, for example #1a2b3c.");
+  for (const [name] of CORNERS) if (name in values && !RADIUS.test(values[name])) errs[name] = tx(bsT(), "admin.js.bs_ss_err_radius", "Use a size like 8px or 0.5rem.");
   return errs;
 }
 
@@ -50,7 +54,7 @@ export async function post(url, body) {
   if (res.status === 204) return {};
   const json = await res.json().catch(() => ({}));
   if (res.status === 422 && json.errors && Object.keys(json.errors).length) return { errors: json.errors };
-  throw new Error(json.error || Object.values(json.errors ?? {})[0] || "The site styles could not be saved. Reload the page and try again.");
+  throw new Error(json.error || Object.values(json.errors ?? {})[0] || tx(bsT(), "admin.js.bs_ss_save_failed", "The site styles could not be saved. Reload the page and try again."));
 }
 
 /**
@@ -66,7 +70,7 @@ export function open({ boot, csrf, onSaved = () => {} }) {
     const err = h("p", { class: "hm-field__error", id: `hm-bs-ss-${name}-e`, hidden: true });
     const row = [h("label", { class: "hm-field__label", for: `hm-bs-ss-${name}`, text: label })];
     if (kind === "colour") {
-      const pick = h("input", { type: "color", class: "hm-bs-ss__pick", "aria-label": `${label} picker`, value: HEX.test(value) ? longHex(value).slice(0, 7) : "#000000" });
+      const pick = h("input", { type: "color", class: "hm-bs-ss__pick", "aria-label": tx(bsT(), "admin.js.bs_ss_picker", "{label} picker", { label }), value: HEX.test(value) ? longHex(value).slice(0, 7) : "#000000" });
       pick.addEventListener("input", () => (text.value = pick.value));
       text.addEventListener("input", () => HEX.test(text.value) && (pick.value = longHex(text.value).slice(0, 7)));
       row.push(h("div", { class: "hm-bs-ss__row" }, pick, text));
@@ -77,19 +81,19 @@ export function open({ boot, csrf, onSaved = () => {} }) {
   const stored = (n) => ss.theme[n] ?? ss.tokens[n] ?? "";
   const group = (title, ...kids) => h("fieldset", { class: "hm-bs-ss__group" }, h("legend", { class: "hm-bs-ss__legend", text: title }), ...kids);
   const problem = h("p", { class: "hm-field__error", role: "alert", hidden: true });
-  const cancel = clone("act", "Cancel", { type: "button" });
-  const save = clone("actp", "Save site styles", { type: "submit" });
+  const cancel = clone("act", tx(bsT(), "admin.common.cancel", "Cancel"), { type: "button" });
+  const save = clone("actp", tx(bsT(), "admin.js.bs_ss_save", "Save site styles"), { type: "submit" });
   const form = h(
     "form",
     { method: "dialog", class: "hm-dialog__panel", novalidate: true },
-    h("h2", { class: "hm-dialog__title", id: "hm-bs-ss-t", text: "Site styles" }),
+    h("h2", { class: "hm-dialog__title", id: "hm-bs-ss-t", text: tx(bsT(), "admin.js.bs_ss_title", "Site styles") }),
     h(
       "div",
       { class: "hm-dialog__body" },
-      group("Colours", ...THEME_COLOURS.map(([n, l]) => field(n, l, stored(n), "colour")), ...(tokensUsed ? TOKEN_COLOURS.map(([n, l]) => field(n, l, stored(n), "colour")) : [])),
-      group("Corners", h("p", { class: "hm-field__help", text: "Small, Medium and Large corners are used by buttons, inputs and cards." }), ...CORNERS.map(([n, l]) => field(n, `${l} corners`, stored(n)))),
+      group(tx(bsT(), "admin.js.bs_ss_colours", "Colours"), ...THEME_COLOURS.map(([n, l]) => field(n, l, stored(n), "colour")), ...(tokensUsed ? TOKEN_COLOURS.map(([n, l]) => field(n, l, stored(n), "colour")) : [])),
+      group(tx(bsT(), "admin.js.bs_ss_corners", "Corners"), h("p", { class: "hm-field__help", text: tx(bsT(), "admin.js.bs_ss_corners_help", "Small, Medium and Large corners are used by buttons, inputs and cards.") }), ...CORNERS.map(([n, l]) => field(n, l, stored(n)))),
       problem,
-      h("a", { href: boot.urls.theme, target: "_blank", rel: "noopener", text: "Open full theme settings" }),
+      h("a", { href: boot.urls.theme, target: "_blank", rel: "noopener", text: tx(bsT(), "admin.js.bs_ss_theme_link", "Open full theme settings") }),
     ),
     h("div", { class: "hm-dialog__foot" }, cancel, save),
   );
@@ -134,7 +138,7 @@ export function open({ boot, csrf, onSaved = () => {} }) {
       if (saved) onSaved(paletteColours(ss, {}));
       if (!Object.keys(errs).length) return dlg.close();
       busy(false);
-      if (show(errs)) fail("Some values were not accepted. Check them and try again.");
+      if (show(errs)) fail(tx(bsT(), "admin.js.bs_ss_not_accepted", "Some values were not accepted. Check them and try again."));
     } catch (err) {
       if (saved) onSaved(paletteColours(ss, {}));
       busy(false);

@@ -13,11 +13,16 @@
 import { h, actButton } from "@hm/builder/dom";
 import { linkSets, writesFor, stepFor, stepValue, boundsFor, sourceOf } from "@hm/builder/controls";
 import { parseTyped, displayOf, presetSteps, attachScrub, axisOf } from "@hm/builder/scrub";
+import { tx } from "@hm/shelllogic";
+
+const bsT = () => globalThis.document?.querySelector?.("[data-hm-bs-t]");
 
 let ids = 0;
 /** The admin's link icon, cloned from the server-rendered icon template (nothing when the template is missing). */
 const linkIcon = () => document.querySelector?.("template[data-hm-bs-ico]")?.content?.querySelector('[data-ico="link"]')?.cloneNode(true) ?? h("span", { "data-ico": "link" });
-const title = (s) => s[0].toUpperCase() + s.slice(1);
+/** The ring's name ("Margin", "Padding") and its reset label, whole per ring. */
+const ringName = (ring) => (ring === "margin" ? tx(bsT(), "admin.js.bs_bm_margin", "Margin") : tx(bsT(), "admin.js.bs_bm_padding", "Padding"));
+const ringReset = (ring) => (ring === "margin" ? tx(bsT(), "admin.js.bs_bm_reset_margin", "Reset margin") : tx(bsT(), "admin.js.bs_bm_reset_padding", "Reset padding"));
 const SIDES = ["top", "right", "bottom", "left"];
 const NUM = /^(-?\d+(?:\.\d+)?)([a-z%]*)$/i;
 
@@ -41,7 +46,7 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
     v = v === null || v === undefined ? "" : String(v);
     if (/^space-\d+$/.test(v)) v = palette?.space?.[v.slice(6)] ?? v;
     const m = NUM.exec(v);
-    return m ? { n: Number(m[1]), unit: m[2].toLowerCase() || "px" } : { n: 0, unit: "px" };
+    return m ? { n: Number(m[1]), unit: m[2] ? m[2].toLowerCase() : "px" } : { n: 0, unit: "px" };
   };
   const numberOf = (k) => numberFrom(stateOf(k).value);
   /** A side in px for the caption total: rem and em count 16, a unit that has no fixed px size counts 0. */
@@ -53,8 +58,8 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
   const writer = new Map(); // ring name -> writeKeys(list, value, opts)
   const built = rings.map(({ name: ring, keys }) => {
     const rid = `hm-bs-b${++ids}`;
-    const label = title(ring);
-    const err = h("p", { class: "hm-bs-err", id: `${rid}-e`, role: "alert", hidden: true, text: `That value is not allowed here. ${hint}` });
+    const label = ringName(ring);
+    const err = h("p", { class: "hm-bs-err", id: `${rid}-e`, role: "alert", hidden: true, text: tx(bsT(), "admin.js.bs_st_not_allowed", "That value is not allowed here. {hint}", { hint }) });
     const inputs = [];
     /** Flags (or clears) a side as refused; only a refused side points at the error text. */
     const mark = (input, bad) => {
@@ -77,7 +82,8 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
       return list.length > 1 ? commitBatch(writesFor(list, v), opts) : commit(list[0], v, opts);
     };
     writer.set(ring, writeKeys);
-    const reset = actButton(`Reset ${ring}`, { class: "hm-bs-reset", "aria-label": `Reset ${ring}`, title: `Reset ${ring}`, hidden: true });
+    const resetText = ringReset(ring);
+    const reset = actButton(resetText, { class: "hm-bs-reset", "aria-label": resetText, title: resetText, hidden: true });
     reset.addEventListener("click", () => commitBatch(keys.filter((k) => own(k) !== null).map((key) => ({ key, value: null }))));
 
     keys.forEach((key, i) => {
@@ -138,8 +144,8 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
         mark(input, false);
         const spoken = /\d$/.test(d.text) ? `${d.text}${d.unit || "px"}` : d.text;
         const src = sourceOf(s);
-        const note = s.dot === "none" ? "not set" : s.dot === "inherited" || src.kind === "custom" ? src.text : "";
-        input.setAttribute("aria-label", `${name(key)}, ${spoken}${note ? `, ${note}` : ""}`);
+        const note = s.dot === "none" ? tx(bsT(), "admin.js.bs_bm_not_set", "not set") : s.dot === "inherited" || src.kind === "custom" ? src.text : "";
+        input.setAttribute("aria-label", note ? tx(bsT(), "admin.js.bs_bm_side_note", "{name}, {value}, {note}", { name: name(key), value: spoken, note }) : tx(bsT(), "admin.js.bs_bm_side", "{name}, {value}", { name: name(key), value: spoken }));
       };
       painters.push(paint);
       inputs.push(input);
@@ -159,7 +165,7 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
   const centre = h("div", { class: "hm-bs-bm__el", "aria-hidden": "true", "data-hm-size": "" });
   const paintSize = () => {
     const box = size();
-    centre.textContent = box ? `${Math.round(box.w)} \u00d7 ${Math.round(box.h)}` : "Element";
+    centre.textContent = box ? `${Math.round(box.w)} × ${Math.round(box.h)}` : tx(bsT(), "admin.js.bs_bm_element", "Element");
   };
   centre.addEventListener("hm-layout", paintSize);
   painters.push(paintSize);
@@ -174,7 +180,7 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
   if (pad) {
     const steps = presetSteps(palette);
     const presets = steps.map(({ label, value }) => {
-      const b = h("button", { type: "button", class: "hm-bs-opt hm-bs-quick", "aria-label": `Padding: ${label}`, "aria-pressed": "false", text: label });
+      const b = h("button", { type: "button", class: "hm-bs-opt hm-bs-quick", "aria-label": tx(bsT(), "admin.js.bs_bm_padding_preset", "Padding: {size}", { size: label }), "aria-pressed": "false", text: label });
       b.addEventListener("click", () => writer.get("padding")(linked.on ? pad.keys : [pad.keys[0], pad.keys[2]], value));
       return { b, label, value };
     });
@@ -182,13 +188,15 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
       const sides = linked.on ? pad.keys : [pad.keys[0], pad.keys[2]];
       for (const { b, label, value } of presets) {
         b.setAttribute("aria-pressed", String(sides.every((k) => own(k) === value)));
-        b.setAttribute("aria-label", `${linked.on ? "Padding" : "Padding top and bottom"}: ${label}`); // unlinked, a preset leaves left and right alone
+        // Unlinked, a preset leaves left and right alone.
+        b.setAttribute("aria-label", linked.on ? tx(bsT(), "admin.js.bs_bm_padding_preset", "Padding: {size}", { size: label }) : tx(bsT(), "admin.js.bs_bm_padding_tb_preset", "Padding top and bottom: {size}", { size: label }));
       }
     });
-    tools.push(h("div", { class: "hm-bs-bm__presets", role: "group", "aria-label": "Padding sizes" }, ...presets.map((p) => p.b)));
+    tools.push(h("div", { class: "hm-bs-bm__presets", role: "group", "aria-label": tx(bsT(), "admin.js.bs_bm_padding_sizes", "Padding sizes") }, ...presets.map((p) => p.b)));
   }
   if (rings.length) {
-    const link = actButton("", { class: "hm-bs-linkbtn", "aria-label": "Link all sides", "aria-pressed": String(linked.on), title: "Link all sides" });
+    const linkText = tx(bsT(), "admin.js.bs_bm_link_all", "Link all sides");
+    const link = actButton("", { class: "hm-bs-linkbtn", "aria-label": linkText, "aria-pressed": String(linked.on), title: linkText });
     link.append(linkIcon());
     link.addEventListener("click", () => {
       linked.on = !linked.on;
@@ -197,7 +205,7 @@ export function boxModel({ entries, name, palette, stateOf, commit, commitBatch,
     });
     tools.push(link, ...built.map((b) => b.reset));
   }
-  const hintLine = outer ? h("p", { class: "hm-bs-hintline", text: "Drag a number or a handle. Shift moves by 10." }) : null;
+  const hintLine = outer ? h("p", { class: "hm-bs-hintline", text: tx(bsT(), "admin.js.bs_bm_hint", "Drag a number or a handle. Shift moves by 10.") }) : null;
   const el = h("div", { class: `hm-bs-bm${inner ? " hm-bs-bm--nested" : ""}` }, ...(tools.length ? [h("div", { class: "hm-bs-bm__tools" }, ...tools)] : []), ...(outer ? [outer.el] : []), hintLine);
   return { el, keys: rings.flatMap((r) => r.keys), paint: () => painters.forEach((p) => p()) };
 }

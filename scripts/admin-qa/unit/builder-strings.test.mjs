@@ -84,6 +84,17 @@ const pack = {
   "admin.js.bs_es_gallery_unnamed_n": "[p] {n} unnamed",
   "admin.js.bs_es_link_interactive": "[p] inside {name}",
   "admin.js.bs_es_anchor_hint": "[p] anchor hint",
+  "admin.js.bs_bp_at": "[p] {state} @ {device}",
+  "admin.js.bs_bp_device_max": "[p] {device} max {px}",
+  "admin.js.bs_sn_pt": "[p] pt",
+  "admin.js.bs_co_inherited_from": "[p] from {from}",
+  "admin.js.bs_co_spacing_step_value": "[p] space {step} = {value}",
+  "admin.js.bs_cu_aria_none": "[p] {name} none",
+  "admin.js.bs_pp_drift_on": "[p] {prop}|{at}|{own}|{preset}|{from}",
+  "admin.js.bs_pp_none": "[p] none",
+  "admin.js.bs_ss_secondary": "[p] secondary",
+  "admin.js.bs_ss_corners_md": "[p] medium corners",
+  "admin.js.bs_ss_err_radius": "[p] radius",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -152,7 +163,7 @@ test("history labels and the History panel rows read the pack", async () => {
   const d = (ops, label = "") => derive(ops, before, { kindName, label });
   assert.equal(d([{ op: "insert", parent: "", index: 0, node: { id: "n", t: "heading" } }], "Insert"), "[p] ins Heading");
   assert.equal(d([{ op: "remove", id: "c" }, { op: "remove", id: "h" }]), "[p] del 2");
-  assert.equal(d([{ op: "setStyle", id: "h", bp: "md", key: "color", value: "x" }], "Style"), "[p] Text colour/Tablet");
+  assert.equal(d([{ op: "setStyle", id: "h", bp: "md", key: "color", value: "x" }], "Style"), "[p] Text colour/[p] Tab");
   const rows = historyRows({ past: [{ label: "Insert", t: 0 }], future: [] }, 300000);
   assert.deepEqual(rows.map((r) => r.label), ["[p] Original", "[p] Insert"]);
   assert.equal(ago(300000), "[p] 5m");
@@ -226,7 +237,7 @@ test("the property menu and the inspector header read the pack", async () => {
   const items = menuModel({ device: "base", setAt: (bp) => bp === "sm", data: true });
   assert.equal(items.at(-1).text, "[p] data…");
   assert.ok(items.find((i) => i.bp === "sm").text.startsWith("[p] "));
-  assert.equal(items.find((i) => i.bp === "md").text.startsWith("[p] "), false);
+  assert.equal(items.find((i) => i.bp === "md").text, "[p] Tab (≤1024px)");
   const el = (tag) => {
     const e = { tag, attrs: {}, kids: [], textContent: "", classList: { toggle() {}, add() {}, contains: () => false }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; }, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, addEventListener() {}, querySelector: () => null, hidePopover() {} };
     return e;
@@ -345,7 +356,60 @@ test("the Style tab status sentences and Show on labels read the pack", () => {
   assert.equal(pack["admin.js.bs_st_inherited_from"], "[p] from {from} {value}");
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups"];
+test("breakpoint, state and base property names read the pack at call time", async () => {
+  const { BP_NAME, DEVICE_LABEL, atLabel, NAMES } = await import(new URL("../../../backend/web/admin/js/builder/bp.js", import.meta.url));
+  assert.equal(BP_NAME.md, "[p] Tab");
+  assert.equal(DEVICE_LABEL.sm, "[p] [p] Ph max 640");
+  assert.equal(atLabel("md:hover"), "[p] [p] hover @ [p] Tab");
+  assert.equal(atLabel("base"), "Desktop");
+  assert.equal(NAMES.pt, "[p] pt");
+  assert.equal(NAMES.pb, "Padding bottom");
+  owner = "none";
+  try {
+    assert.equal(BP_NAME.md, "Tablet");
+    assert.equal(NAMES.pt, "Padding top");
+  } finally {
+    owner = "[data-hm-bs-t]";
+  }
+});
+
+test("source chips and token labels read the pack", async () => {
+  const { sourceOf, tokenLabel } = await import(new URL("../../../backend/web/admin/js/builder/controls.js", import.meta.url));
+  assert.equal(sourceOf({ source: "inherited", from: "X" }).text, "[p] from X");
+  assert.equal(sourceOf({ source: "local", value: 1 }).text, "Set here");
+  assert.equal(tokenLabel({ kind: "space" }, "space-4", { space: { 4: "1rem" } }), "[p] space 4 = 1rem");
+  assert.equal(tokenLabel({ kind: "space" }, "space-4", { space: {} }), "Spacing 4");
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/controlsui.js", import.meta.url), "utf8");
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_cu_aria_none", "{name}, None, not set"'));
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_cu_reset", "Reset {name}"'));
+  assert.ok(src.includes('const lowerEn = (s) => (bsT()?.dataset?.hmT ? s : s.toLowerCase());'));
+});
+
+test("the box model sentences are whole and read the pack", () => {
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/boxmodel.js", import.meta.url), "utf8");
+  for (const [id, en] of [["bs_bm_reset_padding", "Reset padding"], ["bs_bm_padding_tb_preset", "Padding top and bottom: {size}"], ["bs_bm_side_note", "{name}, {value}, {note}"]]) {
+    assert.ok(src.includes(`tx(bsT(), "admin.js.${id}", ${JSON.stringify(en)}`), id);
+  }
+  assert.ok(!/Reset \$\{ring\}/.test(src));
+  assert.ok(!/\\u00d7/.test(src));
+});
+
+test("the class panel reads the pack", async () => {
+  const { presetOptions, driftRows } = await import(new URL("../../../backend/web/admin/js/builder/presetpanel.js", import.meta.url));
+  assert.equal(presetOptions([], "")[0][1], "[p] none");
+  assert.equal(driftRows({ overrides: [{ bp: "base", key: "pt", own: "a", preset: "b", at: "sm" }] })[0].text, "[p] [p] pt|Desktop|a|b|[p] Ph");
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/presetpanel.js", import.meta.url), "utf8");
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_pp_reset_aria", "Reset {prop} to the class on all screen sizes", { prop: lowerEn(styleName(r.key)) })'));
+});
+
+test("Site styles reads the pack", async () => {
+  const { THEME_COLOURS, CORNERS, validate } = await import(new URL("../../../backend/web/admin/js/builder/sitestyles.js", import.meta.url));
+  assert.equal(THEME_COLOURS.find((c) => c[0] === "secondary")[1], "[p] secondary");
+  assert.equal(CORNERS[1][1], "[p] medium corners");
+  assert.equal(validate({ radius_sm: "x" }).radius_sm, "[p] radius");
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel", "presetpanel", "sitestyles"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");
