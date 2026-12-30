@@ -261,6 +261,8 @@ Entity reads also carry `sort_order` (the stored manual order among siblings, `0
 | `jsonld.enrich` | filter | `filter_jsonld_enrich` | [JSONLDDoc](#jsonlddoc) | JSONLDDoc |
 | `sitemap.urls` | filter | `filter_sitemap_urls` | [SitemapURLs](#sitemapurls) | SitemapURLs |
 | `form.submitted` | action | `on_form_submitted` | [FormSubmittedEvent](#formsubmittedevent) | none |
+| `form.submission.purged` | action (needs `forms.read`) | `on_form_submission_purged` | [FormSubmissionPurgedEvent](#formsubmissionpurgedevent) | none |
+| `form.submit.before` | filter (needs `forms.read`) | `filter_form_submit_before` | [FormSubmitBeforeEvent](#formsubmitbeforeevent) | none (return `guest.Reject(reason)` to refuse) |
 | `render.head` | filter | `filter_render_head` | [HeadContext](#headcontext) | HeadContext |
 | `render.site_graph` | filter | `filter_render_site_graph` | [SiteGraph](#sitegraph) | SiteGraph |
 | `render.page` | filter | `filter_render_page` | [PageContext](#pagecontext) | PageContext |
@@ -365,6 +367,8 @@ stay fail open. The filter also runs for an update dry run (`dry_run`): it recei
 
 `comment.draft` (SDK 0.27) is the third deliberate exception and fails closed too: any error, trap or timeout **rejects the draft** with the public message "Sign-in name unavailable, try again". A `reject` answer is shown to the visitor as it is, at most 200 bytes. The filter is called only for a content type with the community policy on and the author name locked, and is registered only while the plugin holds `comments.read`.
 
+`form.submit.before` (SDK 0.39) is not fail-closed: only a deliberate `guest.Reject` refuses the submission, and every other failure lets it through, so a broken plugin never blocks a form.
+
 `answers.rewrite` (SDK 0.37) is another fail-closed filter: any error, trap, timeout, empty or oversize answer, malformed output, busy plugin or open circuit breaker gives no rewrites, and the caller shows a short message instead of a suggestion. See [Rewrite provider](#rewrite-provider-sdk-037).
 
 ### Payload schemas
@@ -457,6 +461,19 @@ Fired after a public form submission was stored. It carries the submitted fields
                    "last": { "channel": "email", "source": "newsletter", "medium": "email" } } }
 ```
 `fields` is a `map[string]any`. The value of a file field is an object `{ "id": "string", "name": "string", "size": 0, "type": "string" }` (the reference to the stored file: the original name cleaned, the size in bytes, the detected content type). It carries no path and no address, and the plugin cannot read the file. Read it as a map and ignore keys you do not know; a plugin written before file fields only sees one more key whose value is an object.
+
+#### FormSubmissionPurgedEvent
+Fired (SDK 0.39) after stored form submissions were removed, so a plugin that keeps its own copy can delete it. Delivered **only to plugins that hold `forms.read`**. It holds ids only: no answers, no IP address, no user agent.
+```json
+{ "form_id": "string", "form_slug": "contact", "submission_ids": ["string"], "reason": "purged" }
+```
+`reason` is `deleted` (one submission deleted by an administrator or through the API), `purged` (removed at the end of the form's retention period) or `form_deleted` (removed with the form). A bulk removal fires one event per form, and a form with very many submissions gets several events. A plugin written for an older SDK is never called.
+
+#### FormSubmitBeforeEvent
+The value of the `form.submit.before` filter (SDK 0.39). It runs after a public submission passed validation and before the submission is stored, mailed or sent on. The plugin receives the submitted fields (file fields as in `FormSubmittedEvent`, only the reference) and answers in one of two ways: return the value as it is to let the submission through, or return the error `guest.Reject(reason)` to refuse it. A refused submission is not stored, no notification is sent, uploaded files are discarded, and the visitor gets HTTP 422 with the reason (the form error on a plain form post). Changes to the fields are ignored. Any other error, a trap or a timeout is logged and the submission goes on (fail open). It is registered only while the plugin holds `forms.read`, and the host calls the chain only when a plugin registered it. No IP address or user agent is included.
+```json
+{ "form_id": "string", "form_slug": "contact", "fields": { "email": "a@example.com" }, "source_path": "/contact" }
+```
 
 #### PageContext
 The value of `render.page`, the request-aware page filter. It runs for each public page view of an entity or listing page (not for 404 and error pages). `cookies` holds only the cookies the plugin declared in `plugin.json` (`cookies`), under the short name you declared; `blocks` are the page's sections *derived from `page_doc`* (pages that have no doc yet use their stored `page_sections`); a page the section model cannot express (builder-only) is not filtered, and a plugin that needs its component data reads `attributes.page_doc` through the host entity API. Blocks are **slim** by default: `id`, `type`, `title`, `hidden` and `fields`, the short scalar values (string up to 64 bytes, number, boolean) of the content keys `variant`, `anchor` and `label`. There is no `content`, no rich text and no nested data, so the call stays under 1 ms for a typical page (4 to 12 blocks). The host keeps the original content and re-attaches it by id. Set `"render_page": { "full_blocks": true }` in `plugin.json` to receive every block with its whole `content` instead (slower: see the cost below; still bounded by the output and decode caps). A plugin built for an SDK range that does not include 0.9 (`^0.8` and older) gets whole blocks automatically and its result is used as returned, as before.
@@ -642,7 +659,7 @@ A plugin always loads. What it may *do* is decided by the owner. Nothing is gran
 | `media.read` | `media.get`, `media.list` |
 | `redirects.read` | `redirects.list` |
 | removed in 0.17 | `entities.write`, `terms.write`, `menus.write`, `media.write`, `redirects.write`: no longer exist. Use a run and the `changeset.*` functions (no permission needed). A manifest that lists one is refused at load. `entities.write` stays removed; `entities.create\|update\|delete` return under `entities.write.own` (SDK 0.27) |
-| `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` action |
+| `forms.read` | `forms.list`, `forms.submissions`, and delivery of the `form.submitted` and `form.submission.purged` actions and the `form.submit.before` filter (the last two SDK 0.39, declare `^0.39`) |
 | `media.private` | `media.sign`, `media.bundle` (SDK 0.34, declare `^0.34`), and `private: true` on `changeset.media.attach` (SDK 0.38, declare `^0.38`). A warning permission. With `media.read` it also lets `media.list` and `media.get` return private items. See [Private media links](#private-media-links-sdk-032) |
 | `forms.files.link` | `forms.file_link` (SDK 0.34, declare `^0.34`). A warning permission; the manifest must also ask for `forms.read`, else it is refused at load. See [Links to uploaded form files](#links-to-uploaded-form-files-sdk-032) |
 | `access.read` | `access.visitor` fields `level` and `tiers` (SDK 0.34, declare `^0.34`). Not a warning permission. See [Visitor access for other plugins](#visitor-access-for-other-plugins-sdk-032) |
@@ -979,7 +996,7 @@ SDK 0.32.0 defines these functions; declare `"sdk": "^0.32"`. A manifest that as
 - `unavailable` when the host has no server secret, or private media storage is not available (see the operator guide on object storage).
 - `rate_limited` for `media.bundle` after 60 bundles in a minute, per plugin.
 
-#### Creating a private file (SDK 0.38)
+#### Creating a private file (SDK 0.39)
 
 A plugin marks an upload private when it attaches it: pass `"private": true` to `changeset.media.attach`. The flow is the one for any import: `media.import_url` in the fetch phase gives a handle, `changeset.media.attach` in the transform phase stages the item, and the owner publishes the changeset. At publish the file is written to the private store and nowhere else. Until then the imported bytes wait as a staged copy under `<tenant>/staged/` in the media store; `/media` answers 404 for that path, but when the media prefix of an object-storage bucket is public-read (or a CDN serves the bucket directly), anyone who knows the staged key can fetch it, so keep that prefix private on a site that stages private media. The record has `private: true` and no `public_url`, `/media/<path>` answers 404 for it, and it stays out of the picker, the sitemap, feeds and exports. An item already imported under the same `source_key` is left as it is, so a file that was attached public earlier stays public. Files published before 0.38 are not changed. Do not roll the core back below 0.38 while changesets with private media are staged: an older core ignores the `private` member and would publish the file as a public one, with a `public_url`. Publish or reject those changesets first.
 

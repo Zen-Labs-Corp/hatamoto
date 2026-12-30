@@ -239,7 +239,7 @@ func TestCommentKindsStorage(t *testing.T) {
 	for k, want := range map[Kind]bool{
 		KindCommentConfirmation: false, KindCommentReply: false, KindCommentReplyDigest: false,
 		KindCommentModeration: true, KindCommentDigest: true, KindCommentSurge: true,
-		KindFormNotification: true, KindFormForward: true, KindFormConfirmation: false,
+		KindFormNotification: false, KindRunDigest: false, KindFormForward: true, KindFormConfirmation: false,
 	} {
 		if got := k.StoresRecipients(); got != want {
 			t.Errorf("%s StoresRecipients = %v, want %v", k, got, want)

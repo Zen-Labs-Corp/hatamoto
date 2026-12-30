@@ -32,13 +32,18 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 	// A form with a file input posts multipart; the files are staged and
 	// checked like on the JSON endpoint. Any failure is the generic error.
 	var (
-		formObj *form.Form
-		post    url.Values
-		files   uploads
-		err     error
+		post  url.Values
+		files uploads
+		err   error
 	)
+	// The form is looked up first so a no_ip form keeps the visitor out of the
+	// request log on every branch below, rejected ones included.
+	formObj, formErr := s.activeFormBySlug(r.Context(), slug)
+	if formErr == nil && formObj.Settings.NoIP {
+		middleware.AnonymiseRequestLog(r.Context())
+	}
 	if ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); ct == "multipart/form-data" {
-		if formObj, err = s.activeFormBySlug(r.Context(), slug); err != nil {
+		if formErr != nil {
 			http.Redirect(w, r, formPostRedirect("/", "form_error"), http.StatusSeeOther)
 			return
 		}
@@ -69,11 +74,9 @@ func (s *Server) handlePublicFormPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if formObj == nil {
-		if formObj, err = s.activeFormBySlug(r.Context(), slug); err != nil {
-			http.Redirect(w, r, formPostRedirect(back, "form_error"), http.StatusSeeOther)
-			return
-		}
+	if formErr != nil {
+		http.Redirect(w, r, formPostRedirect(back, "form_error"), http.StatusSeeOther)
+		return
 	}
 
 	// Honeypot: bots fill the hidden field. Answer as if it worked, store

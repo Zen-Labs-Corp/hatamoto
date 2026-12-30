@@ -19,6 +19,7 @@ type Service struct {
 	repo   Repository
 	logger *slog.Logger
 	files  *FileStore
+	obs    Observer
 }
 
 // SetFileStore sets where uploaded files live. With it, deleting a
@@ -203,6 +204,17 @@ func (s *Service) SaveDefinition(ctx context.Context, id uuid.UUID, base time.Ti
 
 // DeleteForm removes a form.
 func (s *Service) DeleteForm(ctx context.Context, id uuid.UUID) error {
+	// The cascade hides the rows from the observer, so name them first.
+	var removed []uuid.UUID
+	var slug string
+	if s.obs != nil {
+		slug = s.formSlug(ctx, id)
+		if ids, err := s.repo.SubmissionIDs(ctx, id); err == nil {
+			removed = ids
+		} else {
+			s.logger.Warn("could not list submissions of a deleted form", slog.String("form_id", id.String()), slog.String("error", err.Error()))
+		}
+	}
 	if err := s.repo.DeleteForm(ctx, id); err != nil {
 		s.logger.Error("failed to delete form",
 			slog.String("form_id", id.String()),
@@ -219,6 +231,8 @@ func (s *Service) DeleteForm(ctx context.Context, id uuid.UUID) error {
 			)
 		}
 	}
+
+	s.notifyRemoved(ctx, id, slug, removed, ReasonFormDeleted)
 
 	s.logger.Info("deleted form",
 		slog.String("form_id", id.String()),
@@ -312,12 +326,19 @@ func (s *Service) UpdateSubmission(ctx context.Context, id uuid.UUID, input *Upd
 func (s *Service) DeleteSubmission(ctx context.Context, id uuid.UUID) error {
 	var refs []FileRef
 	var formID uuid.UUID
-	if s.files != nil {
+	if s.files != nil || s.obs != nil {
 		sub, err := s.repo.GetSubmissionByID(ctx, id)
 		if err != nil {
 			return err
 		}
-		formID, refs = sub.FormID, fileRefs(sub.Data)
+		formID = sub.FormID
+		if s.files != nil {
+			refs = fileRefs(sub.Data)
+		}
+	}
+	var slug string
+	if s.obs != nil {
+		slug = s.formSlug(ctx, formID)
 	}
 	if err := s.repo.DeleteSubmission(ctx, id); err != nil {
 		s.logger.Error("failed to delete submission",
@@ -330,6 +351,7 @@ func (s *Service) DeleteSubmission(ctx context.Context, id uuid.UUID) error {
 	for _, ref := range refs {
 		s.deleteFile(formID, ref.ID)
 	}
+	s.notifyRemoved(ctx, formID, slug, []uuid.UUID{id}, ReasonDeleted)
 
 	s.logger.Info("deleted submission",
 		slog.String("submission_id", id.String()),
@@ -351,13 +373,34 @@ func (s *Service) CountRecentSubmissionsByIP(ctx context.Context, formID uuid.UU
 // PurgeExpiredSubmissions deletes submissions older than their form's retention,
 // and their files. Call it with a superadmin context.
 func (s *Service) PurgeExpiredSubmissions(ctx context.Context) (int64, error) {
-	n, files, err := s.repo.PurgeExpiredSubmissions(ctx)
+	n, files, removed, err := s.repo.PurgeExpiredSubmissions(ctx)
 	if s.files != nil {
 		for _, f := range files {
 			s.deleteFile(f.FormID, f.FileID)
 		}
 	}
+	s.notifyPurged(ctx, removed)
 	return n, err
+}
+
+// notifyPurged tells the observer about purged rows, one call per form.
+func (s *Service) notifyPurged(ctx context.Context, removed []PurgedSubmission) {
+	if s.obs == nil {
+		return
+	}
+	var order []uuid.UUID
+	slugs := map[uuid.UUID]string{}
+	ids := map[uuid.UUID][]uuid.UUID{}
+	for _, r := range removed {
+		if _, ok := slugs[r.FormID]; !ok {
+			order = append(order, r.FormID)
+			slugs[r.FormID] = r.FormSlug
+		}
+		ids[r.FormID] = append(ids[r.FormID], r.ID)
+	}
+	for _, f := range order {
+		s.notifyRemoved(ctx, f, slugs[f], ids[f], ReasonPurged)
+	}
 }
 
 // deleteFile removes one stored upload after its row is gone; a failure only

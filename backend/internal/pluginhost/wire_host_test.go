@@ -55,6 +55,12 @@ func forward() int32 {
 //go:wasmexport on_form_submitted
 func onFormSubmitted() int32 { return forward() }
 
+//go:wasmexport on_form_submission_purged
+func onFormSubmissionPurged() int32 { return forward() }
+
+//go:wasmexport filter_form_submit_before
+func filterFormSubmitBefore() int32 { return forward() }
+
 //go:wasmexport filter_render_page
 func filterRenderPage() int32 { return forward() }
 
@@ -189,6 +195,30 @@ func TestWireHostToGuestPayloads(t *testing.T) {
 		})
 		w.engine.Wait()
 		const want = `{"form_id":"f1","form_slug":"contact","submission_id":"s1","fields":{"a":1,"b":"\u003cx\u003e","n":null,"ü":"a` + "\xef\xbf\xbd" + `b"},"submitted_at":"2024-01-02T03:04:05Z"}`
+		if got := w.take(t); got != want {
+			t.Fatalf("got  %s\nwant %s", got, want)
+		}
+	})
+
+	t.Run("purged action", func(t *testing.T) {
+		w.engine.Fire(ctx, sdk.FormSubmissionPurged.Name, sdk.FormSubmissionPurgedEvent{
+			FormID: "f1", FormSlug: "contact", SubmissionIDs: []string{"s1", "s<2"}, Reason: sdk.FormPurgePurged,
+		})
+		w.engine.Wait()
+		const want = `{"form_id":"f1","form_slug":"contact","submission_ids":["s1","s\u003c2"],"reason":"purged"}`
+		if got := w.take(t); got != want {
+			t.Fatalf("got  %s\nwant %s", got, want)
+		}
+	})
+
+	t.Run("submit before filter", func(t *testing.T) {
+		out, err := w.engine.ApplyStrict(ctx, sdk.FormSubmitBefore.Name, sdk.FormSubmitBeforeEvent{
+			FormID: "f1", FormSlug: "contact", Fields: map[string]any{"b": "<x>", "a": 1}, SourcePath: "/c",
+		})
+		if err != nil || out.(sdk.FormSubmitBeforeEvent).FormSlug != "contact" {
+			t.Fatalf("filter = %+v, %v", out, err)
+		}
+		const want = `{"form_id":"f1","form_slug":"contact","fields":{"a":1,"b":"\u003cx\u003e"},"source_path":"/c"}`
 		if got := w.take(t); got != want {
 			t.Fatalf("got  %s\nwant %s", got, want)
 		}

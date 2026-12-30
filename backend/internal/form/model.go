@@ -200,7 +200,7 @@ type FormSettings struct {
 	BlockedWords []string `json:"blocked_words,omitempty"`
 	// RetentionDays deletes submissions older than this; 0 keeps them.
 	RetentionDays int `json:"retention_days,omitzero"`
-	// NoIP stops the submitter's address being stored.
+	// NoIP stops the submitter's address, browser and referrer being stored.
 	NoIP bool `json:"no_ip,omitzero"`
 }
 
@@ -241,6 +241,8 @@ type SubmissionMetadata struct {
 	UserAgent string `json:"user_agent,omitempty"`
 	Referrer  string `json:"referrer,omitempty"`
 	PageURL   string `json:"page_url,omitempty"`
+	// Consent is the wording of each consent field the visitor agreed to.
+	Consent []ConsentRecord `json:"consent,omitempty"`
 }
 
 // CreateFormInput represents input for creating a new form.

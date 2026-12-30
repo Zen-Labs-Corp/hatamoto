@@ -205,10 +205,10 @@ func TestPurgeCleansOldFormRows(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if n, err := s.Purge(ctx); err != nil || n != 5 {
-		t.Fatalf("Purge = %d, %v; want 5 (three bodies, two recipients)", n, err)
+	if n, err := s.Purge(ctx); err != nil || n != 6 {
+		t.Fatalf("Purge = %d, %v; want 6 (three bodies, three recipients)", n, err)
 	}
-	if g, _ := s.Get(ctx, form); g.HasBody || g.Recipients[0] != "staff@example.test" {
+	if g, _ := s.Get(ctx, form); g.HasBody || g.Recipients[0] != "s***@e***.test" {
 		t.Errorf("form row = %+v", g)
 	}
 	if g, _ := s.Get(ctx, confirm); g.HasBody || g.Recipients[0] != "v***@e***.test" {

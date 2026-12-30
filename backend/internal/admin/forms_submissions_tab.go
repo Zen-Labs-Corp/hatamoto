@@ -350,6 +350,9 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 	if s.Metadata.UserAgent != "" {
 		d.Details = append(d.Details, drawerDetail{Label: "Device", Value: analytics.DeviceClass(s.Metadata.UserAgent)})
 	}
+	for _, c := range s.Metadata.Consent {
+		d.Details = append(d.Details, drawerDetail{Label: "Consent", Value: consentText(c)})
+	}
 	if s.Attribution != nil {
 		for _, t := range cameFrom(s.Attribution) {
 			d.Details = append(d.Details, drawerDetail{Label: t.Label, Value: t.Value})
@@ -359,6 +362,16 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		drawerDetail{Label: "Location", Value: notRecorded},
 		drawerDetail{Label: "Notifications go to", Value: notifyRecipients(f)})
 	return d
+}
+
+// consentText words one stored consent record: the label as the visitor saw
+// it, the link when there was one, and the wording's version.
+func consentText(c form.ConsentRecord) string {
+	out := c.Label
+	if c.Link != "" {
+		out += " (" + c.Link + ")"
+	}
+	return out + ", version " + c.Version
 }
 
 // notifyRecipients is where the form's notification email goes.

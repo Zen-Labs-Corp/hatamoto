@@ -49,6 +49,13 @@ var (
 	// FormSubmitted fires after a public form submission was stored. It carries
 	// the submitted fields, so it reaches only plugins granted forms.read.
 	FormSubmitted = Action[FormSubmittedEvent]{"form.submitted"}
+	// FormSubmissionPurged (SDK 0.39) fires after stored submissions were
+	// removed: deleted one by one, purged at the end of the form's retention
+	// period, or removed with their form. The payload holds ids only (no
+	// answers, address or user agent), so a plugin that mirrors submissions
+	// elsewhere can delete its copies. It reaches only plugins granted
+	// forms.read.
+	FormSubmissionPurged = Action[FormSubmissionPurgedEvent]{"form.submission.purged"}
 
 	// CommentCreated fires after a comment was stored as pending or approved
 	// (or its author confirmed it). It reaches only plugins granted comments.read.
@@ -100,6 +107,15 @@ var (
 	// reason. Any other error, a trap or a timeout is logged and the filter's
 	// change is dropped; the save proceeds (fail open, like every filter).
 	EntityBeforeSave = Filter[EntityDraft]{"entity.before_save"}
+
+	// FormSubmitBefore (SDK 0.39) runs after a public form submission passed
+	// validation and before anything is stored or sent. Returning guest.Reject
+	// refuses the submission with HTTP 422 and the reason; changes to the
+	// fields are ignored. Any other error, a trap or a timeout is logged and
+	// the submission proceeds (fail open). The value carries no address or
+	// user agent. It reaches only plugins granted forms.read, and the host
+	// calls it only when a plugin registered it.
+	FormSubmitBefore = Filter[FormSubmitBeforeEvent]{"form.submit.before"}
 
 	// BuilderData answers the data-source requests a page render collected:
 	// the plugin receives only requests naming its own declared
@@ -155,17 +171,17 @@ var (
 var (
 	ActionNames = []string{
 		EntityCreated.Name, EntityUpdated.Name, EntityPublished.Name, EntityDeleted.Name, ImportCompleted.Name,
-		AgentHit.Name, AgentFirstCrawl.Name, FormSubmitted.Name,
+		AgentHit.Name, AgentFirstCrawl.Name, FormSubmitted.Name, FormSubmissionPurged.Name,
 		CommentCreated.Name, CommentApproved.Name, CommentSpam.Name, CommentDeleted.Name, CommentUpdated.Name,
 	}
 	FilterNames = []string{
 		JSONLDEnrich.Name, SitemapURLsF.Name, RenderHead.Name, RenderPage.Name, EntityBeforeSave.Name, BuilderData.Name, RenderSiteGraph.Name, RequestRedirect.Name,
-		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name, AccessVisitor.Name, AccessGate.Name, AnswersRewriteF.Name,
+		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name, AccessVisitor.Name, AccessGate.Name, AnswersRewriteF.Name, FormSubmitBefore.Name,
 	}
 )
 
 // RejectPrefix starts the error message of a guest filter export that
-// refuses the operation (entity.before_save only); the rest of the message is
+// refuses the operation (entity.before_save and form.submit.before); the rest of the message is
 // the reason surfaced to the API client. The guest package's Reject does this.
 const RejectPrefix = "hatamoto:reject:"
 

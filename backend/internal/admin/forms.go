@@ -865,16 +865,18 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	done := 0
+	// A bulk delete tells the form.submission.purged observers once per form.
+	ctx, removals := form.WithRemovalBatch(r.Context())
 	for _, id := range ids {
 		// Only submissions of this form.
-		s, err := a.deps.Growth.Forms.GetSubmission(r.Context(), id)
+		s, err := a.deps.Growth.Forms.GetSubmission(ctx, id)
 		if err != nil || s.FormID != f.ID {
 			continue
 		}
 		if action == "delete" {
-			err = a.deps.Growth.Forms.DeleteSubmission(r.Context(), id)
+			err = a.deps.Growth.Forms.DeleteSubmission(ctx, id)
 		} else {
-			_, err = a.deps.Growth.Forms.UpdateSubmission(r.Context(), id, &form.UpdateSubmissionInput{Status: &status})
+			_, err = a.deps.Growth.Forms.UpdateSubmission(ctx, id, &form.UpdateSubmissionInput{Status: &status})
 		}
 		if err != nil {
 			a.logger().Error("bulk submission action failed", "action", action, "err", err)
@@ -882,6 +884,7 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		}
 		done++
 	}
+	removals.Flush(ctx)
 	verb := map[string]string{"read": "marked as read", "archive": "archived", "spam": "marked as spam", "new": "marked as new", "delete": "deleted"}[action]
 	a.SetFlash(w, r, "success", fmt.Sprintf("%d %s %s.", done, plural(done, "submission", "submissions"), verb))
 	http.Redirect(w, r, back, http.StatusSeeOther)

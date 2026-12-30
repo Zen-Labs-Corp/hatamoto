@@ -602,6 +602,13 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 	if serr != nil {
 		return nil, serr
 	}
+	// A plugin may refuse the submission before anything is stored or sent.
+	// Spam is kept quietly for review and shown to no plugin.
+	if status != form.SubmissionStatusSpam {
+		if serr := s.applyFormSubmitBefore(ctx, formObj, data, meta); serr != nil {
+			return nil, serr
+		}
+	}
 	// With storage off the row still exists (mail and hooks need its id, the
 	// admin sees that a send arrived) but holds no answers and nothing about
 	// the visitor; the in-memory data below still feeds the mail.
@@ -610,17 +617,21 @@ func (s *Server) storeFormSubmission(ctx context.Context, formObj *form.Form, sl
 	if dropped {
 		input.Data = map[string]interface{}{}
 	} else {
-		ip := meta.IPAddress
+		// no_ip keeps the visitor's address, browser and referrer out of
+		// the row; the page the form sat on stays.
+		ip, ua, ref := meta.IPAddress, meta.UserAgent, meta.Referrer
 		if formObj.Settings.NoIP {
-			ip = ""
+			ip, ua, ref = "", "", ""
 		}
 		input.Data = data
 		input.Attribution = attributionFromControl(ctl.Attribution, meta.Host)
 		input.Metadata = form.SubmissionMetadata{
 			IPAddress: ip,
-			UserAgent: meta.UserAgent,
-			Referrer:  meta.Referrer,
+			UserAgent: ua,
+			Referrer:  ref,
 			PageURL:   meta.PageURL,
+			// The wording agreed to is not about the visitor, so no_ip keeps it.
+			Consent: form.ConsentRecords(formObj.Fields, data),
 		}
 	}
 
@@ -832,6 +843,9 @@ func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		writeSubmitError(w, err)
 		return
+	}
+	if formObj.Settings.NoIP {
+		middleware.AnonymiseRequestLog(r.Context())
 	}
 
 	// Parse submission data: JSON, or a urlencoded HTML form post.

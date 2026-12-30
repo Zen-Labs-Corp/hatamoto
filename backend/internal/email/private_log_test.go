@@ -68,11 +68,11 @@ func TestFormKindsStorage(t *testing.T) {
 			t.Errorf("%s must not store bodies", k)
 		}
 	}
-	if KindFormConfirmation.StoresRecipients() {
-		t.Error("form_confirmation must mask recipients")
+	if KindFormConfirmation.StoresRecipients() || KindFormNotification.StoresRecipients() {
+		t.Error("form_confirmation and form_notification must mask recipients")
 	}
-	if !KindFormNotification.StoresRecipients() || !KindFormForward.StoresRecipients() {
-		t.Error("staff form mails keep plain recipients")
+	if !KindFormForward.StoresRecipients() {
+		t.Error("form_forward keeps the address an admin typed")
 	}
 }
 

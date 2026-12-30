@@ -223,7 +223,7 @@ func (a *Admin) handleEmailLogEntry(w http.ResponseWriter, r *http.Request) {
 			d.Body = e.BodyHTML
 		}
 		d.BodyNote = "Body kept until " + e.CreatedAt.UTC().AddDate(0, 0, bodyDays).Format("2 January 2006") + "."
-		d.CanResend = true
+		d.CanResend = email.Kind(e.Kind).StoresRecipients()
 	case isFormEmailKind(e.Kind):
 		d.BodyNote = "Body not stored. This email holds what a visitor sent through a form, so it is never kept."
 	case !email.Kind(e.Kind).StoresBody():
@@ -290,6 +290,10 @@ func (a *Admin) handleEmailLogResend(w http.ResponseWriter, r *http.Request) {
 		return
 	case hasHiddenLinks(e):
 		a.SetFlash(w, r, "error", "Private links in this plugin email were hidden in the log, so it cannot be sent again.")
+		http.Redirect(w, r, entry, http.StatusSeeOther)
+		return
+	case !email.Kind(e.Kind).StoresRecipients():
+		a.SetFlash(w, r, "error", "The log keeps only a masked address for this email, so it cannot be sent again.")
 		http.Redirect(w, r, entry, http.StatusSeeOther)
 		return
 	case !e.HasBody:

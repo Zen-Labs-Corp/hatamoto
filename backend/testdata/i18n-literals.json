@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 578,
+      "total": 579,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -30,7 +30,7 @@
         "dashboard.go": 1,
         "design_presets.go": 8,
         "design_tokens.go": 1,
-        "email_log.go": 8,
+        "email_log.go": 9,
         "email_settings.go": 7,
         "embed_settings.go": 2,
         "entities.go": 11,

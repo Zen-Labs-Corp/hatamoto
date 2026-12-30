@@ -805,6 +805,61 @@ func TestFormSubmittedNeedsFormsRead(t *testing.T) {
 	}
 }
 
+func TestFormSubmissionPurgedNeedsFormsRead(t *testing.T) {
+	r := newCapaRig(t)
+	r.load(t, nil)
+	ev := sdk.FormSubmissionPurgedEvent{FormID: "f", FormSlug: "contact", SubmissionIDs: []string{"s1", "s2"}, Reason: sdk.FormPurgePurged}
+
+	r.engine.Fire(context.Background(), sdk.FormSubmissionPurged.Name, ev)
+	r.engine.Wait()
+	if strings.Contains(r.logs.String(), "plugin action failed") {
+		t.Fatalf("form.submission.purged reached a plugin without forms.read:\n%s", r.logs.String())
+	}
+
+	// With forms.read the action runs; its kv write is denied (not granted),
+	// which shows the delivery without needing a database.
+	r.grant(t, sdk.PermFormsRead)
+	r.engine.Fire(context.Background(), sdk.FormSubmissionPurged.Name, ev)
+	r.engine.Wait()
+	if !strings.Contains(r.logs.String(), "capability_denied") {
+		t.Fatalf("form.submission.purged was not delivered:\n%s", r.logs.String())
+	}
+}
+
+func TestFormSubmitBeforeRejects(t *testing.T) {
+	r := newCapaRig(t)
+	ctx := context.Background()
+	spam := sdk.FormSubmitBeforeEvent{FormID: "f", FormSlug: "contact", Fields: map[string]any{"email": "spam@x.test"}}
+	ham := sdk.FormSubmitBeforeEvent{FormID: "f", FormSlug: "contact", Fields: map[string]any{"email": "a@b.c"}}
+
+	// No plugin loaded: nothing registered, nothing to call.
+	if n := r.engine.FilterCount(sdk.FormSubmitBefore.Name); n != 0 {
+		t.Fatalf("FilterCount = %d before any plugin", n)
+	}
+
+	// Loaded without forms.read: the filter is not registered.
+	r.load(t, func(m *sdk.Manifest) { m.Permissions = []string{sdk.PermKV}; m.SDK = "^0.38" })
+	if n := r.engine.FilterCount(sdk.FormSubmitBefore.Name); n != 0 {
+		t.Fatalf("FilterCount = %d without forms.read", n)
+	}
+	r.rt.Unload(ctx, "capa")
+
+	r.load(t, func(m *sdk.Manifest) { m.SDK = "^0.38" })
+	r.grant(t, sdk.PermFormsRead)
+	if n := r.engine.FilterCount(sdk.FormSubmitBefore.Name); n != 1 {
+		t.Fatalf("FilterCount = %d with forms.read, want 1", n)
+	}
+	_, err := r.engine.ApplyStrict(ctx, sdk.FormSubmitBefore.Name, spam)
+	var rej *sdk.Reject
+	if !errors.As(err, &rej) || rej.Reason != "no spam here" {
+		t.Fatalf("want a rejection with its reason, got %v", err)
+	}
+	out, err := r.engine.ApplyStrict(ctx, sdk.FormSubmitBefore.Name, ham)
+	if err != nil || out.(sdk.FormSubmitBeforeEvent).FormSlug != "contact" {
+		t.Fatalf("a clean submission must pass: %+v %v", out, err)
+	}
+}
+
 func TestHostCallLimits(t *testing.T) {
 	r := newCapaRig(t)
 	r.load(t, nil)

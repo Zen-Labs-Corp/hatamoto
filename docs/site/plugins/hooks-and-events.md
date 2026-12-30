@@ -24,6 +24,8 @@ A plugin handles a hook by exporting a function named after it: replace `.` with
 | `agent.hit` | action | `on_agent_hit` | AgentHitEvent | none |
 | `agent.first_crawl` | action | `on_agent_first_crawl` | AgentFirstCrawlEvent | none |
 | `form.submitted` | action | `on_form_submitted` | FormSubmittedEvent | none |
+| `form.submission.purged` | action (needs `forms.read`) | `on_form_submission_purged` | FormSubmissionPurgedEvent (ids and `reason` only) | none |
+| `form.submit.before` | filter (needs `forms.read`) | `filter_form_submit_before` | FormSubmitBeforeEvent | none (return `guest.Reject(reason)` to refuse) |
 | `jsonld.enrich` | filter | `filter_jsonld_enrich` | JSONLDDoc | JSONLDDoc |
 | `sitemap.urls` | filter | `filter_sitemap_urls` | SitemapURLs | SitemapURLs |
 | `render.head` | filter | `filter_render_head` | HeadContext | HeadContext |
@@ -39,7 +41,7 @@ A plugin handles a hook by exporting a function named after it: replace `.` with
 | `comment.check` | filter (needs `comments.read`) | `filter_comment_check` | CommentCheck | CommentCheck (`score`, `reasons` only) |
 | `answers.rewrite` | filter (needs `answers.rewrite` and `rewrite_provider`) | `filter_answers_rewrite` | AnswersRewriteValue (`locale`, `sentences`) | AnswersRewriteValue (`rewrites` only) |
 
-The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished`, `sdk.EntityDeleted`, `sdk.ImportCompleted`, `sdk.AgentHit`, `sdk.AgentFirstCrawl`, `sdk.FormSubmitted`, `sdk.JSONLDEnrich`, `sdk.SitemapURLsF`, `sdk.RenderHead`, `sdk.RenderPage`, `sdk.EntityBeforeSave` and `sdk.BuilderData`. The host registers a handler for every hook whose export exists and ignores the rest, so handle only what you need.
+The Go tokens are `sdk.EntityCreated`, `sdk.EntityUpdated`, `sdk.EntityPublished`, `sdk.EntityDeleted`, `sdk.ImportCompleted`, `sdk.AgentHit`, `sdk.AgentFirstCrawl`, `sdk.FormSubmitted`, `sdk.FormSubmissionPurged`, `sdk.FormSubmitBefore`, `sdk.JSONLDEnrich`, `sdk.SitemapURLsF`, `sdk.RenderHead`, `sdk.RenderPage`, `sdk.EntityBeforeSave` and `sdk.BuilderData`. The host registers a handler for every hook whose export exists and ignores the rest, so handle only what you need.
 
 ## Actions and filters
 
@@ -197,6 +199,12 @@ Answers the data-source requests that one page render collected for the page bui
 A `value` source answers with `value` (one string); an `items` source answers with `items`, each with optional `title`, `url`, `excerpt`, `image`, `category`, `author`, `author_url`, `published_at` and an `attrs` map. A non-empty `error` marks one request as failed, and it renders empty. URLs and images go through the server's usual URL checks.
 
 The server sends at most two batched calls per render (the page, then once more for sources only the theme's parts name). Caps, where a broken cap drops the whole result: 16 requests per render, 48 items per result, strings of at most 2048 bytes of valid UTF-8, 16 `attrs` keys per item, and output of at most 64 elements per array and depth 6. The default timeout is 250 ms (override with `limits.hook_timeouts_ms["builder.data"]`, up to 10 seconds) inside a 500 ms budget for the whole batch. A failure leaves the affected values empty and keeps that page out of the page cache. The repository's `examples/plugins/datasource-demo` is a working example.
+
+### Form privacy hooks
+
+`form.submission.purged` (SDK 0.39: declare `"sdk": "^0.39"`) fires after stored submissions were removed, with the `form_id`, the `form_slug`, the `submission_ids` and a `reason`: `deleted`, `purged` (the retention period ended) or `form_deleted`. It holds ids only, so a plugin that copied submissions elsewhere can delete its copies. It reaches only plugins that hold `forms.read`.
+
+`form.submit.before` (SDK 0.39) runs after a public submission passed validation and before it is stored. Return `guest.Reject("reason")` to refuse it: the visitor sees HTTP 422 with the reason, nothing is stored or mailed and uploaded files are discarded. Any other failure lets the submission through. The plugin receives the fields and the source path, never an address or user agent, and needs `forms.read`. Core calls the filter only when a plugin registered it.
 
 ### answers.rewrite
 

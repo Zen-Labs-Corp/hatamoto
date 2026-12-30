@@ -22,6 +22,8 @@ type fileRepo struct {
 	deleteErr   error
 	formDeleted bool
 	purged      []PurgedFile
+	purgedRows  []PurgedSubmission
+	ids         []uuid.UUID // SubmissionIDs
 	purgeErr    error
 }
 
@@ -47,8 +49,12 @@ func (r *fileRepo) DeleteForm(context.Context, uuid.UUID) error {
 	return nil
 }
 
-func (r *fileRepo) PurgeExpiredSubmissions(context.Context) (int64, []PurgedFile, error) {
-	return int64(len(r.purged)), r.purged, r.purgeErr
+func (r *fileRepo) PurgeExpiredSubmissions(context.Context) (int64, []PurgedFile, []PurgedSubmission, error) {
+	return int64(len(r.purged)), r.purged, r.purgedRows, r.purgeErr
+}
+
+func (r *fileRepo) SubmissionIDs(context.Context, uuid.UUID) ([]uuid.UUID, error) {
+	return r.ids, nil
 }
 
 type fileFixture struct {

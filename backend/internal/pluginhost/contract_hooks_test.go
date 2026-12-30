@@ -19,6 +19,7 @@ func TestContractHooks(t *testing.T) {
 		"comment.draft":      sdk.PermCommentsRead,
 		"comment.check":      sdk.PermCommentsRead,
 		"entity.before_save": sdk.PermEntitiesFilter,
+		"form.submit.before": sdk.PermFormsRead,
 		"render.page":        "",
 	} {
 		if got := filterGrant(hook); got != want {

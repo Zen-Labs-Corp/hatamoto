@@ -168,6 +168,26 @@ func TestSubmissionDrawerTabEmptyMetadata(t *testing.T) {
 	}
 }
 
+func TestSubmissionDrawerShowsConsentWording(t *testing.T) {
+	t.Parallel()
+	a := &Admin{}
+	f := &form.Form{Fields: []form.FormField{{Name: "agree", Label: "Terms", Type: form.FieldTypeConsent}}}
+	s := &form.FormSubmission{ID: uuid.New(), CreatedAt: time.Now(), Data: map[string]any{"agree": "Yes"},
+		Metadata: form.SubmissionMetadata{Consent: []form.ConsentRecord{
+			{Field: "agree", Label: "I accept the terms", Link: "/terms", Version: "0123456789ab"},
+			{Field: "news", Label: "News", Version: "ba9876543210"}}}}
+	d := a.buildSubmissionDrawer(context.Background(), f, s, time.Now(), "tok")
+	var got []string
+	for _, x := range d.Details {
+		if x.Label == "Consent" {
+			got = append(got, x.Value)
+		}
+	}
+	if len(got) != 2 || got[0] != "I accept the terms (/terms), version 0123456789ab" || got[1] != "News, version ba9876543210" {
+		t.Errorf("consent rows = %q", got)
+	}
+}
+
 // ISC-6: the row is From (name over company), Email, the choice fields' answers, Page and Received
 // with the exact time as its title; a checkbox group counts as a choice, a lone checkbox does not.
 func TestSubmissionsTabColumnsAndRow(t *testing.T) {

@@ -8,6 +8,20 @@
 - **Compatibility.** The card and the confirmation appear in the Details form and the blog editor, not yet in the visual builder.
 - **Migration.** A new table, `hatamoto_entry_refs` (expand-only). The job fills it a few minutes after start, or run `hatamoto refs rebuild`. **Rollback floor:** unchanged; the old binary ignores the table and the next rebuild repairs it.
 
+## Next release: forms keep less about the visitor, and plugins can veto a submission or delete their copies
+
+- **What.** A form with **No IP** now also keeps the visitor's browser (user agent) and the page they came from (referrer) out of the stored submission, not only the address. The page the form sat on stays. The site's own request log also leaves out the address and browser of a send to such a form.
+- **What.** Each submission stores the wording of every consent box the visitor ticked (its label, link and a short version code), so a later edit of the form does not change what was agreed to. The submission drawer shows it. It is kept under No IP and left out when the form stores no answers.
+- **What.** Plugin SDK 0.39 adds two hooks for plugins that hold `forms.read`. The action `form.submission.purged` names the ids of submissions that were deleted, purged at the end of the retention period or removed with their form (ids only, no answers), so a plugin that copied them can delete its copies. The filter `form.submit.before` runs after a submission passed validation and before it is stored or mailed; a plugin that returns `guest.Reject(reason)` refuses it with HTTP 422 and the reason, and a plain form post returns to the page with the form error. Any other failure of the filter lets the submission through, and the host calls it only when a plugin registered it. A plugin that uses them declares `^0.38`.
+- **Compatibility.** Submissions stored before the upgrade keep what they have. Plugins that do not use the new hooks, and every plugin built for `^0.5` to `^0.37`, behave as before.
+- **Migration.** None. **Rollback floor:** unchanged.
+
+## Next release: the email log masks the owner's address
+
+- **What.** Form notifications and the digest of automatic updates go to the owner's own address. The email log now keeps that address only masked (`a***@e***.com`), as it already did for mail to visitors. The first daily purge after the upgrade masks the entries already stored.
+- **Compatibility.** An entry with a masked address has no Resend, so the digest mail can no longer be sent again from the log. The form notification never had a stored body.
+- **Migration.** None. **Rollback floor:** unchanged.
+
 ## Next release: a WordPress import says plainly what is missing
 
 - **What.** When the old site stops answering during an import, the report and the list of earlier imports now say **Incomplete** instead of **Completed**, with the number of missing files, the reason in words and what to do. Before, there was a green badge above a list of network errors.
