@@ -203,7 +203,9 @@ func (r *wpRig) assertDone(dump *wpimport.Dump, res *wpimport.Result, minURLs in
 		}
 		want := oldPageTitle(t, it.Link)
 		got := r.str(`SELECT COALESCE(attributes->>'meta_title','') FROM hatamoto_entities WHERE metadata->>'import_key' = $1`, "wp:"+r.hostKey+":"+it.ID)
-		if html.UnescapeString(got) != want {
+		// A title that ends with the old site's name is stored without it when the site keeps
+		// its name: the new site prints the title settings' own " - Site name" suffix.
+		if got = html.UnescapeString(got); got != want && got+" - "+dump.Site.Title != want {
 			t.Errorf("SEO title of %s: imported %q, old page %q", it.Link, got, want)
 		}
 		checked++
@@ -330,7 +332,10 @@ func TestWordPressFixtureImport_Integration(t *testing.T) {
 	if s := str(`SELECT count(*)::text FROM hatamoto_entities e JOIN hatamoto_entity_schemas s ON s.id=e.schema_id WHERE s.slug='portfolio'`); s != "2" {
 		t.Errorf("portfolio items = %s", s)
 	}
-	if s := str(`SELECT count(*)::text FROM hatamoto_menu_items`); s != "7" {
+	// The two menus of the fixture. A block theme's header navigation (a wp_navigation post
+	// WordPress creates when the front end first renders) is imported as a menu of its own,
+	// and what it lists depends on the WordPress version, so it is not counted here.
+	if s := str(`SELECT count(*)::text FROM hatamoto_menu_items i JOIN hatamoto_menus m ON m.id=i.menu_id WHERE m.slug IN ('main-menu','footer-menu')`); s != "7" {
 		t.Errorf("menu items = %s, want 7", s)
 	}
 	if s := str(`SELECT company_name FROM hatamoto_site_config`); s != "Acme Fixture" {
