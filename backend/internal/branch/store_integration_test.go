@@ -185,3 +185,50 @@ func TestBranchSaveRefusesClosed(t *testing.T) {
 		t.Fatalf("save on a discarded branch = %v, want ErrNotOpen", err)
 	}
 }
+
+func TestStoreConflictsOnlyOpen(t *testing.T) {
+	ctx := context.Background()
+	s, pool, owner := scratchStore(t)
+	b, err := s.Create(ctx, "conflicts", owner, "ed@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schemaID, entityID uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO hatamoto_entity_schemas (name, slug, schema) VALUES ('T', 't', '{"type":"object"}') RETURNING id`).Scan(&schemaID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO hatamoto_entities (schema_id, name, slug) VALUES ($1, 'N', 'n') RETURNING id`, schemaID).Scan(&entityID); err != nil {
+		t.Fatal(err)
+	}
+	item := changeset.Item{Kind: changeset.KindEntity, Op: changeset.OpUpsert, TargetID: entityID.String(), Payload: []byte(`{"schema":"t","name":"N2","slug":"n"}`)}
+	saved, err := s.Save(ctx, b.ID, changeset.BranchSave{Item: item, By: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list, err := s.Conflicts(ctx, b.ID); err != nil || len(list) != 0 {
+		t.Fatalf("conflicts before live moved = %v (%v)", list, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_entities SET version = version + 1, updated_at = now() WHERE id = $1`, entityID); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.Conflicts(ctx, b.ID)
+	if err != nil || len(list) != 1 || list[0].Reasons[0] != changeset.ConflictLiveChanged {
+		t.Fatalf("conflicts = %+v (%v), want one live_changed", list, err)
+	}
+	kept, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), saved.Token(), owner)
+	if err != nil || kept.Rev != saved.Rev+1 {
+		t.Fatalf("rebase = %+v (%v)", kept, err)
+	}
+	if list, err := s.Conflicts(ctx, b.ID); err != nil || len(list) != 0 {
+		t.Fatalf("conflicts after keep = %v (%v)", list, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE hatamoto_branches SET status = 'merged', merged_at = now() WHERE id = $1`, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := s.Conflicts(ctx, b.ID); err != nil || list != nil {
+		t.Fatalf("conflicts of a merged branch = %v (%v), want nil", list, err)
+	}
+	if _, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), kept.Token(), owner); !errors.Is(err, ErrNotOpen) {
+		t.Fatalf("rebase on a merged branch = %v, want ErrNotOpen", err)
+	}
+}

@@ -2,6 +2,7 @@ package branch
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"strings"
@@ -178,4 +179,37 @@ func (s *Store) Drop(ctx context.Context, id uuid.UUID, kind changeset.Kind, key
 		return ErrNotOpen
 	}
 	return s.Engine.DropBranchItem(ctx, b.ChangesetID, kind, key, token)
+}
+
+// Conflicts lists the items of an open branch that conflict with live now; nil
+// for a branch that is not open or has no changeset (see
+// changeset.Engine.BranchConflicts).
+func (s *Store) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.BranchConflict, error) {
+	b, err := s.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if b.Status != StatusOpen || b.ChangesetID == 0 {
+		return nil, nil
+	}
+	return s.Engine.BranchConflicts(ctx, b.ChangesetID)
+}
+
+// Rebase re-bases one item of an open branch on live (Keep branch; see
+// changeset.Engine.RebaseBranchItem).
+func (s *Store) Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token string, by uuid.UUID) (changeset.BranchItem, error) {
+	b, err := s.Get(ctx, id)
+	if err != nil {
+		return changeset.BranchItem{}, err
+	}
+	if b.Status != StatusOpen {
+		return changeset.BranchItem{}, ErrNotOpen
+	}
+	return s.Engine.RebaseBranchItem(ctx, b.ChangesetID, kind, key, token, by)
+}
+
+// LiveSetting is the live value of a settings key (see
+// changeset.Engine.BranchLiveSetting).
+func (s *Store) LiveSetting(ctx context.Context, kind changeset.Kind, target string) (jsontext.Value, error) {
+	return s.Engine.BranchLiveSetting(ctx, kind, target)
 }
