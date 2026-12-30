@@ -5,7 +5,7 @@
     {{with $c.subheading}}<p class="hm-contact-form__subheading" {{hmf "subheading"}}>{{.}}</p>{{end}}
   </div>
   {{if $f.Slug}}
-  {{if .Page.Submitted}}<p class="hm-form__success" role="status">{{default (t $ "contact_form_success") $f.SuccessNotice}}</p>{{end}}
+  {{if .Page.Submitted}}<p class="hm-form__success" role="status" tabindex="-1" autofocus>{{default (t $ "contact_form_success") $f.SuccessNotice}}</p>{{end}}
   {{if .Page.FormError}}<p class="hm-form__error" role="alert">{{t $ "contact_form_error"}}</p>{{end}}
   <form class="hm-form" method="post" action="/forms/{{$f.Slug}}/submit"{{if $f.HasFile}} enctype="multipart/form-data"{{end}} {{if $f.HasLogic}}data-hm-form-logic{{else}}data-hm-form="{{$f.Slug}}"{{end}}>
     <input type="hidden" name="_redirect" value="{{.Page.Path}}">

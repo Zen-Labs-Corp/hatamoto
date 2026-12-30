@@ -56,6 +56,9 @@ func TestFormWidget(t *testing.T) {
 			t.Errorf("form: missing %q", want)
 		}
 	}
+	if !strings.Contains(pub, `role="status" tabindex="-1" autofocus>`) {
+		t.Errorf("form: success message is not focusable on load\n%s", pub)
+	}
 	if strings.Contains(pub, "data-hm-form=") {
 		t.Error("public form carries data-hm-form (hm.js would hijack the submit)")
 	}
@@ -64,8 +67,12 @@ func TestFormWidget(t *testing.T) {
 			t.Errorf("form: missing %q", want)
 		}
 	}
-	if can := renderWithData(t, nil, v, true); !strings.Contains(can, `data-hm-form="contact"`) {
+	can := renderWithData(t, nil, v, true)
+	if !strings.Contains(can, `data-hm-form="contact"`) {
 		t.Error("canvas form lacks its marker")
+	}
+	if strings.Contains(can, "autofocus") || !strings.Contains(can, `role="status" tabindex="-1"`) {
+		t.Errorf("canvas success message must not take focus\n%s", can)
 	}
 }
 

@@ -26,6 +26,7 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 		{Name: "ok", Label: "I agree", Type: "consent", Required: true, Link: "/privacy"},
 		{Name: "bad", Label: "Bad", Type: "consent", Link: "javascript:alert(1)"},
 	}}}
+	v.Submitted = true
 	v.Sections = []Section{{ID: "s", Type: "contact_form", Content: map[string]any{"form_slug": "contact"}}}
 	var buf bytes.Buffer
 	if err := e.RenderPage(&buf, v); err != nil {
@@ -33,6 +34,7 @@ func TestContactFormSectionNewTypes(t *testing.T) {
 	}
 	out := mainInner(t, buf.String())
 	for _, want := range []string{
+		`role="status" tabindex="-1" autofocus>`,
 		`<h3 class="hm-form__heading">Head &lt;b&gt;</h3>`, `<p class="hm-form__text">Para</p>`, `<hr class="hm-form__divider">`,
 		`<input type="hidden" name="src" value="v1">`,
 		`<label class="hm-form__consent"><input type="checkbox" id="hm-form-contact-ok" name="ok" value="Yes" required> <span><a href="/privacy" rel="noopener">I agree</a>`,
