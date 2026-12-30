@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -15,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -392,7 +392,7 @@ func TestEntityBulkConfirmForms(t *testing.T) {
 			t.Fatalf("no data-hm-t on %s", btn)
 		}
 		var forms map[string]string
-		if err := json.Unmarshal([]byte(html.UnescapeString(m[1])), &forms); err != nil {
+		if err := jsonx.Unmarshal([]byte(html.UnescapeString(m[1])), &forms, jsonx.StoredLoose); err != nil {
 			t.Fatal(err)
 		}
 		for id, en := range map[string]string{
