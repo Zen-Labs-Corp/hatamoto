@@ -6,9 +6,9 @@
 {{with .Link}}{{template "hm/dialog-start" dict "ID" "branch-preview-link" "Title" (tr $ "admin.branch.share_title") "Description" (tr $ "admin.branch.share_desc") "Static" true}}
 <form id="branch-preview-link-form" method="post" action="{{.Action}}" class="hm-stack">
 {{template "hm/csrf" $}}
-{{template "hm/field" dict "ID" "branch-preview-link-name" "Name" "name" "Label" (tr $ "admin.branch.share_name_label") "Value" .Name "Required" true "Attrs" (attrmap "maxlength" "120")}}
+{{template "hm/field" dict "V" $ "ID" "branch-preview-link-name" "Name" "name" "Label" (tr $ "admin.branch.share_name_label") "Value" .Name "Required" true "Attrs" (attrmap "maxlength" "120")}}
 {{template "hm/radiocard" (dict "Legend" (tr $ "admin.branch.share_lifetime") "Name" "lifetime" "Cols" 3 "Items" .Lifetimes)}}
-{{template "hm/field" dict "ID" "branch-preview-link-password" "Name" "password" "Label" (tr $ "admin.branch.share_password_label") "Type" "password" "Help" (tr $ "admin.branch.share_password_help") "Attrs" (attrmap "autocomplete" "new-password")}}
+{{template "hm/field" dict "V" $ "ID" "branch-preview-link-password" "Name" "password" "Label" (tr $ "admin.branch.share_password_label") "Type" "password" "Help" (tr $ "admin.branch.share_password_help") "Attrs" (attrmap "autocomplete" "new-password")}}
 </form>
 {{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.branch.share_create") "PrimaryAttrs" (attrmap "form" "branch-preview-link-form")}}{{end}}
 {{end}}{{end}}
