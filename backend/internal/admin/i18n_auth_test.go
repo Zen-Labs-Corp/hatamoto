@@ -24,6 +24,31 @@ func wantAll(t *testing.T, body string, english ...string) {
 	}
 }
 
+// wantOwn is wantAll for words that must come from the page under test: a
+// word whose pseudo text is already on control (toasts JSON, shell, dialogs)
+// proves nothing and fails the test, so it must be anchored with wantAt.
+func wantOwn(t *testing.T, body, control string, english ...string) {
+	t.Helper()
+	for _, en := range english {
+		p := i18ntest.Pseudo(en)
+		if strings.Contains(control, p) {
+			t.Errorf("pseudo %q is on the control page too: anchor it to its markup", en)
+			continue
+		}
+		if !strings.Contains(body, p) {
+			t.Errorf("missing pseudo %q in:\n%s", en, firstLines(body, 12))
+		}
+	}
+}
+
+// wantAt asserts before+Pseudo(en)+after, markup-anchored pseudo text.
+func wantAt(t *testing.T, body, before, en, after string) {
+	t.Helper()
+	if !strings.Contains(body, before+i18ntest.Pseudo(en)+after) {
+		t.Errorf("missing %q before and %q after pseudo %q", before, after, en)
+	}
+}
+
 func TestSignInFollowsSiteDefault(t *testing.T) {
 	t.Parallel()
 
