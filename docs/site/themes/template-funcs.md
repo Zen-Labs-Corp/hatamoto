@@ -277,6 +277,14 @@ A call runs one lookup for ids, one more only when slugs are present, and one ba
 {{range (query (dict "schema" "episode" "ref" "guests" "ref_to" .EntityID)).Items}}{{.Title}}{{end}}
 ```
 
+A footer can show a fact from an entry chosen in a theme setting. Here `hours_entry` is a setting declared with `x-entity-schema`:
+
+```gotemplate
+{{with ref .Settings.hours_entry}}<p>Friday: {{.Attrs.hours.friday}}</p>{{end}}
+```
+
+`ref` and `refs` are template funcs. `ref_to` is only a key of the `query` dict, not a func.
+
 ## Plugin functions
 
 A plugin registers `plugin_<plugin>_<name>`, with `-` in the plugin name becoming `_`: plugin `acme-seo`, function `badge`, template `plugin_acme_seo_badge`. Results are strings, bools, numbers or slices and maps of those, and are always escaped. Plugin partials are included with `{{template "plugin/acme_seo/badge" .}}`.

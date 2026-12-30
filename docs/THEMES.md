@@ -868,6 +868,11 @@ gives no items and the page still renders.
   as before, and a past date gives no warning. A reference in a theme setting is
   indexed when its field in `settings_schema` is an array declared with
   `x-entity-schema`; the entry's **Used in** card then lists the theme.
+  A footer can show a fact from an entry chosen in a theme setting
+  (`hours_entry`, declared in `settings_schema` with `x-entity-schema`):
+  `{{with ref .Settings.hours_entry}}<p>Friday: {{.Attrs.hours.friday}}</p>{{end}}`.
+  `ref` and `refs` are template funcs; `ref_to` is only a key of the `query`
+  dict, not a func.
 - `query dict`, `attrValues schema attr limit`, `pageNum .`, `queryParam . name`: see
   [Template funcs reference](#template-funcs-reference).
 - `srcset .Entity.Image`: `"/media/a_medium.jpg 300w, ..., /media/a.jpg 3000w"`
@@ -1115,6 +1120,10 @@ notice says why:
 | not trusted | its signer is no longer trusted, or developer packages are off |
 | not kept | the version was installed before versions were kept |
 | cannot be loaded | it does not parse or compile in this release, or a page fails to render with it |
+
+Facts follow the date too. A fact in rich text or a Fact block shows the
+value its entry had on that date, because the page reads the entry through the
+same dated view as the rest of the page and entry attributes are shadowed.
 
 Limits: plugins always run today's code, and the theme's string overrides and
 any plugin output are today's, so a past page is not always pixel-exact.

@@ -257,6 +257,7 @@ through `builder.NewTree`. Both nest by the kinds table `children` flag, not by 
 | `html` | Content | `html` | section-body sanitiser, every render and on save; may keep author `style=` |
 | `list` | Content | `items` (lines), `ordered`, `icon` | `ul` or `ol`, optional inline icon |
 | `table` | Content | `rows` (TSV), `header`, `caption` | `table` with `caption`, `th scope=col`; ragged rows padded, 200 rows by 20 columns at most |
+| `fact` | Content | `entry field label format` (`text`, `number`, `date`) | `p` with the label and the value of one field of an entry; nothing when the entry or the value is missing |
 | `quote` | Content | `text cite role` | `blockquote` and `figcaption` |
 | `buttons` | Content | children `button` | flex container of buttons |
 | `icon` | Media | `name` (closed set), `label` | inline `svg`, `aria-hidden` unless `label` is set |

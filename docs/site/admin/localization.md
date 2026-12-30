@@ -97,6 +97,10 @@ The language switcher link has the form `/locale?l=<prefix>&to=<path>`. It sets 
 
 Themes print some words of their own, such as button labels. An owner translates them under **Theme > Strings** (`<admin>/theme/strings`), one tab per locale. A blank text falls back to the default locale's text, then to the theme's own text. The rules for what a string may hold are in [Translate theme strings](../themes/translate-theme-strings.md).
 
+## Facts from another entry
+
+A fact (see [Edit a page](page-editor.md#insert-a-fact-from-another-entry)) shows the value of the picked entry in the language of the page being shown. If that entry has no translation in the page's language, the site's default language is used. If it has neither, the fact shows nothing. A Fact block formats numbers for the page's language; dates use English month names in every language.
+
 ## Business details
 
 Each locale can have its own business details, such as an address and phone number, under **Settings > Locales > Business details**. The site name, logo and tagline are not per locale. See [JSON-LD](../ai-seo/json-ld.md) for how the details reach search engines, and [Site language](../getting-started/site-language.md) for the API.
