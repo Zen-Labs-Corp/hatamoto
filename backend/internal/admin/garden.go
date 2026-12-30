@@ -11,6 +11,7 @@ import (
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/overview"
 )
 
@@ -400,7 +401,7 @@ func gardenGreeting(now time.Time, loc *time.Location, name string) string {
 
 // buildGarden gathers the page for one viewer. view is "health" or anything
 // else for the Inbox; Health is the owner's only.
-func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view string) *gardenView {
+func (a *Admin) buildGarden(ctx context.Context, l i18n.Localizer, v viewer, u *CurrentUser, view string) *gardenView {
 	ctx = withDashMemos(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow()
@@ -427,7 +428,7 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 		g.Greeting = gardenGreeting(now, loc, "")
 	}
 	if len(checks) > 0 {
-		g.Health = a.gardenHealthView(checks)
+		g.Health = a.gardenHealthView(l, checks)
 		for _, c := range checks {
 			if c.Level != healthOK {
 				g.HealthBad++
@@ -460,8 +461,8 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 	g.Garden = layoutGarden(items)
 	if g.Health != nil {
 		g.Tabs = []map[string]any{
-			{"Label": "Inbox", "Href": g.InboxHref, "Active": g.View == "inbox", "Count": g.Open},
-			{"Label": "Health", "Href": g.HealthHref, "Active": g.View == "health", "Count": g.HealthBad},
+			{"Label": l.T(msgDashInbox), "Href": g.InboxHref, "Active": g.View == "inbox", "Count": g.Open},
+			{"Label": l.T(msgDashHealth), "Href": g.HealthHref, "Active": g.View == "health", "Count": g.HealthBad},
 		}
 	}
 	if g.Total == 0 {
@@ -471,8 +472,8 @@ func (a *Admin) buildGarden(ctx context.Context, v viewer, u *CurrentUser, view 
 }
 
 // gardenHealthView arranges the checks for the Health tab.
-func (a *Admin) gardenHealthView(checks []*healthCheck) *gardenHealth {
-	groups, ok := healthGroupsOf(checks)
+func (a *Admin) gardenHealthView(l i18n.Localizer, checks []*healthCheck) *gardenHealth {
+	groups, ok := healthGroupsOf(l, checks)
 	h := &gardenHealth{Groups: groups, OK: ok, Total: len(checks)}
 	for _, grp := range healthGroupOrder {
 		for _, c := range checks {

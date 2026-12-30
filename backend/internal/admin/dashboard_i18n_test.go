@@ -1,12 +1,14 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 )
 
@@ -54,5 +56,33 @@ func TestGardenMarkFollowsUserLanguage(t *testing.T) {
 	rec = post("forms:new", "done")
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), i18ntest.Pseudo("Overview is not available on this server.")) {
 		t.Errorf("no store: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestDashboardHealthFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	g := dashPseudo(t)
+	body := g.do("GET", "/admin/?view=health", "owner-token", nil, nil).Body.String()
+	wantAll(t, body, "Site health", "Delivery", "Spam filter", "Inbox", "Health", "Overview view")
+	if want := i18n.Format(i18ntest.Pseudo("{n} caught this week"), i18n.N(0)); !strings.Contains(body, want) {
+		t.Errorf("missing the spam value %q in:\n%s", want, firstLines(body, 12))
+	}
+}
+
+func TestHealthValueStaysEnglish(t *testing.T) {
+	t.Parallel()
+
+	pseudo := (&Admin{deps: Deps{AdminLanguages: shippedLanguages(t)}}).adminLocalizerFor(context.Background(), nil, i18ntest.PseudoTag)
+	c := &healthCheck{}
+	c.set(healthWarn, says(msgHealthDeliveryOff))
+	if c.Value != "Delivery is off" {
+		t.Errorf("Value = %q, want the English text", c.Value)
+	}
+	if got, want := c.shown(pseudo), i18ntest.Pseudo("Delivery is off"); got != want {
+		t.Errorf("shown = %q, want %q", got, want)
+	}
+	if got := (&healthCheck{Value: "6.0 GB"}).shown(pseudo); got != "6.0 GB" {
+		t.Errorf("a data value changed: %q", got)
 	}
 }

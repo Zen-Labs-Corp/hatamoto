@@ -25,7 +25,7 @@ func TestDashboardReadsBackupsOncePerBuild(t *testing.T) {
 	}}}
 	g := newRig(t, func(d *Deps) { d.Backups = cb })
 	ctx, v, u := gardenAs(g, "owner")
-	g.a.buildGarden(ctx, v, u, "health")
+	g.a.buildGarden(ctx, adminEnglish, v, u, "health")
 	if n := cb.lists.Load(); n != 1 {
 		t.Errorf("Backups.List called %d times for one Overview build, want 1", n)
 	}

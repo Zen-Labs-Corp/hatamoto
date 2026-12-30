@@ -242,9 +242,9 @@
       }
     },
     "web/admin/pages/dashboard": {
-      "total": 16,
+      "total": 8,
       "files": {
-        "index.html": 16
+        "index.html": 8
       }
     },
     "web/admin/pages/dev": {

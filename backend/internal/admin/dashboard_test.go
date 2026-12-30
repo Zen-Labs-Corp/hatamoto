@@ -177,7 +177,7 @@ func TestGardenPageShowsATickedItemAsDone(t *testing.T) {
 	g.a.deps.Overview = marks
 	ctx, v, u := gardenAs(g.rig, "owner")
 	var fp string
-	for _, it := range gardenAll(g.a.buildGarden(ctx, v, u, "inbox")) {
+	for _, it := range gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")) {
 		if it.Key == "forms:new" {
 			fp = it.Fingerprint
 		}

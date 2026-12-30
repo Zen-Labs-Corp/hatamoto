@@ -2,13 +2,53 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"time"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Words of the Health tab. A label's English text is its key (see healthLabelText).
+var (
+	msgDashInbox  = i18n.AM("admin.dashboard.inbox", "Inbox")
+	msgDashHealth = i18n.AM("admin.dashboard.health", "Health")
+
+	msgHealthGroupData     = i18n.AM("admin.health.group_data", "Data")
+	msgHealthGroupDelivery = i18n.AM("admin.health.group_delivery", "Delivery")
+	msgHealthGroupCrawlers = i18n.AM("admin.health.group_crawlers", "AI crawlers")
+	msgHealthGroupSite     = i18n.AM("admin.health.group_site", "Site")
+
+	msgHealthLastBackup   = i18n.AM("admin.health.last_backup", "Last backup")
+	msgHealthOffsite      = i18n.AM("admin.health.offsite", "Off-site backup")
+	msgHealthFreeDisk     = i18n.AM("admin.health.free_disk", "Free disk")
+	msgHealthMediaStorage = i18n.AM("admin.health.media_storage", "Media storage")
+	msgHealthWebhooks     = i18n.AM("admin.health.webhooks", "Webhooks")
+	msgHealthSpam         = i18n.AM("admin.health.spam", "Spam filter")
+	msgHealthVerified     = i18n.AM("admin.health.verified", "Verified fetches")
+	msgHealthErrorsServed = i18n.AM("admin.health.errors_served", "Errors served")
+	msgHealthPlugins      = i18n.AM("admin.health.plugins", "Plugins")
+	msgHealthPublished    = i18n.AM("admin.health.published", "Published URLs")
+	msgHealthUpdateCheck  = i18n.AM("admin.health.update_check", "Update check")
+
+	msgHealthNoBackups       = i18n.AM("admin.health.no_backups", "No backups yet")
+	msgHealthFailed          = i18n.AM("admin.health.failed", "Failed")
+	msgHealthNothingUploaded = i18n.AM("admin.health.nothing_uploaded", "Nothing uploaded yet")
+	msgHealthDiskFree        = i18n.AM("admin.health.disk_free", "{size} free")
+	msgHealthStorageDown     = i18n.AM("admin.health.storage_unreachable", "Object storage: bucket unreachable")
+	msgHealthStorageOK       = i18n.AM("admin.health.storage_ok", "Object storage, reachable")
+	msgHealthWebhooksFailed  = i18n.AP("admin.health.webhooks_failed", "{n} failed this week", "one", "{n} failed this week")
+	msgHealthDeliveryOff     = i18n.AM("admin.health.delivery_off", "Delivery is off")
+	msgHealthNoneFailed      = i18n.AM("admin.health.none_failed", "None failed this week")
+	msgHealthSpamCaught      = i18n.AP("admin.health.spam_caught", "{n} caught this week", "one", "{n} caught this week")
+	msgHealthSpamCaughtMore  = i18n.AP("admin.health.spam_caught_more", "{n}+ caught this week", "one", "{n}+ caught this week")
+	msgHealthRobotsOK        = i18n.AM("admin.health.robots_ok", "Blocks are honoured")
+	msgHealthRobotsIgnored   = i18n.AP("admin.health.robots_ignored", "{n} agents ignore it", "one", "{n} agent ignores it")
+	msgHealthPluginsActive   = i18n.AP("admin.health.plugins_active", "{n} active", "one", "{n} active")
+	msgHealthPluginsBroken   = i18n.AM("admin.health.plugins_broken", "{active} active, {broken} in error")
 )
 
 // Site health thresholds (approved by the owner of the product): a backup is
@@ -47,6 +87,52 @@ var healthGroupOrder = []string{healthData, healthDelivery, healthCrawlers, heal
 // links a check that is not ok.
 type healthCheck struct {
 	Group, Label, Value, Level, Href string
+	// say is Value in a given admin language; nil when Value is data (a date,
+	// a size, a percentage) and is shown as it is. Value is always the English
+	// text: the item fingerprint reads it.
+	say func(l i18n.Localizer) string
+}
+
+// set grades the check and words its value: English into Value, say kept for display.
+func (c *healthCheck) set(level string, say func(l i18n.Localizer) string) {
+	c.Level, c.say, c.Value = level, say, say(adminEnglish)
+}
+
+// shown is the value in l's language.
+func (c *healthCheck) shown(l i18n.Localizer) string {
+	if c.say == nil {
+		return c.Value
+	}
+	return c.say(l)
+}
+
+// says is a value that is one fixed text.
+func says(id string) func(l i18n.Localizer) string {
+	return func(l i18n.Localizer) string { return l.T(id) }
+}
+
+// saysN is a value that is a count: id is a plural.
+func saysN(id string, n int) func(l i18n.Localizer) string {
+	return func(l i18n.Localizer) string { return l.Plural(id, n) }
+}
+
+// The group and label names are the English keys of the checks (identity); these map them to
+// the words drawn on the page. robots.txt is a file name and has none.
+var healthGroupText = map[string]string{healthData: msgHealthGroupData, healthDelivery: msgHealthGroupDelivery, healthCrawlers: msgHealthGroupCrawlers, healthSite: msgHealthGroupSite}
+
+var healthLabelText = map[string]string{
+	"Last backup": msgHealthLastBackup, "Off-site backup": msgHealthOffsite, "Free disk": msgHealthFreeDisk,
+	"Media storage": msgHealthMediaStorage, "Webhooks": msgHealthWebhooks, "Spam filter": msgHealthSpam,
+	"Verified fetches": msgHealthVerified, "Errors served": msgHealthErrorsServed, "Plugins": msgHealthPlugins,
+	"Published URLs": msgHealthPublished, "Update check": msgHealthUpdateCheck,
+}
+
+// healthWord is key's text in l from table, or key itself when it has none.
+func healthWord(l i18n.Localizer, table map[string]string, key string) string {
+	if id, ok := table[key]; ok {
+		return l.T(id)
+	}
+	return key
 }
 
 // healthItem is a check as the template draws it.
@@ -127,7 +213,7 @@ func (a *Admin) healthBackup(ctx context.Context) (*healthCheck, error) {
 	c := &healthCheck{Group: healthData, Label: "Last backup", Href: a.adminPath + "/settings/backups"}
 	b, ok := latestBackup(st)
 	if !ok {
-		c.Value, c.Level = "No backups yet", healthWarn
+		c.set(healthWarn, says(msgHealthNoBackups))
 		return c, nil
 	}
 	return backupCheck(c, b, analyticsNow().Sub(b.Created)), nil
@@ -138,7 +224,7 @@ func (a *Admin) healthBackup(ctx context.Context) (*healthCheck, error) {
 func backupCheck(c *healthCheck, b BackupInfo, age time.Duration) *healthCheck {
 	switch {
 	case b.State == BackupFailed:
-		c.Value, c.Level = "Failed", healthBad
+		c.set(healthBad, says(msgHealthFailed))
 	case age > healthBackupAmber:
 		c.Value, c.Level = agoText(age), healthBad
 	case age > healthBackupOK:
@@ -172,14 +258,14 @@ func offsiteCheck(c *healthCheck, v OffsiteView, now time.Time) *healthCheck {
 		return nil
 	}
 	if v.LastAt.IsZero() {
-		c.Value, c.Level = "Nothing uploaded yet", healthWarn
+		c.set(healthWarn, says(msgHealthNothingUploaded))
 		return c
 	}
 	age := now.Sub(v.LastAt)
 	late := map[string]time.Duration{OffsiteDaily: healthOffsiteDaily, OffsiteWeekly: healthOffsiteWeekly}[v.Schedule]
 	switch {
 	case !v.LastOK:
-		c.Value, c.Level = "Failed", healthBad
+		c.set(healthBad, says(msgHealthFailed))
 	case late > 0 && age > late:
 		c.Value, c.Level = agoText(age), healthWarn
 	default:
@@ -193,14 +279,14 @@ func (a *Admin) healthDisk(ctx context.Context) (*healthCheck, error) {
 	if err != nil || st.FreeBytes == 0 { // 0: unknown
 		return nil, err
 	}
-	c := &healthCheck{Group: healthData, Label: "Free disk", Value: backupSize(int64(st.FreeBytes)) + " free", Href: a.adminPath + "/settings/backups"}
+	c := &healthCheck{Group: healthData, Label: "Free disk", Href: a.adminPath + "/settings/backups"}
+	size := backupSize(int64(st.FreeBytes))
+	c.set(healthOK, func(l i18n.Localizer) string { return l.T(msgHealthDiskFree, i18n.A("size", size)) })
 	switch {
 	case st.FreeBytes < healthDiskRed:
 		c.Level = healthBad
 	case st.FreeBytes < healthDiskAmber:
 		c.Level = healthWarn
-	default:
-		c.Level = healthOK
 	}
 	return c, nil
 }
@@ -225,10 +311,10 @@ func (a *Admin) healthMediaStorage(ctx context.Context) (*healthCheck, error) {
 	c := &healthCheck{Group: healthData, Label: "Media storage"}
 	if err := a.deps.MediaStorage.Test(ctx); err != nil {
 		a.logger().Warn("admin: media object storage is not reachable", slog.Any("error", err))
-		c.Value, c.Level = "Object storage: bucket unreachable", healthBad
+		c.set(healthBad, says(msgHealthStorageDown))
 		return c, nil
 	}
-	c.Value, c.Level = "Object storage, reachable", healthOK
+	c.set(healthOK, says(msgHealthStorageOK))
 	return c, nil
 }
 
@@ -240,11 +326,12 @@ func (a *Admin) healthWebhooks(ctx context.Context) (*healthCheck, error) {
 	c := &healthCheck{Group: healthDelivery, Label: "Webhooks", Level: healthOK, Href: a.adminPath + "/settings/webhooks"}
 	switch {
 	case n > 0:
-		c.Value, c.Level, c.Href = fmt.Sprintf("%d failed this week", n), healthWarn, a.adminPath+"/settings/webhooks/deliveries"
+		c.set(healthWarn, saysN(msgHealthWebhooksFailed, n))
+		c.Href = a.adminPath + "/settings/webhooks/deliveries"
 	case !a.deps.WebhookDeliveryOn:
-		c.Value, c.Level = "Delivery is off", healthWarn
+		c.set(healthWarn, says(msgHealthDeliveryOff))
 	default:
-		c.Value = "None failed this week"
+		c.set(healthOK, says(msgHealthNoneFailed))
 	}
 	return c, nil
 }
@@ -254,11 +341,13 @@ func (a *Admin) healthSpam(ctx context.Context) (*healthCheck, error) {
 	if err != nil {
 		return nil, err
 	}
-	v := fmt.Sprintf("%d caught this week", len(sc.spam))
+	c := &healthCheck{Group: healthDelivery, Label: "Spam filter", Href: a.adminPath + spamPath}
 	if sc.partial {
-		v = fmt.Sprintf("%d+ caught this week", len(sc.spam))
+		c.set(healthOK, saysN(msgHealthSpamCaughtMore, len(sc.spam)))
+	} else {
+		c.set(healthOK, saysN(msgHealthSpamCaught, len(sc.spam)))
 	}
-	return &healthCheck{Group: healthDelivery, Label: "Spam filter", Value: v, Level: healthOK, Href: a.adminPath + spamPath}, nil
+	return c, nil
 }
 
 func (a *Admin) healthVerified(ctx context.Context) (*healthCheck, error) {
@@ -319,12 +408,11 @@ func (a *Admin) healthRobots(ctx context.Context) (*healthCheck, error) {
 	if fetched == 0 {
 		return nil, nil
 	}
-	c := &healthCheck{Group: healthCrawlers, Label: "robots.txt", Level: healthOK, Value: "Blocks are honoured", Href: a.adminPath + "/analytics/crawlers#w-cr-list"}
+	c := &healthCheck{Group: healthCrawlers, Label: "robots.txt", Href: a.adminPath + "/analytics/crawlers#w-cr-list"}
 	if ignoring > 0 {
-		c.Level, c.Value = healthWarn, countNoun(ignoring, "agent")+" ignore it"
-		if ignoring == 1 {
-			c.Value = "1 agent ignores it"
-		}
+		c.set(healthWarn, saysN(msgHealthRobotsIgnored, ignoring))
+	} else {
+		c.set(healthOK, says(msgHealthRobotsOK))
 	}
 	return c, nil
 }
@@ -342,9 +430,13 @@ func (a *Admin) healthPlugins(context.Context) (*healthCheck, error) {
 			active++
 		}
 	}
-	c := &healthCheck{Group: healthSite, Label: "Plugins", Level: healthOK, Value: fmt.Sprintf("%d active", active), Href: a.adminPath + "/plugins"}
+	c := &healthCheck{Group: healthSite, Label: "Plugins", Href: a.adminPath + "/plugins"}
 	if broken > 0 {
-		c.Level, c.Value = healthWarn, c.Value+fmt.Sprintf(", %d in error", broken)
+		c.set(healthWarn, func(l i18n.Localizer) string {
+			return l.T(msgHealthPluginsBroken, i18n.A("active", strconv.Itoa(active)), i18n.A("broken", strconv.Itoa(broken)))
+		})
+	} else {
+		c.set(healthOK, saysN(msgHealthPluginsActive, active))
 	}
 	return c, nil
 }
@@ -416,14 +508,14 @@ func (a *Admin) runHealthChecksCounted(ctx context.Context) (done []*healthCheck
 
 // healthGroupsOf arranges checks into the display groups and counts the ones
 // that pass. A check that is not ok carries its fix link.
-func healthGroupsOf(done []*healthCheck) (groups []healthGroup, ok int) {
+func healthGroupsOf(l i18n.Localizer, done []*healthCheck) (groups []healthGroup, ok int) {
 	for _, g := range healthGroupOrder {
-		grp := healthGroup{Name: g}
+		grp := healthGroup{Name: healthWord(l, healthGroupText, g)}
 		for _, c := range done {
 			if c.Group != g {
 				continue
 			}
-			it := healthItem{Label: c.Label, Badge: ui.Badge{Label: c.Value, Kind: healthKinds[c.Level]}}
+			it := healthItem{Label: healthWord(l, healthLabelText, c.Label), Badge: ui.Badge{Label: c.shown(l), Kind: healthKinds[c.Level]}}
 			if c.Level == healthOK {
 				ok++
 			} else {

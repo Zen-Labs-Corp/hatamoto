@@ -1,11 +1,11 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{$g := .}}<div class="hm-dash{{if and (ne .View "health") (not .Total) (not .Failed)}} hm-dash--rest{{end}}">
-{{with .Tabs}}<div class="hm-dash__top">{{template "hm/tabs" (dict "Variant" "segmented" "Label" "Overview view" "Changes" "view" "Items" .)}}</div>
-{{end}}{{if eq .View "health"}}{{with .Health}}<p class="hm-muted">Site health</p>
-<h1>{{if .Failed}}Site health could not be checked{{else if eq .OK .Total}}Every check passes{{else}}{{.OK}} of {{.Total}} checks pass{{end}}</h1>
-{{if .Failed}}{{template "hm/callout" (dict "Kind" "error" "Title" "Couldn't run the health checks." "Body" "Reload the page to try again.")}}{{else}}{{template "hm/segbar" (dict "Segs" .Segs)}}
+{{with .Tabs}}<div class="hm-dash__top">{{template "hm/tabs" (dict "Variant" "segmented" "Label" (tr $ "admin.dashboard.view_tabs") "Changes" "view" "Items" .)}}</div>
+{{end}}{{if eq .View "health"}}{{with .Health}}<p class="hm-muted">{{tr $ "admin.dashboard.site_health"}}</p>
+<h1>{{if .Failed}}{{tr $ "admin.dashboard.health_failed"}}{{else if eq .OK .Total}}{{tr $ "admin.dashboard.health_all_pass"}}{{else}}{{tr $ "admin.dashboard.checks_pass" .Total "ok" .OK}}{{end}}</h1>
+{{if .Failed}}{{template "hm/callout" (dict "Kind" "error" "Title" (tr $ "admin.dashboard.health_error") "Body" (tr $ "admin.dashboard.health_error_body"))}}{{else}}{{template "hm/segbar" (dict "Segs" .Segs)}}
 {{range .Groups}}<h2 class="hm-dash__group">{{.Name}}</h2>
-<ul class="hm-dash__rows" role="list">{{range .Items}}<li class="hm-dash__row"><span class="hm-dash__state">{{template "hm/badge" (dict "Kind" .Badge.Kind "Label" (or (and (eq .Badge.Kind "success") "OK") (or (and (eq .Badge.Kind "warning") "Check") "Problem")))}}</span><span class="hm-dash__label">{{.Label}}</span>{{if .Href}}<a class="hm-dash__value" href="{{.Href}}">{{.Badge.Label}}</a>{{else}}<span class="hm-dash__value hm-muted">{{.Badge.Label}}</span>{{end}}</li>{{end}}</ul>
+<ul class="hm-dash__rows" role="list">{{range .Items}}<li class="hm-dash__row"><span class="hm-dash__state">{{template "hm/badge" (dict "Kind" .Badge.Kind "Label" (or (and (eq .Badge.Kind "success") (tr $ "admin.dashboard.badge_ok")) (or (and (eq .Badge.Kind "warning") (tr $ "admin.dashboard.badge_check")) (tr $ "admin.dashboard.badge_problem"))))}}</span><span class="hm-dash__label">{{.Label}}</span>{{if .Href}}<a class="hm-dash__value" href="{{.Href}}">{{.Badge.Label}}</a>{{else}}<span class="hm-dash__value hm-muted">{{.Badge.Label}}</span>{{end}}</li>{{end}}</ul>
 {{end}}{{end}}{{end}}
 {{else}}<p class="hm-muted">{{.Greeting}}</p>
 {{if .Failed}}{{template "hm/callout" (dict "Kind" "warning" "Title" "Some items could not be loaded." "Body" "Reload to try again.")}}

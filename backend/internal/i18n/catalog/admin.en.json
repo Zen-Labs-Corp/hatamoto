@@ -428,6 +428,49 @@
       "text": "Tags"
     },
     {
+      "id": "admin.dashboard.badge_check",
+      "text": "Check"
+    },
+    {
+      "id": "admin.dashboard.badge_ok",
+      "text": "OK"
+    },
+    {
+      "id": "admin.dashboard.badge_problem",
+      "text": "Problem"
+    },
+    {
+      "id": "admin.dashboard.checks_pass",
+      "text": "{ok} of {n} checks pass",
+      "plural": {
+        "one": "{ok} of {n} checks pass"
+      }
+    },
+    {
+      "id": "admin.dashboard.health",
+      "text": "Health"
+    },
+    {
+      "id": "admin.dashboard.health_all_pass",
+      "text": "Every check passes"
+    },
+    {
+      "id": "admin.dashboard.health_error",
+      "text": "Couldn't run the health checks."
+    },
+    {
+      "id": "admin.dashboard.health_error_body",
+      "text": "Reload the page to try again."
+    },
+    {
+      "id": "admin.dashboard.health_failed",
+      "text": "Site health could not be checked"
+    },
+    {
+      "id": "admin.dashboard.inbox",
+      "text": "Inbox"
+    },
+    {
       "id": "admin.dashboard.item_gone",
       "text": "That item is no longer there."
     },
@@ -444,12 +487,20 @@
       "text": "not available for this item"
     },
     {
+      "id": "admin.dashboard.site_health",
+      "text": "Site health"
+    },
+    {
       "id": "admin.dashboard.unavailable",
       "text": "Overview is not available on this server."
     },
     {
       "id": "admin.dashboard.unknown_action",
       "text": "unknown action"
+    },
+    {
+      "id": "admin.dashboard.view_tabs",
+      "text": "Overview view"
     },
     {
       "id": "admin.error.back_admin",
@@ -490,6 +541,141 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.health.delivery_off",
+      "text": "Delivery is off"
+    },
+    {
+      "id": "admin.health.disk_free",
+      "text": "{size} free"
+    },
+    {
+      "id": "admin.health.errors_served",
+      "text": "Errors served"
+    },
+    {
+      "id": "admin.health.failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.health.free_disk",
+      "text": "Free disk"
+    },
+    {
+      "id": "admin.health.group_crawlers",
+      "text": "AI crawlers"
+    },
+    {
+      "id": "admin.health.group_data",
+      "text": "Data"
+    },
+    {
+      "id": "admin.health.group_delivery",
+      "text": "Delivery"
+    },
+    {
+      "id": "admin.health.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.health.last_backup",
+      "text": "Last backup"
+    },
+    {
+      "id": "admin.health.media_storage",
+      "text": "Media storage"
+    },
+    {
+      "id": "admin.health.no_backups",
+      "text": "No backups yet"
+    },
+    {
+      "id": "admin.health.none_failed",
+      "text": "None failed this week"
+    },
+    {
+      "id": "admin.health.nothing_uploaded",
+      "text": "Nothing uploaded yet"
+    },
+    {
+      "id": "admin.health.offsite",
+      "text": "Off-site backup"
+    },
+    {
+      "id": "admin.health.plugins",
+      "text": "Plugins"
+    },
+    {
+      "id": "admin.health.plugins_active",
+      "text": "{n} active",
+      "plural": {
+        "one": "{n} active"
+      }
+    },
+    {
+      "id": "admin.health.plugins_broken",
+      "text": "{active} active, {broken} in error"
+    },
+    {
+      "id": "admin.health.published",
+      "text": "Published URLs"
+    },
+    {
+      "id": "admin.health.robots_ignored",
+      "text": "{n} agents ignore it",
+      "plural": {
+        "one": "{n} agent ignores it"
+      }
+    },
+    {
+      "id": "admin.health.robots_ok",
+      "text": "Blocks are honoured"
+    },
+    {
+      "id": "admin.health.spam",
+      "text": "Spam filter"
+    },
+    {
+      "id": "admin.health.spam_caught",
+      "text": "{n} caught this week",
+      "plural": {
+        "one": "{n} caught this week"
+      }
+    },
+    {
+      "id": "admin.health.spam_caught_more",
+      "text": "{n}+ caught this week",
+      "plural": {
+        "one": "{n}+ caught this week"
+      }
+    },
+    {
+      "id": "admin.health.storage_ok",
+      "text": "Object storage, reachable"
+    },
+    {
+      "id": "admin.health.storage_unreachable",
+      "text": "Object storage: bucket unreachable"
+    },
+    {
+      "id": "admin.health.update_check",
+      "text": "Update check"
+    },
+    {
+      "id": "admin.health.verified",
+      "text": "Verified fetches"
+    },
+    {
+      "id": "admin.health.webhooks",
+      "text": "Webhooks"
+    },
+    {
+      "id": "admin.health.webhooks_failed",
+      "text": "{n} failed this week",
+      "plural": {
+        "one": "{n} failed this week"
+      }
     },
     {
       "id": "admin.history.and_more",
