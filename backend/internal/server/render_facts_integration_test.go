@@ -69,8 +69,8 @@ func TestRenderFacts_Integration(t *testing.T) {
 
 	sfx := "x" + strings.ReplaceAll(uuid.NewString()[:6], "-", "")
 	schemaID := uuid.New()
-	exec(`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,$2,$2,'{"type":"object"}',$3)`,
-		schemaID, "rf-"+sfx, `{"url_pattern":"/{slug}"}`)
+	exec(`INSERT INTO hatamoto_entity_schemas (id,name,slug,schema,settings) VALUES ($1,$2,$2,$4,$3)`,
+		schemaID, "rf-"+sfx, `{"url_pattern":"/{slug}"}`, factTestSchema)
 	insert := func(slug, locale, status, attrs string) uuid.UUID {
 		t.Helper()
 		id := uuid.New()

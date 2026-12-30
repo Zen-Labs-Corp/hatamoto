@@ -2,9 +2,11 @@ package server
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/jsonx"
@@ -113,11 +115,50 @@ func (d *renderData) FactEntries(ids []string, locale string) (map[string]map[st
 		return nil, false
 	}
 	for u, e := range targets {
-		var attrs map[string]any
-		if err := jsonx.Unmarshal(e.Attributes, &attrs, jsonx.StoredLoose); err != nil {
+		if attrs, ok := factAttrs(e); ok {
+			out[asked[u]] = attrs
+		}
+	}
+	return out, true
+}
+
+// factAttrs is the part of e's attributes a fact may show: only the scalar
+// leaves the picker offers (schemaform.ScalarLeaves), so a rich-text body or
+// any other path a hand-written span names reads as missing. ok is false for
+// an access-gated (members or paid) entry, which a public page must not quote.
+func factAttrs(e *entity.Entity) (map[string]any, bool) {
+	if entity.AccessOf(e.Attributes).Gated() || e.Schema == nil {
+		return nil, false
+	}
+	var attrs map[string]any
+	if err := jsonx.Unmarshal(e.Attributes, &attrs, jsonx.StoredLoose); err != nil {
+		return nil, false
+	}
+	out := map[string]any{}
+	for _, l := range schemaform.ScalarLeaves(e.Schema.Schema) {
+		segs := strings.Split(l.Path, ".")
+		var src any = attrs
+		for _, seg := range segs {
+			m, isMap := src.(map[string]any)
+			if !isMap {
+				src = nil
+				break
+			}
+			src = m[seg]
+		}
+		if src == nil {
 			continue
 		}
-		out[asked[u]] = attrs
+		dst := out
+		for _, seg := range segs[:len(segs)-1] {
+			next, isMap := dst[seg].(map[string]any)
+			if !isMap {
+				next = map[string]any{}
+				dst[seg] = next
+			}
+			dst = next
+		}
+		dst[segs[len(segs)-1]] = src
 	}
 	return out, true
 }
