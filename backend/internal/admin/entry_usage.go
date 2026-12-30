@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -10,7 +9,25 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/refindex"
+)
+
+// Admin text of the usage sentences in confirmations and the kinds the Used in
+// card names. {places} is a counted phrase (usage_places).
+var (
+	msgEntitiesUsedIn         = i18n.AP("admin.entities.used_in", "“{name}” is used in {n} places.", "one", "“{name}” is used in {n} place.")
+	msgEntitiesUsedInList     = i18n.AP("admin.entities.used_in_list", "“{name}” is used in {n} places: {list}.", "one", "“{name}” is used in {n} place: {list}.")
+	msgEntitiesUsedTotal      = i18n.AP("admin.entities.used_total", "Used in {n} places.", "one", "Used in {n} place.")
+	msgEntitiesUsedTotalList  = i18n.AP("admin.entities.used_total_list", "Used in {n} places: {list}.", "one", "Used in {n} place: {list}.")
+	msgEntitiesUsageListMore  = i18n.AP("admin.entities.usage_list_more", "{list} and {n} more", "one", "{list} and {n} more")
+	msgEntitiesUsageListLast  = i18n.AM("admin.entities.usage_list_last", "{list} and {last}")
+	msgEntitiesBulkUsage      = i18n.AP("admin.entities.bulk_usage", "{n} of the selected entries are used in {places}.", "one", "{n} of the selected entry is used in {places}.")
+	msgEntitiesUsagePlaces    = i18n.AP("admin.entities.usage_places", "{n} places", "one", "{n} place")
+	msgEntitiesUsageKindPage  = i18n.AM("admin.entities.usage_kind_page", "Page")
+	msgEntitiesUsageKindMenu  = i18n.AM("admin.entities.usage_kind_menu", "Menu")
+	msgEntitiesUsageKindTheme = i18n.AM("admin.entities.usage_kind_theme", "Theme")
+	msgEntitiesUsageThemeSet  = i18n.AM("admin.entities.usage_theme_settings", "Theme “{name}” settings")
 )
 
 const (
@@ -66,13 +83,14 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 	if total == 0 {
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	p := &usagePanel{
 		CardID: cardID, DialogID: cardID + "-save", EntryName: e.Name,
 		Total: total, Listed: len(uses), Capped: total > len(uses), Live: e.Status == entity.StatusPublished,
 	}
 	seenPath, seenEvery := map[string]bool{}, map[string]bool{}
 	for i, u := range uses {
-		row := a.usageRow(u)
+		row := a.usageRow(l, u)
 		if i < usageVisible {
 			p.Rows = append(p.Rows, row)
 		} else {
@@ -82,7 +100,7 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 		case refindex.KindMenuItem, refindex.KindThemeSetting:
 			label := row.Name
 			if u.Kind == refindex.KindThemeSetting {
-				label = "Theme “" + u.Name + "” settings"
+				label = l.T(msgEntitiesUsageThemeSet, i18n.A("name", u.Name))
 			}
 			if !seenEvery[label] {
 				seenEvery[label] = true
@@ -109,40 +127,46 @@ func (a *Admin) usagePanel(r *http.Request, e *entity.Entity, cardID string) *us
 // NeedsConfirm is set when a save changes a live page or every page.
 func (p *usagePanel) NeedsConfirm() bool { return p.PageCount > 0 || len(p.EveryPage) > 0 }
 
-func (a *Admin) usageRow(u refindex.UseView) usageRow {
+func (a *Admin) usageRow(l i18n.Localizer, u refindex.UseView) usageRow {
 	switch u.Kind {
 	case refindex.KindMenuItem:
-		return usageRow{Kind: "Menu", Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/menus/" + url.PathEscape(u.UserID)}
+		return usageRow{Kind: l.T(msgEntitiesUsageKindMenu), Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/menus/" + url.PathEscape(u.UserID)}
 	case refindex.KindThemeSetting:
-		return usageRow{Kind: "Theme", Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/themes/" + url.PathEscape(u.UserID) + "/settings"}
+		return usageRow{Kind: l.T(msgEntitiesUsageKindTheme), Name: u.Name, Detail: u.Detail, Href: a.adminPath + "/theme/themes/" + url.PathEscape(u.UserID) + "/settings"}
 	}
 	return usageRow{
-		Kind: "Page", Name: u.Name, Detail: u.Detail, Draft: u.Status != string(entity.StatusPublished),
+		Kind: l.T(msgEntitiesUsageKindPage), Name: u.Name, Detail: u.Detail, Draft: u.Status != string(entity.StatusPublished),
 		Href: a.adminPath + "/entities/" + url.PathEscape(u.UserID),
 	}
 }
 
+// usageList joins the shown uses: "a, b and 2 more" when more are not shown,
+// "a and b" for two, the item itself for one.
+func usageList(l i18n.Localizer, items []string, more int) string {
+	switch {
+	case more > 0:
+		return l.Plural(msgEntitiesUsageListMore, more, i18n.A("list", strings.Join(items, ", ")))
+	case len(items) > 1:
+		return l.T(msgEntitiesUsageListLast, i18n.A("list", strings.Join(items[:len(items)-1], ", ")), i18n.A("last", items[len(items)-1]))
+	case len(items) == 1:
+		return items[0]
+	}
+	return ""
+}
+
 // usageText is the one-sentence form for confirmations:
 // "Used in 3 places: /contact, /hours and 1 more."
-func usageText(p *usagePanel) string {
+func usageText(l i18n.Localizer, p *usagePanel) string {
 	if p == nil || p.Total == 0 {
 		return ""
 	}
-	out := fmt.Sprintf("Used in %d %s", p.Total, plural(p.Total, "place", "places"))
 	items := append(append([]string{}, p.LivePaths...), p.EveryPage...)
 	if len(items) == 0 {
-		return out + "."
+		return l.Plural(msgEntitiesUsedTotal, p.Total)
 	}
 	shown := items[:min(len(items), 2)]
 	more := max(p.Total-len(shown), 0)
-	list := strings.Join(shown, ", ")
-	switch {
-	case more > 0:
-		return fmt.Sprintf("%s: %s and %d more.", out, list, more)
-	case len(shown) == 2:
-		list = shown[0] + " and " + shown[1]
-	}
-	return out + ": " + list + "."
+	return l.Plural(msgEntitiesUsedTotalList, p.Total, i18n.A("list", usageList(l, shown, more)))
 }
 
 // entryRefCounts is the use count of each id, in one query; empty when no
@@ -160,14 +184,14 @@ func (a *Admin) entryRefCounts(ctx context.Context, ids []uuid.UUID) map[uuid.UU
 }
 
 // usedIn is "“Name” is used in 3 places." for the row confirmations.
-func usedIn(name string, n int) string {
-	return fmt.Sprintf("“%s” is used in %d %s.", name, n, plural(n, "place", "places"))
+func usedIn(l i18n.Localizer, name string, n int) string {
+	return l.Plural(msgEntitiesUsedIn, n, i18n.A("name", name))
 }
 
 // usedInList is usedIn followed by the uses themselves ("Page Contact, Menu Main
 // and 2 more"), for the list-row confirmation. Without a lookup it is usedIn alone.
-func (a *Admin) usedInList(ctx context.Context, id uuid.UUID, name string, n int) string {
-	head := usedIn(name, n)
+func (a *Admin) usedInList(ctx context.Context, l i18n.Localizer, id uuid.UUID, name string, n int) string {
+	head := usedIn(l, name, n)
 	if a.deps.Content.EntryRefs == nil {
 		return head
 	}
@@ -177,23 +201,17 @@ func (a *Admin) usedInList(ctx context.Context, id uuid.UUID, name string, n int
 	}
 	items := make([]string, len(uses))
 	for i, u := range uses {
-		items[i] = a.usageRow(u).Kind + " " + u.Name
+		items[i] = a.usageRow(l, u).Kind + " " + u.Name
 		if u.Kind == refindex.KindMenuItem && u.Detail != "" {
 			items[i] += " (" + u.Detail + ")"
 		}
 	}
-	list := strings.Join(items, ", ")
-	if more := total - len(items); more > 0 {
-		list += fmt.Sprintf(" and %d more", more)
-	} else if len(items) > 1 {
-		list = strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
-	}
-	return strings.TrimSuffix(head, ".") + ": " + list + "."
+	return l.Plural(msgEntitiesUsedInList, n, i18n.A("name", name), i18n.A("list", usageList(l, items, total-len(items))))
 }
 
 // withUsage puts the usage sentence of p before msg; msg alone when p is nil.
-func withUsage(p *usagePanel, msg string) string {
-	if t := usageText(p); t != "" {
+func withUsage(l i18n.Localizer, p *usagePanel, msg string) string {
+	if t := usageText(l, p); t != "" {
 		return t + " " + msg
 	}
 	return msg
@@ -201,7 +219,7 @@ func withUsage(p *usagePanel, msg string) string {
 
 // bulkUsageLine is "K of the selected entries are used in N places." for the
 // bulk confirmations; empty when none is used.
-func bulkUsageLine(counts map[uuid.UUID]int) string {
+func bulkUsageLine(l i18n.Localizer, counts map[uuid.UUID]int) string {
 	k, n := len(counts), 0
 	for _, c := range counts {
 		n += c
@@ -209,5 +227,5 @@ func bulkUsageLine(counts map[uuid.UUID]int) string {
 	if k == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d of the selected %s %s used in %d %s.", k, plural(k, "entry", "entries"), plural(k, "is", "are"), n, plural(n, "place", "places"))
+	return l.Plural(msgEntitiesBulkUsage, k, i18n.A("places", l.Plural(msgEntitiesUsagePlaces, n)))
 }

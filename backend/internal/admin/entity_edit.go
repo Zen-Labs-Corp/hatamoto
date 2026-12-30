@@ -996,7 +996,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Ownership = a.ownershipPanel(r, e)
 		f.Comments = a.commentsPanel(r, f.ID)
 		f.Usage = a.usagePanel(r, e, "usage")
-		f.DeleteConfirm = withUsage(f.Usage, l.T(msgEntitiesDeleteConfirm))
+		f.DeleteConfirm = withUsage(l, f.Usage, l.T(msgEntitiesDeleteConfirm))
 	}
 	// token labels are schema.org type names, not translated
 	for _, k := range []struct{ id, label, token string }{{"name", msgCommonName, ""}, {"slug", msgEntitiesSlug, ""}, {"status", msgEntitiesStatus, ""}, {"locale", msgEntitiesLocale, ""}, {"schedule", msgEntitiesPublishDate, ""}, {"parent", msgEntitiesParent, ""}, {"new_term_name", msgEntitiesNewTerm, ""}, {"seo_title", msgSEOTitle, ""}, {"seo_title_exact", msgSEOTitleExactShort, ""}, {"seo_description", msgSEODescription, ""}, {"seo_canonical", msgSEOCanonicalURL, ""}, {"seo_og_image", msgSEOSocialImage, ""}, {"seo_og_title", msgSEOSocialTitle, ""}, {"seo_og_description", msgSEOSocialDesc, ""}, {"seo_schema_type", msgSEOSchemaType, ""}, {"seo_custom_jsonld", msgSEOCustomJSONLD, ""}, {"seo_jsonld_webpage", "", "WebPage"}, {"seo_jsonld_breadcrumb", "", "BreadcrumbList"}, {"seo_max_snippet", msgSEOMaxSnippet, ""}, {"seo_max_image_preview", msgSEOMaxImagePreview, ""}} {

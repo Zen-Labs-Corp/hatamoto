@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/refindex"
 )
 
 func TestEntityLifecycleFollowsUserLanguage(t *testing.T) {
@@ -188,6 +189,101 @@ func TestEntityReasonsFollowUserLanguage(t *testing.T) {
 		rec := c.post("/admin/entities/"+fid(12).String()+"/status", url.Values{"status": {"published"}})
 		if got, want := flashText(t, rec), P("this change cannot be sent for review.")+"."; got != want {
 			t.Errorf("refusal flash = %q, want %q", got, want)
+		}
+	})
+}
+
+func TestEntityUsageFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	rowConfirm := func(t *testing.T, body, name string) string {
+		t.Helper()
+		return rowOf(t, body, name)
+	}
+	more := func(list string, n int) string {
+		return i18n.Format(P("{list} and {n} more"), i18n.A("list", list), i18n.N(n))
+	}
+
+	t.Run("row confirms", func(t *testing.T) {
+		t.Parallel()
+		for _, tc := range []struct {
+			n    int
+			text string
+		}{{2, "“{name}” is used in {n} places."}, {1, "“{name}” is used in {n} place."}} {
+			c, _ := pseudoEditorRig(t, func(c *contentRig) { c.a.deps.Content.EntryRefs = usageCounts(map[int]int{11: tc.n}) })
+			body := c.do("GET", "/admin/entities?type=service&status=published", "owner-token", nil, nil).Body.String()
+			want := `data-hm-confirm="` + escaped(tc.text, i18n.A("name", "Alpha service"), i18n.N(tc.n))
+			if got := rowConfirm(t, body, "Alpha service"); strings.Count(got, want) != 2 { // unpublish and delete
+				t.Errorf("n=%d: row misses %q twice", tc.n, want)
+			}
+		}
+	})
+
+	t.Run("row unpublish lists the uses", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			f := usageCounts(map[int]int{11: 7})
+			f.uses = []refindex.UseView{pageUse(12), pageUse(13), {Kind: refindex.KindMenuItem, UserID: "main", Name: "Main menu", Detail: "Hours"}}
+			f.total = 7
+			c.a.deps.Content.EntryRefs = f
+		})
+		body := c.do("GET", "/admin/entities?type=service&status=published", "owner-token", nil, nil).Body.String()
+		list := more(P("Page")+" Page, "+P("Page")+" Page, "+P("Menu")+" Main menu (Hours)", 4)
+		want := escaped("“{name}” is used in {n} places: {list}.", i18n.A("name", "Alpha service"), i18n.N(7), i18n.A("list", list))
+		if got := rowConfirm(t, body, "Alpha service"); !strings.Contains(got, want) {
+			t.Errorf("row misses %q\n%s", want, got)
+		}
+	})
+
+	t.Run("bulk confirm", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) { c.a.deps.Content.EntryRefs = usageCounts(map[int]int{11: 2, 12: 3}) })
+		rec := c.post("/admin/entities/bulk", url.Values{"action": {"draft"}, "id": {fid(11).String(), fid(12).String(), fid(13).String()}})
+		want := escaped("{n} of the selected entries are used in {places}.", i18n.N(2), i18n.A("places", i18n.Format(P("{n} places"), i18n.N(5))))
+		has(t, rec.Body.String(), want)
+
+		c, _ = pseudoEditorRig(t, func(c *contentRig) { c.a.deps.Content.EntryRefs = usageCounts(map[int]int{11: 1}) })
+		rec = c.post("/admin/entities/bulk", url.Values{"action": {"archive"}, "id": {fid(11).String(), fid(13).String()}})
+		want = escaped("{n} of the selected entry is used in {places}.", i18n.N(1), i18n.A("places", i18n.Format(P("{n} place"), i18n.N(1))))
+		has(t, rec.Body.String(), want)
+	})
+
+	t.Run("delete confirms", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14), pageUse(12)}}
+		})
+		body := c.do("GET", "/admin/entities/"+fid(11).String()+"/delete", "owner-token", nil, nil).Body.String()
+		list := i18n.Format(P("{list} and {last}"), i18n.A("list", "/services/about"), i18n.A("last", "/services/beta"))
+		has(t, body, escaped("Used in {n} places: {list}.", i18n.N(2), i18n.A("list", list)))
+
+		c, _ = pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14)}}
+		})
+		body = c.do("GET", "/admin/entities/"+fid(11).String(), "owner-token", nil, nil).Body.String()
+		has(t, body, `data-hm-confirm="`+escaped("Used in {n} place: {list}.", i18n.N(1), i18n.A("list", "/services/about")))
+	})
+
+	t.Run("every page uses", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
+			c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{{Kind: refindex.KindThemeSetting, UserID: "bold", FieldPath: "footer", Name: "bold"}}}
+		})
+		body := c.do("GET", "/admin/entities/"+fid(11).String()+"/delete", "owner-token", nil, nil).Body.String()
+		has(t, body, escaped("Used in {n} place: {list}.", i18n.N(1), i18n.A("list", i18n.Format(P("Theme “{name}” settings"), i18n.A("name", "bold")))))
+	})
+
+	t.Run("copy again", func(t *testing.T) {
+		t.Parallel()
+		l := (&Admin{deps: Deps{AdminLanguages: shippedLanguages(t)}}).adminLocalizerFor(context.Background(), nil, i18ntest.PseudoTag)
+		if got, want := nothingCopied(l, 1, 0, "fr", msgEntitiesCopyNoneOneEntry), i18n.Format(P("Nothing copied: the entry already has a {tag} copy."), i18n.A("tag", "fr")); got != want {
+			t.Errorf("list copy-again = %q, want %q", got, want)
+		}
+		if got, want := nothingCopied(l, 1, 0, "fr", msgEntitiesCopyNoneOne), i18n.Format(P("Nothing copied: the page already has a {tag} copy."), i18n.A("tag", "fr")); got != want {
+			t.Errorf("start-page copy-again = %q, want %q", got, want)
+		}
+		if got, want := nothingCopied(l, 0, 1, "fr", msgEntitiesCopyNoneOneEntry), i18n.Format(P("Nothing copied: {n} already has a {tag} copy or cannot be copied."), i18n.N(1), i18n.A("tag", "fr")); got != want {
+			t.Errorf("mixed one = %q, want %q", got, want)
 		}
 	})
 }

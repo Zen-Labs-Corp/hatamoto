@@ -146,7 +146,7 @@ func TestUsageText(t *testing.T) {
 		{&usagePanel{Total: 8, LivePaths: []string{"/contact", "/hours", "/a", "/b", "/c", "/d", "/e", "/f"}}, "Used in 8 places: /contact, /hours and 6 more."},
 		{&usagePanel{Total: 2}, "Used in 2 places."},
 	} {
-		if got := usageText(tc.p); got != tc.want {
+		if got := usageText(adminEnglish, tc.p); got != tc.want {
 			t.Errorf("usageText = %q, want %q", got, tc.want)
 		}
 	}

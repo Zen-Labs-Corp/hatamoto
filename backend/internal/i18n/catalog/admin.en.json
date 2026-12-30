@@ -1040,6 +1040,13 @@
       }
     },
     {
+      "id": "admin.entities.bulk_usage",
+      "text": "{n} of the selected entries are used in {places}.",
+      "plural": {
+        "one": "{n} of the selected entry is used in {places}."
+      }
+    },
+    {
       "id": "admin.entities.caption_seo",
       "text": "{caption} SEO"
     },
@@ -1126,12 +1133,16 @@
       "id": "admin.entities.copy_none_mixed",
       "text": "Nothing copied: {n} already have a {tag} copy or cannot be copied.",
       "plural": {
-        "one": "Nothing copied: {n} already have a {tag} copy or cannot be copied."
+        "one": "Nothing copied: {n} already has a {tag} copy or cannot be copied."
       }
     },
     {
       "id": "admin.entities.copy_none_one",
       "text": "Nothing copied: the page already has a {tag} copy."
+    },
+    {
+      "id": "admin.entities.copy_none_one_entry",
+      "text": "Nothing copied: the entry already has a {tag} copy."
     },
     {
       "id": "admin.entities.copy_select",
@@ -1883,6 +1894,68 @@
     {
       "id": "admin.entities.updated_to",
       "text": "Updated to"
+    },
+    {
+      "id": "admin.entities.usage_kind_menu",
+      "text": "Menu"
+    },
+    {
+      "id": "admin.entities.usage_kind_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.entities.usage_kind_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.entities.usage_list_last",
+      "text": "{list} and {last}"
+    },
+    {
+      "id": "admin.entities.usage_list_more",
+      "text": "{list} and {n} more",
+      "plural": {
+        "one": "{list} and {n} more"
+      }
+    },
+    {
+      "id": "admin.entities.usage_places",
+      "text": "{n} places",
+      "plural": {
+        "one": "{n} place"
+      }
+    },
+    {
+      "id": "admin.entities.usage_theme_settings",
+      "text": "Theme “{name}” settings"
+    },
+    {
+      "id": "admin.entities.used_in",
+      "text": "“{name}” is used in {n} places.",
+      "plural": {
+        "one": "“{name}” is used in {n} place."
+      }
+    },
+    {
+      "id": "admin.entities.used_in_list",
+      "text": "“{name}” is used in {n} places: {list}.",
+      "plural": {
+        "one": "“{name}” is used in {n} place: {list}."
+      }
+    },
+    {
+      "id": "admin.entities.used_total",
+      "text": "Used in {n} places.",
+      "plural": {
+        "one": "Used in {n} place."
+      }
+    },
+    {
+      "id": "admin.entities.used_total_list",
+      "text": "Used in {n} places: {list}.",
+      "plural": {
+        "one": "Used in {n} place: {list}."
+      }
     },
     {
       "id": "admin.entities.view_on_site",

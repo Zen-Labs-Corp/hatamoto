@@ -587,7 +587,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 					// Without script the link opens the Details form, where Status can be changed.
 					unpublish.Href = a.adminPath + "/entities/" + id
 					unpublish.ConfirmLabel = l.T(msgEntitiesUnpublish)
-					unpublish.Confirm = a.usedInList(ctx, e.ID, e.Name, n) + " " + l.T(msgEntitiesUnpublishRemoves)
+					unpublish.Confirm = a.usedInList(ctx, l, e.ID, e.Name, n) + " " + l.T(msgEntitiesUnpublishRemoves)
 				}
 				row.Actions = append(row.Actions, unpublish)
 			}
@@ -596,7 +596,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		}
 		deleteConfirm := l.T(msgEntitiesDeleteNamedConfirm, i18n.A("name", e.Name))
 		if n := uses[e.ID]; n > 0 {
-			deleteConfirm = usedIn(e.Name, n) + " " + deleteConfirm
+			deleteConfirm = usedIn(l, e.Name, n) + " " + deleteConfirm
 		}
 		row.Actions = append(row.Actions, ui.Action{Label: l.T(msgCommonDelete), Href: a.adminPath + "/entities/" + id + "/delete?back=" + url.QueryEscape(back), Post: a.adminPath + "/entities/" + id + "/delete", Danger: true,
 			ConfirmLabel: l.T(msgEntitiesDeleteEntity), Confirm: deleteConfirm})
@@ -842,7 +842,7 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 			hidden = append(hidden, hiddenField{"id", id})
 		}
 		msg := l.Plural(msgEntitiesBulkDeleteMsg, len(ids))
-		if line := bulkUsageLine(a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
+		if line := bulkUsageLine(l, a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
 			msg = line + " " + msg
 		}
 		a.renderConfirm(w, r, confirmData{
@@ -852,7 +852,7 @@ func (a *Admin) handleEntitiesBulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if (action == "draft" || action == "archive") && r.PostFormValue("confirmed") != "1" {
-		if line := bulkUsageLine(a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
+		if line := bulkUsageLine(l, a.entryRefCounts(r.Context(), parseUUIDs(ids))); line != "" {
 			hidden := []hiddenField{{"action", action}, {"confirmed", "1"}, {"back", back}}
 			for _, id := range ids {
 				hidden = append(hidden, hiddenField{"id", id})
@@ -1162,7 +1162,7 @@ func (a *Admin) handleEntityDeleteConfirm(w http.ResponseWriter, r *http.Request
 	back := a.entityBack(r, a.adminPath+"/entities/"+id.String())
 	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: l.T(msgEntitiesDeleteTitleNamed, i18n.A("name", e.Name)), Message: withUsage(a.usagePanel(r, e, ""), l.T(msgEntitiesDeleteConfirmEntity)),
+		Title: l.T(msgEntitiesDeleteTitleNamed, i18n.A("name", e.Name)), Message: withUsage(l, a.usagePanel(r, e, ""), l.T(msgEntitiesDeleteConfirmEntity)),
 		Post: a.adminPath + "/entities/" + id.String() + "/delete", Label: l.T(msgEntitiesDeleteEntity), Back: back, Danger: true,
 		Hidden: []hiddenField{{"back", back}},
 	})

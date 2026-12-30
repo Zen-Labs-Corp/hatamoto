@@ -341,7 +341,7 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 			ids  []string
 			want string
 		}{
-			{"one taken", ids(11), i18n.Format(P("Nothing copied: the page already has a {tag} copy."), tag)},
+			{"one taken", ids(11), i18n.Format(P("Nothing copied: the entry already has a {tag} copy."), tag)},
 			{"all taken", ids(11, 12), i18n.Format(P("Nothing copied: all {n} already have a {tag} copy."), n(2), tag)},
 		} {
 			if f := copyFlash(tc.ids...); f.Message != tc.want || f.Kind != "warning" {
@@ -352,7 +352,7 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 		if f := copyFlash(ids(11, 12)...); f.Message != i18n.Format(P("Nothing copied: {n} already have a {tag} copy or cannot be copied."), n(2), tag) {
 			t.Errorf("mixed = %+v", f)
 		}
-		if got, want := nothingCopied(c.a.ctxLocalizer(t.Context()), 0, 0, "pt-BR"), P("Nothing copied: no pages were selected."); got != want {
+		if got, want := nothingCopied(c.a.ctxLocalizer(t.Context()), 0, 0, "pt-BR", msgEntitiesCopyNoneOne), P("Nothing copied: no pages were selected."); got != want {
 			t.Errorf("none = %q, want %q", got, want)
 		}
 	})
