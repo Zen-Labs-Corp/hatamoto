@@ -160,9 +160,9 @@ func (a *Admin) saveSiteOnBranch(w http.ResponseWriter, r *http.Request, f siteF
 		a.serverError(w, r, "failed to read the branch settings", err)
 		return
 	}
-	changes, liveVals := siteTextChanges(live, &eff, map[string]string{
-		"company_name": f.Name, "tagline": d.Tagline, "logo_url": d.LogoURL, "favicon_url": d.FaviconURL,
-	})
+	posted := map[string]string{"company_name": f.Name, "tagline": d.Tagline, "logo_url": d.LogoURL, "favicon_url": d.FaviconURL}
+	paths := []string{"company_name", "tagline", "logo_url", "favicon_url"}
+	changes, liveVals := textChanges(posted, siteTexts(&eff, paths...), siteTexts(live, paths...))
 	if a.stageSettings(w, r, authz.ActionSettingsManage, changeset.KindSiteSettings, changeset.SettingObjectSite, liveVals, changes) {
 		return
 	}

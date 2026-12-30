@@ -1,0 +1,120 @@
+package admin
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/changeset"
+)
+
+// designPost is the Colours and fonts form with every field at its default; set overrides fields.
+func designPost(g siteBranchRig, set url.Values) url.Values {
+	f := designFrom(&g.site.cfg)
+	form := url.Values{"primary": {f.Primary}, "secondary": {f.Secondary}, "accent": {f.Accent}, "background": {f.Background}, "text": {f.Text},
+		"font": {f.Font}, "heading_font": {f.HeadingFont}, "radius_sm": {f.RadiusSm}, "radius_md": {f.RadiusMd}, "radius_lg": {f.RadiusLg}}
+	for k, v := range set {
+		form[k] = v
+	}
+	return form
+}
+
+func TestBranchSettingsNeedsOwnerOrAdminDesign(t *testing.T) {
+	g := newSiteBranchRig(t)
+	form := designPost(g, url.Values{"primary": {"#112233"}})
+	if rec := g.do(http.MethodPost, "/admin/theme/colours", "editor-token", form, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("editor POST = %d, want 403", rec.Code)
+	}
+	if len(g.fake.saves) != 0 {
+		t.Fatalf("an editor staged %v", g.fake.saves)
+	}
+	if rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", form, nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("owner POST = %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(g.fake.saves) != 1 {
+		t.Fatalf("saves = %+v, want one", g.fake.saves)
+	}
+
+	g.sessions.byToken["owner-token"].BranchID = nil
+	body := g.do(http.MethodGet, "/admin/theme/colours", "owner-token", nil, nil).Body.String()
+	for _, absent := range []string{"hm_branch_items", "hm_branch_reset", "Changed on branch"} {
+		if strings.Contains(body, absent) {
+			t.Errorf("the live page contains %q", absent)
+		}
+	}
+}
+
+func TestBranchDesignSaveStagesPerKey(t *testing.T) {
+	g := newSiteBranchRig(t)
+	before := g.site.cfg
+	if rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", designPost(g, url.Values{"primary": {"#112233"}}), nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("POST = %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(g.fake.saves) != 1 || g.fake.saves[0].Item.TargetID != "site:primary_color" || g.fake.saves[0].Item.Kind != changeset.KindSiteSettings {
+		t.Fatalf("saves = %+v, want one item site:primary_color", g.fake.saves)
+	}
+	if g.site.cfg.PrimaryColor != before.PrimaryColor || string(g.site.cfg.ThemeExtra) != string(before.ThemeExtra) {
+		t.Errorf("the live design changed: %+v", g.site.cfg)
+	}
+	if *g.flushed != 0 || len(*g.audits) != 0 {
+		t.Errorf("flushed %d times, %d audit rows; want none", *g.flushed, len(*g.audits))
+	}
+
+	// A second save on top of the branch value changes only the accent.
+	g.fake.saves = nil
+	form := designPost(g, url.Values{"primary": {"#112233"}, "accent": {"#abcdef"}})
+	tok := g.fake.items[g.b.ID][0].Token()
+	form.Set(branchItemsField, `{"primary_color":"`+tok+`"}`)
+	if rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", form, nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("second POST = %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(g.fake.saves) != 1 || g.fake.saves[0].Item.TargetID != "site:theme_extra.colors.accent" {
+		t.Fatalf("saves = %+v, want only site:theme_extra.colors.accent", g.fake.saves)
+	}
+}
+
+func TestBranchDesignFetchModeStages(t *testing.T) {
+	g := newSiteBranchRig(t)
+	rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", url.Values{"accent": {"#abcdef"}}, map[string]string{"X-Hm-Fetch": "1"})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("POST = %d, want 204: %s", rec.Code, rec.Body.String())
+	}
+	if len(g.fake.saves) != 1 || g.fake.saves[0].Item.TargetID != "site:theme_extra.colors.accent" {
+		t.Fatalf("saves = %+v, want one item site:theme_extra.colors.accent", g.fake.saves)
+	}
+}
+
+func TestBranchDesignResetDropsItem(t *testing.T) {
+	g := newSiteBranchRig(t)
+	g.do(http.MethodPost, "/admin/theme/colours", "owner-token", designPost(g, url.Values{"primary": {"#112233"}}), nil)
+	tok := g.fake.items[g.b.ID][0].Token()
+	form := designPost(g, url.Values{"primary": {"#112233"}})
+	form.Set(branchResetField, "primary_color")
+	form.Set(branchItemsField, `{"primary_color":"`+tok+`"}`)
+	if rec := g.do(http.MethodPost, "/admin/theme/colours", "owner-token", form, nil); rec.Code != http.StatusSeeOther || len(g.fake.items[g.b.ID]) != 0 {
+		t.Fatalf("reset = %d, items %v; want the item dropped", rec.Code, g.fake.items[g.b.ID])
+	}
+}
+
+func TestBranchSettingsDesignGolden(t *testing.T) {
+	g := newSiteBranchRig(t)
+	g.site.cfg.PrimaryColor = "#0a5cff"
+	g.fake.items[g.b.ID] = []changeset.BranchItem{{
+		Kind: changeset.KindSiteSettings, Op: changeset.OpUpsert, TargetID: "site:primary_color",
+		Payload: []byte(`{"value":"#112233"}`), Rev: 1, SavedBy: &uuid.UUID{},
+	}}
+	page := g.do(http.MethodGet, "/admin/theme/colours", "owner-token", nil, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("GET = %d", page.Code)
+	}
+	body := page.Body.String()
+	for _, want := range []string{"#112233", "Live: #0a5cff", "Changed on branch"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the branch page lacks %q", want)
+		}
+	}
+	compareGolden(t, "pages/settings-design-branch.html", normalizePage(body))
+}

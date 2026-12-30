@@ -231,9 +231,19 @@ func (a *Admin) branchSiteConfig(ctx context.Context, live *siteconfig.Config) (
 	return eff, view, nil
 }
 
-// siteTextChanges lists the keys of posted (path to new text) that differ from the effective value eff, as
-// changes to stage, and the live value of each of them.
-func siteTextChanges(live, eff *siteconfig.Config, posted map[string]string) ([]branchSetting, map[string]jsontext.Value) {
+// siteTexts reads the text of each allowlisted path in cfg (a missing key reads as "").
+func siteTexts(cfg *siteconfig.Config, paths ...string) map[string]string {
+	out := make(map[string]string, len(paths))
+	for _, p := range paths {
+		v, _ := siteconfig.KeyValue(cfg, p)
+		out[p] = settingText(v)
+	}
+	return out
+}
+
+// textChanges lists the keys of posted (path to new text) that differ from eff, the text the branch shows now, as
+// changes to stage, and the live text of each of them as the value to compare a change with.
+func textChanges(posted, eff, live map[string]string) ([]branchSetting, map[string]jsontext.Value) {
 	paths := make([]string, 0, len(posted))
 	for p := range posted {
 		paths = append(paths, p)
@@ -242,16 +252,19 @@ func siteTextChanges(live, eff *siteconfig.Config, posted map[string]string) ([]
 	var changes []branchSetting
 	liveVals := map[string]jsontext.Value{}
 	for _, p := range paths {
+		if posted[p] == eff[p] {
+			continue
+		}
 		nv, err := jsonx.Marshal(posted[p])
 		if err != nil {
 			continue
 		}
-		ev, _ := siteconfig.KeyValue(eff, p)
-		if changeset.SettingToken(nv) == changeset.SettingToken(ev) {
+		lv, err := jsonx.Marshal(live[p])
+		if err != nil {
 			continue
 		}
 		changes = append(changes, branchSetting{Path: p, Value: nv})
-		liveVals[p], _ = siteconfig.KeyValue(live, p)
+		liveVals[p] = lv
 	}
 	return changes, liveVals
 }

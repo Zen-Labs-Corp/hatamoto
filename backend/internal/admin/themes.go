@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
@@ -369,6 +370,47 @@ type designData struct {
 	BodyOptions, HeadingOptions []ui.Option
 	Errs                        map[string]string
 	Summary                     []ui.FieldError
+	// Branch is set only when the request works on a branch: the keys changed there and the form's item tokens.
+	Branch *branchSettingsView
+}
+
+// designPaths maps each design field to the site settings key it is stored in.
+var designPaths = map[string]string{
+	"primary": "primary_color", "secondary": "theme_extra.colors.secondary", "accent": "theme_extra.colors.accent",
+	"background": "theme_extra.colors.background", "text": "theme_extra.colors.text",
+	"font": "theme_extra.typography.fontFamily", "heading_font": "theme_extra.typography.headingFamily",
+	"radius_sm": "theme_extra.borderRadius.sm", "radius_md": "theme_extra.borderRadius.md", "radius_lg": "theme_extra.borderRadius.lg",
+}
+
+// designTexts is the text of every design field of f, by site settings key.
+func designTexts(f designForm) map[string]string {
+	return map[string]string{
+		designPaths["primary"]: f.Primary, designPaths["secondary"]: f.Secondary, designPaths["accent"]: f.Accent,
+		designPaths["background"]: f.Background, designPaths["text"]: f.Text,
+		designPaths["font"]: f.Font, designPaths["heading_font"]: f.HeadingFont,
+		designPaths["radius_sm"]: f.RadiusSm, designPaths["radius_md"]: f.RadiusMd, designPaths["radius_lg"]: f.RadiusLg,
+	}
+}
+
+// designBranchConfig returns the site settings the design form shows: live, or on a branch live with the branch's
+// items applied, and the branch view (nil off a branch) whose live texts are the effective live values, so an
+// unset key shows the default it falls back to.
+func (a *Admin) designBranchConfig(ctx context.Context) (*siteconfig.Config, *branchSettingsView, error) {
+	live, err := a.loadSite(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	eff, view, err := a.branchSiteConfig(ctx, live)
+	if err != nil {
+		return nil, nil, err
+	}
+	if view != nil {
+		texts := designTexts(designFrom(live))
+		for path, c := range view.Changed {
+			c.Live = texts[path]
+		}
+	}
+	return &eff, view, nil
 }
 
 var (
@@ -471,7 +513,12 @@ func fontOptions(picks []fontPick, stack string) []ui.Option {
 }
 
 func (a *Admin) renderDesign(w http.ResponseWriter, r *http.Request, status int, f designForm, errs map[string]string) {
-	d := designData{Form: f, Errs: errs, Fonts: a.installedFonts(r.Context())}
+	_, view, err := a.designBranchConfig(r.Context())
+	if err != nil {
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		return
+	}
+	d := designData{Form: f, Errs: errs, Fonts: a.installedFonts(r.Context()), Branch: view}
 	d.BodyOptions, d.HeadingOptions = fontOptions(d.Fonts, f.Font), fontOptions(d.Fonts, f.HeadingFont)
 	for _, k := range designLabels {
 		if m := errs[k.id]; m != "" {
@@ -486,7 +533,7 @@ func (a *Admin) renderDesign(w http.ResponseWriter, r *http.Request, status int,
 }
 
 func (a *Admin) handleDesignForm(w http.ResponseWriter, r *http.Request) {
-	cfg, err := a.loadSite(r.Context())
+	cfg, _, err := a.designBranchConfig(r.Context())
 	if err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
@@ -495,6 +542,10 @@ func (a *Admin) handleDesignForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
+	onBranch := branchFrom(r.Context()) != nil
+	if onBranch && a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, a.adminPath+"/theme/colours") {
+		return
+	}
 	f := designForm{
 		Primary: r.PostFormValue("primary"), Secondary: r.PostFormValue("secondary"), Accent: r.PostFormValue("accent"),
 		Background: r.PostFormValue("background"), Text: r.PostFormValue("text"),
@@ -512,7 +563,7 @@ func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if fetchMode(r) {
 		// A JS save posts only the fields it shows: the others keep their stored value (no lost update).
-		cfg, err := a.loadSite(r.Context())
+		cfg, _, err := a.designBranchConfig(r.Context())
 		if err != nil {
 			a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
 			return
@@ -531,6 +582,10 @@ func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.renderDesign(w, r, http.StatusUnprocessableEntity, f, errs)
+		return
+	}
+	if onBranch {
+		a.saveDesignOnBranch(w, r, f)
 		return
 	}
 	cfg, err := a.loadSite(r.Context())
@@ -582,4 +637,29 @@ func (a *Admin) fetchOrError(w http.ResponseWriter, r *http.Request, status int,
 	if !a.fetchError(w, r, status, message) {
 		a.Error(w, r, status, "Something went wrong", message)
 	}
+}
+
+// saveDesignOnBranch stages each design field that differs from what the branch shows as one site_settings item;
+// the live site settings, the caches and the audit log are not touched.
+func (a *Admin) saveDesignOnBranch(w http.ResponseWriter, r *http.Request, f designForm) {
+	live, err := a.loadSite(r.Context())
+	if err != nil {
+		a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
+		return
+	}
+	eff, _, err := a.designBranchConfig(r.Context())
+	if err != nil {
+		a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
+		return
+	}
+	changes, liveVals := textChanges(designTexts(f), designTexts(designFrom(eff)), designTexts(designFrom(live)))
+	if a.stageSettings(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, liveVals, changes) {
+		return
+	}
+	if fetchMode(r) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, a.adminPath+"/theme/colours", http.StatusSeeOther)
 }

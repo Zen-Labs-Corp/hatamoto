@@ -57,6 +57,9 @@ var branchWritable = map[string]bool{
 	// The Identity form stages name, tagline, logo and favicon as site_settings items; the handler refuses the rest.
 	"POST /settings/general/identity": true,
 
+	// The Colours and fonts form stages each changed colour, font and corner as a site_settings item.
+	"POST /theme/colours": true,
+
 	"POST /branches":        true,
 	"POST /branches/switch": true,
 }
