@@ -384,9 +384,9 @@
       }
     },
     "web/admin/pages/schemas": {
-      "total": 55,
+      "total": 2,
       "files": {
-        "edit.html": 55
+        "edit.html": 2
       }
     },
     "web/admin/pages/settings": {
