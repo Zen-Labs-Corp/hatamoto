@@ -186,6 +186,20 @@ DATABASE_URL=postgres://user:pw@localhost:5432/postgres?sslmode=disable bash scr
 seconds (default 60). `make check` runs the linter and its fixture tests; the `n-1` job in the CI
 workflow runs both scripts with full git history so the baseline resolves.
 
+## Branches and rollback
+
+The branch migration only adds a table and nullable columns, so the previous binary runs on it. That binary does not know branches. It lists each open branch as an edit waiting for review, and it refuses other edits of an entry that is on a branch. Before you roll back, discard the open branches in the admin, or run these statements in one transaction:
+
+```sql
+BEGIN;
+UPDATE hatamoto_branches SET status = 'discarded', discarded_at = now() WHERE status = 'open';
+DELETE FROM hatamoto_changeset_items WHERE changeset_id IN (SELECT changeset_id FROM hatamoto_branches WHERE status = 'discarded');
+UPDATE hatamoto_changesets SET state = 'discarded' WHERE id IN (SELECT changeset_id FROM hatamoto_branches WHERE status = 'discarded');
+COMMIT;
+```
+
+Setting the state alone leaves the items behind, and the engine deletes them when it closes a changeset, so the second statement does the same. A branch keeps no uploaded files, so there is nothing else to remove. The changes on those branches are lost. Copy anything you want to keep first.
+
 ## Two-step sign-in and the JSON login
 
 A user who sets up a second factor must send `code` (an authenticator code or a recovery code) with the JSON login. Scripts that sign in with the password alone stop working for those users. API keys are unaffected. Rolling back to the previous binary signs everyone in with the password only.

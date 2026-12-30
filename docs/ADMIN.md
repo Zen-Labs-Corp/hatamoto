@@ -548,6 +548,17 @@ An entry that other content points at shows a **Used in N places** card in the s
 * **Live data only.** The index follows the stored content. **View site on a date** does not change it.
 * **Upkeep.** Saves update the index in the same transaction. A daily job (`entry_refs_rebuild`) and `hatamoto refs rebuild` ([CLI.md](CLI.md#refs-rebuild)) rebuild it, for example after a bulk SQL change or an import.
 
+### Branches
+
+A branch holds edits away from the live site. It is a `kind = 'edit'` changeset with no expiry, linked from a row in `hatamoto_branches`, and [ADR 0023](adr/0023-branches.md) gives the reasons. The guide for editors is [Prepare changes on a branch](site/admin/branches.md).
+
+* **Routes.** `GET <admin>/branches` lists the branches, `GET <admin>/branches/{id}` is the Branch page, `POST <admin>/branches` creates one and `POST <admin>/branches/switch` switches to a branch or back to Live. All of them need the permission `branch.use` (Owner and Editor), and no API key can hold it.
+* **Session.** The chosen branch is stored in `hatamoto_sessions.branch_id`. `RequireSession` looks it up on every request. A branch that is no longer open, or a user who lost `branch.use`, clears the choice and the request goes on as Live.
+* **Guard.** On a branch, GET, HEAD and OPTIONS pass. Any other request must match the allow-list in `branch_guard.go`, which covers the entry, term, menu, redirect and media alt-text saves plus the two branch routes. Everything else answers 409 "Switch to Live to change this.". New uploads go live.
+* **Saves.** Each store is wrapped by a decorator that writes the item to the branch changeset instead of the live table, and reads show the saved item over the live one. The forms post the item version as `hm_branch_item`, and a second writer gets a 409 with the name of the person who saved first. A branch save never calls the review flow, the usage index or the live service writes.
+* **Marks.** The lists of entries, terms, menus and redirects badge the rows that the open branch changes, adds or deletes.
+* **Cap.** A site has at most 20 open branches. Creating a branch writes the audit entry `branch.create`; switching is not audited.
+
 ## Blog editor (v1-13)
 
 `GET|POST <admin>/entities/{id}/edit` for the post types (`blog_editor.go`, `seo_panel.go`,
