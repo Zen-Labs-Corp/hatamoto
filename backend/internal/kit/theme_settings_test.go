@@ -150,3 +150,54 @@ func TestApplyWithoutThemeSettingsUnchanged(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyThemeSettingsSecondApplyIsUnchanged(t *testing.T) {
+	f := lookFake(t)
+	kit := kitPackage(t, withSettings(map[string]string{"members_links": "true"}))
+	if _, err := apply(t, f, kit, Accepts{}, &enabler{}); err != nil {
+		t.Fatal(err)
+	}
+	records := f.wrote("record ")
+	res, err := apply(t, f, kit, Accepts{}, &enabler{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasMessage(res, "Theme settings unchanged: community-look.") || f.wrote("record ") != records || res.Recorded {
+		t.Fatalf("messages = %v, writes = %v", res.Messages, f.writes)
+	}
+}
+
+func TestApplyThemeSettingsFollowOwnerEditRule(t *testing.T) {
+	first := withSettings(map[string]string{"archive_url": `"/blog"`})
+	second := func(force ...string) func(*packages.Kit) {
+		return kitEdits(withSettings(map[string]string{"archive_url": `"/news"`}), version("1.0.1"), func(k *packages.Kit) {
+			for i := range k.Themes {
+				k.Themes[i].ForceSettings = force
+			}
+			k.Requires = append(k.Requires, packages.KitPluginSettingsFeature)
+		})
+	}
+	run := func(t *testing.T, owner string, edit func(*packages.Kit)) (*fake, *Result) {
+		f := lookFake(t)
+		if _, err := apply(t, f, kitPackage(t, first), Accepts{}, &enabler{}); err != nil {
+			t.Fatal(err)
+		}
+		if owner != "" {
+			f.themeSettings["community-look"]["archive_url"] = owner
+		}
+		res, err := apply(t, f, kitPackage(t, edit), Accepts{}, &enabler{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, res
+	}
+	if f, _ := run(t, "", second()); f.themeSettings["community-look"]["archive_url"] != "/news" {
+		t.Fatalf("untouched value not updated: %v", f.themeSettings)
+	}
+	if f, res := run(t, "/mine", second()); f.themeSettings["community-look"]["archive_url"] != "/mine" || !hasMessage(res, "kept the site's value of archive_url") {
+		t.Fatalf("stored = %v, messages = %v", f.themeSettings, res.Messages)
+	}
+	if f, _ := run(t, "/mine", second("archive_url")); f.themeSettings["community-look"]["archive_url"] != "/news" {
+		t.Fatalf("force did not replace: %v", f.themeSettings)
+	}
+}

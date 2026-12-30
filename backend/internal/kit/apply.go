@@ -17,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/packages"
+	"hatamoto.dev/core/internal/pluginhost"
 )
 
 // ErrNoAddress is returned when the owner accepted turning comments on but the
@@ -77,14 +78,15 @@ type ApplyStep struct {
 
 // The phases of an apply, in the order Apply runs them.
 const (
-	PhasePlugins       = "plugins"
-	PhaseSchemas       = "schemas"
-	PhaseForms         = "forms"
-	PhaseMenus         = "menus"
-	PhaseThemes        = "themes"
-	PhaseThemeSettings = "theme-settings"
-	PhasePages         = "pages"
-	PhaseSwitches      = "switches"
+	PhasePlugins        = "plugins"
+	PhasePluginSettings = "plugin-settings"
+	PhaseSchemas        = "schemas"
+	PhaseForms          = "forms"
+	PhaseMenus          = "menus"
+	PhaseThemes         = "themes"
+	PhaseThemeSettings  = "theme-settings"
+	PhasePages          = "pages"
+	PhaseSwitches       = "switches"
 )
 
 func (o ApplyOptions) step(s ApplyStep) {
@@ -126,6 +128,8 @@ type Result struct {
 	PolicyOn []PolicyChange
 
 	changed bool
+	// settings are the value hashes to record, per settingsKey.
+	settings appliedSettings
 }
 
 func (r *Result) created(what string) {
@@ -161,7 +165,7 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 		}
 	}
 	k := pl.Kit
-	res := &Result{Created: map[string]int{}}
+	res := &Result{Created: map[string]int{}, settings: priorSettings(pl.Applied)}
 	res.Checked = len(pl.Plugins) + len(pl.Themes) + len(pl.Schemas) + len(pl.Pages) + len(pl.Menus) + len(pl.Forms)
 
 	phases := []struct {
@@ -169,6 +173,9 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 		run  func() error
 	}{
 		{PhasePlugins, func() error { return applyPackages(ctx, d, PhasePlugins, pl.Plugins, a, o, res) }},
+		// Plugin settings after the plugins: they are installed, so the values are
+		// validated against what the site runs.
+		{PhasePluginSettings, func() error { return applyPluginSettings(ctx, d, pl, res) }},
 		{PhaseSchemas, func() error { return applySchemas(ctx, d, pl, a, res) }},
 		// Forms before pages: a page that names a kit form shows it on first view.
 		{PhaseForms, func() error { return applyForms(ctx, d, pl, a, res) }},
@@ -189,8 +196,13 @@ func Apply(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOptions) (*R
 	}
 
 	res.Messages = append(res.Messages, pl.Messages...)
-	if res.changed || pl.Applied == nil || pl.Applied.Version != k.Version {
-		sum, err := jsonx.Marshal(map[string]any{"created": res.Created, "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped)})
+	settingsChanged := !res.settings.equal(priorSettings(pl.Applied))
+	if res.changed || pl.Applied == nil || pl.Applied.Version != k.Version || settingsChanged {
+		summary := map[string]any{"created": res.Created, "filled": res.Filled, "kept": len(res.Kept), "skipped": len(res.Skipped)}
+		if rec := res.settings.nonEmpty(); len(rec) > 0 {
+			summary["settings"] = rec
+		}
+		sum, err := jsonx.Marshal(summary)
 		if err != nil {
 			return res, err
 		}
@@ -250,48 +262,119 @@ func applyThemes(ctx context.Context, d Deps, pl *Plan, a Accepts, o ApplyOption
 	return nil
 }
 
-// applyThemeSettings stores the kit's theme settings for keys the site has no
-// value for; a value the owner set is never changed.
+// settingsSeam is how applySettings reads and writes one kind of package settings.
+type settingsSeam struct {
+	label  string // "Plugin" or "Theme"
+	kind   packages.Kind
+	stored func(ctx context.Context, name string) (map[string]any, error)
+	save   func(ctx context.Context, name string, values map[string]any) ([]pluginhost.FieldError, error)
+}
+
+// applyThemeSettings stores the kit's theme settings by the rule of docs/KITS.md.
 func applyThemeSettings(ctx context.Context, d Deps, pl *Plan, res *Result) error {
+	if d.ThemeSettings == nil {
+		return nil
+	}
+	seam := settingsSeam{"Theme", packages.KindTheme, d.ThemeSettings.StoredThemeSettings, d.ThemeSettings.SaveThemeSettings}
 	for _, st := range pl.Themes {
-		if len(st.Settings) == 0 || d.ThemeSettings == nil {
-			continue
+		if err := applySettings(ctx, seam, st, res); err != nil {
+			return err
 		}
-		stored, err := d.ThemeSettings.StoredThemeSettings(ctx, st.Name)
+	}
+	return nil
+}
+
+// applyPluginSettings stores the kit's plugin settings by the rule of docs/KITS.md.
+func applyPluginSettings(ctx context.Context, d Deps, pl *Plan, res *Result) error {
+	if d.PluginSettings == nil {
+		return nil
+	}
+	seam := settingsSeam{"Plugin", packages.KindPlugin, d.PluginSettings.StoredPluginSettings, d.PluginSettings.SavePluginSettings}
+	for _, st := range pl.Plugins {
+		if err := applySettings(ctx, seam, st, res); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applySettings applies one package's kit values key by key (decideSetting)
+// and records the hashes of what the kit wrote or found in place. Field errors
+// and unreadable stored values are notes, never errors; no value is logged or
+// recorded.
+func applySettings(ctx context.Context, s settingsSeam, st PackageStep, res *Result) error {
+	if len(st.Settings) == 0 {
+		return nil
+	}
+	pkey := settingsKey(s.kind, st.Name)
+	prior := res.settings[pkey]
+	stored, err := s.stored(ctx, st.Name)
+	if errors.Is(err, ErrSettingsUnreadable) {
+		res.Messages = append(res.Messages, fmt.Sprintf("%s %s: the kit's settings were left off (stored secret values cannot be read).", s.label, st.Name))
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading %s settings of %s: %w", strings.ToLower(s.label), st.Name, err)
+	}
+	if stored == nil {
+		stored = map[string]any{}
+	}
+	var written, kept []string
+	rec := map[string]string{}
+	for _, key := range slices.Sorted(maps.Keys(st.Settings)) {
+		var v any
+		if err := jsonx.Unmarshal(st.Settings[key], &v, jsonx.StoredLoose); err != nil {
+			return fmt.Errorf("%s_settings.%s.%s: %w", strings.ToLower(s.label), st.Name, key, err)
+		}
+		want, err := settingHash(v)
 		if err != nil {
-			return fmt.Errorf("reading theme settings of %s: %w", st.Name, err)
+			return err
 		}
-		var added []string
-		for _, key := range slices.Sorted(maps.Keys(st.Settings)) {
-			if _, ok := stored[key]; ok {
-				continue
-			}
-			var v any
-			if err := jsonx.Unmarshal(st.Settings[key], &v, jsonx.StoredLoose); err != nil {
-				return fmt.Errorf("theme_settings.%s.%s: %w", st.Name, key, err)
-			}
+		cur, present := stored[key]
+		out, err := decideSetting(cur, present, want, prior[key], slices.Contains(st.Force, key))
+		if err != nil {
+			return err
+		}
+		switch out {
+		case outcomeWrite:
 			stored[key] = v
-			added = append(added, key)
+			written = append(written, key)
+			rec[key] = want
+		case outcomeUnchanged:
+			rec[key] = want
+		case outcomeKept:
+			kept = append(kept, key)
+			if h := prior[key]; h != "" {
+				rec[key] = h
+			}
 		}
-		if len(added) == 0 {
-			res.Kept = append(res.Kept, "theme settings "+st.Name)
-			continue
-		}
-		fields, err := d.ThemeSettings.SaveThemeSettings(ctx, st.Name, stored)
+	}
+	if len(written) > 0 {
+		fields, err := s.save(ctx, st.Name, stored)
 		if err != nil {
-			return fmt.Errorf("storing theme settings of %s: %w", st.Name, err)
+			return fmt.Errorf("storing %s settings of %s: %w", strings.ToLower(s.label), st.Name, err)
 		}
 		if len(fields) > 0 {
-			res.Messages = append(res.Messages, fmt.Sprintf("Theme %s: the kit's settings were left off (%s: %s).", st.Name, fields[0].Path, fields[0].Message))
-			continue
+			res.Messages = append(res.Messages, fmt.Sprintf("%s %s: the kit's settings were left off (%s: %s).", s.label, st.Name, fields[0].Path, fields[0].Message))
+			return nil
 		}
 		unit := "values"
-		if len(added) == 1 {
+		if len(written) == 1 {
 			unit = "value"
 		}
-		res.Messages = append(res.Messages, fmt.Sprintf("Theme settings applied: %s (%d %s).", st.Name, len(added), unit))
+		res.Messages = append(res.Messages, fmt.Sprintf("%s settings applied: %s (%d %s).", s.label, st.Name, len(written), unit))
 		res.changed = true
+	} else {
+		res.Messages = append(res.Messages, fmt.Sprintf("%s settings unchanged: %s.", s.label, st.Name))
+		res.Kept = append(res.Kept, strings.ToLower(s.label)+" settings "+st.Name)
 	}
+	if len(kept) > 0 {
+		res.Messages = append(res.Messages, fmt.Sprintf("%s %s: kept the site's value of %s (changed on the site; force_settings would replace it).", s.label, st.Name, strings.Join(kept, ", ")))
+	}
+	if res.settings == nil {
+		res.settings = appliedSettings{}
+	}
+	res.settings[pkey] = rec
 	return nil
 }
 
