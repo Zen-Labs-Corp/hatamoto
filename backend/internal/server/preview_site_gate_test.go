@@ -68,9 +68,18 @@ func TestPreviewSiteSignParse(t *testing.T) {
 		t.Fatalf("round trip = %v %v %v", gotID, gotExp, ok)
 	}
 	enc, sig, _ := strings.Cut(tok, ".")
+	// Swap a character for a different one: a fixed "AA" suffix equals the real
+	// value about once in 4096 runs, which made this test flaky.
+	flip := func(s string, i int) string {
+		c := byte('A')
+		if s[i] == c {
+			c = 'B'
+		}
+		return s[:i] + string(c) + s[i+1:]
+	}
 	for name, bad := range map[string]string{
-		"tampered mac":  enc + "." + sig[:len(sig)-2] + "AA",
-		"tampered body": enc[:len(enc)-2] + "AA." + sig,
+		"tampered mac":  enc + "." + flip(sig, 0),
+		"tampered body": flip(enc, 0) + "." + sig,
 		"expired":       g.sign(id, previewSiteTestNow.Add(-time.Second)),
 		"no dot":        enc,
 		"garbage":       "!!!.???",
