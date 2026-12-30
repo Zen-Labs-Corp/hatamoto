@@ -91,8 +91,10 @@ for (const form of document.querySelectorAll("form[data-hm-form-logic]")) {
       const ok = document.createElement("p");
       ok.className = "hm-form__success";
       ok.role = "status";
+      ok.tabIndex = -1;
       ok.textContent = body.message || T.hmSent || "Thank you, your message has been sent.";
       form.replaceWith(ok);
+      ok.focus();
     });
   }
 }

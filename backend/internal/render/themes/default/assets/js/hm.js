@@ -281,8 +281,10 @@
               var ok = document.createElement('p');
               ok.className = 'hm-form__success';
               ok.setAttribute('role', 'status');
+              ok.setAttribute('tabindex', '-1');
               ok.textContent = (body && body.message) || say('sent', 'Thank you, your message has been sent.');
               form.replaceWith(ok);
+              ok.focus();
             });
           }
           if (res.status === 422) {

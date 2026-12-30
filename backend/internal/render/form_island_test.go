@@ -17,7 +17,7 @@ import (
 const islandHarness = `
 const vm = require('vm'), fs = require('fs');
 const sc = JSON.parse(process.env.SC);
-const out = { assigned: null, fetch: null, hidden: {}, replaced: false };
+const out = { assigned: null, fetch: null, hidden: {}, replaced: false, focused: '' };
 class RadioNodeList extends Array {}
 const mk = (o) => Object.assign({ disabled: false, checked: false, setAttribute() {}, removeAttribute() {}, focus() {} }, o);
 const inputs = (sc.inputs || []).map(mk);
@@ -48,7 +48,7 @@ class FormData {
 const ctx = {
   RadioNodeList, FormData, URL, URLSearchParams, Set, Promise, console,
   CustomEvent: class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } },
-  document: { referrer: sc.referrer || '', querySelector: () => null, querySelectorAll: () => [form], dispatchEvent() {}, createElement: () => ({}) },
+  document: { referrer: sc.referrer || '', querySelector: () => null, querySelectorAll: () => [form], dispatchEvent() {}, createElement: () => ({ focus() { out.focused = this.className; } }) },
   location: { href: sc.href || 'https://site.test/p', origin: new URL(sc.href || 'https://site.test/p').origin, assign(u) { out.assigned = u; } },
   fetch: async (u, o) => { out.fetch = { u, headers: o.headers, body: String(o.body), multipart: o.body instanceof FormData }; return { ok: true, status: 201, json: async () => sc.reply || {} }; },
 };
@@ -132,6 +132,8 @@ type islandRun struct {
 	Hidden     map[string]bool   `json:"hidden"`
 	Inputs     map[string]string `json:"inputs"`
 	NoValidate bool              `json:"noValidate"`
+	Replaced   bool              `json:"replaced"`
+	Focused    string            `json:"focused"`
 }
 
 type islandFetch struct {
@@ -301,5 +303,19 @@ func TestInlineErrorSlotsAreNotBoxed(t *testing.T) {
 		if !flat || !empty || !focus {
 			t.Errorf("%s: flat=%v empty-collapsed=%v focus-outline=%v", f, flat, empty, focus)
 		}
+	}
+}
+
+// After a JS submit the success message replaces the form, which would drop
+// focus to the page: the message takes it. A redirect leaves the page, so no focus.
+func TestFormIslandFocusesSuccessMessage(t *testing.T) {
+	t.Parallel()
+	out := runIsland(t, map[string]any{"submit": true, "reply": map[string]any{"success": true, "message": "ok"}})
+	if !out.Replaced || out.Focused != "hm-form__success" {
+		t.Errorf("replaced = %v, focused = %q", out.Replaced, out.Focused)
+	}
+	out = runIsland(t, map[string]any{"submit": true, "reply": map[string]any{"success": true, "redirect_url": "/thanks"}})
+	if out.Focused != "" {
+		t.Errorf("focused %q on a redirect", out.Focused)
 	}
 }

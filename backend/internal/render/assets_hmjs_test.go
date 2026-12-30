@@ -279,3 +279,17 @@ func TestHmJSKeepsDraftBeforeNativeFallback(t *testing.T) {
 		t.Error("staleCachedPage must not set the fallback marker")
 	}
 }
+
+// The inline success message replaces the form, which drops focus to the page:
+// the message is focusable and takes it.
+func TestHmJSFocusesSuccessMessage(t *testing.T) {
+	t.Parallel()
+	js := hmJS(t)
+	if !strings.Contains(js, "ok.setAttribute('tabindex', '-1');") {
+		t.Error("the success message must be focusable (tabindex -1)")
+	}
+	replace, focus := strings.Index(js, "form.replaceWith(ok);"), strings.Index(js, "ok.focus();")
+	if replace < 0 || focus < replace {
+		t.Error("ok.focus() must follow form.replaceWith(ok)")
+	}
+}
