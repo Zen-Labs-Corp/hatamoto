@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/entity"
@@ -47,4 +49,37 @@ func TestTranslationsEmptyStatesFollowUserLanguage(t *testing.T) {
 	shared.ents.ents[fid(11)].Locale = entity.LocaleShared
 	body = shared.get(t, "owner-token", translationsTab, "")
 	has(t, body, P("Shared by every locale"), P("This page is not tied to one language, so it has no translated copies."))
+}
+
+func TestTranslationsPanelFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	// The builder drawer, on a published pt-BR copy of an English original.
+	r := builderTranslationsRig(t, "en", "pt-BR")
+	pseudoDefault(t, r.rig)
+	r.ent.Locale = "pt-BR"
+	r.ent.Status = entity.StatusPublished
+	r.a.deps.Content.Groups.(*fakeGroups).setGroup(
+		entity.Member{ID: fid(79), Group: fid(900), Locale: "en", Slug: "go", Name: "Go", Status: "published", Original: true, CreatedAt: t0, UpdatedAt: t0, ContentChangedAt: t0},
+		entity.Member{ID: r.ent.ID, Group: fid(900), Locale: "pt-BR", Slug: "go-servers", Name: "Go servers", Status: "published", CreatedAt: t0, UpdatedAt: t0, ContentChangedAt: t0})
+	rec := r.do("GET", r.path()[:strings.LastIndex(r.path(), "/")]+"/builder/translations", "owner-token", nil, htmxHdr)
+	if rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	body := rec.Body.String()
+	has(t, body,
+		i18n.Format(P("You are editing the {tag} copy of the {original} original."), i18n.A("tag", "pt-BR"), i18n.A("original", "en")),
+		i18n.Format(P("Search engines see: {list}"), i18n.A("list", "pt-BR, x-default")))
+	wantAt(t, body, "<span>", "Compare copies", "</span>")
+	wantAt(t, body, "<span>", "Link an existing page", "</span>")
+	wantAt(t, body, ">", "Language", "<")
+
+	// The blog editor aside, when the copies cannot be loaded.
+	b, g := blogTranslationsRig(t, "en", "pt-BR")
+	pseudoDefault(t, b.rig)
+	g.err = errors.New("db down")
+	body = b.get(t, "owner-token", b.path(), "")
+	has(t, body, P("Translations unavailable"), P("The translations could not be loaded."))
+	wantAt(t, body, `href="`+b.path()+`"><span>`, "Retry", "</span></a>")
 }

@@ -674,7 +674,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	if set, ok := a.multiLocale(r.Context()); ok && full {
 		if tp, err := a.translationsPanel(r.Context(), r, e, set); err != nil {
 			a.logger().Error("translations panel failed", "entity", e.ID, "err", err)
-			d.Translations = &translationsPanelData{Err: "The translations could not be loaded."}
+			d.Translations = &translationsPanelData{Err: a.T(r, msgTranslationsLoadFail)}
 			if r.Method != http.MethodPost {
 				d.Translations.RetryURL = a.adminPath + "/entities/" + e.ID.String() + "/edit"
 			}

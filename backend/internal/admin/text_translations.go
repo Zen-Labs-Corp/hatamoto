@@ -10,4 +10,7 @@ var (
 	_ = i18n.AM("admin.translations.link_description", "Pick a page of the same type in a language this page does not have yet.")
 	_ = i18n.AM("admin.translations.page", "Page")
 	_ = i18n.AM("admin.translations.link_page", "Link page")
+	_ = i18n.AM("admin.translations.unavailable", "Translations unavailable")
+	_ = i18n.AM("admin.translations.retry", "Retry")
+	_ = i18n.AM("admin.translations.panel_hreflang", "Search engines see: {list}")
 )

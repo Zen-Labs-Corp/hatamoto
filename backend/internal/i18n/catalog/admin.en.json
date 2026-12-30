@@ -11858,6 +11858,10 @@
       "text": "Language"
     },
     {
+      "id": "admin.translations.compare_copies",
+      "text": "Compare copies"
+    },
+    {
       "id": "admin.translations.copies_caption",
       "text": "Copies of {name} by language"
     },
@@ -11958,6 +11962,18 @@
       "text": "Page"
     },
     {
+      "id": "admin.translations.panel_hreflang",
+      "text": "Search engines see: {list}"
+    },
+    {
+      "id": "admin.translations.panel_intro",
+      "text": "You are editing the {tag} copy of the {original} original."
+    },
+    {
+      "id": "admin.translations.retry",
+      "text": "Retry"
+    },
+    {
       "id": "admin.translations.row_copy",
       "text": "{language} copy"
     },
@@ -11984,6 +12000,10 @@
     {
       "id": "admin.translations.title",
       "text": "Translations of {name}"
+    },
+    {
+      "id": "admin.translations.unavailable",
+      "text": "Translations unavailable"
     },
     {
       "id": "admin.translations.unlink",
