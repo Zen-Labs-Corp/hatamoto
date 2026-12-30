@@ -69,7 +69,7 @@ type mergeEnv struct {
 }
 
 // newMergeEnv boots the server on DATABASE_URL (it skips without one), seeds the live fixtures and creates the
-// users "owner", "editor" and "editor2".
+// users "owner", "owner2", "editor" and "editor2".
 func newMergeEnv(t *testing.T) *mergeEnv {
 	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
@@ -124,7 +124,7 @@ func newMergeEnv(t *testing.T) *mergeEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, role := range map[string]user.Role{"owner": user.RoleOwner, "editor": user.RoleEditor, "editor2": user.RoleEditor} {
+	for name, role := range map[string]user.Role{"owner": user.RoleOwner, "owner2": user.RoleOwner, "editor": user.RoleEditor, "editor2": user.RoleEditor} {
 		u, err := srv.userRepo.Create(ctx, &user.CreateUserInput{Email: name + "-" + e.sfx + "@example.test", Role: role, Name: name}, hash)
 		if err != nil {
 			t.Fatal(err)
@@ -372,7 +372,7 @@ func TestBranchUndoEndToEnd(t *testing.T) {
 
 // With review on, an editor sends a branch holding a page and a theme colour for review. A second editor may not
 // approve it, because a colour needs the Owner's save permission: 403, still in review, live untouched, no stage
-// decision. The owner approves and the branch merges.
+// decision. The owner saved the colour, so a second owner approves and the branch merges.
 func TestBranchApproveSettingsNeedOwnerEndToEnd(t *testing.T) {
 	e := newMergeEnv(t)
 	if err := e.srv.siteConfig.SetReviewEnabled(context.Background(), true); err != nil {
@@ -400,9 +400,9 @@ func TestBranchApproveSettingsNeedOwnerEndToEnd(t *testing.T) {
 		t.Errorf("stage decisions = %d, want 0", decisions)
 	}
 
-	e.mustSee(http.StatusSeeOther, "approve as the owner", e.act("owner", "review/approve"))
+	e.mustSee(http.StatusSeeOther, "approve as the second owner", e.act("owner2", "review/approve"))
 	if e.branchStatus() != "merged" {
-		t.Errorf("the branch status = %q after the owner approved, want merged", e.branchStatus())
+		t.Errorf("the branch status = %q after the second owner approved, want merged", e.branchStatus())
 	}
 	if _, _, colour := e.livePage(); colour != "#112233" {
 		t.Errorf("live colour = %q, want #112233", colour)
