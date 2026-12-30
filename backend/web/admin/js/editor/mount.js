@@ -54,6 +54,14 @@ export function setToolbars(on) {
   $(document, "[data-hm-pe-toolbar]")?.setAttribute("aria-pressed", String(on));
 }
 
+/** The field's name: its label's text without the required marker (.hm-field__req), in any language. */
+export const fieldName = (label) => {
+  if (!label) return "";
+  const req = label.querySelector?.(".hm-field__req");
+  const nodes = req ? Array.from(label.childNodes ?? []).filter((n) => n !== req) : null;
+  return (nodes ? nodes.map((n) => n.textContent ?? "").join("") : label.textContent ?? "").trim();
+};
+
 /** Upgrades every richtext and html textarea under root. canvasMode adds the html Fields tab. */
 export async function enhanceEditors(root, { canvasMode = false } = {}) {
   const targets = $$(root, "textarea[data-hm-editor]").filter((t) => !editors.has(t) && !t.disabled);
@@ -67,7 +75,7 @@ export async function enhanceEditors(root, { canvasMode = false } = {}) {
   }
   for (const ta of targets) {
     if (editors.has(ta) || !ta.isConnected) continue;
-    const label = ta.labels?.[0]?.textContent?.replace(/\s*\*?\s*\(required\)\s*$/i, "").trim() || tx(editorT(), "admin.js.ed_content", "Content");
+    const label = fieldName(ta.labels?.[0]) || tx(editorT(), "admin.js.ed_content", "Content");
     try {
       if (ta.dataset.hmEditor === "tiptap") editors.set(ta, mountQuietRichText(kit, ta, { label }));
       else if (ta.dataset.hmEditor === "html") editors.set(ta, kit.mountHtmlSection(ta, canvasMode ? { fields: kit.mountFieldsView } : {}));

@@ -356,6 +356,12 @@ func (a *Admin) unavailable(w http.ResponseWriter, r *http.Request, what string)
 	a.Error(w, r, http.StatusServiceUnavailable, "Not available", what+" is not available on this server.")
 }
 
+// unavailableT is unavailable with the whole sentence as a catalog id
+// ("Review is not available on this server.").
+func (a *Admin) unavailableT(w http.ResponseWriter, r *http.Request, id string) {
+	a.errorT(w, r, http.StatusServiceUnavailable, msgErrNotAvailable, id)
+}
+
 // writeJSON answers the JSON endpoints behind the admin pages (pickers, chart
 // data). They are behind the session, so they are never cached.
 func (a *Admin) writeJSON(w http.ResponseWriter, status int, v any) {

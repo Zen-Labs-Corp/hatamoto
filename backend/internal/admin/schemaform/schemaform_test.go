@@ -570,7 +570,8 @@ func TestRenderEscapesEverything(t *testing.T) {
 	}
 }
 
-// html/template output is the only HTML this package may produce.
+// html/template output is the only HTML this package may produce, plus the
+// built-in English catalog text trustedEnglish vouches for.
 func TestOnlyOneTrustedHTMLConversion(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	n := 0
@@ -581,8 +582,8 @@ func TestOnlyOneTrustedHTMLConversion(t *testing.T) {
 		b, _ := os.ReadFile(f)
 		n += strings.Count(string(b), "template.HTML(")
 	}
-	if n != 1 {
-		t.Fatalf("%d template.HTML( conversions in schemaform, want exactly 1 (Render's return)", n)
+	if n != 2 {
+		t.Fatalf("%d template.HTML( conversions in schemaform, want exactly 2 (Render's return, trustedEnglish)", n)
 	}
 }
 

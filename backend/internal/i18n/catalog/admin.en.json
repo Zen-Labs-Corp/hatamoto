@@ -364,6 +364,10 @@
       "text": "Toggle sidebar"
     },
     {
+      "id": "admin.common.all_kinds",
+      "text": "All kinds"
+    },
+    {
       "id": "admin.common.cancel",
       "text": "Cancel"
     },
@@ -380,20 +384,48 @@
       "text": "Copy"
     },
     {
+      "id": "admin.common.delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.common.description",
+      "text": "Description"
+    },
+    {
+      "id": "admin.common.edit",
+      "text": "Edit"
+    },
+    {
       "id": "admin.common.email",
       "text": "Email"
+    },
+    {
+      "id": "admin.common.kind",
+      "text": "Kind"
     },
     {
       "id": "admin.common.name",
       "text": "Name"
     },
     {
+      "id": "admin.common.open",
+      "text": "Open"
+    },
+    {
       "id": "admin.common.password",
       "text": "Password"
     },
     {
+      "id": "admin.common.preview",
+      "text": "Preview"
+    },
+    {
       "id": "admin.common.sign_in",
       "text": "Sign in"
+    },
+    {
+      "id": "admin.common.tags",
+      "text": "Tags"
     },
     {
       "id": "admin.error.back_admin",
@@ -416,6 +448,10 @@
       "text": "Not allowed"
     },
     {
+      "id": "admin.error.not_available",
+      "text": "Not available"
+    },
+    {
       "id": "admin.error.not_found",
       "text": "Page not found"
     },
@@ -430,6 +466,249 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.history.and_more",
+      "text": "{change} and {n} more",
+      "plural": {
+        "one": "{change} and {n} more"
+      }
+    },
+    {
+      "id": "admin.history.chip_from",
+      "text": "From {date}"
+    },
+    {
+      "id": "admin.history.chip_to",
+      "text": "To {date}"
+    },
+    {
+      "id": "admin.history.col_by",
+      "text": "By"
+    },
+    {
+      "id": "admin.history.col_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.history.col_when",
+      "text": "When"
+    },
+    {
+      "id": "admin.history.date",
+      "text": "Date"
+    },
+    {
+      "id": "admin.history.empty",
+      "text": "No changes yet"
+    },
+    {
+      "id": "admin.history.empty_body",
+      "text": "Published changes to content, menus, settings and more appear here."
+    },
+    {
+      "id": "admin.history.entry_published",
+      "text": "Entry \"{name}\" published"
+    },
+    {
+      "id": "admin.history.entry_published_plain",
+      "text": "Entry published"
+    },
+    {
+      "id": "admin.history.entry_unpublished",
+      "text": "Entry \"{name}\" unpublished"
+    },
+    {
+      "id": "admin.history.entry_unpublished_plain",
+      "text": "Entry unpublished"
+    },
+    {
+      "id": "admin.history.entry_updated",
+      "text": "Entry \"{name}\" updated"
+    },
+    {
+      "id": "admin.history.entry_updated_plain",
+      "text": "Entry updated"
+    },
+    {
+      "id": "admin.history.from",
+      "text": "From"
+    },
+    {
+      "id": "admin.history.group_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.history.group_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.history.group_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.history.group_models",
+      "text": "Content models"
+    },
+    {
+      "id": "admin.history.group_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.history.group_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.history.group_terms",
+      "text": "Terms"
+    },
+    {
+      "id": "admin.history.group_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.history.intro",
+      "text": "Every published change to the site, newest first. Open the site as it was at any of them."
+    },
+    {
+      "id": "admin.history.kind_entry",
+      "text": "Entry"
+    },
+    {
+      "id": "admin.history.kind_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.history.kind_menu",
+      "text": "Menu"
+    },
+    {
+      "id": "admin.history.kind_menu_item",
+      "text": "Menu item"
+    },
+    {
+      "id": "admin.history.kind_model",
+      "text": "Content model"
+    },
+    {
+      "id": "admin.history.kind_redirect",
+      "text": "Redirect"
+    },
+    {
+      "id": "admin.history.kind_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.history.kind_term",
+      "text": "Term"
+    },
+    {
+      "id": "admin.history.kind_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.history.kind_theme_settings",
+      "text": "Theme settings"
+    },
+    {
+      "id": "admin.history.load",
+      "text": "The history could not be loaded."
+    },
+    {
+      "id": "admin.history.newest",
+      "text": "Newest"
+    },
+    {
+      "id": "admin.history.no_match",
+      "text": "No matching changes"
+    },
+    {
+      "id": "admin.history.no_match_body",
+      "text": "Try another kind or a wider date range."
+    },
+    {
+      "id": "admin.history.not_recorded",
+      "text": "Not recorded"
+    },
+    {
+      "id": "admin.history.older",
+      "text": "Older"
+    },
+    {
+      "id": "admin.history.open_new_tab",
+      "text": "Open in new tab"
+    },
+    {
+      "id": "admin.history.row_label",
+      "text": "{change} at {when}"
+    },
+    {
+      "id": "admin.history.starts_on",
+      "text": "History starts on {date}. Earlier changes were not recorded."
+    },
+    {
+      "id": "admin.history.thing_added",
+      "text": "{kind} \"{name}\" added"
+    },
+    {
+      "id": "admin.history.thing_added_plain",
+      "text": "{kind} added"
+    },
+    {
+      "id": "admin.history.thing_changed",
+      "text": "{kind} \"{name}\" changed"
+    },
+    {
+      "id": "admin.history.thing_changed_plain",
+      "text": "{kind} changed"
+    },
+    {
+      "id": "admin.history.thing_other",
+      "text": "{kind} \"{name}\" {verb}"
+    },
+    {
+      "id": "admin.history.thing_other_plain",
+      "text": "{kind} {verb}"
+    },
+    {
+      "id": "admin.history.thing_removed",
+      "text": "{kind} \"{name}\" removed"
+    },
+    {
+      "id": "admin.history.thing_removed_plain",
+      "text": "{kind} removed"
+    },
+    {
+      "id": "admin.history.time",
+      "text": "Time"
+    },
+    {
+      "id": "admin.history.times_in",
+      "text": "Times are in {zone}. Leave empty for the end of the day."
+    },
+    {
+      "id": "admin.history.to",
+      "text": "To"
+    },
+    {
+      "id": "admin.history.unknown_user",
+      "text": "Unknown user"
+    },
+    {
+      "id": "admin.history.view_here",
+      "text": "View site here"
+    },
+    {
+      "id": "admin.history.view_here_aria",
+      "text": "View site here, {when} (opens in a new tab)"
+    },
+    {
+      "id": "admin.history.view_on_date",
+      "text": "View site on a date"
+    },
+    {
+      "id": "admin.history.view_on_date_title",
+      "text": "View the public site as it was on"
     },
     {
       "id": "admin.js.aia_ai_share",
@@ -6627,6 +6906,460 @@
       "text": "Save and continue"
     },
     {
+      "id": "admin.review.approve",
+      "text": "Approve and publish"
+    },
+    {
+      "id": "admin.review.approved_live",
+      "text": "Approved. The change is live."
+    },
+    {
+      "id": "admin.review.approved_not_applied",
+      "text": "Approved, but not applied: the entry changed at the same moment."
+    },
+    {
+      "id": "admin.review.approved_pending",
+      "text": "Approved. It waits for the next reviewer."
+    },
+    {
+      "id": "admin.review.back_change",
+      "text": "Back to the change"
+    },
+    {
+      "id": "admin.review.back_queue",
+      "text": "Back to review"
+    },
+    {
+      "id": "admin.review.badge_no_login",
+      "text": "No admin login here"
+    },
+    {
+      "id": "admin.review.badge_sandboxed",
+      "text": "Sandboxed frame, no scripts"
+    },
+    {
+      "id": "admin.review.badge_sent_back",
+      "text": "Sent back"
+    },
+    {
+      "id": "admin.review.badge_waiting",
+      "text": "Waiting for review"
+    },
+    {
+      "id": "admin.review.caption",
+      "text": "What this change would do"
+    },
+    {
+      "id": "admin.review.changes",
+      "text": "Changes"
+    },
+    {
+      "id": "admin.review.changes_desc",
+      "text": "What the entry would look like after approval."
+    },
+    {
+      "id": "admin.review.close_desc",
+      "text": "The change is thrown away. The entry stays as it is now."
+    },
+    {
+      "id": "admin.review.col_after",
+      "text": "After approval"
+    },
+    {
+      "id": "admin.review.col_by",
+      "text": "Requested by"
+    },
+    {
+      "id": "admin.review.col_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.review.col_entry",
+      "text": "Entry"
+    },
+    {
+      "id": "admin.review.col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.review.col_live",
+      "text": "Live now"
+    },
+    {
+      "id": "admin.review.col_since",
+      "text": "Waiting since"
+    },
+    {
+      "id": "admin.review.comment",
+      "text": "Comment"
+    },
+    {
+      "id": "admin.review.comment_help",
+      "text": "Required when you send it back."
+    },
+    {
+      "id": "admin.review.decision",
+      "text": "Your decision"
+    },
+    {
+      "id": "admin.review.decision_desc",
+      "text": "Approve to publish this change, or send it back with a comment."
+    },
+    {
+      "id": "admin.review.deleted",
+      "text": "This entry was deleted after the change was sent for review."
+    },
+    {
+      "id": "admin.review.detail_title",
+      "text": "Review: {name}"
+    },
+    {
+      "id": "admin.review.discard",
+      "text": "Discard"
+    },
+    {
+      "id": "admin.review.discard_title",
+      "text": "Discard this change"
+    },
+    {
+      "id": "admin.review.discarded_flash",
+      "text": "Discarded. The change is gone."
+    },
+    {
+      "id": "admin.review.frame_title",
+      "text": "Isolated preview of {name}"
+    },
+    {
+      "id": "admin.review.intro_change",
+      "text": "{who} asked to change this entry on {date}."
+    },
+    {
+      "id": "admin.review.intro_publish",
+      "text": "{who} asked to publish this entry on {date}."
+    },
+    {
+      "id": "admin.review.isolated",
+      "text": "Isolated preview"
+    },
+    {
+      "id": "admin.review.isolated_desc",
+      "text": "Drawn by core on a separate address, in a sandbox that runs no scripts."
+    },
+    {
+      "id": "admin.review.load",
+      "text": "The change could not be loaded."
+    },
+    {
+      "id": "admin.review.need_comment",
+      "text": "Add a comment so the author knows what to change."
+    },
+    {
+      "id": "admin.review.needs_group",
+      "text": "This stage needs the group {group}, which this site does not define. An owner can discard the change."
+    },
+    {
+      "id": "admin.review.no_diff",
+      "text": "No differences"
+    },
+    {
+      "id": "admin.review.no_diff_body",
+      "text": "This change leaves the entry as it is now."
+    },
+    {
+      "id": "admin.review.not_found",
+      "text": "Change not found"
+    },
+    {
+      "id": "admin.review.not_found_body",
+      "text": "That change does not exist, or it is no longer waiting for review."
+    },
+    {
+      "id": "admin.review.not_waiting",
+      "text": "Not waiting for review"
+    },
+    {
+      "id": "admin.review.not_waiting_body",
+      "text": "This change is no longer waiting for a decision."
+    },
+    {
+      "id": "admin.review.nothing_preview",
+      "text": "Nothing to preview"
+    },
+    {
+      "id": "admin.review.nothing_preview_body",
+      "text": "This change has no page to show. Its differences are listed on the change page."
+    },
+    {
+      "id": "admin.review.preview_gone",
+      "text": "Preview not available"
+    },
+    {
+      "id": "admin.review.preview_gone_body",
+      "text": "A change that was sent back can no longer be previewed."
+    },
+    {
+      "id": "admin.review.preview_intro",
+      "text": "Your site with this change applied, as it would look once approved."
+    },
+    {
+      "id": "admin.review.preview_title",
+      "text": "Preview: {name}"
+    },
+    {
+      "id": "admin.review.preview_unavailable",
+      "text": "Review preview is not available on this server."
+    },
+    {
+      "id": "admin.review.publish",
+      "text": "Publish"
+    },
+    {
+      "id": "admin.review.publish_failed",
+      "text": "Approved. Publishing failed: try again."
+    },
+    {
+      "id": "admin.review.queue_caption",
+      "text": "Changes waiting for review"
+    },
+    {
+      "id": "admin.review.queue_empty",
+      "text": "Nothing is waiting for review."
+    },
+    {
+      "id": "admin.review.queue_empty_body",
+      "text": "Changes to published content that need a decision show up here."
+    },
+    {
+      "id": "admin.review.queue_intro",
+      "text": "Changes to published content that wait for a decision."
+    },
+    {
+      "id": "admin.review.queue_load",
+      "text": "The review queue could not be loaded."
+    },
+    {
+      "id": "admin.review.retry_desc",
+      "text": "This change is approved but is not live yet."
+    },
+    {
+      "id": "admin.review.save_failed",
+      "text": "The decision could not be saved. Try again."
+    },
+    {
+      "id": "admin.review.self",
+      "text": "You cannot approve your own change."
+    },
+    {
+      "id": "admin.review.send_back",
+      "text": "Send back"
+    },
+    {
+      "id": "admin.review.sent_back_by_note",
+      "text": "Sent back by {reviewer}: {comment}"
+    },
+    {
+      "id": "admin.review.sent_back_flash",
+      "text": "Sent back. The author sees your comment on the entry."
+    },
+    {
+      "id": "admin.review.sent_back_note",
+      "text": "Sent back: {comment}"
+    },
+    {
+      "id": "admin.review.someone",
+      "text": "Someone"
+    },
+    {
+      "id": "admin.review.stage",
+      "text": "Stage {n} of {total}: {name}"
+    },
+    {
+      "id": "admin.review.stage_note",
+      "text": "{stage}."
+    },
+    {
+      "id": "admin.review.stage_waiting",
+      "text": "{stage}. Waiting for: group {group}."
+    },
+    {
+      "id": "admin.review.stale",
+      "text": "This entry changed after it was sent for review. Send it back so it can be redone."
+    },
+    {
+      "id": "admin.review.unavailable",
+      "text": "Review is not available on this server."
+    },
+    {
+      "id": "admin.review.unchanged",
+      "text": "{n} unchanged fields are not shown.",
+      "plural": {
+        "one": "{n} unchanged field is not shown."
+      }
+    },
+    {
+      "id": "admin.review.unknown",
+      "text": "Unknown"
+    },
+    {
+      "id": "admin.review.withdraw",
+      "text": "Withdraw"
+    },
+    {
+      "id": "admin.review.withdraw_title",
+      "text": "Withdraw this change"
+    },
+    {
+      "id": "admin.review.withdrawn",
+      "text": "Withdrawn. The change is gone."
+    },
+    {
+      "id": "admin.sections.back",
+      "text": "Back to section templates"
+    },
+    {
+      "id": "admin.sections.col_updated",
+      "text": "Updated"
+    },
+    {
+      "id": "admin.sections.col_used",
+      "text": "Times used"
+    },
+    {
+      "id": "admin.sections.delete_confirm",
+      "text": "The template {name} is deleted. Sections already added to pages from it stay as they are."
+    },
+    {
+      "id": "admin.sections.delete_fail",
+      "text": "The template could not be deleted."
+    },
+    {
+      "id": "admin.sections.delete_msg",
+      "text": "Sections already added to pages from it stay as they are."
+    },
+    {
+      "id": "admin.sections.delete_template",
+      "text": "Delete template"
+    },
+    {
+      "id": "admin.sections.delete_title",
+      "text": "Delete the section template {name}?"
+    },
+    {
+      "id": "admin.sections.deleted",
+      "text": "Section template deleted."
+    },
+    {
+      "id": "admin.sections.description_long",
+      "text": "Use at most 1000 characters"
+    },
+    {
+      "id": "admin.sections.edit_title",
+      "text": "Edit section template {name}"
+    },
+    {
+      "id": "admin.sections.empty",
+      "text": "No templates"
+    },
+    {
+      "id": "admin.sections.empty_action",
+      "text": "Open a page to start"
+    },
+    {
+      "id": "admin.sections.empty_body",
+      "text": "Save a selection in the builder (\"Save as template…\") to reuse it on other pages."
+    },
+    {
+      "id": "admin.sections.kind_layout",
+      "text": "Layout"
+    },
+    {
+      "id": "admin.sections.layout_kind",
+      "text": "Layout template from the builder"
+    },
+    {
+      "id": "admin.sections.list_load",
+      "text": "The section templates could not be loaded."
+    },
+    {
+      "id": "admin.sections.load",
+      "text": "The template could not be loaded."
+    },
+    {
+      "id": "admin.sections.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.sections.name_long",
+      "text": "Use at most 255 characters"
+    },
+    {
+      "id": "admin.sections.not_found",
+      "text": "Template not found"
+    },
+    {
+      "id": "admin.sections.not_found_body",
+      "text": "That section template does not exist."
+    },
+    {
+      "id": "admin.sections.rebuild_hint",
+      "text": "To change what it contains, build it on a page and save it as a template again."
+    },
+    {
+      "id": "admin.sections.save_fail",
+      "text": "The template could not be saved."
+    },
+    {
+      "id": "admin.sections.save_template",
+      "text": "Save template"
+    },
+    {
+      "id": "admin.sections.saved",
+      "text": "Section template saved."
+    },
+    {
+      "id": "admin.sections.saved_content",
+      "text": "Saved content"
+    },
+    {
+      "id": "admin.sections.search",
+      "text": "Search templates"
+    },
+    {
+      "id": "admin.sections.section_type",
+      "text": "Section type"
+    },
+    {
+      "id": "admin.sections.tag_long",
+      "text": "Each tag is at most 40 characters"
+    },
+    {
+      "id": "admin.sections.tags_help",
+      "text": "Separate tags with commas."
+    },
+    {
+      "id": "admin.sections.tags_many",
+      "text": "Use at most 20 tags"
+    },
+    {
+      "id": "admin.sections.template",
+      "text": "Section template"
+    },
+    {
+      "id": "admin.sections.title",
+      "text": "Templates"
+    },
+    {
+      "id": "admin.sections.unavailable",
+      "text": "Section templates is not available on this server."
+    },
+    {
+      "id": "admin.sections.used",
+      "text": "used {n} times",
+      "plural": {
+        "one": "used {n} time"
+      }
+    },
+    {
       "id": "admin.security.add_passkey",
       "text": "Add a passkey"
     },
@@ -6845,6 +7578,73 @@
     {
       "id": "admin.security.turn_on",
       "text": "Turn on"
+    },
+    {
+      "id": "admin.sf.add_item",
+      "text": "Add {label} item"
+    },
+    {
+      "id": "admin.sf.add_named",
+      "text": "Add {name}"
+    },
+    {
+      "id": "admin.sf.choose_library",
+      "text": "Choose from library"
+    },
+    {
+      "id": "admin.sf.clear_secret",
+      "text": "Clear the stored value"
+    },
+    {
+      "id": "admin.sf.entity_ids",
+      "text": "Entity IDs, separated by commas"
+    },
+    {
+      "id": "admin.sf.item_count",
+      "text": "{n} items",
+      "plural": {
+        "one": "{n} item"
+      }
+    },
+    {
+      "id": "admin.sf.move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.sf.move_item_down",
+      "text": "Move {label} item {pos} down"
+    },
+    {
+      "id": "admin.sf.move_item_up",
+      "text": "Move {label} item {pos} up"
+    },
+    {
+      "id": "admin.sf.move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.sf.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.sf.remove_item",
+      "text": "Remove {label} item {pos}"
+    },
+    {
+      "id": "admin.sf.required",
+      "text": "Required"
+    },
+    {
+      "id": "admin.sf.secret_lost",
+      "text": "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin."
+    },
+    {
+      "id": "admin.sf.separate_commas",
+      "text": "Separate with commas"
+    },
+    {
+      "id": "admin.sf.type_to_search",
+      "text": "Type to search"
     },
     {
       "id": "admin.sudo.code_label",

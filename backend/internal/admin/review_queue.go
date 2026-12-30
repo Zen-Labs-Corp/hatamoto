@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,10 +12,56 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/reviewstate"
 )
 
 const reviewPerPage = 25
+
+var (
+	msgReviewUnavailable   = i18n.AM("admin.review.unavailable", "Review is not available on this server.")
+	msgReviewQueueLoad     = i18n.AM("admin.review.queue_load", "The review queue could not be loaded.")
+	msgReviewLoad          = i18n.AM("admin.review.load", "The change could not be loaded.")
+	msgReviewQueueCaption  = i18n.AM("admin.review.queue_caption", "Changes waiting for review")
+	msgReviewColEntry      = i18n.AM("admin.review.col_entry", "Entry")
+	msgReviewColBy         = i18n.AM("admin.review.col_by", "Requested by")
+	msgReviewColSince      = i18n.AM("admin.review.col_since", "Waiting since")
+	msgReviewQueueEmpty    = i18n.AM("admin.review.queue_empty", "Nothing is waiting for review.")
+	msgReviewQueueEmptyBod = i18n.AM("admin.review.queue_empty_body", "Changes to published content that need a decision show up here.")
+	msgReviewUnknown       = i18n.AM("admin.review.unknown", "Unknown")
+	msgReviewStage         = i18n.AM("admin.review.stage", "Stage {n} of {total}: {name}")
+	msgReviewNotFound      = i18n.AM("admin.review.not_found", "Change not found")
+	msgReviewNotFoundBody  = i18n.AM("admin.review.not_found_body", "That change does not exist, or it is no longer waiting for review.")
+	msgReviewBackQueue     = i18n.AM("admin.review.back_queue", "Back to review")
+	msgReviewBackChange    = i18n.AM("admin.review.back_change", "Back to the change")
+
+	msgReviewDetailTitle        = i18n.AM("admin.review.detail_title", "Review: {name}")
+	msgReviewSomeone            = i18n.AM("admin.review.someone", "Someone")
+	msgReviewIntroChange        = i18n.AM("admin.review.intro_change", "{who} asked to change this entry on {date}.")
+	msgReviewIntroPublish       = i18n.AM("admin.review.intro_publish", "{who} asked to publish this entry on {date}.")
+	msgReviewBadgeWaiting       = i18n.AM("admin.review.badge_waiting", "Waiting for review")
+	msgReviewBadgeSentBack      = i18n.AM("admin.review.badge_sent_back", "Sent back")
+	msgReviewDeleted            = i18n.AM("admin.review.deleted", "This entry was deleted after the change was sent for review.")
+	msgReviewSentBackNote       = i18n.AM("admin.review.sent_back_note", "Sent back: {comment}")
+	msgReviewSentBackByNote     = i18n.AM("admin.review.sent_back_by_note", "Sent back by {reviewer}: {comment}")
+	msgReviewStale              = i18n.AM("admin.review.stale", "This entry changed after it was sent for review. Send it back so it can be redone.")
+	msgReviewStageNote          = i18n.AM("admin.review.stage_note", "{stage}.")
+	msgReviewStageWaiting       = i18n.AM("admin.review.stage_waiting", "{stage}. Waiting for: group {group}.")
+	msgReviewNeedsGroup         = i18n.AM("admin.review.needs_group", "This stage needs the group {group}, which this site does not define. An owner can discard the change.")
+	msgReviewPublishFailed      = i18n.AM("admin.review.publish_failed", "Approved. Publishing failed: try again.")
+	msgReviewApprovedNotApplied = i18n.AM("admin.review.approved_not_applied", "Approved, but not applied: the entry changed at the same moment.")
+	msgReviewApprovedPending    = i18n.AM("admin.review.approved_pending", "Approved. It waits for the next reviewer.")
+	msgReviewApprovedLive       = i18n.AM("admin.review.approved_live", "Approved. The change is live.")
+	msgReviewSentBackFlash      = i18n.AM("admin.review.sent_back_flash", "Sent back. The author sees your comment on the entry.")
+	msgReviewDiscardedFlash     = i18n.AM("admin.review.discarded_flash", "Discarded. The change is gone.")
+	msgReviewWithdrawn          = i18n.AM("admin.review.withdrawn", "Withdrawn. The change is gone.")
+	msgReviewSelf               = i18n.AM("admin.review.self", "You cannot approve your own change.")
+	msgReviewNeedComment        = i18n.AM("admin.review.need_comment", "Add a comment so the author knows what to change.")
+	msgReviewNotWaiting         = i18n.AM("admin.review.not_waiting", "Not waiting for review")
+	msgReviewNotWaitingBody     = i18n.AM("admin.review.not_waiting_body", "This change is no longer waiting for a decision.")
+	msgReviewSaveFailed         = i18n.AM("admin.review.save_failed", "The decision could not be saved. Try again.")
+	_                           = i18n.AP("admin.review.unchanged", "{n} unchanged fields are not shown.", "one", "{n} unchanged field is not shown.")
+)
 
 // mountReview registers the review queue and the decisions on it. The queue is
 // for people who may decide; a change's page also opens for the person who sent
@@ -43,7 +88,7 @@ type reviewQueuePage struct{ Table ui.Table }
 func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 	rv := a.deps.Review
 	if rv == nil {
-		a.unavailable(w, r, "Review")
+		a.unavailableT(w, r, msgReviewUnavailable)
 		return
 	}
 	page := pageParam(r)
@@ -65,15 +110,16 @@ func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 		rows, total, err = rv.Queue(r.Context(), reviewPerPage, (page-1)*reviewPerPage)
 	}
 	if err != nil {
-		a.serverError(w, r, "The review queue could not be loaded", err)
+		a.serverErrorT(w, r, msgReviewQueueLoad, err)
 		return
 	}
+	v := a.newViewT(w, r, msgNavReview)
 	loc, now := a.siteLocation(r.Context()), time.Now()
 	t := ui.Table{
-		ID: "review-queue", Caption: "Changes waiting for review", BaseURL: a.reviewURL(),
-		Columns: []ui.Col{{Key: "entry", Label: "Entry", Role: "title"}, {Key: "by", Label: "Requested by"}, {Key: "since", Label: "Waiting since"}},
+		ID: "review-queue", Caption: v.T(msgReviewQueueCaption), BaseURL: a.reviewURL(),
+		Columns: []ui.Col{{Key: "entry", Label: v.T(msgReviewColEntry), Role: "title"}, {Key: "by", Label: v.T(msgReviewColBy)}, {Key: "since", Label: v.T(msgReviewColSince)}},
 		Page:    ui.Pagination{Page: page, PerPage: reviewPerPage, Total: total, BaseURL: a.reviewURL()},
-		Empty:   ui.Empty{Icon: "check", Title: "Nothing is waiting for review.", Body: "Changes to published content that need a decision show up here."},
+		Empty:   ui.Empty{Icon: "check", Title: v.T(msgReviewQueueEmpty), Body: v.T(msgReviewQueueEmptyBod)},
 	}
 	for _, p := range rows {
 		if !grouped && !visible(p) { // with groups, visibleQueue already filtered
@@ -82,19 +128,18 @@ func (a *Admin) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 		open := a.reviewURL("/", strconv.FormatInt(p.ID, 10))
 		who := p.RequesterName
 		if who == "" {
-			who = "Unknown"
+			who = v.T(msgReviewUnknown)
 		}
 		var notes []string
-		if label := stageLabel(p.Stage); label != "" {
+		if label := stageLabel(v.localizer(), p.Stage); label != "" {
 			notes = []string{label}
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: strconv.FormatInt(p.ID, 10), Label: p.EntityName, Cells: []ui.Cell{
 			{Text: p.EntityName, Link: open, Clip: true, Notes: notes},
 			{Text: who},
 			{Text: relTime(now, p.Since), Title: fmtDateTime(p.Since.In(loc)), Nowrap: true},
-		}, Actions: []ui.Action{{Label: "Open", Href: open, Button: true}}})
+		}, Actions: []ui.Action{{Label: v.T(msgCommonOpen), Href: open, Button: true}}})
 	}
-	v := a.NewView(w, r, "Review")
 	v.Data = reviewQueuePage{Table: t}
 	a.Render(w, r, http.StatusOK, "review/queue", v)
 }
@@ -149,7 +194,7 @@ func reviewID(r *http.Request) (int64, bool) {
 
 // reviewMissing answers a change that does not exist or is no longer waiting.
 func (a *Admin) reviewMissing(w http.ResponseWriter, r *http.Request) {
-	a.ErrorBack(w, r, http.StatusNotFound, "Change not found", "That change does not exist, or it is no longer waiting for review.", a.reviewURL(), "Back to review")
+	a.errorBackT(w, r, http.StatusNotFound, msgReviewNotFound, msgReviewNotFoundBody, a.reviewURL(), msgReviewBackQueue)
 }
 
 // loadReview reads the change of the path for a person who may see it: a decider
@@ -157,7 +202,7 @@ func (a *Admin) reviewMissing(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) loadReview(w http.ResponseWriter, r *http.Request) (ReviewDetail, bool) {
 	rv := a.deps.Review
 	if rv == nil {
-		a.unavailable(w, r, "Review")
+		a.unavailableT(w, r, msgReviewUnavailable)
 		return ReviewDetail{}, false
 	}
 	id, ok := reviewID(r)
@@ -171,7 +216,7 @@ func (a *Admin) loadReview(w http.ResponseWriter, r *http.Request) (ReviewDetail
 		a.reviewMissing(w, r)
 		return d, false
 	case err != nil:
-		a.serverError(w, r, "The change could not be loaded", err)
+		a.serverErrorT(w, r, msgReviewLoad, err)
 		return d, false
 	}
 	if !a.isRequester(r, d) && !a.mayDecideStage(r.Context(), d.EntityID, d.Stage) {
@@ -198,11 +243,11 @@ func (a *Admin) mayDecideStage(ctx context.Context, entityID string, st ReviewSt
 }
 
 // stageLabel is "Stage n of m: Name", or "" for no stage and for the single default stage (today's look).
-func stageLabel(st ReviewStage) string {
+func stageLabel(l i18n.Localizer, st ReviewStage) string {
 	if st.Total == 0 || (st.Total == 1 && st.Name == reviewstate.DefaultStageName) {
 		return ""
 	}
-	return fmt.Sprintf("Stage %d of %d: %s", st.Index+1, st.Total, st.Name)
+	return l.T(msgReviewStage, i18n.A("n", strconv.Itoa(st.Index+1)), i18n.A("total", strconv.Itoa(st.Total)), i18n.A("name", st.Name))
 }
 
 func (a *Admin) isRequester(r *http.Request, d ReviewDetail) bool {
@@ -243,54 +288,58 @@ func reviewRows(d ReviewDetail) ([]diffRow, int) {
 	return rows, same
 }
 
-func (a *Admin) renderReviewDetail(w http.ResponseWriter, r *http.Request, status int, d ReviewDetail, comment, errText string) {
+func (a *Admin) renderReviewDetail(w http.ResponseWriter, r *http.Request, status int, d ReviewDetail, comment, errID string) {
+	v := a.newViewT(w, r, msgReviewDetailTitle, i18n.A("name", d.EntityName))
 	mine := a.isRequester(r, d)
 	decider := !mine && a.mayDecideStage(r.Context(), d.EntityID, d.Stage)
 	p := reviewDetailPage{
-		ID: d.ID, Title: d.EntityName, Comment: comment, Error: errText,
+		ID: d.ID, Title: d.EntityName, Comment: comment,
 		URL:      a.reviewURL("/", strconv.FormatInt(d.ID, 10)),
 		Withdraw: mine,
 		Discard:  !mine && a.canDecide(r.Context(), d.EntityID),
 	}
+	if errID != "" {
+		p.Error = v.T(errID)
+	}
 	loc := a.siteLocation(r.Context())
 	who := d.RequesterName
 	if who == "" {
-		who = "Someone"
+		who = v.T(msgReviewSomeone)
 	}
-	verb := "change"
+	intro := msgReviewIntroChange
 	if d.Payload != nil && (d.Payload.Status == entity.StatusPublished || d.Payload.Status == entity.StatusScheduled) && d.Live != nil && d.Live.Status == entity.StatusDraft {
-		verb = "publish"
+		intro = msgReviewIntroPublish
 	}
-	p.Intro = who + " asked to " + verb + " this entry on " + fmtDateTime(d.Since.In(loc)) + "."
-	p.Badge = ui.Badge{Label: "Waiting for review", Kind: "warning"}
+	p.Intro = v.T(intro, i18n.A("who", who), i18n.A("date", fmtDateTime(d.Since.In(loc))))
+	p.Badge = ui.Badge{Label: v.T(msgReviewBadgeWaiting), Kind: "warning"}
 	p.Rows, p.Same = reviewRows(d)
 	if d.Live == nil {
-		p.Callout = append(p.Callout, reviewCallout{"warning", "This entry was deleted after the change was sent for review."})
+		p.Callout = append(p.Callout, reviewCallout{"warning", v.T(msgReviewDeleted)})
 	}
 	switch {
 	case d.Rejected:
-		p.Badge = ui.Badge{Label: "Sent back", Kind: "muted"}
-		by := "Sent back"
+		p.Badge = ui.Badge{Label: v.T(msgReviewBadgeSentBack), Kind: "muted"}
+		note := v.T(msgReviewSentBackNote, i18n.A("comment", d.Comment))
 		if d.Reviewer != "" {
-			by += " by " + d.Reviewer
+			note = v.T(msgReviewSentBackByNote, i18n.A("reviewer", d.Reviewer), i18n.A("comment", d.Comment))
 		}
-		p.Callout = append(p.Callout, reviewCallout{"warning", by + ": " + d.Comment})
+		p.Callout = append(p.Callout, reviewCallout{"warning", note})
 	case d.Stale:
-		p.Callout = append(p.Callout, reviewCallout{"warning", "This entry changed after it was sent for review. Send it back so it can be redone."})
+		p.Callout = append(p.Callout, reviewCallout{"warning", v.T(msgReviewStale)})
 	}
 	if !d.Rejected {
-		if label := stageLabel(d.Stage); label != "" {
-			body := label + "."
+		if label := stageLabel(v.localizer(), d.Stage); label != "" {
+			body := v.T(msgReviewStageNote, i18n.A("stage", label))
 			if d.Stage.Group != reviewstate.DefaultGroup && d.NeedsGroup == "" {
-				body += " Waiting for: group " + d.Stage.Group + "."
+				body = v.T(msgReviewStageWaiting, i18n.A("stage", label), i18n.A("group", d.Stage.Group))
 			}
 			p.Callout = append(p.Callout, reviewCallout{"info", body})
 		}
 		switch {
 		case d.NeedsGroup != "":
-			p.Callout = append(p.Callout, reviewCallout{"info", "This stage needs the group " + d.NeedsGroup + ", which this site does not define. An owner can discard the change."})
+			p.Callout = append(p.Callout, reviewCallout{"info", v.T(msgReviewNeedsGroup, i18n.A("group", d.NeedsGroup))})
 		case d.Approved:
-			p.Callout = append(p.Callout, reviewCallout{"warning", "Approved. Publishing failed: try again."})
+			p.Callout = append(p.Callout, reviewCallout{"warning", v.T(msgReviewPublishFailed)})
 			p.Retry = decider
 		default:
 			p.Decide = decider
@@ -298,11 +347,10 @@ func (a *Admin) renderReviewDetail(w http.ResponseWriter, r *http.Request, statu
 		}
 	}
 	if !d.Rejected && d.Live != nil && a.deps.Growth.Changesets != nil && a.deps.Growth.ChangesetPreview != nil {
-		p.Actions = []ui.Button{{Label: "Preview", Href: a.reviewURL("/", strconv.FormatInt(d.ID, 10), "/preview"), Icon: "eye"}}
+		p.Actions = []ui.Button{{Label: v.T(msgCommonPreview), Href: a.reviewURL("/", strconv.FormatInt(d.ID, 10), "/preview"), Icon: "eye"}}
 	}
-	v := a.NewView(w, r, "Review: "+d.EntityName)
 	v.Width = "narrow"
-	v.Crumbs = []Crumb{{Label: "Review", Href: a.reviewURL()}, {Label: d.EntityName}}
+	v.Crumbs = []Crumb{{Label: v.T(msgNavReview), Href: a.reviewURL()}, {Label: d.EntityName}}
 	v.Data = p
 	a.Render(w, r, status, "review/detail", v)
 }
@@ -336,7 +384,7 @@ func (a *Admin) reviewAction(w http.ResponseWriter, r *http.Request, ownOK bool,
 		a.reviewRefused(w, r, d, comment, err)
 		return
 	}
-	a.SetFlash(w, r, done.Kind, done.Flash)
+	a.flashT(w, r, done.Kind, done.Flash)
 	if done.Queue {
 		Redirect(w, r, a.reviewURL())
 		return
@@ -348,11 +396,11 @@ func (a *Admin) reviewAction(w http.ResponseWriter, r *http.Request, ownOK bool,
 func reviewApproved(o ReviewOutcome) reviewDone {
 	switch {
 	case o.NotApplied:
-		return reviewDone{"error", "Approved, but not applied: the entry changed at the same moment.", true}
+		return reviewDone{"error", msgReviewApprovedNotApplied, true}
 	case o.Pending:
-		return reviewDone{"success", "Approved. It waits for the next reviewer.", true}
+		return reviewDone{"success", msgReviewApprovedPending, true}
 	}
-	return reviewDone{"success", "Approved. The change is live.", true}
+	return reviewDone{"success", msgReviewApprovedLive, true}
 }
 
 func (a *Admin) handleReviewApprove(w http.ResponseWriter, r *http.Request) {
@@ -374,13 +422,13 @@ func (a *Admin) handleReviewSendBack(w http.ResponseWriter, r *http.Request) {
 		if comment == "" {
 			return reviewDone{}, ErrReviewNoComment
 		}
-		return reviewDone{"success", "Sent back. The author sees your comment on the entry.", true}, rv.SendBack(r.Context(), id, comment)
+		return reviewDone{"success", msgReviewSentBackFlash, true}, rv.SendBack(r.Context(), id, comment)
 	})
 }
 
 func (a *Admin) handleReviewDiscardEdit(w http.ResponseWriter, r *http.Request) {
 	a.reviewAction(w, r, true, func(rv ReviewFlow, id int64, _ string) (reviewDone, error) {
-		return reviewDone{"success", "Discarded. The change is gone.", true}, rv.Discard(r.Context(), id)
+		return reviewDone{"success", msgReviewDiscardedFlash, true}, rv.Discard(r.Context(), id)
 	})
 }
 
@@ -399,7 +447,7 @@ func (a *Admin) handleReviewWithdraw(w http.ResponseWriter, r *http.Request) {
 		a.reviewRefused(w, r, d, "", err)
 		return
 	}
-	a.SetFlash(w, r, "success", "Withdrawn. The change is gone.")
+	a.flashT(w, r, "success", msgReviewWithdrawn)
 	Redirect(w, r, a.adminPath+"/entities/"+d.EntityID)
 }
 
@@ -407,19 +455,19 @@ func (a *Admin) handleReviewWithdraw(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) reviewRefused(w http.ResponseWriter, r *http.Request, d ReviewDetail, comment string, err error) {
 	switch {
 	case errors.Is(err, ErrReviewSelf):
-		a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Not allowed", "You cannot approve your own change.", a.reviewURL("/", strconv.FormatInt(d.ID, 10)), "Back to the change")
+		a.errorBackT(w, r, http.StatusUnprocessableEntity, msgErrNotAllowed, msgReviewSelf, a.reviewURL("/", strconv.FormatInt(d.ID, 10)), msgReviewBackChange)
 	case errors.Is(err, ErrReviewNotDecider), errors.Is(err, ErrReviewNotRequester):
 		a.forbidden(w, r)
 	case errors.Is(err, ErrReviewNoComment):
-		a.renderReviewDetail(w, r, http.StatusUnprocessableEntity, d, comment, "Add a comment so the author knows what to change.")
+		a.renderReviewDetail(w, r, http.StatusUnprocessableEntity, d, comment, msgReviewNeedComment)
 	case errors.Is(err, ErrReviewStale):
 		d.Stale = true
 		a.renderReviewDetail(w, r, http.StatusConflict, d, comment, "")
 	case errors.Is(err, ErrReviewNotFound), errors.Is(err, ErrReviewNotStaged):
-		a.ErrorBack(w, r, http.StatusConflict, "Not waiting for review", "This change is no longer waiting for a decision.", a.reviewURL(), "Back to review")
+		a.errorBackT(w, r, http.StatusConflict, msgReviewNotWaiting, msgReviewNotWaitingBody, a.reviewURL(), msgReviewBackQueue)
 	default:
 		a.logger().Error("review decision failed", "changeset", d.ID, "err", err)
-		a.SetFlash(w, r, "error", "The decision could not be saved. Try again.")
+		a.flashT(w, r, "error", msgReviewSaveFailed)
 		Redirect(w, r, a.reviewURL("/", strconv.FormatInt(d.ID, 10)))
 	}
 }

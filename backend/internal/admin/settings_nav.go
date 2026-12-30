@@ -552,7 +552,7 @@ func areaHref(prefix string, ar *adminArea, v viewer, want string) string {
 }
 
 func (a *Admin) forbidden(w http.ResponseWriter, r *http.Request) {
-	a.Error(w, r, http.StatusForbidden, "Not allowed", "Your role does not have access to this page.")
+	a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgErrRoleDenied)
 }
 
 // areaEntry is the entry point of an area for every signed-in role: it goes

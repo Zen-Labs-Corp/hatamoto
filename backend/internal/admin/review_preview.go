@@ -10,7 +10,16 @@ import (
 	"hatamoto.dev/core/internal/authzsubject"
 	"hatamoto.dev/core/internal/authzuser"
 	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/user"
+)
+
+var (
+	msgReviewPreviewUnavailable = i18n.AM("admin.review.preview_unavailable", "Review preview is not available on this server.")
+	msgReviewPreviewGone        = i18n.AM("admin.review.preview_gone", "Preview not available")
+	msgReviewPreviewGoneBody    = i18n.AM("admin.review.preview_gone_body", "A change that was sent back can no longer be previewed.")
+	msgReviewFrameTitle         = i18n.AM("admin.review.frame_title", "Isolated preview of {name}")
+	msgReviewPreviewTitle       = i18n.AM("admin.review.preview_title", "Preview: {name}")
 )
 
 // mayPreviewChangeset is the check of the sealed preview frame. Holders of
@@ -54,20 +63,21 @@ func (a *Admin) handleReviewPreview(w http.ResponseWriter, r *http.Request) {
 	}
 	back := a.reviewURL("/", strconv.FormatInt(d.ID, 10))
 	if a.deps.Growth.Changesets == nil || a.deps.Growth.ChangesetPreview == nil {
-		a.unavailable(w, r, "Review preview")
+		a.unavailableT(w, r, msgReviewPreviewUnavailable)
 		return
 	}
 	if d.Rejected {
-		a.ErrorBack(w, r, http.StatusConflict, "Preview not available", "A change that was sent back can no longer be previewed.", back, "Back to the change")
+		a.errorBackT(w, r, http.StatusConflict, msgReviewPreviewGone, msgReviewPreviewGoneBody, back, msgReviewBackChange)
 		return
 	}
 	seqs, err := a.deps.Growth.Changesets.PreviewSeqs(r.Context(), d.ID)
 	if err != nil {
-		a.serverError(w, r, "The change could not be loaded", err)
+		a.serverErrorT(w, r, msgReviewLoad, err)
 		return
 	}
+	l := a.requestLocalizer(r)
 	page := changesetPreviewPage{ID: d.ID, Back: back, Empty: len(seqs) == 0,
-		FrameTitle: "Isolated preview of " + d.EntityName}
+		FrameTitle: l.T(msgReviewFrameTitle, i18n.A("name", d.EntityName))}
 	if !page.Empty {
 		seq := seqs[0]
 		tok, ok := a.mintChangesetPreview(r, d.ID, seq, a.requestOrigin(r))
@@ -82,9 +92,9 @@ func (a *Admin) handleReviewPreview(w http.ResponseWriter, r *http.Request) {
 		}
 		page.Src, page.Shown = base+path+"/"+url.PathEscape(tok), base+path
 	}
-	v := a.NewView(w, r, "Preview: "+d.EntityName)
+	v := a.newViewT(w, r, msgReviewPreviewTitle, i18n.A("name", d.EntityName))
 	v.Width = "narrow"
-	v.Crumbs = []Crumb{{Label: "Review", Href: a.reviewURL()}, {Label: d.EntityName, Href: back}, {Label: "Preview"}}
+	v.Crumbs = []Crumb{{Label: v.T(msgNavReview), Href: a.reviewURL()}, {Label: d.EntityName, Href: back}, {Label: v.T(msgCommonPreview)}}
 	v.Data = page
 	// This page alone may frame the preview host.
 	w.Header().Set("Content-Security-Policy", cspHeader(Nonce(r.Context()), false, a.deps.PreviewHost))

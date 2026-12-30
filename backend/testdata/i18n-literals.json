@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 581,
+      "total": 572,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -84,13 +84,11 @@
         "public_api_settings.go": 2,
         "redirects.go": 13,
         "review_actions.go": 3,
-        "review_queue.go": 2,
         "review_settings.go": 2,
         "run_progress.go": 2,
         "schema_impact.go": 1,
         "schemas.go": 13,
         "search_replace.go": 6,
-        "sections.go": 7,
         "security_change.go": 5,
         "security_keep.go": 1,
         "seo_404.go": 2,
@@ -289,12 +287,6 @@
         "submissionstab.html": 7
       }
     },
-    "web/admin/pages/history": {
-      "total": 5,
-      "files": {
-        "index.html": 5
-      }
-    },
     "web/admin/pages/import": {
       "total": 446,
       "files": {
@@ -399,24 +391,10 @@
         "notfound.html": 3
       }
     },
-    "web/admin/pages/review": {
-      "total": 37,
-      "files": {
-        "detail.html": 26,
-        "preview.html": 9,
-        "queue.html": 2
-      }
-    },
     "web/admin/pages/schemas": {
       "total": 104,
       "files": {
         "edit.html": 104
-      }
-    },
-    "web/admin/pages/sections": {
-      "total": 11,
-      "files": {
-        "edit.html": 11
       }
     },
     "web/admin/pages/settings": {
@@ -552,7 +530,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 664,
+      "total": 657,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -614,14 +592,7 @@
         "taginput.html": 1,
         "translations-panel.html": 6,
         "unpublishfields.html": 5,
-        "usage-card.html": 9,
-        "viewondate.html": 7
-      }
-    },
-    "web/admin/schemaform": {
-      "total": 14,
-      "files": {
-        "field.html": 14
+        "usage-card.html": 9
       }
     }
   }
