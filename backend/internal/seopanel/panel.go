@@ -1,8 +1,9 @@
 package seopanel
 
 import (
-	"fmt"
+	"maps"
 	"net/url"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -27,7 +28,16 @@ const (
 )
 
 // Check is one line of the panel.
-type Check struct{ ID, Name, Status, Message string }
+//
+// Code names the message ("<check ID>.<variant>", a key of MessageTemplates)
+// and Args holds the numbers it shows, by placeholder name, so a caller can
+// word the line in its own language. Message is the English text (MCP and logs
+// read it) and equals the template filled with Args.
+type Check struct {
+	ID, Name, Status, Message string
+	Code                      string
+	Args                      map[string]int
+}
 
 // PanelMode says what the panel analyses.
 type PanelMode int
@@ -88,6 +98,9 @@ type serpPreview struct {
 	TitleLen, DescLen       int
 	TitleStatus, DescStatus string
 	TitleMsg, DescMsg       string
+	// TitleCode and DescCode name the length messages (keys of
+	// MessageTemplates); their {n} is TitleLen / DescLen.
+	TitleCode, DescCode string
 }
 
 // socialCard is the share card as the public head will carry it: the social
@@ -329,8 +342,88 @@ func slugWords(s string) string {
 	return strings.ToLower(strings.Join(strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), "-"))
 }
 
-func check(id, name, status, msg string) Check {
-	return Check{ID: id, Name: name, Status: status, Message: msg}
+// messages are the English check messages by Code. {name} placeholders are
+// filled from Check.Args; {n} is the count a message agrees with.
+var messages = map[string]string{
+	"title.empty":  "Add a title.",
+	"title.short":  "Title is too short ({n} characters). Aim for 50 to 60.",
+	"title.longer": "Title could be longer ({n} characters). Aim for 50 to 60.",
+	"title.long":   "Title may be cut off in results ({n} characters). Keep it under 60.",
+	"title.ok":     "Title is {n} characters: a good length.",
+
+	"description.empty": "No description. Write one of 120 to 160 characters.",
+	"description.short": "Description is short ({n} characters). Aim for 120 to 160.",
+	"description.long":  "Description may be cut off ({n} characters). Keep it under 160.",
+	"description.ok":    "Description is {n} characters: a good length.",
+
+	"keyword.none":             "No focus keyword set. Enter the phrase this entry should rank for.",
+	"keyword-title.pass":       "The keyword is in the title.",
+	"keyword-title.fail":       "The keyword is not in the title.",
+	"keyword-intro.pass":       "The keyword is in the first paragraph.",
+	"keyword-intro.fail":       "The keyword is not in the first paragraph.",
+	"keyword-description.pass": "The keyword is in the description.",
+	"keyword-description.fail": "The keyword is not in the description.",
+	"keyword-slug.pass":        "The keyword is in the address.",
+	"keyword-slug.fail":        "The keyword is not in the address.",
+	"keyword-heading.pass":     "The keyword is in a subheading.",
+	"keyword-heading.fail":     "The keyword is not in any subheading.",
+	"keyword-density.none":     "The keyword does not appear in the text.",
+	"keyword-density.stuffing": "The keyword appears {n} times: that reads as stuffing. Use it naturally.",
+	"keyword-density.ok":       "The keyword appears {n} times.",
+
+	"headings.none":  "No subheadings. Break a long entry up with H2 headings.",
+	"headings.short": "A short entry needs no subheadings.",
+	"headings.h1":    "The body has an H1. The title is already the page's H1: use H2 and below.",
+	"headings.skip":  "A heading jumps from H{from} to H{to}. Do not skip levels.",
+	"headings.ok":    "{n} subheadings in order.",
+
+	"image-alt.none":    "No images. A picture helps readers and search results.",
+	"image-alt.missing": "{missing} of {n} images have no description (alt text).",
+	"image-alt.ok":      "All {n} images have a description.",
+
+	"links-internal.none": "No links to other pages of your site.",
+	"links-internal.ok":   "{n} links to your own pages.",
+	"links-external.none": "No links to other sites. Cite a source where you can.",
+	"links-external.ok":   "{n} links to other sites.",
+
+	"length.short":  "{n} words. Entries under 300 words rarely rank.",
+	"length.medium": "{n} words. 600 or more covers a topic better.",
+	"length.ok":     "{n} words (about {minutes} minutes to read).",
+
+	"readability.hard": "Reading ease {score}: hard going. Use shorter sentences and words.",
+	"readability.fair": "Reading ease {score}: fairly difficult.",
+	"readability.easy": "Reading ease {score}: easy to read.",
+
+	"question-headings.none": "No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+	"question-headings.ok":   "{n} subheadings are questions.",
+	"direct-answers.none":    "Add a question heading, then answer it in a sentence or two.",
+	"direct-answers.ok":      "Every question is answered in a short paragraph (60 words or fewer) right under it.",
+	"direct-answers.missing": "{missing} of {n} questions are not followed by a short paragraph (60 words or fewer).",
+	"lead.short":             "The first paragraph is very short. Open with a one or two sentence summary.",
+	"lead.long":              "The first paragraph is {n} words. Open with a summary of 60 words or fewer.",
+	"lead.ok":                "The entry opens with a short summary.",
+	"faq.ok":                 "{n} questions in FAQ blocks are published as FAQPage structured data.",
+	"faq.none":               "No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+	"llms.excluded":          "This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	"llms.listed":            "This entry is listed in /llms.txt.",
+	"llms.pending":           "This entry will be listed in /llms.txt once it is published.",
+}
+
+// MessageTemplates returns a copy of the message table (Code -> English
+// template).
+func MessageTemplates() map[string]string { return maps.Clone(messages) }
+
+// fill puts args into a template: "{name}" becomes the number.
+func fill(tmpl string, args map[string]int) string {
+	for k, v := range args {
+		tmpl = strings.ReplaceAll(tmpl, "{"+k+"}", strconv.Itoa(v))
+	}
+	return tmpl
+}
+
+func check(id, name, status, variant string, args map[string]int) Check {
+	code := id + "." + variant
+	return Check{ID: id, Name: name, Status: status, Code: code, Args: args, Message: fill(messages[code], args)}
 }
 
 // Build runs every check on the draft.
@@ -370,26 +463,28 @@ func Build(in Input) Panel {
 	p.SERP = serpPreview{Title: title, URL: addr, Description: desc, TitleLen: tl, DescLen: dl}
 	switch {
 	case tl == 0:
-		p.SERP.TitleStatus, p.SERP.TitleMsg = CheckFail, "Add a title."
+		p.SERP.TitleStatus, p.SERP.TitleCode = CheckFail, "title.empty"
 	case tl < 30:
-		p.SERP.TitleStatus, p.SERP.TitleMsg = CheckFail, fmt.Sprintf("Title is too short (%d characters). Aim for 50 to 60.", tl)
+		p.SERP.TitleStatus, p.SERP.TitleCode = CheckFail, "title.short"
 	case tl < 50:
-		p.SERP.TitleStatus, p.SERP.TitleMsg = CheckWarn, fmt.Sprintf("Title could be longer (%d characters). Aim for 50 to 60.", tl)
+		p.SERP.TitleStatus, p.SERP.TitleCode = CheckWarn, "title.longer"
 	case tl > 60:
-		p.SERP.TitleStatus, p.SERP.TitleMsg = CheckWarn, fmt.Sprintf("Title may be cut off in results (%d characters). Keep it under 60.", tl)
+		p.SERP.TitleStatus, p.SERP.TitleCode = CheckWarn, "title.long"
 	default:
-		p.SERP.TitleStatus, p.SERP.TitleMsg = CheckPass, fmt.Sprintf("Title is %d characters: a good length.", tl)
+		p.SERP.TitleStatus, p.SERP.TitleCode = CheckPass, "title.ok"
 	}
 	switch {
 	case dl == 0:
-		p.SERP.DescStatus, p.SERP.DescMsg = CheckFail, "No description. Write one of 120 to 160 characters."
+		p.SERP.DescStatus, p.SERP.DescCode = CheckFail, "description.empty"
 	case dl < 120:
-		p.SERP.DescStatus, p.SERP.DescMsg = CheckWarn, fmt.Sprintf("Description is short (%d characters). Aim for 120 to 160.", dl)
+		p.SERP.DescStatus, p.SERP.DescCode = CheckWarn, "description.short"
 	case dl > 160:
-		p.SERP.DescStatus, p.SERP.DescMsg = CheckWarn, fmt.Sprintf("Description may be cut off (%d characters). Keep it under 160.", dl)
+		p.SERP.DescStatus, p.SERP.DescCode = CheckWarn, "description.long"
 	default:
-		p.SERP.DescStatus, p.SERP.DescMsg = CheckPass, fmt.Sprintf("Description is %d characters: a good length.", dl)
+		p.SERP.DescStatus, p.SERP.DescCode = CheckPass, "description.ok"
 	}
+	p.SERP.TitleMsg = fill(messages[p.SERP.TitleCode], map[string]int{"n": tl})
+	p.SERP.DescMsg = fill(messages[p.SERP.DescCode], map[string]int{"n": dl})
 
 	if in.Social {
 		p.Card = in.socialCard(title, desc)
@@ -399,44 +494,44 @@ func Build(in Input) Panel {
 	kw := strings.TrimSpace(in.Keyword)
 	if kw == "" {
 		if !in.NoKeyword {
-			p.SEO = append(p.SEO, check("keyword", "Focus keyword", CheckWarn, "No focus keyword set. Enter the phrase this entry should rank for."))
+			p.SEO = append(p.SEO, check("keyword", "Focus keyword", CheckWarn, "none", nil))
 		}
 	} else {
 		first := ""
 		if len(st.Paragraphs) > 0 {
 			first = st.Paragraphs[0]
 		}
-		yes := func(ok bool, good, bad string) (string, string) {
+		yes := func(ok bool) (string, string) {
 			if ok {
-				return CheckPass, good
+				return CheckPass, "pass"
 			}
-			return CheckFail, bad
+			return CheckFail, "fail"
 		}
-		s, m := yes(containsFold(checked, kw), "The keyword is in the title.", "The keyword is not in the title.")
-		p.SEO = append(p.SEO, check("keyword-title", "Keyword in title", s, m))
+		s, m := yes(containsFold(checked, kw))
+		p.SEO = append(p.SEO, check("keyword-title", "Keyword in title", s, m, nil))
 		if !meta {
-			s, m = yes(containsFold(first, kw), "The keyword is in the first paragraph.", "The keyword is not in the first paragraph.")
-			p.SEO = append(p.SEO, check("keyword-intro", "Keyword in first paragraph", s, m))
+			s, m = yes(containsFold(first, kw))
+			p.SEO = append(p.SEO, check("keyword-intro", "Keyword in first paragraph", s, m, nil))
 		}
-		s, m = yes(containsFold(desc, kw), "The keyword is in the description.", "The keyword is not in the description.")
-		p.SEO = append(p.SEO, check("keyword-description", "Keyword in description", s, m))
-		s, m = yes(strings.Contains(in.Slug, slugWords(kw)), "The keyword is in the address.", "The keyword is not in the address.")
-		p.SEO = append(p.SEO, check("keyword-slug", "Keyword in address", s, m))
+		s, m = yes(containsFold(desc, kw))
+		p.SEO = append(p.SEO, check("keyword-description", "Keyword in description", s, m, nil))
+		s, m = yes(strings.Contains(in.Slug, slugWords(kw)))
+		p.SEO = append(p.SEO, check("keyword-slug", "Keyword in address", s, m, nil))
 		if !meta {
 			inHead := false
 			for _, h := range st.Headings {
 				inHead = inHead || containsFold(h.Text, kw)
 			}
-			s, m = yes(inHead, "The keyword is in a subheading.", "The keyword is not in any subheading.")
-			p.SEO = append(p.SEO, check("keyword-heading", "Keyword in a subheading", s, m))
+			s, m = yes(inHead)
+			p.SEO = append(p.SEO, check("keyword-heading", "Keyword in a subheading", s, m, nil))
 			n := strings.Count(strings.ToLower(st.Text), strings.ToLower(kw))
 			switch {
 			case n == 0:
-				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckWarn, "The keyword does not appear in the text."))
+				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckWarn, "none", nil))
 			case st.Words > 0 && float64(n*countWords(kw))/float64(st.Words) > 0.03:
-				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckWarn, fmt.Sprintf("The keyword appears %d times: that reads as stuffing. Use it naturally.", n)))
+				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckWarn, "stuffing", map[string]int{"n": n}))
 			default:
-				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckPass, fmt.Sprintf("The keyword appears %d times.", n)))
+				p.SEO = append(p.SEO, check("keyword-density", "Keyword use", CheckPass, "ok", map[string]int{"n": n}))
 			}
 		}
 	}
@@ -446,38 +541,38 @@ func Build(in Input) Panel {
 		p.SEO = append(p.SEO, headingCheck(st))
 		switch {
 		case st.Images == 0:
-			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckWarn, "No images. A picture helps readers and search results."))
+			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckWarn, "none", nil))
 		case st.NoAlt > 0:
-			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckFail, fmt.Sprintf("%d of %d images have no description (alt text).", st.NoAlt, st.Images)))
+			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckFail, "missing", map[string]int{"missing": st.NoAlt, "n": st.Images}))
 		default:
-			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckPass, fmt.Sprintf("All %d images have a description.", st.Images)))
+			p.SEO = append(p.SEO, check("image-alt", "Image descriptions", CheckPass, "ok", map[string]int{"n": st.Images}))
 		}
 		if st.Internal == 0 {
-			p.SEO = append(p.SEO, check("links-internal", "Internal links", CheckWarn, "No links to other pages of your site."))
+			p.SEO = append(p.SEO, check("links-internal", "Internal links", CheckWarn, "none", nil))
 		} else {
-			p.SEO = append(p.SEO, check("links-internal", "Internal links", CheckPass, fmt.Sprintf("%d links to your own pages.", st.Internal)))
+			p.SEO = append(p.SEO, check("links-internal", "Internal links", CheckPass, "ok", map[string]int{"n": st.Internal}))
 		}
 		if st.External == 0 {
-			p.SEO = append(p.SEO, check("links-external", "External links", CheckWarn, "No links to other sites. Cite a source where you can."))
+			p.SEO = append(p.SEO, check("links-external", "External links", CheckWarn, "none", nil))
 		} else {
-			p.SEO = append(p.SEO, check("links-external", "External links", CheckPass, fmt.Sprintf("%d links to other sites.", st.External)))
+			p.SEO = append(p.SEO, check("links-external", "External links", CheckPass, "ok", map[string]int{"n": st.External}))
 		}
 		switch {
 		case st.Words < 300:
-			p.SEO = append(p.SEO, check("length", "Length", CheckFail, fmt.Sprintf("%d words. Entries under 300 words rarely rank.", st.Words)))
+			p.SEO = append(p.SEO, check("length", "Length", CheckFail, "short", map[string]int{"n": st.Words}))
 		case st.Words < 600:
-			p.SEO = append(p.SEO, check("length", "Length", CheckWarn, fmt.Sprintf("%d words. 600 or more covers a topic better.", st.Words)))
+			p.SEO = append(p.SEO, check("length", "Length", CheckWarn, "medium", map[string]int{"n": st.Words}))
 		default:
-			p.SEO = append(p.SEO, check("length", "Length", CheckPass, fmt.Sprintf("%d words (about %d minutes to read).", st.Words, p.ReadingMinutes)))
+			p.SEO = append(p.SEO, check("length", "Length", CheckPass, "ok", map[string]int{"n": st.Words, "minutes": p.ReadingMinutes}))
 		}
 		if st.Words >= 30 {
 			switch score := fleschReadingEase(st.Text); {
 			case score < 30:
-				p.SEO = append(p.SEO, check("readability", "Readability", CheckFail, fmt.Sprintf("Reading ease %d: hard going. Use shorter sentences and words.", score)))
+				p.SEO = append(p.SEO, check("readability", "Readability", CheckFail, "hard", map[string]int{"score": score}))
 			case score < 50:
-				p.SEO = append(p.SEO, check("readability", "Readability", CheckWarn, fmt.Sprintf("Reading ease %d: fairly difficult.", score)))
+				p.SEO = append(p.SEO, check("readability", "Readability", CheckWarn, "fair", map[string]int{"score": score}))
 			default:
-				p.SEO = append(p.SEO, check("readability", "Readability", CheckPass, fmt.Sprintf("Reading ease %d: easy to read.", score)))
+				p.SEO = append(p.SEO, check("readability", "Readability", CheckPass, "easy", map[string]int{"score": score}))
 			}
 		}
 
@@ -542,21 +637,21 @@ func (p Panel) ToFix() int { return p.Warn + p.Fail }
 func headingCheck(st docStats) Check {
 	if len(st.Headings) == 0 {
 		if st.Words > 300 {
-			return check("headings", "Headings", CheckWarn, "No subheadings. Break a long entry up with H2 headings.")
+			return check("headings", "Headings", CheckWarn, "none", nil)
 		}
-		return check("headings", "Headings", CheckPass, "A short entry needs no subheadings.")
+		return check("headings", "Headings", CheckPass, "short", nil)
 	}
 	prev := 1 // the title is the H1
 	for _, h := range st.Headings {
 		if h.Level == 1 {
-			return check("headings", "Headings", CheckWarn, "The body has an H1. The title is already the page's H1: use H2 and below.")
+			return check("headings", "Headings", CheckWarn, "h1", nil)
 		}
 		if h.Level > prev+1 {
-			return check("headings", "Headings", CheckWarn, fmt.Sprintf("A heading jumps from H%d to H%d. Do not skip levels.", prev, h.Level))
+			return check("headings", "Headings", CheckWarn, "skip", map[string]int{"from": prev, "to": h.Level})
 		}
 		prev = h.Level
 	}
-	return check("headings", "Headings", CheckPass, fmt.Sprintf("%d subheadings in order.", len(st.Headings)))
+	return check("headings", "Headings", CheckPass, "ok", map[string]int{"n": len(st.Headings)})
 }
 
 // answerChecks are the answerability (AEO) checks.
@@ -574,39 +669,39 @@ func answerChecks(st docStats, in Input) []Check {
 	}
 	if questions == 0 {
 		out = append(out,
-			check("question-headings", "Question headings", CheckWarn, "No subheading is phrased as a question. Assistants quote the answer under the question people ask."),
-			check("direct-answers", "Short direct answers", CheckWarn, "Add a question heading, then answer it in a sentence or two."))
+			check("question-headings", "Question headings", CheckWarn, "none", nil),
+			check("direct-answers", "Short direct answers", CheckWarn, "none", nil))
 	} else {
-		out = append(out, check("question-headings", "Question headings", CheckPass, fmt.Sprintf("%d subheadings are questions.", questions)))
+		out = append(out, check("question-headings", "Question headings", CheckPass, "ok", map[string]int{"n": questions}))
 		if direct == questions {
-			out = append(out, check("direct-answers", "Short direct answers", CheckPass, "Every question is answered in a short paragraph (60 words or fewer) right under it."))
+			out = append(out, check("direct-answers", "Short direct answers", CheckPass, "ok", nil))
 		} else {
-			out = append(out, check("direct-answers", "Short direct answers", CheckWarn, fmt.Sprintf("%d of %d questions are not followed by a short paragraph (60 words or fewer).", questions-direct, questions)))
+			out = append(out, check("direct-answers", "Short direct answers", CheckWarn, "missing", map[string]int{"missing": questions - direct, "n": questions}))
 		}
 	}
 	if n := len(st.Paragraphs); n > 0 {
 		switch w := countWords(st.Paragraphs[0]); {
 		case w < 10:
-			out = append(out, check("lead", "Opening summary", CheckWarn, "The first paragraph is very short. Open with a one or two sentence summary."))
+			out = append(out, check("lead", "Opening summary", CheckWarn, "short", nil))
 		case w > 60:
-			out = append(out, check("lead", "Opening summary", CheckWarn, fmt.Sprintf("The first paragraph is %d words. Open with a summary of 60 words or fewer.", w)))
+			out = append(out, check("lead", "Opening summary", CheckWarn, "long", map[string]int{"n": w}))
 		default:
-			out = append(out, check("lead", "Opening summary", CheckPass, "The entry opens with a short summary."))
+			out = append(out, check("lead", "Opening summary", CheckPass, "ok", nil))
 		}
 	}
 	if st.FAQ > 0 {
-		out = append(out, check("faq", "FAQ block", CheckPass, fmt.Sprintf("%d questions in FAQ blocks are published as FAQPage structured data.", st.FAQ)))
+		out = append(out, check("faq", "FAQ block", CheckPass, "ok", map[string]int{"n": st.FAQ}))
 	} else {
-		out = append(out, check("faq", "FAQ block", CheckWarn, "No FAQ block. Add one with / then FAQ to publish FAQPage structured data."))
+		out = append(out, check("faq", "FAQ block", CheckWarn, "none", nil))
 	}
 	switch {
 	case in.NoLLMs:
 	case !in.InLLMs:
-		out = append(out, check("llms", "llms.txt", CheckWarn, "This entry is left out of /llms.txt. Tick the box in the sidebar to list it."))
+		out = append(out, check("llms", "llms.txt", CheckWarn, "excluded", nil))
 	case in.Published:
-		out = append(out, check("llms", "llms.txt", CheckPass, "This entry is listed in /llms.txt."))
+		out = append(out, check("llms", "llms.txt", CheckPass, "listed", nil))
 	default:
-		out = append(out, check("llms", "llms.txt", CheckPass, "This entry will be listed in /llms.txt once it is published."))
+		out = append(out, check("llms", "llms.txt", CheckPass, "pending", nil))
 	}
 	return out
 }
