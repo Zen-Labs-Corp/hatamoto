@@ -119,3 +119,96 @@ func TestTranslationActionsFollowUserLanguage(t *testing.T) {
 		t.Errorf("original flash = %+v", f)
 	}
 }
+
+// The Create copy form's refusals, flashes and error pages read the admin
+// language. Copier warnings and entity layer text stay data (English).
+func TestCopyErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	it := i18n.A("tag", "it")
+	c, cp := copyRig(t)
+	pseudoDefault(t, c.rig)
+	form := func(name, slug, from string, extra ...string) url.Values {
+		v := url.Values{"locale": {"it"}, "name": {name}, "slug": {slug}, "from": {from}}
+		for i := 0; i+1 < len(extra); i += 2 {
+			v.Set(extra[i], extra[i+1])
+		}
+		return v
+	}
+
+	rec := c.post(trBase+"/copy", form("", "alfa", "this"))
+	if rec.Code != 422 {
+		t.Fatalf("empty title = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	has(t, body, P("Enter a title."))
+	wantAt(t, body, `<li><a href="#copy-it-name">`, "Title", ": ")
+	rec = c.post(trBase+"/copy", form("A", "a", "bogus"))
+	body = rec.Body.String()
+	has(t, body, P("Pick what the copy starts from."))
+	wantAt(t, body, `<li><a href="#copy-it-from">`, "Start from", ": ")
+	rec = c.post(trBase+"/copy", form("A", "", "this"))
+	body = rec.Body.String()
+	has(t, body, P("Enter an address."))
+	wantAt(t, body, `<li><a href="#copy-it-slug">`, "Address", ": ")
+
+	cp.errFor[fid(11)] = entity.ErrSlugAlreadyExists
+	rec = c.post(trBase+"/copy", form("Alfa", "alfa", "this"))
+	has(t, rec.Body.String(), i18n.Format(P("That address is already used in {tag}. Pick another."), it))
+
+	if f := saveFlashOf(t, c.post(trBase+"/copy", form("A", "a", "this", "locale", "zz"))); f.Kind != "error" || f.Message != P("Pick one of the site's languages.") {
+		t.Errorf("unknown locale flash = %+v", f)
+	}
+	cp.errFor[fid(11)] = entity.ErrLocaleTaken
+	if f := saveFlashOf(t, c.post(trBase+"/copy", form("A", "a", "this"))); f.Message != i18n.Format(P("This page already has a {tag} copy."), it) {
+		t.Errorf("locale taken flash = %+v", f)
+	}
+	cp.errFor[fid(11)] = errors.New("boom")
+	rec = c.post(trBase+"/copy", form("A", "a", "this"))
+	if rec.Code != 500 {
+		t.Fatalf("failure = %d", rec.Code)
+	}
+	has(t, rec.Body.String(), P("The copy could not be created."))
+	delete(cp.errFor, fid(11))
+
+	cp.warn = "Terms were not copied."
+	rec = c.post(trBase+"/copy", form("Alfa", "alfa", "original", "publish", "true"))
+	if f := saveFlashOf(t, rec); f.Kind != "success" || f.Message != i18n.Format(P("Created and published the {tag} copy."), it)+" Terms were not copied." {
+		t.Errorf("published flash = %+v", f)
+	}
+	cp.publishFails = true
+	rec = c.post(trBase+"/copy", form("Alfa", "alfa2", "this", "publish", "true"))
+	if f := saveFlashOf(t, rec); !strings.HasPrefix(f.Message, i18n.Format(P("Created the {tag} copy."), it)) {
+		t.Errorf("draft flash = %+v", f)
+	}
+
+	rec = c.do("GET", trBase+"/new?locale=zz", "owner-token", nil, nil)
+	if rec.Code != 404 {
+		t.Fatalf("unknown locale = %d", rec.Code)
+	}
+	has(t, rec.Body.String(), P("Locale not found"), P("That locale does not exist or was deleted."), P("Back to translations"))
+
+	g, _ := groupedRig(t)
+	pseudoDefault(t, g.rig)
+	rec = g.do("GET", trBase+"/new?locale=it", "owner-token", nil, nil)
+	if rec.Code != 404 {
+		t.Fatalf("no copier = %d", rec.Code)
+	}
+	has(t, rec.Body.String(), P("Entity not found"))
+}
+
+// The /new page reads the admin language: the form title, the Start from
+// options and the crumbs.
+func TestCopyFlowFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	c, _ := copyRig(t)
+	pseudoDefault(t, c.rig)
+	page := c.get(t, "owner-token", trBase+"/new?locale=it", "")
+	has(t, page,
+		i18n.Format(P("Create a {tag} copy of “{name}”"), i18n.A("tag", "it"), i18n.A("name", "Alpha service")),
+		i18n.Format(P("Copy of this page ({tag})"), i18n.A("tag", "")), // the rig entity has no locale
+		P("Empty page"))
+	wantAt(t, page, `<li><a href="`+trBase+`">`, "Translations", "</a></li>")
+	wantAt(t, page, `<li aria-current="page">`, "Create copy", "</li>")
+}

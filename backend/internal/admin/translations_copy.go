@@ -11,6 +11,29 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Create copy text: the form title and options, its errors and flashes (the
+// form's template words live in text_translations.go).
+var (
+	msgTranslationsCopyTitle          = i18n.AM("admin.translations.copy_title", "Create a {tag} copy of “{name}”")
+	msgTranslationsCopyFromThis       = i18n.AM("admin.translations.copy_from_this", "Copy of this page ({tag})")
+	msgTranslationsCopyFromOriginal   = i18n.AM("admin.translations.copy_from_original", "Copy of the original ({tag})")
+	msgTranslationsCopyFromEmpty      = i18n.AM("admin.translations.copy_from_empty", "Empty page")
+	msgTranslationsCopyFrom           = i18n.AM("admin.translations.copy_from", "Start from")
+	msgTranslationsCopyErrFrom        = i18n.AM("admin.translations.copy_err_from", "Pick what the copy starts from.")
+	msgTranslationsCopyErrTitle       = i18n.AM("admin.translations.copy_err_title", "Enter a title.")
+	msgTranslationsCopyErrAddress     = i18n.AM("admin.translations.copy_err_address", "Enter an address.")
+	msgTranslationsCopySlugTaken      = i18n.AM("admin.translations.copy_slug_taken", "That address is already used in {tag}. Pick another.")
+	msgTranslationsCopyPickLocale     = i18n.AM("admin.translations.copy_pick_locale", "Pick one of the site's languages.")
+	msgTranslationsCopyLocaleTaken    = i18n.AM("admin.translations.copy_locale_taken", "This page already has a {tag} copy.")
+	msgTranslationsCopyFail           = i18n.AM("admin.translations.copy_fail", "The copy could not be created.")
+	msgTranslationsCopyCreated        = i18n.AM("admin.translations.copy_created", "Created the {tag} copy.")
+	msgTranslationsCopyCreatedPub     = i18n.AM("admin.translations.copy_created_published", "Created and published the {tag} copy.")
+	msgTranslationsCreateCopy         = i18n.AM("admin.translations.create_copy", "Create copy")
+	msgTranslationsLocaleNotFound     = i18n.AM("admin.translations.locale_not_found", "Locale not found")
+	msgTranslationsLocaleNotFoundBody = i18n.AM("admin.translations.locale_not_found_body", "That locale does not exist or was deleted.")
 )
 
 // copyForm feeds hm/form-copy: the Create copy dialog of the Translations tab
@@ -34,23 +57,23 @@ type copyForm struct {
 // newCopyForm is the form with its defaults for a copy of e in tag: it starts
 // from the original of e's group (e itself when it is the original or has no
 // group), with the parents ticked when some are missing.
-func (a *Admin) newCopyForm(ctx context.Context, e *entity.Entity, tag string, members []entity.Member, grouped bool, set *entity.LocaleSet) copyForm {
+func (a *Admin) newCopyForm(ctx context.Context, l i18n.Localizer, e *entity.Entity, tag string, members []entity.Member, grouped bool, set *entity.LocaleSet) copyForm {
 	base := a.translationsURL(e.ID)
 	f := copyForm{
 		IDPrefix: "copy-" + tag, DialogID: "create-copy-" + tag,
 		Action: base + "/copy", NewURL: base + "/new?locale=" + url.QueryEscape(tag), Back: base,
 		Locale: tag, Name: e.Name, Slug: e.Slug, Parents: true, Errs: map[string]string{},
 	}
-	f.Title = "Create a " + tag + " copy of “" + e.Name + "”"
-	this := ui.Option{Value: string(entity.CopyFromThis), Label: "Copy of this page (" + e.Locale + ")"}
+	f.Title = l.T(msgTranslationsCopyTitle, i18n.A("tag", tag), i18n.A("name", e.Name))
+	this := ui.Option{Value: string(entity.CopyFromThis), Label: l.T(msgTranslationsCopyFromThis, i18n.A("tag", e.Locale))}
 	f.From = string(entity.CopyFromThis)
 	if grouped {
 		if orig := entity.OriginalOf(members, set.Default()); orig != nil && orig.ID != e.ID {
 			f.From, f.Name, f.Slug = string(entity.CopyFromOriginal), orig.Name, orig.Slug
-			f.FromOptions = append(f.FromOptions, ui.Option{Value: f.From, Label: "Copy of the original (" + orig.Locale + ")"})
+			f.FromOptions = append(f.FromOptions, ui.Option{Value: f.From, Label: l.T(msgTranslationsCopyFromOriginal, i18n.A("tag", orig.Locale))})
 		}
 	}
-	f.FromOptions = append(f.FromOptions, this, ui.Option{Value: string(entity.CopyFromEmpty), Label: "Empty page"})
+	f.FromOptions = append(f.FromOptions, this, ui.Option{Value: string(entity.CopyFromEmpty), Label: l.T(msgTranslationsCopyFromEmpty)})
 	f.setFrom(f.From)
 	if schemaIsNested(e.Schema) && e.ParentID != nil {
 		if missing, err := a.deps.Content.Copier.MissingParents(ctx, e.ID, tag); err == nil {
@@ -83,7 +106,7 @@ func (a *Admin) copyTarget(w http.ResponseWriter, r *http.Request) (*entity.Enti
 	}
 	set, multi := a.multiLocale(r.Context())
 	if !multi || a.deps.Content.Copier == nil || !entity.CanCopy(e) {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 		return nil, nil, false
 	}
 	return e, set, true
@@ -92,7 +115,8 @@ func (a *Admin) copyTarget(w http.ResponseWriter, r *http.Request) (*entity.Enti
 func (a *Admin) renderCopyNew(w http.ResponseWriter, r *http.Request, status int, e *entity.Entity, f copyForm) {
 	v := a.NewView(w, r, f.Title)
 	v.Width = "narrow"
-	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, e.ID.String(), Crumb{Label: "Translations", Href: f.Back}, Crumb{Label: "Create copy"})
+	l := a.requestLocalizer(r)
+	v.Crumbs = a.entityCrumbs(l, e.Name, e.ID.String(), Crumb{Label: l.T(msgEntitiesTabTranslations), Href: f.Back}, Crumb{Label: l.T(msgTranslationsCreateCopy)})
 	v.Data = f
 	a.Render(w, r, status, "entities/translation-new", v)
 }
@@ -104,17 +128,18 @@ func (a *Admin) handleTranslationCopyNew(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	tag := r.URL.Query().Get("locale")
 	if !slices.Contains(set.Tags(), tag) {
-		a.notFound(w, r, "Locale", a.translationsURL(e.ID), "Back to translations")
+		a.errorBackT(w, r, http.StatusNotFound, msgTranslationsLocaleNotFound, msgTranslationsLocaleNotFoundBody, a.translationsURL(e.ID), msgTranslationsBack)
 		return
 	}
 	members, err := a.deps.Content.Groups.Members(r.Context(), e.ID)
 	if err != nil {
-		a.serverError(w, r, "The translations could not be loaded", err)
+		a.serverErrorT(w, r, msgTranslationsLoadFail, err)
 		return
 	}
-	a.renderCopyNew(w, r, http.StatusOK, e, a.newCopyForm(r.Context(), e, tag, members, len(members) > 1, set))
+	a.renderCopyNew(w, r, http.StatusOK, e, a.newCopyForm(r.Context(), l, e, tag, members, len(members) > 1, set))
 }
 
 // handleTranslationCopy creates the copy asked for in the dialog or the /new
@@ -126,41 +151,42 @@ func (a *Admin) handleTranslationCopy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	tag := strings.TrimSpace(r.PostFormValue("locale"))
 	if !slices.Contains(set.Tags(), tag) {
-		a.SetFlash(w, r, "error", "Pick one of the site's languages.")
+		a.flashT(w, r, "error", msgTranslationsCopyPickLocale)
 		Redirect(w, r, a.translationsURL(e.ID))
 		return
 	}
 	members, err := a.deps.Content.Groups.Members(ctx, e.ID)
 	if err != nil {
-		a.serverError(w, r, "The translations could not be loaded", err)
+		a.serverErrorT(w, r, msgTranslationsLoadFail, err)
 		return
 	}
-	f := a.newCopyForm(ctx, e, tag, members, len(members) > 1, set)
+	f := a.newCopyForm(ctx, l, e, tag, members, len(members) > 1, set)
 	f.Name, f.Slug = strings.TrimSpace(r.PostFormValue("name")), strings.TrimSpace(r.PostFormValue("slug"))
 	f.setFrom(r.PostFormValue("from"))
 	f.Parents, f.Publish = r.PostFormValue("parents") == "true", r.PostFormValue("publish") == "true"
 	fail := func(errs map[string]string) {
 		f.Errs = errs
-		for _, k := range []struct{ key, id, label string }{{"name", "name", "Title"}, {"slug", "slug", "Address"}, {"from", "from", "Start from"}} {
+		for _, k := range []struct{ key, id, label string }{{"name", "name", msgEntitiesTitle}, {"slug", "slug", msgTranslationsColAddress}, {"from", "from", msgTranslationsCopyFrom}} {
 			if m := errs[k.key]; m != "" {
-				f.Summary = append(f.Summary, ui.FieldError{ID: f.IDPrefix + "-" + k.id, Label: k.label, Message: m})
+				f.Summary = append(f.Summary, ui.FieldError{ID: f.IDPrefix + "-" + k.id, Label: l.T(k.label), Message: m})
 			}
 		}
 		a.renderCopyNew(w, r, http.StatusUnprocessableEntity, e, f)
 	}
 	from := entity.CopyFrom(f.From)
 	if from != entity.CopyFromOriginal && from != entity.CopyFromThis && from != entity.CopyFromEmpty {
-		fail(map[string]string{"from": "Pick what the copy starts from."})
+		fail(map[string]string{"from": l.T(msgTranslationsCopyErrFrom)})
 		return
 	}
 	errs := map[string]string{}
 	if f.Name == "" {
-		errs["name"] = "Enter a title."
+		errs["name"] = l.T(msgTranslationsCopyErrTitle)
 	}
 	if f.Slug == "" {
-		errs["slug"] = "Enter an address."
+		errs["slug"] = l.T(msgTranslationsCopyErrAddress)
 	}
 	if len(errs) > 0 {
 		fail(errs)
@@ -177,25 +203,26 @@ func (a *Admin) handleTranslationCopy(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, entity.ErrSlugAlreadyExists):
-		fail(map[string]string{"slug": "That address is already used in " + tag + ". Pick another."})
+		fail(map[string]string{"slug": l.T(msgTranslationsCopySlugTaken, i18n.A("tag", tag))})
 		return
 	case errors.Is(err, entity.ErrLocaleTaken):
-		a.SetFlash(w, r, "error", "This page already has a "+tag+" copy.")
+		a.flashT(w, r, "error", msgTranslationsCopyLocaleTaken, i18n.A("tag", tag))
 		Redirect(w, r, a.translationsURL(e.ID))
 		return
 	case errors.Is(err, entity.ErrValidationFailed):
-		fail(map[string]string{"name": err.Error()})
+		fail(map[string]string{"name": err.Error()}) // entity layer text, passed through as data
 		return
 	case err != nil:
-		a.serverError(w, r, "The copy could not be created", err)
+		a.serverErrorT(w, r, msgTranslationsCopyFail, err)
 		return
 	}
 	a.auditEntity(r, auditEntityCreateCopy, cp.ID, cp, map[string]any{"source": e.ID.String(), "locale": tag, "from": string(from), "published": cp.Status == entity.StatusPublished})
 	a.invalidate(ctx)
-	msg := "Created the " + tag + " copy."
+	msg := l.T(msgTranslationsCopyCreated, i18n.A("tag", tag))
 	if cp.Status == entity.StatusPublished {
-		msg = "Created and published the " + tag + " copy."
+		msg = l.T(msgTranslationsCopyCreatedPub, i18n.A("tag", tag))
 	}
+	// The copier's warnings are entity layer text, appended as data.
 	a.SetFlash(w, r, "success", strings.TrimSpace(msg+" "+strings.Join(warnings, " ")))
 	Redirect(w, r, a.adminPath+"/entities/"+cp.ID.String())
 }

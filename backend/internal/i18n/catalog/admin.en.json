@@ -12202,8 +12202,68 @@
       "text": "Copies of {name} by language"
     },
     {
+      "id": "admin.translations.copy_created",
+      "text": "Created the {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_created_published",
+      "text": "Created and published the {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_err_address",
+      "text": "Enter an address."
+    },
+    {
+      "id": "admin.translations.copy_err_from",
+      "text": "Pick what the copy starts from."
+    },
+    {
+      "id": "admin.translations.copy_err_title",
+      "text": "Enter a title."
+    },
+    {
+      "id": "admin.translations.copy_fail",
+      "text": "The copy could not be created."
+    },
+    {
+      "id": "admin.translations.copy_from",
+      "text": "Start from"
+    },
+    {
+      "id": "admin.translations.copy_from_empty",
+      "text": "Empty page"
+    },
+    {
+      "id": "admin.translations.copy_from_original",
+      "text": "Copy of the original ({tag})"
+    },
+    {
+      "id": "admin.translations.copy_from_this",
+      "text": "Copy of this page ({tag})"
+    },
+    {
+      "id": "admin.translations.copy_locale_taken",
+      "text": "This page already has a {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_pick_locale",
+      "text": "Pick one of the site's languages."
+    },
+    {
+      "id": "admin.translations.copy_slug_taken",
+      "text": "That address is already used in {tag}. Pick another."
+    },
+    {
+      "id": "admin.translations.copy_title",
+      "text": "Create a {tag} copy of “{name}”"
+    },
+    {
       "id": "admin.translations.create_aria",
       "text": "Create {language} {tag} copy"
+    },
+    {
+      "id": "admin.translations.create_copy",
+      "text": "Create copy"
     },
     {
       "id": "admin.translations.fields_by_language",
@@ -12256,6 +12316,14 @@
     {
       "id": "admin.translations.load_fail",
       "text": "The translations could not be loaded."
+    },
+    {
+      "id": "admin.translations.locale_not_found",
+      "text": "Locale not found"
+    },
+    {
+      "id": "admin.translations.locale_not_found_body",
+      "text": "That locale does not exist or was deleted."
     },
     {
       "id": "admin.translations.make_original",
