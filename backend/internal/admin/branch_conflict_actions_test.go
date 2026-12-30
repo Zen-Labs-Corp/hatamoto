@@ -54,6 +54,28 @@ func TestBranchKeepHandler(t *testing.T) {
 	}
 }
 
+func TestBranchKeepRefusedWhenLiveMoved(t *testing.T) {
+	c, fake, b, events := conflictRig(t)
+	fake.items[b.ID][0].Rev = 3
+	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}, LiveToken: "v5"}}
+	fake.liveTokens = map[string]string{"entity:" + fid(12).String(): "v6"}
+	rec := c.do(http.MethodPost, itemURL(b, 1, "keep"), "owner-token", url.Values{"token": {"3"}, "live": {"v5"}}, nil)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/branches/"+b.ID.String() {
+		t.Fatalf("keep = %d to %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if got := flashText(t, rec); !strings.Contains(got, "Live changed again") {
+		t.Errorf("flash = %q, want the live-moved message", got)
+	}
+	if fake.items[b.ID][0].BaseToken == "rebased" || len(*events) != 0 {
+		t.Errorf("a keep over an unseen live version still re-based (%d audit rows)", len(*events))
+	}
+	// The page renders the live token it compared, so the form posts it back.
+	fake.liveTokens["entity:"+fid(12).String()] = "v5"
+	if rec := c.do(http.MethodPost, itemURL(b, 1, "keep"), "owner-token", url.Values{"token": {"3"}, "live": {"v5"}}, nil); fake.items[b.ID][0].BaseToken != "rebased" {
+		t.Errorf("keep with the live version seen = %d, not re-based", rec.Code)
+	}
+}
+
 func TestBranchKeepRefusedWhenURLTaken(t *testing.T) {
 	c, fake, b, events := conflictRig(t)
 	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 5, Kind: changeset.KindEntity, Reasons: []changeset.ConflictReason{changeset.ConflictURLTaken}}}

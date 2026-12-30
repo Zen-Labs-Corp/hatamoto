@@ -21,6 +21,7 @@ import (
 var (
 	msgBranchItemGone     = i18n.AM("admin.branch.item_gone", "That change is no longer on the branch.")
 	msgBranchKeepRefused  = i18n.AM("admin.branch.keep_refused", "Take live or edit instead.")
+	msgBranchLiveMoved    = i18n.AM("admin.branch.keep_live_moved", "Live changed again. Review the new live version before you decide.")
 	msgBranchTypeRefused  = i18n.AM("admin.branch.keep_type_refused", "Edit the entry to match the changed content type.")
 	msgBranchKept         = i18n.AM("admin.branch.kept", "Kept the branch version. It now replaces the live {fields}.")
 	msgBranchKeptPlain    = i18n.AM("admin.branch.kept_plain", "Kept the branch version.")
@@ -205,8 +206,11 @@ func (a *Admin) handleBranchKeep(w http.ResponseWriter, r *http.Request) {
 	if id := actorID(r); id != nil {
 		by = *id
 	}
-	if _, err := a.deps.Branches.Rebase(r.Context(), b.ID, it.Kind, it.Key(), r.PostFormValue("token"), by); err != nil {
+	if _, err := a.deps.Branches.Rebase(r.Context(), b.ID, it.Kind, it.Key(), r.PostFormValue("token"), r.PostFormValue("live"), by); err != nil {
 		switch {
+		case errors.Is(err, changeset.ErrLiveMoved):
+			a.flashT(w, r, "error", msgBranchLiveMoved)
+			Redirect(w, r, page)
 		case errors.Is(err, changeset.ErrLiveGone), errors.Is(err, changeset.ErrInvalidItem):
 			a.flashT(w, r, "error", msgBranchKeepRefused)
 			Redirect(w, r, page)

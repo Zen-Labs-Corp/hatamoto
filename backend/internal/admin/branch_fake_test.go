@@ -39,6 +39,8 @@ type fakeBranches struct {
 	rebases       []rebaseCall
 	// liveSettings is the live value LiveSetting returns by "kind:target".
 	liveSettings map[string]jsontext.Value
+	// liveTokens is the live token Rebase compares the posted one with, by "kind:key"; no entry means no check.
+	liveTokens map[string]string
 }
 
 // rebaseCall is one Rebase call of the fake.
@@ -209,7 +211,7 @@ func (f *fakeBranches) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset
 
 // Rebase re-bases the item like changeset.Engine.RebaseBranchItem: the token must be its revision, the revision goes
 // up, the base token becomes "rebased" and the item's conflict goes away.
-func (f *fakeBranches) Rebase(_ context.Context, id uuid.UUID, kind changeset.Kind, key, token string, by uuid.UUID) (changeset.BranchItem, error) {
+func (f *fakeBranches) Rebase(_ context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.rebases = append(f.rebases, rebaseCall{Kind: kind, Key: key, Token: token})
@@ -220,6 +222,9 @@ func (f *fakeBranches) Rebase(_ context.Context, id uuid.UUID, kind changeset.Ki
 		}
 		if token != it.Token() {
 			return changeset.BranchItem{}, &changeset.BranchStaleError{SavedBy: it.SavedBy}
+		}
+		if now, ok := f.liveTokens[string(kind)+":"+key]; ok && now != seenLive {
+			return changeset.BranchItem{}, changeset.ErrLiveMoved
 		}
 		list[i].Rev++
 		list[i].BaseToken = "rebased"

@@ -112,6 +112,8 @@ var (
 	ErrBranchClosed = errors.New("branch is not open")
 	// ErrLiveGone means the live object a branch item changes was deleted, so the item cannot be re-based on it.
 	ErrLiveGone = errors.New("the live object was deleted")
+	// ErrLiveMoved means the live object changed after the version the person compared the branch item with.
+	ErrLiveMoved = errors.New("the live object changed since it was read")
 	// ErrQuotaExceeded means the changeset holds as many items or bytes as it may.
 	ErrQuotaExceeded = errors.New("changeset quota exceeded")
 

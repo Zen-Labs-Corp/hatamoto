@@ -63,7 +63,7 @@ func TestBranchPageConflictView(t *testing.T) {
 	based := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
 	items[0].BasedAt = &based
 	fake.conflicts[b.ID] = []changeset.BranchConflict{
-		{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}},
+		{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}, LiveToken: "v5"},
 		{ItemID: 5, Kind: changeset.KindEntity, Key: newKeyPrefix + fid(70).String(), Reasons: []changeset.ConflictReason{changeset.ConflictURLTaken}, ClashID: fid(11).String()},
 	}
 	groups, n, err := c.a.branchPage(httptest.NewRequest("GET", "/", nil), b, items)
@@ -73,6 +73,9 @@ func TestBranchPageConflictView(t *testing.T) {
 	changed, taken := groups[0].Items[0], groups[0].Items[1]
 	if changed.Conflict == nil || changed.Conflict.Label != "Changed on live since 3 Dec 2026" || !changed.Conflict.CanKeep || !changed.Open {
 		t.Errorf("changed item conflict = %+v", changed.Conflict)
+	}
+	if changed.Conflict.LiveToken != "v5" {
+		t.Errorf("live token = %q, want the compared one", changed.Conflict.LiveToken)
 	}
 	if want := "/admin/branches/" + b.ID.String() + "/items/1/keep"; changed.Conflict.KeepAction != want {
 		t.Errorf("keep action = %q, want %q", changed.Conflict.KeepAction, want)

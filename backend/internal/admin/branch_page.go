@@ -107,6 +107,8 @@ type branchConflictView struct {
 	// CanKeep is false when keeping the branch version cannot work: the URL is taken or the live object is gone.
 	CanKeep                bool
 	KeepAction, TakeAction string
+	// LiveToken is the live version the page compared; Keep branch posts it back.
+	LiveToken string
 	// CanAct is false when the person may not keep or drop the item; the page then shows no actions.
 	CanAct bool
 	// TakeConfirm is the text Take live asks the person to confirm.
@@ -306,7 +308,7 @@ func (a *Admin) buildConflictView(r *http.Request, b *branch.Branch, it changese
 	}
 	base := a.adminPath + "/branches/" + b.ID.String() + "/items/" + strconv.FormatInt(it.ID, 10)
 	allowed, _ := a.mayActOnBranchItem(r.Context(), it)
-	v := &branchConflictView{CanAct: allowed, CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), KeepAction: base + "/keep", TakeAction: base + "/take-live",
+	v := &branchConflictView{CanAct: allowed, CanKeep: !has(changeset.ConflictURLTaken) && !has(changeset.ConflictLiveGone), LiveToken: c.LiveToken, KeepAction: base + "/keep", TakeAction: base + "/take-live",
 		TakeConfirm: a.T(r, msgBranchTakeConfirm, i18n.Arg{Name: "label", Value: a.branchItemLabel(it)})}
 	switch {
 	case has(changeset.ConflictLiveGone):

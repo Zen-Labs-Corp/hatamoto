@@ -11,10 +11,11 @@ import (
 // RebaseBranchItem re-bases the item of kind for key on live as it is now
 // (Keep branch): its BaseToken becomes the live token, its fingerprint the
 // live type's, BasedAt now, and its revision goes up. The payload stays.
-// token is the revision the person saw. It is ErrNotFound when there is no
+// token is the revision the person saw and seenLive the live token the page compared against; the item is
+// re-based only when live still has that token. It is ErrNotFound when there is no
 // item, ErrInvalidItem for an object new on the branch, ErrLiveGone when live
-// was deleted, and a *BranchStaleError when the item moved.
-func (e *Engine) RebaseBranchItem(ctx context.Context, csID int64, kind Kind, key, token string, by uuid.UUID) (BranchItem, error) {
+// was deleted, ErrLiveMoved when live is no longer at seenLive, and a *BranchStaleError when the item moved.
+func (e *Engine) RebaseBranchItem(ctx context.Context, csID int64, kind Kind, key, token, seenLive string, by uuid.UUID) (BranchItem, error) {
 	var out BranchItem
 	err := e.DB.WithTx(ctx, func(tx pgx.Tx) error {
 		if _, err := lockOpenBranch(ctx, tx, csID); err != nil {
@@ -43,6 +44,9 @@ func (e *Engine) RebaseBranchItem(ctx context.Context, csID int64, kind Kind, ke
 		}
 		if live == "" {
 			return ErrLiveGone
+		}
+		if live != seenLive {
+			return ErrLiveMoved
 		}
 		fp, err := itemFingerprint(ctx, tx, Item{Kind: it.Kind, Op: it.Op, TargetID: it.TargetID, Payload: it.Payload})
 		if err != nil {

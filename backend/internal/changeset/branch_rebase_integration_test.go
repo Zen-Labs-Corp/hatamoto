@@ -25,10 +25,17 @@ func TestRebaseBranchItemKeepsPayload(t *testing.T) {
 	if c := f.branchConflictFor(cs, id); !f.hasReason(c, ConflictLiveChanged) {
 		t.Fatalf("conflict = %+v, want live_changed", c)
 	}
-	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, "9", by); !errors.Is(err, ErrBranchStale) {
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, "9", f.entityToken(id), by); !errors.Is(err, ErrBranchStale) {
 		t.Fatalf("stale token error = %v", err)
 	}
-	b, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, a.Token(), by)
+	seen := f.entityToken(id)
+	if _, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_entities SET version = version + 1, updated_at = now() WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, a.Token(), seen, by); !errors.Is(err, ErrLiveMoved) {
+		t.Fatalf("live moved after the compare: error = %v, want ErrLiveMoved", err)
+	}
+	b, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, a.Token(), f.entityToken(id), by)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,10 +57,10 @@ func TestRebaseBranchItemKeepsPayload(t *testing.T) {
 	if _, err := f.db.Pool().Exec(f.ctx, `DELETE FROM hatamoto_entities WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, b.Token(), by); !errors.Is(err, ErrLiveGone) {
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, id, b.Token(), "", by); !errors.Is(err, ErrLiveGone) {
 		t.Fatalf("deleted live error = %v, want ErrLiveGone", err)
 	}
-	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, uuid.NewString(), "1", by); !errors.Is(err, ErrNotFound) {
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, uuid.NewString(), "1", "", by); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("no item error = %v, want ErrNotFound", err)
 	}
 }
@@ -66,13 +73,13 @@ func TestRebaseBranchItemRefusesNewAndClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, "n-"+f.tag, n.Token(), by); !errors.Is(err, ErrInvalidItem) {
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, "n-"+f.tag, n.Token(), "", by); !errors.Is(err, ErrInvalidItem) {
 		t.Fatalf("new item error = %v, want ErrInvalidItem", err)
 	}
 	if _, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_branches SET status = 'discarded' WHERE changeset_id = $1`, cs); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, "n-"+f.tag, n.Token(), by); !errors.Is(err, ErrBranchClosed) {
+	if _, err := f.eng.RebaseBranchItem(f.ctx, cs, KindEntity, "n-"+f.tag, n.Token(), "", by); !errors.Is(err, ErrBranchClosed) {
 		t.Fatalf("closed error = %v, want ErrBranchClosed", err)
 	}
 }
@@ -92,7 +99,7 @@ func TestRebaseBranchItemSettingsKey(t *testing.T) {
 	if c := f.branchConflictFor(cs, site); !f.hasReason(c, ConflictLiveChanged) {
 		t.Fatalf("conflict = %+v, want live_changed", c)
 	}
-	b, err := f.eng.RebaseBranchItem(f.ctx, cs, KindSiteSettings, site, a.Token(), by)
+	b, err := f.eng.RebaseBranchItem(f.ctx, cs, KindSiteSettings, site, a.Token(), f.liveSettingToken(KindSiteSettings, site), by)
 	if err != nil {
 		t.Fatal(err)
 	}

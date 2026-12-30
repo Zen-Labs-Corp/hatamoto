@@ -215,7 +215,7 @@ func TestStoreConflictsOnlyOpen(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Reasons[0] != changeset.ConflictLiveChanged {
 		t.Fatalf("conflicts = %+v (%v), want one live_changed", list, err)
 	}
-	kept, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), saved.Token(), owner)
+	kept, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), saved.Token(), list[0].LiveToken, owner)
 	if err != nil || kept.Rev != saved.Rev+1 {
 		t.Fatalf("rebase = %+v (%v)", kept, err)
 	}
@@ -228,7 +228,7 @@ func TestStoreConflictsOnlyOpen(t *testing.T) {
 	if list, err := s.Conflicts(ctx, b.ID); err != nil || list != nil {
 		t.Fatalf("conflicts of a merged branch = %v (%v), want nil", list, err)
 	}
-	if _, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), kept.Token(), owner); !errors.Is(err, ErrNotOpen) {
+	if _, err := s.Rebase(ctx, b.ID, changeset.KindEntity, entityID.String(), kept.Token(), "", owner); !errors.Is(err, ErrNotOpen) {
 		t.Fatalf("rebase on a merged branch = %v, want ErrNotOpen", err)
 	}
 }

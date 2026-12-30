@@ -476,6 +476,10 @@
       "text": "Keep branch"
     },
     {
+      "id": "admin.branch.keep_live_moved",
+      "text": "Live changed again. Review the new live version before you decide."
+    },
+    {
       "id": "admin.branch.keep_not_found",
       "text": "That branch could not be found."
     },

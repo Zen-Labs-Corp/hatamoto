@@ -197,7 +197,7 @@ func (s *Store) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.Branch
 
 // Rebase re-bases one item of an open branch on live (Keep branch; see
 // changeset.Engine.RebaseBranchItem).
-func (s *Store) Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token string, by uuid.UUID) (changeset.BranchItem, error) {
+func (s *Store) Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error) {
 	b, err := s.Get(ctx, id)
 	if err != nil {
 		return changeset.BranchItem{}, err
@@ -205,7 +205,7 @@ func (s *Store) Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, k
 	if b.Status != StatusOpen {
 		return changeset.BranchItem{}, ErrNotOpen
 	}
-	return s.Engine.RebaseBranchItem(ctx, b.ChangesetID, kind, key, token, by)
+	return s.Engine.RebaseBranchItem(ctx, b.ChangesetID, kind, key, token, seenLive, by)
 }
 
 // LiveSetting is the live value of a settings key (see

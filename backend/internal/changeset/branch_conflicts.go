@@ -35,6 +35,8 @@ type BranchConflict struct {
 	Reasons []ConflictReason
 	// ClashID is the live entry holding the URL, for ConflictURLTaken.
 	ClashID string
+	// LiveToken is the live token the item was compared with, "" when none was read. Keep branch posts it back.
+	LiveToken string
 }
 
 // BranchConflicts lists the items of the branch changeset csID that conflict
@@ -66,6 +68,7 @@ func (e *Engine) BranchConflicts(ctx context.Context, csID int64) ([]BranchConfl
 			c.Key = it.SourceKey
 		}
 		if tok, ok := live[it.ID]; ok && it.BaseToken != "" {
+			c.LiveToken = tok
 			switch {
 			case tok == "":
 				c.Reasons = append(c.Reasons, ConflictLiveGone)
