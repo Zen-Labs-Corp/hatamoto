@@ -114,51 +114,78 @@ type Pattern struct {
 	segments []Segment
 }
 
-// Parse validates and parses a pattern.
+// PatternError is a pattern Parse refuses. Code names the rule so a caller can
+// word it in its own language; Arg is the segment or token the message names
+// ("" when none). Error() reads `invalid url pattern "<pattern>": <message>`,
+// and errors.Is(err, ErrInvalidPattern) holds.
+type PatternError struct {
+	Pattern, Code, Arg string
+	msg                string
+}
+
+func (e *PatternError) Error() string {
+	return fmt.Sprintf("%v %q: %s", ErrInvalidPattern, e.Pattern, e.msg)
+}
+
+func (e *PatternError) Unwrap() error { return ErrInvalidPattern }
+
+// Codes of PatternError.
+const (
+	PatternStartSlash     = "start_slash"
+	PatternNeedsToken     = "needs_token" // "/" alone, or neither {slug} nor {path}
+	PatternEmptySegment   = "empty_segment"
+	PatternBadSegment     = "bad_segment"     // Arg: the segment
+	PatternDuplicateToken = "duplicate_token" // Arg: the token
+	PatternTokenNotLast   = "token_not_last"  // Arg: the token
+	PatternSlugAndPath    = "slug_and_path"
+	PatternParentWithPath = "parent_with_path"
+)
+
+// Parse validates and parses a pattern. A failure is a *PatternError.
 func Parse(pattern string) (*Pattern, error) {
-	fail := func(format string, a ...any) (*Pattern, error) {
-		return nil, fmt.Errorf("%w %q: %s", ErrInvalidPattern, pattern, fmt.Sprintf(format, a...))
+	fail := func(code, arg, format string, a ...any) (*Pattern, error) {
+		return nil, &PatternError{Pattern: pattern, Code: code, Arg: arg, msg: fmt.Sprintf(format, a...)}
 	}
 	if !strings.HasPrefix(pattern, "/") {
-		return fail("must start with '/'")
+		return fail(PatternStartSlash, "", "must start with '/'")
 	}
 	if pattern == "/" {
-		return fail("must contain {slug} or {path}")
+		return fail(PatternNeedsToken, "", "must contain {slug} or {path}")
 	}
 	parts := strings.Split(pattern[1:], "/")
 	p := &Pattern{raw: pattern, segments: make([]Segment, 0, len(parts))}
 	seen := map[Token]bool{}
 	for i, part := range parts {
 		if part == "" {
-			return fail("empty segment")
+			return fail(PatternEmptySegment, "", "empty segment")
 		}
 		var seg Segment
 		if tok, ok := tokenNames[part]; ok {
 			seg.Token = tok
 		} else {
 			if strings.ContainsAny(part, "{}") {
-				return fail("segment %q: tokens must be a whole segment and one of {parent}, {slug}, {path}, {year}, {month}, {day}", part)
+				return fail(PatternBadSegment, part, "segment %q: tokens must be a whole segment and one of {parent}, {slug}, {path}, {year}, {month}, {day}", part)
 			}
 			seg.Literal = part
 		}
 		if seg.Token != TokenNone {
 			if seen[seg.Token] {
-				return fail("duplicate token %s", seg.Token)
+				return fail(PatternDuplicateToken, seg.Token.String(), "duplicate token %s", seg.Token)
 			}
 			seen[seg.Token] = true
 		}
 		if (seg.Token == TokenSlug || seg.Token == TokenPath) && i != len(parts)-1 {
-			return fail("%s must be the last segment", seg.Token)
+			return fail(PatternTokenNotLast, seg.Token.String(), "%s must be the last segment", seg.Token)
 		}
 		p.segments = append(p.segments, seg)
 	}
 	switch {
 	case seen[TokenSlug] && seen[TokenPath]:
-		return fail("use {slug} or {path}, not both")
+		return fail(PatternSlugAndPath, "", "use {slug} or {path}, not both")
 	case !seen[TokenSlug] && !seen[TokenPath]:
-		return fail("must contain {slug} or {path}")
+		return fail(PatternNeedsToken, "", "must contain {slug} or {path}")
 	case seen[TokenPath] && seen[TokenParent]:
-		return fail("{parent} is redundant with {path}")
+		return fail(PatternParentWithPath, "", "{parent} is redundant with {path}")
 	}
 	return p, nil
 }
