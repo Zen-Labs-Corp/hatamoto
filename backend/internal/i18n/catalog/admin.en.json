@@ -11666,6 +11666,10 @@
       "text": "No match"
     },
     {
+      "id": "admin.versions.back",
+      "text": "Back to versions"
+    },
+    {
       "id": "admin.versions.back_details",
       "text": "Back to details"
     },
@@ -11676,6 +11680,10 @@
     {
       "id": "admin.versions.change_in",
       "text": "Change this in"
+    },
+    {
+      "id": "admin.versions.col_details",
+      "text": "Details"
     },
     {
       "id": "admin.versions.col_saved",
@@ -11698,8 +11706,24 @@
       "text": "Compare with current"
     },
     {
+      "id": "admin.versions.compare_title",
+      "text": "Compare {from} and {to}"
+    },
+    {
       "id": "admin.versions.compare_versions",
       "text": "Compare versions"
+    },
+    {
+      "id": "admin.versions.comparing",
+      "text": "Comparing {from} → {to}"
+    },
+    {
+      "id": "admin.versions.content_aria",
+      "text": "Content of this version"
+    },
+    {
+      "id": "admin.versions.content_caption",
+      "text": "Content of {label}"
     },
     {
       "id": "admin.versions.created",
@@ -11708,6 +11732,38 @@
     {
       "id": "admin.versions.current",
       "text": "Current"
+    },
+    {
+      "id": "admin.versions.detail_changed",
+      "text": "{name}: “{old}” → “{new}”"
+    },
+    {
+      "id": "admin.versions.detail_cleared",
+      "text": "{name}: cleared (was “{value}”)"
+    },
+    {
+      "id": "admin.versions.detail_data",
+      "text": "data {key}"
+    },
+    {
+      "id": "admin.versions.detail_set",
+      "text": "{name}: set to “{value}”"
+    },
+    {
+      "id": "admin.versions.detail_style",
+      "text": "style {key}"
+    },
+    {
+      "id": "admin.versions.detail_type",
+      "text": "Type: {from} → {to}"
+    },
+    {
+      "id": "admin.versions.differences",
+      "text": "Differences"
+    },
+    {
+      "id": "admin.versions.differences_caption",
+      "text": "Differences between {from} and {to}"
     },
     {
       "id": "admin.versions.earlier",
@@ -11722,8 +11778,32 @@
       "text": "No earlier versions"
     },
     {
+      "id": "admin.versions.empty_version_body",
+      "text": "Nothing was saved in this version."
+    },
+    {
+      "id": "admin.versions.empty_version_title",
+      "text": "No content in this version"
+    },
+    {
+      "id": "admin.versions.gone",
+      "text": "That version no longer exists."
+    },
+    {
+      "id": "admin.versions.gone_one",
+      "text": "One of those versions no longer exists."
+    },
+    {
       "id": "admin.versions.history",
       "text": "History"
+    },
+    {
+      "id": "admin.versions.identical_body",
+      "text": "These two versions have the same content."
+    },
+    {
+      "id": "admin.versions.identical_title",
+      "text": "No differences"
     },
     {
       "id": "admin.versions.label",
@@ -11732,6 +11812,18 @@
     {
       "id": "admin.versions.label_current",
       "text": "v{version} (current)"
+    },
+    {
+      "id": "admin.versions.layout_caption",
+      "text": "Layout changes between {from} and {to}"
+    },
+    {
+      "id": "admin.versions.layout_changes",
+      "text": "Layout changes"
+    },
+    {
+      "id": "admin.versions.layout_note",
+      "text": "The layout of one version cannot be read as a layout diff."
     },
     {
       "id": "admin.versions.live",
@@ -11744,6 +11836,21 @@
     {
       "id": "admin.versions.load_fail",
       "text": "The versions could not be loaded."
+    },
+    {
+      "id": "admin.versions.more",
+      "text": "and {n} more changes.",
+      "plural": {
+        "one": "and {n} more change."
+      }
+    },
+    {
+      "id": "admin.versions.not_exist",
+      "text": "That version does not exist."
+    },
+    {
+      "id": "admin.versions.not_found",
+      "text": "Version not found"
     },
     {
       "id": "admin.versions.op_added",
@@ -11784,6 +11891,14 @@
       "text": "The content becomes version {version} again. The current content is kept as a new version, so nothing is lost."
     },
     {
+      "id": "admin.versions.restore_node",
+      "text": "Restore this node from v{version}"
+    },
+    {
+      "id": "admin.versions.restore_this",
+      "text": "Restore this version"
+    },
+    {
       "id": "admin.versions.restore_version",
       "text": "Restore version"
     },
@@ -11814,6 +11929,13 @@
       }
     },
     {
+      "id": "admin.versions.same",
+      "text": "{n} unchanged fields are not shown.",
+      "plural": {
+        "one": "{n} unchanged field is not shown."
+      }
+    },
+    {
       "id": "admin.versions.settings_publishing",
       "text": "Settings {sep} Publishing"
     },
@@ -11836,6 +11958,38 @@
     {
       "id": "admin.versions.tracker",
       "text": "Versions, oldest first"
+    },
+    {
+      "id": "admin.versions.version_heading",
+      "text": "Version {label}"
+    },
+    {
+      "id": "admin.versions.version_title",
+      "text": "Version {label} of {name}"
+    },
+    {
+      "id": "admin.versions.where_from",
+      "text": "from “{parent}”, position {pos}"
+    },
+    {
+      "id": "admin.versions.where_from_top",
+      "text": "from the top level, position {pos}"
+    },
+    {
+      "id": "admin.versions.where_in",
+      "text": "in “{parent}”, position {pos}"
+    },
+    {
+      "id": "admin.versions.where_in_top",
+      "text": "in the top level, position {pos}"
+    },
+    {
+      "id": "admin.versions.where_to",
+      "text": "to “{parent}”, position {pos}"
+    },
+    {
+      "id": "admin.versions.where_to_top",
+      "text": "to the top level, position {pos}"
     },
     {
       "id": "admin.versions.with",

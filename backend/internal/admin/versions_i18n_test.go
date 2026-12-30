@@ -2,6 +2,8 @@ package admin
 
 import (
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -125,6 +127,134 @@ func TestVersionsRuleFollowsUserLanguage(t *testing.T) {
 	} {
 		if got := versionsRule(l, c.keep, c.years); got != c.want {
 			t.Errorf("versionsRule(%d, %v) = %q, want %q", c.keep, c.years, got, c.want)
+		}
+	}
+}
+
+func TestVersionCompareFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	id := fid(11).String()
+	edit := func(c *contentRig) {
+		for _, s := range []string{"Second summary", "Third summary"} {
+			c.post("/admin/entities/"+id, url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"}, "attr.summary": {s}, "attr.featured": {"true"}, "_present.attr.featured": {"true"}})
+		}
+	}
+	en := newContentRig(t)
+	edit(en)
+	english := en.do("GET", "/admin/entities/"+id+"/versions/compare?from=1&to=0", "owner-token", nil, nil).Body.String()
+	m := regexp.MustCompile(`(\d+) unchanged fields? (?:is|are) not shown`).FindStringSubmatch(english)
+	if m == nil {
+		t.Fatal("the English page has no unchanged line")
+	}
+	same, _ := strconv.Atoi(m[1])
+
+	c, control := pseudoEditorRig(t, nil)
+	edit(c)
+	body := c.do("GET", "/admin/entities/"+id+"/versions/compare?from=1&to=0", "owner-token", nil, nil).Body.String()
+	v1 := i18n.Format(i18ntest.Pseudo("v{version}"), i18n.A("version", "1"))
+	v3 := i18n.Format(i18ntest.Pseudo("v{version} (current)"), i18n.A("version", "3"))
+	unchanged := "{n} unchanged fields are not shown."
+	if same == 1 {
+		unchanged = "{n} unchanged field is not shown."
+	}
+	for want, name := range map[string]string{
+		i18n.Format(i18ntest.Pseudo("Comparing {from} → {to}"), i18n.A("from", v1), i18n.A("to", v3)):             "the title",
+		i18n.Format(i18ntest.Pseudo("Compare {from} and {to}"), i18n.A("from", v1), i18n.A("to", v3)):             "the page title",
+		i18n.Format(i18ntest.Pseudo("Differences between {from} and {to}"), i18n.A("from", v1), i18n.A("to", v3)): "the caption",
+		i18n.Format(i18ntest.Pseudo(unchanged), i18n.N(same)):                                                     "the unchanged line",
+		i18ntest.Pseudo("Restore this version"):                                                                   "the restore button",
+		i18ntest.Pseudo("Back to versions"):                                                                       "the back button",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s %q", name, want)
+		}
+	}
+	wantOwn(t, body, control, "Differences")
+	wantAt(t, body, `<th scope="col">`, "Field", "</th>")
+
+	body = c.do("GET", "/admin/entities/"+id+"/versions/1", "owner-token", nil, nil).Body.String()
+	wantOwn(t, body, control, "Content of this version", "Back to versions", "Compare with current")
+	if want := i18n.Format(i18ntest.Pseudo("Version {label}"), i18n.A("label", v1)); !strings.Contains(body, want) {
+		t.Errorf("missing the heading %q", want)
+	}
+	if want := i18n.Format(i18ntest.Pseudo("Version {label} of {name}"), i18n.A("label", v1), i18n.A("name", "Alpha service")); !strings.Contains(body, want) {
+		t.Errorf("missing the page title %q", want)
+	}
+	wantAt(t, body, `<th scope="col">`, "Value", "</th>")
+
+	missing := c.do("GET", "/admin/entities/"+id+"/versions/42", "owner-token", nil, nil).Body.String()
+	wantAll(t, missing, "Version not found", "That version no longer exists.", "Back to versions")
+}
+
+func TestCompareLayoutFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	r := newVersionsRig(t)
+	pseudoDefault(t, r.rig)
+	body := r.compare(t, "2", "0")
+	v2 := i18n.Format(i18ntest.Pseudo("v{version}"), i18n.A("version", "2"))
+	v3 := i18n.Format(i18ntest.Pseudo("v{version} (current)"), i18n.A("version", "3"))
+	pos := func(n string) i18n.Arg { return i18n.A("pos", n) }
+	for name, want := range map[string]string{
+		"the caption":      i18n.Format(i18ntest.Pseudo("Layout changes between {from} and {to}"), i18n.A("from", v2), i18n.A("to", v3)),
+		"moved":            i18n.Format(i18ntest.Pseudo("to the top level, position {pos}"), pos("1")),
+		"added":            i18n.Format(i18ntest.Pseudo("in the top level, position {pos}"), pos("3")),
+		"removed":          i18n.Format(i18ntest.Pseudo("from the top level, position {pos}"), pos("2")),
+		"a detail":         i18n.Format(i18ntest.Pseudo("{name}: “{old}” → “{new}”"), i18n.A("name", "text"), i18n.A("old", "Welcome"), i18n.A("new", "Hello")),
+		"the node restore": i18n.Format(i18ntest.Pseudo("Restore this node from v{version}"), i18n.A("version", "2")),
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s %q", name, want)
+		}
+	}
+	wantAt(t, body, `<th scope="col">`, "Layout changes", "</th>")
+	wantAt(t, body, `<th scope="col">`, "Details", "</th>")
+	if strings.Contains(body, "position 1") || strings.Contains(body, "Restore this node") {
+		t.Error("English layout text leaked under a pack")
+	}
+}
+
+func TestCompareMoreFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	for _, extra := range []int{1, 3} {
+		r := newVersionsRig(t)
+		pseudoDefault(t, r.rig)
+		var nodes []string
+		for i := 0; i < 200+extra; i++ {
+			nodes = append(nodes, `{"id":"n-`+string(rune('a'+i/26))+string(rune('a'+i%26))+`","t":"text","p":{"text":"t"}}`)
+		}
+		r.setDoc(t, `{"v":2,"nodes":[`+strings.Join(nodes, ",")+`]}`)
+		r.setDoc(t, `{"v":2,"nodes":[]}`)
+		body := r.compare(t, "4", "0")
+		want := i18n.Format(i18ntest.Pseudo("and {n} more change"+map[bool]string{true: "", false: "s"}[extra == 1]+"."), i18n.N(extra))
+		if !strings.Contains(body, want) {
+			t.Errorf("more=%d: missing %q", extra, want)
+		}
+	}
+}
+
+func TestLayoutDetailsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	l := pseudoL(t)
+	got := fieldDetails(l, builder.NodeChange{TypeFrom: "text", T: "heading",
+		Props:  []builder.FieldChange{{Key: "a", Kind: builder.DiffAdded, New: "1"}, {Key: "b", Kind: builder.DiffRemoved, Old: "2"}},
+		Binds:  []builder.FieldChange{{Key: "k", Kind: builder.DiffChanged, Old: "x", New: "y"}},
+		Styles: []builder.FieldChange{{Key: "color", Kind: builder.DiffAdded, New: "red"}}})
+	data := i18n.Format(i18ntest.Pseudo("data {key}"), i18n.A("key", "k"))
+	style := i18n.Format(i18ntest.Pseudo("style {key}"), i18n.A("key", styleKeyTitle("color")))
+	want := []string{
+		i18n.Format(i18ntest.Pseudo("Type: {from} → {to}"), i18n.A("from", "text"), i18n.A("to", "heading")),
+		i18n.Format(i18ntest.Pseudo("{name}: set to “{value}”"), i18n.A("name", "a"), i18n.A("value", "1")),
+		i18n.Format(i18ntest.Pseudo("{name}: cleared (was “{value}”)"), i18n.A("name", "b"), i18n.A("value", "2")),
+		i18n.Format(i18ntest.Pseudo("{name}: set to “{value}”"), i18n.A("name", style), i18n.A("value", "red")),
+		i18n.Format(i18ntest.Pseudo("{name}: “{old}” → “{new}”"), i18n.A("name", data), i18n.A("old", "x"), i18n.A("new", "y")),
+	}
+	for i, w := range want {
+		if i >= len(got) || got[i] != w {
+			t.Errorf("detail %d = %v, want %q", i, got, w)
 		}
 	}
 }

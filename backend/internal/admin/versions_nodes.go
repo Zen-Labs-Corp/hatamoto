@@ -16,8 +16,23 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
-// layoutNote is shown when a version holds a layout the diff cannot read.
-const layoutNote = "The layout of one version cannot be read as a layout diff."
+// Layout rows of the compare screen: where a node is and what changed inside it.
+var (
+	msgVersionsLayoutNote   = i18n.AM("admin.versions.layout_note", "The layout of one version cannot be read as a layout diff.")
+	msgVersionsRestoreNode  = i18n.AM("admin.versions.restore_node", "Restore this node from v{version}")
+	msgVersionsWhereInTop   = i18n.AM("admin.versions.where_in_top", "in the top level, position {pos}")
+	msgVersionsWhereIn      = i18n.AM("admin.versions.where_in", "in “{parent}”, position {pos}")
+	msgVersionsWhereFromTop = i18n.AM("admin.versions.where_from_top", "from the top level, position {pos}")
+	msgVersionsWhereFrom    = i18n.AM("admin.versions.where_from", "from “{parent}”, position {pos}")
+	msgVersionsWhereToTop   = i18n.AM("admin.versions.where_to_top", "to the top level, position {pos}")
+	msgVersionsWhereTo      = i18n.AM("admin.versions.where_to", "to “{parent}”, position {pos}")
+	msgVersionsDetailType   = i18n.AM("admin.versions.detail_type", "Type: {from} → {to}")
+	msgVersionsDetailSet    = i18n.AM("admin.versions.detail_set", "{name}: set to “{value}”")
+	msgVersionsDetailClear  = i18n.AM("admin.versions.detail_cleared", "{name}: cleared (was “{value}”)")
+	msgVersionsDetailChange = i18n.AM("admin.versions.detail_changed", "{name}: “{old}” → “{new}”")
+	msgVersionsDetailStyle  = i18n.AM("admin.versions.detail_style", "style {key}")
+	msgVersionsDetailData   = i18n.AM("admin.versions.detail_data", "data {key}")
+)
 
 // layoutView is the "Layout changes" card of the compare screen.
 type layoutView struct {
@@ -40,15 +55,15 @@ type layoutRow struct {
 // a comparison that is not between two builder layouts (the flat table stays
 // as it was) and carries only a note when a layout cannot be read.
 func (a *Admin) layoutView(r *http.Request, e *entity.Entity, la, ra jsontext.Value, from, to int) *layoutView {
+	l := a.requestLocalizer(r)
 	ld, ls := builderDoc(&entity.Entity{Attributes: la})
 	rd, rs := builderDoc(&entity.Entity{Attributes: ra})
 	if ls == docNone || rs == docNone || ls == docLegacy || rs == docLegacy {
 		return nil
 	}
 	if ls == docBroken || rs == docBroken {
-		return &layoutView{Note: layoutNote}
+		return &layoutView{Note: l.T(msgVersionsLayoutNote)}
 	}
-	l := a.requestLocalizer(r)
 	fromN, toN := resolveVersion(e, from), resolveVersion(e, to)
 	canRestore := fromN < toN && fromN != e.Version && a.mayRestoreNodes(r, e)
 
@@ -70,14 +85,14 @@ func (a *Admin) layoutView(r *http.Request, e *entity.Entity, la, ra jsontext.Va
 				}
 				row.OpLabel = l.Plural(plural, c.Subtree+1)
 			}
-			row.Where = whereText(map[string]string{builder.DiffAdded: "in", builder.DiffRemoved: "from"}[c.Op], c)
+			row.Where = whereText(l, c)
 		case builder.DiffMoved:
-			row.Where = whereText("to", c)
+			row.Where = whereText(l, c)
 		}
-		row.Detail = fieldDetails(c)
+		row.Detail = fieldDetails(l, c)
 		if canRestore && c.Op != builder.DiffAdded {
 			row.RestoreAction = a.adminPath + fmt.Sprintf("/entities/%s/versions/%d/nodes/%s/restore", e.ID, fromN, url.PathEscape(c.ID))
-			row.RestoreLabel = fmt.Sprintf("Restore this node from v%d", fromN)
+			row.RestoreLabel = l.T(msgVersionsRestoreNode, i18n.A("version", strconv.Itoa(fromN)))
 		}
 		v.Rows = append(v.Rows, row)
 	}
@@ -146,30 +161,41 @@ func opBadge(op string) string {
 	return "warning"
 }
 
-// whereText says where a node is: "in the top level, position 3".
-func whereText(prep string, c builder.NodeChange) string {
-	place := "the top level"
-	if c.Parent != "" {
-		place = "“" + c.Parent + "”"
+// whereText says where a node is: "in the top level, position 3". Added nodes
+// are "in", removed ones "from" and moved ones "to" a place.
+func whereText(l i18n.Localizer, c builder.NodeChange) string {
+	top, parent := msgVersionsWhereToTop, msgVersionsWhereTo
+	switch c.Op {
+	case builder.DiffAdded:
+		top, parent = msgVersionsWhereInTop, msgVersionsWhereIn
+	case builder.DiffRemoved:
+		top, parent = msgVersionsWhereFromTop, msgVersionsWhereFrom
 	}
-	return fmt.Sprintf("%s %s, position %d", prep, place, c.Index+1)
+	pos := i18n.A("pos", strconv.Itoa(c.Index+1))
+	if c.Parent == "" {
+		return l.T(top, pos)
+	}
+	return l.T(parent, i18n.A("parent", c.Parent), pos)
 }
 
 // fieldDetails lists what changed inside a node as short sentences.
-func fieldDetails(c builder.NodeChange) []string {
+func fieldDetails(l i18n.Localizer, c builder.NodeChange) []string {
 	var out []string
 	if c.TypeFrom != "" {
-		out = append(out, fmt.Sprintf("Type: %s → %s", c.TypeFrom, c.T))
+		out = append(out, l.T(msgVersionsDetailType, i18n.A("from", c.TypeFrom), i18n.A("to", c.T)))
 	}
 	add := func(prefix string, fs []builder.FieldChange) {
 		for _, f := range fs {
-			name := prefix + f.Key
-			if prefix == "style " {
-				name = prefix + styleKeyTitle(f.Key)
+			name := f.Key
+			switch prefix {
+			case "style":
+				name = l.T(msgVersionsDetailStyle, i18n.A("key", styleKeyTitle(f.Key)))
+			case "data":
+				name = l.T(msgVersionsDetailData, i18n.A("key", f.Key))
 			}
 			if f.BP != "" {
 				bp := f.BP
-				if prefix == "style " {
+				if prefix == "style" {
 					bp = breakpointTitle(bp)
 				}
 				name = fmt.Sprintf("%s (%s)", name, bp)
@@ -177,11 +203,11 @@ func fieldDetails(c builder.NodeChange) []string {
 			var line string
 			switch f.Kind {
 			case builder.DiffAdded:
-				line = fmt.Sprintf("%s: set to %s", name, quote(f.New))
+				line = l.T(msgVersionsDetailSet, i18n.A("name", name), i18n.A("value", f.New))
 			case builder.DiffRemoved:
-				line = fmt.Sprintf("%s: cleared (was %s)", name, quote(f.Old))
+				line = l.T(msgVersionsDetailClear, i18n.A("name", name), i18n.A("value", f.Old))
 			default:
-				line = fmt.Sprintf("%s: %s → %s", name, quote(f.Old), quote(f.New))
+				line = l.T(msgVersionsDetailChange, i18n.A("name", name), i18n.A("old", f.Old), i18n.A("new", f.New))
 			}
 			if f.Note != "" {
 				line += " (" + f.Note + ")"
@@ -190,12 +216,10 @@ func fieldDetails(c builder.NodeChange) []string {
 		}
 	}
 	add("", c.Props)
-	add("style ", c.Styles)
-	add("data ", c.Binds)
+	add("style", c.Styles)
+	add("data", c.Binds)
 	return out
 }
-
-func quote(s string) string { return "“" + s + "”" }
 
 // dropPrefixes removes the field rows whose path is one of names or below it.
 func dropPrefixes(rows []diffRow, names ...string) []diffRow {

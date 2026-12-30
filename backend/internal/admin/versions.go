@@ -48,6 +48,17 @@ var (
 	msgVersionsRuleKeep       = i18n.AP("admin.versions.rule_keep", "Keeps the last {n} draft versions of each item.", "one", "Keeps the last {n} draft versions of each item.")
 	msgVersionsRuleForever    = i18n.AM("admin.versions.rule_forever", "Versions that were live are kept forever.")
 	msgVersionsRuleYears      = i18n.AP("admin.versions.rule_years", "Versions that were live are kept for {n} years.", "one", "Versions that were live are kept for {n} year.")
+
+	// Compare screen and version view.
+	msgVersionsNotFound    = i18n.AM("admin.versions.not_found", "Version not found")
+	msgVersionsGoneOne     = i18n.AM("admin.versions.gone_one", "One of those versions no longer exists.")
+	msgVersionsGone        = i18n.AM("admin.versions.gone", "That version no longer exists.")
+	msgVersionsBack        = i18n.AM("admin.versions.back", "Back to versions")
+	msgVersionsRestoreThis = i18n.AM("admin.versions.restore_this", "Restore this version")
+	msgVersionsCompareHead = i18n.AM("admin.versions.compare_title", "Compare {from} and {to}")
+	msgVersionsNotExist    = i18n.AM("admin.versions.not_exist", "That version does not exist.")
+	msgVersionsViewTitle   = i18n.AM("admin.versions.version_title", "Version {label} of {name}")
+	msgVersionsCompare     = i18n.AM("admin.versions.compare", "Compare")
 )
 
 type versionsData struct {
@@ -295,14 +306,15 @@ func clipValue(s string) string {
 
 // versionAttrs returns the attributes of version n (0 is the current one).
 func (a *Admin) versionAttrs(r *http.Request, e *entity.Entity, n int) (jsontext.Value, string, bool) {
+	l := a.requestLocalizer(r)
 	if n == 0 || n == e.Version {
-		return e.Attributes, fmt.Sprintf("v%d (current)", e.Version), true
+		return e.Attributes, versionLabel(l, e.Version, true), true
 	}
 	v, err := a.deps.Content.Entities.GetVersion(r.Context(), e.ID, n)
 	if err != nil {
 		return nil, "", false
 	}
-	return v.Attributes, fmt.Sprintf("v%d", n), true
+	return v.Attributes, versionLabel(l, n, false), true
 }
 
 func (a *Admin) handleVersionCompare(w http.ResponseWriter, r *http.Request) {
@@ -315,8 +327,9 @@ func (a *Admin) handleVersionCompare(w http.ResponseWriter, r *http.Request) {
 	la, ll, ok1 := a.versionAttrs(r, e, from)
 	ra, rl, ok2 := a.versionAttrs(r, e, to)
 	id := e.ID.String()
+	l := a.requestLocalizer(r)
 	if !ok1 || !ok2 {
-		a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "One of those versions no longer exists.", a.adminPath+"/entities/"+id+"/versions", "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsGoneOne, a.adminPath+"/entities/"+id+"/versions", msgVersionsBack)
 		return
 	}
 	rows, same := diffAttributes(la, ra)
@@ -324,13 +337,13 @@ func (a *Admin) handleVersionCompare(w http.ResponseWriter, r *http.Request) {
 	if layout != nil && layout.Diffed {
 		rows = dropPrefixes(rows, "page_doc", "page_sections")
 	}
-	actions := []ui.Button{{Label: "Back to versions", Href: a.adminPath + "/entities/" + id + "/versions"}}
+	actions := []ui.Button{{Label: l.T(msgVersionsBack), Href: a.adminPath + "/entities/" + id + "/versions"}}
 	if from > 0 && from != e.Version { // restoring the current content is a no-op
-		actions = append(actions, a.restoreButton(a.requestLocalizer(r), id, from, "Restore this version"))
+		actions = append(actions, a.restoreButton(l, id, from, l.T(msgVersionsRestoreThis)))
 	}
-	v := a.NewView(w, r, "Compare "+ll+" and "+rl)
+	v := a.NewView(w, r, l.T(msgVersionsCompareHead, i18n.A("from", ll), i18n.A("to", rl)))
 	v.Data = compareData{Name: e.Name, ID: id, FromLabel: ll, ToLabel: rl, Tabs: a.entityTabsFor(r.Context(), e, "versions"), Rows: rows, Same: same, Identical: len(rows) == 0 && (layout == nil || len(layout.Rows) == 0), Layout: layout, Actions: actions}
-	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: "Compare"})
+	v.Crumbs = a.entityCrumbs(l, e.Name, id, Crumb{Label: l.T(msgEntitiesTabVersions), Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: l.T(msgVersionsCompare)})
 	a.Render(w, r, http.StatusOK, "entities/compare", v)
 }
 
@@ -341,7 +354,7 @@ func (a *Admin) versionTarget(w http.ResponseWriter, r *http.Request) (*entity.E
 	}
 	n, err := strconv.Atoi(r.PathValue("version"))
 	if err != nil || n < 1 {
-		a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "That version does not exist.", a.adminPath+"/entities/"+e.ID.String()+"/versions", "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsNotExist, a.adminPath+"/entities/"+e.ID.String()+"/versions", msgVersionsBack)
 		return nil, 0, false
 	}
 	return e, n, true
@@ -418,8 +431,9 @@ func (a *Admin) handleVersionView(w http.ResponseWriter, r *http.Request) {
 	}
 	attrs, label, found := a.versionAttrs(r, e, n)
 	id := e.ID.String()
+	l := a.requestLocalizer(r)
 	if !found {
-		a.ErrorBack(w, r, http.StatusNotFound, "Version not found", "That version no longer exists.", a.adminPath+"/entities/"+id+"/versions", "Back to versions")
+		a.errorBackT(w, r, http.StatusNotFound, msgVersionsNotFound, msgVersionsGone, a.adminPath+"/entities/"+id+"/versions", msgVersionsBack)
 		return
 	}
 	var doc any
@@ -427,8 +441,8 @@ func (a *Admin) handleVersionView(w http.ResponseWriter, r *http.Request) {
 	flat := map[string]string{}
 	flatten("", doc, flat)
 	d := versionViewData{Name: e.Name, ID: id, Label: label, N: n, Tabs: a.entityTabsFor(r.Context(), e, "versions"), Actions: []ui.Button{
-		{Label: "Back to versions", Href: a.adminPath + "/entities/" + id + "/versions"},
-		{Label: "Compare with current", Href: a.adminPath + fmt.Sprintf("/entities/%s/versions/compare?from=%d&to=0", id, n)},
+		{Label: l.T(msgVersionsBack), Href: a.adminPath + "/entities/" + id + "/versions"},
+		{Label: l.T(msgVersionsCompareCurrent), Href: a.adminPath + fmt.Sprintf("/entities/%s/versions/compare?from=%d&to=0", id, n)},
 	}}
 	paths := make([]string, 0, len(flat))
 	for p := range flat {
@@ -438,9 +452,9 @@ func (a *Admin) handleVersionView(w http.ResponseWriter, r *http.Request) {
 	for _, p := range paths {
 		d.Fields = append(d.Fields, diffRow{Path: p, Left: clipValue(flat[p])})
 	}
-	v := a.NewView(w, r, "Version "+label+" of "+e.Name)
+	v := a.NewView(w, r, l.T(msgVersionsViewTitle, i18n.A("label", label), i18n.A("name", e.Name)))
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Versions", Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: label})
+	v.Crumbs = a.entityCrumbs(l, e.Name, id, Crumb{Label: l.T(msgEntitiesTabVersions), Href: a.adminPath + "/entities/" + id + "/versions"}, Crumb{Label: label})
 	a.Render(w, r, http.StatusOK, "entities/version", v)
 }
 
