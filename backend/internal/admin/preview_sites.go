@@ -64,6 +64,7 @@ func (a *Admin) mountPreviewSites(authed *httpx.Group) {
 	g.HandleFunc("GET "+previewSitesRel, a.handlePreviewSites)
 	g.HandleFunc("POST "+previewSitesRel, a.handlePreviewSiteCreate)
 	g.HandleFunc("POST "+previewSitesRel+"/{id}/revoke", a.handlePreviewSiteRevoke)
+	a.mountPreviewPins(g)
 }
 
 func (a *Admin) previewSitesHref() string { return a.adminPath + previewSitesRel }

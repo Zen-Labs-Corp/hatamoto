@@ -473,6 +473,8 @@ type Deps struct {
 	History HistoryReader
 	// PreviewSites stores shared preview links to the whole site; nil answers 404 on its pages and hides the top-bar control.
 	PreviewSites PreviewSiteStore
+	// PreviewPins stores the comments visitors pin on preview sites; nil answers 404 on the comments page and hides the Comments row action.
+	PreviewPins PreviewPinStore
 	// AsOfLink is the public address that opens the site as it was at at, then
 	// next; nil hides "View site on a date" and the "View site here" buttons.
 	AsOfLink func(at time.Time, next string) string
