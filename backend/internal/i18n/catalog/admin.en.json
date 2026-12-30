@@ -508,6 +508,26 @@
       "text": "Live"
     },
     {
+      "id": "admin.branch.live_now",
+      "text": "Live (now)"
+    },
+    {
+      "id": "admin.branch.live_now_col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.branch.live_now_col_live",
+      "text": "Live"
+    },
+    {
+      "id": "admin.branch.live_now_desc",
+      "text": "These fields have a different value on live than the one in this editor."
+    },
+    {
+      "id": "admin.branch.live_now_page",
+      "text": "Branch page"
+    },
+    {
       "id": "admin.branch.live_only",
       "text": "Switch to Live to change this."
     },

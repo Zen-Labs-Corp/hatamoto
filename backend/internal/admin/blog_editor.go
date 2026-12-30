@@ -643,6 +643,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 		d.Comments.CardID = "be-comments"
 	}
 	d.Usage = a.usagePanel(r, e, "be-usage")
+	d.BranchLive = a.branchLivePanel(r, e)
 	d.DeleteConfirm = withUsage(a.requestLocalizer(r), d.Usage, a.T(r, msgEntitiesDeleteConfirm))
 	if !e.UpdatedAt.IsZero() {
 		d.UpdatedAt = fmtDateTime(e.UpdatedAt.In(a.siteLocation(r.Context())))

@@ -1,0 +1,9 @@
+{{/* hm/branchlive: the Live (now) card of an entry editor on a branch (Data: V the page view, P a *branchLivePanel; nil renders nothing): the live value of each field the branch changes, and the conflict. */}}
+{{define "hm/branchlive"}}{{$v := .V}}{{with .P}}{{template "hm/card-start" (dict "ID" "branch-live" "Title" (tr $v "admin.branch.live_now"))}}
+{{with .Conflict}}<p><strong>{{.}}</strong></p>{{end}}
+{{if .Rows}}<details class="hm-disclosure" open><summary>{{tr $v "admin.branch.live_now_desc"}}</summary><div class="hm-disclosure__body"><div class="hm-table__scroll" role="region" aria-label="{{tr $v "admin.branch.live_now"}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $v "admin.branch.live_now"}}</caption>
+<thead><tr><th scope="col">{{tr $v "admin.branch.live_now_col_field"}}</th><th scope="col">{{tr $v "admin.branch.live_now_col_live"}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td></tr>
+{{end}}</tbody></table></div></div></details>{{end}}
+<p><a href="{{.BranchHref}}">{{tr $v "admin.branch.live_now_page"}}</a></p>
+{{template "hm/card-end"}}{{end}}{{end}}
