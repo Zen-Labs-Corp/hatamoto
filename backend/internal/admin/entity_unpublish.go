@@ -128,7 +128,7 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 		}
 		if err := st.ClearUnpublish(ctx, e.ID); err != nil {
 			if errors.Is(err, entity.ErrNotAllowed) {
-				return saveNote{text: sentence(err.Error())}
+				return saveNote{text: notAllowedSentence(a.requestLocalizer(r), err)}
 			}
 			a.logger().Error("clear scheduled unpublish failed", "err", err)
 			return saveNote{text: a.T(r, msgEntitiesUnpublishClearFail), failed: true}
@@ -148,7 +148,7 @@ func (a *Admin) saveUnpublish(r *http.Request, p *posted, e *entity.Entity, sche
 	}
 	if err := st.SetUnpublish(ctx, e.ID, at, f.UnpublishRedirect); err != nil {
 		if errors.Is(err, entity.ErrNotAllowed) {
-			return saveNote{text: sentence(err.Error())}
+			return saveNote{text: notAllowedSentence(a.requestLocalizer(r), err)}
 		}
 		a.logger().Error("schedule unpublish failed", "err", err)
 		return saveNote{text: a.T(r, msgEntitiesUnpublishSaveFail), failed: true}

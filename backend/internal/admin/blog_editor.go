@@ -636,7 +636,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 		d.Comments.CardID = "be-comments"
 	}
 	d.Usage = a.usagePanel(r, e, "be-usage")
-	d.DeleteConfirm = withUsage(d.Usage, a.T(r, msgEntitiesDeleteConfirm))
+	d.DeleteConfirm = withUsage(a.requestLocalizer(r), d.Usage, a.T(r, msgEntitiesDeleteConfirm))
 	if !e.UpdatedAt.IsZero() {
 		d.UpdatedAt = fmtDateTime(e.UpdatedAt.In(a.siteLocation(r.Context())))
 	}
@@ -801,7 +801,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 	}
 	updated.PublishedAt = e.PublishedAt
 	a.dropRecovery(r.Context(), actorID(r), e.ID)
-	msg, kind := "Saved.", "success"
+	msg, kind := a.T(r, msgEntitiesSaved), "success"
 	switch {
 	case e.Status == entity.StatusPublished && p.f.Status == string(entity.StatusPublished):
 		msg = "Updated."
@@ -909,7 +909,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrNotAllowed) {
-			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: sentence(err.Error())})
+			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(a.requestLocalizer(r), err)})
 			return
 		}
 		if errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrRejectedByPlugin) {

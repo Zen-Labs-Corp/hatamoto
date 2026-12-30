@@ -2,8 +2,10 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/authzctx"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/user"
@@ -215,16 +218,38 @@ func TestReviewEditorOffRendersAsBefore(t *testing.T) {
 	}
 }
 
-func TestEntityErrorTextForReview(t *testing.T) {
+func TestEntityErrorText(t *testing.T) {
 	t.Parallel()
 
 	for err, want := range map[error]string{
-		&entity.SentForReviewError{ChangesetID: 1}: "Sent for review.",
-		entity.ErrReviewUnsupported:                "this change cannot be sent for review.",
-		entity.ErrReviewHold:                       "the review policy refused the change.",
+		&entity.SentForReviewError{ChangesetID: 1}:                        "Sent for review.",
+		entity.ErrReviewPending:                                           "Another change to this entry is waiting for review.",
+		entity.ErrReviewUnsupported:                                       "this change cannot be sent for review.",
+		entity.ErrReviewHold:                                              "the review policy refused the change.",
+		entity.ErrHasChildren:                                             "it has child entities: move or delete them first.",
+		entity.ErrEntityNotFound:                                          "it no longer exists.",
+		entity.ErrSlugAlreadyExists:                                       "that slug is already used.",
+		entity.ErrParentCycle:                                             "the parent would make the entity its own ancestor.",
+		entity.ErrParentTooDeep:                                           "nesting would be too deep.",
+		entity.ErrParentNotFound:                                          "the parent no longer exists.",
+		entity.ErrAuthorNotFound:                                          "the author no longer exists.",
+		entity.ErrScheduleInPast:                                          "the scheduled time must be in the future.",
+		errors.New("unrelated"):                                           "something went wrong.",
+		fmt.Errorf("wrapped: %w", entity.ErrInvalidDoc):                   sentence(fmt.Errorf("wrapped: %w", entity.ErrInvalidDoc).Error()),
+		&entity.NotAllowedError{Action: authz.ActionEntityPublish}:        "you cannot publish this entry: an editor or reviewer can publish it.",
+		&entity.NotAllowedError{Action: authz.ActionEntityUpdate}:         "you cannot change this entry: authors edit their own content.",
+		&entity.NotAllowedError{Action: authz.ActionEntityCreate}:         "you cannot create entries.",
+		&entity.NotAllowedError{Action: authz.ActionEntityDelete}:         "you cannot delete this entry.",
+		&entity.NotAllowedError{Action: authz.ActionEntityUnpublish}:      "you cannot unpublish this entry.",
+		&entity.NotAllowedError{Action: authz.ActionEntityVersionRestore}: "you cannot restore versions of this entry.",
+		&entity.NotAllowedError{Action: authz.ActionEntityReviewRequest}:  "you cannot send this entry for review.",
+		&entity.NotAllowedError{Action: authz.Action("other")}:            "you cannot make this change.",
 	} {
-		if got := entityErrorText(err); got != want {
+		if got := entityErrorText(adminEnglish, err); got != want {
 			t.Errorf("entityErrorText(%v) = %q, want %q", err, got, want)
+		}
+		if got := notAllowedSentence(adminEnglish, err); errors.Is(err, entity.ErrNotAllowed) && got != sentence(err.Error()) {
+			t.Errorf("notAllowedSentence(%v) = %q, want %q", err, got, sentence(err.Error()))
 		}
 	}
 }
@@ -388,7 +413,7 @@ func TestReviewHoldIsAServerError(t *testing.T) {
 		t.Fatal("ErrReviewHold must not be a user-facing refusal")
 	}
 	f := &entityForm{Errors: map[string]string{}}
-	if (&Admin{}).entityFormError(nil, f, err) {
+	if (&Admin{}).entityFormError(httptest.NewRequest("GET", "/", nil), f, err) {
 		t.Fatalf("entityFormError took ErrReviewHold: %v", f.Errors)
 	}
 }

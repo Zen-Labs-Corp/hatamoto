@@ -79,3 +79,11 @@ func TestBulkCreateDraftsNothingCopiedIsAWarning(t *testing.T) {
 	has(t, body, "hm-flash--warning", "Nothing copied: all 2 already have a pt-BR copy.")
 	lacks(t, body, "0 drafts created", "hm-flash--success")
 }
+
+func TestBulkCreateDraftsNothingCopiedOneUnsupported(t *testing.T) {
+	t.Parallel()
+	c, cp := bulkCopyRig(t, "en", "pt-BR")
+	cp.errFor[fid(11)] = entity.ErrCopyUnsupported
+	rec := c.post("/admin/entities/bulk", url.Values{"action": {"copy:pt-BR"}, "id": {fid(11).String()}})
+	has(t, c.next(rec, "/admin/entities"), "Nothing copied: 1 already has a pt-BR copy or cannot be copied.")
+}

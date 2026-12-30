@@ -23,8 +23,9 @@ var (
 	msgEntitiesCopyFailed         = i18n.AP("admin.entities.copy_failed", "{n} failed.", "one", "{n} failed.")
 	msgEntitiesCopyFailedReason   = i18n.AP("admin.entities.copy_failed_reason", "{n} failed: {reason}", "one", "{n} failed: {reason}")
 	msgEntitiesCopyNone           = i18n.AM("admin.entities.copy_none", "Nothing copied: no pages were selected.")
-	msgEntitiesCopyNoneMixed      = i18n.AP("admin.entities.copy_none_mixed", "Nothing copied: {n} already have a {tag} copy or cannot be copied.", "one", "Nothing copied: {n} already have a {tag} copy or cannot be copied.")
+	msgEntitiesCopyNoneMixed      = i18n.AP("admin.entities.copy_none_mixed", "Nothing copied: {n} already have a {tag} copy or cannot be copied.", "one", "Nothing copied: {n} already has a {tag} copy or cannot be copied.")
 	msgEntitiesCopyNoneOne        = i18n.AM("admin.entities.copy_none_one", "Nothing copied: the page already has a {tag} copy.")
+	msgEntitiesCopyNoneOneEntry   = i18n.AM("admin.entities.copy_none_one_entry", "Nothing copied: the entry already has a {tag} copy.")
 	msgEntitiesCopyNoneAll        = i18n.AP("admin.entities.copy_none_all", "Nothing copied: all {n} already have a {tag} copy.", "one", "Nothing copied: all {n} already have a {tag} copy.")
 )
 
@@ -103,7 +104,7 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 		case err != nil:
 			failed++
 			if firstErr == "" {
-				firstErr = entityErrorText(err)
+				firstErr = entityErrorText(l, err)
 			}
 		default:
 			created++
@@ -117,7 +118,7 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 	var msg, kind string
 	switch {
 	case created == 0 && failed == 0:
-		msg, kind = nothingCopied(l, taken, unsupported, tag), "warning"
+		msg, kind = nothingCopied(l, taken, unsupported, tag, msgEntitiesCopyNoneOneEntry), "warning"
 	default:
 		msg, kind = l.Plural(msgEntitiesCopyCreated, created, i18n.A("tag", tag)), "success"
 		if skipped > 0 {
@@ -137,15 +138,17 @@ func (a *Admin) bulkCopy(w http.ResponseWriter, r *http.Request, action string, 
 }
 
 // nothingCopied is the flash of a run that made no copy and failed on none:
-// taken rows already had a copy in tag, other rows could not be copied.
-func nothingCopied(l i18n.Localizer, taken, other int, tag string) string {
+// taken rows already had a copy in tag, other rows could not be copied. oneID
+// is the sentence for a single taken row: the start page says "the page", the
+// list says "the entry".
+func nothingCopied(l i18n.Localizer, taken, other int, tag, oneID string) string {
 	switch n := taken + other; {
 	case n == 0:
 		return l.T(msgEntitiesCopyNone)
 	case other > 0:
 		return l.Plural(msgEntitiesCopyNoneMixed, n, i18n.A("tag", tag))
 	case taken == 1:
-		return l.T(msgEntitiesCopyNoneOne, i18n.A("tag", tag))
+		return l.T(oneID, i18n.A("tag", tag))
 	default:
 		return l.Plural(msgEntitiesCopyNoneAll, taken, i18n.A("tag", tag))
 	}

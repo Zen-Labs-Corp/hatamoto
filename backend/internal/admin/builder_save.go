@@ -307,9 +307,9 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		out.Sent, out.Note = true, a.ctxLocalizer(ctx).T(msgEntitiesReviewSentFlash)
 	case errors.Is(res.PublishErr, entity.ErrNotAllowed):
 		out.PublishRefused = res.PublishErr
-		out.Note = "Saved, but the page could not be published: " + entityErrorText(res.PublishErr)
+		out.Note = "Saved, but the page could not be published: " + entityErrorText(a.ctxLocalizer(ctx), res.PublishErr)
 	case res.PublishErr != nil:
-		out.Note = "Saved, but the page could not be published: " + entityErrorText(res.PublishErr)
+		out.Note = "Saved, but the page could not be published: " + entityErrorText(a.ctxLocalizer(ctx), res.PublishErr)
 	}
 	if op != opAutosave {
 		if n := len(parsed.LightboxUnnamed()); n > 0 {

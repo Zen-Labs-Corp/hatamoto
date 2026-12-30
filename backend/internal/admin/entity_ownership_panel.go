@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -48,10 +47,11 @@ func (a *Admin) ownershipPanel(r *http.Request, e *entity.Entity) *ownershipPane
 	if o == nil || o.State == changeset.OwnershipNone {
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	label := a.pluginLabel(o.Plugin)
 	p := &ownershipPanel{
 		CardID:    "own",
-		Title:     "Who owns this page",
+		Title:     l.T(msgEntitiesOwnTitle),
 		SourceKey: o.SourceKey,
 		ActionURL: a.adminPath + "/entities/" + e.ID.String() + "/origin",
 		FormID:    ownershipFormID,
@@ -59,19 +59,20 @@ func (a *Admin) ownershipPanel(r *http.Request, e *entity.Entity) *ownershipPane
 	zone := a.siteLocation(r.Context())
 	switch o.State {
 	case changeset.OwnershipTracked:
-		p.BadgeLabel, p.BadgeKind = "Imported, tracked by "+label, "warning"
-		p.Sentence = fmt.Sprintf("A later run of %s can update this page. Editing its text, link, parent, template or SEO makes it yours.", label)
+		p.BadgeLabel, p.BadgeKind = l.T(msgEntitiesOwnTrackedBadge, i18n.A("plugin", label)), "warning"
+		p.Sentence = l.T(msgEntitiesOwnTrackedSentence, i18n.A("plugin", label))
 	default:
-		p.BadgeLabel, p.BadgeKind = "Yours", "info"
-		p.Sentence = fmt.Sprintf("You edited this page on %s, so imports no longer change it.", fmtDate(e.UpdatedAt.In(zone)))
+		p.BadgeLabel, p.BadgeKind = l.T(msgEntitiesOwnYours), "info"
+		p.Sentence = l.T(msgEntitiesOwnYoursSentence, i18n.A("date", fmtDate(e.UpdatedAt.In(zone))))
 		if a.can(r.Context(), authz.ActionEntityHandback) {
-			p.ButtonLabel = "Let " + label + " track this again"
+			p.ButtonLabel = l.T(msgEntitiesOwnHandBackButton, i18n.A("plugin", label))
 		}
 	}
 	if o.ChangesetID > 0 {
-		p.LastLabel = "Changeset #" + strconv.FormatInt(o.ChangesetID, 10)
+		n := i18n.A("n", strconv.FormatInt(o.ChangesetID, 10))
+		p.LastLabel = l.T(msgEntitiesOwnChangeset, n)
 		if o.PublishedAt != nil {
-			p.LastLabel += ", " + fmtDate(o.PublishedAt.In(zone))
+			p.LastLabel = l.T(msgEntitiesOwnChangesetDated, n, i18n.A("date", fmtDate(o.PublishedAt.In(zone))))
 		}
 		// The changeset pages are the owner's.
 		if a.can(r.Context(), authz.ActionPluginChangesetReview) {
@@ -80,6 +81,18 @@ func (a *Admin) ownershipPanel(r *http.Request, e *entity.Entity) *ownershipPane
 	}
 	return p
 }
+
+// Admin text of the ownership card. {n} of the changeset is an id, not a count.
+var (
+	msgEntitiesOwnTitle           = i18n.AM("admin.entities.own_title", "Who owns this page")
+	msgEntitiesOwnTrackedBadge    = i18n.AM("admin.entities.own_tracked_badge", "Imported, tracked by {plugin}")
+	msgEntitiesOwnTrackedSentence = i18n.AM("admin.entities.own_tracked_sentence", "A later run of {plugin} can update this page. Editing its text, link, parent, template or SEO makes it yours.")
+	msgEntitiesOwnYours           = i18n.AM("admin.entities.own_yours", "Yours")
+	msgEntitiesOwnYoursSentence   = i18n.AM("admin.entities.own_yours_sentence", "You edited this page on {date}, so imports no longer change it.")
+	msgEntitiesOwnHandBackButton  = i18n.AM("admin.entities.own_hand_back_button", "Let {plugin} track this again")
+	msgEntitiesOwnChangeset       = i18n.AM("admin.entities.own_changeset", "Changeset #{n}")
+	msgEntitiesOwnChangesetDated  = i18n.AM("admin.entities.own_changeset_dated", "Changeset #{n}, {date}")
+)
 
 // Admin text of the sentence a save adds when it took a plugin's page over.
 var (

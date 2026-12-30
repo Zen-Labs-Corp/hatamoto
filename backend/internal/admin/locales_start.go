@@ -109,7 +109,7 @@ func (a *Admin) startWithCopies(r *http.Request, tag string) (msg, kind string) 
 		if skipped == 0 {
 			return "Nothing copied: the home page and the header menu have no pages to copy.", "warning"
 		}
-		return nothingCopied(a.requestLocalizer(r), taken, unsupported, tag), "warning"
+		return nothingCopied(a.requestLocalizer(r), taken, unsupported, tag, msgEntitiesCopyNoneOne), "warning"
 	}
 	msg = fmt.Sprintf("%d draft copies created", created)
 	if created == 1 {

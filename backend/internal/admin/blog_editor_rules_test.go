@@ -1,11 +1,14 @@
 package admin
 
 import (
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -70,4 +73,35 @@ func TestBlogEditorRules(t *testing.T) {
 			t.Errorf("name = %q, the refused save changed it", got.Name)
 		}
 	})
+}
+
+// A refused autosave answers in the writer's language, not the service's English.
+func TestBlogAutosaveRefusalFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	r := newBlogRig(t)
+	pseudoDefault(t, r.rig)
+	r.a.deps.Content.Entities = updateRefuses{EntityStore: r.a.deps.Content.Entities,
+		err: &entity.NotAllowedError{Action: authz.ActionEntityUpdate}}
+	rec := r.post(r.path()+"/autosave", url.Values{"version": {"1"}, "name": {"x"}})
+	want := i18ntest.Pseudo("you cannot change this entry: authors edit their own content")
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), want) {
+		t.Errorf("autosave = %d %s, want JSON 403 holding %q", rec.Code, rec.Body.String(), want)
+	}
+}
+
+// The save flash of the writing editor is the pack's "Saved.", so the note a
+// take-over adds is not glued to English.
+func TestBlogSaveFlashFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	r := newBlogRig(t)
+	pseudoDefault(t, r.rig)
+	f := r.form(t)
+	f.Set("_op", "save")
+	rec := r.post(r.path(), f)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("save = %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+	}
+	if got, want := flashText(t, rec), i18ntest.Pseudo("Saved."); got != want {
+		t.Errorf("save flash = %q, want %q", got, want)
+	}
 }

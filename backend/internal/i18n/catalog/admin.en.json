@@ -1040,6 +1040,13 @@
       }
     },
     {
+      "id": "admin.entities.bulk_usage",
+      "text": "{n} of the selected entries are used in {places}.",
+      "plural": {
+        "one": "{n} of the selected entry is used in {places}."
+      }
+    },
+    {
       "id": "admin.entities.caption_seo",
       "text": "{caption} SEO"
     },
@@ -1074,6 +1081,10 @@
     {
       "id": "admin.entities.choose_type",
       "text": "Choose a type"
+    },
+    {
+      "id": "admin.entities.copied",
+      "text": "Copied. This is a draft copy of “{name}”."
     },
     {
       "id": "admin.entities.copy_created",
@@ -1122,12 +1133,16 @@
       "id": "admin.entities.copy_none_mixed",
       "text": "Nothing copied: {n} already have a {tag} copy or cannot be copied.",
       "plural": {
-        "one": "Nothing copied: {n} already have a {tag} copy or cannot be copied."
+        "one": "Nothing copied: {n} already has a {tag} copy or cannot be copied."
       }
     },
     {
       "id": "admin.entities.copy_none_one",
       "text": "Nothing copied: the page already has a {tag} copy."
+    },
+    {
+      "id": "admin.entities.copy_none_one_entry",
+      "text": "Nothing copied: the entry already has a {tag} copy."
     },
     {
       "id": "admin.entities.copy_select",
@@ -1173,16 +1188,60 @@
       "text": "This entity and its version history will be deleted. This cannot be undone."
     },
     {
+      "id": "admin.entities.delete_confirm_entity",
+      "text": "The entity and its version history will be deleted. This cannot be undone."
+    },
+    {
       "id": "admin.entities.delete_entity",
       "text": "Delete entity"
+    },
+    {
+      "id": "admin.entities.delete_fail",
+      "text": "The entity could not be deleted."
     },
     {
       "id": "admin.entities.delete_named_confirm",
       "text": "“{name}” and its version history will be deleted. This cannot be undone."
     },
     {
+      "id": "admin.entities.delete_title_named",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.entities.deleted",
+      "text": "Entity deleted."
+    },
+    {
       "id": "admin.entities.done",
       "text": "Done"
+    },
+    {
+      "id": "admin.entities.draft_created",
+      "text": "Draft created. Start writing below."
+    },
+    {
+      "id": "admin.entities.draft_fail",
+      "text": "The draft could not be created: {reason}"
+    },
+    {
+      "id": "admin.entities.draft_type_body",
+      "text": "Choose a post or a page to start."
+    },
+    {
+      "id": "admin.entities.dup_fail",
+      "text": "The copy could not be created."
+    },
+    {
+      "id": "admin.entities.dup_fail_reason",
+      "text": "The copy could not be created: {reason}"
+    },
+    {
+      "id": "admin.entities.dup_no_name",
+      "text": "A copy could not be named: every copy address is already used. Rename or delete an older copy."
+    },
+    {
+      "id": "admin.entities.dup_unsupported",
+      "text": "This kind of entry cannot be duplicated."
     },
     {
       "id": "admin.entities.duplicate",
@@ -1205,6 +1264,10 @@
       "text": "No entities match"
     },
     {
+      "id": "admin.entities.entry_load_fail",
+      "text": "The entry could not be loaded."
+    },
+    {
       "id": "admin.entities.export_csv",
       "text": "Export CSV"
     },
@@ -1225,6 +1288,10 @@
       "text": "Change the generated address (untitled-...) under Details before publishing."
     },
     {
+      "id": "admin.entities.has_children",
+      "text": "That entity has child entities: move or delete them first."
+    },
+    {
       "id": "admin.entities.held_extras",
       "text": "A change to {what} cannot be sent for review yet. Put it back as it was to send your other changes; what you typed is kept below."
     },
@@ -1243,6 +1310,14 @@
     {
       "id": "admin.entities.held_unpublish",
       "text": "the scheduled unpublish"
+    },
+    {
+      "id": "admin.entities.invalid_status",
+      "text": "Invalid status"
+    },
+    {
+      "id": "admin.entities.invalid_status_body",
+      "text": "Choose published, draft or archived."
     },
     {
       "id": "admin.entities.list_desc",
@@ -1341,6 +1416,38 @@
       "text": "Add one below."
     },
     {
+      "id": "admin.entities.not_allowed_create",
+      "text": "you cannot create entries"
+    },
+    {
+      "id": "admin.entities.not_allowed_delete",
+      "text": "you cannot delete this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_other",
+      "text": "you cannot make this change"
+    },
+    {
+      "id": "admin.entities.not_allowed_publish",
+      "text": "you cannot publish this entry: an editor or reviewer can publish it"
+    },
+    {
+      "id": "admin.entities.not_allowed_restore",
+      "text": "you cannot restore versions of this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_review",
+      "text": "you cannot send this entry for review"
+    },
+    {
+      "id": "admin.entities.not_allowed_unpublish",
+      "text": "you cannot unpublish this entry"
+    },
+    {
+      "id": "admin.entities.not_allowed_update",
+      "text": "you cannot change this entry: authors edit their own content"
+    },
+    {
       "id": "admin.entities.not_found",
       "text": "Entity not found"
     },
@@ -1363,6 +1470,74 @@
     {
       "id": "admin.entities.open_change",
       "text": "Open the change"
+    },
+    {
+      "id": "admin.entities.own_already_tracked",
+      "text": "A plugin already tracks this page."
+    },
+    {
+      "id": "admin.entities.own_came_from",
+      "text": "Came from"
+    },
+    {
+      "id": "admin.entities.own_changeset",
+      "text": "Changeset #{n}"
+    },
+    {
+      "id": "admin.entities.own_changeset_dated",
+      "text": "Changeset #{n}, {date}"
+    },
+    {
+      "id": "admin.entities.own_hand_back_button",
+      "text": "Let {plugin} track this again"
+    },
+    {
+      "id": "admin.entities.own_hand_back_fail",
+      "text": "The page could not be handed back."
+    },
+    {
+      "id": "admin.entities.own_last_import",
+      "text": "Last import"
+    },
+    {
+      "id": "admin.entities.own_never_body",
+      "text": "Site settings, link structures, the home page, menu positions, the 404 page, robots and templates. Plugins can only suggest."
+    },
+    {
+      "id": "admin.entities.own_never_callout",
+      "text": "A prepared page whose link would clash with one of your pages, a core address or a reserved path is refused before it is staged. Your pages always win."
+    },
+    {
+      "id": "admin.entities.own_never_title",
+      "text": "Things a plugin can never own"
+    },
+    {
+      "id": "admin.entities.own_nothing_to_hand_back",
+      "text": "No plugin imported this page, so there is nothing to hand back."
+    },
+    {
+      "id": "admin.entities.own_title",
+      "text": "Who owns this page"
+    },
+    {
+      "id": "admin.entities.own_track_again",
+      "text": "{plugin} will track this page again."
+    },
+    {
+      "id": "admin.entities.own_tracked_badge",
+      "text": "Imported, tracked by {plugin}"
+    },
+    {
+      "id": "admin.entities.own_tracked_sentence",
+      "text": "A later run of {plugin} can update this page. Editing its text, link, parent, template or SEO makes it yours."
+    },
+    {
+      "id": "admin.entities.own_yours",
+      "text": "Yours"
+    },
+    {
+      "id": "admin.entities.own_yours_sentence",
+      "text": "You edited this page on {date}, so imports no longer change it."
     },
     {
       "id": "admin.entities.parent",
@@ -1419,6 +1594,54 @@
     {
       "id": "admin.entities.publishing_terms",
       "text": "Publishing and terms"
+    },
+    {
+      "id": "admin.entities.reason_author_gone",
+      "text": "the author no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_gone",
+      "text": "it no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_has_children",
+      "text": "it has child entities: move or delete them first."
+    },
+    {
+      "id": "admin.entities.reason_parent_cycle",
+      "text": "the parent would make the entity its own ancestor."
+    },
+    {
+      "id": "admin.entities.reason_parent_deep",
+      "text": "nesting would be too deep."
+    },
+    {
+      "id": "admin.entities.reason_parent_gone",
+      "text": "the parent no longer exists."
+    },
+    {
+      "id": "admin.entities.reason_review_hold",
+      "text": "the review policy refused the change."
+    },
+    {
+      "id": "admin.entities.reason_review_pending",
+      "text": "Another change to this entry is waiting for review."
+    },
+    {
+      "id": "admin.entities.reason_review_unsupported",
+      "text": "this change cannot be sent for review."
+    },
+    {
+      "id": "admin.entities.reason_schedule_past",
+      "text": "the scheduled time must be in the future."
+    },
+    {
+      "id": "admin.entities.reason_slug_taken",
+      "text": "that slug is already used."
+    },
+    {
+      "id": "admin.entities.reason_unknown",
+      "text": "something went wrong."
     },
     {
       "id": "admin.entities.reorder",
@@ -1543,6 +1766,22 @@
     {
       "id": "admin.entities.status_archived",
       "text": "Archived"
+    },
+    {
+      "id": "admin.entities.status_change_fail",
+      "text": "The status could not be changed."
+    },
+    {
+      "id": "admin.entities.status_changed_archived",
+      "text": "Status changed to archived."
+    },
+    {
+      "id": "admin.entities.status_changed_draft",
+      "text": "Status changed to draft."
+    },
+    {
+      "id": "admin.entities.status_changed_published",
+      "text": "Status changed to published."
     },
     {
       "id": "admin.entities.status_choose",
@@ -1723,6 +1962,68 @@
     {
       "id": "admin.entities.updated_to",
       "text": "Updated to"
+    },
+    {
+      "id": "admin.entities.usage_kind_menu",
+      "text": "Menu"
+    },
+    {
+      "id": "admin.entities.usage_kind_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.entities.usage_kind_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.entities.usage_list_last",
+      "text": "{list} and {last}"
+    },
+    {
+      "id": "admin.entities.usage_list_more",
+      "text": "{list} and {n} more",
+      "plural": {
+        "one": "{list} and {n} more"
+      }
+    },
+    {
+      "id": "admin.entities.usage_places",
+      "text": "{n} places",
+      "plural": {
+        "one": "{n} place"
+      }
+    },
+    {
+      "id": "admin.entities.usage_theme_settings",
+      "text": "Theme “{name}” settings"
+    },
+    {
+      "id": "admin.entities.used_in",
+      "text": "“{name}” is used in {n} places.",
+      "plural": {
+        "one": "“{name}” is used in {n} place."
+      }
+    },
+    {
+      "id": "admin.entities.used_in_list",
+      "text": "“{name}” is used in {n} places: {list}.",
+      "plural": {
+        "one": "“{name}” is used in {n} place: {list}."
+      }
+    },
+    {
+      "id": "admin.entities.used_total",
+      "text": "Used in {n} places.",
+      "plural": {
+        "one": "Used in {n} place."
+      }
+    },
+    {
+      "id": "admin.entities.used_total_list",
+      "text": "Used in {n} places: {list}.",
+      "plural": {
+        "one": "Used in {n} place: {list}."
+      }
     },
     {
       "id": "admin.entities.view_on_site",
