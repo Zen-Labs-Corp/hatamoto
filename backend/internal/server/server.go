@@ -346,6 +346,8 @@ type Server struct {
 	preview *themePreview
 	// asOf gates as-of (past) rendering; nil disables.
 	asOf *asOfGate
+	// branchView gates the branch view; nil without a secret, a session check or a branch store.
+	branchView *branchGate
 
 	// pluginSettings persists per-plugin settings (hatamoto_plugin_settings).
 	pluginSettings *pluginhost.SettingsStore

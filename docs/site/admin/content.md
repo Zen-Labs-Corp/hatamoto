@@ -79,6 +79,8 @@ Visitors open the link, type the password if there is one, and then browse the s
 
 If you are an owner viewing the site on a past date, that view wins and the bar says the preview is paused.
 
+A [branch](branches.md) has its own **Share preview link** on its Branch page, which shows the site with the branch applied.
+
 Open **Preview sites** (the link in the same panel) to see the list. **Revoke** stops a link at once, and anyone who opens it or has it open sees "This preview has ended". An hourly job deletes links an hour after they ended. There can be up to 20 active preview sites; the 21st asks you to revoke an old one first. A password allows 10 wrong tries per 15 minutes for each link.
 
 ### Reorder pages and posts

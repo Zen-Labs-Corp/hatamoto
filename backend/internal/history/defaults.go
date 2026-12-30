@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"sort"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -68,4 +70,34 @@ func literalDefaults(ctx context.Context, q queryer, tables []string) (Defaults,
 		return nil, fmt.Errorf("history defaults: %w", err)
 	}
 	return out, nil
+}
+
+// defaultColumns lists, sorted, the columns of cols whose default text is safe to splice
+// into SQL and that are not in skip. The checks are repeated here so a hand-built Defaults
+// cannot inject SQL.
+func defaultColumns(cols map[string]string, skip map[string]bool) []string {
+	var out []string
+	for c, expr := range cols {
+		if !skip[c] && columnName.MatchString(c) && literalDefault.MatchString(expr) {
+			out = append(out, c)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// DefaultsObject is a SQL expression that builds a jsonb object of the literal column
+// defaults of table in defs, to be merged under a patch before pg_catalog.jsonb_populate_record
+// types it as a new row. It is '{}'::jsonb when table has none. Only text that passes the
+// same checks RelationWith applies is spliced in.
+func DefaultsObject(table string, defs Defaults) string {
+	cols := defaultColumns(defs[table], nil)
+	if len(cols) == 0 {
+		return `'{}'::pg_catalog.jsonb`
+	}
+	parts := make([]string, 0, 2*len(cols))
+	for _, c := range cols {
+		parts = append(parts, `'`+c+`'`, `pg_catalog.to_jsonb(`+defs[table][c]+`)`)
+	}
+	return `pg_catalog.jsonb_build_object(` + strings.Join(parts, ", ") + `)`
 }

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // previewBar is what the visitor bar of a shared preview site shows.
@@ -12,6 +14,10 @@ type previewBar struct {
 	site    string
 	expires time.Time
 	loc     *time.Location
+	// branchID is the branch the preview link shows; nil for a link to the live site.
+	branchID *uuid.UUID
+	// includeDrafts is the link's drafts flag, passed on to the branch source.
+	includeDrafts bool
 }
 
 // previewBarStyle styles the bar. Inline, no script, no reference to admin CSS.

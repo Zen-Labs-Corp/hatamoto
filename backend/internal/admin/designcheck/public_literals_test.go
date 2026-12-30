@@ -53,6 +53,7 @@ var literalRows = []literalRow{
 	{"server/admin_content.go", "", "owner", "admin page preview, render switched off"},
 	{"server/adminaddr_seam.go", "", "owner", "admin address seam"},
 	{"server/asof_gate.go", "", "owner", "past view, owner/superadmin session only"},
+	{"server/branch_gate.go", "", "owner", "branch view entry, editor session only"},
 	{"server/consent_handlers.go", `={"error":"invalid_payload"}`, "api", "JSON body of the consent record POST, read by hm_consent.js, never shown"},
 	{"server/consent_handlers.go", `={"error":"unavailable"}`, "api", "JSON body of the consent record POST, read by hm_consent.js, never shown"},
 	{"server/demo.go", "", "owner", "demo write limits on admin writes"},

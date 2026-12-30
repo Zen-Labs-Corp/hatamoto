@@ -18,7 +18,12 @@ import (
 func branchRig(t *testing.T) (*rig, *fakeBranches, *branch.Branch) {
 	t.Helper()
 	fake, b := newFakeBranches("QA branch")
-	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	g := newRig(t, func(d *Deps) {
+		d.Branches = fake
+		d.BranchViewLink = func(id uuid.UUID, next string) string {
+			return "/-/branch?branch=" + id.String() + "&next=" + url.QueryEscape(next)
+		}
+	})
 	g.sessions.byToken["owner-token"].BranchID = &b.ID
 	return g, fake, b
 }

@@ -91,15 +91,41 @@
 </div>
 <form method="dialog" class="hm-dialog__foot"><button type="submit" class="hm-btn hm-btn--secondary"><span>Cancel</span></button><button type="submit" class="hm-btn hm-btn--primary" form="hm-branch-new-form"><span>Create branch</span></button></form>
 </div></dialog>
-</div></div>
+
+<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm" aria-expanded="false" aria-haspopup="dialog" popovertarget="hm-sharepreview"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Share a preview site</span></button>
+<form class="hm-popover-panel" popover id="hm-sharepreview" role="dialog" aria-labelledby="hm-sharepreview-title" method="post" action="/admin/preview-sites">
+<input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
+<header><h2 id="hm-sharepreview-title">Share a preview site</h2></header>
+<div class="hm-popover-panel__body">
+<div class="hm-field">
+<label class="hm-field__label" for="sharepreview-name">Name <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
+<input class="hm-field__control" type="text" id="sharepreview-name" name="name" required maxlength="120">
+</div>
+<fieldset class="hm-radiocards hm-radiocards--3"><legend class="hm-field__label">How long the link works</legend>
+<label class="hm-radiocard" for="sharepreview-lifetime-0"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-0" name="lifetime" value="1d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">1 day</span></span></label>
+<label class="hm-radiocard" for="sharepreview-lifetime-1"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-1" name="lifetime" value="7d" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">7 days</span></span></label>
+<label class="hm-radiocard" for="sharepreview-lifetime-2"><input class="hm-radiocard__input" type="radio" id="sharepreview-lifetime-2" name="lifetime" value="30d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">30 days</span></span></label>
+</fieldset>
+<div class="hm-field">
+<label class="hm-field__label" for="sharepreview-password">Password</label>
+<input class="hm-field__control" type="password" id="sharepreview-password" name="password" aria-describedby="sharepreview-password-help" autocomplete="new-password">
+<p class="hm-field__help" id="sharepreview-password-help">Optional. Visitors type it once.</p>
+</div>
+<div class="hm-field">
+<label class="hm-field__check hm-switch" for="sharepreview-drafts"><input class="hm-field__box" type="checkbox" role="switch" id="sharepreview-drafts" name="include_drafts" value="1" checked><span>Include drafts</span></label>
+</div>
+</div>
+<footer class="hm-card__foot hm-card__foot--plain"><button type="button" class="hm-btn hm-btn--secondary" popovertarget="hm-sharepreview" popovertargetaction="hide"><span>Cancel</span></button><a class="hm-btn hm-btn--secondary" href="/admin/preview-sites"><span>See all preview sites</span></a><button type="submit" class="hm-btn hm-btn--primary"><span>Create link</span></button></footer>
+</form></div></div>
 <main id="hm-main" class="hm-content">
 <div class="hm-page" data-width="wide">
 
 
 <header class="hm-pageheader">
 <div class="hm-pageheader__row"><div class="hm-pageheader__text"><div class="hm-pageheader__title"><h1>Spring sale</h1><span class="hm-badge hm-badge--success"><span class="hm-badge__dot" aria-hidden="true"></span>Open</span></div><div class="hm-pageheader__chips"><span class="hm-badge hm-badge--neutral hm-badge--plain">Owner: Owner Olga</span><span class="hm-badge hm-badge--neutral hm-badge--plain">Created 30 Dec 2026 10:00</span><span class="hm-badge hm-badge--neutral hm-badge--plain">2 changes</span></div></div>
-<div class="hm-row"></div></div>
+<div class="hm-row"><a class="hm-btn hm-btn--secondary" href="/admin/branches/00000000-0000-4000-8000-0000000000b1" data-hm-open="branch-preview-link"><svg class="hm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Share preview link</span></a></div></div>
 </header>
+
 <div class="hm-card hm-tablecard" id="branch-items">
 <div class="hm-table__scroll" role="region" aria-label="Changes on this branch" tabindex="0"><table class="hm-table hm-table--cards"><caption class="hm-visually-hidden">Changes on this branch</caption>
 <thead><tr><th scope="col" class="hm-col-title">Type</th><th scope="col">Object</th><th scope="col">Change</th><th scope="col">Saved by</th><th scope="col">Saved at</th></tr></thead>
@@ -109,6 +135,29 @@
 
 </div>
 <p><a href="/admin/branches">All branches</a></p>
+<dialog class="hm-dialog" id="branch-preview-link" aria-labelledby="branch-preview-link-title" aria-describedby="branch-preview-link-desc" data-hm-static>
+<div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="branch-preview-link-title">Share a preview link</h2>
+<p class="hm-muted" id="branch-preview-link-desc">Visitors see this branch, read-only, without signing in. The link is never cached or indexed.</p><div class="hm-dialog__body">
+<form id="branch-preview-link-form" method="post" action="/admin/branches/00000000-0000-4000-8000-0000000000b1/preview-link" class="hm-stack">
+<input type="hidden" name="_csrf" value="csrf-token-csrf-token-csrf-token-0123456789">
+<div class="hm-field">
+<label class="hm-field__label" for="branch-preview-link-name">Name <span class="hm-field__req"><span class="hm-visually-hidden">(</span>Required<span class="hm-visually-hidden">)</span></span></label>
+<input class="hm-field__control" type="text" id="branch-preview-link-name" name="name" value="Branch Spring sale" required maxlength="120">
+</div>
+<fieldset class="hm-radiocards hm-radiocards--3"><legend class="hm-field__label">How long the link works</legend>
+<label class="hm-radiocard" for="lifetime-0"><input class="hm-radiocard__input" type="radio" id="lifetime-0" name="lifetime" value="1d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">1 day</span></span></label>
+<label class="hm-radiocard" for="lifetime-1"><input class="hm-radiocard__input" type="radio" id="lifetime-1" name="lifetime" value="7d" checked><span class="hm-radiocard__body"><span class="hm-radiocard__title">7 days</span></span></label>
+<label class="hm-radiocard" for="lifetime-2"><input class="hm-radiocard__input" type="radio" id="lifetime-2" name="lifetime" value="30d"><span class="hm-radiocard__body"><span class="hm-radiocard__title">30 days</span></span></label>
+</fieldset>
+<div class="hm-field">
+<label class="hm-field__label" for="branch-preview-link-password">Password</label>
+<input class="hm-field__control" type="password" id="branch-preview-link-password" name="password" aria-describedby="branch-preview-link-password-help" autocomplete="new-password">
+<p class="hm-field__help" id="branch-preview-link-password-help">Optional. Visitors type it once.</p>
+</div>
+</form>
+</div>
+<form method="dialog" class="hm-dialog__foot"><button type="submit" class="hm-btn hm-btn--secondary"><span>Cancel</span></button><button type="submit" class="hm-btn hm-btn--primary" form="branch-preview-link-form"><span>Create link</span></button></form>
+</div></dialog>
 
 </div>
 </main>

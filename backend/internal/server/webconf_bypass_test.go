@@ -12,7 +12,7 @@ import (
 func TestWebconfBypassesTheServerCookies(t *testing.T) {
 	t.Parallel()
 	got := webconf.BypassCookies()
-	for _, c := range []string{previewCookie, asOfCookie, previewSiteCookie} {
+	for _, c := range []string{previewCookie, asOfCookie, previewSiteCookie, branchCookie} {
 		if !slices.Contains(got, c) {
 			t.Errorf("webconf.BypassCookies() = %v, lacks %q", got, c)
 		}

@@ -82,6 +82,41 @@ func TestCreateResolve(t *testing.T) {
 	}
 }
 
+func TestBranchID(t *testing.T) {
+	s, _ := fixture(t)
+	ctx := context.Background()
+	bid := uuid.New()
+	tok, x := create(t, s, CreateInput{BranchID: &bid})
+	if x.BranchID == nil || *x.BranchID != bid {
+		t.Fatalf("created branch = %v", x.BranchID)
+	}
+	got, _, err := s.Resolve(ctx, tok)
+	if err != nil || got.BranchID == nil || *got.BranchID != bid {
+		t.Fatalf("resolve branch = %+v %v", got, err)
+	}
+	if got, _, _ := s.Get(ctx, x.ID); got == nil || got.BranchID == nil || *got.BranchID != bid {
+		t.Fatalf("get branch = %+v", got)
+	}
+	_, live := create(t, s, CreateInput{})
+	if live.BranchID != nil {
+		t.Fatalf("live site branch = %v", live.BranchID)
+	}
+	list, err := s.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[uuid.UUID]*uuid.UUID{}
+	for _, l := range list {
+		seen[l.ID] = l.BranchID
+	}
+	if b := seen[x.ID]; b == nil || *b != bid {
+		t.Fatalf("list branch = %v", b)
+	}
+	if b, ok := seen[live.ID]; !ok || b != nil {
+		t.Fatalf("list live branch = %v %v", b, ok)
+	}
+}
+
 func TestPassword(t *testing.T) {
 	s, db := fixture(t)
 	ctx := context.Background()

@@ -70,6 +70,9 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.previewSiteGate == nil {
 		s.previewSiteGate = s.newPreviewSiteGate()
 	}
+	if s.branchView == nil {
+		s.branchView = s.newBranchGate()
+	}
 	h := s.newRenderHandlers(s.renderEngine, s.infra.Cache)
 	s.renderHandlers = h
 	overrideAssets(h.preview, s.asOf, s.renderEngine)
@@ -85,6 +88,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	var asOfEntry http.HandlerFunc
 	if s.asOf != nil {
 		asOfEntry = s.handleAsOfEntry
+	}
+	var branchEntry http.HandlerFunc
+	if s.branchView != nil {
+		branchEntry = s.handleBranchEntry
 	}
 	var previewPost, previewExit http.HandlerFunc
 	if s.previewSiteGate != nil {
@@ -128,6 +135,7 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		commentConfirm:     s.handleCommentConfirm,
 		commentSignIn:      s.handleCommentSignIn,
 		asOfEntry:          asOfEntry,
+		branchEntry:        branchEntry,
 		commentUnsubscribe: s.handleCommentUnsubscribe,
 		commentPost:        s.handleCommentPost,
 		commentEdit:        s.handleCommentEdit,
@@ -211,6 +219,8 @@ type renderRoutes struct {
 	commentSignIn http.HandlerFunc
 	// asOfEntry (optional) sets or clears the as-of cookie for owners.
 	asOfEntry http.HandlerFunc
+	// branchEntry (optional) sets or clears the branch view cookie for editors.
+	branchEntry http.HandlerFunc
 	// commentUnsubscribe (optional) serves the unsubscribe link of comment mail,
 	// /-/comments/unsubscribe/{token}: GET shows a button, POST (also the
 	// one-click request) turns the mail off. Mounted whether or not comments
@@ -323,6 +333,9 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 
 	if rt.asOfEntry != nil {
 		r.HandleFunc("GET "+asOfEntryPath, rt.asOfEntry)
+	}
+	if rt.branchEntry != nil {
+		r.HandleFunc("GET "+branchEntryPath, rt.branchEntry)
 	}
 
 	if rt.commentConfirm != nil {

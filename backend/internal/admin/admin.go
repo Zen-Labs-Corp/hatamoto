@@ -476,6 +476,8 @@ type Deps struct {
 	// AsOfLink is the public address that opens the site as it was at at, then
 	// next; nil hides "View site on a date" and the "View site here" buttons.
 	AsOfLink func(at time.Time, next string) string
+	// BranchViewLink is the public address that opens the site on branch id, then next; nil hides "View site" in the branch strip.
+	BranchViewLink func(id uuid.UUID, next string) string
 	// Branches is the branch store behind the branch switcher and the branch saves; nil turns branches off.
 	Branches BranchService
 	// AuditRetention saves how long audit entries are kept; nil hides the

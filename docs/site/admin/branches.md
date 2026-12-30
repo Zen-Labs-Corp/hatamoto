@@ -1,13 +1,13 @@
 ---
 title: Prepare changes on a branch
 nav_title: Branches
-description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it while the live site stays as it is, and switch back to Live.
+description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it (alt text and settings are not shown in View site yet) while the live site stays as it is, and switch back to Live.
 next: content.md, media-menus-redirects.md, roles-and-permissions.md
 ---
 
 In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was. A branch can also hold some site settings, which step 7 describes.
 
-Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. This release lets you prepare changes on a branch. Viewing the whole site as it would look on the branch, handling two people changing the same thing, and merging the branch into the live site come in later releases.
+Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. You can prepare changes on a branch and look at the whole site as it would be with them. Handling two people changing the same thing, and merging the branch into the live site, come in later releases.
 
 ## Before you start
 
@@ -39,9 +39,31 @@ Behind the scenes a branch is a **changeset**, a list of changes kept apart from
 8. Press **Switch to Live** in the strip, or choose **Live** in the switcher. The strip goes away and the admin shows the live site again. Your branch stays open. Choose it in the switcher to continue, or open **All branches** there to see every branch, its owner and how many changes it holds. **Show merged and discarded** adds the closed ones.
 :::
 
+## View the site on a branch
+
+Open the site as it would look with the branch applied, and share it with people who have no account.
+
+::: steps
+1. While you are on a branch, press **View site** in the strip. The site opens in a new tab with the branch applied: changed pages, new pages, menus, terms and redirects show as you saved them, and a page you deleted on the branch is gone.
+
+2. A bar at the top of every page says **Branch: Spring sale**, with a link back to the Branch page and **Exit branch view**. The view lasts 2 hours, and it ends sooner when you press **Exit branch view**, press **Switch to Live** in the admin or the branch is merged or discarded. Forms, comments and sign-in do nothing in this view.
+
+3. To show the branch to someone else, open the Branch page and press **Share preview link**. Give the link a name, pick 1, 7 or 30 days and, if you like, set a password. Copy the link from the page that opens: it is shown once. The person who owns the branch and any Owner can create links, if their role may share previews.
+:::
+
+A link ends when you revoke it, when it expires or when the branch is merged or discarded. Visitors then see "This preview has ended". Links are listed, and revoked, under **Preview sites**.
+
+Some things stay live in the branch view, because a branch cannot hold them yet:
+
+- term assignments, bylines, SEO settings and language overrides;
+- search, which shows live results and says so;
+- the sitemap, feeds, `robots.txt` and `llms.txt`, static export and IndexNow pings.
+
+Site and theme settings saved on a branch are not shown in the branch view yet. Menus placed in a page with the menu widget also show the live menu for now. The site header and footer menus show the branch.
+
 ## Check it worked
 
-Open the changed page in a private window. It shows the old title, and the menu on the site is the old menu. In the admin, switch back to the branch: the editor shows the new title and the **Branch page** lists both changes.
+Press **View site** in the strip and the changed page shows the new title. Open the changed page in a private window. It shows the old title, and the menu on the site is the old menu. In the admin, switch back to the branch: the editor shows the new title and the **Branch page** lists both changes.
 
 A site can have 20 open branches at most. At the limit, **New branch** shows "You have 20 open branches, the most a site can have." and creates nothing.
 

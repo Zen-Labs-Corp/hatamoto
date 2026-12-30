@@ -5,9 +5,11 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/admin/starter"
@@ -163,6 +165,15 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	}
 	if s.asOf != nil {
 		d.AsOfLink = s.asOfLink
+	}
+	// The branch gate is built here for the same reason: the strip's "View site" links to its entry route.
+	if s.branchView == nil && s.renderEngine != nil {
+		s.branchView = s.newBranchGate()
+	}
+	if s.branchView != nil {
+		d.BranchViewLink = func(id uuid.UUID, next string) string {
+			return branchEntryPath + "?" + branchParam + "=" + id.String() + "&next=" + url.QueryEscape(next)
+		}
 	}
 	if b := s.newBranchAdmin(); b != nil {
 		d.Branches = b

@@ -165,8 +165,12 @@ const asOfName = "hm_as_of"
 // already proxied.
 const previewSiteName = "hm_preview"
 
+// branchName is the cookie of an editor's branch view (server/branch_gate.go branchCookie).
+// Cookie-only; /-/branch is under the proxied /-/ prefix.
+const branchName = "hm_branch"
+
 // bypassCookies are the cookies that send any page to Hatamoto instead of the folder.
-var bypassCookies = []string{previewName, asOfName, previewSiteName}
+var bypassCookies = []string{previewName, asOfName, previewSiteName, branchName}
 
 // BypassCookies returns the cookie names the generated configs pass to Hatamoto.
 func BypassCookies() []string { return slices.Clone(bypassCookies) }

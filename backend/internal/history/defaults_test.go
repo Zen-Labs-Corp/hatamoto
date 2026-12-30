@@ -35,3 +35,22 @@ func TestLiteralDefaultColumnName(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultsObject(t *testing.T) {
+	if got := DefaultsObject("hatamoto_terms", nil); got != `'{}'::pg_catalog.jsonb` {
+		t.Errorf("no defaults = %s", got)
+	}
+	defs := Defaults{"hatamoto_terms": {
+		"seo":      `'{}'::jsonb`,
+		"locale":   `''::text`,
+		"origin":   `'owner'::text`,
+		"bad col":  `'x'`,
+		"injected": `'x'); DROP TABLE t; --`,
+		"call":     `now()`,
+	}}
+	got := DefaultsObject("hatamoto_terms", defs)
+	want := `pg_catalog.jsonb_build_object('locale', pg_catalog.to_jsonb(''::text), 'origin', pg_catalog.to_jsonb('owner'::text), 'seo', pg_catalog.to_jsonb('{}'::jsonb))`
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}

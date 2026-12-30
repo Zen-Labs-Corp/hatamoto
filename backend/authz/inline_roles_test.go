@@ -44,6 +44,7 @@ var inlineRoleAllow = []allowedInlineRole{
 	{"internal/pluginhost/routes.go", "roles = []string{\"owner\"}", "plugin manifest route roles default (SDK contract)"},
 	{"internal/mcpserver/server.go", "key.CreatorRole != \"owner\"", "error wording only: reached after authz denied, it cannot grant"},
 	{"internal/middleware/authz_subject.go", "roles := []string{\"owner\"}", "trace tag of the REST gate, derived from the default authorizer"},
+	{"internal/admin/branch_preview_link.go", "u.Role == string(user.RoleOwner) || b.OwnerID", "domain: the site owner or the branch owner may share a branch (the permission part asks authz.Can)"},
 	{"internal/oidcsignin/mapuser.go", "u.Role == \"owner\"", "domain: an identity-provider email never links to an existing owner account (target user)"},
 }
 

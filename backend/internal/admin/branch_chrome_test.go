@@ -47,3 +47,27 @@ func TestBranchStripOnEveryScreen(t *testing.T) {
 	}
 	compareGolden(t, "pages/shell-branch.html", normalizePage(body))
 }
+
+func TestBranchStripViewSite(t *testing.T) {
+	g, _, b := branchRig(t)
+	body := g.do(http.MethodGet, "/admin/profile", "owner-token", nil, nil).Body.String()
+	for _, want := range []string{
+		`href="/-/branch?branch=` + b.ID.String() + `&amp;next=%2F"`,
+		`target="_blank"`, `rel="noopener"`,
+		`aria-label="View site on this branch (opens in a new tab)"`, "View site",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("strip lacks %q", want)
+		}
+	}
+
+	fake, nb := newFakeBranches("No link")
+	off := newRig(t, func(d *Deps) { d.Branches = fake })
+	off.sessions.byToken["owner-token"].BranchID = &nb.ID
+	if body := off.do(http.MethodGet, "/admin/profile", "owner-token", nil, nil).Body.String(); !strings.Contains(body, "data-hm-branch-strip") || strings.Contains(body, "View site") {
+		t.Error("without BranchViewLink the strip must stay and hide View site")
+	}
+	if body := g.do(http.MethodGet, "/admin/profile", "editor-token", nil, nil).Body.String(); strings.Contains(body, "View site") {
+		t.Error("View site shown on Live")
+	}
+}

@@ -122,9 +122,16 @@ func TestBranchPagesGolden(t *testing.T) {
 		{ID: 2, Kind: changeset.KindEntity, Op: changeset.OpUpsert, SourceKey: "branch:00000000-0000-4000-8000-0000000000e2", Payload: []byte(`{"name":"Spring landing"}`), Rev: 1, SavedAt: time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)},
 	}
 	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	// A second rig has preview sites on and the editor owns the branch, so its Branch page offers Share preview link.
+	shared := newRig(t, func(d *Deps) { d.Branches = fake; d.PreviewSites = &fakeSites{} })
+	b.OwnerID = shared.sessions.byToken["editor-token"].UserID
 
 	for _, c := range []struct{ path, golden string }{{"/admin/branches", "pages/branches.html"}, {"/admin/branches/" + b.ID.String(), "pages/branch.html"}} {
-		rec := g.do(http.MethodGet, c.path, "editor-token", nil, nil)
+		rig := g
+		if c.golden == "pages/branch.html" {
+			rig = shared
+		}
+		rec := rig.do(http.MethodGet, c.path, "editor-token", nil, nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s = %d", c.path, rec.Code)
 		}
@@ -140,4 +147,45 @@ func TestBranchPagesGolden(t *testing.T) {
 	if rec := newRig(t).do(http.MethodGet, "/admin/branches", "owner-token", nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("branches off = %d, want 404", rec.Code)
 	}
+}
+
+func TestBranchSwitchClearsBranchView(t *testing.T) {
+	fake, _ := newFakeBranches("Existing")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	var existing uuid.UUID
+	for id := range fake.branches {
+		existing = id
+	}
+	for _, want := range []string{"live", existing.String()} {
+		rec := g.do(http.MethodPost, "/admin/branches/switch", "editor-token", url.Values{"branch": {want}}, nil)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("switch to %s = %d", want, rec.Code)
+		}
+		var found bool
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == "hm_branch" {
+				found = c.MaxAge < 0 && c.Value == "" && c.Path == "/"
+			}
+		}
+		if !found {
+			t.Errorf("switch to %s did not expire hm_branch: %v", want, rec.Result().Cookies())
+		}
+	}
+}
+
+// The branch view cookie is cleared with the same Secure rule as the other admin cookies.
+func TestBranchSwitchClearsViewCookieSecure(t *testing.T) {
+	fake, _ := newFakeBranches("Existing")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	g.a.deps.CookieSecure = true
+	rec := g.do(http.MethodPost, "/admin/branches/switch", "editor-token", url.Values{"branch": {"live"}}, nil)
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == branchViewCookie {
+			if !c.Secure {
+				t.Errorf("cleared %s cookie is not Secure", c.Name)
+			}
+			return
+		}
+	}
+	t.Fatal("no branch view cookie cleared")
 }

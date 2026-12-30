@@ -66,8 +66,9 @@ var branchWritable = map[string]bool{
 	// The theme strings form stages each changed text of the active theme as a site_settings item.
 	"POST /theme/strings": true,
 
-	"POST /branches":        true,
-	"POST /branches/switch": true,
+	"POST /branches":                   true,
+	"POST /branches/switch":            true,
+	"POST /branches/{id}/preview-link": true, // writes a preview link row, no content
 }
 
 // liveOnlyPrefixes are the screens that show "Switch to Live to change this." on a branch. It is display only:

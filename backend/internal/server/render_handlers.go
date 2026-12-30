@@ -154,6 +154,8 @@ type renderHandlers struct {
 	asOfPlain bool // CLI render: past page without the notice
 	// previewSites decides whether a request renders a shared preview site; nil disables it.
 	previewSites *previewSiteGate
+	// branchView decides whether a request renders a branch; nil disables it.
+	branchView *branchGate
 	// siteBar is set only on the per-request copy of a preview site: it adds the visitor bar.
 	siteBar func(*http.Request, []byte) []byte
 	// asOfFallback returns today's engine, built for the past date, on an as-of copy whose
@@ -253,6 +255,7 @@ func (s *Server) newRenderHandlers(engine pageRenderer, pageCache *cache.Cache) 
 		preview:       s.preview,
 		asOfGate:      s.asOf,
 		previewSites:  s.previewSiteGate,
+		branchView:    s.branchView,
 		runtime:       s.pageRuntime,
 		slot:          s.commentSlot,
 		commentBypass: s.commentBypass,
