@@ -103,8 +103,14 @@ func (a pluginSettingsAdapter) StoredPluginSettings(ctx context.Context, plugin 
 	if len(unreadable) > 0 {
 		return nil, ErrSettingsUnreadable
 	}
+	return decodeSettings(raw)
+}
+
+// decodeSettings reads a stored settings object keeping numbers as raw text,
+// so writing the object back does not round integers the kit never touched.
+func decodeSettings(raw []byte) (map[string]any, error) {
 	out := map[string]any{}
-	if err := jsonx.Unmarshal(raw, &out, jsonx.StoredLoose); err != nil {
+	if err := jsonx.Unmarshal(raw, &out, jsonx.ExactNumbers); err != nil {
 		return nil, err
 	}
 	if out == nil {
@@ -153,14 +159,7 @@ func (a themeSettingsAdapter) StoredThemeSettings(ctx context.Context, theme str
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{}
-	if err := jsonx.Unmarshal(raw, &out, jsonx.StoredLoose); err != nil {
-		return nil, err
-	}
-	if out == nil {
-		out = map[string]any{}
-	}
-	return out, nil
+	return decodeSettings(raw)
 }
 
 func (a themeSettingsAdapter) SaveThemeSettings(ctx context.Context, theme string, values map[string]any) ([]pluginhost.FieldError, error) {

@@ -95,3 +95,18 @@ func TestAppliedSettingsEqual(t *testing.T) {
 		t.Errorf("key %q", k)
 	}
 }
+
+func TestDecodeSettingsKeepsLargeIntegers(t *testing.T) {
+	got, err := decodeSettings([]byte(`{"account_id":12345678901234567,"greeting":"Hi"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got["greeting"] = "Hello"
+	out, err := jsonx.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"account_id":12345678901234567,"greeting":"Hello"}`; string(out) != want {
+		t.Fatalf("got %s, want %s", out, want)
+	}
+}

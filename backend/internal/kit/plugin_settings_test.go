@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"encoding/json/jsontext"
 	"strings"
 	"testing"
 
@@ -25,7 +26,7 @@ func TestApplySetsKitPluginSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := f.pluginSettings["community-plug"]
-	if got["greeting"] != "Hello" || got["per_page"] != float64(20) {
+	if got["greeting"] != "Hello" || string(got["per_page"].(jsontext.Value)) != "20" {
 		t.Fatalf("stored = %#v", got)
 	}
 	if !hasMessage(res, "Plugin settings applied: community-plug (2 values).") {

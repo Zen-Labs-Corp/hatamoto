@@ -323,7 +323,7 @@ func applySettings(ctx context.Context, s settingsSeam, st PackageStep, res *Res
 	rec := map[string]string{}
 	for _, key := range slices.Sorted(maps.Keys(st.Settings)) {
 		var v any
-		if err := jsonx.Unmarshal(st.Settings[key], &v, jsonx.StoredLoose); err != nil {
+		if err := jsonx.Unmarshal(st.Settings[key], &v, jsonx.ExactNumbers); err != nil {
 			return fmt.Errorf("%s_settings.%s.%s: %w", strings.ToLower(s.label), st.Name, key, err)
 		}
 		want, err := settingHash(v)

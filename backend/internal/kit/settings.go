@@ -17,7 +17,7 @@ type appliedSettings map[string]map[string]string
 func settingsKey(kind packages.Kind, name string) string { return string(kind) + ":" + name }
 
 // settingHash is a short sha256 of the canonical JSON of v, which must be
-// decoded with jsonx.StoredLoose so a kit value and a stored one compare equal.
+// decoded with jsonx.ExactNumbers so a kit value and a stored one compare equal.
 func settingHash(v any) (string, error) {
 	b, err := jsonx.Marshal(v)
 	if err != nil {
