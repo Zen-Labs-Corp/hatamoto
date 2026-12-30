@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -294,6 +295,10 @@ type Table struct {
 	// CreatedID marks the row with this ID as just created: it gets the
 	// hm-row--new class and a visually hidden "(new)" so colour is not alone.
 	CreatedID string
+	// L reads the table's own words (Apply filters, Actions, pagination, the
+	// row menu name) in the admin language; zero is English. Pages fill it
+	// with the localized template func.
+	L i18n.Localizer
 }
 
 // Chip is one removable active filter.
@@ -301,6 +306,13 @@ type Chip struct{ Label, RemoveHref string }
 
 // FilterBar reports whether the table uses the search + select + popover bar.
 func (t Table) FilterBar() bool { return len(t.PrimaryFilters) > 0 || len(t.PopoverFilters) > 0 }
+
+// Pager is Page carrying t's localizer, for hm/pagination inside hm/table.
+func (t Table) Pager() Pagination {
+	p := t.Page
+	p.L = t.L
+	return p
+}
 
 // SortHref is the URL of the column's sort link: the active column flips
 // direction, any other starts ascending; paging restarts.
@@ -444,6 +456,8 @@ type Pagination struct {
 	// Fragment, when set, is the id every page link jumps to ("w-t-sources"), so a
 	// list in the middle of a page stays in view when its page changes.
 	Fragment string
+	// L reads the pager's words in the admin language; zero is English.
+	L i18n.Localizer
 }
 
 // PageLink is one entry of the page list; N == 0 is a gap ("…").

@@ -388,6 +388,7 @@ func (a *Admin) funcMap() template.FuncMap {
 		// adminPath() is the prefix; adminPath "users" .ID joins parts under it.
 		"adminPath":   func(parts ...string) string { return a.url(parts...) },
 		"tr":          adminTr,
+		"localized":   localized,
 		"trText":      adminTrText,
 		"trScript":    adminTrScript,
 		"fmtDate":     fmtDate,

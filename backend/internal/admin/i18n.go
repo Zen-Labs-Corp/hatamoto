@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
@@ -154,6 +155,24 @@ func adminLocalizerOf(v any) i18n.Localizer {
 	switch p := v.(type) {
 	case *View:
 		return p.localizer()
+	case ui.Table:
+		return orEnglish(p.L)
+	case *ui.Table:
+		if p != nil {
+			return orEnglish(p.L)
+		}
+	case ui.Pagination:
+		return orEnglish(p.L)
+	case *ui.Pagination:
+		if p != nil {
+			return orEnglish(p.L)
+		}
+	case ui.DataTable:
+		return orEnglish(p.L)
+	case *ui.DataTable:
+		if p != nil {
+			return orEnglish(p.L)
+		}
 	case map[string]any:
 		if vw, ok := p["V"].(*View); ok {
 			return vw.localizer()
@@ -163,6 +182,70 @@ func adminLocalizerOf(v any) i18n.Localizer {
 		}
 	}
 	return adminEnglish
+}
+
+// orEnglish is l, or English when l is zero.
+func orEnglish(l i18n.Localizer) i18n.Localizer {
+	if l.IsZero() {
+		return adminEnglish
+	}
+	return l
+}
+
+// localized is the "localized" template func: {{template "hm/table" (localized $ .Table)}}.
+// It returns x carrying the language of v (a root view or a dict holding one
+// as "V"): tables, pagers and data tables get L, a danger card with no
+// CancelLabel gets the Cancel text. Pointers are copied, nil and any other
+// value pass through unchanged, so a wrong call never fails a page.
+func localized(v any, x any) any {
+	l := adminLocalizerOf(v)
+	switch t := x.(type) {
+	case ui.Table:
+		t.L = l
+		return t
+	case *ui.Table:
+		if t == nil {
+			return x
+		}
+		c := *t
+		c.L = l
+		return c
+	case ui.Pagination:
+		t.L = l
+		return t
+	case *ui.Pagination:
+		if t == nil {
+			return x
+		}
+		c := *t
+		c.L = l
+		return c
+	case ui.DataTable:
+		t.L = l
+		return t
+	case *ui.DataTable:
+		if t == nil {
+			return x
+		}
+		c := *t
+		c.L = l
+		return c
+	case ui.DangerConfirm:
+		if t.CancelLabel == "" {
+			t.CancelLabel = l.T(msgCommonCancel)
+		}
+		return t
+	case *ui.DangerConfirm:
+		if t == nil {
+			return x
+		}
+		c := *t
+		if c.CancelLabel == "" {
+			c.CancelLabel = l.T(msgCommonCancel)
+		}
+		return c
+	}
+	return x
 }
 
 // adminTrScript is the "trScript" template func: the strings a script reads

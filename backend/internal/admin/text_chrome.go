@@ -6,7 +6,7 @@ import "hatamoto.dev/core/internal/i18n"
 // the templates read these ids through tr. The blank declarations keep the
 // catalog extractor seeing them.
 var (
-	_               = i18n.AM("admin.common.cancel", "Cancel")
+	msgCommonCancel = i18n.AM("admin.common.cancel", "Cancel")
 	_               = i18n.AM("admin.common.confirm", "Confirm")
 	_               = i18n.AM("admin.common.continue", "Continue")
 	_               = i18n.AM("admin.common.copy", "Copy")

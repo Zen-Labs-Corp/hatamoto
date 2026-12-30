@@ -1,5 +1,7 @@
 package ui
 
+import "hatamoto.dev/core/internal/i18n"
+
 // DataTable is the hm/datatable partial: the numbers behind a chart as a plain
 // table, readable without JavaScript and by screen readers. The first column is
 // the row header.
@@ -12,6 +14,8 @@ type DataTable struct {
 	Empty string
 	// Flat drops the scroll box: the table is as tall as its rows (chart data).
 	Flat bool
+	// L reads the table's own notes; zero is English.
+	L i18n.Localizer
 }
 
 // DataRow is one row of a DataTable.
