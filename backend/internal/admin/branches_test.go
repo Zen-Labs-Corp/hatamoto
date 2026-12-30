@@ -172,3 +172,20 @@ func TestBranchSwitchClearsBranchView(t *testing.T) {
 		}
 	}
 }
+
+// The branch view cookie is cleared with the same Secure rule as the other admin cookies.
+func TestBranchSwitchClearsViewCookieSecure(t *testing.T) {
+	fake, _ := newFakeBranches("Existing")
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	g.a.deps.CookieSecure = true
+	rec := g.do(http.MethodPost, "/admin/branches/switch", "editor-token", url.Values{"branch": {"live"}}, nil)
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == branchViewCookie {
+			if !c.Secure {
+				t.Errorf("cleared %s cookie is not Secure", c.Name)
+			}
+			return
+		}
+	}
+	t.Fatal("no branch view cookie cleared")
+}

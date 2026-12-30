@@ -214,7 +214,7 @@ func (a *Admin) handleBranchSwitch(w http.ResponseWriter, r *http.Request) {
 			a.serverError(w, r, "The branch could not be switched", err)
 			return
 		}
-		clearBranchView(w)
+		a.clearBranchView(w, r)
 		a.flashT(w, r, "success", msgBranchSwitchedLv)
 		Redirect(w, r, next)
 		return
@@ -234,7 +234,7 @@ func (a *Admin) handleBranchSwitch(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, "The branch could not be switched", err)
 		return
 	}
-	clearBranchView(w)
+	a.clearBranchView(w, r)
 	a.flashT(w, r, "success", msgBranchSwitched, i18n.Arg{Name: "name", Value: b.Name})
 	Redirect(w, r, next)
 }
@@ -244,8 +244,8 @@ func (a *Admin) handleBranchSwitch(w http.ResponseWriter, r *http.Request) {
 const branchViewCookie = "hm_branch"
 
 // clearBranchView expires the branch view cookie, so the public site follows the session to its new branch or to Live.
-func clearBranchView(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{Name: branchViewCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+func (a *Admin) clearBranchView(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{Name: branchViewCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure(r), SameSite: http.SameSiteLaxMode})
 }
 
 // itemPayloadName is the part of an item payload that names its object.
