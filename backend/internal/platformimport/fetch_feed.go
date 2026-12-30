@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"hatamoto.dev/core/internal/safefetch"
@@ -23,7 +25,14 @@ const feedFetchTimeout = 60 * time.Second
 // ErrTooLarge.
 func FetchFeed(ctx context.Context, addr string, allowPrivate bool) (string, error) {
 	client := safefetch.NewClient(safefetch.ClientOptions{AllowPrivate: allowPrivate, Timeout: feedFetchTimeout})
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
+	u, err := url.Parse(strings.TrimSpace(addr))
+	if err != nil {
+		return "", fmt.Errorf("feed address: %w", err)
+	}
+	if err := safefetch.CheckScheme(u); err != nil {
+		return "", fmt.Errorf("feed address: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return "", fmt.Errorf("feed address: %w", err)
 	}
