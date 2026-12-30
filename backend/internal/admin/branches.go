@@ -17,6 +17,12 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
+// Text read only by the branch templates.
+var (
+	_ = i18n.AM("admin.branch.name_label", "Branch name")
+	_ = i18n.AM("admin.branch.create", "Create branch")
+)
+
 // Admin text of the Branches list, the Branch page and the branch switch.
 var (
 	msgBranchesTitle     = i18n.AM("admin.branch.list_title", "Branches")
