@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -167,6 +168,41 @@ func TestEntityReasonsFollowUserLanguage(t *testing.T) {
 		}
 	})
 
+	t.Run("name field review error", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, nil)
+		c.a.deps.Content.Entities = updateRefuses{EntityStore: c.a.deps.Content.Entities, err: entity.ErrReviewUnsupported}
+		rec := c.post("/admin/entities/"+fid(11).String(), url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"},
+			"attr.summary": {"x"}})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("refused save = %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+		}
+		has(t, rec.Body.String(), P("this change cannot be sent for review.")+".")
+	})
+
+	t.Run("draft failure reason", func(t *testing.T) {
+		t.Parallel()
+		r := newDraftRig(t)
+		pseudoDefault(t, r.rig)
+		r.a.deps.Content.Entities = createRefuses{EntityStore: r.a.deps.Content.Entities, err: entity.ErrReviewHold}
+		rec := r.do("POST", "/admin/entities/drafts", "owner-token", url.Values{"type": {"post"}}, nil)
+		want := i18n.Format(P("The draft could not be created: {reason}"), i18n.A("reason", sentence(P("the review policy refused the change."))))
+		if got := flashText(t, rec); got != want {
+			t.Errorf("draft flash = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("unpublish note not allowed", func(t *testing.T) {
+		t.Parallel()
+		c, _ := pseudoEditorRig(t, func(c *contentRig) { c.a.deps.Content.Unpublish = unpublishRefused{c.unpub} })
+		at := time.Now().UTC().Add(72 * time.Hour).Format(scheduleLayout)
+		rec := c.post("/admin/entities", url.Values{"type": {"service"}, "name": {"Fresh service"}, "slug": {"fresh"}, "status": {"published"},
+			"attr.summary": {"S"}, "unpublish_at": {at}})
+		if got, want := flashText(t, rec), P("you cannot unpublish this entry"); !strings.Contains(got, want) {
+			t.Errorf("flash = %q, want it to hold %q", got, want)
+		}
+	})
+
 	t.Run("bulk failure reason", func(t *testing.T) {
 		t.Parallel()
 		c, _ := pseudoEditorRig(t, nil)
@@ -307,4 +343,22 @@ type dupRefuses struct{ err error }
 
 func (d dupRefuses) Duplicate(context.Context, uuid.UUID, uuid.UUID) (*entity.Entity, error) {
 	return nil, d.err
+}
+
+// createRefuses fails every create with err.
+type createRefuses struct {
+	EntityStore
+	err error
+}
+
+func (s createRefuses) CreateEntity(context.Context, *uuid.UUID, *entity.CreateEntityInput) (*entity.Entity, error) {
+	return nil, s.err
+}
+
+// unpublishRefused refuses to store a schedule, as the service does for a
+// person without the right to unpublish.
+type unpublishRefused struct{ *fakeUnpublish }
+
+func (unpublishRefused) SetUnpublish(context.Context, uuid.UUID, time.Time, string) error {
+	return &entity.NotAllowedError{Action: authz.ActionEntityUnpublish}
 }
