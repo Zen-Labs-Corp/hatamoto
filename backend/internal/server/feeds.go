@@ -13,6 +13,7 @@ import (
 	"golang.org/x/net/html"
 
 	"hatamoto.dev/core/internal/cache"
+	"hatamoto.dev/core/internal/contentsource"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
@@ -67,6 +68,9 @@ func (s *Server) handleFeed(w http.ResponseWriter, r *http.Request) {
 // serveFeed writes the RSS or Atom feed of src (chosen by the path suffix) and
 // reports true; false means nothing was written (no such schema, or src yields).
 func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request, src feedSource) bool {
+	// Feeds stay live-only: a preview or as-of source on the request (draft or
+	// past content) must neither shape the feed nor reach the shared cache.
+	r = r.WithContext(contentsource.Without(r.Context()))
 	ctx := r.Context()
 	base := s.publicBaseURL(r)
 	// Under the render: prefix, so every content or settings change drops it.
@@ -147,6 +151,7 @@ func writeFeedEncoded(w http.ResponseWriter, r *http.Request, ctype string, enc 
 	h.Set("Content-Length", strconv.Itoa(len(packed)))
 	h.Set("Content-Type", ctype)
 	h.Set("Cache-Control", "public, max-age=300, s-maxage=300")
+	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(packed)
 	}
@@ -155,6 +160,7 @@ func writeFeedEncoded(w http.ResponseWriter, r *http.Request, ctype string, enc 
 func writeFeed(w http.ResponseWriter, ctype string, body []byte) {
 	w.Header().Set("Content-Type", ctype)
 	w.Header().Set("Cache-Control", "public, max-age=300, s-maxage=300")
+	w.WriteHeader(http.StatusOK) // explicit, so a private wrapper can enforce no-store
 	_, _ = w.Write(body)
 }
 

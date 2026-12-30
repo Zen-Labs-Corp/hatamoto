@@ -471,6 +471,8 @@ type Deps struct {
 	// History is the site history behind the History page; nil hides the page
 	// and its sidebar item.
 	History HistoryReader
+	// PreviewSites stores shared preview links to the whole site; nil answers 404 on its pages and hides the top-bar control.
+	PreviewSites PreviewSiteStore
 	// AsOfLink is the public address that opens the site as it was at at, then
 	// next; nil hides "View site on a date" and the "View site here" buttons.
 	AsOfLink func(at time.Time, next string) string
@@ -785,6 +787,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountPageEditor(content, public)
 	a.mountChangesets(authed, public)
 	a.mountHistory(authed)
+	a.mountPreviewSites(authed)
 }
 
 // fallback serves unowned /admin paths: a session-gated 404 page.

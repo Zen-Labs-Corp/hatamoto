@@ -124,9 +124,9 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 
 // handleLogin authenticates a user.
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	if s.viewingPast(r) {
+	if s.viewingPast(r) || s.previewVisit(r) {
 		w.Header().Set("Cache-Control", "no-store")
-		writeError(w, http.StatusConflict, "signing in is off while viewing the past; leave the past view first")
+		writeError(w, http.StatusConflict, "signing in is off while viewing the past or a preview; leave it first")
 		return
 	}
 	var input auth.LoginRequest

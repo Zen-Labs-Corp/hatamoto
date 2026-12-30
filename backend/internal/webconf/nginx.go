@@ -56,6 +56,9 @@ func nginx(in Input, rules []rule) string {
 		w(indent+"if ($cookie_%s != \"\") {", asOfName)
 		w(indent + "\treturn 418;")
 		w(indent + "}")
+		w(indent+"if ($cookie_%s != \"\") {", previewSiteName)
+		w(indent + "\treturn 418;")
+		w(indent + "}")
 	}
 
 	w("# Static site published by Hatamoto: %s is served from disk.", in.Root)

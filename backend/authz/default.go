@@ -85,6 +85,7 @@ var table = map[Action]rule{
 	ActionPluginUIAccess:               {editor: true, scope: ""},
 	ActionPluginUIHost:                 {editor: false, scope: ""},
 	ActionPluginView:                   {editor: true, scope: ""},
+	ActionPreviewSiteManage:            {editor: true, scope: ""}, // API keys never create preview sites
 	ActionProfileUpdate:                {editor: true, scope: ""},
 	ActionRedirectManage:               {editor: true, scope: "write:redirects"},
 	ActionRedirectRead:                 {editor: true, scope: "read:entities", orScope: "write:redirects"},

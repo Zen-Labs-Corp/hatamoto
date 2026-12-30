@@ -191,6 +191,14 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 			h.logger.Warn("as-of: engine unavailable", "error", err)
 		}
 	}
+	if src, bar, ended, ok := h.previewSites.requestSource(r); ended {
+		h.previewSites.writeEnded(w, r)
+		return nil, w, r, true
+	} else if ok {
+		hp := *h
+		hp.uncached, hp.log404, hp.siteBar = true, nil, bar.decorate
+		return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
+	}
 	if h.preview.start(w, r) {
 		return nil, w, r, true
 	}

@@ -164,6 +164,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	if s.asOf != nil {
 		d.AsOfLink = s.asOfLink
 	}
+	if s.previewSites != nil {
+		d.PreviewSites = s.previewSites
+	}
 	if s.siteConfig != nil && s.infra != nil && s.cfg != nil {
 		s.pageCache = s.newPageCacheService()
 		d.PageCache = s.pageCache

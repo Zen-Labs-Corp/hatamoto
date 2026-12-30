@@ -88,10 +88,6 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	if loc == nil {
 		loc = time.UTC
 	}
-	bodyAt := asOfBodyRe.FindIndex(body)
-	if bodyAt == nil {
-		return body
-	}
 	var b strings.Builder
 	b.WriteString(`<div class="hm-asof-bar" role="region" aria-label="Past view">`)
 	layout := "2 Jan 2006, 15:04"
@@ -117,22 +113,34 @@ func (a *asOfSource) decorate(r *http.Request, body []byte) []byte {
 	if strings.HasSuffix(strings.TrimSuffix(r.URL.Path, "/"), "/search") {
 		b.WriteString(`<p>Search shows today's results.</p>`)
 	}
+	if previewSitePresent(r) {
+		b.WriteString(`<p>Preview paused while viewing a past date.</p>`)
+	}
 	b.WriteString(`<p>Forms and comments are off while viewing the past.</p></div>`)
 
-	out := make([]byte, 0, len(body)+b.Len()+len(asOfBarStyle)+256)
-	var rest []byte
+	return spliceBar(body, asOfBarStyle, b.String(), "data-hm-asof", asOfFormNote)
+}
+
+// spliceBar adds style before </head> and bar right after <body ...>, and makes every
+// form inert (marked with formAttr) followed by note. A document without a body is
+// returned unchanged.
+func spliceBar(body []byte, style, bar, formAttr, note string) []byte {
+	bodyAt := asOfBodyRe.FindIndex(body)
+	if bodyAt == nil {
+		return body
+	}
+	out := make([]byte, 0, len(body)+len(bar)+len(style)+256)
+	rest := body[bodyAt[1]:]
 	if h := asOfHeadEndRe.FindIndex(body[:bodyAt[0]]); h != nil {
 		out = append(out, body[:h[0]]...)
-		out = append(out, asOfBarStyle...)
+		out = append(out, style...)
 		out = append(out, body[h[0]:bodyAt[1]]...)
-		rest = body[bodyAt[1]:]
 	} else {
 		out = append(out, body[:bodyAt[1]]...)
-		rest = body[bodyAt[1]:]
 	}
-	out = append(out, b.String()...)
+	out = append(out, bar...)
 	out = append(out, rest...)
 	return asOfFormRe.ReplaceAllFunc(out, func(tag []byte) []byte {
-		return []byte("<form inert data-hm-asof" + string(tag[len("<form"):]) + asOfFormNote)
+		return []byte("<form inert " + formAttr + string(tag[len("<form"):]) + note)
 	})
 }

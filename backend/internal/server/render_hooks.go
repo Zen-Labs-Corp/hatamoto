@@ -67,6 +67,9 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	if s.asOf == nil {
 		s.asOf = s.newAsOfGate()
 	}
+	if s.previewSiteGate == nil {
+		s.previewSiteGate = s.newPreviewSiteGate()
+	}
 	h := s.newRenderHandlers(s.renderEngine, s.infra.Cache)
 	s.renderHandlers = h
 	overrideAssets(h.preview, s.asOf, s.renderEngine)
@@ -82,6 +85,10 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 	var asOfEntry http.HandlerFunc
 	if s.asOf != nil {
 		asOfEntry = s.handleAsOfEntry
+	}
+	var previewPost, previewExit http.HandlerFunc
+	if s.previewSiteGate != nil {
+		previewPost, previewExit = s.handlePreviewSitePassword, s.handlePreviewSiteExit
 	}
 	var poolGrowing func() bool
 	var bl *busyLog
@@ -114,6 +121,8 @@ func (s *Server) mountRenderRoutes(r *httpx.Group) {
 		keyFile:            s.indexNowKeyFile,
 		capture:            capture,
 		preview:            s.handlePreviewShare,
+		previewPost:        previewPost,
+		previewExit:        previewExit,
 		fileLink:           s.handleFormFileLink,
 		privateMedia:       s.handlePrivateMediaLink,
 		commentConfirm:     s.handleCommentConfirm,
@@ -182,6 +191,9 @@ type renderRoutes struct {
 	// preview (optional) serves a shared draft preview link. It is mounted
 	// outside capture and the page cache.
 	preview http.HandlerFunc
+	// previewPost (optional) takes the password of a shared preview site; previewExit
+	// leaves it. Both ride on the preview limiter.
+	previewPost, previewExit http.HandlerFunc
 	// fileLink (optional) serves a form file link, /-/ff/{token}. Mounted
 	// outside capture and the page cache.
 	fileLink http.HandlerFunc
@@ -287,6 +299,12 @@ func mountRenderRoutes(r *httpx.Group, rt renderRoutes) {
 		// as page traffic.
 		previewLimiter := middleware.NewRateLimiter(1, 20)
 		r.HandleFunc("GET "+previewPathPrefix+"{token}", previewLimiter.Middleware(http.HandlerFunc(rt.preview)).ServeHTTP)
+		if rt.previewExit != nil {
+			r.HandleFunc("GET "+previewPathPrefix+"exit", previewLimiter.Middleware(rt.previewExit).ServeHTTP)
+		}
+		if rt.previewPost != nil {
+			r.HandleFunc("POST "+previewPathPrefix+"{token}", previewLimiter.Middleware(rt.previewPost).ServeHTTP)
+		}
 	}
 
 	if rt.fileLink != nil {

@@ -8,6 +8,12 @@
 - **Compatibility.** Forms without an explicit setting gain only the inferred attribute. A plain post that ends on a form's success page was already fixed in 1.5.11; a regression test now covers it.
 - **Migration.** None. **Rollback floor:** unchanged; the older binary ignores the stored `autocomplete` key.
 
+## Next release: share a preview of the whole site, drafts included
+
+- **What.** Owners and editors can share a link to the whole site from the top bar (**Share a preview site**). The link works for 1, 7 or 30 days and can have a password. Drafts are included by default. Visitors browse the live site plus draft and scheduled entries, with a bar that says "Preview of" and the end date, and an **Exit preview** link. Preview pages are never cached or indexed, and forms and sign-in are switched off. **Preview sites** lists every active link with its opens and a **Revoke** button. A link that has ended says "This preview has ended" (410).
+- **Compatibility.** New permission `preview_site.manage` (Owner and Editor). Sites on static hosting must regenerate their web server config so it passes the new `hm_preview` cookie to Hatamoto. Draft links for a single entry work as before.
+- **Migration.** A new table `hatamoto_preview_sites`. **Rollback floor:** unchanged (the change only adds).
+
 ## Next release: see where an entry is used before you save it
 
 - **What.** An entry that other pages use now has a **Used in** card in the editor. It lists the pages, menus and theme settings that point at it, with drafts marked. Saving an entry that live pages show asks for confirmation and names the pages. Deleting or unpublishing it warns with the same list.

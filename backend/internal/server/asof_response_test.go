@@ -75,6 +75,19 @@ func TestAsOfDecorate(t *testing.T) {
 	}
 }
 
+func TestAsOfDecoratePreviewPausedLine(t *testing.T) {
+	a := newAsOfSource(time.Date(2026, 1, 2, 15, 4, 0, 0, time.UTC), time.Time{})
+	doc := []byte(`<html><body></body></html>`)
+	r := httptest.NewRequest("GET", "/", nil)
+	if strings.Contains(string(a.decorate(r, doc)), "Preview paused") {
+		t.Error("paused line without a preview cookie")
+	}
+	r.AddCookie(&http.Cookie{Name: previewSiteCookie, Value: "x"})
+	if !strings.Contains(string(a.decorate(r, doc)), "<p>Preview paused while viewing a past date.</p>") {
+		t.Error("no paused line with a preview cookie")
+	}
+}
+
 func TestAsOfDecorateSteps(t *testing.T) {
 	a := newAsOfSource(time.Date(2026, 1, 2, 15, 4, 30, 0, time.UTC), time.Time{})
 	prev := time.Date(2026, 1, 2, 14, 0, 0, 123456789, time.UTC)

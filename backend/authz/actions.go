@@ -142,6 +142,8 @@ const (
 	ActionPluginUIHost Action = "plugin.ui.host"
 	// ActionPluginView is the "plugin.view" action.
 	ActionPluginView Action = "plugin.view"
+	// ActionPreviewSiteManage is the "preview_site.manage" action: create, list and revoke shared preview links to the whole site.
+	ActionPreviewSiteManage Action = "preview_site.manage"
 	// ActionProfileUpdate is the "profile.update" action.
 	ActionProfileUpdate Action = "profile.update"
 	// ActionRedirectManage is the "redirect.manage" action.

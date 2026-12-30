@@ -473,6 +473,19 @@ A preview link lets anyone who holds it read one draft without signing in, so th
 | Guessing is throttled per client by a rate limit; lifetime is 1 hour to 30 days and at most 10 links are active per entity | `internal/server`, `internal/previewlink` | route and store tests |
 | Creating and revoking links is owner and editor only and audit-logged; `/preview` is a reserved first path segment | `internal/admin`, `internal/adminpath` | `TestSharePreviewFlow` |
 
+### Shared preview sites
+
+A preview site link lets anyone who holds it read the live site plus draft and scheduled entries, so the link is a bearer secret. It sits beside the single-entry links above and shares neither table nor code path.
+
+| Guarantee | Where | Check |
+|---|---|---|
+| The token is 32 random bytes, shown once. Only its SHA-256 is stored. A password is stored as an Argon2id hash. Neither is written to audit, flash messages or logs; the audit row keeps the site id and the last four token characters | `internal/previewsite`, `internal/admin` | store tests in `internal/previewsite`, `TestPreviewSiteCreateAndRevoke` |
+| Opening the link sets `hm_preview`, an HMAC-signed cookie holding the site id and its expiry (HttpOnly, SameSite=Lax, ends with the link). Every request checks the site row in the database, so a revoke takes effect on the next request | `internal/server` | preview site gate and handler tests |
+| Responses under the cookie are `no-store`, `noindex` and `Vary: Cookie`, and never enter the page cache. An ended or deleted site answers 410 "This preview has ended" and clears the cookie; an unknown token answers the same 404 as before | `internal/server` | preview site handler and integration tests |
+| The preview is read-only: form, comment and sign-in writes under a valid cookie answer 409 | `internal/server` | `asof_refuse` tests |
+| Guessing a token is throttled by the shared `/preview/` rate limit, and a password allows 10 wrong tries per 15 minutes for each link | `internal/server` | handler tests |
+| Creating and revoking sites needs `preview_site.manage` (Owner and Editor; API keys cannot) and is audit-logged | `internal/admin`, `authz` | `TestPreviewSiteCreateAndRevoke`, route matrix goldens |
+
 ### Form file links
 
 A form file link lets anyone who holds it download one uploaded file without signing in, so the link is a bearer secret. Only a plugin that holds `forms.files.link` (and `forms.read`) can mint one.

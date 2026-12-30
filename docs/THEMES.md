@@ -1119,6 +1119,10 @@ notice says why:
 Limits: plugins always run today's code, and the theme's string overrides and
 any plugin output are today's, so a past page is not always pixel-exact.
 
+## Preview sites
+
+A shared preview site (Admin > Preview sites) renders through the same theme and templates as the live site, and never reads or writes the page cache. Under a preview, `hatamoto_entities` reads see draft and scheduled entries as published, so a theme needs no change to show them. Archived entries stay hidden.
+
 ## Page cache
 
 Rendered public pages (and archives, feeds and sitemaps) are kept in an

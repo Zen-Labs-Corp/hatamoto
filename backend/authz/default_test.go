@@ -81,6 +81,7 @@ var want = map[authz.Action]struct {
 	"plugin.ui.access":                {true, ""},
 	"plugin.ui.host":                  {false, ""},
 	"plugin.view":                     {true, ""},
+	"preview_site.manage":             {true, ""},
 	"profile.update":                  {true, ""},
 	"redirect.manage":                 {true, "write:redirects"},
 	"redirect.read":                   {true, "read:entities"},

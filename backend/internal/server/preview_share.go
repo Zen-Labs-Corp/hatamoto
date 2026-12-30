@@ -37,7 +37,14 @@ func (s *Server) handlePreviewShare(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Robots-Tag", "noindex")
 
 	token := r.PathValue("token")
-	if s.previewLinks == nil || s.renderEngine == nil || len(token) != shareTokenLen {
+	if len(token) != shareTokenLen {
+		http.NotFound(w, r)
+		return
+	}
+	if s.servePreviewSite(w, r, token) {
+		return
+	}
+	if s.previewLinks == nil || s.renderEngine == nil {
 		http.NotFound(w, r)
 		return
 	}
