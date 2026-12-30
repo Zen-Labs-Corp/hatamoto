@@ -241,12 +241,6 @@
         "spam.html": 8
       }
     },
-    "web/admin/pages/dashboard": {
-      "total": 8,
-      "files": {
-        "index.html": 8
-      }
-    },
     "web/admin/pages/dev": {
       "total": 2,
       "files": {
@@ -528,7 +522,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 657,
+      "total": 648,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -566,7 +560,6 @@
         "formerrors.html": 1,
         "formseditorbar.html": 12,
         "formssubdrawer.html": 18,
-        "gardenrow.html": 9,
         "kit-review.html": 33,
         "mediatile.html": 14,
         "offsitefields.html": 24,

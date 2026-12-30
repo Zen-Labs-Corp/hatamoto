@@ -2,14 +2,18 @@ package admin
 
 import (
 	"context"
+	"html/template"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/overview"
 )
 
 // dashPseudo is the dashboard rig with the owner reading the admin in the pseudo language.
@@ -84,5 +88,57 @@ func TestHealthValueStaysEnglish(t *testing.T) {
 	}
 	if got := (&healthCheck{Value: "6.0 GB"}).shown(pseudo); got != "6.0 GB" {
 		t.Errorf("a data value changed: %q", got)
+	}
+}
+
+func TestDashboardInboxFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	g := dashPseudo(t)
+	body := g.do("GET", "/admin/", "owner-token", nil, nil).Body.String()
+	wantAll(t, body, "When you have a minute", "Dismiss 90 days", "Turn off for me", "Forms",
+		"Each bud is something to look at. Tick it off, or fix the check, and it flowers.")
+	title := i18n.Format(i18ntest.Pseudo("{n} new form submission"), i18n.N(1))
+	tick := i18n.Format(i18ntest.Pseudo("Mark done: {title}"), i18n.A("title", title))
+	for _, want := range []string{title, tick} {
+		if !strings.Contains(body, template.HTMLEscapeString(want)) {
+			t.Errorf("missing %q in:\n%s", want, firstLines(body, 12))
+		}
+	}
+	first, _, _ := strings.Cut(strings.TrimSpace(*g.owner.Name), " ")
+	var greetings []string
+	for _, id := range []string{"Good morning", "Good afternoon", "Good evening"} {
+		greetings = append(greetings, i18ntest.Pseudo(id), i18n.Format(i18ntest.Pseudo(id+", {name}"), i18n.A("name", first)))
+	}
+	if !slices.ContainsFunc(greetings, func(s string) bool { return strings.Contains(body, template.HTMLEscapeString(s)) }) {
+		t.Errorf("no pseudo greeting among %q in:\n%s", greetings, firstLines(body, 12))
+	}
+}
+
+func TestGardenMarkStoresEnglishTitle(t *testing.T) {
+	t.Parallel()
+
+	g := dashPseudo(t)
+	marks := newFakeOverviewMarks()
+	g.a.deps.Overview = marks
+	if code := postMark(g, "owner-token", "forms:new", "dismiss"); code != http.StatusSeeOther {
+		t.Fatalf("dismiss: status %d", code)
+	}
+	if m := marks.marks[g.owner.ID]["forms:new"]; m.State != overview.StateDismissed || m.Title != "1 new form submission" {
+		t.Errorf("stored %+v, want the English title", m)
+	}
+
+	ctx, v, u := gardenAs(g.rig, "owner")
+	pseudo := g.a.adminLocalizerFor(ctx, nil, i18ntest.PseudoTag)
+	identity := func(l i18n.Localizer) map[string]string {
+		out := map[string]string{}
+		for _, it := range gardenAll(g.a.buildGarden(ctx, l, v, u, "inbox")) {
+			out[it.Key] = it.Fingerprint
+		}
+		return out
+	}
+	en, ps := identity(adminEnglish), identity(pseudo)
+	if len(en) == 0 || !maps.Equal(en, ps) {
+		t.Errorf("keys and fingerprints moved with the language:\nen %v\npseudo %v", en, ps)
 	}
 }

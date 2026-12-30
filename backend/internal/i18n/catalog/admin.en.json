@@ -428,6 +428,10 @@
       "text": "Tags"
     },
     {
+      "id": "admin.dashboard.all_tended",
+      "text": "Everything is tended"
+    },
+    {
       "id": "admin.dashboard.badge_check",
       "text": "Check"
     },
@@ -445,6 +449,34 @@
       "plural": {
         "one": "{ok} of {n} checks pass"
       }
+    },
+    {
+      "id": "admin.dashboard.decide",
+      "text": "Needs a decision"
+    },
+    {
+      "id": "admin.dashboard.greet_afternoon",
+      "text": "Good afternoon"
+    },
+    {
+      "id": "admin.dashboard.greet_afternoon_name",
+      "text": "Good afternoon, {name}"
+    },
+    {
+      "id": "admin.dashboard.greet_evening",
+      "text": "Good evening"
+    },
+    {
+      "id": "admin.dashboard.greet_evening_name",
+      "text": "Good evening, {name}"
+    },
+    {
+      "id": "admin.dashboard.greet_morning",
+      "text": "Good morning"
+    },
+    {
+      "id": "admin.dashboard.greet_morning_name",
+      "text": "Good morning, {name}"
     },
     {
       "id": "admin.dashboard.health",
@@ -471,8 +503,20 @@
       "text": "Inbox"
     },
     {
+      "id": "admin.dashboard.intro",
+      "text": "Each bud is something to look at. Tick it off, or fix the check, and it flowers."
+    },
+    {
       "id": "admin.dashboard.item_gone",
       "text": "That item is no longer there."
+    },
+    {
+      "id": "admin.dashboard.items_error",
+      "text": "Some items could not be loaded."
+    },
+    {
+      "id": "admin.dashboard.items_error_body",
+      "text": "Reload to try again."
     },
     {
       "id": "admin.dashboard.mark_denied",
@@ -483,12 +527,31 @@
       "text": "That change could not be saved."
     },
     {
+      "id": "admin.dashboard.minute",
+      "text": "When you have a minute"
+    },
+    {
       "id": "admin.dashboard.not_for_item",
       "text": "not available for this item"
     },
     {
+      "id": "admin.dashboard.nothing_shown",
+      "text": "Nothing could be shown"
+    },
+    {
+      "id": "admin.dashboard.nothing_to_tend",
+      "text": "Nothing to tend"
+    },
+    {
       "id": "admin.dashboard.site_health",
       "text": "Site health"
+    },
+    {
+      "id": "admin.dashboard.tended",
+      "text": "{done} of {n} tended",
+      "plural": {
+        "one": "{done} of {n} tended"
+      }
     },
     {
       "id": "admin.dashboard.unavailable",
@@ -541,6 +604,139 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.garden.comments",
+      "text": "{n} comments are waiting for review",
+      "plural": {
+        "one": "{n} comment is waiting for review"
+      }
+    },
+    {
+      "id": "admin.garden.csp_detail",
+      "text": "Tells browsers to refuse scripts the site did not ask for."
+    },
+    {
+      "id": "admin.garden.csp_post",
+      "text": "Turn on protection"
+    },
+    {
+      "id": "admin.garden.csp_title",
+      "text": "Turn on stricter page protection"
+    },
+    {
+      "id": "admin.garden.dismiss",
+      "text": "Dismiss 90 days"
+    },
+    {
+      "id": "admin.garden.drafts",
+      "text": "{n} drafts have not been touched for 14 days",
+      "plural": {
+        "one": "{n} draft has not been touched for 14 days"
+      }
+    },
+    {
+      "id": "admin.garden.drafts_more",
+      "text": "{n}+ drafts have not been touched for 14 days",
+      "plural": {
+        "one": "{n}+ drafts have not been touched for 14 days"
+      }
+    },
+    {
+      "id": "admin.garden.fix",
+      "text": "Fix"
+    },
+    {
+      "id": "admin.garden.forms_new",
+      "text": "{n} new form submissions",
+      "plural": {
+        "one": "{n} new form submission"
+      }
+    },
+    {
+      "id": "admin.garden.forms_new_more",
+      "text": "{n}+ new form submissions",
+      "plural": {
+        "one": "{n}+ new form submissions"
+      }
+    },
+    {
+      "id": "admin.garden.learn_more",
+      "text": "Learn more"
+    },
+    {
+      "id": "admin.garden.mark_done_item",
+      "text": "Mark done: {title}"
+    },
+    {
+      "id": "admin.garden.missing",
+      "text": "{n} missing pages have no redirect",
+      "plural": {
+        "one": "{n} missing page has no redirect"
+      }
+    },
+    {
+      "id": "admin.garden.missing_detail",
+      "text": "Each was requested 100 times or more."
+    },
+    {
+      "id": "admin.garden.missing_more",
+      "text": "{n}+ missing pages have no redirect",
+      "plural": {
+        "one": "{n}+ missing pages have no redirect"
+      }
+    },
+    {
+      "id": "admin.garden.more_for",
+      "text": "More for {title}"
+    },
+    {
+      "id": "admin.garden.reopen_item",
+      "text": "Reopen: {title}"
+    },
+    {
+      "id": "admin.garden.review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.garden.src_comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.garden.src_content",
+      "text": "Content"
+    },
+    {
+      "id": "admin.garden.src_forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.garden.src_health",
+      "text": "Site health · {group}"
+    },
+    {
+      "id": "admin.garden.src_launch",
+      "text": "Launch checklist"
+    },
+    {
+      "id": "admin.garden.src_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.garden.src_security",
+      "text": "Security"
+    },
+    {
+      "id": "admin.garden.this_week",
+      "text": "This week"
+    },
+    {
+      "id": "admin.garden.turn_off",
+      "text": "Turn off for me"
+    },
+    {
+      "id": "admin.garden.urgent",
+      "text": "Urgent"
     },
     {
       "id": "admin.health.delivery_off",

@@ -8,17 +8,17 @@
 <ul class="hm-dash__rows" role="list">{{range .Items}}<li class="hm-dash__row"><span class="hm-dash__state">{{template "hm/badge" (dict "Kind" .Badge.Kind "Label" (or (and (eq .Badge.Kind "success") (tr $ "admin.dashboard.badge_ok")) (or (and (eq .Badge.Kind "warning") (tr $ "admin.dashboard.badge_check")) (tr $ "admin.dashboard.badge_problem"))))}}</span><span class="hm-dash__label">{{.Label}}</span>{{if .Href}}<a class="hm-dash__value" href="{{.Href}}">{{.Badge.Label}}</a>{{else}}<span class="hm-dash__value hm-muted">{{.Badge.Label}}</span>{{end}}</li>{{end}}</ul>
 {{end}}{{end}}{{end}}
 {{else}}<p class="hm-muted">{{.Greeting}}</p>
-{{if .Failed}}{{template "hm/callout" (dict "Kind" "warning" "Title" "Some items could not be loaded." "Body" "Reload to try again.")}}
+{{if .Failed}}{{template "hm/callout" (dict "Kind" "warning" "Title" (tr $ "admin.dashboard.items_error") "Body" (tr $ "admin.dashboard.items_error_body"))}}
 {{end}}{{if .Total}}{{template "hm/garden" .Garden}}
-<h1>{{if and (eq .Tended .Total) (not .Failed)}}Everything is tended{{else}}{{.Tended}} of {{.Total}} tended{{end}}</h1>
-<p class="hm-muted">Each bud is something to look at. Tick it off, or fix the check, and it flowers.</p>
+<h1>{{if and (eq .Tended .Total) (not .Failed)}}{{tr $ "admin.dashboard.all_tended"}}{{else}}{{tr $ "admin.dashboard.tended" .Total "done" .Tended}}{{end}}</h1>
+<p class="hm-muted">{{tr $ "admin.dashboard.intro"}}</p>
 {{template "hm/segbar" (dict "Segs" .Segs)}}
-{{with .Decide}}<h2 class="hm-dash__group">Needs a decision</h2>
-<ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF)}}{{end}}</ul>
-{{end}}{{with .Minute}}<h2 class="hm-dash__group">When you have a minute</h2>
-<ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF)}}{{end}}</ul>
-{{end}}{{else}}{{if .Failed}}<h1>Nothing could be shown</h1>{{else}}{{template "hm/gardenrake"}}
-<h1>Nothing to tend</h1>
+{{with .Decide}}<h2 class="hm-dash__group">{{tr $ "admin.dashboard.decide"}}</h2>
+<ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF "V" $)}}{{end}}</ul>
+{{end}}{{with .Minute}}<h2 class="hm-dash__group">{{tr $ "admin.dashboard.minute"}}</h2>
+<ul class="hm-dash__items" role="list">{{range .}}{{template "hm/gardenrow" (dict "Item" . "CSRF" $g.CSRF "V" $)}}{{end}}</ul>
+{{end}}{{else}}{{if .Failed}}<h1>{{tr $ "admin.dashboard.nothing_shown"}}</h1>{{else}}{{template "hm/gardenrake"}}
+<h1>{{tr $ "admin.dashboard.nothing_to_tend"}}</h1>
 <p class="hm-muted">{{.EmptyBody}}</p>{{end}}
 {{end}}{{end}}
 </div>

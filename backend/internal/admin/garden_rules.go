@@ -11,6 +11,7 @@ import (
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/redirect"
 )
 
@@ -51,9 +52,66 @@ type gardenItem struct {
 	Level                      string // gardenUrgent | gardenWeek | gardenMinute
 	Auto                       bool   // health-backed: clears itself, no tick, snoozable
 	Fingerprint                string
-	At                         time.Time // newest fact, ordering only
-	Done                       bool      // ticked today: drawn as a flower
-	MenuID                     string    // popover id of the row menu, set by buildGarden
+	At                         time.Time                         // newest fact, ordering only
+	Done                       bool                              // ticked today: drawn as a flower
+	MenuID                     string                            // popover id of the row menu, set by buildGarden
+	say                        func(l i18n.Localizer) gardenText // the words in l; nil: the English fields are data
+}
+
+// gardenText is the words of an item in one language.
+type gardenText struct{ Title, Detail, Source, Action, PostLabel string }
+
+// worded fills the English fields from say and keeps say for localize.
+func (it gardenItem) worded(say func(l i18n.Localizer) gardenText) gardenItem {
+	t := say(adminEnglish)
+	it.Title, it.Detail, it.Source, it.Action, it.PostLabel = t.Title, t.Detail, t.Source, t.Action, t.PostLabel
+	it.say = say
+	return it
+}
+
+// localize rewrites the words in l's language. Display only: keys,
+// fingerprints and the title a mark stores stay English.
+func (it *gardenItem) localize(l i18n.Localizer) {
+	if it.say == nil {
+		return
+	}
+	t := it.say(l)
+	it.Title, it.Detail, it.Source, it.Action, it.PostLabel = t.Title, t.Detail, t.Source, t.Action, t.PostLabel
+}
+
+// Words of the Overview items.
+var (
+	msgGardenSrcHealth   = i18n.AM("admin.garden.src_health", "Site health · {group}")
+	msgGardenSrcForms    = i18n.AM("admin.garden.src_forms", "Forms")
+	msgGardenSrcComments = i18n.AM("admin.garden.src_comments", "Comments")
+	msgGardenSrcContent  = i18n.AM("admin.garden.src_content", "Content")
+	msgGardenSrcRedirect = i18n.AM("admin.garden.src_redirects", "Redirects")
+	msgGardenSrcLaunch   = i18n.AM("admin.garden.src_launch", "Launch checklist")
+	msgGardenSrcSecurity = i18n.AM("admin.garden.src_security", "Security")
+	msgGardenFix         = i18n.AM("admin.garden.fix", "Fix")
+	msgGardenReview      = i18n.AM("admin.garden.review", "Review")
+	msgGardenLearnMore   = i18n.AM("admin.garden.learn_more", "Learn more")
+
+	msgGardenFormsNew      = i18n.AP("admin.garden.forms_new", "{n} new form submissions", "one", "{n} new form submission")
+	msgGardenFormsNewMore  = i18n.AP("admin.garden.forms_new_more", "{n}+ new form submissions", "one", "{n}+ new form submissions")
+	msgGardenComments      = i18n.AP("admin.garden.comments", "{n} comments are waiting for review", "one", "{n} comment is waiting for review")
+	msgGardenDrafts        = i18n.AP("admin.garden.drafts", "{n} drafts have not been touched for 14 days", "one", "{n} draft has not been touched for 14 days")
+	msgGardenDraftsMore    = i18n.AP("admin.garden.drafts_more", "{n}+ drafts have not been touched for 14 days", "one", "{n}+ drafts have not been touched for 14 days")
+	msgGardenMissing       = i18n.AP("admin.garden.missing", "{n} missing pages have no redirect", "one", "{n} missing page has no redirect")
+	msgGardenMissingMore   = i18n.AP("admin.garden.missing_more", "{n}+ missing pages have no redirect", "one", "{n}+ missing pages have no redirect")
+	msgGardenMissingDetail = i18n.AM("admin.garden.missing_detail", "Each was requested 100 times or more.")
+)
+
+// healthText is the words of an item backed by a health check.
+func healthText(c *healthCheck, action string) func(l i18n.Localizer) gardenText {
+	return func(l i18n.Localizer) gardenText {
+		return gardenText{
+			Title:  healthWord(l, healthLabelText, c.Label),
+			Detail: c.shown(l),
+			Source: l.T(msgGardenSrcHealth, i18n.A("group", healthWord(l, healthGroupText, c.Group))),
+			Action: l.T(action),
+		}
+	}
 }
 
 // gardenMark is a viewer's tick, snooze, dismissal or turn-off of one item.
@@ -104,8 +162,8 @@ func healthItems(checks []*healthCheck) []gardenItem {
 		if c.Level == healthBad {
 			level = gardenUrgent
 		}
-		out = append(out, gardenItem{Key: healthKey(c), Title: c.Label, Detail: c.Value, Source: "Site health · " + c.Group,
-			Href: c.Href, Action: "Fix", Level: level, Auto: true, Fingerprint: healthFingerprint(c)})
+		out = append(out, gardenItem{Key: healthKey(c), Href: c.Href, Level: level, Auto: true, Fingerprint: healthFingerprint(c)}.
+			worded(healthText(c, msgGardenFix)))
 	}
 	return out
 }
@@ -122,8 +180,9 @@ func updateItem(c *healthCheck, decision string) *gardenItem {
 	default:
 		return nil
 	}
-	return &gardenItem{Key: healthKey(c), Title: c.Label, Detail: c.Value, Source: "Site health · " + c.Group,
-		Href: c.Href, Action: "Review", Level: gardenWeek, Auto: true, Fingerprint: healthFingerprint(c)}
+	it := gardenItem{Key: healthKey(c), Href: c.Href, Level: gardenWeek, Auto: true, Fingerprint: healthFingerprint(c)}.
+		worded(healthText(c, msgGardenReview))
+	return &it
 }
 
 // submissionItem is the new form submissions; nil when none is new.
@@ -142,16 +201,16 @@ func submissionItem(subs []*form.FormSubmission, partial bool, href string) *gar
 	if n == 0 {
 		return nil
 	}
-	count := strconv.Itoa(n)
+	id := msgGardenFormsNew
 	if partial {
-		count += "+"
+		id = msgGardenFormsNewMore
 	}
-	title := count + " new form submissions"
-	if n == 1 && !partial {
-		title = "1 new form submission"
-	}
-	return &gardenItem{Key: "forms:new", Title: title, Source: "Forms", Href: href, Action: "Open", Level: gardenMinute,
-		Fingerprint: gardenHash(strconv.Itoa(n), newest.ID.String()), At: newest.CreatedAt}
+	it := gardenItem{Key: "forms:new", Href: href, Level: gardenMinute,
+		Fingerprint: gardenHash(strconv.Itoa(n), newest.ID.String()), At: newest.CreatedAt}.
+		worded(func(l i18n.Localizer) gardenText {
+			return gardenText{Title: l.Plural(id, n), Source: l.T(msgGardenSrcForms), Action: l.T(msgCommonOpen)}
+		})
+	return &it
 }
 
 // commentItem is the pending comments; nil when none waits. newest is the
@@ -160,17 +219,16 @@ func commentItem(pending int, newest *CommentRow, href string) *gardenItem {
 	if pending <= 0 {
 		return nil
 	}
-	title := strconv.Itoa(pending) + " comments are waiting for review"
-	if pending == 1 {
-		title = "1 comment is waiting for review"
-	}
-	it := &gardenItem{Key: "comments:pending", Title: title, Source: "Comments", Href: href, Action: "Review", Level: gardenMinute}
+	it := gardenItem{Key: "comments:pending", Href: href, Level: gardenMinute}.
+		worded(func(l i18n.Localizer) gardenText {
+			return gardenText{Title: l.Plural(msgGardenComments, pending), Source: l.T(msgGardenSrcComments), Action: l.T(msgGardenReview)}
+		})
 	id := ""
 	if newest != nil {
 		id, it.At = newest.ID, newest.CreatedAt
 	}
 	it.Fingerprint = gardenHash(strconv.Itoa(pending), id)
-	return it
+	return &it
 }
 
 // draftItem is the drafts untouched for 14 days or more (updated_at at or
@@ -192,16 +250,16 @@ func draftItem(now time.Time, drafts []*entity.Entity, total int, href string) *
 	if n == 0 {
 		return nil
 	}
-	count := strconv.Itoa(n)
+	id := msgGardenDrafts
 	if total > len(drafts) {
-		count += "+"
+		id = msgGardenDraftsMore
 	}
-	title := count + " drafts have not been touched for 14 days"
-	if n == 1 && total <= len(drafts) {
-		title = "1 draft has not been touched for 14 days"
-	}
-	return &gardenItem{Key: "content:drafts", Title: title, Source: "Content", Href: href, Action: "Review", Level: gardenMinute,
-		Fingerprint: gardenHash(strconv.Itoa(n), strconv.Itoa(total), newest.ID.String()), At: newest.UpdatedAt}
+	it := gardenItem{Key: "content:drafts", Href: href, Level: gardenMinute,
+		Fingerprint: gardenHash(strconv.Itoa(n), strconv.Itoa(total), newest.ID.String()), At: newest.UpdatedAt}.
+		worded(func(l i18n.Localizer) gardenText {
+			return gardenText{Title: l.Plural(id, n), Source: l.T(msgGardenSrcContent), Action: l.T(msgGardenReview)}
+		})
+	return &it
 }
 
 // missingItem is the missing pages with 100 hits or more; nil when none.
@@ -222,16 +280,16 @@ func missingItem(entries []*redirect.NotFoundEntry, capped bool, href string) *g
 		return nil
 	}
 	sort.Strings(paths)
-	count := strconv.Itoa(len(paths))
+	id := msgGardenMissing
 	if capped {
-		count += "+"
+		id = msgGardenMissingMore
 	}
-	title := count + " missing pages have no redirect"
-	if len(paths) == 1 && !capped {
-		title = "1 missing page has no redirect"
-	}
-	return &gardenItem{Key: "missing:pages", Title: title, Detail: "Each was requested 100 times or more.", Source: "Redirects", Href: href,
-		Action: "Review", Level: gardenWeek, Fingerprint: gardenHash(paths...), At: at}
+	n := len(paths)
+	it := gardenItem{Key: "missing:pages", Href: href, Level: gardenWeek, Fingerprint: gardenHash(paths...), At: at}.
+		worded(func(l i18n.Localizer) gardenText {
+			return gardenText{Title: l.Plural(id, n), Detail: l.T(msgGardenMissingDetail), Source: l.T(msgGardenSrcRedirect), Action: l.T(msgGardenReview)}
+		})
+	return &it
 }
 
 // launchSlug is the stable part of a launch item's key: its title, lower-cased
@@ -262,7 +320,7 @@ func launchGardenItems(items []launchItem, healthHrefs map[string]bool) []garden
 		if it.State == launchDone {
 			continue
 		}
-		href, action := it.Href, "Open"
+		href, action := it.Href, ""
 		if it.Action != nil {
 			if it.Action.Href != "" {
 				href = it.Action.Href
@@ -278,8 +336,15 @@ func launchGardenItems(items []launchItem, healthHrefs map[string]bool) []garden
 		if it.State == launchWarn {
 			level = gardenWeek
 		}
-		out = append(out, gardenItem{Key: "launch:" + launchSlug(it.Title), Title: it.Title, Detail: it.Detail, Source: "Launch checklist",
-			Href: href, Action: action, Level: level, Fingerprint: it.State})
+		out = append(out, gardenItem{Key: "launch:" + launchSlug(it.Title), Href: href, Level: level, Fingerprint: it.State}.
+			worded(func(l i18n.Localizer) gardenText {
+				act := action
+				if act == "" {
+					act = l.T(msgCommonOpen)
+				}
+				// Title and Detail are the checklist's own words (8c).
+				return gardenText{Title: it.Title, Detail: it.Detail, Source: l.T(msgGardenSrcLaunch), Action: act}
+			}))
 	}
 	return out
 }
