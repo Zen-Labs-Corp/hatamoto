@@ -29,12 +29,17 @@ import (
 type countingEngine struct {
 	*changeset.Engine
 	publishes atomic.Int32
+	// before, when set, runs just before the real publish: the window a racing request slips into.
+	before func()
 }
 
 // PublishWhole counts the call and runs the real one.
-func (c *countingEngine) PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck) (changeset.Result, error) {
+func (c *countingEngine) PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string) (changeset.Result, error) {
 	c.publishes.Add(1)
-	return c.Engine.PublishWhole(ctx, csID, check)
+	if c.before != nil {
+		c.before()
+	}
+	return c.Engine.PublishWhole(ctx, csID, check, branchStatus)
 }
 
 // mergeFx is a store on a scratch database with the entity, menu, redirect and theme writers.
@@ -372,5 +377,26 @@ func TestBranchMergeRepairsStatus(t *testing.T) {
 	}
 	if f.audits("branch.merge", b.ID.String()) != 1 {
 		t.Error("want one branch.merge row")
+	}
+}
+
+func TestBranchMergeRefusedWhenDiscardedMeanwhile(t *testing.T) {
+	f := newMergeFx(t)
+	id := f.liveEntity("mg-race-" + f.slug)
+	b := f.newBranch("race")
+	f.saveEntity(b, id, "from branch")
+	f.count.before = func() {
+		if err := f.s.Discard(f.ctx, b.ID, f.by); err != nil {
+			t.Error(err)
+		}
+	}
+	if _, err := f.s.Merge(f.ctx, b.ID, f.by, nil); !errors.Is(err, ErrNotOpen) {
+		t.Fatalf("merge after a racing discard = %v, want ErrNotOpen", err)
+	}
+	if got := f.content(id); got != "live" {
+		t.Errorf("live content = %q, a discarded branch published", got)
+	}
+	if n := f.audits("branch.merge", b.ID.String()); n != 0 {
+		t.Errorf("%d branch.merge rows", n)
 	}
 }

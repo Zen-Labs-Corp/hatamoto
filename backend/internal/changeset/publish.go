@@ -27,6 +27,9 @@ func (e *Engine) Publish(ctx context.Context, csID int64) (Result, error) {
 // ErrConflictsOpen means a publish that must apply every item found an item whose live object moved; nothing was published.
 var ErrConflictsOpen = errors.New("changes conflict with live")
 
+// ErrBranchStatus means the branch of a whole publish is no longer in the status the publish needs; nothing was published.
+var ErrBranchStatus = errors.New("branch changed status during the publish")
+
 // BranchItemCheck refuses a publish of branch items the caller may not apply; nil allows every item.
 type BranchItemCheck func(ctx context.Context, items []BranchItem) error
 
@@ -34,9 +37,11 @@ type BranchItemCheck func(ctx context.Context, items []BranchItem) error
 // staged rolls the whole transaction back with ErrConflictsOpen and the changeset stays staged. check, when
 // set, runs over the changeset's items inside the transaction after the changeset is locked, so no branch
 // save can slip in between; its error rolls the publish back and is returned wrapped.
+// branchStatus, when set, locks the branch row of the changeset before the changeset itself and refuses with
+// ErrBranchStatus unless the branch has that status, so Discard and Withdraw cannot slip in between.
 // A branch merge uses it after its own conflict check, so a live edit in between cannot split the merge.
-func (e *Engine) PublishWhole(ctx context.Context, csID int64, check BranchItemCheck) (Result, error) {
-	res, _, err := e.publishWith(ctx, csID, publishOpts{mode: publishWhole, check: check})
+func (e *Engine) PublishWhole(ctx context.Context, csID int64, check BranchItemCheck, branchStatus string) (Result, error) {
+	res, _, err := e.publishWith(ctx, csID, publishOpts{mode: publishWhole, check: check, branchStatus: branchStatus})
 	return res, err
 }
 
@@ -67,6 +72,8 @@ type publishOpts struct {
 	gate       publishGate
 	approvalID int64
 	check      BranchItemCheck
+	// branchStatus is the status the branch of the changeset must have; "" skips the branch lock.
+	branchStatus string
 }
 
 // publish runs publishWith for the callers that need no item check.
@@ -89,6 +96,17 @@ func (e *Engine) publishWith(ctx context.Context, csID int64, o publishOpts) (Re
 	// a COMMIT cut off mid-flight may still have committed, and the undo below
 	// would then delete files of rows that exist.
 	err := e.DB.WithTxDetachedCommit(ctx, publishCommitTimeout, func(tx pgx.Tx) error {
+		// The branch row first, like Discard and Withdraw, so no two locks are taken in opposite order.
+		if o.branchStatus != "" {
+			var got string
+			err := tx.QueryRow(ctx, `SELECT status FROM hatamoto_branches WHERE changeset_id = $1 FOR UPDATE`, csID).Scan(&got)
+			if err != nil {
+				return fmt.Errorf("failed to lock the branch: %w", err)
+			}
+			if got != o.branchStatus {
+				return ErrBranchStatus
+			}
+		}
 		cs, err := lockChangeset(ctx, tx, csID)
 		if err != nil {
 			return err

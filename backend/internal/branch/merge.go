@@ -15,7 +15,7 @@ import (
 // mergeEngine is what merge, undo, review and discard need from the changeset engine.
 type mergeEngine interface {
 	BranchConflicts(ctx context.Context, csID int64) ([]changeset.BranchConflict, error)
-	PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck) (changeset.Result, error)
+	PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string) (changeset.Result, error)
 	Revert(ctx context.Context, csID int64) (changeset.Result, error)
 	RevertPreview(ctx context.Context, csID int64) (int, int, error)
 	Discard(ctx context.Context, csID int64) error
@@ -132,7 +132,14 @@ func (s *Store) Merge(ctx context.Context, id uuid.UUID, by Actor, check changes
 
 // mergeCore runs PublishWhole(csID, check) and finishMerge; Approve reuses it (requester "" for a direct merge).
 func (s *Store) mergeCore(ctx context.Context, b *Branch, items []changeset.BranchItem, by Actor, requester string, check changeset.BranchItemCheck) (MergeResult, error) {
-	res, err := s.eng().PublishWhole(ctx, b.ChangesetID, check)
+	res, err := s.eng().PublishWhole(ctx, b.ChangesetID, check, string(b.Status))
+	if errors.Is(err, changeset.ErrBranchStatus) {
+		// Discard or Withdraw won the race for the branch row.
+		if b.Status == StatusInReview {
+			return MergeResult{}, ErrNotInReview
+		}
+		return MergeResult{}, ErrNotOpen
+	}
 	if errors.Is(err, changeset.ErrConflictsOpen) {
 		return MergeResult{}, fmt.Errorf("%w: %w", ErrConflictsOpen, err)
 	}

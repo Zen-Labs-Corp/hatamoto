@@ -269,3 +269,22 @@ func TestBranchApproveRefusedForBranchOwner(t *testing.T) {
 		t.Fatalf("approve by the owner = %v, want ErrOwnChanges", err)
 	}
 }
+
+func TestBranchApproveRefusedWhenWithdrawnMeanwhile(t *testing.T) {
+	f := newReviewFx(t)
+	b, id := f.threeItemBranch("withdrawrace")
+	if _, err := f.s.SendForReview(f.ctx, b.ID, f.by); err != nil {
+		t.Fatal(err)
+	}
+	f.count.before = func() {
+		if err := f.s.Withdraw(f.ctx, b.ID, f.by); err != nil {
+			t.Error(err)
+		}
+	}
+	if _, err := f.s.Approve(f.apCtx, b.ID, f.approver, "", nil); !errors.Is(err, ErrNotInReview) {
+		t.Fatalf("approve after a racing withdraw = %v, want ErrNotInReview", err)
+	}
+	if got := f.content(id); got != "live" {
+		t.Errorf("live content = %q, a withdrawn branch published", got)
+	}
+}
