@@ -798,7 +798,7 @@ func renderAttrs(sc *entity.EntitySchema, values map[string]any, opt schemaform.
 func (a *Admin) attrFormOptions(r *http.Request, errs schemaform.Errors, dir string) schemaform.Options {
 	ctx := r.Context()
 	return schemaform.Options{
-		Prefix: attrPrefix, Errors: errs, Location: a.siteLocation(ctx), Dir: dir,
+		Prefix: attrPrefix, Errors: errs, Location: a.siteLocation(ctx), Dir: dir, Localizer: a.requestLocalizer(r),
 		EntityPickURL: a.adminPath + "/pick/entities",
 		EntityLabel: func(id string) string {
 			u, err := uuid.Parse(id)

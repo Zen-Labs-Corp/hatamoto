@@ -6851,6 +6851,73 @@
       "text": "Turn on"
     },
     {
+      "id": "admin.sf.add_item",
+      "text": "Add {label} item"
+    },
+    {
+      "id": "admin.sf.add_named",
+      "text": "Add {name}"
+    },
+    {
+      "id": "admin.sf.choose_library",
+      "text": "Choose from library"
+    },
+    {
+      "id": "admin.sf.clear_secret",
+      "text": "Clear the stored value"
+    },
+    {
+      "id": "admin.sf.entity_ids",
+      "text": "Entity IDs, separated by commas"
+    },
+    {
+      "id": "admin.sf.item_count",
+      "text": "{n} items",
+      "plural": {
+        "one": "{n} item"
+      }
+    },
+    {
+      "id": "admin.sf.move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.sf.move_item_down",
+      "text": "Move {label} item {pos} down"
+    },
+    {
+      "id": "admin.sf.move_item_up",
+      "text": "Move {label} item {pos} up"
+    },
+    {
+      "id": "admin.sf.move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.sf.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.sf.remove_item",
+      "text": "Remove {label} item {pos}"
+    },
+    {
+      "id": "admin.sf.required",
+      "text": "Required"
+    },
+    {
+      "id": "admin.sf.secret_lost",
+      "text": "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin."
+    },
+    {
+      "id": "admin.sf.separate_commas",
+      "text": "Separate with commas"
+    },
+    {
+      "id": "admin.sf.type_to_search",
+      "text": "Type to search"
+    },
+    {
       "id": "admin.sudo.code_label",
       "text": "Code from your app"
     },

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/schemafield"
 	"hatamoto.dev/core/web"
@@ -90,6 +91,9 @@ type Options struct {
 	// Prefix. A label func returning "" falls back to the derived label. Decode is
 	// unchanged: the enum still refuses other values.
 	EnumLabels map[string]func(string) string
+	// Localizer reads the form's own words (Required, Add, Move up, ...) in the
+	// admin language; zero is English.
+	Localizer i18n.Localizer
 }
 
 // Choice is one option a caller offers for a plain text field (see Options.Choices).
@@ -121,10 +125,11 @@ type fld struct {
 	AddIcon                                        template.HTML
 	ItemLabel                                      string // x-hm-item-label: what the Add button of a repeater adds
 	EntitySchema                                   string
-	PickSrc                                        string // entityref picker: search URL limited to EntitySchema; "" renders the plain ID box
-	Refs                                           []ref  // entityref picker: the stored entries, named
-	Preview                                        string // image field: current URL
-	Secret, SecretSet, SecretLost                  bool   // writeOnly: never shown; SecretSet when a value is stored
+	PickSrc                                        string         // entityref picker: search URL limited to EntitySchema; "" renders the plain ID box
+	Refs                                           []ref          // entityref picker: the stored entries, named
+	Preview                                        string         // image field: current URL
+	Secret, SecretSet, SecretLost                  bool           // writeOnly: never shown; SecretSet when a value is stored
+	L                                              i18n.Localizer // the form's words; set on every field by builder.field
 }
 
 // ref is one stored entity reference shown as a chip.
@@ -154,6 +159,27 @@ var (
 	tplErr  error
 )
 
+var english = i18n.NewResolver(i18n.Admin(), nil).For("en")
+
+// loc is l, or English when l is zero.
+func loc(l i18n.Localizer) i18n.Localizer {
+	if l.IsZero() {
+		return english
+	}
+	return l
+}
+
+// trustedEnglish returns s as template.HTML when it is exactly the built-in
+// English text en and holds no character html/template would have to escape
+// other than '; otherwise s as a plain string. It is a copy of
+// admin.trustedEnglish; schemaform cannot import admin.
+func trustedEnglish(s, en string) any {
+	if s != en || strings.ContainsAny(s, "<>&\"\x00") {
+		return s
+	}
+	return template.HTML(s) // built-in English catalog text, checked above
+}
+
 func templates() (*template.Template, error) {
 	tplOnce.Do(func() {
 		sub, err := fs.Sub(web.Admin(), "schemaform")
@@ -161,7 +187,13 @@ func templates() (*template.Template, error) {
 			tplErr = err
 			return
 		}
-		tpl, tplErr = template.New("").Funcs(template.FuncMap{"add1": func(i int) int { return i + 1 }}).ParseFS(sub, "*.html")
+		tpl, tplErr = template.New("").Funcs(template.FuncMap{
+			"add1": func(i int) int { return i + 1 },
+			"tr":   func(l i18n.Localizer, id string, args ...any) string { return i18n.TemplateText(loc(l), id, args...) },
+			"trText": func(l i18n.Localizer, id string) any {
+				return trustedEnglish(loc(l).T(id), english.T(id))
+			},
+		}).ParseFS(sub, "*.html")
 	})
 	return tpl, tplErr
 }
@@ -373,7 +405,7 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 	f := &fld{
 		Kind: k, ID: "sf-" + dashed(full), Name: full, Path: path, Label: n.label(name),
 		Required: required, Disabled: b.opt.Disabled, Autofocus: hint.Autofocus,
-		Help: firstNonEmpty(hint.Help, n.Description),
+		Help: firstNonEmpty(hint.Help, n.Description), L: b.opt.Localizer,
 	}
 	if msgs := b.opt.Errors[errPath]; len(msgs) > 0 {
 		f.Err = strings.Join(msgs, " ")

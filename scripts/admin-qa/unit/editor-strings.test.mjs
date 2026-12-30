@@ -27,6 +27,7 @@ const { SLASH_COMMANDS, filterCommands, groupTitle } = await import(new URL("edi
 const { validateLinkURL } = await import(new URL("editor/links.js", js));
 const { validateEmbedURL } = await import(new URL("editor/embed.js", js));
 const { toolbarModel } = await import(new URL("canvas/chromemodel.js", js));
+const { fieldName } = await import(new URL("editor/mount.js", js));
 
 test("link validation reads the pack text, else English", () => {
   assert.equal(validateLinkURL("").error, "[p] Enter an address.");
@@ -54,4 +55,15 @@ test("the canvas toolbar reads pack aria names, else English", () => {
 test("the embed address errors read the pack text, else English", () => {
   assert.equal(validateEmbedURL("https://nope.example/x").error, "[p] Unknown");
   assert.match(validateEmbedURL("https://bsky.app/profile/alice.example/post/3kabc").error ?? "", /handle|Unknown/);
+});
+
+test("the field name drops the required marker in any language", () => {
+  const label = (marker) => ({
+    querySelector: (s) => (s === ".hm-field__req" ? marker : null),
+    childNodes: [{ textContent: "Body" }, { textContent: " " }, marker],
+  });
+  assert.equal(fieldName(label({ textContent: "([p] Required)" })), "Body");
+  assert.equal(fieldName(label({ textContent: "(Required)" })), "Body");
+  assert.equal(fieldName({ querySelector: () => null, textContent: " Title " }), "Title");
+  assert.equal(fieldName(undefined), "");
 });

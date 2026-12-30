@@ -617,12 +617,6 @@
         "usage-card.html": 9,
         "viewondate.html": 7
       }
-    },
-    "web/admin/schemaform": {
-      "total": 14,
-      "files": {
-        "field.html": 14
-      }
     }
   }
 }
