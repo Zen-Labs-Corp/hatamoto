@@ -5,7 +5,7 @@
 <form class="hm-popover-panel" popover id="hm-viewondate" role="dialog" aria-labelledby="hm-viewondate-title" method="get" action="{{.Action}}" target="_blank" rel="noopener">
 <header><h2 id="hm-viewondate-title">{{tr . "admin.history.view_on_date_title"}}</h2></header>
 <div class="hm-popover-panel__body">
-{{template "hm/field" (dict "ID" "viewondate-date" "Name" "date" "Label" (tr . "admin.history.date") "Type" "date" "Required" true)}}
+{{template "hm/field" (dict "ID" "viewondate-date" "Name" "date" "Label" (tr . "admin.history.date") "Type" "date" "Required" true "V" .V)}}
 {{template "hm/field" (dict "ID" "viewondate-time" "Name" "time" "Label" (tr . "admin.history.time") "Type" "time" "Help" (tr . "admin.history.times_in" "zone" .Zone))}}
 </div>
 <footer>{{template "hm/button" (dict "Label" (tr . "admin.common.cancel") "Attrs" (attrmap "popovertarget" "hm-viewondate" "popovertargetaction" "hide"))}}{{template "hm/button" (dict "Label" (tr . "admin.history.open_new_tab") "Variant" "primary" "Type" "submit")}}</footer>

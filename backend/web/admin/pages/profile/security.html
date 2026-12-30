@@ -13,5 +13,5 @@
 {{if .HasFactor}}<form method="post" action="{{adminPath}}/profile/security/codes">{{template "hm/csrf" $}}{{template "hm/button" dict "Label" (tr $ "admin.security.codes_new") "Type" "submit"}}</form>{{end}}
 {{template "hm/card-foot-end"}}
 <div class="hm-row"><h2>{{tr $ "admin.security.passkeys"}}</h2>{{template "hm/badge" (dict "Label" (printf "%d" .PasskeyCount) "Kind" "neutral")}}{{template "hm/button" dict "Label" (tr $ "admin.security.add_passkey") "Href" (printf "%s/profile/security/passkeys/add" adminPath)}}</div>
-{{template "hm/table" .Passkeys}}
+{{template "hm/table" (localized $ .Passkeys)}}
 {{end}}{{end}}

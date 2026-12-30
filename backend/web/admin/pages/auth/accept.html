@@ -5,8 +5,8 @@
 {{template "hm/csrf" $}}
 <input type="hidden" name="token" value="{{.Token}}">
 {{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Attrs" (attrmap "autocomplete" "name" "autofocus" "autofocus")}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.auth.choose_password") "Type" "password" "Required" true "Help" (tr $ "admin.auth.password_hint") "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
-{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" (tr $ "admin.auth.accept_repeat") "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.auth.choose_password") "Type" "password" "Required" true "Help" (tr $ "admin.auth.password_hint") "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12") "V" $}}
+{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" (tr $ "admin.auth.accept_repeat") "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12") "V" $}}
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" (tr $ "admin.auth.create_account") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}

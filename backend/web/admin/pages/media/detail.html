@@ -28,7 +28,7 @@
 {{if not $br}}<form method="post" action="{{.Replace}}" enctype="multipart/form-data" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "replace" "Title" "Replace file"}}
-{{template "hm/field" dict "ID" "replace-file" "Name" "file" "Label" "New file" "Type" "file" "Required" true "Help" (cond .Private "The file stays private. Use the same kind of file." "The address stays the same, so pages and links keep working. Use the same kind of file. Browsers and a CDN in front of the site may show the old file for up to a day.") "Attrs" (attrmap "accept" .ReplaceAccept)}}
+{{template "hm/field" dict "ID" "replace-file" "Name" "file" "Label" "New file" "Type" "file" "Required" true "Help" (cond .Private "The file stays private. Use the same kind of file." "The address stays the same, so pages and links keep working. Use the same kind of file. Browsers and a CDN in front of the site may show the old file for up to a day.") "Attrs" (attrmap "accept" .ReplaceAccept) "V" $}}
 {{template "hm/card-foot"}}
 {{template "hm/button" dict "Label" "Replace file" "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}

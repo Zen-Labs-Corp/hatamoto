@@ -4,8 +4,8 @@
 <form method="post" action="{{adminPath}}/reset" class="hm-stack hm-bare__form">
 {{template "hm/csrf" $}}
 <input type="hidden" name="token" value="{{.Token}}">
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.auth.new_password") "Type" "password" "Required" true "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12" "autofocus" "autofocus")}}
-{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" (tr $ "admin.auth.repeat_password") "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12")}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.auth.new_password") "Type" "password" "Required" true "Error" .Error "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12" "autofocus" "autofocus") "V" $}}
+{{template "hm/field" dict "ID" "confirm" "Name" "confirm" "Label" (tr $ "admin.auth.repeat_password") "Type" "password" "Required" true "Error" .Match "Attrs" (attrmap "autocomplete" "new-password" "minlength" "12") "V" $}}
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" (tr $ "admin.auth.save_password") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}

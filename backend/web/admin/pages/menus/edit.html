@@ -1,14 +1,14 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/menutree @hm/menuadd @hm/menuinspector @hm/menupreview @hm/searchselect{{end}}
 {{define "main"}}{{with .Data}}{{$decl := .Decl}}{{template "hm/pageheader" dict "Title" (or $.Title "Edit menu") "CSRF" $.CSRF "Actions" .Actions}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 {{if .Notice}}{{template "hm/callout-start" (dict "Kind" (or .NoticeKind "info"))}}{{.Notice}}{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{adminPath}}/theme/menus/{{.ID}}" class="hm-stack hm-menuform" data-hm-editor data-max-depth="{{.MaxDepth}}" data-max-items="{{.MaxItems}}"{{if or .Notice .Errors}} data-hm-dirty{{end}}{{with trScript $ "admin.js.menu_actions_for" "admin.js.menu_add_after" "admin.js.menu_added" "admin.js.menu_added_n" "admin.js.menu_all_saved" "admin.js.menu_choose_target" "admin.js.menu_duplicated" "admin.js.menu_first" "admin.js.menu_hide_sub" "admin.js.menu_indented" "admin.js.menu_inside" "admin.js.menu_item_level" "admin.js.menu_items" "admin.js.menu_kind_archive" "admin.js.menu_kind_entity" "admin.js.menu_kind_link" "admin.js.menu_last" "admin.js.menu_limit" "admin.js.menu_load_failed" "admin.js.menu_moved" "admin.js.menu_moved_down" "admin.js.menu_moved_up" "admin.js.menu_no_indent" "admin.js.menu_no_link" "admin.js.menu_outdented" "admin.js.menu_pages_selected" "admin.js.menu_removed" "admin.js.menu_show_sub" "admin.js.menu_this_item" "admin.js.menu_too_deep" "admin.js.menu_top_level" "admin.js.menu_top_level_already" "admin.js.menu_under" "admin.js.menu_under_self" "admin.js.menu_untitled" "admin.js.no_results" "admin.js.unsaved"}} data-hm-t="{{.}}"{{end}}>
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "menu" .ID)}}{{end}}
 <div role="status" data-hm-notice></div>
 <button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true" name="_op" value="save">Save</button>
 {{template "hm/card-start" dict "ID" "menu-details" "Title" "Details"}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off") "V" $}}
 {{template "hm/field" dict "ID" "location" "Name" "location" "Label" "Location" "Control" "select" "Options" .Locations "Error" (index .Errors "location") "Help" "Where your theme shows this menu. Themes can add their own locations."}}
 {{template "hm/card-end"}}
 {{template "hm/card-start" dict "ID" "menu-items" "Title" "Items" "Description" "Reorder with the buttons or by dragging. Indent an item to make it a sub-item of the one above. Nothing changes on your site until you save the menu."}}
@@ -143,7 +143,7 @@
 <dt><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>S</kbd></dt><dd>Save the menu</dd>
 <dt><kbd>?</kbd></dt><dd>Show this list</dd>
 </dl>
-{{template "hm/dialog-end" dict "ID" "menu-shortcuts"}}
+{{template "hm/dialog-end" dict "ID" "menu-shortcuts" "V" $}}
 {{end}}{{end}}
 {{define "menus/item"}}{{$it := .It}}{{$n := $it.N}}<li class="hm-menutree__item" data-hm-item data-depth="{{$it.Depth}}" data-type="{{$it.Type}}">
 <input type="hidden" name="i.{{$n}}.depth" value="{{$it.Depth}}" data-hm-depth>
@@ -170,7 +170,7 @@
 </div></div>
 <details class="hm-menutree__edit"{{if or $it.Err (not $it.Label)}} open{{end}}><summary><span class="hm-menutree__chev" aria-hidden="true">{{icon "chevron-right"}}</span>Edit<span class="hm-visually-hidden"> item {{add $n 1}}</span></summary>
 <div class="hm-menutree__fields">
-{{template "hm/field" dict "ID" (printf "i-%d-label" $n) "Name" (printf "i.%d.label" $n) "Label" "Label" "Value" $it.Label "Required" true "Error" (index $it.Err "label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" (printf "i-%d-label" $n) "Name" (printf "i.%d.label" $n) "Label" "Label" "Value" $it.Label "Required" true "Error" (index $it.Err "label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off") "V" .V}}
 <div class="hm-field"><span class="hm-field__label" aria-hidden="true">Links to</span>{{template "hm/segmented" (dict "Mode" "radio" "Label" "Links to" "Name" (printf "i.%d.type" $n) "Items" (list
   (dict "Label" "Page" "Value" "entity" "Pressed" (streq $it.Type "entity") "Attrs" (attrmap "data-hm-type" ""))
   (dict "Label" "Address" "Value" "custom" "Pressed" (streq $it.Type "custom") "Attrs" (attrmap "data-hm-type" ""))

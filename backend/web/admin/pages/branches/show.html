@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "V" $ "Title" .Branch.Name "Badge" .Status "Chips" .Chips}}
-{{template "hm/table" .Table}}
+{{template "hm/table" (localized $ .Table)}}
 <p><a href="{{adminPath}}/branches">{{tr $ "admin.branch.back_to_list"}}</a></p>
 {{end}}{{end}}

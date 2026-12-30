@@ -6,8 +6,8 @@
 <form method="post" action="{{adminPath}}/login" class="hm-stack hm-bare__form">
 {{template "hm/csrf" $}}
 {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
-{{template "hm/field" dict "ID" "email" "Name" "email" "Label" (tr $ "admin.common.email") "Type" "email" "Value" .Email "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "username" "autofocus" "autofocus" "aria-describedby" "login-status") (attrmap "autocomplete" "username" "autofocus" "autofocus"))}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.common.password") "Type" "password" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "current-password" "aria-describedby" "login-status") (attrmap "autocomplete" "current-password"))}}
+{{template "hm/field" dict "ID" "email" "Name" "email" "Label" (tr $ "admin.common.email") "Type" "email" "Value" .Email "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "username" "autofocus" "autofocus" "aria-describedby" "login-status") (attrmap "autocomplete" "username" "autofocus" "autofocus")) "V" $}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.common.password") "Type" "password" "Required" true "Attrs" (cond .HasStatus (attrmap "autocomplete" "current-password" "aria-describedby" "login-status") (attrmap "autocomplete" "current-password")) "V" $}}
 {{template "hm/foot"}}
 {{template "hm/button" dict "Label" (tr $ "admin.common.sign_in") "Variant" (or (and $.Brand.Accent "accent") "primary") "Type" "submit"}}
 {{template "hm/foot-end"}}

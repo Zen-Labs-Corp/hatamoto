@@ -531,6 +531,10 @@
       "text": "That branch is not open."
     },
     {
+      "id": "admin.callout.dismiss",
+      "text": "Dismiss"
+    },
+    {
       "id": "admin.chrome.access_mode",
       "text": "Your site is in {mode} mode. Visitors cannot see it."
     },
@@ -841,6 +845,17 @@
       "text": "Overview view"
     },
     {
+      "id": "admin.datatable.no_data",
+      "text": "No data in this range."
+    },
+    {
+      "id": "admin.datatable.rows",
+      "text": "{n} rows. Scroll inside the table to see them all.",
+      "plural": {
+        "one": "{n} rows. Scroll inside the table to see them all."
+      }
+    },
+    {
       "id": "admin.error.back_admin",
       "text": "Back to the admin"
     },
@@ -879,6 +894,21 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.form.problems",
+      "text": "There are {n} problems with this form",
+      "plural": {
+        "one": "There is a problem with this form"
+      }
+    },
+    {
+      "id": "admin.form.ss_help",
+      "text": "Type a name and pick a result."
+    },
+    {
+      "id": "admin.form.ss_results",
+      "text": "{label} results"
     },
     {
       "id": "admin.garden.comments",
@@ -7863,6 +7893,29 @@
       "text": "Theme"
     },
     {
+      "id": "admin.pagination.label",
+      "text": "Pagination"
+    },
+    {
+      "id": "admin.pagination.next",
+      "text": "Next"
+    },
+    {
+      "id": "admin.pagination.page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.pagination.previous",
+      "text": "Previous"
+    },
+    {
+      "id": "admin.pagination.showing",
+      "text": "Showing {from}–{to} of {n}",
+      "plural": {
+        "one": "Showing {from}–{to} of {n}"
+      }
+    },
+    {
       "id": "admin.profile.complete_intro",
       "text": "This is how you appear as an author on the site."
     },
@@ -8646,6 +8699,77 @@
     {
       "id": "admin.sudo.unavailable",
       "text": "We could not confirm that right now. Try again in a moment."
+    },
+    {
+      "id": "admin.table.actions",
+      "text": "Actions"
+    },
+    {
+      "id": "admin.table.actions_for",
+      "text": "Actions for {name}"
+    },
+    {
+      "id": "admin.table.active_filters",
+      "text": "Active filters"
+    },
+    {
+      "id": "admin.table.apply",
+      "text": "Apply"
+    },
+    {
+      "id": "admin.table.apply_filters",
+      "text": "Apply filters"
+    },
+    {
+      "id": "admin.table.bulk_hint",
+      "text": "Tick rows, then choose:"
+    },
+    {
+      "id": "admin.table.clear_all",
+      "text": "Clear all"
+    },
+    {
+      "id": "admin.table.columns",
+      "text": "Columns"
+    },
+    {
+      "id": "admin.table.filters",
+      "text": "Filters"
+    },
+    {
+      "id": "admin.table.filters_active",
+      "text": "active",
+      "plural": {
+        "one": "active"
+      }
+    },
+    {
+      "id": "admin.table.load_failed",
+      "text": "Could not load the list"
+    },
+    {
+      "id": "admin.table.loading",
+      "text": "Loading results"
+    },
+    {
+      "id": "admin.table.new_row",
+      "text": "(new)"
+    },
+    {
+      "id": "admin.table.remove_filter",
+      "text": "Remove filter: {label}"
+    },
+    {
+      "id": "admin.table.select_all",
+      "text": "Select all rows in {caption}"
+    },
+    {
+      "id": "admin.table.select_row",
+      "text": "Select {label}"
+    },
+    {
+      "id": "admin.tabs.no_match",
+      "text": "No match"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.nav.history") "Description" (tr $ "admin.history.intro") "V" $}}
-{{template "hm/table" .Table}}
+{{template "hm/table" (localized $ .Table)}}
 <div id="history-older">{{with .Newest}}{{template "hm/button" (dict "Label" (tr $ "admin.history.newest") "Variant" "ghost" "Href" .)}}{{end}}{{with .Older}}{{template "hm/button" (dict "Label" (tr $ "admin.history.older") "Href" .)}}{{end}}
 {{with .StartsOn}}<p class="hm-muted">{{tr $ "admin.history.starts_on" "date" .}}</p>{{end}}</div>
 {{end}}{{end}}
