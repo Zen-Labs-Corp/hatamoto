@@ -7,7 +7,8 @@ The header "New thing" is an <a href="/things/new" data-hm-open="new-thing">: wi
 {{define "hm/dialog-start"}}<dialog class="hm-dialog{{if .Danger}} hm-dialog--danger{{end}}" id="{{required "hm/dialog ID" .ID}}" aria-labelledby="{{.ID}}-title"{{if .Description}} aria-describedby="{{.ID}}-desc"{{end}}{{if .Static}} data-hm-static{{end}}{{with .Side}} data-side="{{.}}"{{end}}{{with .Width}} data-width="{{.}}"{{end}}>
 <div class="hm-dialog__panel"><h2 class="hm-dialog__title" id="{{.ID}}-title">{{required "hm/dialog Title" .Title}}</h2>
 {{with .Description}}<p class="hm-muted" id="{{$.ID}}-desc">{{.}}</p>{{end}}<div class="hm-dialog__body">{{end}}
+{{/* V (optional): the page view; the default Cancel text reads its language. */}}
 {{/* Primary renders a submit inside form method=dialog, so on its own it only closes the dialog. To act, pass PrimaryAttrs with form=<id of the form to submit> (or formaction). */}}
 {{define "hm/dialog-end"}}</div>
-<form method="dialog" class="hm-dialog__foot">{{template "hm/button" (dict "Label" (or .CloseLabel "Cancel") "Type" "submit")}}{{if .Primary}}{{template "hm/button" (dict "Label" .Primary "Variant" (or .PrimaryVariant "primary") "Type" "submit" "Attrs" .PrimaryAttrs)}}{{end}}</form>
+<form method="dialog" class="hm-dialog__foot">{{template "hm/button" (dict "Label" (or .CloseLabel (tr . "admin.common.cancel")) "Type" "submit")}}{{if .Primary}}{{template "hm/button" (dict "Label" .Primary "Variant" (or .PrimaryVariant "primary") "Type" "submit" "Attrs" .PrimaryAttrs)}}{{end}}</form>
 </div></dialog>{{end}}

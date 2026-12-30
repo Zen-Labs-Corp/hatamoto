@@ -531,6 +531,10 @@
       "text": "That branch is not open."
     },
     {
+      "id": "admin.callout.dismiss",
+      "text": "Dismiss"
+    },
+    {
       "id": "admin.chrome.access_mode",
       "text": "Your site is in {mode} mode. Visitors cannot see it."
     },
@@ -890,6 +894,21 @@
     {
       "id": "admin.error.try_again",
       "text": "Try again"
+    },
+    {
+      "id": "admin.form.problems",
+      "text": "There are {n} problems with this form",
+      "plural": {
+        "one": "There is a problem with this form"
+      }
+    },
+    {
+      "id": "admin.form.ss_help",
+      "text": "Type a name and pick a result."
+    },
+    {
+      "id": "admin.form.ss_results",
+      "text": "{label} results"
     },
     {
       "id": "admin.garden.comments",
@@ -8747,6 +8766,10 @@
     {
       "id": "admin.table.select_row",
       "text": "Select {label}"
+    },
+    {
+      "id": "admin.tabs.no_match",
+      "text": "No match"
     }
   ]
 }

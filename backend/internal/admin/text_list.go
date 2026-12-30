@@ -31,4 +31,10 @@ var (
 
 	_ = i18n.AP("admin.datatable.rows", "{n} rows. Scroll inside the table to see them all.", "one", "{n} rows. Scroll inside the table to see them all.")
 	_ = i18n.AM("admin.datatable.no_data", "No data in this range.")
+
+	_ = i18n.AP("admin.form.problems", "There are {n} problems with this form", "one", "There is a problem with this form")
+	_ = i18n.AM("admin.form.ss_results", "{label} results")
+	_ = i18n.AM("admin.form.ss_help", "Type a name and pick a result.")
+	_ = i18n.AM("admin.callout.dismiss", "Dismiss")
+	_ = i18n.AM("admin.tabs.no_match", "No match")
 )

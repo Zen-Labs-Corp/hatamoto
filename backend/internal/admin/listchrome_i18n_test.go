@@ -228,3 +228,88 @@ func TestDataTableFollowsLanguage(t *testing.T) {
 		t.Error("English empty note changed")
 	}
 }
+
+func TestFormChromeFollowsLanguage(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	pl := pseudoL(t)
+	pv := &View{loc: pl, Section: "general", User: &CurrentUser{ID: "u-owner", Role: "owner"}}
+	opts := []ui.Option{{Value: "a", Label: "A"}}
+	type tc struct {
+		name, partial string
+		data          map[string]any
+		en            []string // English words the page shows without a view
+	}
+	with := func(m map[string]any) map[string]any { // the same data with the view
+		c := map[string]any{"V": pv}
+		for k, v := range m {
+			c[k] = v
+		}
+		return c
+	}
+	cases := []tc{
+		{"field input", "hm/field", map[string]any{"ID": "f", "Name": "f", "Label": "Name", "Required": true}, []string{"Required"}},
+		{"field radio", "hm/field", map[string]any{"ID": "f", "Name": "f", "Label": "Name", "Control": "radio", "Options": opts, "Required": true}, []string{"Required"}},
+		{"field chipradio", "hm/field", map[string]any{"ID": "f", "Name": "f", "Label": "Name", "Control": "chipradio", "Options": opts, "Required": true}, []string{"Required"}},
+		{"searchselect", "hm/searchselect", map[string]any{"ID": "s", "Name": "s", "Label": "Page", "Src": "/x", "Required": true}, []string{"Required", "Type to search", "Page results", "Type a name and pick a result."}},
+		{"confirmcard", "hm/confirmcard-end", map[string]any{"Back": "/b", "Label": "Go"}, []string{"Cancel"}},
+		{"dialog", "hm/dialog-end", map[string]any{"Primary": "Save", "PrimaryAttrs": map[string]string{"form": "f"}}, []string{"Cancel"}},
+		{"callout", "hm/callout", map[string]any{"Kind": "info", "Body": "Hi", "DismissKey": "k"}, []string{"Dismiss"}},
+		{"tabs", "hm/tabs", map[string]any{"Label": "Kinds", "Items": []ui.Tab{{Label: "All", Href: "/"}}, "More": ui.TabMore{ID: "m", Label: "More", Filter: "Filter", Items: []ui.Tab{{Label: "X", Href: "/x"}}}}, []string{"No match"}},
+		{"section head", "hm/sectionheadact", map[string]any{"Overflow": []ui.Action{{Label: "Del", Href: "/d"}}}, []string{"More actions"}},
+	}
+	for _, c := range cases {
+		body := renderChrome(t, g, c.partial, with(c.data))
+		for _, en := range c.en {
+			w := chromeWant(en)
+			if en == "Page results" {
+				w = chromeWant("{label} results", i18n.A("label", "Page"))
+			}
+			if !strings.Contains(body, w) {
+				t.Errorf("%s: missing pseudo %q in:\n%s", c.name, en, firstLines(body, 8))
+			}
+		}
+		if c.name == "section head" {
+			continue // English needs a section; covered by the pseudo half
+		}
+		plain := renderChrome(t, g, c.partial, c.data)
+		for _, en := range c.en {
+			if !strings.Contains(plain, en) || strings.Contains(plain, i18ntest.Pseudo(en)) {
+				t.Errorf("%s: without a view want English %q", c.name, en)
+			}
+		}
+	}
+
+	errs := func(n int) map[string]any {
+		e := make([]ui.FieldError, n)
+		for i := range e {
+			e[i] = ui.FieldError{ID: "x", Label: "Email", Message: "bad"}
+		}
+		return map[string]any{"Errors": e, "V": pv}
+	}
+	if b := renderChrome(t, g, "hm/formerrors", errs(1)); !strings.Contains(b, chromeWant("There is a problem with this form")) {
+		t.Errorf("one problem: %s", b)
+	}
+	if b := renderChrome(t, g, "hm/formerrors", errs(3)); !strings.Contains(b, chromeWant("There are {n} problems with this form", i18n.N(3))) {
+		t.Errorf("three problems: %s", b)
+	}
+	plain := errs(3)
+	delete(plain, "V")
+	if b := renderChrome(t, g, "hm/formerrors", plain); !strings.Contains(b, "There are 3 problems with this form") {
+		t.Errorf("English three problems: %s", b)
+	}
+	plain = errs(1)
+	delete(plain, "V")
+	if b := renderChrome(t, g, "hm/formerrors", plain); !strings.Contains(b, "There is a problem with this form") {
+		t.Errorf("English one problem: %s", b)
+	}
+
+	dc := sampleDanger()
+	if b := renderChrome(t, g, "hm/danger-confirm", localized(pv, dc)); !strings.Contains(b, chromeWant("Cancel")) {
+		t.Error("danger card: Cancel not in the pseudo language")
+	}
+	if b := renderChrome(t, g, "hm/danger-confirm", dc); !strings.Contains(b, "Cancel") || strings.Contains(b, chromeWant("Cancel")) {
+		t.Error("danger card: English Cancel lost")
+	}
+}
