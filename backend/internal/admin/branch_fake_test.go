@@ -26,6 +26,8 @@ type fakeBranches struct {
 	sets     []sessionBranchSet
 	// createErr, when set, is what Create returns.
 	createErr error
+	// getErr, when set, is what Get returns.
+	getErr error
 }
 
 // newFakeBranches returns a fake with one open branch named name, and that branch.
@@ -37,6 +39,9 @@ func newFakeBranches(name string) (*fakeBranches, *branch.Branch) {
 func (f *fakeBranches) Get(_ context.Context, id uuid.UUID) (*branch.Branch, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.getErr != nil {
+		return nil, f.getErr
+	}
 	if b, ok := f.branches[id]; ok {
 		c := *b
 		return &c, nil

@@ -16,6 +16,9 @@ import (
 var (
 	msgBranchLiveOnlyTitle = i18n.AM("admin.branch.live_only_title", "Switch to Live")
 	msgBranchLiveOnly      = i18n.AM("admin.branch.live_only", "Switch to Live to change this.")
+	msgBranchLostTitle     = i18n.AM("admin.branch.lost_title", "Branch unavailable")
+	msgBranchLost          = i18n.AM("admin.branch.lost", "Your branch is no longer available; you are back on Live. Nothing was saved.")
+	msgBranchLookup        = i18n.AM("admin.branch.lookup_failed", "The branch could not be checked right now. Nothing was saved. Try again.")
 )
 
 // ErrBranchUnsupported means the change cannot be saved on a branch; the admin shows the live-only notice.
@@ -88,6 +91,13 @@ func (b *branchReq) Posted() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.posted
+}
+
+// branchLost returns the HTTP status a write must be refused with because the session's branch could not be
+// confirmed (409 gone, closed or not usable; 503 lookup failed), 0 when there is no such branch.
+func branchLost(ctx context.Context) int {
+	st, _ := ctx.Value(branchLostKey).(int)
+	return st
 }
 
 // contextWithBranch returns ctx with b as the branch of the request.

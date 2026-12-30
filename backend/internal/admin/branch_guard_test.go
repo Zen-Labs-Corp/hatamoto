@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -99,7 +100,46 @@ func TestBranchClosedFallsBackToLive(t *testing.T) {
 		t.Errorf("session branch writes = %+v, want one clear", fake.sets)
 	}
 	rec = g.do(http.MethodPost, "/admin/settings/types", "owner-token", url.Values{"x": {"1"}}, nil)
-	if rec.Code == http.StatusConflict {
-		t.Errorf("a closed branch still refuses writes")
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Nothing was saved") {
+		t.Errorf("a write on a closed branch = %d, want 409: the request must not run on live", rec.Code)
 	}
+}
+
+// A session whose branch cannot be confirmed must not carry a write on as live.
+func TestBranchLostRefusesWrites(t *testing.T) {
+	form := url.Values{"name": {"x"}, branchItemField: {"3"}}
+	target := "/admin/entities/" + uuid.NewString()
+
+	t.Run("lookup error is 503 and keeps the session branch", func(t *testing.T) {
+		g, fake, _ := branchRig(t)
+		fake.getErr = errors.New("pool timeout")
+		rec := g.do(http.MethodPost, target, "owner-token", form, nil)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("POST = %d, want 503: %s", rec.Code, rec.Body.String())
+		}
+		if len(fake.sets) != 0 {
+			t.Errorf("a lookup error cleared the session branch: %+v", fake.sets)
+		}
+		if rec := g.do(http.MethodGet, "/admin/profile", "owner-token", nil, nil); rec.Code == http.StatusServiceUnavailable || rec.Code == http.StatusConflict {
+			t.Errorf("GET = %d, want the screen", rec.Code)
+		}
+	})
+	t.Run("closed branch is 409 and clears the session branch", func(t *testing.T) {
+		g, fake, b := branchRig(t)
+		fake.branches[b.ID].Status = branch.StatusMerged
+		rec := g.do(http.MethodPost, target, "owner-token", form, nil)
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Nothing was saved") {
+			t.Errorf("POST = %d, want 409 with the lost text: %s", rec.Code, rec.Body.String())
+		}
+		if len(fake.sets) != 1 || fake.sets[0].Branch != nil {
+			t.Errorf("sets = %+v, want one clear", fake.sets)
+		}
+	})
+	t.Run("missing branch is 409", func(t *testing.T) {
+		g, fake, b := branchRig(t)
+		delete(fake.branches, b.ID)
+		if rec := g.do(http.MethodPost, target, "owner-token", form, nil); rec.Code != http.StatusConflict {
+			t.Errorf("POST = %d, want 409", rec.Code)
+		}
+	})
 }

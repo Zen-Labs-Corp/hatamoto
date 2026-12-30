@@ -371,6 +371,18 @@
       "text": "Switch to Live"
     },
     {
+      "id": "admin.branch.lookup_failed",
+      "text": "The branch could not be checked right now. Nothing was saved. Try again."
+    },
+    {
+      "id": "admin.branch.lost",
+      "text": "Your branch is no longer available; you are back on Live. Nothing was saved."
+    },
+    {
+      "id": "admin.branch.lost_title",
+      "text": "Branch unavailable"
+    },
+    {
       "id": "admin.branch.mark_changed",
       "text": "Changed"
     },

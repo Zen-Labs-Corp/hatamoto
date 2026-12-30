@@ -84,6 +84,18 @@ func (a *Admin) branchGuard(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if st := branchLost(r.Context()); st != 0 && r.Pattern != "POST "+a.adminPath+"/branches/switch" {
+			msg, title := msgBranchLost, msgBranchLostTitle
+			if st == http.StatusServiceUnavailable {
+				msg = msgBranchLookup
+			}
+			if fetchMode(r) {
+				a.writeJSON(w, st, map[string]string{"code": "conflict", "error": a.T(r, msg)})
+				return
+			}
+			a.Error(w, r, st, a.T(r, title), a.T(r, msg))
+			return
+		}
 		br := branchFrom(r.Context())
 		if br == nil {
 			next.ServeHTTP(w, r)
