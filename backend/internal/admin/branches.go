@@ -22,8 +22,6 @@ var (
 	msgBranchesTitle     = i18n.AM("admin.branch.list_title", "Branches")
 	msgBranchTitle       = i18n.AM("admin.branch.page_title", "Branch")
 	msgBranchNew         = i18n.AM("admin.branch.new", "New branch")
-	msgBranchNameLabel   = i18n.AM("admin.branch.name_label", "Branch name")
-	msgBranchCreate      = i18n.AM("admin.branch.create", "Create branch")
 	msgBranchCreated     = i18n.AM("admin.branch.created", "Branch created.")
 	msgBranchSwitched    = i18n.AM("admin.branch.switched", "Switched to branch {name}.")
 	msgBranchSwitchedLv  = i18n.AM("admin.branch.switched_live", "Switched to Live.")
