@@ -3,7 +3,7 @@
 {{range .Callout}}{{template "hm/callout" (dict "Kind" .Kind "Body" .Body)}}
 {{end}}{{if .Rows}}{{template "hm/card-start" dict "ID" "changes" "Title" (tr $ "admin.review.changes") "Heading" "h2" "Description" (tr $ "admin.review.changes_desc")}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.review.changes"}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $ "admin.review.caption"}}</caption>
 <thead><tr><th scope="col">{{tr $ "admin.review.col_field"}}</th><th scope="col">{{tr $ "admin.review.col_live"}}</th><th scope="col">{{tr $ "admin.review.col_after"}}</th><th scope="col">{{tr $ "admin.review.col_change"}}</th></tr></thead>
-<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" .OpLabel}}</td></tr>
+<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" (tr $ .OpID)}}</td></tr>
 {{end}}</tbody></table></div>
 {{template "hm/card-end"}}
 {{if .Same}}<p class="hm-muted">{{tr $ "admin.review.unchanged" .Same}}</p>{{end}}

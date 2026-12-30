@@ -8,7 +8,7 @@
 {{end}}</pre></td></tr></tbody></table></div>
 {{else if .Rows}}<div class="hm-table__scroll" role="region" aria-label="{{tr $v "admin.branch.diff_caption" "label" $it.Label}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $v "admin.branch.diff_caption" "label" $it.Label}}</caption>
 <thead><tr><th scope="col">{{tr $v "admin.branch.col_field"}}</th><th scope="col">{{tr $v "admin.branch.col_live"}}</th><th scope="col">{{tr $v "admin.branch.col_branch"}}</th><th scope="col">{{tr $v "admin.branch.col_change"}}</th></tr></thead>
-<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" .OpLabel}}</td></tr>
+<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" (tr $v .OpID)}}</td></tr>
 {{end}}</tbody></table></div>
 {{with $it.SameLine}}<p class="hm-muted">{{.}}</p>{{end}}{{else}}<p class="hm-muted">{{tr $v "admin.branch.diff_same"}}</p>{{end}}{{end}}
 {{with $it.AlsoLine}}<p>{{.}}</p><ul class="hm-usage" role="list">{{range $it.AlsoPaths}}<li><code>{{.}}</code></li>{{end}}</ul>

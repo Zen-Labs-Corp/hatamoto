@@ -89,6 +89,6 @@ func (a *Admin) renderEntityReadOnly(w http.ResponseWriter, r *http.Request, e *
 	}
 	v := a.NewView(w, r, e.Name)
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(e.Name, e.ID.String())
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, e.ID.String())
 	a.Render(w, r, http.StatusOK, "entities/readonly", v)
 }

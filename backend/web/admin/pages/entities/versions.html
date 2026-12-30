@@ -1,12 +1,12 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "Actions" .Actions}}
-{{template "hm/tabs" dict "Label" "Entity sections" "Items" .Tabs}}
-<p class="hm-muted" id="versions-rule">{{.Rule}}{{with .SettingsHref}} Change this in <a href="{{.}}">Settings &gt; Publishing</a>.{{end}}</p>
-{{if gt .Count 0}}{{template "hm/card-start" dict "ID" "versions-history" "Title" "History"}}{{template "hm/tracker" .History}}{{template "hm/card-end"}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "Actions" .Actions "V" $}}
+{{template "hm/tabs" dict "Label" (tr $ "admin.entities.sections_label") "Items" .Tabs}}
+<p class="hm-muted" id="versions-rule">{{.Rule}}{{with .SettingsHref}} {{tr $ "admin.versions.change_in"}} <a href="{{.}}">{{tr $ "admin.versions.settings_publishing" "sep" ">"}}</a>.{{end}}</p>
+{{if gt .Count 0}}{{template "hm/card-start" dict "ID" "versions-history" "Title" (tr $ "admin.versions.history")}}{{template "hm/tracker" .History}}{{template "hm/card-end"}}
 <form class="hm-card hm-row hm-compare" method="get" action="{{adminPath}}/entities/{{.ID}}/versions/compare">
-{{template "hm/field" dict "ID" "cmp-from" "Name" "from" "Label" "Compare" "Control" "select" "Options" .Compare.Options}}
-{{template "hm/field" dict "ID" "cmp-to" "Name" "to" "Label" "with" "Control" "select" "Options" .Compare.Options2}}
-{{template "hm/button" dict "Label" "Compare versions" "Type" "submit"}}
+{{template "hm/field" dict "ID" "cmp-from" "Name" "from" "Label" (tr $ "admin.versions.compare") "Control" "select" "Options" .Compare.Options}}
+{{template "hm/field" dict "ID" "cmp-to" "Name" "to" "Label" (tr $ "admin.versions.with") "Control" "select" "Options" .Compare.Options2}}
+{{template "hm/button" dict "Label" (tr $ "admin.versions.compare_versions") "Type" "submit"}}
 </form>{{end}}
-{{template "hm/table" .Table}}
+{{template "hm/table" (localized $ .Table)}}
 {{end}}{{end}}

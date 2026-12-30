@@ -75,7 +75,7 @@ func (a *Admin) handleTranslations(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, "Translations of "+e.Name)
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(e.Name, id, Crumb{Label: "Translations"})
+	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Translations"})
 	a.Render(w, r, http.StatusOK, "entities/translations", v)
 }
 
