@@ -26,13 +26,11 @@ type SchemaProperty struct {
 	Items             *SchemaProperty            `json:"items,omitempty"`
 	Required          []string                   `json:"required,omitempty"`
 
-	// EntitySchema names the content type an entry-reference property points at.
-	EntitySchema string `json:"x-entity-schema,omitempty"`
-	// SchemaOrgFrom is a dotted path in the referenced entry; its value, not the id, prints.
-	SchemaOrgFrom string `json:"x-schema-org-from,omitempty"`
-
-	// The three fields below are typed any on purpose: a malformed annotation
+	// The fields below are typed any on purpose: a malformed annotation
 	// must never make the schema fail to parse (the whole document would be lost).
+	// Read EntitySchema and SchemaOrgFrom through entitySchemaSlug and schemaOrgFromPath.
+	EntitySchema      any `json:"x-entity-schema,omitempty"`       // content type an entry-reference property points at
+	SchemaOrgFrom     any `json:"x-schema-org-from,omitempty"`     // dotted path in the referenced entry; its value, not the id, prints
 	Enum              any `json:"enum,omitempty"`                  // JSON Schema enum, read by the checker
 	SchemaOrgEnum     any `json:"x-schema-org-enum,omitempty"`     // stored value to schema.org URL or term
 	SchemaOrgDatetime any `json:"x-schema-org-datetime,omitempty"` // {"time": "<sibling property>"}
@@ -134,7 +132,7 @@ func GenerateSchemaDrivernJSONLD(ent *Entity, baseURL string) map[string]any {
 // mapPropertiesToJSONLD walks schema properties and maps attribute values to JSON-LD keys.
 func mapPropertiesToJSONLD(jsonLD map[string]any, attrs map[string]any, properties map[string]*SchemaProperty, parentType string, loc *time.Location) {
 	for attrKey, prop := range properties {
-		if prop.SchemaOrgFrom != "" {
+		if prop.schemaOrgFromPath() != "" {
 			// Filled from the referenced entry by ApplyReferencePaths; never print the raw id.
 			continue
 		}
@@ -924,4 +922,16 @@ func isoDurationSeconds(v any) (string, bool) {
 		out += strconv.FormatInt(s, 10) + "S"
 	}
 	return out, true
+}
+
+// entitySchemaSlug is x-entity-schema, or "" when absent or not a string.
+func (p *SchemaProperty) entitySchemaSlug() string {
+	s, _ := p.EntitySchema.(string)
+	return s
+}
+
+// schemaOrgFromPath is x-schema-org-from, or "" when absent or not a string.
+func (p *SchemaProperty) schemaOrgFromPath() string {
+	s, _ := p.SchemaOrgFrom.(string)
+	return s
 }

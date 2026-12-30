@@ -122,9 +122,12 @@ func checkPropertyAnnotations(path string, p *SchemaProperty, siblings map[strin
 		}
 	}
 
-	if p.SchemaOrgFrom != "" {
+	if p.SchemaOrgFrom != nil {
 		const pre = "x-schema-org-from on %q: "
-		if p.EntitySchema == "" {
+		if p.schemaOrgFromPath() == "" {
+			errf(pre+"the value must be a non-empty string", path)
+		}
+		if p.entitySchemaSlug() == "" {
 			errf(pre+"the property has no x-entity-schema", path)
 		}
 		if p.SchemaOrgProperty == "" {
@@ -133,8 +136,8 @@ func checkPropertyAnnotations(path string, p *SchemaProperty, siblings map[strin
 		if p.Type == "array" {
 			errf(pre+"an array property is not supported", path)
 		}
-		if !ValidFactField(p.SchemaOrgFrom) {
-			errf(pre+"%q is not a valid field path", path, p.SchemaOrgFrom)
+		if !ValidFactField(p.schemaOrgFromPath()) {
+			errf(pre+"%q is not a valid field path", path, p.schemaOrgFromPath())
 		}
 	}
 

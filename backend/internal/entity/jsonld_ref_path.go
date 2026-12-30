@@ -30,7 +30,7 @@ func refPathAttrs(ent *Entity) map[string]any {
 
 // refPathValue reports whether prop is a top-level reference-path property and, if so, the entry id it holds.
 func refPathValue(prop *SchemaProperty, attrs map[string]any, key string) (string, bool) {
-	if prop == nil || prop.SchemaOrgFrom == "" || prop.EntitySchema == "" || prop.SchemaOrgProperty == "" || prop.Type == "array" {
+	if prop == nil || prop.schemaOrgFromPath() == "" || prop.entitySchemaSlug() == "" || prop.SchemaOrgProperty == "" || prop.Type == "array" {
 		return "", false
 	}
 	id, ok := attrs[key].(string)
@@ -76,7 +76,7 @@ func ApplyReferencePaths(doc map[string]any, ent *Entity, targets map[string]*En
 		if target == nil {
 			continue
 		}
-		val, tprop, ok := targetValue(target, prop.SchemaOrgFrom)
+		val, tprop, ok := targetValue(target, prop.schemaOrgFromPath())
 		if !ok {
 			continue
 		}
@@ -107,7 +107,7 @@ func targetValue(target *Entity, path string) (any, *SchemaProperty, bool) {
 		cur = m[seg]
 		prop = props[seg]
 		if prop != nil {
-			if prop.EntitySchema != "" {
+			if prop.entitySchemaSlug() != "" {
 				return nil, nil, false
 			}
 			props = prop.Properties
