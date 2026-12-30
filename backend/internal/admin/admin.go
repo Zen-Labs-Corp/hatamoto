@@ -789,6 +789,7 @@ func (a *Admin) mountScreens(public, account, content, authed *httpx.Group) {
 	a.mountPageEditor(content, public)
 	a.mountChangesets(authed, public)
 	a.mountHistory(authed)
+	a.mountBranches(authed)
 	a.mountPreviewSites(authed)
 }
 

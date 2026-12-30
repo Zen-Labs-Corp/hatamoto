@@ -88,6 +88,7 @@ var auditLabels = map[string]string{
 	"changeset.stage_decision":     "Review decision",
 	"changeset.edit_publish":       "Published a reviewed change",
 	"changeset.edit_discard":       "Withdrew or discarded a change waiting for review",
+	"branch.create":                "Created a branch",
 	"settings.review":              "Turned review on or off",
 	"changeset.suggestion.approve": "Approved a plugin suggestion",
 	"changeset.suggestion.reject":  "Rejected a plugin suggestion",

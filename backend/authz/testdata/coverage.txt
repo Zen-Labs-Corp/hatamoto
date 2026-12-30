@@ -32,6 +32,7 @@
 
 # --- admin: RequireRole groups ---
 internal/admin/admin.go group admin.styleguide roles=owner  # :563 GET /_styleguide
+internal/admin/branches.go group branch.use roles=owner,editor  # :mountBranches Branches list, create, switch, Branch page
 internal/admin/builder_reuse.go group builder.block.manage roles=owner,editor  # :46 blocks, make-block, templates
 internal/admin/entities.go group entity.create roles=owner,editor  # :49 POST /entities/drafts
 internal/admin/entities.go group entity.reorder,entity.export roles=owner,editor  # :50 order, export, move
@@ -187,4 +188,4 @@ internal/server/server_core.go inline site.write roles=owner,editor  # middlewar
 internal/entity/service.go inline entity.review.request roles=owner,editor  # asked instead of entity.update/entity.publish when the review gate holds a change
 internal/reviewflow/gate.go inline entity.review.bypass roles=owner  # Plan: who publishes without review
 internal/reviewflow/decide.go inline entity.review.decide roles=owner,editor  # stage group "reviewers" -> this right
-authz/default.go inline branch.use roles=owner,editor  # policy entry; the admin check sites (Branches pages, branch switch) cite it in their own rows once they land
+authz/default.go inline branch.use roles=owner,editor  # policy entry; the admin check sites (Branches pages, branch switch) are the internal/admin/branches.go row; RequireSession re-checks it on every branch request

@@ -256,12 +256,179 @@
       "text": "Your email"
     },
     {
+      "id": "admin.branch.apply",
+      "text": "Apply"
+    },
+    {
+      "id": "admin.branch.back_to_list",
+      "text": "All branches"
+    },
+    {
+      "id": "admin.branch.cap",
+      "text": "You have {max} open branches, the most a site can have."
+    },
+    {
+      "id": "admin.branch.chip_changes",
+      "text": "{n} changes",
+      "plural": {
+        "one": "{n} change"
+      }
+    },
+    {
+      "id": "admin.branch.chip_created",
+      "text": "Created {when}"
+    },
+    {
+      "id": "admin.branch.chip_owner",
+      "text": "Owner: {name}"
+    },
+    {
+      "id": "admin.branch.col_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.branch.col_changes",
+      "text": "Changes"
+    },
+    {
+      "id": "admin.branch.col_kind",
+      "text": "Type"
+    },
+    {
+      "id": "admin.branch.col_name",
+      "text": "Name"
+    },
+    {
+      "id": "admin.branch.col_object",
+      "text": "Object"
+    },
+    {
+      "id": "admin.branch.col_owner",
+      "text": "Owner"
+    },
+    {
+      "id": "admin.branch.col_saved_at",
+      "text": "Saved at"
+    },
+    {
+      "id": "admin.branch.col_saved_by",
+      "text": "Saved by"
+    },
+    {
+      "id": "admin.branch.col_status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.branch.create",
+      "text": "Create branch"
+    },
+    {
+      "id": "admin.branch.created",
+      "text": "Branch created."
+    },
+    {
+      "id": "admin.branch.dialog_desc",
+      "text": "A branch keeps your changes away from the live site."
+    },
+    {
+      "id": "admin.branch.empty_body",
+      "text": "A branch holds changes away from the live site until they are merged. Create one to start."
+    },
+    {
+      "id": "admin.branch.empty_title",
+      "text": "No branches"
+    },
+    {
+      "id": "admin.branch.failed",
+      "text": "The branch could not be created."
+    },
+    {
+      "id": "admin.branch.items_caption",
+      "text": "Changes on this branch"
+    },
+    {
+      "id": "admin.branch.list_title",
+      "text": "Branches"
+    },
+    {
       "id": "admin.branch.live_only",
       "text": "Switch to Live to change this."
     },
     {
       "id": "admin.branch.live_only_title",
       "text": "Switch to Live"
+    },
+    {
+      "id": "admin.branch.mark_changed",
+      "text": "Changed"
+    },
+    {
+      "id": "admin.branch.mark_deleted",
+      "text": "Deleted"
+    },
+    {
+      "id": "admin.branch.mark_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.branch.name_help",
+      "text": "A short name, for example Spring sale."
+    },
+    {
+      "id": "admin.branch.name_invalid",
+      "text": "Use 1 to 80 characters for the name."
+    },
+    {
+      "id": "admin.branch.name_label",
+      "text": "Branch name"
+    },
+    {
+      "id": "admin.branch.name_taken",
+      "text": "An open branch already has that name."
+    },
+    {
+      "id": "admin.branch.new",
+      "text": "New branch"
+    },
+    {
+      "id": "admin.branch.no_items",
+      "text": "Nothing has been saved on this branch yet."
+    },
+    {
+      "id": "admin.branch.page_title",
+      "text": "Branch"
+    },
+    {
+      "id": "admin.branch.show_closed",
+      "text": "Show merged and discarded"
+    },
+    {
+      "id": "admin.branch.status_discarded",
+      "text": "Discarded"
+    },
+    {
+      "id": "admin.branch.status_merged",
+      "text": "Merged"
+    },
+    {
+      "id": "admin.branch.status_open",
+      "text": "Open"
+    },
+    {
+      "id": "admin.branch.switched",
+      "text": "Switched to branch {name}."
+    },
+    {
+      "id": "admin.branch.switched_live",
+      "text": "Switched to Live."
+    },
+    {
+      "id": "admin.branch.table_caption",
+      "text": "Branches"
+    },
+    {
+      "id": "admin.branch.unavailable",
+      "text": "That branch is not open."
     },
     {
       "id": "admin.chrome.access_mode",
