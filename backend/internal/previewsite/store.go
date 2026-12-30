@@ -77,7 +77,9 @@ type Site struct {
 	RevokedAt, FirstOpenedAt   *time.Time
 	HasPassword, IncludeDrafts bool
 	Opens                      int
-	passwordHash               string
+	// BranchID is the branch the site shows; nil for a preview of the live site.
+	BranchID     *uuid.UUID
+	passwordHash string
 }
 
 // CreateInput describes a new site.
@@ -87,6 +89,8 @@ type CreateInput struct {
 	IncludeDrafts  bool
 	CreatedBy      *uuid.UUID
 	CreatedByName  string
+	// BranchID makes a link to a branch; nil for the live site.
+	BranchID *uuid.UUID
 }
 
 // Store persists sites in hatamoto_preview_sites.
@@ -104,14 +108,14 @@ func hash(token string) []byte {
 }
 
 const columns = `id, name, token_tail, created_by, created_by_name, created_at, expires_at,
-	revoked_at, first_opened_at, COALESCE(password_hash, ''), include_drafts, opens`
+	revoked_at, first_opened_at, COALESCE(password_hash, ''), include_drafts, opens, branch_id`
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scan(row scanner) (*Site, error) {
 	var x Site
 	if err := row.Scan(&x.ID, &x.Name, &x.TokenTail, &x.CreatedBy, &x.CreatedByName, &x.CreatedAt,
-		&x.ExpiresAt, &x.RevokedAt, &x.FirstOpenedAt, &x.passwordHash, &x.IncludeDrafts, &x.Opens); err != nil {
+		&x.ExpiresAt, &x.RevokedAt, &x.FirstOpenedAt, &x.passwordHash, &x.IncludeDrafts, &x.Opens, &x.BranchID); err != nil {
 		return nil, err
 	}
 	x.HasPassword = x.passwordHash != ""
@@ -164,7 +168,7 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 		ID: uuid.New(), Name: name, TokenTail: token[len(token)-tailLen:],
 		CreatedBy: in.CreatedBy, CreatedByName: in.CreatedByName,
 		CreatedAt: now, ExpiresAt: now.Add(in.TTL),
-		HasPassword: pw != nil, IncludeDrafts: in.IncludeDrafts,
+		HasPassword: pw != nil, IncludeDrafts: in.IncludeDrafts, BranchID: in.BranchID,
 	}
 	if pw != nil {
 		x.passwordHash = *pw
@@ -172,10 +176,10 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 	_, err = s.db.Pool().Exec(ctx, `
 		INSERT INTO hatamoto_preview_sites
 		       (id, name, token_hash, token_tail, created_by, created_by_name, created_at,
-		        expires_at, password_hash, include_drafts)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		        expires_at, password_hash, include_drafts, branch_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		x.ID, x.Name, hash(token), x.TokenTail, x.CreatedBy, x.CreatedByName, x.CreatedAt,
-		x.ExpiresAt, pw, x.IncludeDrafts)
+		x.ExpiresAt, pw, x.IncludeDrafts, x.BranchID)
 	if err != nil {
 		return "", nil, fmt.Errorf("previewsite: create: %w", err)
 	}
