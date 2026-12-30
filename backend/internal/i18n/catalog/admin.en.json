@@ -11645,6 +11645,50 @@
       "text": "The visible breadcrumb does not change."
     },
     {
+      "id": "admin.seo.builder_analyse_failed",
+      "text": "The page could not be analysed."
+    },
+    {
+      "id": "admin.seo.builder_bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.seo.builder_invalid_page",
+      "text": "Invalid page"
+    },
+    {
+      "id": "admin.seo.builder_no_preview",
+      "text": "No preview"
+    },
+    {
+      "id": "admin.seo.builder_no_seo",
+      "text": "No SEO"
+    },
+    {
+      "id": "admin.seo.builder_pages_only",
+      "text": "Only pages have SEO settings."
+    },
+    {
+      "id": "admin.seo.builder_preview_missing",
+      "text": "The page preview is not available."
+    },
+    {
+      "id": "admin.seo.builder_render_failed",
+      "text": "The page could not be rendered for analysis."
+    },
+    {
+      "id": "admin.seo.builder_too_large",
+      "text": "Too large"
+    },
+    {
+      "id": "admin.seo.builder_too_large_body",
+      "text": "This page is too large to analyse."
+    },
+    {
+      "id": "admin.seo.builder_unreadable",
+      "text": "The request could not be read."
+    },
+    {
       "id": "admin.seo.canonical_address",
       "text": "Canonical address"
     },
@@ -11876,6 +11920,285 @@
       "text": "Max snippet"
     },
     {
+      "id": "admin.seo.msg_description_empty",
+      "text": "No description. Write one of 120 to 160 characters."
+    },
+    {
+      "id": "admin.seo.msg_description_long",
+      "text": "Description may be cut off ({n} characters). Keep it under 160.",
+      "plural": {
+        "one": "Description may be cut off ({n} characters). Keep it under 160."
+      }
+    },
+    {
+      "id": "admin.seo.msg_description_ok",
+      "text": "Description is {n} characters: a good length.",
+      "plural": {
+        "one": "Description is {n} characters: a good length."
+      }
+    },
+    {
+      "id": "admin.seo.msg_description_short",
+      "text": "Description is short ({n} characters). Aim for 120 to 160.",
+      "plural": {
+        "one": "Description is short ({n} characters). Aim for 120 to 160."
+      }
+    },
+    {
+      "id": "admin.seo.msg_direct_answers_missing",
+      "text": "{missing} of {n} questions are not followed by a short paragraph (60 words or fewer).",
+      "plural": {
+        "one": "{missing} of {n} questions are not followed by a short paragraph (60 words or fewer)."
+      }
+    },
+    {
+      "id": "admin.seo.msg_direct_answers_none",
+      "text": "Add a question heading, then answer it in a sentence or two."
+    },
+    {
+      "id": "admin.seo.msg_direct_answers_ok",
+      "text": "Every question is answered in a short paragraph (60 words or fewer) right under it."
+    },
+    {
+      "id": "admin.seo.msg_faq_none",
+      "text": "No FAQ block. Add one with / then FAQ to publish FAQPage structured data."
+    },
+    {
+      "id": "admin.seo.msg_faq_ok",
+      "text": "{n} questions in FAQ blocks are published as FAQPage structured data.",
+      "plural": {
+        "one": "{n} questions in FAQ blocks are published as FAQPage structured data."
+      }
+    },
+    {
+      "id": "admin.seo.msg_headings_h1",
+      "text": "The body has an H1. The title is already the page's H1: use H2 and below."
+    },
+    {
+      "id": "admin.seo.msg_headings_none",
+      "text": "No subheadings. Break a long entry up with H2 headings."
+    },
+    {
+      "id": "admin.seo.msg_headings_ok",
+      "text": "{n} subheadings in order.",
+      "plural": {
+        "one": "{n} subheadings in order."
+      }
+    },
+    {
+      "id": "admin.seo.msg_headings_short",
+      "text": "A short entry needs no subheadings."
+    },
+    {
+      "id": "admin.seo.msg_headings_skip",
+      "text": "A heading jumps from H{from} to H{to}. Do not skip levels."
+    },
+    {
+      "id": "admin.seo.msg_image_alt_missing",
+      "text": "{missing} of {n} images have no description (alt text).",
+      "plural": {
+        "one": "{missing} of {n} images have no description (alt text)."
+      }
+    },
+    {
+      "id": "admin.seo.msg_image_alt_none",
+      "text": "No images. A picture helps readers and search results."
+    },
+    {
+      "id": "admin.seo.msg_image_alt_ok",
+      "text": "All {n} images have a description.",
+      "plural": {
+        "one": "All {n} images have a description."
+      }
+    },
+    {
+      "id": "admin.seo.msg_keyword_density_none",
+      "text": "The keyword does not appear in the text."
+    },
+    {
+      "id": "admin.seo.msg_keyword_density_ok",
+      "text": "The keyword appears {n} times.",
+      "plural": {
+        "one": "The keyword appears {n} times."
+      }
+    },
+    {
+      "id": "admin.seo.msg_keyword_density_stuffing",
+      "text": "The keyword appears {n} times: that reads as stuffing. Use it naturally.",
+      "plural": {
+        "one": "The keyword appears {n} times: that reads as stuffing. Use it naturally."
+      }
+    },
+    {
+      "id": "admin.seo.msg_keyword_description_fail",
+      "text": "The keyword is not in the description."
+    },
+    {
+      "id": "admin.seo.msg_keyword_description_pass",
+      "text": "The keyword is in the description."
+    },
+    {
+      "id": "admin.seo.msg_keyword_heading_fail",
+      "text": "The keyword is not in any subheading."
+    },
+    {
+      "id": "admin.seo.msg_keyword_heading_pass",
+      "text": "The keyword is in a subheading."
+    },
+    {
+      "id": "admin.seo.msg_keyword_intro_fail",
+      "text": "The keyword is not in the first paragraph."
+    },
+    {
+      "id": "admin.seo.msg_keyword_intro_pass",
+      "text": "The keyword is in the first paragraph."
+    },
+    {
+      "id": "admin.seo.msg_keyword_none",
+      "text": "No focus keyword set. Enter the phrase this entry should rank for."
+    },
+    {
+      "id": "admin.seo.msg_keyword_slug_fail",
+      "text": "The keyword is not in the address."
+    },
+    {
+      "id": "admin.seo.msg_keyword_slug_pass",
+      "text": "The keyword is in the address."
+    },
+    {
+      "id": "admin.seo.msg_keyword_title_fail",
+      "text": "The keyword is not in the title."
+    },
+    {
+      "id": "admin.seo.msg_keyword_title_pass",
+      "text": "The keyword is in the title."
+    },
+    {
+      "id": "admin.seo.msg_lead_long",
+      "text": "The first paragraph is {n} words. Open with a summary of 60 words or fewer.",
+      "plural": {
+        "one": "The first paragraph is {n} words. Open with a summary of 60 words or fewer."
+      }
+    },
+    {
+      "id": "admin.seo.msg_lead_ok",
+      "text": "The entry opens with a short summary."
+    },
+    {
+      "id": "admin.seo.msg_lead_short",
+      "text": "The first paragraph is very short. Open with a one or two sentence summary."
+    },
+    {
+      "id": "admin.seo.msg_length_medium",
+      "text": "{n} words. 600 or more covers a topic better.",
+      "plural": {
+        "one": "{n} words. 600 or more covers a topic better."
+      }
+    },
+    {
+      "id": "admin.seo.msg_length_ok",
+      "text": "{n} words (about {minutes} minutes to read).",
+      "plural": {
+        "one": "{n} words (about {minutes} minutes to read)."
+      }
+    },
+    {
+      "id": "admin.seo.msg_length_short",
+      "text": "{n} words. Entries under 300 words rarely rank.",
+      "plural": {
+        "one": "{n} words. Entries under 300 words rarely rank."
+      }
+    },
+    {
+      "id": "admin.seo.msg_links_external_none",
+      "text": "No links to other sites. Cite a source where you can."
+    },
+    {
+      "id": "admin.seo.msg_links_external_ok",
+      "text": "{n} links to other sites.",
+      "plural": {
+        "one": "{n} links to other sites."
+      }
+    },
+    {
+      "id": "admin.seo.msg_links_internal_none",
+      "text": "No links to other pages of your site."
+    },
+    {
+      "id": "admin.seo.msg_links_internal_ok",
+      "text": "{n} links to your own pages.",
+      "plural": {
+        "one": "{n} links to your own pages."
+      }
+    },
+    {
+      "id": "admin.seo.msg_llms_excluded",
+      "text": "This entry is left out of /llms.txt. Tick the box in the sidebar to list it."
+    },
+    {
+      "id": "admin.seo.msg_llms_listed",
+      "text": "This entry is listed in /llms.txt."
+    },
+    {
+      "id": "admin.seo.msg_llms_pending",
+      "text": "This entry will be listed in /llms.txt once it is published."
+    },
+    {
+      "id": "admin.seo.msg_question_headings_none",
+      "text": "No subheading is phrased as a question. Assistants quote the answer under the question people ask."
+    },
+    {
+      "id": "admin.seo.msg_question_headings_ok",
+      "text": "{n} subheadings are questions.",
+      "plural": {
+        "one": "{n} subheadings are questions."
+      }
+    },
+    {
+      "id": "admin.seo.msg_readability_easy",
+      "text": "Reading ease {score}: easy to read."
+    },
+    {
+      "id": "admin.seo.msg_readability_fair",
+      "text": "Reading ease {score}: fairly difficult."
+    },
+    {
+      "id": "admin.seo.msg_readability_hard",
+      "text": "Reading ease {score}: hard going. Use shorter sentences and words."
+    },
+    {
+      "id": "admin.seo.msg_title_empty",
+      "text": "Add a title."
+    },
+    {
+      "id": "admin.seo.msg_title_long",
+      "text": "Title may be cut off in results ({n} characters). Keep it under 60.",
+      "plural": {
+        "one": "Title may be cut off in results ({n} characters). Keep it under 60."
+      }
+    },
+    {
+      "id": "admin.seo.msg_title_longer",
+      "text": "Title could be longer ({n} characters). Aim for 50 to 60.",
+      "plural": {
+        "one": "Title could be longer ({n} characters). Aim for 50 to 60."
+      }
+    },
+    {
+      "id": "admin.seo.msg_title_ok",
+      "text": "Title is {n} characters: a good length.",
+      "plural": {
+        "one": "Title is {n} characters: a good length."
+      }
+    },
+    {
+      "id": "admin.seo.msg_title_short",
+      "text": "Title is too short ({n} characters). Aim for 50 to 60.",
+      "plural": {
+        "one": "Title is too short ({n} characters). Aim for 50 to 60."
+      }
+    },
+    {
       "id": "admin.seo.no_description",
       "text": "No description yet."
     },
@@ -12065,6 +12388,10 @@
     {
       "id": "admin.seo.untitled",
       "text": "Untitled"
+    },
+    {
+      "id": "admin.seo.view_search_answer",
+      "text": "Search and answer checks"
     },
     {
       "id": "admin.seo.webpage",

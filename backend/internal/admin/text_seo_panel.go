@@ -6,7 +6,6 @@ import "hatamoto.dev/core/internal/i18n"
 // the builder drawer note): no Go carrier, so these blank declarations keep the
 // catalog extractor seeing the ids.
 var (
-	_ = i18n.AM("admin.seo.panel_heading", "SEO")
 	_ = i18n.AM("admin.seo.checks_heading", "SEO checks")
 	_ = i18n.AM("admin.seo.tabs_label", "SEO settings")
 	_ = i18n.AM("admin.seo.tab_search", "Search")
@@ -60,7 +59,6 @@ var (
 	_ = i18n.AP("admin.seo.checks_pass", "{pass} of {n} checks pass", "one", "{pass} of {n} checks pass")
 	_ = i18n.AP("admin.seo.to_fix", "{n} to fix", "one", "{n} to fix")
 	_ = i18n.AM("admin.seo.serp_heading", "Search result preview")
-	_ = i18n.AM("admin.seo.search_checks", "Search checks")
 	_ = i18n.AM("admin.seo.serp_title", "Title")
 	_ = i18n.AM("admin.seo.serp_description", "Description")
 	_ = i18n.AM("admin.seo.aeo_heading", "Answerability (AEO)")

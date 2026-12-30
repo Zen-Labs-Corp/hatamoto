@@ -1,6 +1,7 @@
 package seopanel
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -260,6 +261,278 @@ func TestBodyProperty(t *testing.T) {
 	} {
 		if got := BodyProperty(&entity.EntitySchema{Schema: []byte(tc.schema)}); got != tc.want {
 			t.Errorf("%s: BodyProperty = %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// messageCases reach every message variant of the panel; the expected text is
+// pinned so the message table can never drift from what the panel printed
+// before codes existed.
+func messageCases() []struct {
+	name string
+	in   Input
+} {
+	words := func(n int, w string) string { return strings.TrimSpace(strings.Repeat(w+" ", n)) }
+	faq := `<div class="faq"><div class="faq-item"><h3 class="faq-q">Is it?</h3><div class="faq-a"><p>Yes.</p></div></div></div>`
+	base := "https://example.test"
+	type tc = struct {
+		name string
+		in   Input
+	}
+	return []tc{
+		{name: "empty", in: Input{}},
+		{name: "weak", in: Input{
+			Title: strings.Repeat("t", 40), MetaDescription: strings.Repeat("d", 50), Keyword: "gopher", Slug: "other",
+			Content: `<h2>Plain heading</h2><p>five words only here ok</p><img src="a.png" alt="x"><img src="b.png">`,
+		}},
+		{name: "stuffed", in: Input{
+			Title: strings.Repeat("t", 69) + " gopher", MetaDescription: "gopher " + strings.Repeat("d", 200), Keyword: "gopher", Slug: "gopher", BaseURL: base,
+			InLLMs: true, Published: true,
+			Content: `<p>` + words(70, "gopher") + `</p><h2>gopher</h2><img src="a.png" alt="x"><a href="/x">in</a><a href="` + base + `/y">in</a><a href="https://other.example/">out</a>` + faq + `<p>` + words(650, "word") + `</p>`,
+		}},
+		{name: "balanced", in: Input{
+			Title: strings.Repeat("t", 55), MetaDescription: strings.Repeat("d", 140), Keyword: "gopher", Slug: "gopher",
+			InLLMs:  true,
+			Content: `<p>` + words(20, "A gopher is a small rodent.") + `</p><h2>What is it?</h2><p>A rodent.</p><h4>Why?</h4><p>` + words(70, "long") + `</p><p>` + words(300, "cat sat") + ` gopher</p>`,
+		}},
+		{name: "h1", in: Input{
+			Title: "Short", InLLMs: true,
+			Content: `<h1>Big</h1><h2>What is it?</h2><p>A rodent.</p><p>` + words(40, "see the cat run") + `</p>`,
+		}},
+		{name: "hard", in: Input{
+			Content: `<p>` + words(40, "internationalization responsibilities unconditionally") + `</p>`,
+		}},
+		{name: "fair", in: Input{
+			Content: `<p>Another quiet morning arrived over the sleepy village near the river.</p><p>` + words(40, "Another quiet morning arrived over the sleepy village near the river.") + `</p>`,
+		}},
+		{name: "long", in: Input{
+			Content: `<p>` + words(700, "plain words") + `</p>`,
+		}},
+	}
+}
+
+func TestCheckMessagesUnchanged(t *testing.T) {
+	for _, c := range messageCases() {
+		p := Build(c.in)
+		got := []string{"serp.title: " + p.SERP.TitleMsg, "serp.description: " + p.SERP.DescMsg}
+		for _, ch := range append(append([]Check{}, p.SEO...), p.Answer...) {
+			got = append(got, ch.ID+": "+ch.Message)
+		}
+		if os.Getenv("DUMP") != "" {
+			for _, g := range got {
+				t.Logf("%s\t%q,", c.name, g)
+			}
+			continue
+		}
+		if want := messageWant[c.name]; strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s: messages changed\n got: %q\nwant: %q", c.name, got, want)
+		}
+	}
+}
+
+// messageWant is what the panel printed for messageCases before message codes.
+var messageWant = map[string][]string{
+	"empty": {
+		"serp.title: Add a title.",
+		"serp.description: No description. Write one of 120 to 160 characters.",
+		"keyword: No focus keyword set. Enter the phrase this entry should rank for.",
+		"headings: A short entry needs no subheadings.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 0 words. Entries under 300 words rarely rank.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	},
+	"weak": {
+		"serp.title: Title could be longer (40 characters). Aim for 50 to 60.",
+		"serp.description: Description is short (50 characters). Aim for 120 to 160.",
+		"keyword-title: The keyword is not in the title.",
+		"keyword-intro: The keyword is not in the first paragraph.",
+		"keyword-description: The keyword is not in the description.",
+		"keyword-slug: The keyword is not in the address.",
+		"keyword-heading: The keyword is not in any subheading.",
+		"keyword-density: The keyword does not appear in the text.",
+		"headings: 1 subheadings in order.",
+		"image-alt: 1 of 2 images have no description (alt text).",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 7 words. Entries under 300 words rarely rank.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"lead: The first paragraph is very short. Open with a one or two sentence summary.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	},
+	"stuffed": {
+		"serp.title: Title may be cut off in results (76 characters). Keep it under 60.",
+		"serp.description: Description may be cut off (207 characters). Keep it under 160.",
+		"keyword-title: The keyword is in the title.",
+		"keyword-intro: The keyword is in the first paragraph.",
+		"keyword-description: The keyword is in the description.",
+		"keyword-slug: The keyword is in the address.",
+		"keyword-heading: The keyword is in a subheading.",
+		"keyword-density: The keyword appears 71 times: that reads as stuffing. Use it naturally.",
+		"headings: 1 subheadings in order.",
+		"image-alt: All 1 images have a description.",
+		"links-internal: 2 links to your own pages.",
+		"links-external: 1 links to other sites.",
+		"length: 724 words (about 4 minutes to read).",
+		"readability: Reading ease 0: hard going. Use shorter sentences and words.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"lead: The first paragraph is 70 words. Open with a summary of 60 words or fewer.",
+		"faq: 1 questions in FAQ blocks are published as FAQPage structured data.",
+		"llms: This entry is listed in /llms.txt.",
+	},
+	"balanced": {
+		"serp.title: Title is 55 characters: a good length.",
+		"serp.description: Description is 140 characters: a good length.",
+		"keyword-title: The keyword is not in the title.",
+		"keyword-intro: The keyword is in the first paragraph.",
+		"keyword-description: The keyword is not in the description.",
+		"keyword-slug: The keyword is in the address.",
+		"keyword-heading: The keyword is not in any subheading.",
+		"keyword-density: The keyword appears 21 times.",
+		"headings: A heading jumps from H2 to H4. Do not skip levels.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 797 words (about 4 minutes to read).",
+		"readability: Reading ease 84: easy to read.",
+		"question-headings: 2 subheadings are questions.",
+		"direct-answers: 1 of 2 questions are not followed by a short paragraph (60 words or fewer).",
+		"lead: The first paragraph is 120 words. Open with a summary of 60 words or fewer.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry will be listed in /llms.txt once it is published.",
+	},
+	"h1": {
+		"serp.title: Title is too short (5 characters). Aim for 50 to 60.",
+		"serp.description: No description. Write one of 120 to 160 characters.",
+		"keyword: No focus keyword set. Enter the phrase this entry should rank for.",
+		"headings: The body has an H1. The title is already the page's H1: use H2 and below.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 166 words. Entries under 300 words rarely rank.",
+		"readability: Reading ease 66: easy to read.",
+		"question-headings: 1 subheadings are questions.",
+		"direct-answers: Every question is answered in a short paragraph (60 words or fewer) right under it.",
+		"lead: The first paragraph is very short. Open with a one or two sentence summary.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry will be listed in /llms.txt once it is published.",
+	},
+	"hard": {
+		"serp.title: Add a title.",
+		"serp.description: No description. Write one of 120 to 160 characters.",
+		"keyword: No focus keyword set. Enter the phrase this entry should rank for.",
+		"headings: A short entry needs no subheadings.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 120 words. Entries under 300 words rarely rank.",
+		"readability: Reading ease 0: hard going. Use shorter sentences and words.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"lead: The first paragraph is 120 words. Open with a summary of 60 words or fewer.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	},
+	"fair": {
+		"serp.title: Add a title.",
+		"serp.description: No description. Write one of 120 to 160 characters.",
+		"keyword: No focus keyword set. Enter the phrase this entry should rank for.",
+		"headings: No subheadings. Break a long entry up with H2 headings.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 451 words. 600 or more covers a topic better.",
+		"readability: Reading ease 42: fairly difficult.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"lead: The entry opens with a short summary.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	},
+	"long": {
+		"serp.title: Add a title.",
+		"serp.description: No description. Write one of 120 to 160 characters.",
+		"keyword: No focus keyword set. Enter the phrase this entry should rank for.",
+		"headings: No subheadings. Break a long entry up with H2 headings.",
+		"image-alt: No images. A picture helps readers and search results.",
+		"links-internal: No links to other pages of your site.",
+		"links-external: No links to other sites. Cite a source where you can.",
+		"length: 1400 words (about 7 minutes to read).",
+		"readability: Reading ease 0: hard going. Use shorter sentences and words.",
+		"question-headings: No subheading is phrased as a question. Assistants quote the answer under the question people ask.",
+		"direct-answers: Add a question heading, then answer it in a sentence or two.",
+		"lead: The first paragraph is 1400 words. Open with a summary of 60 words or fewer.",
+		"faq: No FAQ block. Add one with / then FAQ to publish FAQPage structured data.",
+		"llms: This entry is left out of /llms.txt. Tick the box in the sidebar to list it.",
+	},
+}
+
+func TestCheckCodes(t *testing.T) {
+	templates := MessageTemplates()
+	seen := map[string]bool{}
+	placeholders := func(tmpl string) []string {
+		var out []string
+		for {
+			i := strings.Index(tmpl, "{")
+			if i < 0 {
+				return out
+			}
+			j := strings.Index(tmpl[i:], "}")
+			out = append(out, tmpl[i+1:i+j])
+			tmpl = tmpl[i+j+1:]
+		}
+	}
+	verify := func(where, code string, args map[string]int, msg string) {
+		seen[code] = true
+		tmpl, ok := templates[code]
+		if !ok {
+			t.Errorf("%s: code %q is not in MessageTemplates", where, code)
+			return
+		}
+		if msg != fill(tmpl, args) {
+			t.Errorf("%s: %q is not the template %q filled with %v", where, msg, tmpl, args)
+		}
+		ph := placeholders(tmpl)
+		if len(ph) != len(args) {
+			t.Errorf("%s: %q has placeholders %v, Args %v", where, code, ph, args)
+		}
+		for _, k := range ph {
+			if _, ok := args[k]; !ok {
+				t.Errorf("%s: %q misses arg %q", where, code, k)
+			}
+		}
+	}
+	for _, c := range messageCases() {
+		p := Build(c.in)
+		if !strings.HasPrefix(p.SERP.TitleCode, "title.") || !strings.HasPrefix(p.SERP.DescCode, "description.") {
+			t.Errorf("%s: SERP codes %q, %q", c.name, p.SERP.TitleCode, p.SERP.DescCode)
+		}
+		// The SERP count is TitleLen / DescLen; the *.empty messages show none.
+		serpArgs := func(code string, n int) map[string]int {
+			if strings.HasSuffix(code, ".empty") {
+				return map[string]int{}
+			}
+			return map[string]int{"n": n}
+		}
+		verify(c.name+" title", p.SERP.TitleCode, serpArgs(p.SERP.TitleCode, p.SERP.TitleLen), p.SERP.TitleMsg)
+		verify(c.name+" description", p.SERP.DescCode, serpArgs(p.SERP.DescCode, p.SERP.DescLen), p.SERP.DescMsg)
+		for _, ch := range append(append([]Check{}, p.SEO...), p.Answer...) {
+			if !strings.HasPrefix(ch.Code, ch.ID+".") {
+				t.Errorf("%s: code %q does not start with the check ID %q", c.name, ch.Code, ch.ID)
+			}
+			verify(c.name+" "+ch.ID, ch.Code, ch.Args, ch.Message)
+		}
+	}
+	for code := range templates {
+		if !seen[code] {
+			t.Errorf("no case reaches %q", code)
 		}
 	}
 }
