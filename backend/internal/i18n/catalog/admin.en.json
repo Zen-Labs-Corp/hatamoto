@@ -11563,6 +11563,159 @@
       "text": "Type to search"
     },
     {
+      "id": "admin.share.back",
+      "text": "Back to sharing"
+    },
+    {
+      "id": "admin.share.caption",
+      "text": "Active preview links"
+    },
+    {
+      "id": "admin.share.col_by",
+      "text": "Made by"
+    },
+    {
+      "id": "admin.share.col_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.share.col_until",
+      "text": "Works until"
+    },
+    {
+      "id": "admin.share.copy_now",
+      "text": "Copy this link now"
+    },
+    {
+      "id": "admin.share.copy_now_body",
+      "text": "It is shown once. Later you will only see the last four characters."
+    },
+    {
+      "id": "admin.share.create_fail",
+      "text": "The link could not be created."
+    },
+    {
+      "id": "admin.share.create_link",
+      "text": "Create link"
+    },
+    {
+      "id": "admin.share.days",
+      "text": "{n} days",
+      "plural": {
+        "one": "{n} day"
+      }
+    },
+    {
+      "id": "admin.share.description",
+      "text": "Anyone with the link can read the last saved draft, without signing in."
+    },
+    {
+      "id": "admin.share.empty_body",
+      "text": "A link you make shows up here."
+    },
+    {
+      "id": "admin.share.empty_title",
+      "text": "No active links"
+    },
+    {
+      "id": "admin.share.err_lifetime",
+      "text": "Pick how long the link works."
+    },
+    {
+      "id": "admin.share.err_too_many",
+      "text": "This page already has {n} active links. Revoke one first.",
+      "plural": {
+        "one": "This page already has {n} active link. Revoke one first."
+      }
+    },
+    {
+      "id": "admin.share.hours",
+      "text": "{n} hours",
+      "plural": {
+        "one": "{n} hour"
+      }
+    },
+    {
+      "id": "admin.share.lifetime_legend",
+      "text": "How long the link works"
+    },
+    {
+      "id": "admin.share.link_label",
+      "text": "Preview link"
+    },
+    {
+      "id": "admin.share.link_not_found",
+      "text": "Link not found"
+    },
+    {
+      "id": "admin.share.link_not_found_body",
+      "text": "That link does not exist or was deleted."
+    },
+    {
+      "id": "admin.share.load_fail",
+      "text": "The links could not be loaded."
+    },
+    {
+      "id": "admin.share.make_body",
+      "text": "The page stays a draft. The link stops working when it ends, when you revoke it, and once the page is published, archived or deleted."
+    },
+    {
+      "id": "admin.share.make_title",
+      "text": "Make a link"
+    },
+    {
+      "id": "admin.share.new_link",
+      "text": "Your new link"
+    },
+    {
+      "id": "admin.share.not_made",
+      "text": "The link was not made"
+    },
+    {
+      "id": "admin.share.page_not_found_body",
+      "text": "That page does not exist or was deleted."
+    },
+    {
+      "id": "admin.share.published_body",
+      "text": "There is nothing to preview. Links made earlier stopped working when it was published."
+    },
+    {
+      "id": "admin.share.published_body_url",
+      "text": "There is nothing to preview. Links made earlier stopped working when it was published. The public page is at {url}."
+    },
+    {
+      "id": "admin.share.published_title",
+      "text": "This page is already published"
+    },
+    {
+      "id": "admin.share.revoke",
+      "text": "Revoke"
+    },
+    {
+      "id": "admin.share.revoke_confirm",
+      "text": "Anyone using this link loses access straight away."
+    },
+    {
+      "id": "admin.share.revoke_fail",
+      "text": "The link could not be revoked."
+    },
+    {
+      "id": "admin.share.revoke_link",
+      "text": "Revoke link"
+    },
+    {
+      "id": "admin.share.revoked",
+      "text": "The link no longer works."
+    },
+    {
+      "id": "admin.share.row_label",
+      "text": "link ending {tail}"
+    },
+    {
+      "id": "admin.share.title",
+      "text": "Share a preview of {name}"
+    },
+    {
       "id": "admin.sudo.code_label",
       "text": "Code from your app"
     },

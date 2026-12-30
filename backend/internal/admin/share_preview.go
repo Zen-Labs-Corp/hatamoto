@@ -10,6 +10,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/previewlink"
 )
@@ -29,15 +30,45 @@ type PreviewLinkStore interface {
 	RevokeCreated(ctx context.Context, entityID, createdBy uuid.UUID, name string) (int64, error)
 }
 
-// shareLifetimes are the lifetimes on offer, in display order.
+// Share preview page text read by Go (the template words live in text_share.go).
+var (
+	msgShareHours          = i18n.AP("admin.share.hours", "{n} hours", "one", "{n} hour")
+	msgShareDays           = i18n.AP("admin.share.days", "{n} days", "one", "{n} day")
+	msgShareErrLifetime    = i18n.AM("admin.share.err_lifetime", "Pick how long the link works.")
+	msgShareErrTooMany     = i18n.AP("admin.share.err_too_many", "This page already has {n} active links. Revoke one first.", "one", "This page already has {n} active link. Revoke one first.")
+	msgShareCreateFail     = i18n.AM("admin.share.create_fail", "The link could not be created.")
+	msgShareLinkNotFound   = i18n.AM("admin.share.link_not_found", "Link not found")
+	msgShareLinkNotFoundBd = i18n.AM("admin.share.link_not_found_body", "That link does not exist or was deleted.")
+	msgShareBack           = i18n.AM("admin.share.back", "Back to sharing")
+	msgShareRevokeFail     = i18n.AM("admin.share.revoke_fail", "The link could not be revoked.")
+	msgShareRevoked        = i18n.AM("admin.share.revoked", "The link no longer works.")
+	msgSharePageNotFoundBd = i18n.AM("admin.share.page_not_found_body", "That page does not exist or was deleted.")
+	msgShareLoadFail       = i18n.AM("admin.share.load_fail", "The links could not be loaded.")
+	msgShareCaption        = i18n.AM("admin.share.caption", "Active preview links")
+	msgShareColLink        = i18n.AM("admin.share.col_link", "Link")
+	msgShareColBy          = i18n.AM("admin.share.col_by", "Made by")
+	msgShareColUntil       = i18n.AM("admin.share.col_until", "Works until")
+	msgShareEmptyTitle     = i18n.AM("admin.share.empty_title", "No active links")
+	msgShareEmptyBody      = i18n.AM("admin.share.empty_body", "A link you make shows up here.")
+	msgShareRowLabel       = i18n.AM("admin.share.row_label", "link ending {tail}")
+	msgShareRevoke         = i18n.AM("admin.share.revoke", "Revoke")
+	msgShareRevokeConfirm  = i18n.AM("admin.share.revoke_confirm", "Anyone using this link loses access straight away.")
+	msgShareRevokeLink     = i18n.AM("admin.share.revoke_link", "Revoke link")
+	msgShareTitle          = i18n.AM("admin.share.title", "Share a preview of {name}")
+)
+
+// shareLifetimes are the lifetimes on offer, in display order. Unit is the
+// plural id N is read with.
 var shareLifetimes = []struct {
-	Value, Label string
-	TTL          time.Duration
+	Value string
+	N     int
+	Unit  string
+	TTL   time.Duration
 }{
-	{"1h", "1 hour", time.Hour},
-	{"1d", "1 day", 24 * time.Hour},
-	{"7d", "7 days", 7 * 24 * time.Hour},
-	{"30d", "30 days", 30 * 24 * time.Hour},
+	{"1h", 1, msgShareHours, time.Hour},
+	{"1d", 1, msgShareDays, 24 * time.Hour},
+	{"7d", 7, msgShareDays, 7 * 24 * time.Hour},
+	{"30d", 30, msgShareDays, 30 * 24 * time.Hour},
 }
 
 // shareData feeds entities/share.
@@ -89,7 +120,7 @@ func (a *Admin) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if ttl == 0 {
-		a.renderShare(w, r, http.StatusUnprocessableEntity, e, "1d", "Pick how long the link works.", "")
+		a.renderShare(w, r, http.StatusUnprocessableEntity, e, "1d", a.T(r, msgShareErrLifetime), "")
 		return
 	}
 	name := ""
@@ -99,10 +130,10 @@ func (a *Admin) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 	tok, l, err := a.deps.Content.PreviewLinks.Create(r.Context(), e.ID, actorID(r), name, ttl)
 	switch {
 	case errors.Is(err, previewlink.ErrTooMany):
-		a.renderShare(w, r, http.StatusUnprocessableEntity, e, pick, "This page already has 10 active links. Revoke one first.", "")
+		a.renderShare(w, r, http.StatusUnprocessableEntity, e, pick, a.requestLocalizer(r).Plural(msgShareErrTooMany, previewlink.MaxActive), "")
 		return
 	case err != nil:
-		a.serverError(w, r, "The link could not be created", err)
+		a.serverErrorT(w, r, msgShareCreateFail, err)
 		return
 	}
 	a.auditEntity(r, auditPreviewLinkCreate, e.ID, e, map[string]any{"link_id": l.ID.String(), "lifetime": pick})
@@ -163,17 +194,17 @@ func (a *Admin) handleShareRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	link, good := uuidParam(r, "link")
 	if !good {
-		a.notFound(w, r, "Link", a.adminPath+"/entities/"+e.ID.String()+"/share", "Back to sharing")
+		a.errorBackT(w, r, http.StatusNotFound, msgShareLinkNotFound, msgShareLinkNotFoundBd, a.adminPath+"/entities/"+e.ID.String()+"/share", msgShareBack)
 		return
 	}
 	revoked, err := a.deps.Content.PreviewLinks.Revoke(r.Context(), e.ID, link)
 	if err != nil {
-		a.serverError(w, r, "The link could not be revoked", err)
+		a.serverErrorT(w, r, msgShareRevokeFail, err)
 		return
 	}
 	if revoked {
 		a.auditEntity(r, auditPreviewLinkRevoke, e.ID, e, map[string]any{"link_id": link.String()})
-		a.SetFlash(w, r, "success", "The link no longer works.")
+		a.flashT(w, r, "success", msgShareRevoked)
 	}
 	Redirect(w, r, a.adminPath+"/entities/"+e.ID.String()+"/share")
 }
@@ -181,12 +212,12 @@ func (a *Admin) handleShareRevoke(w http.ResponseWriter, r *http.Request) {
 // loadSharable is loadEntity for the share routes: 404 when sharing is not wired.
 func (a *Admin) loadSharable(w http.ResponseWriter, r *http.Request) (*entity.Entity, *entity.EntitySchema, bool) {
 	if a.deps.Content.PreviewLinks == nil {
-		a.notFound(w, r, "Page", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFound, msgSharePageNotFoundBd, a.adminPath+"/entities", msgEntitiesBack)
 		return nil, nil, false
 	}
 	e, schema, ok := a.loadEntity(w, r)
 	if ok && e.Status == entity.StatusArchived {
-		a.notFound(w, r, "Page", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFound, msgSharePageNotFoundBd, a.adminPath+"/entities", msgEntitiesBack)
 		return nil, nil, false
 	}
 	return e, schema, ok
@@ -200,34 +231,35 @@ func (a *Admin) renderShare(w http.ResponseWriter, r *http.Request, status int, 
 	if d.Published && a.deps.Content.PublicPath != nil {
 		d.PublicURL = a.deps.Content.PublicPath(ctx, e)
 	}
+	tl := a.requestLocalizer(r)
 	for _, l := range shareLifetimes {
-		d.Lifetimes = append(d.Lifetimes, ui.RadioCardItem{Value: l.Value, Title: l.Label, Checked: l.Value == pick})
+		d.Lifetimes = append(d.Lifetimes, ui.RadioCardItem{Value: l.Value, Title: tl.Plural(l.Unit, l.N), Checked: l.Value == pick})
 	}
 	links, err := a.deps.Content.PreviewLinks.List(ctx, e.ID)
 	if err != nil {
-		a.serverError(w, r, "The links could not be loaded", err)
+		a.serverErrorT(w, r, msgShareLoadFail, err)
 		return
 	}
 	loc := a.siteLocation(ctx)
 	t := ui.Table{
-		ID: "preview-links", Caption: "Active preview links", BaseURL: base + "/share", CSRF: csrfToken(ctx),
-		Columns: []ui.Col{{Key: "link", Label: "Link"}, {Key: "by", Label: "Made by"}, {Key: "expires", Label: "Works until"}},
-		Empty:   ui.Empty{Icon: "link", Title: "No active links", Body: "A link you make shows up here."},
+		ID: "preview-links", Caption: tl.T(msgShareCaption), BaseURL: base + "/share", CSRF: csrfToken(ctx),
+		Columns: []ui.Col{{Key: "link", Label: tl.T(msgShareColLink)}, {Key: "by", Label: tl.T(msgShareColBy)}, {Key: "expires", Label: tl.T(msgShareColUntil)}},
+		Empty:   ui.Empty{Icon: "link", Title: tl.T(msgShareEmptyTitle), Body: tl.T(msgShareEmptyBody)},
 	}
 	for _, l := range links {
 		by := l.CreatedByName
 		if by == "" {
-			by = "Unknown user"
+			by = tl.T(msgHistoryUnknownUsr)
 		}
-		t.Rows = append(t.Rows, ui.Row{ID: l.ID.String(), Label: "link ending " + l.Tail, Cells: []ui.Cell{
+		t.Rows = append(t.Rows, ui.Row{ID: l.ID.String(), Label: tl.T(msgShareRowLabel, i18n.A("tail", l.Tail)), Cells: []ui.Cell{
 			{Text: "…" + l.Tail}, {Text: by}, {Text: fmtDateTime(l.ExpiresAt.In(loc))},
-		}, Actions: []ui.Action{{Label: "Revoke", Post: base + "/share/" + l.ID.String() + "/revoke", Danger: true,
-			Confirm: "Anyone using this link loses access straight away.", ConfirmLabel: "Revoke link", Href: base + "/share"}}})
+		}, Actions: []ui.Action{{Label: tl.T(msgShareRevoke), Post: base + "/share/" + l.ID.String() + "/revoke", Danger: true,
+			Confirm: tl.T(msgShareRevokeConfirm), ConfirmLabel: tl.T(msgShareRevokeLink), Href: base + "/share"}}})
 	}
 	d.Table = t
-	v := a.NewView(w, r, "Share a preview of "+e.Name)
+	v := a.NewView(w, r, tl.T(msgShareTitle, i18n.A("name", e.Name)))
 	v.Data = d
-	v.Crumbs = a.entityCrumbs(a.requestLocalizer(r), e.Name, id, Crumb{Label: "Share preview"})
+	v.Crumbs = a.entityCrumbs(tl, e.Name, id, Crumb{Label: tl.T(msgEntitiesSharePreview)})
 	w.Header().Set("Cache-Control", "no-store")
 	a.Render(w, r, status, "entities/share", v)
 }
