@@ -191,7 +191,7 @@ func (a *Admin) fillTranslations(ctx context.Context, l i18n.Localizer, d *trans
 			}
 			row.Cells = []ui.Cell{lang, {Text: emptyCell}, {Text: text}}
 			if d.Link != nil && a.deps.Content.Copier != nil && entity.CanCopy(e) {
-				f := a.newCopyForm(ctx, e, tag, members, grouped, set)
+				f := a.newCopyForm(ctx, l, e, tag, members, grouped, set)
 				d.CopyForms = append(d.CopyForms, f)
 				row.Actions = []ui.Action{{Label: l.T(msgEntitiesCreate), Href: f.NewURL, Open: f.DialogID, Button: true, AriaLabel: l.T(msgTranslationsCreateAria, i18n.A("language", name), i18n.A("tag", tag))}}
 			}

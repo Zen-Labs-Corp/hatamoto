@@ -12202,8 +12202,100 @@
       "text": "Copies of {name} by language"
     },
     {
+      "id": "admin.translations.copy_created",
+      "text": "Created the {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_created_published",
+      "text": "Created and published the {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_description",
+      "text": "Creates a linked copy in this language."
+    },
+    {
+      "id": "admin.translations.copy_err_address",
+      "text": "Enter an address."
+    },
+    {
+      "id": "admin.translations.copy_err_from",
+      "text": "Pick what the copy starts from."
+    },
+    {
+      "id": "admin.translations.copy_err_title",
+      "text": "Enter a title."
+    },
+    {
+      "id": "admin.translations.copy_fail",
+      "text": "The copy could not be created."
+    },
+    {
+      "id": "admin.translations.copy_from",
+      "text": "Start from"
+    },
+    {
+      "id": "admin.translations.copy_from_empty",
+      "text": "Empty page"
+    },
+    {
+      "id": "admin.translations.copy_from_help",
+      "text": "Copies the last saved version of the page you pick. Save first to include your latest edits."
+    },
+    {
+      "id": "admin.translations.copy_from_original",
+      "text": "Copy of the original ({tag})"
+    },
+    {
+      "id": "admin.translations.copy_from_this",
+      "text": "Copy of this page ({tag})"
+    },
+    {
+      "id": "admin.translations.copy_kept",
+      "text": "Stays the same as the original: featured image, author, categories and tags (a tag's copy when there is one)."
+    },
+    {
+      "id": "admin.translations.copy_locale_taken",
+      "text": "This page already has a {tag} copy."
+    },
+    {
+      "id": "admin.translations.copy_parents",
+      "text": "Also create drafts of the missing parents"
+    },
+    {
+      "id": "admin.translations.copy_parents_help",
+      "text": "Without a copy yet: {list}. Unticked, the copy sits at the top level."
+    },
+    {
+      "id": "admin.translations.copy_pick_locale",
+      "text": "Pick one of the site's languages."
+    },
+    {
+      "id": "admin.translations.copy_publish",
+      "text": "Publish now"
+    },
+    {
+      "id": "admin.translations.copy_publish_help",
+      "text": "Off: the copy is a draft."
+    },
+    {
+      "id": "admin.translations.copy_slug_help",
+      "text": "The last part of the address. The same address as the original works: the language has its own address prefix."
+    },
+    {
+      "id": "admin.translations.copy_slug_taken",
+      "text": "That address is already used in {tag}. Pick another."
+    },
+    {
+      "id": "admin.translations.copy_title",
+      "text": "Create a {tag} copy of “{name}”"
+    },
+    {
       "id": "admin.translations.create_aria",
       "text": "Create {language} {tag} copy"
+    },
+    {
+      "id": "admin.translations.create_copy",
+      "text": "Create copy"
     },
     {
       "id": "admin.translations.fields_by_language",
@@ -12256,6 +12348,14 @@
     {
       "id": "admin.translations.load_fail",
       "text": "The translations could not be loaded."
+    },
+    {
+      "id": "admin.translations.locale_not_found",
+      "text": "Locale not found"
+    },
+    {
+      "id": "admin.translations.locale_not_found_body",
+      "text": "That locale does not exist or was deleted."
     },
     {
       "id": "admin.translations.make_original",

@@ -145,5 +145,5 @@
 </aside>
 </div>
 </form>{{template "hm/ownership-form" (dict "P" .Ownership "CSRF" $.CSRF)}}{{template "hm/comments-form" (dict "P" .Comments "CSRF" $.CSRF)}}{{template "hm/usage-confirm" (dict "P" .Usage "V" $)}}{{with .Translations}}
-{{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}{{end}}
+{{template "hm/translations-dialogs" (dict "V" $ "CSRF" $.CSRF "P" .)}}{{end}}
 {{end}}{{end}}

@@ -16,5 +16,5 @@
 <form id="link-copy-form" method="post" action="{{.Action}}">{{template "hm/csrf" $}}{{template "hm/searchselect" dict "ID" "link-copy-page" "V" $ "Name" "page" "Label" (tr $ "admin.translations.page") "Src" .Src "Required" true}}</form>
 {{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.translations.link_page") "PrimaryAttrs" (attrmap "form" "link-copy-form")}}{{end}}
 {{end}}
-{{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}
+{{template "hm/translations-dialogs" (dict "V" $ "CSRF" $.CSRF "P" .)}}
 {{end}}{{end}}
