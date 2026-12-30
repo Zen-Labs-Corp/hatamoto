@@ -94,8 +94,11 @@ func (s *Server) issuePreviewSite(w http.ResponseWriter, r *http.Request, site *
 		s.logger.Warn("preview: record open", "error", err)
 	}
 	if first {
-		s.adminAudit(r.Context(), admin.AuditEvent{Actor: "system", Action: "preview_site.open_first", Target: site.ID.String(),
-			Detail: map[string]any{"name": site.Name, "token_tail": site.TokenTail}})
+		detail := map[string]any{"name": site.Name, "token_tail": site.TokenTail}
+		if site.BranchID != nil {
+			detail["branch_id"] = site.BranchID.String()
+		}
+		s.adminAudit(r.Context(), admin.AuditEvent{Actor: "system", Action: "preview_site.open_first", Target: site.ID.String(), Detail: detail})
 	}
 	g.setCookie(w, r, site.ID, site.ExpiresAt)
 	http.Redirect(w, r, "/", http.StatusSeeOther)

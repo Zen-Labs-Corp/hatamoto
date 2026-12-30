@@ -283,6 +283,9 @@ func (g *branchGate) requestSource(r *http.Request) (src *branchSource, bar bran
 // forLink builds the source for a preview link's branch. ended: the branch is gone or no
 // longer open. ok is false, with ended false, when the source cannot be built now.
 func (g *branchGate) forLink(ctx context.Context, id uuid.UUID, liveDrafts bool) (src *branchSource, b *branch.Branch, ended, ok bool) {
+	if g == nil {
+		return nil, nil, false, false
+	}
 	b, err := g.branches.Get(ctx, id)
 	if errors.Is(err, branch.ErrNotFound) {
 		return nil, nil, true, false

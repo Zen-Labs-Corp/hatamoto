@@ -152,7 +152,7 @@ func (p *themePreview) start(w http.ResponseWriter, r *http.Request) bool {
 
 // forRequest answers a preview start, or returns the handlers, writer and request to use
 // for r: the originals, or copies that render with another engine and never cache (an
-// as-of view of the past, or a theme preview; as-of wins).
+// as-of view of the past, a branch view, a preview site or a theme preview, in that order).
 func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*renderHandlers, http.ResponseWriter, *http.Request, bool) {
 	if h.asOfReq == nil {
 		if src := exportAsOfFrom(r.Context()); src != nil {
@@ -191,13 +191,33 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 			h.logger.Warn("as-of: engine unavailable", "error", err)
 		}
 	}
+	if branchPresent(r) {
+		if src, bar, ok := h.branchView.requestSource(r); ok {
+			hp := *h
+			hp.uncached, hp.log404, hp.siteBar = true, nil, bar.decorate
+			return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
+		}
+	}
 	if src, bar, ended, ok := h.previewSites.requestSource(r); ended {
 		h.previewSites.writeEnded(w, r)
 		return nil, w, r, true
 	} else if ok {
+		var cs contentsource.Source = src
+		decorate := bar.decorate
+		if bar.branchID != nil {
+			bsrc, b, bEnded, bOK := h.branchView.forLink(r.Context(), *bar.branchID, bar.includeDrafts)
+			if bEnded || h.branchView == nil { // no gate: the branch cannot be shown, so the link is over
+				h.previewSites.writeEnded(w, r)
+				return nil, w, r, true
+			}
+			if !bOK {
+				return h, w, r, false // lookup error: live, as a failed site lookup does today
+			}
+			cs, decorate = bsrc, branchBar{name: b.Name, link: true}.decorate
+		}
 		hp := *h
-		hp.uncached, hp.log404, hp.siteBar = true, nil, bar.decorate
-		return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), src)), false
+		hp.uncached, hp.log404, hp.siteBar = true, nil, decorate
+		return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), cs)), false
 	}
 	if h.preview.start(w, r) {
 		return nil, w, r, true

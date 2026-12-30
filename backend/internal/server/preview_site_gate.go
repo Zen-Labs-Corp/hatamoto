@@ -213,12 +213,12 @@ func (g *previewSiteGate) requestSource(r *http.Request) (src *previewSiteSource
 		return nil, previewBar{}, true, false
 	}
 	src = &previewSiteSource{}
-	if site.IncludeDrafts {
+	if site.IncludeDrafts && site.BranchID == nil { // a branch link's source builds its own drafts relation
 		src.relation = g.entitiesDrafts(ctx)
 	}
 	name := g.siteName(ctx)
 	if name == "" {
 		name = site.Name
 	}
-	return src, previewBar{site: name, expires: site.ExpiresAt, loc: g.loc(ctx)}, false, true
+	return src, previewBar{site: name, expires: site.ExpiresAt, loc: g.loc(ctx), branchID: site.BranchID, includeDrafts: site.IncludeDrafts}, false, true
 }
