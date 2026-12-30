@@ -94,7 +94,7 @@ func (r *branchRig) withBranch(path string) *httptest.ResponseRecorder {
 	return r.previewReq("GET", path, nil, r.cookies...)
 }
 
-// TestBranchSourceRelationsEntities shows an edited and a deleted page, a menu, a term, a redirect and a media alt
+// TestBranchSourceRelationsEntities shows an edited and a deleted page, a menu, a term, and a redirect
 // through the branch view, and the live answers without the cookie.
 func TestBranchSourceRelationsEntities(t *testing.T) {
 	r := newBranchRig(t)
@@ -136,15 +136,10 @@ func TestBranchSourceRelationsEntities(t *testing.T) {
 	})
 	r.stage(changeset.KindTerm, changeset.OpUpsert, termID.String(), "", changeset.TermPayload{Kind: "topic", Slug: "term-" + r.sfx, Name: "Branch term"})
 
-	// Media: alt text set on the branch.
+	// Media alt text staged on the branch.
 	mediaID := uuid.New()
-	r.exec(`INSERT INTO hatamoto_media (id,filename,original_filename,mime_type,file_size,storage_path,public_url,alt_text)
-		VALUES ($1,$2,$2,'image/png',1,$2,$3,'Live alt')`, mediaID, "m-"+r.sfx+".png", "/media/m-"+r.sfx+".png")
-	t.Cleanup(func() {
-		_, _ = r.db.Pool().Exec(context.Background(), `DELETE FROM hatamoto_media WHERE id=$1`, mediaID)
-	})
 	alt := "Branch alt"
-	r.stage(changeset.KindMedia, changeset.OpUpsert, mediaID.String(), "", changeset.MediaPayload{Filename: "m-" + r.sfx + ".png", AltText: &alt})
+	r.stage(changeset.KindMedia, changeset.OpUpsert, mediaID.String(), "", changeset.MediaPayload{Filename: "m.png", AltText: &alt})
 
 	src2, b, ended, ok := r.srv.branchView.forLink(r.ctx, r.branch.ID, false)
 	if !ok || ended || b == nil {
@@ -157,14 +152,10 @@ func TestBranchSourceRelationsEntities(t *testing.T) {
 	if term, err := r.srv.taxonomyService.GetTermBySlug(r.ctx, "topic", "term-"+r.sfx); err != nil || term.Name != "Live term" {
 		t.Errorf("term live = %+v, %v", term, err)
 	}
-	for _, c := range []struct {
-		ctx  context.Context
-		want string
-	}{{bctx, "Branch alt"}, {r.ctx, "Live alt"}} {
-		var got string
-		if err := r.db.Pool().QueryRow(r.ctx, contentsource.Shadow(c.ctx, `SELECT alt_text FROM hatamoto_media WHERE id = $1`), mediaID).Scan(&got); err != nil || got != c.want {
-			t.Errorf("media alt = %q, %v, want %q", got, err, c.want)
-		}
+	// Media is not shadowed: a branch alt text has no public effect, and a relation over the
+	// media table would keep render lookups by public_url off their index.
+	if got := strings.Join(src2.Tables(), " "); strings.Contains(got, "hatamoto_media") {
+		t.Errorf("media is shadowed: %s", got)
 	}
 
 	// Menu: two items, one a child, one to a page new on the branch. P7: the stored item keys.

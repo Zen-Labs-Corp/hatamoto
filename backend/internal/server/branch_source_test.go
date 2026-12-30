@@ -35,7 +35,7 @@ func TestBranchRelationsQualified(t *testing.T) {
 		if !strings.Contains(rel, "public.") {
 			t.Errorf("%s: relation not schema-qualified: %s", table, rel)
 		}
-		if !strings.Contains(rel, "ci.changeset_id = 42") && table != branchMedia {
+		if !strings.Contains(rel, "ci.changeset_id = 42") {
 			t.Errorf("%s: relation does not read the branch items: %s", table, rel)
 		}
 		ctx := contentsource.With(context.Background(), src)
@@ -58,7 +58,7 @@ func TestBranchRelationsKinds(t *testing.T) {
 		t.Errorf("no items still shadow %v", src.Tables())
 	}
 	all := strings.Join(newBranchSource(testBranchRelIn()).Tables(), " ")
-	if all != "hatamoto_entities hatamoto_media hatamoto_menu_items hatamoto_menus hatamoto_redirects hatamoto_terms" {
+	if all != "hatamoto_entities hatamoto_menu_items hatamoto_menus hatamoto_redirects hatamoto_terms" {
 		t.Errorf("all tables = %q", all)
 	}
 }

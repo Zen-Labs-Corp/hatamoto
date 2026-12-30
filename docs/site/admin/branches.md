@@ -1,7 +1,7 @@
 ---
 title: Prepare changes on a branch
 nav_title: Branches
-description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it while the live site stays as it is, and switch back to Live.
+description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it (alt text and settings are not shown in View site yet) while the live site stays as it is, and switch back to Live.
 next: content.md, media-menus-redirects.md, roles-and-permissions.md
 ---
 
@@ -44,7 +44,7 @@ Behind the scenes a branch is a **changeset**, a list of changes kept apart from
 Open the site as it would look with the branch applied, and share it with people who have no account.
 
 ::: steps
-1. While you are on a branch, press **View site** in the strip. The site opens in a new tab with the branch applied: changed pages, new pages, menus, terms, redirects and media alt text show as you saved them, and a page you deleted on the branch is gone.
+1. While you are on a branch, press **View site** in the strip. The site opens in a new tab with the branch applied: changed pages, new pages, menus, terms and redirects show as you saved them, and a page you deleted on the branch is gone.
 
 2. A bar at the top of every page says **Branch: Spring sale**, with a link back to the Branch page and **Exit branch view**. The view lasts 2 hours, and it ends sooner when you press **Exit branch view**, press **Switch to Live** in the admin or the branch is merged or discarded. Forms, comments and sign-in do nothing in this view.
 

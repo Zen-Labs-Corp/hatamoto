@@ -31,7 +31,6 @@ const (
 	branchMenus     = "hatamoto_menus"
 	branchMenuItems = "hatamoto_menu_items"
 	branchRedirects = "hatamoto_redirects"
-	branchMedia     = "hatamoto_media"
 )
 
 // uuidRe matches the text form of a uuid, so a cast of payload text never fails a page.
@@ -131,9 +130,6 @@ func branchRelations(in branchRelIn) map[string]string {
 	}
 	if in.Kinds[changeset.KindRedirect] {
 		out[branchRedirects] = c.redirects()
-	}
-	if in.Kinds[changeset.KindMedia] {
-		out[branchMedia] = c.media()
 	}
 	return out
 }
@@ -291,15 +287,4 @@ func (c branchRel) menuItems() string {
 		` CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.hatamoto_menu_items, ` +
 		history.DefaultsObject(branchMenuItems, c.defs) + ` || ` + patch + `) r WHERE m.mid IS NOT NULL`
 	return live + ` UNION ALL ` + branch
-}
-
-// media is hatamoto_media with the alt text the branch sets. A branch never adds or
-// removes a media row.
-func (c branchRel) media() string {
-	return `SELECT r.* FROM public.hatamoto_media x` +
-		` LEFT JOIN public.hatamoto_changeset_items ci ON ` + c.where(changeset.KindMedia) +
-		` AND ci.op = 'upsert' AND ci.target_id = x.id::text` +
-		` AND pg_catalog.jsonb_typeof(ci.payload->'alt_text') = 'string'` +
-		` CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(x, CASE WHEN ci.id IS NULL THEN '{}'::pg_catalog.jsonb` +
-		` ELSE pg_catalog.jsonb_build_object('alt_text', ci.payload->>'alt_text') END) r`
 }
