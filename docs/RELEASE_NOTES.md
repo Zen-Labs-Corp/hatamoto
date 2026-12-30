@@ -1,5 +1,13 @@
 # Release notes
 
+## Next release: form fields tell the browser what they are, and the confirmation takes focus
+
+- **What.** A form field has an **Autofill** box (Advanced) that sets its `autocomplete` words, so browsers can fill in a name, email, phone or address. An empty box keeps the usual choice: email and phone fields get `email` and `tel`, and a text field named exactly `name`, `full_name`, `first_name`, `last_name`, `company`, `address`, `city`, `postcode` or `country` (and a few like them) gets the matching word. Other fields get none. `off` switches it off for one field. Card, password and one-time-code words are refused. The form widget, the contact form section and the embed snippet print the attribute.
+- **What.** After a send, focus moves to the confirmation message, both when the page updates in place and when the server shows `?submitted=1` after a plain post, so keyboard and screen reader users land on it. Themes that build their own form markup get `.Autocomplete` on each field and can copy the message markup (see Themes).
+- **What.** A kit form field can carry `autocomplete` when the kit lists the new feature `forms.autocomplete` in `requires`.
+- **Compatibility.** Forms without an explicit setting gain only the inferred attribute. A plain post that ends on a form's success page was already fixed in 1.5.11; a regression test now covers it.
+- **Migration.** None. **Rollback floor:** unchanged; the older binary ignores the stored `autocomplete` key.
+
 ## Next release: see where an entry is used before you save it
 
 - **What.** An entry that other pages use now has a **Used in** card in the editor. It lists the pages, menus and theme settings that point at it, with drafts marked. Saving an entry that live pages show asks for confirmation and names the pages. Deleting or unpublishing it warns with the same list.
