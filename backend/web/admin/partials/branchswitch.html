@@ -11,7 +11,7 @@
 </div>
 {{template "hm/dialog-start" dict "ID" "hm-branch-new" "Title" (tr $v "admin.branch.new") "Description" (tr $v "admin.branch.dialog_desc") "Static" true}}
 <form id="hm-branch-new-form" method="post" action="{{.NewAction}}">{{template "hm/csrf" .}}<input type="hidden" name="next" value="{{.Next}}">
-{{template "hm/field" dict "ID" "hm-branch-new-name" "Name" "name" "Label" (tr $v "admin.branch.name_label") "Required" true "Help" (tr $v "admin.branch.name_help") "Attrs" (attrmap "autocomplete" "off" "maxlength" "80")}}
+{{template "hm/field" dict "ID" "hm-branch-new-name" "Name" "name" "Label" (tr $v "admin.branch.name_label") "Required" true "Help" (tr $v "admin.branch.name_help") "Attrs" (attrmap "autocomplete" "off" "maxlength" "80") "V" $v}}
 </form>
 {{template "hm/dialog-end" dict "CloseLabel" (tr $v "admin.common.cancel") "Primary" (tr $v "admin.branch.create") "PrimaryAttrs" (attrmap "form" "hm-branch-new-form")}}
 {{end}}{{end}}

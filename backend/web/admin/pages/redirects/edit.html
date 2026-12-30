@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title "Redirect") "CSRF" $.CSRF}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{if .New}}{{adminPath}}/settings/redirects{{else}}{{adminPath}}/settings/redirects/{{.ID}}/edit{{end}}" class="hm-cardform">
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "redirect" .ID)}}{{end}}
 {{template "hm/card-start" dict}}
