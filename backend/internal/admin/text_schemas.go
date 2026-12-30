@@ -1,0 +1,51 @@
+package admin
+
+import "hatamoto.dev/core/internal/i18n"
+
+// Entity type editor text used only by pages/schemas/edit.html: the template
+// reads these ids through tr. The blank declarations keep the catalog
+// extractor seeing them. The Go-built words of the page (titles, kinds,
+// options, errors, the impact view) are declared next to their code.
+var (
+	_ = i18n.AM("admin.schemas.readonly_title", "Read-only")
+	_ = i18n.AM("admin.schemas.readonly_body", "This is a built-in entity type. It can be viewed, but not changed or deleted.")
+	_ = i18n.AM("admin.schemas.builtin_title", "Built-in type")
+	_ = i18n.AM("admin.schemas.builtin_body", "You can add fields and change its addresses and archive settings. Its own fields cannot be removed or changed, and the type cannot be deleted.")
+	_ = i18n.AM("admin.schemas.fingerprint_now", "Current fingerprint:")
+	_ = i18n.AM("admin.schemas.breaking_why", "Saving changes it, because the edit removes, renames or retypes a field, or makes one required:")
+	_ = i18n.AM("admin.schemas.unchecked_title", "Could not check some packages")
+	_ = i18n.AM("admin.schemas.unchecked_body", "Could not check: {list}. Templates in them may use this type.")
+	_ = i18n.AM("admin.schemas.confirm_breaking", "I understand that saving can break what is listed above")
+	_ = i18n.AM("admin.schemas.entity_type", "Entity type")
+	_ = i18n.AM("admin.schemas.basics", "Basics")
+	_ = i18n.AM("admin.schemas.slug", "Slug")
+	_ = i18n.AM("admin.schemas.slug_help", "Identifies the type in addresses and the API. It cannot be changed later. Leave it empty to make one from the name.")
+	_ = i18n.AP("admin.schemas.entities_using", "{n} entities use this type", "one", "{n} entity uses this type")
+	_ = i18n.AM("admin.schemas.used_by", "Used by")
+	_ = i18n.AM("admin.schemas.fingerprint_desc", "Fingerprint {fp}. It changes when a field is renamed, removed or retyped, or becomes required.")
+	_ = i18n.AM("admin.schemas.fields", "Fields")
+	_ = i18n.AM("admin.schemas.fields_desc", "What an editor fills in for this kind of content.")
+	_ = i18n.AM("admin.schemas.no_fields", "No fields yet")
+	_ = i18n.AM("admin.schemas.no_fields_body", "Add the first one below.")
+	_ = i18n.AM("admin.schemas.new_field", "New field")
+	_ = i18n.AM("admin.schemas.label", "Label")
+	_ = i18n.AM("admin.schemas.label_help", "Shown above the field in the editor.")
+	_ = i18n.AM("admin.schemas.field_name", "Field name")
+	_ = i18n.AM("admin.schemas.field_name_help", "Used in the data and the API. Renaming a field hides what was saved under the old name.")
+	_ = i18n.AM("admin.schemas.kind_custom", "Custom (kept as it is; edit it in the JSON below)")
+	_ = i18n.AM("admin.schemas.core_help", "Part of the built-in type: the name and kind cannot change.")
+	_ = i18n.AM("admin.schemas.help_text", "Help text")
+	_ = i18n.AM("admin.schemas.choices", "Choices (one per line)")
+	_ = i18n.AM("admin.schemas.links_to", "Links to")
+	_ = i18n.AM("admin.schemas.choose_type", "Choose an entity type")
+	_ = i18n.AM("admin.schemas.item_holds", "Each item holds")
+	_ = i18n.AM("admin.schemas.choose", "Choose")
+	_ = i18n.AM("admin.schemas.move_up_named", "Move {name} up")
+	_ = i18n.AM("admin.schemas.move_up_field", "Move field up")
+	_ = i18n.AM("admin.schemas.move_down_named", "Move {name} down")
+	_ = i18n.AM("admin.schemas.move_down_field", "Move field down")
+	_ = i18n.AM("admin.schemas.remove_named", "Remove {name}")
+	_ = i18n.AM("admin.schemas.remove_field", "Remove field")
+	_ = i18n.AM("admin.schemas.add_a_field", "Add a field")
+	_ = i18n.AM("admin.schemas.add_field", "Add field")
+)

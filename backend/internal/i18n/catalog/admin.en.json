@@ -699,6 +699,10 @@
       "text": "Preview"
     },
     {
+      "id": "admin.common.save",
+      "text": "Save"
+    },
+    {
       "id": "admin.common.sign_in",
       "text": "Sign in"
     },
@@ -8233,6 +8237,173 @@
     {
       "id": "admin.review.withdrawn",
       "text": "Withdrawn. The change is gone."
+    },
+    {
+      "id": "admin.schemas.add_a_field",
+      "text": "Add a field"
+    },
+    {
+      "id": "admin.schemas.add_field",
+      "text": "Add field"
+    },
+    {
+      "id": "admin.schemas.basics",
+      "text": "Basics"
+    },
+    {
+      "id": "admin.schemas.breaking_why",
+      "text": "Saving changes it, because the edit removes, renames or retypes a field, or makes one required:"
+    },
+    {
+      "id": "admin.schemas.builtin_body",
+      "text": "You can add fields and change its addresses and archive settings. Its own fields cannot be removed or changed, and the type cannot be deleted."
+    },
+    {
+      "id": "admin.schemas.builtin_title",
+      "text": "Built-in type"
+    },
+    {
+      "id": "admin.schemas.choices",
+      "text": "Choices (one per line)"
+    },
+    {
+      "id": "admin.schemas.choose",
+      "text": "Choose"
+    },
+    {
+      "id": "admin.schemas.choose_type",
+      "text": "Choose an entity type"
+    },
+    {
+      "id": "admin.schemas.confirm_breaking",
+      "text": "I understand that saving can break what is listed above"
+    },
+    {
+      "id": "admin.schemas.core_help",
+      "text": "Part of the built-in type: the name and kind cannot change."
+    },
+    {
+      "id": "admin.schemas.entities_using",
+      "text": "{n} entities use this type",
+      "plural": {
+        "one": "{n} entity uses this type"
+      }
+    },
+    {
+      "id": "admin.schemas.entity_type",
+      "text": "Entity type"
+    },
+    {
+      "id": "admin.schemas.field_name",
+      "text": "Field name"
+    },
+    {
+      "id": "admin.schemas.field_name_help",
+      "text": "Used in the data and the API. Renaming a field hides what was saved under the old name."
+    },
+    {
+      "id": "admin.schemas.fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.schemas.fields_desc",
+      "text": "What an editor fills in for this kind of content."
+    },
+    {
+      "id": "admin.schemas.fingerprint_desc",
+      "text": "Fingerprint {fp}. It changes when a field is renamed, removed or retyped, or becomes required."
+    },
+    {
+      "id": "admin.schemas.fingerprint_now",
+      "text": "Current fingerprint:"
+    },
+    {
+      "id": "admin.schemas.help_text",
+      "text": "Help text"
+    },
+    {
+      "id": "admin.schemas.item_holds",
+      "text": "Each item holds"
+    },
+    {
+      "id": "admin.schemas.kind_custom",
+      "text": "Custom (kept as it is; edit it in the JSON below)"
+    },
+    {
+      "id": "admin.schemas.label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.schemas.label_help",
+      "text": "Shown above the field in the editor."
+    },
+    {
+      "id": "admin.schemas.links_to",
+      "text": "Links to"
+    },
+    {
+      "id": "admin.schemas.move_down_field",
+      "text": "Move field down"
+    },
+    {
+      "id": "admin.schemas.move_down_named",
+      "text": "Move {name} down"
+    },
+    {
+      "id": "admin.schemas.move_up_field",
+      "text": "Move field up"
+    },
+    {
+      "id": "admin.schemas.move_up_named",
+      "text": "Move {name} up"
+    },
+    {
+      "id": "admin.schemas.new_field",
+      "text": "New field"
+    },
+    {
+      "id": "admin.schemas.no_fields",
+      "text": "No fields yet"
+    },
+    {
+      "id": "admin.schemas.no_fields_body",
+      "text": "Add the first one below."
+    },
+    {
+      "id": "admin.schemas.readonly_body",
+      "text": "This is a built-in entity type. It can be viewed, but not changed or deleted."
+    },
+    {
+      "id": "admin.schemas.readonly_title",
+      "text": "Read-only"
+    },
+    {
+      "id": "admin.schemas.remove_field",
+      "text": "Remove field"
+    },
+    {
+      "id": "admin.schemas.remove_named",
+      "text": "Remove {name}"
+    },
+    {
+      "id": "admin.schemas.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.schemas.slug_help",
+      "text": "Identifies the type in addresses and the API. It cannot be changed later. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.schemas.unchecked_body",
+      "text": "Could not check: {list}. Templates in them may use this type."
+    },
+    {
+      "id": "admin.schemas.unchecked_title",
+      "text": "Could not check some packages"
+    },
+    {
+      "id": "admin.schemas.used_by",
+      "text": "Used by"
     },
     {
       "id": "admin.sections.back",
