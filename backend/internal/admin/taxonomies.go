@@ -343,6 +343,9 @@ func (a *Admin) handleTermCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	t, err := ts.CreateTerm(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if termFieldError(&f, err) {
 			a.renderTermNew(w, r, http.StatusUnprocessableEntity, f.Kind, f)
 			return
@@ -471,6 +474,9 @@ func (a *Admin) handleTermSave(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := a.deps.Content.Terms.UpdateTerm(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if termFieldError(&f, err) {
 			a.renderTermEdit(w, r, http.StatusUnprocessableEntity, t, f)
 			return
@@ -576,6 +582,9 @@ func (a *Admin) handleTermDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.deps.Content.Terms.DeleteTerm(r.Context(), t.ID); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		a.serverError(w, r, "The term could not be deleted", err)
 		return
 	}

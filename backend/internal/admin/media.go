@@ -972,6 +972,9 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := a.deps.Content.Media.Update(r.Context(), m.ID, in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if accessChanged {
 			// No audit entry follows, so the level must not stay changed.
 			// Not on the request context: Update may have failed because it ended.

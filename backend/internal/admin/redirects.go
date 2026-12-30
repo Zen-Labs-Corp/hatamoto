@@ -611,6 +611,9 @@ func (a *Admin) handleRedirectCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := rs.CreateRedirect(r.Context(), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if field, msg, ok := redirectErr(err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
@@ -668,6 +671,9 @@ func (a *Admin) handleRedirectSave(w http.ResponseWriter, r *http.Request) {
 	}
 	code, _ := strconv.Atoi(f.Code)
 	if _, err := a.deps.Growth.Redirects.UpdateRedirect(r.Context(), rd.ID, &redirect.UpdateRedirectInput{SourcePath: &f.Source, TargetURL: &f.Target, StatusCode: &code, IsActive: &f.Active}); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if field, msg, ok := redirectErr(err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
@@ -690,6 +696,9 @@ func (a *Admin) handleRedirectToggle(w http.ResponseWriter, r *http.Request) {
 	}
 	on := !rd.IsActive
 	if _, err := a.deps.Growth.Redirects.UpdateRedirect(r.Context(), rd.ID, &redirect.UpdateRedirectInput{IsActive: &on}); err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		a.logger().Error("toggle redirect failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be changed.")
 		return
@@ -719,6 +728,9 @@ func (a *Admin) handleRedirectDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := a.deps.Growth.Redirects.DeleteRedirect(r.Context(), rd.ID)
+	if a.branchRefused(w, r, err) {
+		return
+	}
 	if err != nil && !errors.Is(err, redirect.ErrRedirectNotFound) {
 		a.logger().Error("delete redirect failed", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be deleted.")
