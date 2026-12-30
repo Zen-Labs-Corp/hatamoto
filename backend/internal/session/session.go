@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -224,9 +225,11 @@ func (s *Store) Rotate(ctx context.Context, oldToken string, ttl time.Duration) 
 	if err != nil || branchID == nil {
 		return token, sess, err
 	}
-	// The new session keeps the branch the old one had chosen.
+	// The new session keeps the branch the old one had chosen. Losing the choice costs less than losing the
+	// session (the old row is already gone), so a failure here is logged and the session continues on live.
 	if _, err := conn.Exec(ctx, `UPDATE hatamoto_sessions SET branch_id = $2 WHERE id = $1`, sess.ID, *branchID); err != nil {
-		return "", nil, fmt.Errorf("failed to keep the branch on the new session: %w", err)
+		slog.Warn("failed to keep the branch on the rotated session", "session", sess.ID, "branch", *branchID, "err", err)
+		return token, sess, nil
 	}
 	sess.BranchID = branchID
 	return token, sess, nil
