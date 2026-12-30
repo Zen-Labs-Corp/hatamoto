@@ -119,6 +119,10 @@ func (s *Server) handlePreviewPins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pins, err := s.previewPins.ListPage(r.Context(), siteID, path)
+	if errors.Is(err, previewpin.ErrNotFound) || errors.Is(err, previewpin.ErrClosed) {
+		http.NotFound(w, r)
+		return
+	}
 	if err != nil {
 		s.logger.WarnContext(r.Context(), "preview pins: list", "error", err)
 		http.Error(w, "Internal error", http.StatusInternalServerError)

@@ -157,8 +157,21 @@ func (s *Store) Create(ctx context.Context, p NewPin, mailReady bool) (pin *Pin,
 	return pin, sendNow, nil
 }
 
-// ListPage returns the open pins of one page, in seq order.
+// ListPage returns the open pins of one page, in seq order. A revoked or expired
+// site, or one with comments off, returns ErrClosed (ErrNotFound if it is gone).
 func (s *Store) ListPage(ctx context.Context, siteID uuid.UUID, path string) ([]Pin, error) {
+	var allow, active bool
+	if err := s.db.Pool().QueryRow(ctx, `
+		SELECT allow_comments, revoked_at IS NULL AND expires_at > $2
+		  FROM hatamoto_preview_sites WHERE id = $1`, siteID, s.now().UTC()).Scan(&allow, &active); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("previewpin: list page: %w", err)
+	}
+	if !allow || !active {
+		return nil, ErrClosed
+	}
 	rows, err := s.db.Pool().Query(ctx, `
 		SELECT `+pinColumns+` FROM hatamoto_preview_pins
 		 WHERE site_id = $1 AND page_path = $2 AND resolved_at IS NULL ORDER BY seq`, siteID, path)

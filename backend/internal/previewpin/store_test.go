@@ -229,3 +229,34 @@ func TestPinsDieWithSite(t *testing.T) {
 		t.Fatalf("pins left after site delete: %d %v", n, err)
 	}
 }
+
+func TestListPageClosedSite(t *testing.T) {
+	s, db := fixture(t)
+	ctx := context.Background()
+	live, revoked, expired, off := site(t, db), site(t, db), site(t, db), site(t, db)
+	for _, id := range []uuid.UUID{live, revoked, expired, off} {
+		if _, _, err := s.Create(ctx, pin(id), false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for q, id := range map[string]uuid.UUID{
+		`UPDATE hatamoto_preview_sites SET revoked_at = now() WHERE id = $1`:                       revoked,
+		`UPDATE hatamoto_preview_sites SET expires_at = now() - interval '1 minute' WHERE id = $1`: expired,
+		`UPDATE hatamoto_preview_sites SET allow_comments = false WHERE id = $1`:                   off,
+	} {
+		if _, err := db.Pool().Exec(ctx, q, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if pins, err := s.ListPage(ctx, live, "/services"); err != nil || len(pins) != 1 {
+		t.Fatalf("live site: %d pins, %v", len(pins), err)
+	}
+	for name, id := range map[string]uuid.UUID{"revoked": revoked, "expired": expired, "comments off": off} {
+		if _, err := s.ListPage(ctx, id, "/services"); !errors.Is(err, ErrClosed) {
+			t.Errorf("%s: err = %v, want ErrClosed", name, err)
+		}
+	}
+	if _, err := s.ListPage(ctx, uuid.New(), "/services"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown site: err = %v, want ErrNotFound", err)
+	}
+}

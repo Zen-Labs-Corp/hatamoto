@@ -217,6 +217,16 @@ func TestPreviewPinEndToEnd(t *testing.T) {
 	if list := r.previewReq("GET", "/-/preview/pins?path=/", nil, cookie); strings.Contains(list.Body.String(), "Move this button left") || !strings.Contains(list.Body.String(), "Typo in the heading") {
 		t.Errorf("list after resolve: %s", list.Body)
 	}
+	// The list follows the write path: comments off or a revoked site answer 404.
+	r.exec(`UPDATE hatamoto_preview_sites SET allow_comments = false WHERE id=$1`, site.ID)
+	if rec := r.previewReq("GET", "/-/preview/pins?path=/", nil, cookie); rec.Code != 404 {
+		t.Errorf("pin list with comments off: %d", rec.Code)
+	}
+	r.exec(`UPDATE hatamoto_preview_sites SET allow_comments = true, revoked_at = now() WHERE id=$1`, site.ID)
+	if rec := r.previewReq("GET", "/-/preview/pins?path=/", nil, cookie); rec.Code != 404 {
+		t.Errorf("pin list on a revoked site: %d", rec.Code)
+	}
+	r.exec(`UPDATE hatamoto_preview_sites SET revoked_at = NULL WHERE id=$1`, site.ID)
 
 	// A4: honeypot, spam rules, form posts and an as-of cookie.
 	hp := e2ePinForm("hello")
