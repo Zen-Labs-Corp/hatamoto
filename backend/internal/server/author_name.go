@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -39,12 +40,48 @@ type bylines struct {
 	// person resolves an author_from reference (a person id or slug); nil
 	// when unknown.
 	person func(ctx context.Context, ref string) *person.Person
+	// refs resolves entry ids to the published entities x-schema-org-from
+	// reads, in locale; nil disables reference paths.
+	refs func(ctx context.Context, ids []uuid.UUID, locale string) (map[uuid.UUID]*entity.Entity, error)
+	// logger receives debug lines for a failed reference lookup; may be nil.
+	logger *slog.Logger
+}
+
+// applyRefPaths fills the document with the properties the schema reads from
+// referenced entries (x-schema-org-from). Schemas without one cost no query;
+// a failed lookup is logged at debug level and leaves the document as it is.
+func (b *bylines) applyRefPaths(ctx context.Context, ent *entity.Entity, doc map[string]any) {
+	if b == nil || b.refs == nil || doc == nil {
+		return
+	}
+	strs := entity.RefPathIDs(ent)
+	if len(strs) == 0 {
+		return
+	}
+	ids := make([]uuid.UUID, 0, len(strs))
+	for _, s := range strs {
+		if id, err := uuid.Parse(s); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	targets, err := b.refs(ctx, ids, ent.Locale)
+	if err != nil {
+		if b.logger != nil {
+			b.logger.DebugContext(ctx, "render: json-ld reference paths", "error", err)
+		}
+		return
+	}
+	byString := make(map[string]*entity.Entity, len(targets))
+	for id, t := range targets {
+		byString[id.String()] = t
+	}
+	entity.ApplyReferencePaths(doc, ent, byString)
 }
 
 // bylinesOf resolves the byline of each entity id; a failure is logged and
 // answered with no credits, so the plain-text bylines still render.
 func (s *Server) bylinesOf(ctx context.Context, ids ...uuid.UUID) *bylines {
-	b := &bylines{path: s.personPath, person: s.personByRef, credits: map[uuid.UUID]person.Credit{}, people: map[uuid.UUID]*person.Person{}}
+	b := &bylines{path: s.personPath, person: s.personByRef, refs: s.factTargets, logger: s.logger, credits: map[uuid.UUID]person.Credit{}, people: map[uuid.UUID]*person.Person{}}
 	if s.db == nil {
 		return b
 	}

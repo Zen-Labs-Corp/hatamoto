@@ -9,8 +9,8 @@ import (
 
 // buildPageJSONLD is the JSON-LD document of an entry page, shared by the
 // HTML and the Accept: application/ld+json responses: the generated entity
-// node, author_from, the jsonld.enrich hook (on the flat entity node), the
-// FAQPage wrap, the canonical rewrite, the byline credits, then the WebPage
+// node, author_from, the reference paths (x-schema-org-from), the
+// jsonld.enrich hook (on the flat entity node), the FAQPage wrap, the canonical rewrite, the byline credits, then the WebPage
 // switch of the schema or entry. noBreadcrumbLD says the BreadcrumbList script must
 // be left out; the visible trail is not affected. It is set even when
 // generation fails.
@@ -29,6 +29,7 @@ func buildPageJSONLD(ctx context.Context, ent *entity.Entity, baseURL, pagePath 
 		return nil, noBreadcrumbLD, err
 	}
 	by.applyAuthorFrom(ctx, ent, st, baseURL, doc)
+	by.applyRefPaths(ctx, ent, doc)
 	// The hook sees the entity node, after author_from and before the FAQPage
 	// wrap, the canonical rewrite and the byline, as it always did.
 	if doc != nil {
