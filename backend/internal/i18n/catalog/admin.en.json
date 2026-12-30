@@ -1803,8 +1803,16 @@
       "text": "The entity could not be saved."
     },
     {
+      "id": "admin.entities.save_updated",
+      "text": "Updated."
+    },
+    {
       "id": "admin.entities.saved",
       "text": "Saved."
+    },
+    {
+      "id": "admin.entities.saved_published",
+      "text": "Saved and published."
     },
     {
       "id": "admin.entities.saved_when",

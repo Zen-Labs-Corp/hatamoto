@@ -21,6 +21,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -52,6 +53,12 @@ func (a *Admin) mountBlogEditor(authed *httpx.Group) {
 
 // maxLiveContent bounds the live html the link endpoints accept.
 const maxLiveContent = 4 << 20
+
+// Admin text of the blog editor's save flashes.
+var (
+	msgEntitiesSaveUpdated    = i18n.AM("admin.entities.save_updated", "Updated.")
+	msgEntitiesSavedPublished = i18n.AM("admin.entities.saved_published", "Saved and published.")
+)
 
 // linkSuggestionJSON is one row of the editor's link suggestions panel.
 type linkSuggestionJSON struct {
@@ -804,9 +811,9 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 	msg, kind := a.T(r, msgEntitiesSaved), "success"
 	switch {
 	case e.Status == entity.StatusPublished && p.f.Status == string(entity.StatusPublished):
-		msg = "Updated."
+		msg = a.T(r, msgEntitiesSaveUpdated)
 	case op == "publish" && e.Status != entity.StatusPublished:
-		msg = "Saved and published."
+		msg = a.T(r, msgEntitiesSavedPublished)
 	}
 	if notes := a.afterSave(r, p, updated, sc, e.Status); len(notes) > 0 {
 		msg, kind = a.T(r, msgEntitiesSaved)+" "+notes.String(), notes.saveKind()

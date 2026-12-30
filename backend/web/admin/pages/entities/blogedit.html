@@ -26,7 +26,7 @@
 <button type="submit" role="menuitem" form="hm-be" formaction="{{adminPath}}/entities/{{.ID}}/edit/preview" formtarget="_blank" formnovalidate name="_op" value="preview">Open preview in a new tab</button>{{end}}
 {{if and (not .Published) (not .HidePublish)}}<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="schedule">Schedule</button>{{end}}
 {{with .DuplicateHref}}<form method="post" action="{{.}}">{{template "hm/csrf" $}}<button role="menuitem">Duplicate</button></form>{{end}}
-<div role="separator"></div><a role="menuitem" href="{{adminPath}}/entities/{{.ID}}/delete" data-hm-confirm="{{.DeleteConfirm}}" data-hm-confirm-label="Delete entity" data-hm-post="{{adminPath}}/entities/{{.ID}}/delete" data-tone="danger" data-hm-danger>Delete</a></div>
+<div role="separator"></div><a role="menuitem" href="{{adminPath}}/entities/{{.ID}}/delete" data-hm-confirm="{{.DeleteConfirm}}" data-hm-confirm-label="{{tr $ "admin.entities.delete_entity"}}" data-hm-post="{{adminPath}}/entities/{{.ID}}/delete" data-tone="danger" data-hm-danger>{{tr $ "admin.common.delete"}}</a></div>
 {{end}}{{end}}
 {{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Write {{or .Name (printf "Untitled %s" .Noun)}}</h1>
 {{template "hm/formerrors" dict "Errors" .Summary "V" $}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">Open the change</a>{{end}}{{template "hm/callout-end"}}{{end}}

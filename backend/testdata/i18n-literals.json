@@ -240,9 +240,9 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 291,
+      "total": 289,
       "files": {
-        "blogedit.html": 108,
+        "blogedit.html": 106,
         "builder.html": 116,
         "builderseo.html": 1,
         "compare.html": 16,
