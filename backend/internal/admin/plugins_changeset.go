@@ -426,6 +426,7 @@ var reviewReasons = map[string]string{
 	string(changeset.ReasonDelete):      "Removes content from the site",
 	string(changeset.ReasonMenuLink):    "A menu links to a site this one does not link to yet",
 	string(changeset.ReasonAltText):     "Changes the alt text of one of your images. The caption is unchanged",
+	string(changeset.ReasonSettings):    "Changes a site-wide setting. Every page uses it",
 	string(changeset.ReasonUnparseable): "Its content could not be checked",
 }
 

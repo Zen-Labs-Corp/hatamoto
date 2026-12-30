@@ -113,7 +113,7 @@ func (e *Engine) ReviewCounts(ctx context.Context, csID int64) (ReviewCounts, er
 	if err := rows.Err(); err != nil {
 		return c, err
 	}
-	order := []Kind{KindEntity, KindTerm, KindMenu, KindRedirect, KindMedia}
+	order := []Kind{KindEntity, KindTerm, KindMenu, KindRedirect, KindMedia, KindSiteSettings, KindThemeSettings}
 	slices.SortFunc(c.ByKind, func(a, b KindCount) int { return slices.Index(order, a.Kind) - slices.Index(order, b.Kind) })
 	return c, nil
 }
@@ -217,6 +217,7 @@ func displayChange(it Item, reason RiskReason, live *Live, label string) (oldS, 
 		AltText    string         `json:"alt_text"`
 		SourcePath string         `json:"source_path"`
 		Target     string         `json:"target"`
+		Value      jsontext.Value `json:"value"`
 		Attributes jsontext.Value `json:"attributes"`
 		Items      []struct {
 			URL *string `json:"url"`
@@ -233,6 +234,16 @@ func displayChange(it Item, reason RiskReason, live *Live, label string) (oldS, 
 		return p.SourcePath, p.Target
 	case ReasonDelete:
 		return label, ""
+	case ReasonSettings:
+		var v any
+		if jsonx.Unmarshal(p.Value, &v, jsonx.StoredLoose) != nil {
+			return "", ""
+		}
+		if s, ok := v.(string); ok {
+			return "", s
+		}
+		b, _ := jsonx.Marshal(v, jsonx.Output)
+		return "", string(b)
 	case ReasonAltText:
 		if p.OldAlt == "" {
 			return "(empty)", p.AltText
