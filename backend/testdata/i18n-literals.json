@@ -509,7 +509,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 592,
+      "total": 583,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -553,8 +553,7 @@
         "steps.html": 3,
         "table.html": 1,
         "taginput.html": 1,
-        "translations-panel.html": 6,
-        "usage-card.html": 9
+        "translations-panel.html": 6
       }
     }
   }
