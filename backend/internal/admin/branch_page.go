@@ -43,6 +43,7 @@ var (
 	// Text only the Branch page templates read.
 	_ = i18n.AM("admin.branch.merge", "Merge into live")
 	_ = i18n.AM("admin.branch.group_empty", "No changes of this type.")
+	_ = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
 	_ = i18n.AM("admin.branch.col_field", "Field")
 	_ = i18n.AM("admin.branch.col_change", "Change")
 	_ = i18n.AM("admin.branch.col_live", "Live")

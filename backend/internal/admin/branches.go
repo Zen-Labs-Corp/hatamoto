@@ -47,7 +47,6 @@ var (
 	msgBranchOpen          = i18n.AM("admin.branch.status_open", "Open")
 	msgBranchMerged        = i18n.AM("admin.branch.status_merged", "Merged")
 	msgBranchDiscarded     = i18n.AM("admin.branch.status_discarded", "Discarded")
-	msgBranchNoItems       = i18n.AM("admin.branch.no_items", "Nothing has been saved on this branch yet.")
 	msgBranchChipOwner     = i18n.AM("admin.branch.chip_owner", "Owner: {name}")
 	msgBranchChipCreated   = i18n.AM("admin.branch.chip_created", "Created {when}")
 	msgBranchChipChanges   = i18n.AP("admin.branch.chip_changes", "{n} changes", "one", "{n} change")
