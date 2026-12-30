@@ -171,12 +171,13 @@ type Server struct {
 	apiCSRFKeyOnce    sync.Once
 	apiCSRFKeyVal     []byte
 	entityService     *entity.Service
-	formUsage         *entity.FormUsageIndex // where each form is placed; cleared by entity changes
-	previewLinks      *previewlink.Store     // shared draft preview links; nil without a database
-	previewSites      *previewsite.Store     // shared preview sites; nil without a database
-	previewSiteGate   *previewSiteGate       // nil without a secret or store
-	previewPinStore   *previewpin.Store      // preview site pins; nil without a database (admin deps)
-	previewPins       previewPinStore        // the same store as the public handlers see it; tests inject fakes
+	formUsage         *entity.FormUsageIndex           // where each form is placed; cleared by entity changes
+	previewLinks      *previewlink.Store               // shared draft preview links; nil without a database
+	previewSites      *previewsite.Store               // shared preview sites; nil without a database
+	previewSiteGate   *previewSiteGate                 // nil without a secret or store
+	previewPinStore   *previewpin.Store                // preview site pins; nil without a database (admin deps)
+	previewPins       previewPinStore                  // the same store as the public handlers see it; tests inject fakes
+	previewPinClaims  func(*http.Request) *auth.Claims // test seam: the signed-in session of /-/preview/open; nil = production lookup
 	mediaService      *media.Service
 	pmSigner          *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
 	bundles           bundleSource    // /-/pm/ bundle layouts; nil without a database
