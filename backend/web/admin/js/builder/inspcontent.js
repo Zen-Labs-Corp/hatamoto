@@ -213,10 +213,13 @@ export function createContent(ctx) {
   }
 
   // The Fact's entry and field: read-only text and one Pick button that sets both props in one command.
+  const factFieldRows = new Map(); // node id -> the Field row's text, so Pick can redraw it
   function factField(node, p, id, name) {
     const cur = node.p ?? {};
     if (p.key === "field") {
-      return h("div", { class: "hm-field hm-bs-field" }, h("span", { class: "hm-field__label", id, text: name }), h("p", { class: "hm-muted", "aria-labelledby": id, text: cur.field || tx(bsT(), "admin.js.bs_ic_not_set", "Not set") }));
+      const path = h("p", { class: "hm-muted", "aria-labelledby": id, text: cur.field || tx(bsT(), "admin.js.bs_ic_not_set", "Not set") });
+      factFieldRows.set(node.id, path);
+      return h("div", { class: "hm-field hm-bs-field" }, h("span", { class: "hm-field__label", id, text: name }), path);
     }
     const shown = h("p", { class: "hm-muted", id, text: cur.entry ? tx(bsT(), "admin.js.bs_fact_entry", "Entry: {label}", { label: cur.entry }) : tx(bsT(), "admin.js.bs_ic_not_set", "Not set") });
     const status = h("p", { class: "hm-muted", role: "status" });
@@ -241,6 +244,8 @@ export function createContent(ctx) {
           const ops = [{ op: "setProp", id: node.id, key: "entry", value: r.entry }, { op: "setProp", id: node.id, key: "field", value: r.field }];
           if (!commit(ops, { label: tx(bsT(), "admin.js.bs_hl_change", "Change {prop}", { prop: name }) })) return;
           shown.textContent = tx(bsT(), "admin.js.bs_fact_entry", "Entry: {label}", { label: r.entryLabel || r.entry });
+          const row = factFieldRows.get(node.id);
+          if (row) row.textContent = r.field;
           status.textContent = tx(bsT(), "admin.js.bs_fact_preview", "Preview: {label}: {value}", { label: r.fieldLabel || r.field, value: r.preview ?? "" });
         })
         .catch(console.error);

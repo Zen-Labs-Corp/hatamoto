@@ -60,6 +60,8 @@ test("Pick sets entry and field in one commit, from a keyboard-reachable button 
   const node = { id: "f", t: "fact", p: {} };
   const { c, commits } = setup(node);
   const field = c.propField(node, kinds[0].props[0]);
+  const pathRow = c.propField(node, kinds[0].props[1]);
+  assert.ok(text(pathRow).includes("Not set"));
   const btn = find(field, (n) => n.tag === "button");
   assert.equal(btn.attrs["aria-label"], "Pick an entry and field");
   globalThis.__picked = { entry: "0b1c2d3e-0000-4000-8000-000000000001", field: "price", entryLabel: "Pricing", fieldLabel: "Price", preview: "12" };
@@ -71,6 +73,8 @@ test("Pick sets entry and field in one commit, from a keyboard-reachable button 
     { op: "setProp", id: "f", key: "field", value: "price" },
   ]);
   assert.ok(text(field).includes("Entry: Pricing"));
+  assert.ok(text(pathRow).includes("price"), "the Field row is redrawn after Pick");
+  assert.ok(!text(pathRow).includes("Not set"));
   assert.ok(text(field).includes("Preview: Price: 12"));
 });
 
