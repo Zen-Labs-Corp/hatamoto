@@ -241,7 +241,8 @@ func retryAfter(l *rate.Limiter) string {
 	return strconv.Itoa(max(1, int(math.Ceil(d.Seconds()))))
 }
 
-// notModifiedWriter records the status a handler wrote.
+// notModifiedWriter records the status a handler wrote with WriteHeader; a
+// handler that only writes a body has status 0, which is not a 304.
 type notModifiedWriter struct {
 	http.ResponseWriter
 	status int
@@ -252,13 +253,6 @@ func (w *notModifiedWriter) WriteHeader(code int) {
 		w.status = code
 	}
 	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *notModifiedWriter) Write(b []byte) (int, error) {
-	if w.status == 0 {
-		w.status = http.StatusOK
-	}
-	return w.ResponseWriter.Write(b)
 }
 
 // Unwrap lets http.ResponseController reach the real writer.
