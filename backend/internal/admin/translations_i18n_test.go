@@ -214,6 +214,22 @@ func TestCopyFlowFollowsUserLanguage(t *testing.T) {
 	wantAt(t, page, `<li aria-current="page">`, "Create copy", "</li>")
 }
 
+// With no pack the note keeps its raw apostrophe: html/template would print
+// &#39; for a plain tr.
+func TestCopyFormEnglishKeepsApostrophe(t *testing.T) {
+	t.Parallel()
+	c, _ := copyRig(t)
+	for name, body := range map[string]string{
+		"tab":  c.get(t, "owner-token", translationsTab, ""),
+		"page": c.get(t, "owner-token", trBase+"/new?locale=it", ""),
+	} {
+		has(t, body, `<p class="hm-muted">Stays the same as the original: featured image, author, categories and tags (a tag's copy when there is one).</p>`)
+		if strings.Contains(body, "tag&#39;s") {
+			t.Errorf("%s: the apostrophe is escaped", name)
+		}
+	}
+}
+
 // The Create copy dialog (tab, builder drawer) and the /new page share one
 // form: its words read the admin language everywhere.
 func TestCopyFormFollowsUserLanguage(t *testing.T) {

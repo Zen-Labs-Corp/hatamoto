@@ -1,8 +1,8 @@
-{{/* Fields of the Create copy form. Shared by the dialog on the Translations tab and the /new page so they cannot drift. Data: dict "V" (the root view) "P" (copyForm: IDPrefix, Locale, Name, Slug, From, FromOptions, Missing, Parents, Publish, Errs)). The csrf field goes before this in the wrapping form. */}}
+{{/* Fields of the Create copy form. Shared by the dialog on the Translations tab and the /new page so they cannot drift. Data: dict "V" (the root view) "P" (copyForm: IDPrefix, Locale, Name, Slug, From, FromOptions, Missing, Parents, Publish, Errs). The csrf field goes before this in the wrapping form. */}}
 {{define "hm/form-copy"}}{{$v := .V}}{{with .P}}<input type="hidden" name="locale" value="{{.Locale}}">
 {{template "hm/field" dict "V" $v "ID" (print .IDPrefix "-name") "Name" "name" "Label" (tr $v "admin.entities.title") "Value" .Name "Required" true "Error" (index .Errs "name")}}
 {{template "hm/field" dict "V" $v "ID" (print .IDPrefix "-slug") "Name" "slug" "Label" (tr $v "admin.translations.col_address") "Value" .Slug "Required" true "Help" (tr $v "admin.translations.copy_slug_help") "Error" (index .Errs "slug") "Attrs" (attrmap "autocomplete" "off" "spellcheck" "false" "autocapitalize" "none")}}
 {{template "hm/field" dict "V" $v "ID" (print .IDPrefix "-from") "Name" "from" "Label" (tr $v "admin.translations.copy_from") "Control" "radio" "Options" .FromOptions "Help" (tr $v "admin.translations.copy_from_help")}}
 {{if .Missing}}{{template "hm/field" dict "V" $v "ID" (print .IDPrefix "-parents") "Name" "parents" "Label" (tr $v "admin.translations.copy_parents") "Control" "switch" "Value" "true" "OffValue" "false" "Checked" .Parents "Help" (tr $v "admin.translations.copy_parents_help" "list" .MissingList)}}
-{{end}}<p class="hm-muted">{{tr $v "admin.translations.copy_kept"}}</p>
+{{end}}<p class="hm-muted">{{trText $v "admin.translations.copy_kept"}}</p>
 {{template "hm/field" dict "V" $v "ID" (print .IDPrefix "-publish") "Name" "publish" "Label" (tr $v "admin.translations.copy_publish") "Control" "switch" "Value" "true" "OffValue" "false" "Checked" .Publish "Help" (tr $v "admin.translations.copy_publish_help")}}{{end}}{{end}}

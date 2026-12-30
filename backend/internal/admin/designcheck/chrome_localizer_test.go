@@ -70,6 +70,10 @@ func checkChromeCalls(src string) []string {
 			if !strings.Contains(args, `"CloseLabel"`) && !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the default Cancel text)`)
 			}
+		case "form-copy", "translations-dialogs":
+			if !strings.Contains(args, `"V" `) {
+				report(`pass "V" $ (the dialog words)`)
+			}
 		case "callout", "callout-start":
 			if strings.Contains(args, `"DismissKey"`) && !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the Dismiss button name)`)
@@ -135,6 +139,10 @@ func TestChromeCallsCarryLocalizerSelf(t *testing.T) {
 		{"callout DismissKey V", `{{template "hm/callout-start" (dict "DismissKey" "k" "V" $)}}`, 0},
 		{"callout plain", `{{template "hm/callout-start" (dict "Kind" "info")}}`, 0},
 		{"danger-confirm bare", `{{template "hm/danger-confirm" .D}}`, 1},
+		{"form-copy bare", `{{template "hm/form-copy" .}}`, 1},
+		{"form-copy V", `{{template "hm/form-copy" (dict "V" $ "P" .)}}`, 0},
+		{"translations-dialogs no V", `{{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}`, 1},
+		{"translations-dialogs V", `{{template "hm/translations-dialogs" (dict "V" $ "CSRF" $.CSRF "P" .)}}`, 0},
 	}
 	for _, c := range cases {
 		if got := checkChromeCalls(c.src); len(got) != c.hits {
