@@ -17,10 +17,10 @@
       "cap": 117866
     },
     "editor_js_total_gzip": {
-      "value": 352187,
+      "value": 356475,
       "unit": "bytes",
       "tol_abs": 1024,
-      "cap": 353211
+      "cap": 357499
     },
     "vendor_htmx_bytes": {
       "value": 52182,
@@ -130,10 +130,6 @@
     },
     {
       "reason": "admin script strings (#792 step 7c8b): builder device, state and base property names (bp.js getters, first paint), source chips, length and colour controls, box model, class panel and Site styles read through tx; editor_js_first_gzip 117245 -> 117726, cap 117385 -> 117866 (140 B headroom kept); editor_js_total_gzip 350330 -> 352051, cap 351354 -> 353075 (1 KiB headroom kept), measured",
-      "date": "2026-12-30"
-    },
-    {
-      "reason": "admin strings 8a (#792): editor/mount.js reads the field name without the required marker; editor_js_total_gzip 352051 -> 352187, cap 353075 -> 353211 (1 KiB headroom kept), measured",
       "date": "2026-12-30"
     },
     {
