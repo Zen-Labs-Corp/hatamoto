@@ -13,6 +13,9 @@ import (
 // liveToken is the token of the live object (see Item.BaseToken), or "" when
 // it does not exist.
 func liveToken(ctx context.Context, tx pgx.Tx, kind Kind, targetID string) (string, error) {
+	if isSettingsKind(kind) {
+		return settingLiveToken(ctx, tx, kind, targetID)
+	}
 	id, err := uuid.Parse(targetID)
 	if err != nil {
 		return "", fmt.Errorf("%w: target %q is not an id", ErrInvalidItem, targetID)

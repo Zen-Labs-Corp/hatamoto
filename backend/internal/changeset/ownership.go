@@ -62,7 +62,7 @@ func ownerPlugin(plugin string, it Item) string {
 // exist passes (the writer reports it as gone). Ownership lives in code only:
 // there is no database constraint.
 func (e *Engine) checkOwnership(ctx context.Context, tx pgx.Tx, plugin string, kind Kind, targetID string) error {
-	if targetID == "" {
+	if targetID == "" || isSettingsKind(kind) {
 		return nil
 	}
 	table, ok := originTables[kind]

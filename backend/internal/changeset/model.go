@@ -58,6 +58,10 @@ const (
 	KindMenu     Kind = "menu"
 	KindRedirect Kind = "redirect"
 	KindMedia    Kind = "media"
+	// KindSiteSettings is one key of the site settings row (a branch item only).
+	KindSiteSettings Kind = "site_settings"
+	// KindThemeSettings is one top-level key of the active theme's settings (a branch item only).
+	KindThemeSettings Kind = "theme_settings"
 )
 
 // Item operations.

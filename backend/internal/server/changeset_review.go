@@ -129,6 +129,7 @@ func reviewErr(err error) error {
 var kindLabels = map[changeset.Kind]string{
 	changeset.KindEntity: "Pages and entries", changeset.KindTerm: "Terms", changeset.KindMenu: "Menus",
 	changeset.KindRedirect: "Redirects", changeset.KindMedia: "Media",
+	changeset.KindSiteSettings: "Site settings", changeset.KindThemeSettings: "Theme settings",
 }
 
 func (r *changesetReviewer) Review(ctx context.Context, id int64, page int) (admin.ReviewData, error) {

@@ -23,6 +23,7 @@ type fakeBranches struct {
 	items    map[uuid.UUID][]changeset.BranchItem
 	creates  []string
 	saves    []changeset.BranchSave
+	drops    []string
 	sets     []sessionBranchSet
 	// createErr, when set, is what Create returns.
 	createErr error
@@ -152,6 +153,25 @@ func (f *fakeBranches) Save(_ context.Context, id uuid.UUID, s changeset.BranchS
 		list[at] = it
 	}
 	return it, nil
+}
+
+// Drop removes the item of kind for key, like changeset.Engine.DropBranchItem: no item is nil, a stale token errors.
+func (f *fakeBranches) Drop(_ context.Context, id uuid.UUID, kind changeset.Kind, key, token string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.drops = append(f.drops, string(kind)+":"+key)
+	list := f.items[id]
+	for i, it := range list {
+		if it.Kind != kind || it.Key() != key {
+			continue
+		}
+		if token != it.Token() {
+			return &changeset.BranchStaleError{SavedBy: it.SavedBy}
+		}
+		f.items[id] = append(list[:i:i], list[i+1:]...)
+		return nil
+	}
+	return nil
 }
 
 func (f *fakeBranches) SetSessionBranch(_ context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error {

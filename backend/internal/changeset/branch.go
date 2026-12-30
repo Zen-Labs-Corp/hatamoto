@@ -90,23 +90,9 @@ func (e *Engine) StageBranch(ctx context.Context, csID int64, s BranchSave) (Bra
 	}
 	var out BranchItem
 	err = e.DB.WithTx(ctx, func(tx pgx.Tx) error {
-		var status string
-		err := tx.QueryRow(ctx, `SELECT status FROM hatamoto_branches WHERE changeset_id = $1 FOR SHARE`, csID).Scan(&status)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%w: changeset %d is not a branch", ErrNotFound, csID)
-		}
-		if err != nil {
-			return fmt.Errorf("failed to read the branch: %w", err)
-		}
-		if status != "open" {
-			return ErrBranchClosed
-		}
-		cs, err := lockChangeset(ctx, tx, csID)
+		cs, err := lockOpenBranch(ctx, tx, csID)
 		if err != nil {
 			return err
-		}
-		if cs.State != StateStaged {
-			return ErrNotStaged
 		}
 		if err := checkBlobKeys(cs.RunID, it); err != nil {
 			return err
@@ -114,33 +100,12 @@ func (e *Engine) StageBranch(ctx context.Context, csID int64, s BranchSave) (Bra
 		if it.Kind == KindMedia && !isAltChange(it) {
 			return fmt.Errorf("%w: a branch changes the alt text of media", ErrUnsupportedOp)
 		}
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('hatamoto:branch:'||$1||':'||$2||':'||$3))`,
-			strconv.FormatInt(csID, 10), string(it.Kind), key); err != nil {
-			return fmt.Errorf("failed to lock the item: %w", err)
+		row, exists, err := lockBranchItem(ctx, tx, csID, it.Kind, key)
+		if err != nil {
+			return err
 		}
-		var (
-			itemID  int64
-			rev     int
-			savedBy *uuid.UUID
-			savedAt *time.Time
-			oldSize int64
-			isNew   bool
-		)
-		err = tx.QueryRow(ctx, `
-			SELECT id, COALESCE(branch_rev, 0), saved_by, saved_at, octet_length(payload::text), target_id IS NULL
-			FROM hatamoto_changeset_items
-			WHERE changeset_id = $1 AND kind = $2 AND (target_id = $3 OR (target_id IS NULL AND source_key = $3)) FOR UPDATE`,
-			csID, string(it.Kind), key).Scan(&itemID, &rev, &savedBy, &savedAt, &oldSize, &isNew)
-		exists := !errors.Is(err, pgx.ErrNoRows)
-		if err != nil && exists {
-			return fmt.Errorf("failed to read the item: %w", err)
-		}
-		if exists && s.Token != strconv.Itoa(rev) || !exists && s.Token != "" {
-			stale := &BranchStaleError{SavedBy: savedBy}
-			if savedAt != nil {
-				stale.SavedAt = *savedAt
-			}
-			return stale
+		if err := staleFor(row, exists, s.Token); err != nil {
+			return err
 		}
 		if !exists {
 			if it.Op == OpDelete && it.TargetID == "" {
@@ -148,13 +113,10 @@ func (e *Engine) StageBranch(ctx context.Context, csID int64, s BranchSave) (Bra
 			}
 			return e.insertBranchItem(ctx, tx, csID, s, payload, keys, key, cs, &out)
 		}
-		if it.Op == OpDelete && isNew {
-			if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_changeset_items WHERE id = $1`, itemID); err != nil {
-				return fmt.Errorf("failed to drop the item: %w", err)
-			}
-			if _, err := tx.Exec(ctx, `UPDATE hatamoto_changesets SET item_count = item_count - 1, payload_bytes = payload_bytes - $2 WHERE id = $1`,
-				csID, oldSize); err != nil {
-				return fmt.Errorf("failed to count the dropped item: %w", err)
+		itemID, oldSize := row.ID, row.Size
+		if it.Op == OpDelete && row.IsNew {
+			if err := removeBranchItem(ctx, tx, csID, row); err != nil {
+				return err
 			}
 			out = BranchItem{Kind: it.Kind, Op: OpDelete, SourceKey: key}
 			return nil
@@ -177,6 +139,105 @@ func (e *Engine) StageBranch(ctx context.Context, csID int64, s BranchSave) (Bra
 		return readBranchItem(ctx, tx, itemID, &out)
 	})
 	return out, err
+}
+
+// branchItemRow is the branch item a save or a drop locked: its id, revision,
+// last saver and stored size.
+type branchItemRow struct {
+	ID      int64
+	Rev     int
+	SavedBy *uuid.UUID
+	SavedAt *time.Time
+	Size    int64
+	IsNew   bool
+}
+
+// lockOpenBranch checks that csID is an open branch and locks its staged changeset.
+func lockOpenBranch(ctx context.Context, tx pgx.Tx, csID int64) (changesetRow, error) {
+	var status string
+	err := tx.QueryRow(ctx, `SELECT status FROM hatamoto_branches WHERE changeset_id = $1 FOR SHARE`, csID).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return changesetRow{}, fmt.Errorf("%w: changeset %d is not a branch", ErrNotFound, csID)
+	}
+	if err != nil {
+		return changesetRow{}, fmt.Errorf("failed to read the branch: %w", err)
+	}
+	if status != "open" {
+		return changesetRow{}, ErrBranchClosed
+	}
+	cs, err := lockChangeset(ctx, tx, csID)
+	if err != nil {
+		return changesetRow{}, err
+	}
+	if cs.State != StateStaged {
+		return changesetRow{}, ErrNotStaged
+	}
+	return cs, nil
+}
+
+// lockBranchItem takes the per-object advisory lock and reads the item of kind
+// for key FOR UPDATE; ok is false when the branch has none.
+func lockBranchItem(ctx context.Context, tx pgx.Tx, csID int64, kind Kind, key string) (row branchItemRow, ok bool, err error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('hatamoto:branch:'||$1||':'||$2||':'||$3))`,
+		strconv.FormatInt(csID, 10), string(kind), key); err != nil {
+		return row, false, fmt.Errorf("failed to lock the item: %w", err)
+	}
+	err = tx.QueryRow(ctx, `
+		SELECT id, COALESCE(branch_rev, 0), saved_by, saved_at, octet_length(payload::text), target_id IS NULL
+		FROM hatamoto_changeset_items
+		WHERE changeset_id = $1 AND kind = $2 AND (target_id = $3 OR (target_id IS NULL AND source_key = $3)) FOR UPDATE`,
+		csID, string(kind), key).Scan(&row.ID, &row.Rev, &row.SavedBy, &row.SavedAt, &row.Size, &row.IsNew)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, false, nil
+	}
+	if err != nil {
+		return row, false, fmt.Errorf("failed to read the item: %w", err)
+	}
+	return row, true, nil
+}
+
+// staleFor returns the stale error of a save or drop whose token does not match
+// the item (an empty token matches no item), or nil.
+func staleFor(row branchItemRow, exists bool, token string) error {
+	if exists && token != strconv.Itoa(row.Rev) || !exists && token != "" {
+		stale := &BranchStaleError{SavedBy: row.SavedBy}
+		if row.SavedAt != nil {
+			stale.SavedAt = *row.SavedAt
+		}
+		return stale
+	}
+	return nil
+}
+
+// removeBranchItem deletes a locked item and takes it out of the changeset's counters.
+func removeBranchItem(ctx context.Context, tx pgx.Tx, csID int64, row branchItemRow) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_changeset_items WHERE id = $1`, row.ID); err != nil {
+		return fmt.Errorf("failed to drop the item: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE hatamoto_changesets SET item_count = item_count - 1, payload_bytes = payload_bytes - $2 WHERE id = $1`,
+		csID, row.Size); err != nil {
+		return fmt.Errorf("failed to count the dropped item: %w", err)
+	}
+	return nil
+}
+
+// DropBranchItem removes the item of kind for key from the branch csID (Reset
+// on a field). token is the revision the editor saw. No item is not an error;
+// a different revision is a *BranchStaleError.
+func (e *Engine) DropBranchItem(ctx context.Context, csID int64, kind Kind, key, token string) error {
+	return e.DB.WithTx(ctx, func(tx pgx.Tx) error {
+		if _, err := lockOpenBranch(ctx, tx, csID); err != nil {
+			return err
+		}
+		row, exists, err := lockBranchItem(ctx, tx, csID, kind, key)
+		if err != nil || !exists {
+			return err
+		}
+		if err := staleFor(row, exists, token); err != nil {
+			return err
+		}
+		return removeBranchItem(ctx, tx, csID, row)
+	})
 }
 
 // insertBranchItem stages the first save of an object on the branch, reading

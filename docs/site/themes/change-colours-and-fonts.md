@@ -46,7 +46,7 @@ Hatamoto styles pages with **design tokens**, named values such as a colour or a
 > [!NOTE]
 > Your admin address is private to your install, for example `/k7qm-x2rf-9tdc`. Print it on the server with `hatamoto admin-url`. This page writes it as `<admin>`.
 
-1. In the admin, open **Theme > Colours and fonts** (`<admin>/theme/colours`). The owner sets the brand, background and text colours, the body and heading fonts and the three corner sizes here, then chooses **Save colours and fonts**.
+1. In the admin, open **Theme > Colours and fonts** (`<admin>/theme/colours`). The owner sets the brand, background and text colours, the body and heading fonts and the three corner sizes here, then chooses **Save colours and fonts**. On a branch the button reads **Save to branch**, each value is saved on its own and **Reset** puts one back to the live value (see [Prepare changes on a branch](../admin/branches.md)).
 
 2. Change **Brand colour** and save. Reload your site: the buttons use the owner's colour, not yours. Hatamoto prints the owner's values in a small `<style>` block after your stylesheet, so they win. It prints only the values the owner changed from the stock defaults, so your theme's defaults hold for the rest.
 

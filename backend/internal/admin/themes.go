@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"html/template"
+	"maps"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -14,6 +16,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
@@ -259,16 +262,88 @@ type themeSettingsData struct {
 	Name    string
 	Form    template.HTML
 	Summary []ui.FieldError
+	// Branch is set only when the request works on a branch.
+	Branch *themeBranchView
 }
 
-func (a *Admin) renderThemeSettings(w http.ResponseWriter, r *http.Request, status int, name string, schema []byte, values map[string]any, errs schemaform.Errors) {
+// themeBranchView is what the theme settings page adds on a branch.
+type themeBranchView struct {
+	// Items is the hm_branch_items JSON the form posts back.
+	Items string
+	// Inactive is set for a theme that is not the active one: only the active theme's settings can change on a branch.
+	Inactive bool
+	// Changed lists the keys changed on the branch, by key.
+	Changed []themeBranchChange
+}
+
+// themeBranchChange is one theme setting changed on a branch.
+type themeBranchChange struct {
+	Path, Label, Live string
+}
+
+// activeThemeName is the name of the active theme, "" when it cannot be told.
+func (a *Admin) activeThemeName(ctx context.Context, pk PackageAdmin) string {
+	list, err := pk.Themes(ctx)
+	if err != nil {
+		a.logger().Warn("list themes for the branch settings failed", "err", err)
+		return ""
+	}
+	for _, t := range list {
+		if t.Active {
+			return t.Name
+		}
+	}
+	return ""
+}
+
+// themeBranchValues applies the branch's theme_settings items for name to live and returns the settings the branch
+// shows and the view for the page. Off a branch it returns live and a nil view.
+func (a *Admin) themeBranchValues(ctx context.Context, pk PackageAdmin, name string, live map[string]any) (map[string]any, *themeBranchView, error) {
+	if branchFrom(ctx) == nil {
+		return live, nil, nil
+	}
+	over, tokens, err := a.branchSettingItems(ctx, changeset.KindThemeSettings, name)
+	if err != nil {
+		return nil, nil, err
+	}
+	view := &themeBranchView{Items: tokens, Inactive: name != a.activeThemeName(ctx, pk)}
+	eff := maps.Clone(live)
+	paths := make([]string, 0, len(over))
+	for path := range over {
+		paths = append(paths, path)
+	}
+	slices.Sort(paths)
+	for _, path := range paths {
+		it := over[path]
+		var p changeset.SettingPayload
+		if it.Op != changeset.OpDelete {
+			if err := jsonx.Unmarshal(it.Payload, &p, jsonx.StoredLoose); err != nil {
+				return nil, nil, fmt.Errorf("failed to read the branch item: %w", err)
+			}
+		}
+		var v any
+		if len(p.Value) > 0 {
+			if err := jsonx.Unmarshal(p.Value, &v, jsonx.StoredLoose); err != nil {
+				return nil, nil, fmt.Errorf("failed to read the branch value of %s: %w", path, err)
+			}
+			eff[path] = v
+		} else {
+			delete(eff, path)
+		}
+		lv, _ := jsonx.Marshal(live[path])
+		view.Changed = append(view.Changed, themeBranchChange{Path: path, Label: schemaform.Humanize(path), Live: settingText(lv)})
+	}
+	return eff, view, nil
+}
+
+func (a *Admin) renderThemeSettings(w http.ResponseWriter, r *http.Request, status int, name string, schema []byte, values map[string]any, errs schemaform.Errors, branchView *themeBranchView) {
 	form, err := schemaform.Render(schema, values, schemaform.Options{Errors: errs})
 	if err != nil {
 		a.logger().Error("render theme settings form failed", "theme", name, "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings form of this theme could not be built.")
 		return
 	}
-	d := themeSettingsData{Name: name, Form: form}
+	d := themeSettingsData{Name: name, Form: form, Branch: branchView}
 	for path, msgs := range errs {
 		for _, m := range msgs {
 			d.Summary = append(d.Summary, ui.FieldError{ID: strings.ReplaceAll(path, ".", "-"), Label: schemaform.Humanize(path[strings.LastIndex(path, ".")+1:]), Message: m})
@@ -306,7 +381,12 @@ func (a *Admin) handleThemeSettings(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
-	a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil)
+	values, view, err := a.themeBranchValues(r.Context(), pk, name, values)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
+	a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil, view)
 }
 
 func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) {
@@ -318,14 +398,38 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
 		return
 	}
-	prev, err := pk.ThemeSettings(r.Context(), name)
+	onBranch := branchFrom(r.Context()) != nil
+	back := a.adminPath + "/theme/themes/" + name + "/settings"
+	if onBranch {
+		if a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindThemeSettings, name, back) {
+			return
+		}
+		if name != a.activeThemeName(r.Context(), pk) {
+			a.branchRefused(w, r, ErrBranchUnsupported)
+			return
+		}
+	}
+	live, err := pk.ThemeSettings(r.Context(), name)
 	if err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
+	prev, view, err := a.themeBranchValues(r.Context(), pk, name, live)
+	if err != nil {
+		a.serverError(w, r, "failed to read the branch settings", err)
+		return
+	}
 	values, errs := schemaform.Decode(schema, r.PostForm, prev, schemaform.Options{})
 	if schemaform.Structural(r.PostForm) {
-		a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil)
+		a.renderThemeSettings(w, r, http.StatusOK, name, schema, values, nil, view)
+		return
+	}
+	if onBranch {
+		if len(errs) > 0 {
+			a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs, view)
+			return
+		}
+		a.saveThemeSettingsOnBranch(w, r, name, live, prev, values, back)
 		return
 	}
 	if len(errs) == 0 {
@@ -336,7 +440,7 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if len(errs) > 0 {
-		a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs)
+		a.renderThemeSettings(w, r, http.StatusUnprocessableEntity, name, schema, values, errs, nil)
 		return
 	}
 	a.invalidate(r.Context())
@@ -350,6 +454,40 @@ func (a *Admin) handleThemeSettingsSave(w http.ResponseWriter, r *http.Request) 
 	a.audit(r, AuditSettingsUpdated, "theme:"+name, map[string]any{"changed": changed})
 	a.SetFlash(w, r, "success", "Settings saved for "+name+".")
 	http.Redirect(w, r, a.adminPath+"/theme/themes/"+name+"/settings", http.StatusSeeOther)
+}
+
+// saveThemeSettingsOnBranch stages each top-level key of the active theme's settings that differs from what the
+// branch shows (prev) as one theme_settings item; live is the stored state, the value a change is compared with to
+// drop it. The settings are checked against the theme's schema when the branch is merged, not here.
+func (a *Admin) saveThemeSettingsOnBranch(w http.ResponseWriter, r *http.Request, name string, live, prev, values map[string]any, back string) {
+	token := func(v any) string {
+		raw, _ := jsonx.Marshal(v)
+		return changeset.SettingToken(raw)
+	}
+	keys := make([]string, 0, len(values))
+	for k := range values {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	var changes []branchSetting
+	liveVals := map[string]jsontext.Value{}
+	for _, k := range keys {
+		if token(values[k]) == token(prev[k]) {
+			continue
+		}
+		raw, err := jsonx.Marshal(values[k])
+		if err != nil {
+			a.serverError(w, r, "failed to encode the theme setting", err)
+			return
+		}
+		changes = append(changes, branchSetting{Path: k, Value: raw})
+		liveVals[k], _ = jsonx.Marshal(live[k])
+	}
+	if a.stageSettings(w, r, authz.ActionThemeManage, changeset.KindThemeSettings, name, liveVals, changes) {
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
 // ---- design: colours, fonts, corner radius ----
@@ -369,6 +507,47 @@ type designData struct {
 	BodyOptions, HeadingOptions []ui.Option
 	Errs                        map[string]string
 	Summary                     []ui.FieldError
+	// Branch is set only when the request works on a branch: the keys changed there and the form's item tokens.
+	Branch *branchSettingsView
+}
+
+// designPaths maps each design field to the site settings key it is stored in.
+var designPaths = map[string]string{
+	"primary": "primary_color", "secondary": "theme_extra.colors.secondary", "accent": "theme_extra.colors.accent",
+	"background": "theme_extra.colors.background", "text": "theme_extra.colors.text",
+	"font": "theme_extra.typography.fontFamily", "heading_font": "theme_extra.typography.headingFamily",
+	"radius_sm": "theme_extra.borderRadius.sm", "radius_md": "theme_extra.borderRadius.md", "radius_lg": "theme_extra.borderRadius.lg",
+}
+
+// designTexts is the text of every design field of f, by site settings key.
+func designTexts(f designForm) map[string]string {
+	return map[string]string{
+		designPaths["primary"]: f.Primary, designPaths["secondary"]: f.Secondary, designPaths["accent"]: f.Accent,
+		designPaths["background"]: f.Background, designPaths["text"]: f.Text,
+		designPaths["font"]: f.Font, designPaths["heading_font"]: f.HeadingFont,
+		designPaths["radius_sm"]: f.RadiusSm, designPaths["radius_md"]: f.RadiusMd, designPaths["radius_lg"]: f.RadiusLg,
+	}
+}
+
+// designBranchConfig returns the site settings the design form shows: live, or on a branch live with the branch's
+// items applied, and the branch view (nil off a branch) whose live texts are the effective live values, so an
+// unset key shows the default it falls back to.
+func (a *Admin) designBranchConfig(ctx context.Context) (*siteconfig.Config, *branchSettingsView, error) {
+	live, err := a.loadSite(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	eff, view, err := a.branchSiteConfig(ctx, live)
+	if err != nil {
+		return nil, nil, err
+	}
+	if view != nil {
+		texts := designTexts(designFrom(live))
+		for path, c := range view.Changed {
+			c.Live = texts[path]
+		}
+	}
+	return &eff, view, nil
 }
 
 var (
@@ -471,7 +650,12 @@ func fontOptions(picks []fontPick, stack string) []ui.Option {
 }
 
 func (a *Admin) renderDesign(w http.ResponseWriter, r *http.Request, status int, f designForm, errs map[string]string) {
-	d := designData{Form: f, Errs: errs, Fonts: a.installedFonts(r.Context())}
+	_, view, err := a.designBranchConfig(r.Context())
+	if err != nil {
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		return
+	}
+	d := designData{Form: f, Errs: errs, Fonts: a.installedFonts(r.Context()), Branch: view}
 	d.BodyOptions, d.HeadingOptions = fontOptions(d.Fonts, f.Font), fontOptions(d.Fonts, f.HeadingFont)
 	for _, k := range designLabels {
 		if m := errs[k.id]; m != "" {
@@ -486,7 +670,7 @@ func (a *Admin) renderDesign(w http.ResponseWriter, r *http.Request, status int,
 }
 
 func (a *Admin) handleDesignForm(w http.ResponseWriter, r *http.Request) {
-	cfg, err := a.loadSite(r.Context())
+	cfg, _, err := a.designBranchConfig(r.Context())
 	if err != nil {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
@@ -495,6 +679,15 @@ func (a *Admin) handleDesignForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
+	onBranch := branchFrom(r.Context()) != nil
+	if onBranch && a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, a.adminPath+"/theme/colours") {
+		return
+	}
+	if onBranch && fetchMode(r) {
+		// The builder's Site styles drawer posts no item tokens and reads live values: it stays live only.
+		a.branchRefused(w, r, ErrBranchUnsupported)
+		return
+	}
 	f := designForm{
 		Primary: r.PostFormValue("primary"), Secondary: r.PostFormValue("secondary"), Accent: r.PostFormValue("accent"),
 		Background: r.PostFormValue("background"), Text: r.PostFormValue("text"),
@@ -512,7 +705,7 @@ func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if fetchMode(r) {
 		// A JS save posts only the fields it shows: the others keep their stored value (no lost update).
-		cfg, err := a.loadSite(r.Context())
+		cfg, _, err := a.designBranchConfig(r.Context())
 		if err != nil {
 			a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
 			return
@@ -531,6 +724,10 @@ func (a *Admin) handleDesignSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.renderDesign(w, r, http.StatusUnprocessableEntity, f, errs)
+		return
+	}
+	if onBranch {
+		a.saveDesignOnBranch(w, r, f)
 		return
 	}
 	cfg, err := a.loadSite(r.Context())
@@ -582,4 +779,29 @@ func (a *Admin) fetchOrError(w http.ResponseWriter, r *http.Request, status int,
 	if !a.fetchError(w, r, status, message) {
 		a.Error(w, r, status, "Something went wrong", message)
 	}
+}
+
+// saveDesignOnBranch stages each design field that differs from what the branch shows as one site_settings item;
+// the live site settings, the caches and the audit log are not touched.
+func (a *Admin) saveDesignOnBranch(w http.ResponseWriter, r *http.Request, f designForm) {
+	live, err := a.loadSite(r.Context())
+	if err != nil {
+		a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
+		return
+	}
+	eff, _, err := a.designBranchConfig(r.Context())
+	if err != nil {
+		a.fetchOrError(w, r, http.StatusInternalServerError, "The settings could not be loaded.")
+		return
+	}
+	changes, liveVals := textChanges(designTexts(f), designTexts(designFrom(eff)), designTexts(designFrom(live)))
+	if a.stageSettings(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, liveVals, changes) {
+		return
+	}
+	if fetchMode(r) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, a.adminPath+"/theme/colours", http.StatusSeeOther)
 }

@@ -171,6 +171,9 @@ func (e *Engine) Stage(ctx context.Context, csID int64, it Item) error {
 		if !e.now().Before(cs.ExpiresAt) {
 			return ErrExpired
 		}
+		if isSettingsKind(it.Kind) && cs.Kind != ChangesetEdit {
+			return fmt.Errorf("%w: settings items need an edit changeset", ErrUnsupportedOp)
+		}
 		target := it.TargetID
 		if target == "" {
 			if target, err = mappedTarget(ctx, tx, Origin(cs.Plugin), it.Kind, it.SourceKey); err != nil {
@@ -232,6 +235,11 @@ func (e *Engine) checkItem(it Item) (payload jsontext.Value, keys []string, err 
 	}
 	if it.Op == OpDelete && it.TargetID == "" {
 		return nil, nil, fmt.Errorf("%w: delete needs a target", ErrInvalidItem)
+	}
+	if isSettingsKind(it.Kind) {
+		if err := checkSettingItem(it); err != nil {
+			return nil, nil, err
+		}
 	}
 	payload = it.Payload
 	if len(payload) == 0 {

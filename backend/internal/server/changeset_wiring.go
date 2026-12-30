@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/plugrun"
 )
 
@@ -38,10 +41,48 @@ func (s *Server) setupChangesets() {
 			changeset.KindMenu:     changeset.MenuWriter{Svc: s.menuService},
 			changeset.KindRedirect: changeset.RedirectWriter{Svc: s.redirectService, SameHostOnly: s.demoOn(), SourceLive: s.pathIsLivePage},
 			changeset.KindMedia:    changeset.MediaWriter{Svc: s.mediaService},
+
+			changeset.KindSiteSettings:  changeset.SiteSettingsWriter{Invalidate: s.invalidateSiteSettings},
+			changeset.KindThemeSettings: s.themeSettingsWriter(),
 		},
 	}
 	s.scheduleChangesetSweep()
 	s.setupReview()
+}
+
+// themeSettingsWriter builds the writer of theme_settings items on the package
+// manager. Without packages it has no active theme and refuses every item.
+func (s *Server) themeSettingsWriter() changeset.ThemeSettingsWriter {
+	return changeset.ThemeSettingsWriter{
+		Active: func() string {
+			if s.packages == nil {
+				return ""
+			}
+			return s.packages.ActiveTheme()
+		},
+		Validate: func(ctx context.Context, theme string, v jsontext.Value) error {
+			if s.packages == nil {
+				return errors.New("packages are off")
+			}
+			fields, err := s.packages.ValidateThemeSettings(ctx, theme, v)
+			if err != nil {
+				return err
+			}
+			if len(fields) > 0 {
+				return fmt.Errorf("invalid theme settings: %s: %s", fields[0].Path, fields[0].Message)
+			}
+			return nil
+		},
+		Put: func(ctx context.Context, tx changeset.Tx, theme string, v jsontext.Value) error {
+			return packages.PutThemeSettingsTx(ctx, tx, theme, v)
+		},
+		Reload: func(ctx context.Context, theme string) {
+			if s.packages != nil {
+				s.packages.ReloadThemeSettings(ctx, theme)
+			}
+		},
+		Invalidate: s.invalidateSiteSettings,
+	}
 }
 
 // changesetReviewer builds the admin's review service on the engine; nil until

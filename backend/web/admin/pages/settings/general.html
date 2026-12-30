@@ -5,32 +5,32 @@
 <div class="hm-row"><input class="hm-field__control" type="text" id="{{.ID}}" name="{{.ID}}" value="{{.Value}}" maxlength="500" data-hm-image autocomplete="off" aria-describedby="{{.ID}}-help{{if .Error}} {{.ID}}-error{{end}}"{{if .Error}} aria-invalid="true"{{end}}>{{template "hm/button" (dict "Label" "Choose from library" "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" .ID "hidden" "hidden"))}}</div>
 <p class="hm-field__help" id="{{.ID}}-help">{{.Help}}</p>
 {{with .Error}}<p class="hm-field__error" id="{{$.ID}}-error">{{.}}</p>{{end}}</div>{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
+{{define "general-branchrow"}}{{with .B}}{{with index .Changed $.Path}}<div class="hm-row">{{template "hm/badge" (dict "Label" (tr $.V "admin.branch.settings.changed") "Kind" "info" "Size" "sm")}}<span class="hm-muted">{{tr $.V "admin.branch.settings.live" "value" .Live}}</span>{{template "hm/button" (dict "Label" (tr $.V "admin.branch.settings.reset") "Variant" "ghost" "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "hm_branch_reset" "value" $.Path "formnovalidate" "formnovalidate"))}}</div>{{end}}{{end}}{{end}}{{define "main"}}{{with .Data}}{{$lock := attrmap}}{{$liveOnly := ""}}{{if .Branch}}{{$lock = attrmap "disabled" "disabled"}}{{$liveOnly = tr $ "admin.branch.live_only"}}{{end}}{{template "hm/sectionhead" $}}
 {{template "hm/tabs" dict "Label" "On this page" "Items" .Tabs}}
 <section id="identity" class="hm-stack">
 <form method="post" action="{{adminPath}}/settings/general/identity" class="hm-cardform">
-{{template "hm/csrf" $}}
+{{template "hm/csrf" $}}{{with .Branch}}<input type="hidden" name="hm_branch_items" value="{{.Items}}">{{end}}
 {{template "hm/card-start" dict "ID" "identity-card" "Class" "hm-card--sticky-foot" "Title" "Identity" "DescriptionHTML" .IdentNote}}
-{{template "hm/formerrors" dict "Errors" .Ident.Summary}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name")}}
-{{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" "Tagline" "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}
+{{template "hm/formerrors" dict "Errors" .Ident.Summary "V" $}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "company_name")}}
+{{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" "Tagline" "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "tagline")}}
 {{template "hm/pair-start"}}
-{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Help" (or .Ident.URLHelp "The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain.") "Error" (index .Ident.SiteErrs "url")}}
-{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" "Custom domain" "Value" .Ident.Domain "Help" "A note for yourself, like www.example.com. It does not connect a domain: point DNS at the server and set the Site address above." "Error" (index .Ident.SiteErrs "domain")}}
+{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Attrs" $lock "Help" (or $liveOnly .Ident.URLHelp "The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain.") "Error" (index .Ident.SiteErrs "url")}}
+{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" "Custom domain" "Value" .Ident.Domain "Attrs" $lock "Help" (or $liveOnly "A note for yourself, like www.example.com. It does not connect a domain: point DNS at the server and set the Site address above.") "Error" (index .Ident.SiteErrs "domain")}}
 {{template "hm/pair-end"}}
 {{template "hm/pair-start"}}
-{{template "hm/field" dict "ID" "language" "Name" "language" "Label" "Language" "Control" "select" "Options" .Ident.Languages "Error" (index .Ident.SiteErrs "language")}}
-{{template "hm/field" dict "ID" "timezone" "Name" "timezone" "Label" "Time zone" "Control" "select" "Options" .Ident.Timezones "Error" (index .Ident.SiteErrs "timezone")}}
+{{template "hm/field" dict "ID" "language" "Name" "language" "Label" "Language" "Control" "select" "Options" .Ident.Languages "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "language")}}
+{{template "hm/field" dict "ID" "timezone" "Name" "timezone" "Label" "Time zone" "Control" "select" "Options" .Ident.Timezones "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "timezone")}}
 {{template "hm/pair-end"}}
-{{template "general-image" dict "ID" "logo" "Label" "Logo" "Value" .Ident.LogoURL "Help" "Shown in the site header and in search results. Choose an image from the media library, or enter a web address." "Error" (index .Ident.SiteErrs "logo")}}
-{{template "general-image" dict "ID" "favicon" "Label" "Favicon" "Value" .Ident.FaviconURL "Help" "The small icon in browser tabs and bookmarks. Use a square PNG, SVG or ICO, ideally 512 by 512 pixels. Empty uses the theme's icon." "Error" (index .Ident.SiteErrs "favicon")}}
+{{template "general-image" dict "ID" "logo" "Label" "Logo" "Value" .Ident.LogoURL "Help" "Shown in the site header and in search results. Choose an image from the media library, or enter a web address." "Error" (index .Ident.SiteErrs "logo")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "logo_url")}}
+{{template "general-image" dict "ID" "favicon" "Label" "Favicon" "Value" .Ident.FaviconURL "Help" "The small icon in browser tabs and bookmarks. Use a square PNG, SVG or ICO, ideally 512 by 512 pixels. Empty uses the theme's icon." "Error" (index .Ident.SiteErrs "favicon")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "favicon_url")}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Save identity" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save identity") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>
 
-<section id="homepage-section" class="hm-stack">
+<section id="homepage-section" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/homepage" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "homepage-card" "Class" "hm-card--sticky-foot" "Title" "Homepage" "Description" "Choose which page is shown at the root of your site."}}
@@ -41,7 +41,7 @@
 </form>
 </section>
 
-<section id="urls" class="hm-stack">
+<section id="urls" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/urls" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "urls-card" "Title" "URLs" "Description" "Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it."}}
@@ -54,11 +54,11 @@
 </form>
 </section>
 
-<section id="email" class="hm-stack">
+<section id="email" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/email" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict "ID" "email-card" "Title" "Email" "Heading" "h2" "Description" "Password resets, invitations and form notifications."}}
-{{template "hm/formerrors" dict "Errors" .Notify.Summary}}
+{{template "hm/formerrors" dict "Errors" .Notify.Summary "V" $}}
 {{template "hm/field" dict "ID" "notify" "Name" "notify" "Label" "Notification email" "Type" "email" "Value" .Notify.Value "Help" "Where form messages and alerts go." "Error" .Notify.Error}}
 <div class="hm-setlist"><div class="hm-setrow">
 <div class="hm-setrow__text"><p class="hm-setrow__name">Status</p>

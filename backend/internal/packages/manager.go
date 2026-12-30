@@ -1686,24 +1686,39 @@ func (m *Manager) ThemeSettings(ctx context.Context, name string) (map[string]an
 // stores them. Problems come back as field errors, not as an error. A change to
 // the active theme's settings is live at once.
 func (m *Manager) SaveThemeSettings(ctx context.Context, name string, values map[string]any) ([]pluginhost.FieldError, error) {
-	schema, err := m.ThemeSettingsSchema(ctx, name)
-	if err != nil || len(schema) == 0 {
-		return nil, errors.Join(err, errors.New("the theme has no settings"))
-	}
 	body, err := jsonx.Marshal(values)
 	if err != nil {
 		return nil, err
+	}
+	if fields, err := m.ValidateThemeSettings(ctx, name, body); err != nil || len(fields) > 0 {
+		return fields, err
+	}
+	if err := m.store.PutThemeSettings(ctx, name, body); err != nil {
+		return nil, err
+	}
+	m.ReloadThemeSettings(ctx, name)
+	return nil, nil
+}
+
+// ValidateThemeSettings checks a full settings object against the theme's
+// settings_schema without storing it. Problems come back as field errors.
+func (m *Manager) ValidateThemeSettings(ctx context.Context, name string, body jsontext.Value) ([]pluginhost.FieldError, error) {
+	schema, err := m.ThemeSettingsSchema(ctx, name)
+	if err != nil || len(schema) == 0 {
+		return nil, errors.Join(err, errors.New("the theme has no settings"))
 	}
 	compiled, err := pluginhost.CompileSchema(schema)
 	if err != nil {
 		return nil, err
 	}
-	if fields := pluginhost.Validate(compiled, body); len(fields) > 0 {
-		return fields, nil
-	}
-	if err := m.store.PutThemeSettings(ctx, name, body); err != nil {
-		return nil, err
-	}
+	// A stored object holds only the keys somebody saved; the live form validates it with the defaults filled in.
+	return pluginhost.Validate(compiled, pluginhost.MergeDefaults(schema, body)), nil
+}
+
+// ReloadThemeSettings refreshes the active engine's settings and stamp after
+// they were written, here or by a changeset publish. A theme that is not the
+// active one needs no refresh.
+func (m *Manager) ReloadThemeSettings(ctx context.Context, name string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.theme.name == name && m.Engine != nil {
@@ -1715,7 +1730,6 @@ func (m *Manager) SaveThemeSettings(ctx context.Context, name string, values map
 		}
 		m.changed(ctx)
 	}
-	return nil, nil
 }
 
 // --- preview ------------------------------------------------------------------

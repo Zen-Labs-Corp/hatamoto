@@ -201,7 +201,8 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 		}
 	}
 	// Site styles is owner only (the Theme routes are): editors get neither the flag nor the values.
-	canStyle := a.can(r.Context(), authz.ActionBuilderStyle)
+	// It is also live only: on a branch the drawer would save to a settings screen it cannot send item tokens to.
+	canStyle := a.can(r.Context(), authz.ActionBuilderStyle) && branchFrom(r.Context()) == nil
 	var siteStyles *bootSiteStyles
 	if canStyle {
 		if cfg, err := a.loadSite(r.Context()); err == nil {

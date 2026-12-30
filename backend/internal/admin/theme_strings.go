@@ -1,12 +1,15 @@
 package admin
 
 import (
+	"encoding/json/jsontext"
 	"net/http"
 	"net/url"
 	"sort"
 	"strings"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -38,6 +41,8 @@ type themeStringsData struct {
 	// Empty is set when the theme declares no strings.
 	Empty bool
 	Table ui.Table
+	// Branch is set only when the request works on a branch: the form's item tokens and the texts changed there.
+	Branch *themeBranchView
 }
 
 // themeStringsCtx is what both handlers need: the site, the active theme and
@@ -48,7 +53,12 @@ type themeStringsCtx struct {
 	entries []siteconfig.LocaleEntry
 	defTag  string
 	multi   bool
-	stored  themestrings.Overrides
+	// stored is what the page shows: the live texts, or on a branch the texts with the branch's changes applied.
+	stored themestrings.Overrides
+	// live is what the live site stores; the branch changes are compared with it.
+	live themestrings.Overrides
+	// view is the branch view, nil off a branch.
+	view *branchSettingsView
 }
 
 func (a *Admin) themeStringsContext(w http.ResponseWriter, r *http.Request) (*themeStringsCtx, bool) {
@@ -59,6 +69,12 @@ func (a *Admin) themeStringsContext(w http.ResponseWriter, r *http.Request) (*th
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
 		a.logger().Error("theme strings", "err", err)
+		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The theme strings could not be loaded.")
+		return nil, false
+	}
+	eff, view, err := a.branchSiteConfig(r.Context(), cfg)
+	if err != nil {
+		a.logger().Error("theme strings branch", "err", err)
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The theme strings could not be loaded.")
 		return nil, false
 	}
@@ -84,7 +100,9 @@ func (a *Admin) themeStringsContext(w http.ResponseWriter, r *http.Request) (*th
 		entries: entries,
 		defTag:  defaultTag(cfg, entries),
 		multi:   localeSetOf(cfg).Multi(),
-		stored:  themestrings.ParseOverrides(cfg.ThemeExtra),
+		stored:  themestrings.ParseOverrides(eff.ThemeExtra),
+		live:    themestrings.ParseOverrides(cfg.ThemeExtra),
+		view:    view,
 	}, true
 }
 
@@ -120,6 +138,12 @@ func (a *Admin) handleThemeStringsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tag := r.PostForm.Get("locale")
+	if branchFrom(r.Context()) != nil && c.has(tag) {
+		back := a.adminPath + themeStringsPath + "?locale=" + url.QueryEscape(tag)
+		if a.resetSetting(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, back) {
+			return
+		}
+	}
 	if !c.has(tag) {
 		a.renderThemeStrings(w, r, http.StatusUnprocessableEntity, c, c.defTag, c.stored.For(c.theme, c.defTag),
 			[]ui.FieldError{{ID: themeStringsForm, Label: "Locale", Message: "That locale is not configured on this site."}})
@@ -149,6 +173,11 @@ func (a *Admin) handleThemeStringsSave(w http.ResponseWriter, r *http.Request) {
 	sort.Slice(errs, func(i, j int) bool { return errs[i].ID < errs[j].ID })
 	if len(errs) > 0 {
 		a.renderThemeStrings(w, r, http.StatusUnprocessableEntity, c, tag, posted, errs)
+		return
+	}
+
+	if branchFrom(r.Context()) != nil {
+		a.saveThemeStringsOnBranch(w, r, c, tag, posted)
 		return
 	}
 
@@ -200,6 +229,50 @@ func (a *Admin) handleThemeStringsSave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, a.adminPath+themeStringsPath+"?locale="+url.QueryEscape(tag), http.StatusSeeOther)
 }
 
+// themeStringPath is the site settings key of the override text of key for the theme and locale tag.
+func themeStringPath(theme, tag, key string) string {
+	return "theme_extra." + themestrings.ExtraKey + "." + theme + "." + tag + "." + key
+}
+
+// saveThemeStringsOnBranch stages each declared string of the tag whose text differs from what the branch shows as
+// one site_settings item: a set text is an upsert, a cleared one a delete. A text equal to the live one drops the
+// key's item. posted holds the non-blank texts; the whole document is never written, and stored keys the theme no
+// longer declares are never touched.
+func (a *Admin) saveThemeStringsOnBranch(w http.ResponseWriter, r *http.Request, c *themeStringsCtx, tag string, posted map[string]string) {
+	keys := make([]string, 0, len(c.decl))
+	for k := range c.decl {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	shown, live := c.stored.For(c.theme, tag), c.live.For(c.theme, tag)
+	var changes []branchSetting
+	liveVals := map[string]jsontext.Value{}
+	for _, k := range keys {
+		if posted[k] == shown[k] {
+			continue
+		}
+		path := themeStringPath(c.theme, tag, k)
+		change := branchSetting{Path: path}
+		switch {
+		case posted[k] == "" && live[k] == "":
+			change.Value = jsontext.Value("null") // equal to live (no text): drops the item
+		case posted[k] == "":
+			change.Delete = true
+		default:
+			change.Value, _ = jsonx.Marshal(posted[k])
+		}
+		if live[k] != "" {
+			liveVals[path], _ = jsonx.Marshal(live[k])
+		}
+		changes = append(changes, change)
+	}
+	if a.stageSettings(w, r, authz.ActionThemeManage, changeset.KindSiteSettings, changeset.SettingObjectSite, liveVals, changes) {
+		return
+	}
+	a.flashT(w, r, "success", msgSavedToBranch)
+	http.Redirect(w, r, a.adminPath+themeStringsPath+"?locale="+url.QueryEscape(tag), http.StatusSeeOther)
+}
+
 // themeStringLabel is a key read as words: "pager_next" is "pager next".
 func themeStringLabel(key string) string { return strings.ReplaceAll(key, "_", " ") }
 
@@ -228,6 +301,16 @@ func (a *Admin) renderThemeStrings(w http.ResponseWriter, r *http.Request, statu
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
+	changed := map[string]bool{}
+	if c.view != nil {
+		d.Branch = &themeBranchView{Items: c.view.Items}
+		for _, k := range keys {
+			if ch, ok := c.view.Changed[themeStringPath(c.theme, tag, k)]; ok {
+				changed[k] = true
+				d.Branch.Changed = append(d.Branch.Changed, themeBranchChange{Path: themeStringPath(c.theme, tag, k), Label: themeStringLabel(k), Live: ch.Live})
+			}
+		}
+	}
 	d.Table = ui.Table{
 		ID:      "theme-strings-table",
 		Caption: "Strings of the " + c.theme + " theme",
@@ -244,11 +327,15 @@ func (a *Admin) renderThemeStrings(w http.ResponseWriter, r *http.Request, statu
 	for _, k := range keys {
 		name := themeStringsField + k
 		text := values[k]
+		keyCell := ui.Cell{Text: k, Mono: true}
+		if changed[k] {
+			keyCell.Tag = &ui.Badge{Label: a.T(r, msgSettingChanged), Kind: "info"}
+		}
 		d.Table.Rows = append(d.Table.Rows, ui.Row{
 			ID:    k,
 			Label: themeStringLabel(k),
 			Cells: []ui.Cell{
-				{Text: k, Mono: true},
+				keyCell,
 				{Text: c.decl[k]},
 				{Edit: &ui.EditCell{Name: name, Value: text, Orig: text, Control: "text", Form: themeStringsForm,
 					Label: locale + ": " + themeStringLabel(k), Error: cellErr[themeStringsForm+"-"+name]}},

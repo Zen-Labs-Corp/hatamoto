@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
@@ -129,6 +130,14 @@ func postedFields(r *http.Request, names ...string) []string {
 func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
 	f := siteForm{Name: r.PostFormValue("name"), URL: r.PostFormValue("url"), Language: r.PostFormValue("language"), Timezone: r.PostFormValue("timezone")}
 	d := settingsData{LogoURL: strings.TrimSpace(r.PostFormValue("logo")), FaviconURL: strings.TrimSpace(r.PostFormValue("favicon")), Tagline: strings.TrimSpace(r.PostFormValue("tagline")), Domain: strings.TrimSpace(r.PostFormValue("domain"))}
+	if branchFrom(r.Context()) != nil {
+		if a.resetSetting(w, r, authz.ActionSettingsManage, changeset.KindSiteSettings, changeset.SettingObjectSite, a.adminPath+"/settings/general#identity") {
+			return
+		}
+		if !a.lockSiteFields(w, r, &f, &d) {
+			return
+		}
+	}
 	errs := f.validate()
 	if !validLogoURL(d.LogoURL) || utf8.RuneCountInString(d.LogoURL) > 500 {
 		errs["logo"] = "Enter a web address or a path starting with /"
@@ -155,6 +164,10 @@ func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
 				errs["language"] = "This language does not fit your locales: " + err.Error() + ". Manage them in Settings > Locales."
 			}
 		}
+	}
+	if branchFrom(r.Context()) != nil {
+		a.saveSiteOnBranch(w, r, f, d, errs)
+		return
 	}
 	d.Site, d.SiteErrs = f, errs
 	if len(errs) > 0 {

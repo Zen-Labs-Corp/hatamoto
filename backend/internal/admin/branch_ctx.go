@@ -40,6 +40,8 @@ type BranchService interface {
 	Marks(ctx context.Context, id uuid.UUID, kind changeset.Kind) (map[string]string, error)
 	// Save stores one item on an open branch.
 	Save(ctx context.Context, id uuid.UUID, s changeset.BranchSave) (changeset.BranchItem, error)
+	// Drop removes the branch's item of kind for key; no item is not an error.
+	Drop(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token string) error
 	// SetSessionBranch sets the branch of an admin session; nil means the live site.
 	SetSessionBranch(ctx context.Context, sessionID uuid.UUID, branchID *uuid.UUID) error
 }

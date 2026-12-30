@@ -1,11 +1,11 @@
 ---
 title: Prepare changes on a branch
 nav_title: Branches
-description: Make a branch, edit pages, menus, redirects and media alt text on it while the live site stays as it is, and switch back to Live.
+description: Make a branch, edit pages, menus, redirects, media alt text and some site settings on it while the live site stays as it is, and switch back to Live.
 next: content.md, media-menus-redirects.md, roles-and-permissions.md
 ---
 
-In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was.
+In this guide you make a **branch**, a named set of changes that is kept apart from your live site, and save a few edits to it. At the end you have a branch with a page and a menu changed on it, and visitors still see the site as it was. A branch can also hold some site settings, which step 7 describes.
 
 Behind the scenes a branch is a **changeset**, a list of changes kept apart from the live site that the admin can later publish or throw away. This release lets you prepare changes on a branch. Viewing the whole site as it would look on the branch, handling two people changing the same thing, and merging the branch into the live site come in later releases.
 
@@ -32,7 +32,9 @@ Behind the scenes a branch is a **changeset**, a list of changes kept apart from
 
 6. Press **Branch page** in the strip. The table **Changes on this branch** lists each object once, with its type, who saved it and when. Saving the same page again replaces its entry in the table and does not add a second one.
 
-7. Try an area a branch cannot hold, for example **Plugins**. The page shows **Switch to Live to change this.** and the actions are off. Content types, plugins, users, themes, forms, webhooks, comments, scheduled publishing, term assignments and media captions can only be changed on Live.
+7. Owners can also save some site settings to the branch: the site title, tagline, logo and favicon under **Settings > General**, the brand and theme colours, fonts and corner sizes under **Theme > Colours and fonts**, the strings under **Theme > Strings**, and the active theme's own settings. Each field is saved on its own, so two people who change different fields do not collide. A field you changed carries **Changed on branch** and shows the live value, and **Reset** puts that field back to live. An editor can work on a branch but cannot open or save these screens, because they are for owners.
+
+   Try an area a branch cannot hold, for example **Plugins**. The page shows **Switch to Live to change this.** and the actions are off. The same goes for the rest of Settings (email, sign-in, privacy, SEO, locales, language, URLs, the domain, design tokens and additional CSS), for switching themes and the other theme screens, and for content types, plugins, users, forms, webhooks, comments, scheduled publishing, term assignments and media captions. They can only be changed on Live.
 
 8. Press **Switch to Live** in the strip, or choose **Live** in the switcher. The strip goes away and the admin shows the live site again. Your branch stays open. Choose it in the switcher to continue, or open **All branches** there to see every branch, its owner and how many changes it holds. **Show merged and discarded** adds the closed ones.
 :::

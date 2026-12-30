@@ -455,6 +455,26 @@
       "text": "Save to branch"
     },
     {
+      "id": "admin.branch.settings.changed",
+      "text": "Changed on branch"
+    },
+    {
+      "id": "admin.branch.settings.live",
+      "text": "Live: {value}"
+    },
+    {
+      "id": "admin.branch.settings.reset",
+      "text": "Reset"
+    },
+    {
+      "id": "admin.branch.settings.reset_done",
+      "text": "Reset to live."
+    },
+    {
+      "id": "admin.branch.settings.saved",
+      "text": "Saved to branch."
+    },
+    {
       "id": "admin.branch.show_closed",
       "text": "Show merged and discarded"
     },

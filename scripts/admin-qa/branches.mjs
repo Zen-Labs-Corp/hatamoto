@@ -1,4 +1,4 @@
-// Branches (A1, A2, A4): the top-bar switcher, the strip, saves that go to the branch, live-only areas and the cap.
+// Branches (A1, A2, A4): the top-bar switcher, the strip, saves that go to the branch (content and site settings), live-only areas and the cap.
 // Owner makes the branch, edits a published page and a menu on it and checks that a visitor with no cookies sees no
 // change. A seeded editor (QA_EDITOR_EMAIL) then switches to the same branch and sees the strip.
 // Run: SHOTS=<dir> bash scripts/admin-qa/run-local.sh branches.mjs   Exit 1 on any problem.
@@ -131,6 +131,54 @@ for (const [label, seg] of LIVE_ONLY) {
   check((await p.locator("body").innerText()).includes("Switch to Live to change this."), `${label} shows "Switch to Live to change this."`);
   if (label === "Plugins") await shot(p, "05-live-only-plugins.png");
 }
+// A1, A2: site settings saved to the branch, one key at a time, with the live value beside each.
+const COLOUR = "#123456";
+const homeBefore = await publicHtml("/");
+await p.goto(`${base}${admin}/theme/colours`);
+await p.locator("#primary").fill(COLOUR);
+await Promise.all([p.waitForLoadState("load"), p.getByRole("button", { name: "Save to branch" }).first().click()]);
+await p.waitForLoadState("load");
+const colours = await text(p);
+check(colours.includes("Changed on branch") && /Live: #/.test(colours), 'Colours and fonts shows "Changed on branch" and the live colour', colours.slice(0, 200));
+check((await p.locator("#primary").inputValue()) === COLOUR, "the brand colour field shows the branch value");
+await shot(p, "07-colours-on-branch.png");
+check((await publicHtml("/")) === homeBefore, "the public home page keeps the live colour for a visitor with no cookies");
+
+// General: the site title is a branch change; the domain is not.
+await p.goto(`${base}${admin}/settings/general`);
+const oldName = await p.locator("#name").inputValue();
+await p.locator("#name").fill(oldName + " (branch)");
+await Promise.all([p.waitForLoadState("load"), p.locator('form[action$="/settings/general/identity"]').getByRole("button", { name: "Save to branch" }).click()]);
+await p.waitForLoadState("load");
+await p.goto(`${base}${admin}/settings/general`);
+check((await p.locator("#name").inputValue()) === oldName + " (branch)", "General shows the branch site title");
+check((await text(p)).includes("Changed on branch"), 'General marks the site title "Changed on branch"');
+await shot(p, "08-general-on-branch.png");
+const domainPost = await p.evaluate(async (url) => {
+  const form = document.querySelector('form[action$="/settings/general/identity"]');
+  const body = new URLSearchParams(new FormData(form));
+  body.set("domain", "changed.example.test");
+  const r = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+  return { status: r.status, text: await r.text() };
+}, `${base}${admin}/settings/general/identity`);
+check(domainPost.status === 409 && domainPost.text.includes("Switch to Live to change this."), "changing the domain on a branch answers 409 with the live-only text", String(domainPost.status));
+
+// Other settings screens are live-only.
+for (const [label, seg] of [["Email", "settings/email"], ["SEO", "settings/seo"]]) {
+  await p.goto(`${base}${admin}/${seg}`);
+  check((await p.locator("body").innerText()).includes("Switch to Live to change this."), `${label} shows "Switch to Live to change this."`);
+  if (label === "Email") await shot(p, "09-live-only-email.png");
+}
+
+// Reset puts the brand colour back to live: the badge for it goes.
+await p.goto(`${base}${admin}/theme/colours`);
+await Promise.all([p.waitForLoadState("load"), p.locator('button[name="hm_branch_reset"][value="primary_color"]').click()]);
+await p.waitForLoadState("load");
+await p.goto(`${base}${admin}/theme/colours`);
+check((await p.locator('button[name="hm_branch_reset"][value="primary_color"]').count()) === 0, "Reset removes the brand colour change");
+check((await p.locator("#primary").inputValue()) !== COLOUR, "the brand colour field is back to the live value");
+await shot(p, "10-colours-after-reset.png");
+
 // The editor sees the same branch in the switcher and gets the strip after switching.
 const e = await session(EDITOR);
 await e.goto(`${base}${admin}/branches`);

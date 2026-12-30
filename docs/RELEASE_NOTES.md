@@ -3,8 +3,9 @@
 ## Next release: branches: prepare changes away from the live site
 
 - **What.** Create a branch, switch to it in the top bar, and save entries, terms, menus, redirects and media alt text to it while the site stays unchanged. A strip shows which branch you are on, entries carry a **Save to branch** button, lists mark what the branch changes, and a Branches list and a Branch page show every branch and what it holds. Not yet: viewing the site on a branch, conflicts between branches, merge.
-- **Compatibility.** A new permission, `branch.use`, for Editor and Owner. There is no API or MCP access.
-- **Migration.** A new table, `hatamoto_branches`, a nullable `hatamoto_sessions.branch_id`, and nullable `branch_rev`, `saved_by` and `saved_at` on `hatamoto_changeset_items` (expand-only). **Rollback floor:** unchanged; see UPGRADES "Branches and rollback".
+- **What.** An owner can also save the site title, tagline, logo and favicon, the brand and theme colours, fonts and corner sizes, the theme strings and the active theme's own settings to a branch. Each field is its own change, a changed field is marked and shows the live value, and **Reset** puts one back to live. The rest of Settings, and switching themes, stay on Live.
+- **Compatibility.** A new permission, `branch.use`, for Editor and Owner. There is no API or MCP access. Saving settings on a branch needs an Owner, so an Editor on a branch still cannot open those screens.
+- **Migration.** A new table, `hatamoto_branches`, a nullable `hatamoto_sessions.branch_id`, and nullable `branch_rev`, `saved_by` and `saved_at` on `hatamoto_changeset_items` (expand-only). Settings on a branch are stored as items of two new kinds, `site_settings` and `theme_settings`; the kind column is plain text, so there is no schema change. **Rollback floor:** unchanged; see UPGRADES "Branches and rollback".
 
 ## Next release: form fields tell the browser what they are, and the confirmation takes focus
 

@@ -36,6 +36,8 @@ const (
 	ReasonMenuLink    RiskReason = "menu_link"
 	ReasonUnparseable RiskReason = "unparseable"
 	ReasonAltText     RiskReason = "alt_text"
+	// ReasonSettings marks a site or theme setting: it changes every page.
+	ReasonSettings RiskReason = "settings"
 	// ReasonSuggestedEdit marks a plugin's suggested edit to an entry it does not own: the owner always decides.
 	ReasonSuggestedEdit RiskReason = "suggested_edit"
 )
@@ -88,6 +90,8 @@ func Classify(it Item, live *Live, env Env) Verdict {
 		return Verdict{Risk: RiskHigh, Reason: ReasonRedirect, Ref: env.StagedPaths[p.Target]}
 	case KindEntity:
 		return classifyEntity(it, live, env)
+	case KindSiteSettings, KindThemeSettings:
+		return high(ReasonSettings)
 	case KindMedia:
 		// A new alt text goes onto an owner's file: the owner reads each one.
 		if isAltChange(it) {

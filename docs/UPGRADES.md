@@ -200,6 +200,8 @@ COMMIT;
 
 Setting the state alone leaves the items behind, and the engine deletes them when it closes a changeset, so the second statement does the same. A branch keeps no uploaded files, so there is nothing else to remove. The changes on those branches are lost. Copy anything you want to keep first.
 
+An older binary cannot apply `site_settings` or `theme_settings` items, which hold settings saved on a branch. Merge or discard every branch that holds settings before you roll back.
+
 ## Two-step sign-in and the JSON login
 
 A user who sets up a second factor must send `code` (an authenticator code or a recovery code) with the JSON login. Scripts that sign in with the password alone stop working for those users. API keys are unaffected. Rolling back to the previous binary signs everyone in with the password only.

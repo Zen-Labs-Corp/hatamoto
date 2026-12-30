@@ -166,3 +166,16 @@ func (s *Store) Save(ctx context.Context, id uuid.UUID, sv changeset.BranchSave)
 	}
 	return s.Engine.StageBranch(ctx, b.ChangesetID, sv)
 }
+
+// Drop removes the item of kind for key from an open branch (see
+// changeset.Engine.DropBranchItem).
+func (s *Store) Drop(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token string) error {
+	b, err := s.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if b.Status != StatusOpen {
+		return ErrNotOpen
+	}
+	return s.Engine.DropBranchItem(ctx, b.ChangesetID, kind, key, token)
+}
