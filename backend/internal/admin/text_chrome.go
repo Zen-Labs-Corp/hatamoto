@@ -7,6 +7,7 @@ import "hatamoto.dev/core/internal/i18n"
 // catalog extractor seeing them.
 var (
 	msgCommonCancel = i18n.AM("admin.common.cancel", "Cancel")
+	_               = i18n.AM("admin.common.save", "Save")
 	_               = i18n.AM("admin.common.confirm", "Confirm")
 	_               = i18n.AM("admin.common.continue", "Continue")
 	_               = i18n.AM("admin.common.copy", "Copy")

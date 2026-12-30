@@ -699,6 +699,10 @@
       "text": "Preview"
     },
     {
+      "id": "admin.common.save",
+      "text": "Save"
+    },
+    {
       "id": "admin.common.sign_in",
       "text": "Sign in"
     },
@@ -8233,6 +8237,369 @@
     {
       "id": "admin.review.withdrawn",
       "text": "Withdrawn. The change is gone."
+    },
+    {
+      "id": "admin.schemas.add_a_field",
+      "text": "Add a field"
+    },
+    {
+      "id": "admin.schemas.add_field",
+      "text": "Add field"
+    },
+    {
+      "id": "admin.schemas.addresses",
+      "text": "Addresses and search"
+    },
+    {
+      "id": "admin.schemas.addresses_desc",
+      "text": "How entities of this type appear on the site, in the sitemap and to search engines."
+    },
+    {
+      "id": "admin.schemas.advanced",
+      "text": "Advanced: edit the JSON Schema directly"
+    },
+    {
+      "id": "admin.schemas.advanced_help",
+      "text": "For fields the builder cannot make, such as groups of fields. Saving this replaces the field list above."
+    },
+    {
+      "id": "admin.schemas.aliases",
+      "text": "Other slugs served by this pattern"
+    },
+    {
+      "id": "admin.schemas.aliases_help",
+      "text": "Comma separated."
+    },
+    {
+      "id": "admin.schemas.archive_description",
+      "text": "Archive description"
+    },
+    {
+      "id": "admin.schemas.archive_path",
+      "text": "Archive address"
+    },
+    {
+      "id": "admin.schemas.archive_path_help",
+      "text": "The listing page of this type, for example /blog."
+    },
+    {
+      "id": "admin.schemas.archive_title",
+      "text": "Archive title"
+    },
+    {
+      "id": "admin.schemas.author_from",
+      "text": "Author from"
+    },
+    {
+      "id": "admin.schemas.author_help",
+      "text": "A field holding a person's id or slug. Without a public person the author name is used."
+    },
+    {
+      "id": "admin.schemas.automatic",
+      "text": "Automatic"
+    },
+    {
+      "id": "admin.schemas.basics",
+      "text": "Basics"
+    },
+    {
+      "id": "admin.schemas.breadcrumb_help",
+      "text": "The visible breadcrumb does not change. An entry can override this."
+    },
+    {
+      "id": "admin.schemas.breadcrumb_node",
+      "text": "BreadcrumbList node"
+    },
+    {
+      "id": "admin.schemas.breaking_why",
+      "text": "Saving changes it, because the edit removes, renames or retypes a field, or makes one required:"
+    },
+    {
+      "id": "admin.schemas.builtin_address",
+      "text": "Built-in address: /{slug}, or /blog/{slug} for posts."
+    },
+    {
+      "id": "admin.schemas.builtin_body",
+      "text": "You can add fields and change its addresses and archive settings. Its own fields cannot be removed or changed, and the type cannot be deleted."
+    },
+    {
+      "id": "admin.schemas.builtin_title",
+      "text": "Built-in type"
+    },
+    {
+      "id": "admin.schemas.checking",
+      "text": "Checking"
+    },
+    {
+      "id": "admin.schemas.choices",
+      "text": "Choices (one per line)"
+    },
+    {
+      "id": "admin.schemas.choose",
+      "text": "Choose"
+    },
+    {
+      "id": "admin.schemas.choose_type",
+      "text": "Choose an entity type"
+    },
+    {
+      "id": "admin.schemas.comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.schemas.comments_desc",
+      "text": "The default for new comments on entities of this type. An entity can override it."
+    },
+    {
+      "id": "admin.schemas.comments_desc_builtin",
+      "text": "The default for new comments on entities of this type."
+    },
+    {
+      "id": "admin.schemas.comments_unavailable",
+      "text": "Comment defaults for built-in types are not available yet."
+    },
+    {
+      "id": "admin.schemas.confirm_breaking",
+      "text": "I understand that saving can break what is listed above"
+    },
+    {
+      "id": "admin.schemas.core_help",
+      "text": "Part of the built-in type: the name and kind cannot change."
+    },
+    {
+      "id": "admin.schemas.create_json",
+      "text": "Create from JSON"
+    },
+    {
+      "id": "admin.schemas.crumb_help",
+      "text": "Shown in the breadcrumb above an entry. Defaults to the archive title, then the content type name."
+    },
+    {
+      "id": "admin.schemas.crumb_label",
+      "text": "Breadcrumb label"
+    },
+    {
+      "id": "admin.schemas.editor",
+      "text": "Editor"
+    },
+    {
+      "id": "admin.schemas.editor_form",
+      "text": "Form"
+    },
+    {
+      "id": "admin.schemas.editor_post",
+      "text": "Post editor"
+    },
+    {
+      "id": "admin.schemas.editor_post_builtin",
+      "text": "Post editor (built in)"
+    },
+    {
+      "id": "admin.schemas.entities_using",
+      "text": "{n} entities use this type",
+      "plural": {
+        "one": "{n} entity uses this type"
+      }
+    },
+    {
+      "id": "admin.schemas.entity_type",
+      "text": "Entity type"
+    },
+    {
+      "id": "admin.schemas.feed",
+      "text": "Publish an RSS and Atom feed of this type"
+    },
+    {
+      "id": "admin.schemas.field_name",
+      "text": "Field name"
+    },
+    {
+      "id": "admin.schemas.field_name_help",
+      "text": "Used in the data and the API. Renaming a field hides what was saved under the old name."
+    },
+    {
+      "id": "admin.schemas.fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.schemas.fields_desc",
+      "text": "What an editor fills in for this kind of content."
+    },
+    {
+      "id": "admin.schemas.fingerprint_desc",
+      "text": "Fingerprint {fp}. It changes when a field is renamed, removed or retyped, or becomes required."
+    },
+    {
+      "id": "admin.schemas.fingerprint_now",
+      "text": "Current fingerprint:"
+    },
+    {
+      "id": "admin.schemas.help_text",
+      "text": "Help text"
+    },
+    {
+      "id": "admin.schemas.item_holds",
+      "text": "Each item holds"
+    },
+    {
+      "id": "admin.schemas.json_schema",
+      "text": "JSON Schema"
+    },
+    {
+      "id": "admin.schemas.kind_custom",
+      "text": "Custom (kept as it is; edit it in the JSON below)"
+    },
+    {
+      "id": "admin.schemas.label",
+      "text": "Label"
+    },
+    {
+      "id": "admin.schemas.label_help",
+      "text": "Shown above the field in the editor."
+    },
+    {
+      "id": "admin.schemas.links_to",
+      "text": "Links to"
+    },
+    {
+      "id": "admin.schemas.locale_neutral",
+      "text": "Shared across languages"
+    },
+    {
+      "id": "admin.schemas.locale_neutral_help",
+      "text": "New entries default to all languages (no locale) when the site has more than one language. Existing entries are not changed."
+    },
+    {
+      "id": "admin.schemas.modified_from",
+      "text": "Modified from"
+    },
+    {
+      "id": "admin.schemas.modified_help",
+      "text": "Where the modified date comes from. It is never earlier than the published date."
+    },
+    {
+      "id": "admin.schemas.move_down_field",
+      "text": "Move field down"
+    },
+    {
+      "id": "admin.schemas.move_down_named",
+      "text": "Move {name} down"
+    },
+    {
+      "id": "admin.schemas.move_up_field",
+      "text": "Move field up"
+    },
+    {
+      "id": "admin.schemas.move_up_named",
+      "text": "Move {name} up"
+    },
+    {
+      "id": "admin.schemas.new_comments",
+      "text": "New comments"
+    },
+    {
+      "id": "admin.schemas.new_field",
+      "text": "New field"
+    },
+    {
+      "id": "admin.schemas.no_fields",
+      "text": "No fields yet"
+    },
+    {
+      "id": "admin.schemas.no_fields_body",
+      "text": "Add the first one below."
+    },
+    {
+      "id": "admin.schemas.override_help",
+      "text": "An entry can override this."
+    },
+    {
+      "id": "admin.schemas.press_save",
+      "text": "Press Save to check this pattern."
+    },
+    {
+      "id": "admin.schemas.readonly_body",
+      "text": "This is a built-in entity type. It can be viewed, but not changed or deleted."
+    },
+    {
+      "id": "admin.schemas.readonly_title",
+      "text": "Read-only"
+    },
+    {
+      "id": "admin.schemas.remove_field",
+      "text": "Remove field"
+    },
+    {
+      "id": "admin.schemas.remove_named",
+      "text": "Remove {name}"
+    },
+    {
+      "id": "admin.schemas.save_json",
+      "text": "Save JSON schema"
+    },
+    {
+      "id": "admin.schemas.schema_org_type",
+      "text": "Structured data type (JSON-LD)"
+    },
+    {
+      "id": "admin.schemas.section_pages",
+      "text": "Entities named like the archive address become section pages"
+    },
+    {
+      "id": "admin.schemas.sitemap_group",
+      "text": "Sitemap group"
+    },
+    {
+      "id": "admin.schemas.sitemap_link",
+      "text": "Sitemap: managed in SEO {sep} Sitemap"
+    },
+    {
+      "id": "admin.schemas.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.schemas.slug_help",
+      "text": "Identifies the type in addresses and the API. It cannot be changed later. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.schemas.structured",
+      "text": "Structured data"
+    },
+    {
+      "id": "admin.schemas.structured_desc",
+      "text": "The JSON-LD printed in the page head for entities of this type."
+    },
+    {
+      "id": "admin.schemas.term_set_help",
+      "text": "For DefinedTerm: the page of the set the terms belong to, for example /glossary."
+    },
+    {
+      "id": "admin.schemas.term_set_url",
+      "text": "Term set URL"
+    },
+    {
+      "id": "admin.schemas.unchecked_body",
+      "text": "Could not check: {list}. Templates in them may use this type."
+    },
+    {
+      "id": "admin.schemas.unchecked_title",
+      "text": "Could not check some packages"
+    },
+    {
+      "id": "admin.schemas.url_pattern",
+      "text": "Address pattern"
+    },
+    {
+      "id": "admin.schemas.url_pattern_help",
+      "text": "Must start with / and end with {slug} or {path}. Other tokens: {parent}, {year}, {month}, {day}. Leave empty for the built-in address."
+    },
+    {
+      "id": "admin.schemas.used_by",
+      "text": "Used by"
+    },
+    {
+      "id": "admin.schemas.webpage_node",
+      "text": "WebPage node"
     },
     {
       "id": "admin.sections.back",
