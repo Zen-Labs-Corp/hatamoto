@@ -103,7 +103,7 @@ var (
 	msgEntitiesSlugTaken       = i18n.AM("admin.entities.slug_taken", "That slug is already used by another entity")
 	msgEntitiesPickPublish     = i18n.AM("admin.entities.pick_publish", "Pick the date and time to publish")
 	msgEntitiesTimeInvalid     = i18n.AM("admin.entities.time_invalid", "Enter a valid date and time")
-	msgEntitiesTimeMissing     = i18n.AM("admin.entities.time_missing", "That time does not exist in {zone} (the clocks change then). Pick another")
+	msgEntitiesTimeMissing     = schemaform.MsgEntitiesTimeMissing
 	msgEntitiesTimePast        = i18n.AM("admin.entities.time_past", "Pick a time in the future")
 	msgEntitiesUnpublishFirst  = i18n.AM("admin.entities.unpublish_first", "Pick the date and time to unpublish first")
 	msgEntitiesUnpublishAfter  = i18n.AM("admin.entities.unpublish_after", "Pick a time after the publish time")

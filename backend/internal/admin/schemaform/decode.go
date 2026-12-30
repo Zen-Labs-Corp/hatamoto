@@ -148,7 +148,7 @@ func (d *decoder) node(name string, n *Node, readPath, errPath string, required 
 			}
 			out, gap := naiveToRFC3339(v, d.opt.Location)
 			if gap {
-				d.errorf(errPath, d.t(msgEntitiesTimeMissing, i18n.A("zone", d.opt.Location.String())))
+				d.errorf(errPath, d.t(MsgEntitiesTimeMissing, i18n.A("zone", d.opt.Location.String())))
 				return nil, untouched
 			}
 			v = out

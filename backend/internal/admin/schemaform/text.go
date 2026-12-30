@@ -57,8 +57,8 @@ var (
 	msgSfErrMaxItems      = i18n.AP("admin.sf.err_max_items", "Add at most {n}", "one", "Add at most {n}")
 	msgSfErrInvalidNamed  = i18n.AM("admin.sf.err_invalid_named", "{label} is not valid")
 	msgSfErrInvalid       = i18n.AM("admin.sf.err_invalid", "This field is not valid")
-)
 
-// msgEntitiesTimeMissing is declared in internal/admin (entity_edit.go); an id
-// is declared once, so this refers to it by its string.
-const msgEntitiesTimeMissing = "admin.entities.time_missing"
+	// MsgEntitiesTimeMissing is the skipped-local-time message, shared with the
+	// entity form: internal/admin reads it from here (an id is declared once).
+	MsgEntitiesTimeMissing = i18n.AM("admin.entities.time_missing", "That time does not exist in {zone} (the clocks change then). Pick another")
+)
