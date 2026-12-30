@@ -407,8 +407,24 @@
       "text": "Branch"
     },
     {
+      "id": "admin.branch.save",
+      "text": "Save to branch"
+    },
+    {
       "id": "admin.branch.show_closed",
       "text": "Show merged and discarded"
+    },
+    {
+      "id": "admin.branch.someone",
+      "text": "Someone"
+    },
+    {
+      "id": "admin.branch.stale",
+      "text": "{name} saved this on the branch at {time}. Reload to see their version."
+    },
+    {
+      "id": "admin.branch.stale_title",
+      "text": "Someone saved first"
     },
     {
       "id": "admin.branch.status_discarded",

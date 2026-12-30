@@ -14,6 +14,9 @@ import (
 // many of the configured locales have a copy ("Translations 2/3").
 func (a *Admin) entityTabsFor(ctx context.Context, e *entity.Entity, active string) []ui.Tab {
 	tabs := a.entityTabs(e.ID.String(), active)
+	if a.isBranchNew(ctx, e.ID) {
+		return tabs[:1] // an entry that exists only on the branch has no versions or translations yet
+	}
 	g := a.deps.Content.Groups
 	if g == nil || a.deps.Site == nil {
 		return tabs

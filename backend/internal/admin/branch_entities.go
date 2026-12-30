@@ -86,6 +86,17 @@ func (s branchEntities) load(ctx context.Context, b *branchReq, id uuid.UUID) (e
 	return st, nil
 }
 
+// isBranchNew reports whether the entry id exists only on the branch of the request: it has a branch item under a
+// new-entry key. It is false off a branch and when the lookup fails.
+func (a *Admin) isBranchNew(ctx context.Context, id uuid.UUID) bool {
+	b := branchFrom(ctx)
+	if b == nil || a.deps.Branches == nil {
+		return false
+	}
+	it, err := a.deps.Branches.Item(ctx, b.B.ID, changeset.KindEntity, newKeyPrefix+id.String())
+	return err == nil && it != nil
+}
+
 // itemToken is the item token of it, "" when there is no item.
 func itemToken(it *changeset.BranchItem) string {
 	if it == nil {

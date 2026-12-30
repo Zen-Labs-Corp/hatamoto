@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/agents"
+	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/jsonx"
@@ -777,6 +778,9 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 	a.resolveAuthor(r, sc, p).apply(in)
 	updated, err := c.Entities.UpdateEntity(a.entityAuditCtx(r, map[string]any{"schema": sc.Slug}), e.ID, actorID(r), in)
 	if err != nil {
+		if a.branchRefused(w, r, err) {
+			return
+		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
 			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
 			return
@@ -900,6 +904,10 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		if _, msg, ok := a.branchAnswer(r, err); ok {
+			reply(http.StatusConflict, autosaveReply{Conflict: errors.Is(err, changeset.ErrBranchStale), Version: e.Version, Error: msg})
+			return
+		}
 		if errors.Is(err, entity.ErrNotAllowed) {
 			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: sentence(err.Error())})
 			return

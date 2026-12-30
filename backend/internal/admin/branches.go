@@ -321,10 +321,15 @@ func (a *Admin) handleBranch(w http.ResponseWriter, r *http.Request) {
 
 // savedBy is the name of whoever saved an item, "" when unknown.
 func (a *Admin) savedBy(r *http.Request, it changeset.BranchItem) string {
-	if it.SavedBy == nil || a.deps.Users == nil {
+	return a.userLabel(r, it.SavedBy)
+}
+
+// userLabel is the name of the user id (the email when unnamed), "" when unknown.
+func (a *Admin) userLabel(r *http.Request, id *uuid.UUID) string {
+	if id == nil || a.deps.Users == nil {
 		return ""
 	}
-	u, err := a.deps.Users.GetByID(r.Context(), *it.SavedBy)
+	u, err := a.deps.Users.GetByID(r.Context(), *id)
 	if err != nil {
 		return ""
 	}

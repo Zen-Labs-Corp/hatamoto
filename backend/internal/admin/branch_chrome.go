@@ -13,6 +13,7 @@ import (
 // catalog extractor seeing them.
 var (
 	_                    = i18n.AM("admin.branch.live", "Live")
+	_                    = i18n.AM("admin.branch.save", "Save to branch")
 	_                    = i18n.AM("admin.branch.switcher_label", "Branch: {name}")
 	_                    = i18n.AM("admin.branch.switcher_title", "Work on a branch")
 	msgBranchOptionLabel = i18n.AM("admin.branch.option_label", "{name}, {owner}, {changes}")

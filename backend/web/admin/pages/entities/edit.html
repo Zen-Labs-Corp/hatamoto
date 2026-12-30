@@ -5,7 +5,7 @@
 {{if not .New}}{{template "hm/tabs" dict "Label" "Entity sections" "Items" .Tabs}}{{end}}
 {{template "hm/formerrors" dict "Errors" .Summary}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">Open the change</a>{{end}}{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{if .New}}{{adminPath}}/entities{{else}}{{adminPath}}/entities/{{.ID}}{{end}}" id="hm-entityform" class="hm-stack hm-entityform"{{with .Usage}}{{if .NeedsConfirm}} data-hm-usage-dialog="{{.DialogID}}"{{if .Live}} data-hm-usage-live{{end}}{{end}}{{end}}{{with trScript $ "admin.js.unsaved" "admin.js.saving"}} data-hm-t="{{.}}"{{end}} novalidate>
-{{template "hm/csrf" $}}
+{{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "entity" .ID)}}{{end}}
 {{if .New}}<input type="hidden" name="type" value="{{.SchemaSlug}}">{{end}}
 <button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
 <div class="hm-entityform__grid">
@@ -21,7 +21,7 @@
 <div class="hm-stack">
 {{if .IsPerson}}<p class="hm-muted">This person is shown on your site when Public is switched on.</p>
 {{else}}{{template "hm/field" dict "ID" "status" "Name" "status" "Label" "Status" "Control" "select" "Options" .StatusOptions "Help" .StatusHelp "Error" (index .Errors "status")}}
-{{if not .HidePublish}}{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" "Publish at" "Type" "datetime-local" "Value" .Schedule "Help" (printf "Used when the status is Scheduled. Times are in %s." .Zone) "Error" (index .Errors "schedule")}}{{end}}
+{{if and (not .HidePublish) (not (and $.Branch $.Branch.Name))}}{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" "Publish at" "Type" "datetime-local" "Value" .Schedule "Help" (printf "Used when the status is Scheduled. Times are in %s." .Zone) "Error" (index .Errors "schedule")}}{{end}}
 {{if not .HideUnpublish}}{{template "hm/unpublishfields" .}}{{end}}
 {{end}}{{if .ShowLocale}}{{template "hm/field" dict "ID" "locale" "Name" "locale" "Label" "Locale" "Control" "select" "Options" .LocaleOptions "Error" (index .Errors "locale") "Help" .LocaleHelp}}
 {{else if .SharedNote}}<p class="hm-muted">Shared by every locale.</p>
@@ -43,12 +43,12 @@
 {{template "hm/card-end"}}
 {{if .ShowTerms}}{{template "hm/card-start" dict "ID" "terms" "Title" "Terms" "Description" "Tags, categories and other taxonomies."}}
 <div class="hm-stack">
-<input type="hidden" name="_terms" value="1">
+{{if and $.Branch $.Branch.Name}}<p class="hm-muted">{{tr $ "admin.branch.live_only"}}</p>{{else}}<input type="hidden" name="_terms" value="1">{{end}}
 {{range .TermGroups}}<fieldset class="hm-terms" data-hm-multiselect><legend class="hm-field__label">{{.Kind}}</legend>
-<ul class="hm-terms__list" role="list">{{range .Terms}}<li class="hm-depth-{{.Depth}}"><label class="hm-field__check"><input class="hm-field__box" type="checkbox" name="term" value="{{.ID}}"{{if .Checked}} checked{{end}}><span>{{.Name}}</span></label></li>
+<ul class="hm-terms__list" role="list">{{range .Terms}}<li class="hm-depth-{{.Depth}}"><label class="hm-field__check"><input class="hm-field__box" type="checkbox" name="term" value="{{.ID}}"{{if .Checked}} checked{{end}}{{if and $.Branch $.Branch.Name}} disabled{{end}}><span>{{.Name}}</span></label></li>
 {{end}}</ul></fieldset>
 {{else}}{{template "hm/empty" (dict "Title" "No terms yet" "Body" (cond .CanCreateTerm "Add one below." "") "Compact" true)}}{{end}}
-{{if .CanCreateTerm}}<div class="hm-row hm-row--top">
+{{if and .CanCreateTerm (not (and $.Branch $.Branch.Name))}}<div class="hm-row hm-row--top">
 {{template "hm/field" dict "ID" "new_term_name" "Name" "new_term_name" "Label" "New term" "Value" .NewTermName "Error" (index .Errors "new_term_name") "Attrs" (attrmap "autocomplete" "off")}}
 {{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" "Kind" "Control" "select" "Options" .KindOptions}}
 </div>{{end}}
@@ -62,7 +62,7 @@
 <div class="hm-savebar">
 <span class="hm-savebar__aside">{{if not .New}}{{template "hm/button" dict "Label" "Delete" "Variant" "danger-text" "Href" (printf "%s/entities/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" .DeleteConfirm "data-hm-confirm-label" "Delete entity" "data-hm-post" (printf "%s/entities/%s/delete" adminPath .ID) "data-hm-danger" "")}}{{end}}<span data-hm-ef-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (printf "Saved %s" .UpdatedAt))}}{{else if .Errors}}{{template "hm/savestate" (dict "State" "unsaved" "Text" "Unsaved changes")}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span></span>
 {{template "hm/button" dict "Label" "Cancel" "Href" (adminPath "entities")}}
-{{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}
 </div>
 </form>{{template "hm/ownership-form" (dict "P" .Ownership "CSRF" $.CSRF)}}{{template "hm/comments-form" (dict "P" .Comments "CSRF" $.CSRF)}}{{template "hm/usage-confirm" .Usage}}
 {{end}}{{end}}
