@@ -30,7 +30,7 @@ var (
 )
 
 // reviewSentNote is what a status change or schedule that was staged adds to the
-// save flash. It is a notice, not a failure: see noteKind.
+// save flash. It is a notice, not a failure: see saveNotes.saveKind.
 const reviewSentNote = "Sent for review."
 
 // reviewSentFlash is the flash after a save or publish that was staged.
@@ -214,11 +214,44 @@ func isReviewRefusal(err error) bool {
 	return errors.Is(err, entity.ErrReviewPending) || errors.Is(err, entity.ErrReviewUnsupported)
 }
 
-// noteKind is the flash kind of a save note: a notice that a change was sent for
-// review is not an error.
-func noteKind(note string) string {
-	if strings.TrimSpace(strings.ReplaceAll(note, reviewSentNote, "")) == "" {
-		return "success"
+// saveNote is one sentence a save adds to its flash. sent marks the notice that a
+// change was staged for review; failed marks a step that could not be done. The
+// flash kind follows the flags, never the wording.
+type saveNote struct {
+	text         string
+	sent, failed bool
+}
+
+// saveNotes are the notes of one save, in order.
+type saveNotes []saveNote
+
+// String joins the notes with spaces: the flash text after "Saved." or
+// "Entity created.".
+func (n saveNotes) String() string {
+	parts := make([]string, len(n))
+	for i, x := range n {
+		parts[i] = x.text
 	}
-	return "error"
+	return strings.Join(parts, " ")
+}
+
+// saveKind is the flash kind after a save: a notice that a change was sent for
+// review alone is a success, any other note an error.
+func (n saveNotes) saveKind() string {
+	for _, x := range n {
+		if !x.sent {
+			return "error"
+		}
+	}
+	return "success"
+}
+
+// createKind is the flash kind after a create: an error when a step failed.
+func (n saveNotes) createKind() string {
+	for _, x := range n {
+		if x.failed {
+			return "error"
+		}
+	}
+	return "success"
 }

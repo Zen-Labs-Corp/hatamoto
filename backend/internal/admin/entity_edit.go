@@ -1201,7 +1201,7 @@ type posted struct {
 	picked   map[string]bool
 	termsSet bool
 	// authorNote is set when the new author could not be created.
-	authorNote string
+	authorNote saveNote
 }
 
 func (a *Admin) readEntityForm(r *http.Request, sc *entity.EntitySchema, prev map[string]any, isNew bool) *posted {
@@ -1385,13 +1385,9 @@ func (a *Admin) handleEntityCreate(w http.ResponseWriter, r *http.Request) {
 		a.serverErrorT(w, r, msgEntitiesCreateFail, err)
 		return
 	}
-	msg := "Entity created."
-	if note := a.afterSave(r, p, created, sc, created.Status); note != "" {
-		msg += " " + note
-	}
-	kind := "success"
-	if strings.Contains(msg, "could not") {
-		kind = "error"
+	msg, kind := "Entity created.", "success"
+	if notes := a.afterSave(r, p, created, sc, created.Status); len(notes) > 0 {
+		msg, kind = msg+" "+notes.String(), notes.createKind()
 	}
 	a.SetFlash(w, r, kind, msg)
 	Redirect(w, r, a.entityEditHref(usesVisualEditor(sc, created), created.ID.String()))
@@ -1447,7 +1443,7 @@ func (a *Admin) resolveAuthor(r *http.Request, sc *entity.EntitySchema, p *poste
 		b, err := c.Authors.Resolve(r.Context(), p.f.NewAuthor)
 		if err != nil {
 			a.logger().Error("create author failed", "err", err)
-			p.authorNote = "The new author could not be created, so the author was left as it was."
+			p.authorNote = saveNote{text: "The new author could not be created, so the author was left as it was.", failed: true}
 			return bylineChoice{}
 		}
 		return bylineChoice{set: true, person: b.PersonID, org: b.Org}
@@ -1496,11 +1492,11 @@ func (a *Admin) entityFormError(r *http.Request, f *entityForm, err error) bool 
 
 // afterSave applies status, schedule and terms to a saved entity and returns
 // a note for the flash message when something could not be done.
-func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *entity.EntitySchema, before entity.EntityStatus) string {
+func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *entity.EntitySchema, before entity.EntityStatus) saveNotes {
 	c := a.deps.Content
 	ctx := r.Context()
-	var notes []string
-	if p.authorNote != "" {
+	var notes saveNotes
+	if p.authorNote.text != "" {
 		notes = append(notes, p.authorNote)
 	}
 	want := entity.EntityStatus(p.f.Status)
@@ -1512,7 +1508,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 		if err == nil && (before != entity.StatusScheduled || e.PublishedAt == nil || !e.PublishedAt.Equal(at)) {
 			actx := a.entityAuditCtx(r, map[string]any{"schema": sc.Slug, "from": string(before), "to": string(want)})
 			if _, err := c.Entities.ScheduleEntity(actx, e.ID, actorID(r), at); errors.Is(err, entity.ErrSentForReview) {
-				notes = append(notes, reviewSentNote)
+				notes = append(notes, saveNote{text: reviewSentNote, sent: true})
 			} else if err != nil {
 				notes = append(notes, a.statusNote(r, err))
 			}
@@ -1520,13 +1516,13 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 	case want != before && entity.ValidStatus(want):
 		actx := a.entityAuditCtx(r, map[string]any{"schema": sc.Slug, "from": string(before)})
 		if _, err := c.Entities.UpdateEntityStatus(actx, e.ID, actorID(r), want); errors.Is(err, entity.ErrSentForReview) {
-			notes = append(notes, reviewSentNote)
+			notes = append(notes, saveNote{text: reviewSentNote, sent: true})
 		} else if err != nil {
 			notes = append(notes, a.statusNote(r, err))
 		}
 	}
 	if sc.Slug != person.SchemaSlug {
-		if note := a.saveUnpublish(r, p, e, sc.Slug); note != "" {
+		if note := a.saveUnpublish(r, p, e, sc.Slug); note.text != "" {
 			notes = append(notes, note)
 		}
 	}
@@ -1547,7 +1543,7 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 		}
 		if len(created) > 0 {
 			if !a.can(ctx, authz.ActionTermManage) {
-				notes = append(notes, "Only owners can create terms.")
+				notes = append(notes, saveNote{text: "Only owners can create terms."})
 				created = nil
 			}
 		}
@@ -1557,29 +1553,29 @@ func (a *Admin) afterSave(r *http.Request, p *posted, e *entity.Entity, sc *enti
 			case err == nil:
 				ids = append(ids, t.ID)
 			case errors.Is(err, taxonomy.ErrTermSlugConflict):
-				notes = append(notes, "The term “"+nt.Name+"” already exists: tick it in the list.")
+				notes = append(notes, saveNote{text: "The term “" + nt.Name + "” already exists: tick it in the list."})
 			default:
-				notes = append(notes, "The new term could not be created.")
+				notes = append(notes, saveNote{text: "The new term could not be created.", failed: true})
 			}
 		}
 		if err := c.Terms.ReplaceEntityTerms(ctx, e.ID, ids); err != nil {
 			if errors.Is(err, ErrBranchUnsupported) {
-				notes = append(notes, a.T(r, msgBranchLiveOnly))
+				notes = append(notes, saveNote{text: a.T(r, msgBranchLiveOnly)})
 			} else {
 				a.logger().Error("replace entity terms failed", "err", err)
-				notes = append(notes, "The terms could not be saved.")
+				notes = append(notes, saveNote{text: "The terms could not be saved.", failed: true})
 			}
 		}
 	}
-	return strings.Join(notes, " ")
+	return notes
 }
 
 // statusNote is the note for a status or schedule change that failed: the live-only notice on a branch.
-func (a *Admin) statusNote(r *http.Request, err error) string {
+func (a *Admin) statusNote(r *http.Request, err error) saveNote {
 	if errors.Is(err, ErrBranchUnsupported) {
-		return a.T(r, msgBranchLiveOnly)
+		return saveNote{text: a.T(r, msgBranchLiveOnly)}
 	}
-	return "The status could not be set: " + entityErrorText(err)
+	return saveNote{text: "The status could not be set: " + entityErrorText(err), failed: true}
 }
 
 func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
@@ -1669,8 +1665,8 @@ func (a *Admin) handleEntitySave(w http.ResponseWriter, r *http.Request) {
 	updated.PublishedAt = e.PublishedAt
 	msg := "Saved."
 	kind := "success"
-	if note := a.afterSave(r, p, updated, sc, e.Status); note != "" {
-		msg, kind = "Saved. "+note, noteKind(note)
+	if notes := a.afterSave(r, p, updated, sc, e.Status); len(notes) > 0 {
+		msg, kind = "Saved. "+notes.String(), notes.saveKind()
 	}
 	if updated.TookOwnership {
 		msg += " " + a.tookOverNote(r, e.ID)
