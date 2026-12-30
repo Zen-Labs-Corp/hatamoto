@@ -240,14 +240,13 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 288,
+      "total": 282,
       "files": {
         "blogedit.html": 106,
         "builder.html": 116,
         "builderseo.html": 1,
         "compare.html": 16,
         "edit.html": 2,
-        "export.html": 6,
         "list.html": 1,
         "share.html": 13,
         "translation-new.html": 3,

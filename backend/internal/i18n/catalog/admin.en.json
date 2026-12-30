@@ -1343,8 +1343,84 @@
       "text": "The entry could not be loaded."
     },
     {
+      "id": "admin.entities.export_all_statuses",
+      "text": "All statuses"
+    },
+    {
+      "id": "admin.entities.export_back",
+      "text": "Back to the export"
+    },
+    {
+      "id": "admin.entities.export_choose_one",
+      "text": "Choose at least one column."
+    },
+    {
+      "id": "admin.entities.export_choose_title",
+      "text": "Choose the columns"
+    },
+    {
+      "id": "admin.entities.export_col_id",
+      "text": "ID (not imported)"
+    },
+    {
+      "id": "admin.entities.export_col_key",
+      "text": "Key"
+    },
+    {
+      "id": "admin.entities.export_col_order",
+      "text": "Order (not imported)"
+    },
+    {
+      "id": "admin.entities.export_col_page_doc",
+      "text": "{path} (JSON, builder tree)"
+    },
+    {
+      "id": "admin.entities.export_col_parent_key",
+      "text": "Parent key"
+    },
+    {
+      "id": "admin.entities.export_col_published_at",
+      "text": "Published at"
+    },
+    {
+      "id": "admin.entities.export_columns",
+      "text": "Columns"
+    },
+    {
+      "id": "admin.entities.export_columns_desc",
+      "text": "A column named attr:name is an attribute of the entry. Lists are joined with a vertical bar."
+    },
+    {
+      "id": "admin.entities.export_columns_legend",
+      "text": "Columns to include"
+    },
+    {
       "id": "admin.entities.export_csv",
       "text": "Export CSV"
+    },
+    {
+      "id": "admin.entities.export_desc",
+      "text": "Choose the columns. The file opens in a spreadsheet and can be imported again."
+    },
+    {
+      "id": "admin.entities.export_download",
+      "text": "Download CSV"
+    },
+    {
+      "id": "admin.entities.export_title",
+      "text": "Export {types} as CSV"
+    },
+    {
+      "id": "admin.entities.export_unknown_status",
+      "text": "Unknown status"
+    },
+    {
+      "id": "admin.entities.export_unknown_status_body",
+      "text": "That status does not exist."
+    },
+    {
+      "id": "admin.entities.export_which",
+      "text": "Which entries"
     },
     {
       "id": "admin.entities.fields",
