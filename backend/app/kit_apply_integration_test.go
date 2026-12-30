@@ -49,15 +49,20 @@ func kitRegistry(t *testing.T) {
 		idx.Packages = append(idx.Packages, packages.Entry{Kind: kind, Name: name, Version: version, URL: path, SHA256: hex.EncodeToString(sum[:]), Size: int64(len(raw))})
 	}
 	publish(packages.KindPlugin, "community-plug", "1.2.0", map[string][]byte{
-		"plugin.json": []byte(`{"name":"community-plug","version":"1.2.0","sdk":"^0.27","permissions":["db","settings","site.scripts"]}`),
+		"plugin.json": []byte(`{"name":"community-plug","version":"1.2.0","sdk":"^0.27","permissions":["db","settings","site.scripts"],"settings_schema":{"type":"object","properties":{"greeting":{"type":"string"},"per_page":{"type":"integer","default":10},"token":{"type":"string","writeOnly":true}}}}`),
 		"plugin.wasm": []byte("\x00asm\x01\x00\x00\x00"),
 	})
-	publish(packages.KindTheme, "community-look", "1.0.0", map[string][]byte{"theme.json": []byte(`{"name":"community-look","version":"1.0.0"}`)})
+	publish(packages.KindTheme, "community-look", "1.0.0", map[string][]byte{"theme.json": []byte(`{"name":"community-look","version":"1.0.0","settings_schema":{"type":"object","properties":{"members_links":{"type":"boolean","default":false}}}}`)})
 	kitJSON, err := os.ReadFile("../internal/kit/testdata/community/kit.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	publish(packages.KindKit, "community", "1.0.0", map[string][]byte{"kit.json": kitJSON})
+	settingsJSON, err := os.ReadFile("../internal/kit/testdata/settings/kit.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	publish(packages.KindKit, "community-settings", "1.0.0", map[string][]byte{"kit.json": settingsJSON})
 	// The same kit under another name, asking for the community policy.
 	policyJSON := strings.Replace(string(kitJSON), `"name": "community",`, `"name": "community-policy",`, 1)
 	policyJSON = strings.Replace(policyJSON, `"kit": 1,`, `"kit": 1, "requires": ["comment.policy"],`, 1)
