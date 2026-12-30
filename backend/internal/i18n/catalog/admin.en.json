@@ -3070,6 +3070,94 @@
       "text": "position {n} of {total}"
     },
     {
+      "id": "admin.js.bs_pp_class",
+      "text": "Class"
+    },
+    {
+      "id": "admin.js.bs_pp_custom_values",
+      "text": "Custom values: {names}."
+    },
+    {
+      "id": "admin.js.bs_pp_detach",
+      "text": "Detach"
+    },
+    {
+      "id": "admin.js.bs_pp_detach_custom",
+      "text": "Detach to custom"
+    },
+    {
+      "id": "admin.js.bs_pp_differs",
+      "text": "Differs from class:"
+    },
+    {
+      "id": "admin.js.bs_pp_drift",
+      "text": "{prop} ({at}): {own}, class has {preset}"
+    },
+    {
+      "id": "admin.js.bs_pp_drift_on",
+      "text": "{prop} ({at}): {own}, class has {preset} on {from}"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_apply",
+      "text": "Apply class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_detach",
+      "text": "Detach class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_reset",
+      "text": "Reset to class"
+    },
+    {
+      "id": "admin.js.bs_pp_hl_save_as",
+      "text": "Save as class"
+    },
+    {
+      "id": "admin.js.bs_pp_name_needed",
+      "text": "Give the class a name (lowercase letters, digits, hyphens)."
+    },
+    {
+      "id": "admin.js.bs_pp_new_name",
+      "text": "Name for the new class"
+    },
+    {
+      "id": "admin.js.bs_pp_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.js.bs_pp_removed_name",
+      "text": "{name} (removed)"
+    },
+    {
+      "id": "admin.js.bs_pp_removed_note",
+      "text": "This class was removed, so its styles no longer apply."
+    },
+    {
+      "id": "admin.js.bs_pp_reset",
+      "text": "Reset"
+    },
+    {
+      "id": "admin.js.bs_pp_reset_aria",
+      "text": "Reset {prop} to the class on all screen sizes"
+    },
+    {
+      "id": "admin.js.bs_pp_reset_class",
+      "text": "Reset to class"
+    },
+    {
+      "id": "admin.js.bs_pp_save_class",
+      "text": "Save class"
+    },
+    {
+      "id": "admin.js.bs_pp_save_failed",
+      "text": "The class could not be saved."
+    },
+    {
+      "id": "admin.js.bs_pp_save_offline",
+      "text": "The class could not be saved. Check your connection and try again."
+    },
+    {
       "id": "admin.js.bs_preview_bad",
       "text": "The page could not render."
     },

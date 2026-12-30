@@ -90,6 +90,8 @@ const pack = {
   "admin.js.bs_co_inherited_from": "[p] from {from}",
   "admin.js.bs_co_spacing_step_value": "[p] space {step} = {value}",
   "admin.js.bs_cu_aria_none": "[p] {name} none",
+  "admin.js.bs_pp_drift_on": "[p] {prop}|{at}|{own}|{preset}|{from}",
+  "admin.js.bs_pp_none": "[p] none",
 };
 let owner = "[data-hm-bs-t]";
 globalThis.document = {
@@ -389,7 +391,15 @@ test("the box model sentences are whole and read the pack", () => {
   assert.ok(!/\\u00d7/.test(src));
 });
 
-const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel"];
+test("the class panel reads the pack", async () => {
+  const { presetOptions, driftRows } = await import(new URL("../../../backend/web/admin/js/builder/presetpanel.js", import.meta.url));
+  assert.equal(presetOptions([], "")[0][1], "[p] none");
+  assert.equal(driftRows({ overrides: [{ bp: "base", key: "pt", own: "a", preset: "b", at: "sm" }] })[0].text, "[p] [p] pt|Desktop|a|b|[p] Ph");
+  const src = readFileSync(new URL("../../../backend/web/admin/js/builder/presetpanel.js", import.meta.url), "utf8");
+  assert.ok(src.includes('tx(bsT(), "admin.js.bs_pp_reset_aria", "Reset {prop} to the class on all screen sizes", { prop: lowerEn(styleName(r.key)) })'));
+});
+
+const FILES = ["sync", "selinfo", "sectioncard", "screen", "banners", "noderestore", "phone", "startpanel", "coachmarks", "savedialog", "keys", "commandk", "ctxmenu", "clipops", "historylabel", "history", "addtab", "palette", "patterns", "picker", "slashpop", "navigator", "pagestab", "componentstab", "reuse", "componentdialog", "componentops", "reuseops", "fields", "inlinehtml", "inlinefield", "fieldjump", "columnsops", "kindnames", "inspector", "inspheader", "propmenu", "inspcontent", "loopparams", "loopattrs", "inspctx", "items", "elementsettings", "style", "inspgroups", "bp", "controls", "controlsui", "boxmodel", "presetpanel"];
 test("every converted file defines its owner getter with the exact selector", () => {
   for (const f of FILES) {
     const src = readFileSync(new URL(`../../../backend/web/admin/js/builder/${f}.js`, import.meta.url), "utf8");

@@ -160,13 +160,12 @@
       }
     },
     "web/admin/js/builder": {
-      "total": 57,
+      "total": 40,
       "files": {
         "commandk.js": 5,
         "inspcontent.js": 1,
         "keys.js": 20,
         "palette.js": 2,
-        "presetpanel.js": 17,
         "seodrawer.js": 1,
         "sitestyles.js": 9,
         "store.js": 1,
