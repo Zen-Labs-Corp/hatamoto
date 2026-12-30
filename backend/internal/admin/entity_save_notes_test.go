@@ -103,6 +103,40 @@ func TestEntitySaveFlashKind(t *testing.T) {
 			t.Errorf("flash = %+v", f)
 		}
 	})
+	// The create path is where the failed flag alone decides the kind.
+	t.Run("create with a refused status is an error", func(t *testing.T) {
+		c := newContentRig(t)
+		c.a.deps.Content.Entities = statusFailing{EntityStore: c.a.deps.Content.Entities, err: entity.ErrNotAllowed}
+		f := saveFlashOf(t, c.post("/admin/entities", createForm(nil)))
+		if !strings.HasPrefix(f.Message, "Entity created. The status could not be set: ") || f.Kind != "error" {
+			t.Errorf("flash = %+v", f)
+		}
+	})
+	t.Run("create on a branch: status is live-only, a success", func(t *testing.T) {
+		c := newContentRig(t)
+		c.a.deps.Content.Entities = statusFailing{EntityStore: c.a.deps.Content.Entities, err: ErrBranchUnsupported}
+		f := saveFlashOf(t, c.post("/admin/entities", createForm(nil)))
+		if f.Message != "Entity created. Switch to Live to change this." || f.Kind != "success" {
+			t.Errorf("flash = %+v", f)
+		}
+	})
+	t.Run("create with an unpublish that is not allowed is a success", func(t *testing.T) {
+		c := newContentRig(t)
+		c.a.deps.Content.Unpublish = refusingUnpublish{c.unpub}
+		at := time.Now().UTC().Add(72 * time.Hour).Format(scheduleLayout)
+		f := saveFlashOf(t, c.post("/admin/entities", createForm(url.Values{"unpublish_at": {at}})))
+		if want := "Entity created. " + sentence(entity.ErrNotAllowed.Error()); f.Message != want || f.Kind != "success" {
+			t.Errorf("flash = %+v", f)
+		}
+	})
+	t.Run("create with terms that cannot be saved is an error", func(t *testing.T) {
+		c := newContentRig(t)
+		c.a.deps.Content.Terms = termsNotSaved{c.terms}
+		f := saveFlashOf(t, c.post("/admin/entities", createForm(nil)))
+		if f.Message != "Entity created. The terms could not be saved." || f.Kind != "error" {
+			t.Errorf("flash = %+v", f)
+		}
+	})
 	t.Run("save by an editor: terms refused is an error", func(t *testing.T) {
 		c := newContentRig(t)
 		rec := c.do("POST", "/admin/entities/"+fid(11).String(), "editor-token", url.Values{"name": {"Alpha service"}, "slug": {"alpha"}, "status": {"published"},
@@ -127,6 +161,30 @@ func TestEntitySaveFlashKind(t *testing.T) {
 			t.Errorf("flash = %+v", f)
 		}
 	})
+}
+
+// statusFailing refuses every status change with err.
+type statusFailing struct {
+	EntityStore
+	err error
+}
+
+func (s statusFailing) UpdateEntityStatus(context.Context, uuid.UUID, *uuid.UUID, entity.EntityStatus) (*entity.Entity, error) {
+	return nil, s.err
+}
+
+// refusingUnpublish is not allowed to store a schedule.
+type refusingUnpublish struct{ *fakeUnpublish }
+
+func (refusingUnpublish) SetUnpublish(context.Context, uuid.UUID, time.Time, string) error {
+	return entity.ErrNotAllowed
+}
+
+// termsNotSaved cannot store an entity's terms.
+type termsNotSaved struct{ *fakeTerms }
+
+func (termsNotSaved) ReplaceEntityTerms(context.Context, uuid.UUID, []uuid.UUID) error {
+	return errors.New("no")
 }
 
 // failingAuthors cannot create an author.
