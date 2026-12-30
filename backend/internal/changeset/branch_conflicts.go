@@ -60,7 +60,10 @@ func (e *Engine) BranchConflicts(ctx context.Context, csID int64) ([]BranchConfl
 	if err != nil {
 		return nil, err
 	}
-	deleted := branchDeletedIDs(items)
+	clashes, err := urlClashes(ctx, tx, items, branchDeletedIDs(items))
+	if err != nil {
+		return nil, err
+	}
 	var out []BranchConflict
 	for _, it := range items {
 		c := BranchConflict{ItemID: it.ID, Kind: it.Kind, Key: it.TargetID}
@@ -79,11 +82,7 @@ func (e *Engine) BranchConflicts(ctx context.Context, csID int64) ([]BranchConfl
 		if changed[it.ID] {
 			c.Reasons = append(c.Reasons, ConflictTypeChanged)
 		}
-		clash, err := urlClash(ctx, tx, it, deleted)
-		if err != nil {
-			return nil, err
-		}
-		if clash != "" {
+		if clash := clashes[it.ID]; clash != "" {
 			c.Reasons = append(c.Reasons, ConflictURLTaken)
 			c.ClashID = clash
 		}
@@ -271,46 +270,68 @@ func branchDeletedIDs(items []BranchItem) []uuid.UUID {
 	return ids
 }
 
-// urlClash returns the id of the live entry that holds the slug an entity
-// upsert item claims, "" when none does. The predicate follows the unique
-// slug indexes and the und/language rule of the entity service.
-func urlClash(ctx context.Context, tx pgx.Tx, it BranchItem, deleted []uuid.UUID) (string, error) {
-	if it.Kind != KindEntity || it.Op != OpUpsert {
-		return "", nil
-	}
-	var p entityPayload
-	if err := decodePayload(it.Payload, &p); err != nil {
-		return "", nil //nolint:nilerr // an unreadable payload claims no URL
-	}
-	if p.Schema == "" || p.Slug == "" {
-		return "", nil
-	}
-	var self *uuid.UUID
-	if it.TargetID != "" {
-		id, err := uuid.Parse(it.TargetID)
-		if err != nil {
-			return "", nil //nolint:nilerr // not an entity id
+// urlClashes returns, by item id, the id of the live entry that holds the slug
+// an entity upsert item claims; items whose URL is free are left out. One query
+// covers every item. The predicate follows the unique slug indexes and the
+// und/language rule of the entity service.
+func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uuid.UUID) (map[int64]string, error) {
+	out := map[int64]string{}
+	var ords []int64
+	var schemas, slugs, locales []string
+	var selves, parents []*uuid.UUID
+	var nested []bool
+	for _, it := range items {
+		if it.Kind != KindEntity || it.Op != OpUpsert {
+			continue
 		}
-		self = &id
+		var p entityPayload
+		if err := decodePayload(it.Payload, &p); err != nil || p.Schema == "" || p.Slug == "" {
+			continue // an unreadable payload claims no URL
+		}
+		var self *uuid.UUID
+		if it.TargetID != "" {
+			id, err := uuid.Parse(it.TargetID)
+			if err != nil {
+				continue // not an entity id
+			}
+			self = &id
+		}
+		ords = append(ords, it.ID)
+		schemas, slugs, locales = append(schemas, p.Schema), append(slugs, p.Slug), append(locales, p.Locale)
+		selves, parents, nested = append(selves, self), append(parents, p.ParentID), append(nested, p.ParentKey != "")
 	}
-	var clash string
-	err := tx.QueryRow(ctx, `
-		SELECT e.id::text FROM public.hatamoto_entities e
-		JOIN public.hatamoto_entity_schemas s ON s.id = e.schema_id AND s.slug = $1
-		WHERE e.slug = $2 AND e.variant_key IS NULL
-		  AND ($3::uuid IS NULL OR e.id <> $3)
-		  AND NOT (e.id = ANY($4::uuid[]))
-		  AND (NOT e.slug_nested OR (NOT $5::bool AND COALESCE(e.parent_id, '00000000-0000-0000-0000-000000000000'::uuid)
-		                                              = COALESCE($6::uuid, '00000000-0000-0000-0000-000000000000'::uuid)))
-		  AND (e.locale = COALESCE(NULLIF($7::text, ''), public.hatamoto_site_language())
-		       OR (e.locale = 'und') <> (COALESCE(NULLIF($7::text, ''), public.hatamoto_site_language()) = 'und'))
-		LIMIT 1`,
-		p.Schema, p.Slug, self, deleted, p.ParentKey != "", p.ParentID, p.Locale).Scan(&clash)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
+	if len(ords) == 0 {
+		return out, nil
 	}
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT ON (c.ord) c.ord, e.id::text
+		FROM unnest($1::bigint[], $2::text[], $3::text[], $4::uuid[], $5::uuid[], $6::bool[], $7::text[])
+		     AS c(ord, schema, slug, self, parent, nested, locale)
+		JOIN public.hatamoto_entity_schemas s ON s.slug = c.schema
+		JOIN public.hatamoto_entities e ON e.schema_id = s.id AND e.slug = c.slug
+		WHERE e.variant_key IS NULL
+		  AND (c.self IS NULL OR e.id <> c.self)
+		  AND NOT (e.id = ANY(COALESCE($8::uuid[], '{}')))
+		  AND (NOT e.slug_nested OR (NOT c.nested AND COALESCE(e.parent_id, '00000000-0000-0000-0000-000000000000'::uuid)
+		                                              = COALESCE(c.parent, '00000000-0000-0000-0000-000000000000'::uuid)))
+		  AND (e.locale = COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language())
+		       OR (e.locale = 'und') <> (COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language()) = 'und'))
+		ORDER BY c.ord, e.id`,
+		ords, schemas, slugs, selves, parents, nested, locales, deleted)
 	if err != nil {
-		return "", fmt.Errorf("failed to check the URL: %w", err)
+		return nil, fmt.Errorf("failed to check the URLs: %w", err)
 	}
-	return clash, nil
+	defer rows.Close()
+	for rows.Next() {
+		var ord int64
+		var clash string
+		if err := rows.Scan(&ord, &clash); err != nil {
+			return nil, fmt.Errorf("failed to check the URLs: %w", err)
+		}
+		out[ord] = clash
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to check the URLs: %w", err)
+	}
+	return out, nil
 }

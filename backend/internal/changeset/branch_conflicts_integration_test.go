@@ -3,10 +3,13 @@
 package changeset
 
 import (
+	"context"
+	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // branchConflictFor returns the conflict of the item with the key, or nil.
@@ -172,5 +175,52 @@ func TestBranchConflictsSettingsKey(t *testing.T) {
 	}
 	if len(list) != 1 || list[0].Key != site || !f.hasReason(&list[0], ConflictLiveChanged) {
 		t.Fatalf("conflicts = %+v, want only %s live_changed", list, site)
+	}
+}
+
+// countingTx counts the queries that go through it.
+type countingTx struct {
+	pgx.Tx
+	queries int
+}
+
+func (c *countingTx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	c.queries++
+	return c.Tx.Query(ctx, sql, args...)
+}
+
+func (c *countingTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	c.queries++
+	return c.Tx.QueryRow(ctx, sql, args...)
+}
+
+func TestBranchURLClashesIsOneQuery(t *testing.T) {
+	f := newFixture(t)
+	slug := "many-" + f.tag
+	taken := f.liveEntity(slug)
+	var items []BranchItem
+	for i := 0; i < 30; i++ {
+		s := fmt.Sprintf("free-%d-%s", i, f.tag)
+		if i == 7 {
+			s = slug
+		}
+		it := f.newEntryItem(fmt.Sprintf("n-%d", i), s, "en")
+		items = append(items, BranchItem{ID: int64(i + 1), Kind: it.Kind, Op: it.Op, Payload: it.Payload})
+	}
+	tx, err := f.db.Pool().Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(f.ctx) //nolint:errcheck // read only
+	ct := &countingTx{Tx: tx}
+	got, err := urlClashes(f.ctx, ct, items, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ct.queries != 1 {
+		t.Errorf("%d queries for 30 items, want 1", ct.queries)
+	}
+	if len(got) != 1 || got[8] != taken {
+		t.Errorf("clashes = %v, want only item 8 clashing with %s", got, taken)
 	}
 }
