@@ -72,6 +72,14 @@ func (r reviewerAdapter) Stages(ctx context.Context, items []changeset.BranchIte
 	return r.srv.reviewFlow.BranchStages(ctx, items)
 }
 
+// Gated is how many entity items need review; none when review is not set up.
+func (r reviewerAdapter) Gated(ctx context.Context, items []changeset.BranchItem) (int, error) {
+	if r.srv.reviewFlow == nil {
+		return 0, nil
+	}
+	return r.srv.reviewFlow.BranchGated(ctx, items)
+}
+
 // MayDecide checks that the signed-in person may decide the stage of group for every entity item.
 func (r reviewerAdapter) MayDecide(ctx context.Context, group string, items []changeset.BranchItem) error {
 	if r.srv.reviewFlow == nil {

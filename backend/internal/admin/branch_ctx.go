@@ -67,6 +67,8 @@ type BranchService interface {
 	Withdraw(ctx context.Context, id uuid.UUID, by branch.Actor) error
 	// ReviewPlan is the review chain a merge by the signed-in person needs now; empty when it merges directly.
 	ReviewPlan(ctx context.Context, id uuid.UUID) ([]changeset.StageSpec, error)
+	// ReviewGated is how many entity items of the branch that plan covers; 0 when none need review.
+	ReviewGated(ctx context.Context, id uuid.UUID) (int, error)
 	// ReviewState is the requester, stages and decisions of the branch's review.
 	ReviewState(ctx context.Context, id uuid.UUID) (changeset.BranchReviewRow, error)
 	// SetSessionBranch sets the branch of an admin session; nil means the live site.

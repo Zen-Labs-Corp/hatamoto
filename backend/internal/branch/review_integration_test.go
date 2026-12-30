@@ -27,6 +27,17 @@ func (r fakeReviewer) Stages(_ context.Context, items []changeset.BranchItem) ([
 	return nil, nil
 }
 
+// Gated counts the entity items.
+func (r fakeReviewer) Gated(_ context.Context, items []changeset.BranchItem) (int, error) {
+	n := 0
+	for _, it := range items {
+		if it.Kind == changeset.KindEntity {
+			n++
+		}
+	}
+	return n, nil
+}
+
 // MayDecide lets everyone decide.
 func (fakeReviewer) MayDecide(context.Context, string, []changeset.BranchItem) error { return nil }
 

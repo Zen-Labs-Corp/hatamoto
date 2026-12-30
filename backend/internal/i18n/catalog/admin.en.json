@@ -535,16 +535,27 @@
       "text": "Discard this branch?"
     },
     {
-      "id": "admin.branch.dlg_merge_counts",
-      "text": "This puts {counts} live."
+      "id": "admin.branch.dlg_merge_lead",
+      "text": "Branch {name} changes live:"
     },
     {
       "id": "admin.branch.dlg_merge_title",
       "text": "Merge {name} into live?"
     },
     {
-      "id": "admin.branch.dlg_review_body",
-      "text": "The changes go to the reviewers as one request. Nothing goes live until it is approved."
+      "id": "admin.branch.dlg_review_count",
+      "text": "Review is on for {n} pages in this branch.",
+      "plural": {
+        "one": "Review is on for {n} page in this branch."
+      }
+    },
+    {
+      "id": "admin.branch.dlg_review_merges",
+      "text": "It merges when it is approved."
+    },
+    {
+      "id": "admin.branch.dlg_review_one",
+      "text": "This sends one review request for the whole branch."
     },
     {
       "id": "admin.branch.dlg_review_title",

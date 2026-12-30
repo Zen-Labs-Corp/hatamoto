@@ -52,6 +52,7 @@ type fakeBranches struct {
 	lastCheck changeset.BranchItemCheck
 	// reviewPlan is what ReviewPlan returns; reviewState what ReviewState returns; undoKept is UndoPreview's kept count.
 	reviewPlan  []changeset.StageSpec
+	reviewGated int
 	reviewState changeset.BranchReviewRow
 	undoKept    int
 	// calls records the review and merge calls in order, as "merge", "approve:<comment>" and so on.
@@ -484,6 +485,13 @@ func (f *fakeBranches) ReviewPlan(context.Context, uuid.UUID) ([]changeset.Stage
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.reviewPlan, nil
+}
+
+// ReviewGated returns the fake's reviewGated.
+func (f *fakeBranches) ReviewGated(context.Context, uuid.UUID) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.reviewGated, nil
 }
 
 // ReviewState returns the fake's reviewState.

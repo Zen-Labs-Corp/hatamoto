@@ -50,6 +50,9 @@ func TestBranchStagesUnion(t *testing.T) {
 	if got, err := f.BranchStages(session("editor"), []changeset.BranchItem{menu}); err != nil || got != nil {
 		t.Fatalf("menu alone = %v, %v; want none", got, err)
 	}
+	if n, err := f.BranchGated(session("editor"), []changeset.BranchItem{live, menu, fresh}); err != nil || n != 2 {
+		t.Fatalf("gated = %d, %v; want 2 entity items", n, err)
+	}
 }
 
 // goneEntities answers every read as a live entry that was deleted.

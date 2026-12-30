@@ -62,6 +62,18 @@ func (s *Store) ReviewPlan(ctx context.Context, id uuid.UUID) ([]changeset.Stage
 	return s.Review.Stages(ctx, items)
 }
 
+// ReviewGated is how many entity items of the branch need review for the signed-in person now.
+func (s *Store) ReviewGated(ctx context.Context, id uuid.UUID) (int, error) {
+	if s.Review == nil {
+		return 0, nil
+	}
+	items, err := s.Items(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	return s.Review.Gated(ctx, items)
+}
+
 // ReviewState is the requester, stages and decisions of a branch's review (Engine.BranchReview on its changeset).
 func (s *Store) ReviewState(ctx context.Context, id uuid.UUID) (changeset.BranchReviewRow, error) {
 	b, err := s.Get(ctx, id)

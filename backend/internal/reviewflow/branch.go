@@ -21,28 +21,44 @@ import (
 // reviewstate.StagesFor gives each entity item for the signed-in requester. Other kinds add none.
 // Without a subject, or with review off and no policy, it returns none.
 func (f *Flow) BranchStages(ctx context.Context, items []changeset.BranchItem) ([]changeset.StageSpec, error) {
+	out, _, err := f.branchChain(ctx, items)
+	return out, err
+}
+
+// BranchGated is the number of entity items of a branch that need review for the signed-in requester.
+func (f *Flow) BranchGated(ctx context.Context, items []changeset.BranchItem) (int, error) {
+	_, n, err := f.branchChain(ctx, items)
+	return n, err
+}
+
+// branchChain is the review chain of items and how many entity items asked for a stage.
+func (f *Flow) branchChain(ctx context.Context, items []changeset.BranchItem) ([]changeset.StageSpec, int, error) {
 	s, ok := authzctx.From(ctx)
 	if !ok {
-		return nil, nil
+		return nil, 0, nil
 	}
 	on, err := f.Switch.ReviewEnabled(ctx)
 	if errors.Is(err, siteconfig.ErrNotConfigured) {
 		on, err = false, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to read the review switch: %w", err)
+		return nil, 0, fmt.Errorf("failed to read the review switch: %w", err)
 	}
 	if !on && !reviewstate.Registered() {
-		return nil, nil
+		return nil, 0, nil
 	}
 	var out []changeset.StageSpec
+	gated := 0
 	for _, it := range items {
 		if it.Kind != changeset.KindEntity {
 			continue
 		}
 		stages, err := f.itemStages(ctx, s, on, it)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
+		}
+		if len(stages) > 0 {
+			gated++
 		}
 		for _, st := range stages {
 			spec := changeset.StageSpec{Name: st.Name, Group: st.Group}
@@ -51,7 +67,7 @@ func (f *Flow) BranchStages(ctx context.Context, items []changeset.BranchItem) (
 			}
 		}
 	}
-	return out, nil
+	return out, gated, nil
 }
 
 // branchPayload is the part of an entity item the review chain reads.

@@ -32,11 +32,13 @@ var (
 	msgBranchNoteInReview  = i18n.AM("admin.branch.note_in_review", "In review: stage {n} of {total} ({name})")
 
 	msgBranchDlgMergeTitle   = i18n.AM("admin.branch.dlg_merge_title", "Merge {name} into live?")
-	msgBranchDlgMergeCounts  = i18n.AM("admin.branch.dlg_merge_counts", "This puts {counts} live.")
+	msgBranchDlgMergeLead    = i18n.AM("admin.branch.dlg_merge_lead", "Branch {name} changes live:")
 	msgBranchDlgAlso         = i18n.AM("admin.branch.dlg_also_pages", "Pages that use changed entries also change: {n}")
 	msgBranchDlgUndoDays     = i18n.AM("admin.branch.dlg_undo_days", "You can undo this for 30 days.")
 	msgBranchDlgReviewTitle  = i18n.AM("admin.branch.dlg_review_title", "Send {name} for review?")
-	msgBranchDlgReviewBody   = i18n.AM("admin.branch.dlg_review_body", "The changes go to the reviewers as one request. Nothing goes live until it is approved.")
+	msgBranchDlgReviewCount  = i18n.AP("admin.branch.dlg_review_count", "Review is on for {n} pages in this branch.", "one", "Review is on for {n} page in this branch.")
+	msgBranchDlgReviewOne    = i18n.AM("admin.branch.dlg_review_one", "This sends one review request for the whole branch.")
+	msgBranchDlgReviewMerges = i18n.AM("admin.branch.dlg_review_merges", "It merges when it is approved.")
 	msgBranchDlgApproveTitle = i18n.AM("admin.branch.dlg_approve_title", "Approve {name}?")
 	msgBranchDlgApproveLast  = i18n.AM("admin.branch.dlg_approve_last", "This is the last stage. Approving merges the branch into live.")
 	msgBranchDlgApproveMore  = i18n.AM("admin.branch.dlg_approve_more", "Approving passes the request to the next stage.")
@@ -172,10 +174,15 @@ func (a *Admin) branchActions(r *http.Request, b *branch.Branch, items []changes
 		}
 		switch {
 		case len(stages) > 0:
-			dialog("branch-review", l.T(msgBranchDlgReviewTitle, name), l.T(msgBranchSendReview), "primary", "/review", false, l.T(msgBranchDlgReviewBody))
+			gated, err := a.deps.Branches.ReviewGated(ctx, b.ID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to count the gated entries of the branch: %w", err)
+			}
+			dialog("branch-review", l.T(msgBranchDlgReviewTitle, name), l.T(msgBranchSendReview), "primary", "/review", false,
+				l.Plural(msgBranchDlgReviewCount, gated, i18n.Arg{Name: "n", Value: strconv.Itoa(gated)}), l.T(msgBranchDlgReviewOne), l.T(msgBranchDlgReviewMerges))
 			out.Review = button(msgBranchSendReview, "branch-review", conflictReason)
 		case canMerge:
-			lines := []string{l.T(msgBranchDlgMergeCounts, i18n.Arg{Name: "counts", Value: branchKindCounts(l, items)})}
+			lines := []string{l.T(msgBranchDlgMergeLead, name), branchKindCounts(l, items)}
 			if n := branchAlsoPages(groups); n > 0 {
 				lines = append(lines, l.T(msgBranchDlgAlso, i18n.Arg{Name: "n", Value: strconv.Itoa(n)}))
 			}

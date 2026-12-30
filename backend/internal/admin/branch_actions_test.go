@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -89,7 +90,7 @@ func TestBranchActionsOwnerOpen(t *testing.T) {
 	}
 	d := actionDialog(t, got, got.Merge.DialogID)
 	lines := strings.Join(d.Lines, "\n")
-	for _, want := range []string{"2 pages, 1 menu, 1 redirect, 1 theme setting, 1 site setting", "You can undo this for 30 days."} {
+	for _, want := range []string{"Branch " + b.Name + " changes live:", "2 pages, 1 menu, 1 redirect, 1 theme setting, 1 site setting", "You can undo this for 30 days."} {
 		if !strings.Contains(lines, want) {
 			t.Errorf("merge dialog %q lacks %q", lines, want)
 		}
@@ -121,9 +122,14 @@ func TestBranchActionsEditorNoReview(t *testing.T) {
 func TestBranchActionsEditorReview(t *testing.T) {
 	c, fake, b, _ := conflictRig(t)
 	fake.reviewPlan = []changeset.StageSpec{{Name: "Review", Group: "reviewers"}}
+	fake.reviewGated = 3
 	got := actionsFor(t, c, fake, b, c.editor, 0)
 	if got.Review == nil || got.Review.Label != "Send for review" || got.Review.Disabled || got.Merge != nil {
 		t.Fatalf("actions = %+v, want Send for review and no Merge", got)
+	}
+	want := []string{"Review is on for 3 pages in this branch.", "This sends one review request for the whole branch.", "It merges when it is approved."}
+	if d := actionDialog(t, got, got.Review.DialogID); !slices.Equal(d.Lines, want) {
+		t.Errorf("review dialog lines = %q, want %q", d.Lines, want)
 	}
 }
 

@@ -36,6 +36,8 @@ func (s *Store) eng() mergeEngine {
 type Reviewer interface {
 	// Stages is the review chain the signed-in person's changes need; empty means none.
 	Stages(ctx context.Context, items []changeset.BranchItem) ([]changeset.StageSpec, error)
+	// Gated is how many entity items of the branch need review; 0 means none.
+	Gated(ctx context.Context, items []changeset.BranchItem) (int, error)
 	// MayDecide checks that the signed-in person may decide a stage of group for every item.
 	MayDecide(ctx context.Context, group string, items []changeset.BranchItem) error
 }
