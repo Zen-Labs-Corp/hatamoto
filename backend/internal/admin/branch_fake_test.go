@@ -34,6 +34,8 @@ type fakeBranches struct {
 	// conflicts is what Conflicts returns per branch; conflictDelay makes it wait (honouring ctx) first.
 	conflicts     map[uuid.UUID][]changeset.BranchConflict
 	conflictDelay time.Duration
+	// conflictCalls lists the branches Conflicts was asked about.
+	conflictCalls []uuid.UUID
 	rebases       []rebaseCall
 	// liveSettings is the live value LiveSetting returns by "kind:target".
 	liveSettings map[string]jsontext.Value
@@ -193,6 +195,7 @@ func (f *fakeBranches) Drop(_ context.Context, id uuid.UUID, kind changeset.Kind
 func (f *fakeBranches) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.BranchConflict, error) {
 	f.mu.Lock()
 	delay, list := f.conflictDelay, f.conflicts[id]
+	f.conflictCalls = append(f.conflictCalls, id)
 	f.mu.Unlock()
 	if delay > 0 {
 		select {

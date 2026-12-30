@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -234,4 +235,47 @@ func TestBranchMergeDisabledWithReason(t *testing.T) {
 	}
 	fake.conflicts[b.ID] = []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Key: fid(12).String(), Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
 	has(t, page(), `Resolve 1 conflict first`, `Keep branch`, `Take live`)
+}
+
+// listWithConflicts is a fake with branches A (1 conflict), B (none) and C (merged, with a conflict set that must never be read).
+func listWithConflicts() (fake *fakeBranches, a, b, c *branch.Branch) {
+	fake, a = newFakeBranches("Alpha")
+	b = &branch.Branch{ID: uuid.New(), Name: "Bravo", Status: branch.StatusOpen, ChangesetID: 2}
+	c = &branch.Branch{ID: uuid.New(), Name: "Charlie", Status: branch.StatusMerged, ChangesetID: 3}
+	fake.branches[b.ID], fake.branches[c.ID] = b, c
+	one := []changeset.BranchConflict{{ItemID: 1, Kind: changeset.KindEntity, Reasons: []changeset.ConflictReason{changeset.ConflictLiveChanged}}}
+	fake.conflicts[a.ID], fake.conflicts[c.ID] = one, one
+	return fake, a, b, c
+}
+
+func TestBranchListConflictCount(t *testing.T) {
+	fake, a, b, c := listWithConflicts()
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	list, _ := fake.List(context.Background(), true)
+	got := g.a.branchConflictCounts(context.Background(), list)
+	if got[a.ID] != "1" || got[b.ID] != "0" {
+		t.Errorf("counts = %v, want Alpha 1 and Bravo 0", got)
+	}
+	if _, ok := got[c.ID]; ok {
+		t.Error("a merged branch has a count")
+	}
+	for _, id := range fake.conflictCalls {
+		if id == c.ID {
+			t.Error("Conflicts was called for a merged branch")
+		}
+	}
+	body := g.do(http.MethodGet, "/admin/branches?closed=1", "editor-token", nil, nil).Body.String()
+	has(t, body, `<a href="/admin/branches/`+a.ID.String()+`">1</a>`, ">Conflicts<")
+}
+
+func TestBranchListConflictBudget(t *testing.T) {
+	fake, a, _, _ := listWithConflicts()
+	fake.conflictDelay = 2 * time.Second
+	g := newRig(t, func(d *Deps) { d.Branches = fake })
+	start := time.Now()
+	rec := g.do(http.MethodGet, "/admin/branches", "editor-token", nil, nil)
+	if took := time.Since(start); took > 1500*time.Millisecond {
+		t.Errorf("the list took %v, want it to stop waiting after the 500 ms budget", took)
+	}
+	has(t, rec.Body.String(), `<a href="/admin/branches/`+a.ID.String()+`">?</a>`)
 }

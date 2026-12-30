@@ -40,6 +40,7 @@ var (
 	msgBranchColName       = i18n.AM("admin.branch.col_name", "Name")
 	msgBranchColOwner      = i18n.AM("admin.branch.col_owner", "Owner")
 	msgBranchColChanges    = i18n.AM("admin.branch.col_changes", "Changes")
+	msgBranchColConflicts  = i18n.AM("admin.branch.col_conflicts", "Conflicts")
 	msgBranchColStatus     = i18n.AM("admin.branch.col_status", "Status")
 	msgBranchEmptyTitle    = i18n.AM("admin.branch.empty_title", "No branches")
 	msgBranchEmptyBody     = i18n.AM("admin.branch.empty_body", "A branch holds changes away from the live site until they are merged. Create one to start.")
@@ -134,14 +135,23 @@ func (a *Admin) renderBranches(w http.ResponseWriter, r *http.Request, status in
 		ID: "branches", Caption: a.T(r, msgBranchTableCap), BaseURL: a.adminPath + "/branches", CSRF: csrfToken(r.Context()),
 		Columns: []ui.Col{
 			{Key: "name", Label: a.T(r, msgBranchColName)}, {Key: "owner", Label: a.T(r, msgBranchColOwner)},
-			{Key: "changes", Label: a.T(r, msgBranchColChanges), Align: "right"}, {Key: "status", Label: a.T(r, msgBranchColStatus)},
+			{Key: "changes", Label: a.T(r, msgBranchColChanges), Align: "right"},
+			{Key: "conflicts", Label: a.T(r, msgBranchColConflicts), Align: "right"}, {Key: "status", Label: a.T(r, msgBranchColStatus)},
 		},
 		Empty: ui.Empty{Icon: "layers", Title: a.T(r, msgBranchEmptyTitle), Body: a.T(r, msgBranchEmptyBody)},
 	}
+	counts := a.branchConflictCounts(r.Context(), list)
 	for _, b := range list {
+		conflicts := ui.Cell{}
+		if text, ok := counts[b.ID]; ok {
+			conflicts.Text = text
+			if text != "0" {
+				conflicts.Link = a.adminPath + "/branches/" + b.ID.String()
+			}
+		}
 		t.Rows = append(t.Rows, ui.Row{ID: b.ID.String(), Label: b.Name, Cells: []ui.Cell{
 			{Text: b.Name, Link: a.adminPath + "/branches/" + b.ID.String()}, {Text: b.OwnerName},
-			{Text: strconv.Itoa(b.Changes)}, {Badge: a.branchStatusBadge(r, b.Status)},
+			{Text: strconv.Itoa(b.Changes)}, conflicts, {Badge: a.branchStatusBadge(r, b.Status)},
 		}})
 	}
 	p := branchesPage{Table: t, ShowClosed: closed, Name: name, Error: errText, NameError: errText,

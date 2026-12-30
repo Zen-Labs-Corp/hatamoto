@@ -317,6 +317,10 @@
       "text": "Changes"
     },
     {
+      "id": "admin.branch.col_conflicts",
+      "text": "Conflicts"
+    },
+    {
       "id": "admin.branch.col_field",
       "text": "Field"
     },
