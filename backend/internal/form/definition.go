@@ -153,6 +153,13 @@ func ValidateDefinition(fields []FormField) DefinitionErrors {
 		if f.Type == FieldTypeFile {
 			checkFileSpec(f, bad)
 		}
+		if f.Autocomplete != "" {
+			if !autocompleteType(f.Type) {
+				bad("This field type has no autofill")
+			} else if m := autocompleteProblem(f.Autocomplete); m != "" {
+				bad(m)
+			}
+		}
 		if f.Link != "" && !validConsentLink(f.Link) {
 			bad("Use a link starting with / or http(s)://")
 		}
