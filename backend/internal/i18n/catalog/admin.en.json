@@ -11636,6 +11636,25 @@
       }
     },
     {
+      "id": "admin.share.json_open_fail",
+      "text": "The preview could not be opened."
+    },
+    {
+      "id": "admin.share.json_published",
+      "text": "A published page has no draft preview."
+    },
+    {
+      "id": "admin.share.json_sign_in",
+      "text": "Sign in again to preview."
+    },
+    {
+      "id": "admin.share.json_too_many",
+      "text": "This page already has {n} active preview links. Revoke one under More {sep} Share preview.",
+      "plural": {
+        "one": "This page already has {n} active preview link. Revoke one under More {sep} Share preview."
+      }
+    },
+    {
       "id": "admin.share.lifetime_legend",
       "text": "How long the link works"
     },

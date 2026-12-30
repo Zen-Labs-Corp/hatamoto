@@ -55,6 +55,10 @@ var (
 	msgShareRevokeConfirm  = i18n.AM("admin.share.revoke_confirm", "Anyone using this link loses access straight away.")
 	msgShareRevokeLink     = i18n.AM("admin.share.revoke_link", "Revoke link")
 	msgShareTitle          = i18n.AM("admin.share.title", "Share a preview of {name}")
+	msgShareJSONPublished  = i18n.AM("admin.share.json_published", "A published page has no draft preview.")
+	msgShareJSONSignIn     = i18n.AM("admin.share.json_sign_in", "Sign in again to preview.")
+	msgShareJSONOpenFail   = i18n.AM("admin.share.json_open_fail", "The preview could not be opened.")
+	msgShareJSONTooMany    = i18n.AP("admin.share.json_too_many", "This page already has {n} active preview links. Revoke one under More {sep} Share preview.", "one", "This page already has {n} active preview link. Revoke one under More {sep} Share preview.")
 )
 
 // shareLifetimes are the lifetimes on offer, in display order. Unit is the
@@ -153,17 +157,17 @@ func (a *Admin) handlePreviewLink(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	if e.Status == entity.StatusPublished {
-		jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "A published page has no draft preview.", "code": "published"})
+		jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": a.T(r, msgShareJSONPublished), "code": "published"})
 		return
 	}
 	u, actor := userFrom(r.Context()), actorID(r)
 	if u == nil || actor == nil {
-		jsonx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "Sign in again to preview."})
+		jsonx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": a.T(r, msgShareJSONSignIn)})
 		return
 	}
 	fail := func(err error) {
 		a.logger().Error("admin: editor preview link", "err", err)
-		jsonx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "The preview could not be opened."})
+		jsonx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": a.T(r, msgShareJSONOpenFail)})
 	}
 	name := u.Name + editorPreviewSuffix
 	n, err := a.deps.Content.PreviewLinks.RevokeCreated(r.Context(), e.ID, *actor, name)
@@ -177,7 +181,7 @@ func (a *Admin) handlePreviewLink(w http.ResponseWriter, r *http.Request) {
 	tok, l, err := a.deps.Content.PreviewLinks.Create(r.Context(), e.ID, actor, name, previewlink.Min)
 	switch {
 	case errors.Is(err, previewlink.ErrTooMany):
-		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "This page already has 10 active preview links. Revoke one under More > Share preview.", "code": "too_many"})
+		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": a.requestLocalizer(r).Plural(msgShareJSONTooMany, previewlink.MaxActive, i18n.A("sep", ">")), "code": "too_many"})
 		return
 	case err != nil:
 		fail(err)

@@ -8,6 +8,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/previewlink"
 )
 
@@ -80,5 +81,38 @@ func TestShareErrorsFollowUserLanguage(t *testing.T) {
 	}
 	if f := saveFlashOf(t, rec); f.Message != P("The link no longer works.") {
 		t.Errorf("flash = %q", f.Message)
+	}
+}
+
+type previewJSON struct {
+	Error string `json:"error"`
+	Code  string `json:"code"`
+}
+
+func TestEditorPreviewLinkFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+
+	fl := &fakeLinks{max: 1}
+	c, _ := pseudoEditorRig(t, func(c *contentRig) { c.rig.a.deps.Content.PreviewLinks = fl })
+	path := func(n int) string { return "/admin/entities/" + fid(n).String() + "/builder/preview-link" }
+	mint := func(p string) (int, previewJSON) {
+		rec := c.rig.postJSON(p, "owner-token", `{}`, nil)
+		var got previewJSON
+		if err := jsonx.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatalf("%s: %v", rec.Body, err)
+		}
+		return rec.Code, got
+	}
+
+	if code, got := mint(path(11)); code != 409 || got.Code != "published" || got.Error != P("A published page has no draft preview.") {
+		t.Errorf("published: %d %+v", code, got)
+	}
+	// Another person's live link fills the one slot the fake allows.
+	fl.links = []previewlink.Link{{ID: fid(90), EntityID: fid(12), Tail: "abcd", CreatedByName: "Someone"}}
+	code, got := mint(path(12))
+	want := i18n.Format(P("This page already has {n} active preview links. Revoke one under More {sep} Share preview."), i18n.N(previewlink.MaxActive), i18n.A("sep", ">"))
+	if code != 422 || got.Code != "too_many" || got.Error != want {
+		t.Errorf("too many: %d %+v, want %q", code, got, want)
 	}
 }
