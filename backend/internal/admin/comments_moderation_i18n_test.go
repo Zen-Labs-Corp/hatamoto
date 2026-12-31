@@ -88,6 +88,7 @@ func TestCommentsQueueFollowsUserLanguage(t *testing.T) {
 	wantRaw(t, english, `<p class="hm-muted">Held: surge mode · score 4</p>`)
 	wantRaw(t, english, `hm-col-title">Unnamed<p class="hm-muted">No name`)
 	wantRaw(t, english, `<span class="hm-table__sub">1 approved</span>`)
+	wantRaw(t, english, `aria-label="comment by Unnamed"`)
 	if strings.Contains(english, P("Comments")) {
 		t.Error("English page holds pseudo text")
 	}
@@ -133,6 +134,46 @@ func TestCommentsQueueFollowsUserLanguage(t *testing.T) {
 		t.Fatalf("no service = %d", rec.Code)
 	}
 	wantRaw(t, rec.Body.String(), P("Comments is not available on this server."))
+}
+
+func TestCommentsSingleRowCountUsesOneForm(t *testing.T) {
+	t.Parallel()
+
+	pl := pseudoL(t)
+	one := func() *fakeComments { return &fakeComments{rows: modRows()[:1]} }
+	p := newCommentsRig(t, one())
+	pseudoDefault(t, p.rig)
+	en := newCommentsRig(t, one())
+
+	wantRaw(t, modGet(t, p, "owner-token", "/admin/comments"), `role="status">`, pl.Plural(msgCommentsOnPage, 1, i18n.A("n", "1")), `</p>`)
+	wantRaw(t, modGet(t, en, "owner-token", "/admin/comments"), `role="status">1 comment on this page</p>`)
+}
+
+func TestHeldWhyShapesFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+
+	pl := pseudoL(t)
+	P := i18ntest.Pseudo
+	for _, tc := range []struct {
+		name    string
+		row     CommentRow
+		english string
+		pseudo  string
+	}{
+		{"reasons", CommentRow{Status: "pending", Reasons: []string{"surge mode"}}, "Held: surge mode",
+			pl.T(msgCommentsHeldReasons, i18n.A("reasons", P("surge mode")))},
+		{"reasons and score", CommentRow{Status: "pending", Reasons: []string{"surge mode"}, Score: 4}, "Held: surge mode · score 4",
+			pl.T(msgCommentsHeldReasonsScore, i18n.A("reasons", P("surge mode")), i18n.A("score", "4"))},
+		{"score only", CommentRow{Status: "pending", Score: 4}, "Held · score 4",
+			pl.T(msgCommentsHeldScore, i18n.A("score", "4"))},
+	} {
+		if got := heldWhy(adminEnglish(), tc.row); got != tc.english {
+			t.Errorf("%s: English = %q, want %q", tc.name, got, tc.english)
+		}
+		if got := heldWhy(pl, tc.row); got != tc.pseudo {
+			t.Errorf("%s: pseudo = %q, want %q", tc.name, got, tc.pseudo)
+		}
+	}
 }
 
 func TestCommentPagesFollowUserLanguage(t *testing.T) {
