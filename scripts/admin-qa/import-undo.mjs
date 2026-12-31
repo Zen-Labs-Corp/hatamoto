@@ -29,6 +29,9 @@ const made = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f01";
 const edited = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f02";
 const redirect = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f03";
 const logo = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f04";
+const banner = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f05";
+const bannerPage = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f06";
+const menuId = "7b3c9a10-2d4e-4f6a-8b1c-0a1b2c3d4f07";
 
 const result = (id) => JSON.stringify({ run_id: id, created: 2, site_mode: "empty" });
 const seedRun = (id, state, extra = "") =>
@@ -53,17 +56,33 @@ for (const [id, slug, name, version] of [[made, "undo-qa-made", "Imported page",
   );
 }
 psql("-c", `INSERT INTO hatamoto_redirects (id, source_path, target_url) VALUES ('${redirect}', '/undo-qa-old', '/undo-qa-made') ON CONFLICT DO NOTHING`);
+// A media file the import created, now used by a page the import did not write (a media ask row), and a
+// menu that took the "primary" location from another menu (the menu locations card).
+psql(
+  "-c",
+  `INSERT INTO hatamoto_media (id, filename, original_filename, mime_type, file_size, storage_path, public_url)
+   VALUES ('${banner}', 'undo-qa-banner.png', 'undo-qa-banner.png', 'image/png', 10, 'undo-qa-banner.png', '/media/undo-qa-banner.png') ON CONFLICT DO NOTHING`,
+);
+psql(
+  "-c",
+  `INSERT INTO hatamoto_entities (id, schema_id, name, slug, status, attributes, published_at, version)
+   SELECT '${bannerPage}', id, 'Page with the banner', 'undo-qa-banner-page', 'published', '{"body":"undo-qa-banner"}', now(), 1
+   FROM hatamoto_entity_schemas WHERE slug = 'page' ON CONFLICT DO NOTHING`,
+);
+psql("-c", `INSERT INTO hatamoto_menus (id, name, slug) VALUES ('${menuId}', 'Imported main menu', 'undo-qa-menu') ON CONFLICT DO NOTHING`);
 const ledger = (kind, target, action, label, extra) =>
   psql(
     "-c",
-    `INSERT INTO hatamoto_import_ledger (run_id, kind, target, action, label, before_version, after_version, before_at, after_at)
-     VALUES ('${ready}', '${kind}', '${target}', '${action}', '${label}', ${extra.before}, ${extra.after}, now() - interval '1 hour', ${extra.at || "now() - interval '30 minutes'"})
+    `INSERT INTO hatamoto_import_ledger (run_id, kind, target, action, label, before_version, after_version, before_at, after_at, before)
+     VALUES ('${ready}', '${kind}', '${target}', '${action}', '${label}', ${extra.before}, ${extra.after}, now() - interval '1 hour', ${extra.at || "now() - interval '30 minutes'"}, '${extra.json || "{}"}'::jsonb)
      ON CONFLICT DO NOTHING`,
   );
 ledger("entity", made, "created", "Imported page", { before: "NULL", after: 1 });
 ledger("entity", edited, "created", "Imported page I edited", { before: "NULL", after: 1 });
 ledger("redirect", redirect, "changed", "/undo-qa-old", { before: "NULL", after: "NULL", at: "now() + interval '1 minute'" });
 ledger("media", logo, "reused", "logo.png", { before: "NULL", after: "NULL" });
+ledger("media", banner, "created", "undo-qa-banner.png", { before: "NULL", after: "NULL" });
+ledger("menu", menuId, "changed", "Imported main menu", { before: "NULL", after: "NULL", json: '{"location":"primary"}' });
 
 const b = await launch("chromium");
 const errors = [];
@@ -88,7 +107,13 @@ for (const width of [1440, 390]) {
   check((await p.locator("h1").first().innerText()).includes("Undo import"), `${width}: the preview opens`);
   check(text.includes("To delete") && text.includes("To restore") && text.includes("Edited since"), `${width}: counts are shown`);
   check(text.includes("Imported page I edited"), `${width}: the page edited since is listed`);
-  check((await p.locator('input[name^="undo-"][value=""]:checked').count()) === 1, `${width}: Keep my edit is the default`);
+  check((await p.locator('#undo-ask').innerText()).includes("undo-qa-banner.png"), `${width}: the media ask row is listed`);
+  check((await p.locator("#undo-locations").innerText()).includes("primary"), `${width}: the menu locations card names the location`);
+  check(((await p.locator("#undo-ask").innerText()).match(/edited since the import/gi) || []).length <= 2, `${width}: "edited since the import" is not repeated per row`);
+  const widths = await p.evaluate(() => [".hm-table__scroll", "#undo-ask", "#undo-blocked", "#undo-not", "#undo-locations"].map((s) => Math.round(document.querySelector(s)?.getBoundingClientRect().width ?? -1)));
+  check(widths.slice(1).every((w) => Math.abs(w - widths[0]) <= 2), `${width}: the cards share the width`, widths.join(","));
+  check(await p.locator("#undo-ask legend").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().right <= e.closest(".hm-card").getBoundingClientRect().right)), `${width}: the choice labels are not clipped`);
+  check((await p.locator('input[name^="undo-"][value=""]:checked').count()) === 2, `${width}: Keep my edit is the default`);
   check((await p.locator(`input[name^="undo-"][value="entity:${edited}"]`).count()) === 1, `${width}: the Undo it choice names the row`);
   await p.locator('input[name^="undo-"][value=""]').first().focus();
   check((await p.evaluate(() => document.activeElement?.name)).startsWith("undo-"), `${width}: the choice takes keyboard focus`);
@@ -106,6 +131,7 @@ for (const width of [1440, 390]) {
   await p.goto(url(undone), { waitUntil: "load" });
   const done = await p.locator("#import-undo").innerText().catch(() => "");
   check(done.includes("Undone on") && (await p.locator(`a[href$="/${undone}/undo"]`).count()) === 0, `${width}: an undone import shows when and no Undo`, done.slice(0, 80));
+  await shot(p, `import-undo-report-undone-${width}.png`);
   const again = await p.goto(url(undone, "/undo"), { waitUntil: "load" });
   check(again.status() === 409, `${width}: the undone import's undo page answers 409`, `${again.status()}`);
   await shot(p, `import-undo-undone-${width}.png`);

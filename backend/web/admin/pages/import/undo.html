@@ -5,15 +5,14 @@
 <thead><tr><th scope="col">Kind</th><th scope="col">Deleted</th><th scope="col">Restored</th></tr></thead>
 <tbody>{{range .Counts}}<tr><th scope="row" class="hm-table__rowhead">{{.Kind}}</th><td data-label="Deleted">{{.Delete}}</td><td data-label="Restored">{{.Restore}}</td></tr>{{end}}</tbody></table></div>
 {{else}}{{template "hm/callout" (dict "Kind" "info" "Title" "Nothing to delete or restore" "Body" "Everything this import wrote was edited since or cannot be undone.")}}{{end}}
-<form method="post" action="{{.Post}}" class="hm-stack">
+<form method="post" action="{{.Post}}" class="hm-cardform">
+<div class="hm-stack">
 {{template "hm/csrf" $}}
 {{if .Locations}}{{template "hm/card-start" dict "Title" .LocationsTitle "ID" "undo-locations" "Heading" "h2"}}<ul>{{range .Locations}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{if .Ask}}{{template "hm/card-start" dict "Title" "Edited since the import" "ID" "undo-ask" "Heading" "h2"}}
 <p>These were edited after the import. They are kept unless you choose to undo them.</p>
-<div class="hm-table__scroll" role="region" aria-label="Items edited since the import" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items edited since the import</caption>
-<thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Edited since the import</th><th scope="col">What to do</th></tr></thead>
-<tbody>{{range .Ask}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="Edited since the import">{{.Reason}}</td><td data-label="What to do">{{template "hm/field" dict "ID" .ID "Name" .ID "Control" "radio" "Label" (printf "What to do with %s" .Label) "Options" .Options}}</td></tr>{{end}}</tbody></table></div>
-{{template "hm/card-end"}}{{end}}
+{{range .Ask}}{{template "hm/field" dict "ID" .ID "Name" .ID "Control" "radio" "Label" (printf "%s (%s)" .Label .Kind) "Help" .Reason "Options" .Options}}
+{{end}}{{template "hm/card-end"}}{{end}}
 {{if .Blocked}}{{template "hm/card-start" dict "Title" "Cannot be undone" "ID" "undo-blocked" "Heading" "h2"}}
 <div class="hm-table__scroll" role="region" aria-label="Items that cannot be undone" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that cannot be undone</caption>
 <thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Why</th></tr></thead>
@@ -21,5 +20,5 @@
 {{template "hm/card-end"}}{{end}}
 {{if .NotUndone}}{{template "hm/card-start" dict "Title" "Not undone" "ID" "undo-not" "Heading" "h2"}}<ul>{{range .NotUndone}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{template "hm/foot"}}{{template "hm/button" dict "Label" "Cancel" "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" (cond .Finish "Finish undo" "Undo") "Variant" "danger" "Type" "submit"}}{{template "hm/foot-end"}}
-</form>
+</div></form>
 {{end}}{{end}}

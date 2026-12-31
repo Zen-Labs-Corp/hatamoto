@@ -249,7 +249,7 @@
       }
     },
     "web/admin/pages/import": {
-      "total": 484,
+      "total": 475,
       "files": {
         "csv-dryrun.html": 17,
         "csv-map.html": 18,
@@ -265,7 +265,7 @@
         "report.html": 122,
         "scan.html": 56,
         "source.html": 27,
-        "undo.html": 34
+        "undo.html": 25
       }
     },
     "web/admin/pages/linking": {

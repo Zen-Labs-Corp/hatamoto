@@ -79,6 +79,9 @@ type undoCountRow struct {
 	Delete, Restore int
 }
 
+// undoEditedReason is the reason importundo gives most rows asked about.
+const undoEditedReason = "edited since the import"
+
 // undoAsk is a row edited since the import: keep it or undo it.
 type undoAsk struct {
 	Label, Kind, Reason string
@@ -178,6 +181,9 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 		switch row.Do {
 		case importundo.Ask:
 			ask++
+			if row.Reason == undoEditedReason {
+				row.Reason = "" // the card says it once; only other reasons are shown per row
+			}
 			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason, ID: undoField(i),
 				Options: []ui.Option{{Value: "", Label: "Keep my edit", Selected: true}, {Value: row.Key(), Label: "Undo it"}}})
 		case importundo.Blocked:
