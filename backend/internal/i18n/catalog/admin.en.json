@@ -13002,7 +13002,7 @@
     },
     {
       "id": "admin.plugin.versions.auto_notice_calls",
-      "text": "{plugin} v{from} failed {n} calls after the update. Rolled back to v{to}."
+      "text": "{plugin} v{from} is failing calls. You can roll back to v{to}."
     },
     {
       "id": "admin.plugin.versions.auto_refused",

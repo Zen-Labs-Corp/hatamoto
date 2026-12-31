@@ -11,7 +11,7 @@ A **rollback**, going back to the previous version, swaps program files only and
 
 A **theme rollback** is separate: it changes only one theme package and, if you choose, its settings, never the program or the database structure. To go back to an earlier version of a theme from the admin, see [Roll back a theme](roll-back-a-theme.md).
 
-A **plugin rollback** is separate too: it changes one plugin package and the plugin's own data, never the program or the rest of the database. Hatamoto also does it on its own when an updated plugin fails to load or keeps failing. To go back to an earlier version of a plugin, see [Roll back a plugin](roll-back-a-plugin.md).
+A **plugin rollback** is separate too: it changes one plugin package and the plugin's own data, never the program or the rest of the database. Hatamoto also does it on its own when an updated plugin fails to load or fails its database migration. When an updated plugin keeps failing calls, it shows a notice with a **Roll back…** button instead. To go back to an earlier version of a plugin, see [Roll back a plugin](roll-back-a-plugin.md).
 
 ## Restore deleted content
 

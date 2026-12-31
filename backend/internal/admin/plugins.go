@@ -18,6 +18,7 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/permtext"
 	"hatamoto.dev/sdk"
 )
@@ -111,9 +112,11 @@ type pluginRow struct {
 	FirstParty bool
 	Initial    string
 	// Versions is the Versions disclosure of a package row with two or more kept
-	// versions; Notice is the worded automatic rollback of the last 7 days ("" when none).
+	// versions; Notice is the worded automatic rollback of the last 7 days, or the failing update, ("" when none).
 	Versions *pluginVersionsView
 	Notice   string
+	// NoticeHref is the confirm page of the Roll back button a failing-update Notice carries ("" for none).
+	NoticeHref, NoticeLabel, NoticeAria string
 	// updatable: takesUpdate said yes, so the row may show update state.
 	updatable bool
 }
@@ -285,6 +288,11 @@ func (a *Admin) handlePlugins(w http.ResponseWriter, r *http.Request) {
 			}
 			if n, ok := notices[p.Name]; ok {
 				row.Notice = autoRollbackText(a.requestLocalizer(r), n)
+				if n.Failing && n.ToSHA != "" {
+					row.NoticeHref = a.pluginRollbackPath(p.Name, n.ToSHA)
+					row.NoticeLabel = a.T(r, msgPluginVersionsRollback)
+					row.NoticeAria = a.T(r, msgPluginVersionsAria, i18n.A("plugin", p.Name), i18n.A("version", n.To))
+				}
 			}
 		}
 		if takesUpdate(p) {

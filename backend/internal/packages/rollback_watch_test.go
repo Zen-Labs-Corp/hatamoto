@@ -5,23 +5,16 @@ import (
 	"time"
 )
 
-// watchRig is a manager with no database whose automatic rollback is a channel.
+// watchRig is a manager with no database.
 type watchRig struct {
-	m     *Manager
-	fired chan watchEntry
-	at    time.Time
+	m  *Manager
+	at time.Time
 }
 
 func newWatchRig(t *testing.T) *watchRig {
 	t.Helper()
-	r := &watchRig{fired: make(chan watchEntry, 4), at: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)}
+	r := &watchRig{at: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)}
 	r.m = &Manager{now: func() time.Time { return r.at }}
-	r.m.fireHookRollback = func(plugin string, e watchEntry) {
-		// Like the real one, it waits for the manager lock.
-		r.m.mu.Lock()
-		defer r.m.mu.Unlock()
-		r.fired <- e
-	}
 	return r
 }
 
@@ -31,42 +24,33 @@ func (r *watchRig) fail(n int) {
 	}
 }
 
-func (r *watchRig) expectFired(t *testing.T) watchEntry {
+func (r *watchRig) wantNoNotice(t *testing.T) {
 	t.Helper()
-	select {
-	case e := <-r.fired:
-		return e
-	case <-time.After(5 * time.Second):
-		t.Fatal("no automatic rollback started")
-		return watchEntry{}
+	if f := r.m.FailingPlugins(); len(f) != 0 {
+		t.Fatalf("unexpected failing notice: %+v", f)
 	}
 }
 
-func (r *watchRig) expectQuiet(t *testing.T) {
+func (r *watchRig) wantNotice(t *testing.T) {
 	t.Helper()
-	select {
-	case e := <-r.fired:
-		t.Fatalf("unexpected automatic rollback: %+v", e)
-	case <-time.After(50 * time.Millisecond):
+	f, ok := r.m.FailingPlugins()["forms"]
+	if !ok || f.SHA != "new" || f.PrevSHA != "old" {
+		t.Fatalf("failing = %+v", r.m.FailingPlugins())
 	}
 }
 
-func TestWatchFewerThanLimitDoesNotFire(t *testing.T) {
+func TestWatchFewerThanLimitNoNotice(t *testing.T) {
 	r := newWatchRig(t)
 	r.m.arm("forms", "new", "old", r.at)
 	r.fail(AutoRollbackFailures - 1)
-	r.expectQuiet(t)
+	r.wantNoNotice(t)
 }
 
-func TestWatchFiresOnceAtLimit(t *testing.T) {
+func TestWatchNoticeAtLimit(t *testing.T) {
 	r := newWatchRig(t)
 	r.m.arm("forms", "new", "old", r.at)
-	r.fail(AutoRollbackFailures + 1)
-	e := r.expectFired(t)
-	if e.sha != "new" || e.prevSHA != "old" || e.fails != AutoRollbackFailures {
-		t.Fatalf("fired with %+v", e)
-	}
-	r.expectQuiet(t)
+	r.fail(AutoRollbackFailures)
+	r.wantNotice(t)
 }
 
 func TestWatchIgnoresFailuresAfterTheWindow(t *testing.T) {
@@ -74,7 +58,7 @@ func TestWatchIgnoresFailuresAfterTheWindow(t *testing.T) {
 	r.m.arm("forms", "new", "old", r.at)
 	r.at = r.at.Add(AutoRollbackWindow + time.Second)
 	r.fail(AutoRollbackFailures * 2)
-	r.expectQuiet(t)
+	r.wantNoNotice(t)
 }
 
 func TestWatchCountsFailuresInsideTheWindow(t *testing.T) {
@@ -83,14 +67,14 @@ func TestWatchCountsFailuresInsideTheWindow(t *testing.T) {
 	r.fail(AutoRollbackFailures - 1)
 	r.at = r.at.Add(AutoRollbackWindow - time.Second)
 	r.fail(1)
-	r.expectFired(t)
+	r.wantNotice(t)
 }
 
 func TestWatchIgnoresUnknownPlugin(t *testing.T) {
 	r := newWatchRig(t)
 	r.m.arm("other", "new", "old", r.at)
 	r.fail(AutoRollbackFailures)
-	r.expectQuiet(t)
+	r.wantNoNotice(t)
 }
 
 func TestWatchDisarmStopsCounting(t *testing.T) {
@@ -99,26 +83,25 @@ func TestWatchDisarmStopsCounting(t *testing.T) {
 	r.fail(AutoRollbackFailures - 1)
 	r.m.disarm("forms")
 	r.fail(AutoRollbackFailures)
-	r.expectQuiet(t)
+	r.wantNoNotice(t)
 }
 
 func TestWatchNeverBlocksOnTheManagerLock(t *testing.T) {
 	r := newWatchRig(t)
 	r.m.arm("forms", "new", "old", r.at)
 	r.m.mu.Lock()
+	defer r.m.mu.Unlock()
 	done := make(chan struct{})
 	go func() {
 		r.fail(AutoRollbackFailures)
+		_ = r.m.FailingPlugins()
 		close(done)
 	}()
 	select {
 	case <-done:
 	case <-time.After(5 * time.Second):
-		t.Fatal("PluginCallFailed waited for the manager lock")
+		t.Fatal("the failure count waited for the manager lock")
 	}
-	r.expectQuiet(t) // the rollback waits for the lock the test holds
-	r.m.mu.Unlock()
-	r.expectFired(t)
 }
 
 func TestWatchSuccessResetsTheFailureCount(t *testing.T) {
@@ -128,9 +111,9 @@ func TestWatchSuccessResetsTheFailureCount(t *testing.T) {
 		r.fail(AutoRollbackFailures - 1)
 		r.m.PluginCallSucceeded("forms")
 	}
-	r.expectQuiet(t)
+	r.wantNoNotice(t)
 	r.fail(AutoRollbackFailures)
-	r.expectFired(t)
+	r.wantNotice(t)
 }
 
 func TestWatchSuccessOfAnotherPluginDoesNotReset(t *testing.T) {
@@ -139,5 +122,13 @@ func TestWatchSuccessOfAnotherPluginDoesNotReset(t *testing.T) {
 	r.fail(AutoRollbackFailures - 1)
 	r.m.PluginCallSucceeded("other")
 	r.fail(1)
-	r.expectFired(t)
+	r.wantNotice(t)
+}
+
+func TestWatchNewUpdateClearsTheNotice(t *testing.T) {
+	r := newWatchRig(t)
+	r.m.arm("forms", "new", "old", r.at)
+	r.fail(AutoRollbackFailures)
+	r.m.arm("forms", "newer", "new", r.at)
+	r.wantNoNotice(t)
 }

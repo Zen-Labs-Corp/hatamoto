@@ -32,7 +32,7 @@ type SnapshotRow struct {
 	SchemaNote             string
 	HasSettings, HasGrants bool
 	Grants                 []string
-	// Failure is the load or hook failure that caused an automatic rollback.
+	// Failure is the load or migration failure that caused an automatic rollback.
 	Failure   string
 	CreatedAt time.Time
 }

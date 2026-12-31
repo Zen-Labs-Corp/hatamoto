@@ -1,23 +1,17 @@
 package admin
 
-import (
-	"fmt"
-	"strconv"
-
-	"hatamoto.dev/core/internal/i18n"
-)
+import "hatamoto.dev/core/internal/i18n"
 
 // autoRollbackText words n for loc: the sentence the Plugins page and the
 // flash of the request that caused the rollback print. A rollback that was
-// refused says why the plugin stays as it is.
+// refused says why the plugin stays as it is; a failing update says it can be rolled back.
 func autoRollbackText(loc i18n.Localizer, n PluginRollbackNotice) string {
 	args := []i18n.Arg{i18n.A("plugin", n.Name), i18n.A("from", n.From), i18n.A("to", n.To)}
 	if n.Refused != "" {
 		return loc.T(msgPluginVersionsAutoRefused, append(args, i18n.A("reason", n.Refused))...)
 	}
-	var calls int
-	if _, err := fmt.Sscanf(n.Reason, "failed %d calls", &calls); err == nil {
-		return loc.T(msgPluginVersionsAutoCalls, append(args, i18n.A("n", strconv.Itoa(calls)))...)
+	if n.Failing {
+		return loc.T(msgPluginVersionsAutoCalls, args...)
 	}
 	return loc.T(msgPluginVersionsAutoNotice, args...)
 }

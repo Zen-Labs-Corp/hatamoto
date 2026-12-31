@@ -291,11 +291,9 @@ type Manager struct {
 	watch updateWatch
 	// autoRolled is the outcome of the automatic rollbacks Install may report; guarded by mu.
 	autoRolled map[string]*AutoRollback
-	// fireHookRollback replaces hookFailureRollback in tests.
-	fireHookRollback func(plugin string, e watchEntry)
-	theme            appliedTheme
-	preview          map[string]previewEntry
-	asOf             asOfCache // as-of engines (asof_cache.go)
+	theme      appliedTheme
+	preview    map[string]previewEntry
+	asOf       asOfCache // as-of engines (asof_cache.go)
 	// blocked maps kind/name to why an installed package is not loaded (dev
 	// package in production, signer no longer trusted); rebuilt on reconcile.
 	blocked map[string]string

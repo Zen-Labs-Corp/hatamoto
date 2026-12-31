@@ -36,7 +36,7 @@ var (
 	msgPluginVersionsDone   = i18n.AM("admin.plugin.versions.done", "Rolled back {plugin} to v{version}.")
 
 	msgPluginVersionsAutoNotice  = i18n.AM("admin.plugin.versions.auto_notice", "{plugin} v{from} failed to load. Rolled back to v{to}.")
-	msgPluginVersionsAutoCalls   = i18n.AM("admin.plugin.versions.auto_notice_calls", "{plugin} v{from} failed {n} calls after the update. Rolled back to v{to}.")
+	msgPluginVersionsAutoCalls   = i18n.AM("admin.plugin.versions.auto_notice_calls", "{plugin} v{from} is failing calls. You can roll back to v{to}.")
 	msgPluginVersionsAutoRefused = i18n.AM("admin.plugin.versions.auto_refused", "{plugin} v{from} failed to load and could not be rolled back: {reason}.")
 
 	msgPluginVersionsRefusedTitle  = i18n.AM("admin.plugin.versions.refused_title", "Not rolled back")

@@ -186,17 +186,20 @@ func TestPluginsPageShowsVersionsAndRollbackNotice(t *testing.T) {
 	}}
 	pk.pluginNotices = map[string]PluginRollbackNotice{
 		"beta":  {Name: "beta", From: "1.1.0", To: "1.0.0", Reason: "failed to load: boom"},
-		"fine":  {Name: "fine", From: "3.1.0", To: "3.0.0", Reason: "failed 5 calls after the update"},
+		"fine":  {Name: "fine", From: "3.1.0", To: "3.0.0", Failing: true, ToSHA: rollbackSHA},
 		"alpha": {Name: "alpha", From: "0.2.0", To: "0.1.0", Refused: "revoked"},
 	}
 	rec := g.do("GET", "/admin/plugins", "owner-token", nil, nil)
 	body := rec.Body.String()
 	text := visibleText(body)
-	for _, want := range []string{"beta v1.1.0 failed to load. Rolled back to v1.0.0.", "fine v3.1.0 failed 5 calls after the update. Rolled back to v3.0.0.",
+	for _, want := range []string{"beta v1.1.0 failed to load. Rolled back to v1.0.0.", "fine v3.1.0 is failing calls. You can roll back to v3.0.0.",
 		"alpha v0.2.0 failed to load and could not be rolled back: revoked."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+	if !strings.Contains(body, "/fine/versions/"+rollbackSHA+"/rollback") {
+		t.Error("the failing-update notice has no Roll back link to the kept version")
 	}
 	if !strings.Contains(body, `id="versions-alpha"`) || strings.Contains(body, `id="versions-beta"`) {
 		t.Error("Versions panel is not on exactly the plugin with kept versions")

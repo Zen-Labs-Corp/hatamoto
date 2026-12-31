@@ -66,11 +66,14 @@ Rolling back to a version without saved data replaces the package and leaves the
 
 Hatamoto rolls an update back on its own when the new version:
 
-- fails to load,
-- fails its database migration, or
-- fails its first calls: 5 failed calls in a row within 10 minutes after the update, with no successful call of the plugin in between. A successful call starts the count again, so a few failing requests among working ones do not roll an update back.
+- fails to load, or
+- fails its database migration.
 
 The plugin returns to the version it ran before, with its data from before the update when a copy exists. The **Plugins** page shows a notice on the row for 7 days, naming the plugin, the version that failed and the version it went back to. If the earlier version cannot be used, for example because it was revoked, the notice says that instead and the plugin stays as it is.
+
+### Failing calls
+
+A plugin that loads can still fail when it runs. Visitors can cause failed calls too, so Hatamoto never rolls back for them on its own. When the new version fails 5 calls in a row within 10 minutes after the update, with no successful call of the plugin in between, the **Plugins** page shows a notice on the row, for example "Forms v2.1 is failing calls. You can roll back to v2.0." The notice has a **Roll back…** button that opens the confirmation page for the previous version. Nothing changes until you confirm. The notice stays until the plugin is updated or rolled back, and a restart clears it.
 
 ## Check it worked
 

@@ -139,7 +139,9 @@ func TestAutoRollbackFailedMigration(t *testing.T) {
 	r.wantNotice("migrate")
 }
 
-func TestAutoRollbackHookFailures(t *testing.T) {
+// Failing calls are public traffic, so they only record a notice: the live
+// plugin, its data and the audit log stay as they are.
+func TestHookFailuresOnlyNotice(t *testing.T) {
 	r := newRig(t)
 	r.installCapa("1.0.0", nil, []string{sdk.PermKV, sdk.PermDB})
 	sha1 := r.capaSHA()
@@ -152,25 +154,24 @@ func TestAutoRollbackHookFailures(t *testing.T) {
 	for range AutoRollbackFailures - 1 {
 		r.mgr.PluginCallFailed("capa")
 	}
-	time.Sleep(50 * time.Millisecond)
-	if r.capaSHA() != sha2 {
-		t.Fatal("rolled back before the limit")
+	if len(r.mgr.FailingPlugins()) != 0 {
+		t.Fatal("notice before the limit")
 	}
 	r.mgr.PluginCallFailed("capa")
-	deadline := time.Now().Add(10 * time.Second)
-	// The row changes before the plugin reloads and the audit row is written.
-	for {
-		if _, n := r.pluginRollbackAudit("auto"); n == 1 && r.capaSHA() == sha1 && r.pluginLoaded("capa") {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the update was not rolled back after repeated failed calls")
-		}
-		time.Sleep(25 * time.Millisecond)
+	f, ok := r.mgr.FailingPlugins()["capa"]
+	if !ok || f.SHA != sha2 || f.PrevSHA != sha1 {
+		t.Fatalf("failing = %+v, want capa %s back to %s", r.mgr.FailingPlugins(), sha2, sha1)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if r.capaSHA() != sha2 {
+		t.Fatal("failed calls rolled the update back")
 	}
 	r.wantCapaLoaded()
-	r.wantAutoAudit(1)
-	r.wantNotice("calls")
+	r.wantAutoAudit(0)
+	notices, err := r.mgr.Store().AutoRollbackNotices(context.Background(), time.Now().Add(-time.Hour))
+	if err != nil || len(notices) != 0 {
+		t.Fatalf("rollback notices = %+v, %v", notices, err)
+	}
 }
 
 func TestAutoRollbackIgnoresFailuresAfterTheWindow(t *testing.T) {

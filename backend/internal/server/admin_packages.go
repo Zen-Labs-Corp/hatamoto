@@ -739,7 +739,34 @@ func (p *packageAdmin) PluginRollbackNotices(ctx context.Context) map[string]adm
 		}
 		out[r.Plugin] = n
 	}
+	for name, f := range p.mgr().FailingPlugins() {
+		if n, ok := p.failingNotice(ctx, name, f); ok {
+			out[name] = n
+		}
+	}
 	return out
+}
+
+// failingNotice is the notice for a plugin whose live version failed calls
+// in a row, when that version is still live and the one it replaced is kept.
+func (p *packageAdmin) failingNotice(ctx context.Context, name string, f packages.FailingPlugin) (admin.PluginRollbackNotice, bool) {
+	st := p.mgr().Store()
+	live, err := st.Get(ctx, packages.KindPlugin, name)
+	if err != nil || live.SHA256 != f.SHA {
+		return admin.PluginRollbackNotice{}, false
+	}
+	vs, err := st.Versions(ctx, packages.KindPlugin, name)
+	if err != nil {
+		return admin.PluginRollbackNotice{}, false
+	}
+	n := admin.PluginRollbackNotice{Name: name, From: live.Version, ToSHA: f.PrevSHA, Failing: true}
+	for _, v := range vs {
+		if v.SHA256 == f.PrevSHA {
+			n.To = v.Version
+			return n, true
+		}
+	}
+	return admin.PluginRollbackNotice{}, false
 }
 
 func (p *packageAdmin) ThemeSettingsSchema(ctx context.Context, theme string) []byte {

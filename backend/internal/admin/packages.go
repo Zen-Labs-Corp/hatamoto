@@ -352,13 +352,19 @@ type PluginRollbackCheck struct {
 	GrantsChange []string
 }
 
-// PluginRollbackNotice is an automatic rollback the Plugins page reports.
+// PluginRollbackNotice is an automatic rollback, or a failing update the owner
+// can roll back, that the Plugins page reports.
 type PluginRollbackNotice struct {
 	Name, From, To string
 	// Reason is the failure that caused the rollback; Refused is why it could not be
 	// rolled back ("" when it was).
 	Reason, Refused string
 	At              time.Time
+	// Failing marks a notice that nothing was rolled back: the live version
+	// From is failing calls and the owner can roll back to the kept version To
+	// with the SHA256 ToSHA.
+	Failing bool
+	ToSHA   string
 }
 
 // ErrVersionNotKept is returned when the theme or the requested version is not kept.
