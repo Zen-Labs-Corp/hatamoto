@@ -244,13 +244,13 @@
       }
     },
     "web/admin/pages/linking": {
-      "total": 64,
+      "total": 60,
       "files": {
         "equity.html": 3,
         "import.html": 8,
         "inbound.html": 2,
         "rule.html": 27,
-        "rules.html": 5,
+        "rules.html": 1,
         "suggestions.html": 19
       }
     },
