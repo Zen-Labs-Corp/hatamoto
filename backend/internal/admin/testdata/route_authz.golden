@@ -113,6 +113,7 @@ GET /admin/plugins/{name}/runs/{id} anon=303 editor=403 owner=503
 GET /admin/plugins/{name}/settings anon=303 editor=503 owner=503
 GET /admin/plugins/{name}/ui anon=303 editor=302 owner=302
 GET /admin/plugins/{name}/uninstall anon=303 editor=403 owner=503
+GET /admin/plugins/{name}/versions/{sha}/rollback anon=303 editor=403 owner=503
 GET /admin/preview-sites anon=303 editor=404 owner=404
 GET /admin/preview-sites/{id}/comments anon=303 editor=404 owner=404
 GET /admin/preview/theme/{name} anon=303 editor=503 owner=503
@@ -438,6 +439,7 @@ POST /admin/plugins/{name}/runs/{run}/start anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/settings anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/uninstall anon=303 editor=403 owner=503
 POST /admin/plugins/{name}/update anon=303 editor=403 owner=503
+POST /admin/plugins/{name}/versions/{sha}/rollback anon=303 editor=403 owner=503
 POST /admin/preview-sites anon=303 editor=404 owner=404
 POST /admin/preview-sites/{id}/comments/{pin}/reopen anon=303 editor=404 owner=404
 POST /admin/preview-sites/{id}/comments/{pin}/resolve anon=303 editor=404 owner=404

@@ -229,6 +229,10 @@ type Options struct {
 	Plugins           PluginRuntime
 	Grants            pluginhost.Grants
 	Dropper           DataDropper
+	// Snapshots copies and restores a plugin's schema for updates and
+	// rollbacks. nil (the CLI): kv rows, settings and grants are kept, the
+	// schema is not.
+	Snapshots DataSnapshotter
 	// Schemas creates and removes the entity types a plugin package ships. nil
 	// (the CLI) installs none.
 	Schemas SchemaStore
@@ -283,6 +287,10 @@ type Manager struct {
 	// filterKeep tracks the one-time keep of entity filters (see grandfather.go).
 	filterKeep entityFilterKeep
 	loaded     map[string]loadedPlugin
+	// watch holds the plugins updated recently, for automatic rollback.
+	watch updateWatch
+	// autoRolled is the outcome of the automatic rollbacks Install may report; guarded by mu.
+	autoRolled map[string]*AutoRollback
 	theme      appliedTheme
 	preview    map[string]previewEntry
 	asOf       asOfCache // as-of engines (asof_cache.go)
@@ -378,6 +386,9 @@ type Installed struct {
 	Version string
 	Updated bool               // an older version was replaced
 	Status  *pluginhost.Status // plugins, when a runtime is attached
+	// RolledBack is set when the update did not come up (or failed its
+	// migration) and was rolled back on its own: Version is not live.
+	RolledBack *AutoRollback
 }
 
 // Install parses, verifies and stores a package and, with a runtime or engine
@@ -496,36 +507,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	if !updating && p.Kind == KindPlugin && slices.Contains(reservedPluginPaths, p.Name) {
 		return nil, ErrReservedName
 	}
-	if p.Kind == KindPlugin && (!updating || prev.Enabled) {
-		if err := m.checkSchemas(ctx, p); err != nil {
-			return nil, err
-		}
-	}
-	// A path is declared by one plugin only, whether or not it is enabled.
 	if p.Kind == KindPlugin {
-		rows, err := m.store.List(ctx)
-		if err != nil {
+		if err := m.pluginRefusals(ctx, p, updating, updating && prev.Enabled); err != nil {
 			return nil, err
-		}
-		if err := redirectPathConflict(rows, p); err != nil {
-			return nil, err
-		}
-		if err := accessProviderConflict(rows, p); err != nil {
-			return nil, err
-		}
-		if err := pageFallbackConflict(rows, p); err != nil {
-			return nil, err
-		}
-		if man, _ := p.PluginManifest(); len(man.PageSections()) > 0 {
-			others := m.otherSections(ctx, rows, p.Name)
-			if err := pluginhost.PageSectionsOwnRefusal(man, others); err != nil {
-				return nil, &ParseError{Msg: err.Error()}
-			}
-		}
-		if !updating || prev.Enabled {
-			if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
-				return nil, &ParseError{Msg: err.Error()}
-			}
 		}
 	}
 	// An update of a developer package must come from the same developer key.
@@ -558,6 +542,21 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 			}
 		case signerChanged:
 			grants = []string{}
+		}
+	}
+	// An update that replaces a plugin version keeps that version's data first,
+	// before the new package row or its migrations can change anything. A
+	// snapshot problem never blocks the update.
+	snapshot := ""
+	newSum := p.SHA256()
+	newSHA := hex.EncodeToString(newSum[:])
+	if updating && p.Kind == KindPlugin && prev.SHA256 != newSHA {
+		if id, note := m.snapshotPlugin(ctx, p.Name, prev.SHA256, newSHA, SnapshotUpdate, ""); id == 0 {
+			snapshot = "none: " + note
+		} else if note != "" {
+			snapshot = fmt.Sprintf("%d (data only: %s)", id, note)
+		} else {
+			snapshot = fmt.Sprint(id)
 		}
 	}
 	// The package row and its grants are one transaction: a failed grant write
@@ -593,6 +592,10 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}); err != nil {
 		return nil, err
 	}
+	delete(m.autoRolled, p.Name)
+	if updating && p.Kind == KindPlugin && prev.SHA256 != newSHA {
+		m.arm(p.Name, newSHA, prev.SHA256, m.clock())
+	}
 	if grants != nil && m.Grants != nil {
 		if err := m.Grants.Set(ctx, p.Name, grants); err != nil { // refreshes the in-memory copy
 			m.Logger.Error("packages: grants saved but not applied; they apply at the next restart", "plugin", p.Name, "error", err)
@@ -604,6 +607,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		}
 	}
 	m.reconcile(ctx)
+	if updating && p.Kind == KindPlugin {
+		m.prunePluginVersions(ctx, p.Name)
+	}
 	var seeded []string
 	if updating && p.Kind == KindTheme {
 		if cfg, err := m.store.Config(ctx); err == nil && cfg.ActiveTheme == p.Name {
@@ -611,6 +617,10 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		}
 	}
 	out := &Installed{Kind: p.Kind, Name: p.Name, Version: p.Version, Updated: updating}
+	if p.Kind == KindPlugin {
+		out.RolledBack = m.autoRolled[p.Name]
+		delete(m.autoRolled, p.Name)
+	}
 	if p.Kind == KindPlugin && m.Plugins != nil {
 		for _, st := range m.Plugins.Statuses() {
 			if st.Name == p.Name {
@@ -628,6 +638,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		action = "package.update"
 		detail["from_version"] = prev.Version
 		detail["from_signer"] = prev.SignerKeyID
+		if snapshot != "" {
+			detail["snapshot"] = snapshot
+		}
 		if voided > 0 {
 			detail["voided_approvals"] = voided
 		}
@@ -655,6 +668,47 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}
 	m.Audit(ctx, action, string(p.Kind)+":"+p.Name, detail)
 	return out, nil
+}
+
+// pluginRefusals runs the plugin checks Install makes under the lock: the
+// content types, then a path, access provider, page fallback or section that
+// another plugin owns. updating says an installed row is being replaced and
+// enabled whether that row is enabled; a disabled plugin is not checked
+// against content types and shipped sections, as it does not run. Install and
+// plugin rollback both call it.
+func (m *Manager) pluginRefusals(ctx context.Context, p *Package, updating, enabled bool) error {
+	runs := !updating || enabled
+	if runs {
+		if err := m.checkSchemas(ctx, p); err != nil {
+			return err
+		}
+	}
+	// A path is declared by one plugin only, whether or not it is enabled.
+	rows, err := m.store.List(ctx)
+	if err != nil {
+		return err
+	}
+	if err := redirectPathConflict(rows, p); err != nil {
+		return err
+	}
+	if err := accessProviderConflict(rows, p); err != nil {
+		return err
+	}
+	if err := pageFallbackConflict(rows, p); err != nil {
+		return err
+	}
+	if man, _ := p.PluginManifest(); len(man.PageSections()) > 0 {
+		others := m.otherSections(ctx, rows, p.Name)
+		if err := pluginhost.PageSectionsOwnRefusal(man, others); err != nil {
+			return &ParseError{Msg: err.Error()}
+		}
+	}
+	if runs {
+		if err := m.shippedSectionRefusal(ctx, rows, p); err != nil {
+			return &ParseError{Msg: err.Error()}
+		}
+	}
+	return nil
 }
 
 // changedRelease reports whether the new package differs from the stored one
@@ -1123,6 +1177,7 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		m.Audit(ctx, "package.uninstall", string(KindLanguagePack)+":"+name, detail)
 		return nil
 	}
+	m.disarm(name)
 	nwidgets, ntags := m.widgetCount(name), tagPackCount(name)
 	if err := m.store.SetState(ctx, kind, name, StateUninstalling); err != nil {
 		return err
@@ -1175,6 +1230,10 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		return fmt.Errorf("detaching the commenters of %q (uninstall is unfinished; try again): %w", name, err)
 	}
 	if opts.DropData {
+		// The snapshots hold the plugin's data, so they go with it (Drop removes their schemas).
+		if _, err := m.Pool.Exec(ctx, `DELETE FROM hatamoto_plugin_snapshots WHERE plugin = $1`, name); err != nil {
+			return err
+		}
 		if m.Dropper != nil {
 			if err := m.Dropper.Drop(ctx, name); err != nil {
 				return fmt.Errorf("dropping the data of %q (uninstall is unfinished; try again): %w", name, err)
@@ -1874,8 +1933,18 @@ func (m *Manager) reconcile(ctx context.Context) {
 	m.markBlocked(ctx, rows)
 	m.refreshOrigins(rows)
 	changed := false
+	var newly []string
 	if m.Plugins != nil {
+		before := make(map[string]string, len(m.loaded))
+		for name, l := range m.loaded {
+			before[name] = l.sha
+		}
 		changed = m.reconcilePlugins(ctx, rows)
+		for name, l := range m.loaded {
+			if sha, ok := before[name]; (!ok || sha != l.sha) && !l.pinned {
+				newly = append(newly, name)
+			}
+		}
 	}
 	changed = m.reconcileWidgets(ctx, rows) || changed
 	changed = m.reconcileTagPacks(ctx, rows) || changed
@@ -1891,6 +1960,12 @@ func (m *Manager) reconcile(ctx context.Context) {
 	if changed {
 		m.refreshTemplates()
 		m.changed(ctx)
+	}
+	// Last, because a rollback reconciles again.
+	if len(newly) > 0 {
+		slices.Sort(newly)
+		m.armPending(ctx, newly)
+		m.checkLoadFailures(ctx, newly)
 	}
 }
 

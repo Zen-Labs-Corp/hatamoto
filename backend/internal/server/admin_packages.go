@@ -327,7 +327,7 @@ func refusal(err error) error {
 		errors.Is(err, packages.ErrReservedName), errors.Is(err, packages.ErrPermission), errors.Is(err, packages.ErrRegistryOff), errors.Is(err, packages.ErrCommunityScripts), errors.Is(err, packages.ErrCommunityTags), errors.Is(err, packages.ErrCommunityCSP),
 		errors.Is(err, packages.ErrDeveloperOff), errors.Is(err, packages.ErrDeveloperKeyMismatch), errors.Is(err, packages.ErrDeveloperSignerChanged), errors.Is(err, packages.ErrRevoked), errors.Is(err, packages.ErrRedirectPathTaken), errors.Is(err, packages.ErrAccessProviderTaken), errors.Is(err, packages.ErrPageFallbackTaken),
 		errors.Is(err, packages.ErrCommercialNotEntitled), errors.Is(err, packages.ErrCommercialSigner),
-		errors.As(err, &rr), errors.Is(err, packages.ErrVersionCurrent), errors.Is(err, packages.ErrNoSettingsRecord):
+		errors.As(err, &rr), errors.Is(err, packages.ErrVersionCurrent), errors.Is(err, packages.ErrNoSettingsRecord), errors.Is(err, packages.ErrNoSnapshot):
 		return &admin.Refusal{Msg: strings.TrimPrefix(err.Error(), "package: ")}
 	}
 	if strings.Contains(err.Error(), "registry") || strings.Contains(err.Error(), "download") {
@@ -454,7 +454,10 @@ func (p *packageAdmin) Install(ctx context.Context, data []byte, source string, 
 			return &admin.Refusal{Msg: msg}
 		}
 	}
-	_, err := p.mgr().Install(actorCtx(ctx), data, packages.InstallRequest{Source: packages.Source(source), Grant: grant, Confirm: confirm})
+	out, err := p.mgr().Install(actorCtx(ctx), data, packages.InstallRequest{Source: packages.Source(source), Grant: grant, Confirm: confirm})
+	if err == nil && out != nil && out.RolledBack != nil {
+		return &admin.Refusal{Msg: admin.AutoRollbackText(adminRollbackNotice(*out.RolledBack, time.Time{})), RolledBack: true}
+	}
 	return refusal(err)
 }
 
@@ -649,6 +652,121 @@ func (p *packageAdmin) RollbackTheme(ctx context.Context, theme, sha string, res
 		return admin.ErrVersionNotKept
 	}
 	return refusal(err)
+}
+
+// adminRollbackNotice converts an automatic rollback outcome for the admin.
+func adminRollbackNotice(a packages.AutoRollback, at time.Time) admin.PluginRollbackNotice {
+	return admin.PluginRollbackNotice{Name: a.Name, From: a.FromVersion, To: a.ToVersion,
+		Reason: a.Reason, Refused: a.Refused, At: at}
+}
+
+// adminPluginVersion converts a kept plugin version for the admin.
+func adminPluginVersion(v packages.PluginVersion) admin.PluginVersion {
+	return admin.PluginVersion{Version: v.Version, SHA256: v.SHA256, Signer: v.SignerKeyID,
+		KeptAt: v.KeptAt, SnapshotAt: v.SnapshotAt, Current: v.Current, Refused: v.Refused}
+}
+
+func (p *packageAdmin) PluginVersions(ctx context.Context, name string) ([]admin.PluginVersion, error) {
+	vs, err := p.mgr().PluginVersions(ctx, name)
+	if errors.Is(err, packages.ErrNotFound) {
+		return nil, admin.ErrVersionNotKept
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := make([]admin.PluginVersion, 0, len(vs))
+	for _, v := range vs {
+		out = append(out, adminPluginVersion(v))
+	}
+	return out, nil
+}
+
+func (p *packageAdmin) PluginRollbackCheck(ctx context.Context, name, sha string) (admin.PluginRollbackCheck, error) {
+	c, err := p.mgr().CheckPluginRollback(ctx, name, sha)
+	if errors.Is(err, packages.ErrNotFound) {
+		return admin.PluginRollbackCheck{}, admin.ErrVersionNotKept
+	}
+	if err != nil {
+		return admin.PluginRollbackCheck{}, refusal(err)
+	}
+	out := admin.PluginRollbackCheck{PluginVersion: adminPluginVersion(c.PluginVersion), HasSnapshot: c.HasSnapshot, SchemaNote: c.SchemaNote}
+	if c.GrantsThen != nil && !slices.Equal(sortedCopy(c.GrantsNow), sortedCopy(c.GrantsThen)) {
+		out.GrantsChange = c.GrantsThen
+	}
+	return out, nil
+}
+
+// sortedCopy returns a sorted copy of s.
+func sortedCopy(s []string) []string {
+	c := slices.Clone(s)
+	slices.Sort(c)
+	return c
+}
+
+// RollbackPlugin puts a kept version back. The confirm page showed the owner
+// what changes, so the gates that need the page are not asked again.
+func (p *packageAdmin) RollbackPlugin(ctx context.Context, name, sha string, allowNoSnapshot bool) error {
+	err := p.mgr().RollbackPlugin(actorCtx(ctx), name, sha, packages.PluginRollbackOptions{AllowNoSnapshot: allowNoSnapshot})
+	if errors.Is(err, packages.ErrNotFound) {
+		return admin.ErrVersionNotKept
+	}
+	return refusal(err)
+}
+
+// rollbackNoticeWindow is how long an automatic rollback stays on the Plugins page.
+const rollbackNoticeWindow = 7 * 24 * time.Hour
+
+func (p *packageAdmin) PluginRollbackNotices(ctx context.Context) map[string]admin.PluginRollbackNotice {
+	rows, err := p.mgr().Store().AutoRollbackNotices(ctx, time.Now().Add(-rollbackNoticeWindow))
+	if err != nil {
+		p.s.logger.Error("plugin rollback notices", "error", err)
+		return nil
+	}
+	out := make(map[string]admin.PluginRollbackNotice, len(rows))
+	for _, r := range rows {
+		vs, err := p.mgr().Store().Versions(ctx, packages.KindPlugin, r.Plugin)
+		if err != nil {
+			continue
+		}
+		n := admin.PluginRollbackNotice{Name: r.Plugin, Reason: r.Failure, At: r.CreatedAt}
+		for _, v := range vs {
+			switch v.SHA256 {
+			case r.SHA256:
+				n.From = v.Version
+			case r.NextSHA256:
+				n.To = v.Version
+			}
+		}
+		out[r.Plugin] = n
+	}
+	for name, f := range p.mgr().FailingPlugins() {
+		if n, ok := p.failingNotice(ctx, name, f); ok {
+			out[name] = n
+		}
+	}
+	return out
+}
+
+// failingNotice is the notice for a plugin whose live version failed calls
+// in a row, when that version is still live and the one it replaced is kept.
+func (p *packageAdmin) failingNotice(ctx context.Context, name string, f packages.FailingPlugin) (admin.PluginRollbackNotice, bool) {
+	st := p.mgr().Store()
+	live, err := st.Get(ctx, packages.KindPlugin, name)
+	if err != nil || live.SHA256 != f.SHA {
+		return admin.PluginRollbackNotice{}, false
+	}
+	vs, err := st.Versions(ctx, packages.KindPlugin, name)
+	if err != nil {
+		return admin.PluginRollbackNotice{}, false
+	}
+	n := admin.PluginRollbackNotice{Name: name, From: live.Version, ToSHA: f.PrevSHA, Failing: true}
+	for _, v := range vs {
+		if v.SHA256 == f.PrevSHA {
+			n.To = v.Version
+			return n, true
+		}
+	}
+	return admin.PluginRollbackNotice{}, false
 }
 
 func (p *packageAdmin) ThemeSettingsSchema(ctx context.Context, theme string) []byte {

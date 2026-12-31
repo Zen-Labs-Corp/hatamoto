@@ -498,8 +498,15 @@ list and deletes its current settings, and nothing else; the active theme
 cannot be uninstalled. Every version of a theme that was ever installed stays
 in the database (table `hatamoto_package_versions`), together with the theme's
 settings history, so past dates still render with it (see
-[Past dates](THEMES.md#past-dates)). Nothing removes kept versions yet, so
-storage grows by one archive per installed theme version. Installing the same
+[Past dates](THEMES.md#past-dates)). Nothing removes kept versions of a theme
+yet, so storage grows by one archive per installed theme version. A plugin keeps
+its last 3 versions in the same table; installing a newer one removes the oldest.
+Before an update replaces a plugin version, core also saves the plugin's data in
+`hatamoto_plugin_snapshots` (a copy of its schema in a role-owned `hm_psnap_<id>`
+schema, its `kv` rows, settings and grants), so a rollback can restore it. A copy
+is skipped when the plugin's data is over 256 MiB, and a plugin without a
+database has only the rows. The copies are not part of the core backup dump.
+See [Roll back a plugin](site/updates/roll-back-a-plugin.md). Installing the same
 archive again works as before.
 
 ## Configuration

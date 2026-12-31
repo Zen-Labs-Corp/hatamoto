@@ -62,7 +62,7 @@ func TestErrorLine(t *testing.T) {
 	}
 }
 
-func TestDumpCoreExcludesAdminAndEveryPlugin(t *testing.T) {
+func TestDumpCoreExcludesAdminSnapshotsAndEveryPlugin(t *testing.T) {
 	f := &fakePgDump{version: "16.2"}
 	e := newEngine(f, 16)
 	out := t.TempDir() + "/core.dump"
@@ -71,7 +71,7 @@ func TestDumpCoreExcludesAdminAndEveryPlugin(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := strings.Join(f.calls[0], " ")
-	for _, want := range []string{"--format=custom", "--file=" + out, "--exclude-schema=hatamoto_admin", "--exclude-schema=plugin_a", "--exclude-schema=plugin_b_c"} {
+	for _, want := range []string{"--format=custom", "--file=" + out, "--exclude-schema=hatamoto_admin", "--exclude-schema=hm_psnap_*", "--exclude-schema=plugin_a", "--exclude-schema=plugin_b_c"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("missing %q in %s", want, args)
 		}

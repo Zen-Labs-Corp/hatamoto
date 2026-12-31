@@ -103,6 +103,14 @@ func gooseUp(src string) string {
 	return up.String()
 }
 
+// migrateErrPrefix starts the error Migrate returns when a migration fails;
+// IsMigrationFailure reads it.
+const migrateErrPrefix = "pluginhost: migrate "
+
+// IsMigrationFailure reports whether a Status.DataError says a migration
+// failed, as opposed to the role or schema not being provisioned.
+func IsMigrationFailure(dataErr string) bool { return strings.HasPrefix(dataErr, migrateErrPrefix) }
+
 // Migrate applies the pending migrations through goose on the plugin's own
 // pool, so they run as the plugin role with its session user, with a version
 // table inside the plugin's own schema (plugin_<name>.goose_db_version). The
@@ -137,7 +145,7 @@ func (d *PluginDB) Migrate(ctx context.Context, plugin string, migs []Migration)
 	}
 	res, err := prov.Up(ctx)
 	if err != nil {
-		return len(res), fmt.Errorf("pluginhost: migrate %q: %w", plugin, err)
+		return len(res), fmt.Errorf(migrateErrPrefix+"%q: %w", plugin, err)
 	}
 	return len(res), nil
 }

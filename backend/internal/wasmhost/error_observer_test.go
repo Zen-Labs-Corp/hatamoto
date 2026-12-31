@@ -80,3 +80,74 @@ func TestErrorObserverNilAndPanicking(t *testing.T) {
 		t.Fatalf("observer panic leaked: %v", err)
 	}
 }
+
+func TestAddErrorObserverComposesWithSet(t *testing.T) {
+	setSeen := recordErrors(t)
+	var mu sync.Mutex
+	var added []string
+	remove := AddErrorObserver(func(plugin string) {
+		mu.Lock()
+		defer mu.Unlock()
+		added = append(added, plugin)
+	})
+	t.Cleanup(remove)
+	addedSeen := func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), added...)
+	}
+	h := newHost(t)
+	load(t, h, "bad", sdk.Limits{MemoryPages: 256, HookTimeoutsMS: timeouts(300, "hostile_panic")})
+
+	if _, err := call(h, "bad", "hostile_panic", ""); err == nil {
+		t.Fatal("trap did not fail")
+	}
+	if got := setSeen(); len(got) != 1 {
+		t.Fatalf("Set observer saw %v, want one failure", got)
+	}
+	if got := addedSeen(); len(got) != 1 || got[0] != "bad" {
+		t.Fatalf("added observer saw %v, want [bad]", got)
+	}
+
+	SetErrorObserver(nil)
+	if _, err := call(h, "bad", "hostile_panic", ""); err == nil {
+		t.Fatal("trap did not fail")
+	}
+	if got := addedSeen(); len(got) != 2 {
+		t.Fatalf("after SetErrorObserver(nil) the added observer saw %v, want 2", got)
+	}
+
+	remove()
+	remove()
+	if _, err := call(h, "bad", "hostile_panic", ""); err == nil {
+		t.Fatal("trap did not fail")
+	}
+	if got := addedSeen(); len(got) != 2 {
+		t.Fatalf("a removed observer still saw a failure: %v", got)
+	}
+}
+
+func TestAddErrorObserverPanicDoesNotStopOthers(t *testing.T) {
+	setSeen := recordErrors(t)
+	removePanic := AddErrorObserver(func(string) { panic("observer bug") })
+	t.Cleanup(removePanic)
+	var mu sync.Mutex
+	later := 0
+	removeLater := AddErrorObserver(func(string) {
+		mu.Lock()
+		defer mu.Unlock()
+		later++
+	})
+	t.Cleanup(removeLater)
+	h := newHost(t)
+	load(t, h, "bad", sdk.Limits{MemoryPages: 256, HookTimeoutsMS: timeouts(300, "hostile_panic")})
+
+	if _, err := call(h, "bad", "hostile_panic", ""); err == nil {
+		t.Fatal("trap did not fail")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if later != 1 || len(setSeen()) != 1 {
+		t.Fatalf("later observer saw %d, Set observer saw %d, want 1 each", later, len(setSeen()))
+	}
+}

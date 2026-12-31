@@ -464,3 +464,61 @@ func TestPluginHeadUpdateReviewCallout(t *testing.T) {
 		t.Error("an uninstalling plugin shows no update callout")
 	}
 }
+
+func TestPluginUpdateAllContinuesPastARolledBackUpdate(t *testing.T) {
+	t.Parallel()
+
+	g, pk, _ := updateRig(t)
+	pk.installErrs = map[string]error{"plugin:alpha": &Refusal{Msg: "alpha v0.2.0 failed to load. Rolled back to v0.1.0.", RolledBack: true}}
+	rec := g.do("POST", "/admin/plugins/update-all", "owner-token", url.Values{}, nil)
+	if len(pk.fetched) < 2 || pk.fetched[0] != "alpha" || pk.fetched[1] != "beta" {
+		t.Fatalf("fetched %v, want alpha then beta", pk.fetched)
+	}
+	if len(pk.installed) != 1 || pk.installed[0].data != "plugin:beta" {
+		t.Fatalf("installs: %+v", pk.installed)
+	}
+	f := updateFlash(t, rec)
+	if f.Kind != "warning" || f.Message != "Updated 1 plugin (beta). 1 needs review: tagkit. alpha v0.2.0 failed to load. Rolled back to v0.1.0." {
+		t.Errorf("flash %q %q", f.Kind, f.Message)
+	}
+}
+
+func TestPluginUpdateAllOnlyRolledBack(t *testing.T) {
+	t.Parallel()
+
+	g, pk, _ := updateRig(t)
+	pk.installErrs = map[string]error{
+		"plugin:alpha": &Refusal{Msg: "alpha rolled back.", RolledBack: true},
+		"plugin:beta":  &Refusal{Msg: "beta rolled back.", RolledBack: true},
+	}
+	pk.fetchAs["tagkit"] = "plugin-scripts:tagkit"
+	f := updateFlash(t, g.do("POST", "/admin/plugins/update-all", "owner-token", url.Values{}, nil))
+	if f.Kind != "warning" || !strings.Contains(f.Message, "alpha rolled back. beta rolled back.") || strings.Contains(f.Message, "Nothing to update") {
+		t.Errorf("flash %q %q", f.Kind, f.Message)
+	}
+}
+
+func TestPluginUpdateAllPlainFailureStillStops(t *testing.T) {
+	t.Parallel()
+
+	g, pk, _ := updateRig(t)
+	pk.installErrs = map[string]error{"plugin:alpha": &Refusal{Msg: "signature does not match"}}
+	f := updateFlash(t, g.do("POST", "/admin/plugins/update-all", "owner-token", url.Values{}, nil))
+	if f.Kind != "error" || !strings.Contains(f.Message, "Could not update alpha") || len(pk.installed) != 0 {
+		t.Errorf("flash %q %q, installs %+v", f.Kind, f.Message, pk.installed)
+	}
+}
+
+func TestPluginUpdateOneClickRolledBack(t *testing.T) {
+	t.Parallel()
+
+	g, pk, _ := updateRig(t)
+	pk.installErrs = map[string]error{"plugin:beta": &Refusal{Msg: "beta v1.1.0 failed to load. Rolled back to v1.0.0.", RolledBack: true}}
+	rec := g.do("POST", "/admin/plugins/beta/update", "owner-token", url.Values{}, nil)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/admin/plugins" {
+		t.Fatalf("status %d, location %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if f := updateFlash(t, rec); f.Kind != "warning" || f.Message != "beta v1.1.0 failed to load. Rolled back to v1.0.0." {
+		t.Errorf("flash %q %q", f.Kind, f.Message)
+	}
+}

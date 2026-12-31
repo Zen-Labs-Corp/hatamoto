@@ -44,7 +44,11 @@ var ErrThemeActive = errors.New("theme is active")
 
 // Refusal is a package that was refused for a reason the owner should read
 // (bad signature, unsigned, unknown permission, a theme that does not render).
-type Refusal struct{ Msg string }
+type Refusal struct {
+	Msg string
+	// RolledBack marks an update that was installed, failed and was rolled back on its own.
+	RolledBack bool
+}
 
 // ContentTypesLine is the prompt sentence for ContentTypes ("" when none).
 func (s PackageSummary) ContentTypesLine() string { return permtext.ContentTypesLine(s.ContentTypes) }
@@ -326,6 +330,43 @@ type ThemeRollbackCheck struct {
 	SettingsAt time.Time
 }
 
+// PluginVersion is one kept version of an installed plugin in the Versions panel.
+type PluginVersion struct {
+	Version, SHA256, Signer string
+	// KeptAt is when the version was first kept; SnapshotAt is when its data snapshot
+	// was taken (zero: no data snapshot).
+	KeptAt, SnapshotAt time.Time
+	Current            bool
+	// Refused is "" or why the version cannot be rolled back to.
+	Refused string
+}
+
+// PluginRollbackCheck is what the confirm page shows before rolling back.
+type PluginRollbackCheck struct {
+	PluginVersion
+	// HasSnapshot says the plugin's data can be restored with the version.
+	HasSnapshot bool
+	// SchemaNote says why the snapshot holds no copy of the plugin's tables ("" when it does or there is none).
+	SchemaNote string
+	// GrantsChange lists the permissions the plugin holds after the rollback (empty: unchanged).
+	GrantsChange []string
+}
+
+// PluginRollbackNotice is an automatic rollback, or a failing update the owner
+// can roll back, that the Plugins page reports.
+type PluginRollbackNotice struct {
+	Name, From, To string
+	// Reason is the failure that caused the rollback; Refused is why it could not be
+	// rolled back ("" when it was).
+	Reason, Refused string
+	At              time.Time
+	// Failing marks a notice that nothing was rolled back: the live version
+	// From is failing calls and the owner can roll back to the kept version To
+	// with the SHA256 ToSHA.
+	Failing bool
+	ToSHA   string
+}
+
 // ErrVersionNotKept is returned when the theme or the requested version is not kept.
 var ErrVersionNotKept = errors.New("that version is not kept")
 
@@ -450,6 +491,15 @@ type PackageAdmin interface {
 	ThemeRollbackCheck(ctx context.Context, theme, sha string) (ThemeRollbackCheck, error)
 	// RollbackTheme activates the kept version sha, optionally restoring the settings it had.
 	RollbackTheme(ctx context.Context, theme, sha string, restoreSettings bool) error
+	// PluginVersions lists the kept versions of an installed plugin, newest first.
+	PluginVersions(ctx context.Context, name string) ([]PluginVersion, error)
+	// PluginRollbackCheck describes rolling back to the kept version sha (ErrVersionNotKept when absent).
+	PluginRollbackCheck(ctx context.Context, name, sha string) (PluginRollbackCheck, error)
+	// RollbackPlugin puts the kept version sha back with its data snapshot; without one it
+	// refuses unless allowNoSnapshot.
+	RollbackPlugin(ctx context.Context, name, sha string, allowNoSnapshot bool) error
+	// PluginRollbackNotices maps plugin name to its recent automatic rollback.
+	PluginRollbackNotices(ctx context.Context) map[string]PluginRollbackNotice
 	ThemeSettingsSchema(ctx context.Context, theme string) []byte
 	// ThemeStrings is the UI strings the theme declares (ok false: not installed).
 	ThemeStrings(ctx context.Context, theme string) (themestrings.Decl, bool)

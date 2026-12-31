@@ -1,0 +1,9 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF}}
+{{template "hm/confirmcard-start" dict "Post" .Action "CSRF" $.CSRF}}{{if .HasSnapshot}}<p>{{tr $ "admin.plugin.versions.restores" "version" .Version "age" .Age}}</p>
+<p>{{tr $ "admin.plugin.versions.dropped"}}</p>
+{{else}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" (tr $ "admin.plugin.versions.no_snapshot_title"))}}{{tr $ "admin.plugin.versions.no_snapshot_body"}}{{with .SchemaNote}} {{.}}{{end}}{{template "hm/callout-end"}}
+{{template "hm/field" .Confirm}}
+{{end}}{{if .Grants}}<p>{{tr $ "admin.plugin.versions.grants" "list" .Grants}}</p>
+{{end}}{{template "hm/confirmcard-end" dict "Back" .Back "Label" .Label "V" $ "CancelLabel" (tr $ "admin.plugin.versions.cancel")}}
+{{end}}{{end}}

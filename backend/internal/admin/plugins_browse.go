@@ -317,6 +317,8 @@ type pluginDetailPage struct {
 	// Package security: a developer package while the switch is off.
 	InstallOff   *detailPrimary
 	SecurityHref string
+	// Versions is the Versions disclosure of an installed plugin (nil: nothing to show).
+	Versions *pluginVersionsView
 }
 
 // handleBrowseDetail is the no-script detail page of a registry plugin. A
@@ -391,6 +393,7 @@ func (a *Admin) handleBrowseDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	if e.Installed {
 		d.Actions = []ui.Button{{Label: "Settings", Href: a.pluginURL(e.Name, "settings")}}
+		d.Versions = a.pluginVersions(r, pk, e.Name)
 	}
 	v := a.NewView(w, r, d.Title)
 	v.Crumbs = []Crumb{{Label: "Plugins", Href: a.adminPath + "/plugins"}, {Label: "Browse", Href: browse}, {Label: d.Title}}

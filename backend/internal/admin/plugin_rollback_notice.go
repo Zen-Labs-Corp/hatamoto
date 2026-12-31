@@ -1,0 +1,21 @@
+package admin
+
+import "hatamoto.dev/core/internal/i18n"
+
+// autoRollbackText words n for loc: the sentence the Plugins page and the
+// flash of the request that caused the rollback print. A rollback that was
+// refused says why the plugin stays as it is; a failing update says it can be rolled back.
+func autoRollbackText(loc i18n.Localizer, n PluginRollbackNotice) string {
+	args := []i18n.Arg{i18n.A("plugin", n.Name), i18n.A("from", n.From), i18n.A("to", n.To)}
+	if n.Refused != "" {
+		return loc.T(msgPluginVersionsAutoRefused, append(args, i18n.A("reason", n.Refused))...)
+	}
+	if n.Failing {
+		return loc.T(msgPluginVersionsAutoCalls, args...)
+	}
+	return loc.T(msgPluginVersionsAutoNotice, args...)
+}
+
+// AutoRollbackText is the English sentence for an automatic rollback, for
+// callers that have no request language (the install adapter).
+func AutoRollbackText(n PluginRollbackNotice) string { return autoRollbackText(adminEnglish(), n) }

@@ -112,6 +112,7 @@ GET /admin/plugins/{name}/runs/{id} -> admin.(*Admin).handleRunProgress-fm
 GET /admin/plugins/{name}/settings -> admin.(*Admin).handlePluginSettings-fm
 GET /admin/plugins/{name}/ui -> admin.(*Admin).handlePluginUIRedirect-fm
 GET /admin/plugins/{name}/uninstall -> admin.(*Admin).handlePluginUninstallForm-fm
+GET /admin/plugins/{name}/versions/{sha}/rollback -> admin.(*Admin).handlePluginRollbackForm-fm
 GET /admin/preview-sites -> admin.(*Admin).handlePreviewSites-fm
 GET /admin/preview-sites/{id}/comments -> admin.(*Admin).handlePreviewPins-fm
 GET /admin/preview/theme/{name} -> admin.(*Admin).handleThemePreview-fm
@@ -434,6 +435,7 @@ POST /admin/plugins/{name}/runs/{run}/start -> admin.(*Admin).handlePluginRunSta
 POST /admin/plugins/{name}/settings -> admin.(*Admin).handlePluginSettingsSave-fm
 POST /admin/plugins/{name}/uninstall -> admin.(*Admin).handlePluginUninstall-fm
 POST /admin/plugins/{name}/update -> admin.(*Admin).handlePluginUpdate-fm
+POST /admin/plugins/{name}/versions/{sha}/rollback -> admin.(*Admin).handlePluginRollback-fm
 POST /admin/preview-sites -> admin.(*Admin).handlePreviewSiteCreate-fm
 POST /admin/preview-sites/{id}/comments/{pin}/reopen -> admin.(*Admin).handlePreviewPinReopen-fm
 POST /admin/preview-sites/{id}/comments/{pin}/resolve -> admin.(*Admin).handlePreviewPinResolve-fm

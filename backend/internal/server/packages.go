@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/pluginhost"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/safefetch"
+	"hatamoto.dev/core/internal/wasmhost"
 )
 
 // packageReconcileEvery is how often the running server compares itself with
@@ -86,6 +87,7 @@ func (s *Server) setupPackages() {
 		opts.Plugins, opts.Grants = s.plugins, s.plugins.Grants()
 		if s.pluginDB != nil {
 			opts.Dropper = s.pluginDB
+			opts.Snapshots = s.pluginDB
 		}
 	}
 	if s.renderEngine != nil {
@@ -102,6 +104,14 @@ func (s *Server) setupPackages() {
 	}
 	s.wireLanguagePacks(&opts)
 	s.packages = packages.NewManager(opts)
+	// Added next to the installstats observer, which stays: failed calls of a
+	// freshly updated plugin feed its automatic rollback.
+	removeFailed := wasmhost.AddErrorObserver(s.packages.PluginCallFailed)
+	wasmhost.SetSuccessObserver(s.packages.PluginCallSucceeded)
+	s.stopRollbackWatch = func() {
+		removeFailed()
+		wasmhost.SetSuccessObserver(nil)
+	}
 	s.servePacks()
 	if s.plugins != nil {
 		s.plugins.SetGrantPolicy(s.packages.CheckGrant)

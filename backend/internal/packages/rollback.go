@@ -84,11 +84,16 @@ func (m *Manager) themeVersion(ctx context.Context, vr VersionRow, live Row, idx
 	if tv.Current {
 		return tv
 	}
+	// The list reads no archive: a plugin's licence is taken from the live row.
+	row := vr.Row()
+	if row.Manifest == nil {
+		row.Manifest = live.Manifest
+	}
 	if needsDeveloperIndex(live, vr) && idx == nil {
 		tv.Refused = refusalText(FallbackUntrusted, errNoDeveloperIndex)
-	} else if rv, ok := revocationFor(vr.Row(), idx); ok {
+	} else if rv, ok := revocationFor(row, idx); ok {
 		tv.Refused = refusalText(FallbackRevoked, errors.New(rv.Reason))
-	} else if err := m.usable(ctx, vr.Row()); err != nil {
+	} else if err := m.usable(ctx, row); err != nil {
 		tv.Refused = refusalText(FallbackUntrusted, err)
 	}
 	return tv
@@ -256,18 +261,35 @@ func (m *Manager) settingsAtLastActive(ctx context.Context, name, sha string) (j
 	return settings, at, true, nil
 }
 
-// rollbackTarget loads the kept version and runs the full gate: versionTrust,
-// then CheckDeveloperPin(live, p, vr.DeveloperKey). Used by CheckRollback and Rollback.
+// rollbackTarget loads the kept version of live's kind and runs the full
+// gate: versionTrust, the index gate, the install policy, then
+// CheckDeveloperPin(live, p, vr.DeveloperKey). Used by CheckRollback, Rollback
+// and the plugin rollback.
 func (m *Manager) rollbackTarget(ctx context.Context, live Row, sha string) (*Package, VersionRow, error) {
-	p, vr, err := m.store.Version(ctx, KindTheme, live.Name, sha)
+	return m.loadRollbackTarget(ctx, live, sha, false)
+}
+
+// errAutoDeveloper is why a developer version is never put back automatically.
+var errAutoDeveloper = errors.New("developer packages are not rolled back automatically")
+
+// loadRollbackTarget is rollbackTarget. With auto set it is safe under m.mu: a
+// developer version is refused, since checking it can fetch the developer
+// index, and applying a revocation from that fetch takes m.mu.
+func (m *Manager) loadRollbackTarget(ctx context.Context, live Row, sha string, auto bool) (*Package, VersionRow, error) {
+	p, vr, err := m.store.Version(ctx, live.Kind, live.Name, sha)
 	if err != nil {
 		return nil, vr, err
+	}
+	if auto && (vr.Developer || live.Developer) {
+		return nil, vr, &RollbackRefusedError{Fallback: FallbackUntrusted, Err: errAutoDeveloper}
 	}
 	if fallback, err := m.versionTrust(ctx, p, vr); fallback != "" {
 		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
-	if fallback, err := m.rollbackIndexGate(ctx, live, vr); fallback != "" {
-		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
+	if !auto {
+		if fallback, err := m.rollbackIndexGate(ctx, live, vr); fallback != "" {
+			return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
+		}
 	}
 	if err := m.rollbackPolicy(ctx, p, vr); err != nil {
 		fallback := FallbackUntrusted

@@ -331,6 +331,8 @@ func packageManager(ctx context.Context, logger *slog.Logger, devFlag bool) (*pa
 	m := packages.NewManager(packages.Options{
 		Pool: db.Pool(), Trust: trust, PluginKey: pluginKey, Entitled: editionstate.Plugin, AllowDev: dev, Engine: eng, Logger: logger,
 		Registry: mainReg, DeveloperRegistry: devReg,
+		// A CLI update snapshots the plugin's schema too; the server's reconcile watches the update.
+		Snapshots:  pluginhost.NewPluginDB(db.Pool(), logger),
 		MenuSeeder: menu.NewService(menu.NewPostgresRepository(db), logger),
 		// As the server: a plugin's entity_schema creates its content type at install.
 		Schemas: entity.NewService(entity.NewPostgresSchemaRepository(db), entity.NewPostgresEntityRepository(db), logger),

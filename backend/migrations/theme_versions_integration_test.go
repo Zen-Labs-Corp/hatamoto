@@ -30,7 +30,7 @@ func TestThemeVersionsBackfill(t *testing.T) {
 	}
 	mustExec(t, db, insertPackage, "theme", "t1", "aaa")
 	mustExec(t, db, insertPackage, "plugin", "p1", "ppp")
-	if _, err := p.Up(ctx); err != nil {
+	if _, err := p.UpTo(ctx, themeVersionsVersion); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	if got := versionRows(t, db, `kind = 'theme' AND name = 't1' AND sha256 = 'aaa'`); got != 1 {
@@ -44,7 +44,7 @@ func TestThemeVersionsBackfill(t *testing.T) {
 func TestThemeVersionsCapture(t *testing.T) {
 	ctx := context.Background()
 	db, _ := scratchDB(t)
-	if _, err := provider(t, db).Up(ctx); err != nil {
+	if _, err := provider(t, db).UpTo(ctx, themeVersionsVersion); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	want := func(n int, why string) {

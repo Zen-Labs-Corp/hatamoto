@@ -25,6 +25,9 @@ const (
 	updated updateResult = iota
 	// needsReview: nothing was installed; the owner has to look at this update.
 	needsReview
+	// rolledBack: the new version was installed, failed and was put back on
+	// its own; the error returned with it is the *Refusal that says so.
+	rolledBack
 )
 
 // updatePlugin brings one plugin to the registry's version without asking.
@@ -50,6 +53,10 @@ func (a *Admin) updatePlugin(r *http.Request, pk PackageAdmin, name string, newP
 		return needsReview, data, sum, nil
 	}
 	if err := pk.Install(r.Context(), data, "registry", nil, false); err != nil {
+		var ref *Refusal
+		if errors.As(err, &ref) && ref.RolledBack {
+			return rolledBack, nil, sum, ref
+		}
 		return 0, nil, sum, err
 	}
 	return updated, data, sum, nil
@@ -78,6 +85,13 @@ func (a *Admin) handlePluginUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, data, sum, err := a.updatePlugin(r, pk, name, len(p.Package.UpdateNew) > 0)
+	if res == rolledBack {
+		// The update was installed and undone: the plugin changed state either way.
+		a.invalidate(r.Context())
+		a.SetFlash(w, r, "warning", err.Error())
+		http.Redirect(w, r, back, http.StatusSeeOther)
+		return
+	}
 	if err != nil {
 		a.refused(w, r, err, back, label)
 		return
@@ -95,7 +109,9 @@ func (a *Admin) handlePluginUpdate(w http.ResponseWriter, r *http.Request) {
 // after the other, in name order. Plugins that need review (new permissions
 // in the list, new fields on its content types, or a confirmation found on
 // download) are left alone and named
-// in the message, even when the run stops early. The first failure stops it.
+// in the message, even when the run stops early. An update that failed and was
+// rolled back on its own does not stop the run: it is named in the message.
+// Any other failure stops it.
 func (a *Admin) handlePluginUpdateAll(w http.ResponseWriter, r *http.Request) {
 	pa, ok := a.pluginAdmin(w, r)
 	if !ok {
@@ -108,7 +124,7 @@ func (a *Admin) handlePluginUpdateAll(w http.ResponseWriter, r *http.Request) {
 	// Plugins whose update adds permissions need review whatever the download
 	// says, so they are set aside before anything is fetched: a failing
 	// download of one of them cannot stop the safe updates.
-	var safe, done, review []string
+	var safe, done, review, rolled []string
 	for _, p := range pa.Plugins() {
 		switch {
 		case !takesUpdate(p) || p.Package.Update == "":
@@ -124,6 +140,10 @@ func (a *Admin) handlePluginUpdateAll(w http.ResponseWriter, r *http.Request) {
 	failedName, untried := "", 0
 	for i, name := range safe {
 		res, _, _, err := a.updatePlugin(r, pk, name, false)
+		if res == rolledBack {
+			rolled = append(rolled, err.Error())
+			continue
+		}
 		if err != nil {
 			failed, failedName, untried = err, name, len(safe)-i-1
 			break
@@ -135,12 +155,16 @@ func (a *Admin) handlePluginUpdateAll(w http.ResponseWriter, r *http.Request) {
 		done = append(done, name)
 	}
 	slices.Sort(review)
-	if len(done) > 0 {
+	if len(done)+len(rolled) > 0 {
 		a.invalidate(r.Context())
 	}
 	kind, msg := "success", updateSummary(done, review)
-	if failed != nil && len(done)+len(review) == 0 {
+	if len(done)+len(review) == 0 && (failed != nil || len(rolled) > 0) {
 		msg = ""
+	}
+	if len(rolled) > 0 {
+		kind = "warning"
+		msg = strings.TrimSpace(msg + " " + strings.Join(rolled, " "))
 	}
 	if failed != nil {
 		kind = "error"
