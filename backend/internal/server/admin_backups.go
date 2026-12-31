@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/internal/admin"
 	"hatamoto.dev/core/internal/backup"
 	"hatamoto.dev/core/internal/backupcrypt"
+	"hatamoto.dev/core/internal/config"
 )
 
 // adminBackups implements admin.BackupsService over the backup engine. The
@@ -207,4 +208,19 @@ func (s *Server) SetBackups(eng *backup.Engine) {
 		}
 	}
 	s.setupOffsite(eng)
+}
+
+// SetBackupRestore hands the admin the restore service and audits a restore
+// that ended since the last start. Call it after SetBackups, before serving.
+func (s *Server) SetBackupRestore(eng *backup.Engine, version string, objectMedia bool) {
+	base := func() context.Context { return s.lifecycleCtx }
+	svc := newAdminBackupRestore(eng, config.ResolveDataDir(), version, objectMedia, s.adminAudit, s.logger, base)
+	if s.admin != nil {
+		s.admin.SetBackupRestore(svc)
+	}
+	ctx := s.lifecycleCtx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	go svc.RecordOutcome(ctx)
 }

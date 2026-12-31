@@ -424,6 +424,16 @@ func (h *adminHolder) SetBackups(svc admin.BackupsService) {
 	}
 }
 
+// SetBackupRestore sets the backup restore service.
+func (h *adminHolder) SetBackupRestore(svc admin.BackupRestoreService) {
+	h.s.adminMu.Lock()
+	defer h.s.adminMu.Unlock()
+	h.s.adminDeps.BackupRestore = svc
+	if b := h.s.adminBundle.Load(); b != nil {
+		b.a.SetBackupRestore(svc)
+	}
+}
+
 // SetOffsite sets the off-site backup service.
 func (h *adminHolder) SetOffsite(svc admin.OffsiteService) {
 	h.s.adminMu.Lock()
