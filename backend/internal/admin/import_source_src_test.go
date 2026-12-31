@@ -22,7 +22,11 @@ func TestImportSourceAndRedirectFormSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(form), "Exact rules win over wildcard rules.") {
+	text, err := os.ReadFile("text_redirects.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(form), `"admin.redirects.from_help"`) || !strings.Contains(string(text), "Exact rules win over wildcard rules.") {
 		t.Error("form-redirect.html lost the exact-over-wildcard precedence sentence")
 	}
 }

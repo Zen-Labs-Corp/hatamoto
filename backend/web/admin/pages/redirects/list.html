@@ -1,19 +1,19 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/content{{end}}
 {{define "main"}}{{with .Data}}{{template "hm/sectionheadact" dict "V" $ "Actions" .Actions}}
-{{template "hm/tabs" dict "Label" "Redirect tools" "Items" .Tabs}}
+{{template "hm/tabs" dict "Label" (tr $ "admin.redirects.tools") "Items" .Tabs}}
 <form class="hm-card hm-redirect-test" method="get" action="{{adminPath}}/settings/redirects/explain" role="search" hx-get="{{adminPath}}/settings/redirects/explain" hx-trigger="submit" hx-target="#test-answer" hx-select="#explain-answer" hx-swap="innerHTML" hx-indicator="#test-busy">
-<label class="hm-field__label" for="test-path">Test a URL</label>
-<div class="hm-row"><div class="hm-input-affix hm-redirect-test__input">{{with .Host}}<span class="hm-affix" aria-hidden="true">{{.}}</span>{{end}}<input class="hm-field__control" type="text" id="test-path" name="path" required placeholder="/old/path" autocomplete="off" aria-describedby="test-path-help"></div>{{template "hm/button" dict "Label" "Test" "Type" "submit"}}{{template "hm/indicator" dict "ID" "test-busy" "Text" "Testing"}}</div>
-<p class="hm-field__help" id="test-path-help">Shows which rule matches and where the visitor ends up.</p>
+<label class="hm-field__label" for="test-path">{{tr $ "admin.redirects.test_url"}}</label>
+<div class="hm-row"><div class="hm-input-affix hm-redirect-test__input">{{with .Host}}<span class="hm-affix" aria-hidden="true">{{.}}</span>{{end}}<input class="hm-field__control" type="text" id="test-path" name="path" required placeholder="/old/path" autocomplete="off" aria-describedby="test-path-help"></div>{{template "hm/button" dict "Label" (tr $ "admin.redirects.test") "Type" "submit"}}{{template "hm/indicator" dict "ID" "test-busy" "Text" (tr $ "admin.redirects.testing")}}</div>
+<p class="hm-field__help" id="test-path-help">{{tr $ "admin.redirects.test_help"}}</p>
 <div id="test-answer" class="hm-mono" aria-live="polite"></div>
 </form>
-{{template "hm/table" .Table}}
-{{template "hm/dialog-start" dict "ID" "new-redirect" "Title" "New redirect" "Static" true}}
+{{template "hm/table" (localized $ .Table)}}
+{{template "hm/dialog-start" dict "ID" "new-redirect" "Title" (tr $ "admin.redirects.new_redirect") "Static" true}}
 <form id="new-redirect-form" method="post" action="{{adminPath}}/settings/redirects">{{template "hm/csrf" $}}
-{{template "hm/form-redirect" dict "Codes" .Codes}}
+{{template "hm/form-redirect" dict "Codes" .Codes "V" $}}
 </form>
-{{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Create redirect" "PrimaryAttrs" (attrmap "form" "new-redirect-form")}}
+{{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.redirects.create_redirect") "PrimaryAttrs" (attrmap "form" "new-redirect-form")}}
 {{template "hm/dialog-start" dict "ID" "import-redirects" "Title" "Import redirects" "Description" "Add many redirects from a CSV file or pasted text." "Static" true}}
 {{template "hm/form-redirect-import" dict "CSRF" $.CSRF}}
 {{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Preview" "PrimaryAttrs" (attrmap "form" "import-redirects-form")}}

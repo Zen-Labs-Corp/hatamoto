@@ -15056,6 +15056,330 @@
       "text": "Save and continue"
     },
     {
+      "id": "admin.redirects.back",
+      "text": "Back to redirects"
+    },
+    {
+      "id": "admin.redirects.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.redirects.bulk_deleted",
+      "text": "{n} redirects deleted.",
+      "plural": {
+        "one": "{n} redirect deleted."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_invalid",
+      "text": "That is not a bulk action."
+    },
+    {
+      "id": "admin.redirects.bulk_off",
+      "text": "{n} redirects turned off.",
+      "plural": {
+        "one": "{n} redirect turned off."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_on",
+      "text": "{n} redirects turned on.",
+      "plural": {
+        "one": "{n} redirect turned on."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_title",
+      "text": "Delete redirects"
+    },
+    {
+      "id": "admin.redirects.code_301",
+      "text": "301: moved permanently"
+    },
+    {
+      "id": "admin.redirects.code_302",
+      "text": "302: moved temporarily"
+    },
+    {
+      "id": "admin.redirects.code_307",
+      "text": "307: temporary, keeps the request method"
+    },
+    {
+      "id": "admin.redirects.code_308",
+      "text": "308: permanent, keeps the request method"
+    },
+    {
+      "id": "admin.redirects.code_help",
+      "text": "301 and 308 are permanent: search engines move to the new address. 302 and 307 are temporary."
+    },
+    {
+      "id": "admin.redirects.code_permanent",
+      "text": "{code} Permanent"
+    },
+    {
+      "id": "admin.redirects.code_temporary",
+      "text": "{code} Temporary"
+    },
+    {
+      "id": "admin.redirects.create_fail",
+      "text": "The redirect could not be created."
+    },
+    {
+      "id": "admin.redirects.create_redirect",
+      "text": "Create redirect"
+    },
+    {
+      "id": "admin.redirects.created",
+      "text": "Redirect created."
+    },
+    {
+      "id": "admin.redirects.delete_confirm",
+      "text": "Visitors to {source} are no longer sent anywhere."
+    },
+    {
+      "id": "admin.redirects.delete_fail",
+      "text": "The redirect could not be deleted."
+    },
+    {
+      "id": "admin.redirects.delete_redirect",
+      "text": "Delete redirect"
+    },
+    {
+      "id": "admin.redirects.delete_title",
+      "text": "Delete the redirect from {source}?"
+    },
+    {
+      "id": "admin.redirects.deleted",
+      "text": "Redirect deleted."
+    },
+    {
+      "id": "admin.redirects.edit_redirect",
+      "text": "Edit redirect"
+    },
+    {
+      "id": "admin.redirects.empty",
+      "text": "No redirects"
+    },
+    {
+      "id": "admin.redirects.empty_body",
+      "text": "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log."
+    },
+    {
+      "id": "admin.redirects.err_code",
+      "text": "Choose a redirect type"
+    },
+    {
+      "id": "admin.redirects.err_external",
+      "text": "The public demo only redirects to a path on this site, such as /new-page."
+    },
+    {
+      "id": "admin.redirects.err_pattern",
+      "text": "Wildcards must be whole segments: * for one segment, ** as the last segment to match the rest. Example: /blog/*/old"
+    },
+    {
+      "id": "admin.redirects.err_self",
+      "text": "A redirect cannot point to itself. Choose a different address."
+    },
+    {
+      "id": "admin.redirects.err_source_empty",
+      "text": "Enter the address to redirect from"
+    },
+    {
+      "id": "admin.redirects.err_source_shape",
+      "text": "Start with / and leave out spaces, ? and #. Example: /old-page or /blog/**"
+    },
+    {
+      "id": "admin.redirects.err_target_empty",
+      "text": "Enter where visitors should go"
+    },
+    {
+      "id": "admin.redirects.err_target_shape",
+      "text": "Enter a path starting with / or a full address starting with https://"
+    },
+    {
+      "id": "admin.redirects.err_unsafe",
+      "text": "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself"
+    },
+    {
+      "id": "admin.redirects.export_csv",
+      "text": "Export CSV"
+    },
+    {
+      "id": "admin.redirects.export_fail",
+      "text": "The redirects could not be exported."
+    },
+    {
+      "id": "admin.redirects.from",
+      "text": "From"
+    },
+    {
+      "id": "admin.redirects.from_help",
+      "text": "The address visitors ask for. Use * for one segment or a trailing ** for the rest, for example /blog/**. Exact rules win over wildcard rules."
+    },
+    {
+      "id": "admin.redirects.hits",
+      "text": "Hits"
+    },
+    {
+      "id": "admin.redirects.hits_n",
+      "text": "{n} hits",
+      "plural": {
+        "one": "{n} hit"
+      }
+    },
+    {
+      "id": "admin.redirects.import",
+      "text": "Import"
+    },
+    {
+      "id": "admin.redirects.is_on",
+      "text": "Redirect is on"
+    },
+    {
+      "id": "admin.redirects.load_fail",
+      "text": "The redirects could not be loaded."
+    },
+    {
+      "id": "admin.redirects.load_one_fail",
+      "text": "The redirect could not be loaded."
+    },
+    {
+      "id": "admin.redirects.new_redirect",
+      "text": "New redirect"
+    },
+    {
+      "id": "admin.redirects.not_found",
+      "text": "Redirect not found"
+    },
+    {
+      "id": "admin.redirects.not_found_body",
+      "text": "That redirect does not exist."
+    },
+    {
+      "id": "admin.redirects.off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.redirects.on",
+      "text": "On"
+    },
+    {
+      "id": "admin.redirects.redirect",
+      "text": "Redirect"
+    },
+    {
+      "id": "admin.redirects.row_label",
+      "text": "redirect from {source}"
+    },
+    {
+      "id": "admin.redirects.rows_per_page",
+      "text": "Rows per page"
+    },
+    {
+      "id": "admin.redirects.rules",
+      "text": "Redirect rules"
+    },
+    {
+      "id": "admin.redirects.save_fail",
+      "text": "The redirect could not be saved."
+    },
+    {
+      "id": "admin.redirects.save_redirect",
+      "text": "Save redirect"
+    },
+    {
+      "id": "admin.redirects.saved",
+      "text": "Redirect saved."
+    },
+    {
+      "id": "admin.redirects.search",
+      "text": "Search redirects"
+    },
+    {
+      "id": "admin.redirects.source_exists",
+      "text": "A redirect from this address already exists"
+    },
+    {
+      "id": "admin.redirects.state",
+      "text": "State"
+    },
+    {
+      "id": "admin.redirects.tab_404",
+      "text": "404 log"
+    },
+    {
+      "id": "admin.redirects.tab_explain",
+      "text": "Explain a URL"
+    },
+    {
+      "id": "admin.redirects.test",
+      "text": "Test"
+    },
+    {
+      "id": "admin.redirects.test_help",
+      "text": "Shows which rule matches and where the visitor ends up."
+    },
+    {
+      "id": "admin.redirects.test_url",
+      "text": "Test a URL"
+    },
+    {
+      "id": "admin.redirects.testing",
+      "text": "Testing"
+    },
+    {
+      "id": "admin.redirects.tick_first",
+      "text": "Tick at least one redirect first."
+    },
+    {
+      "id": "admin.redirects.title",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.redirects.to",
+      "text": "To"
+    },
+    {
+      "id": "admin.redirects.to_help",
+      "text": "A path or a full address. A wildcard rule can use $1, $2 for what the wildcards matched."
+    },
+    {
+      "id": "admin.redirects.toggle_fail",
+      "text": "The redirect could not be changed."
+    },
+    {
+      "id": "admin.redirects.tools",
+      "text": "Redirect tools"
+    },
+    {
+      "id": "admin.redirects.turn_off",
+      "text": "Turn off"
+    },
+    {
+      "id": "admin.redirects.turn_on",
+      "text": "Turn on"
+    },
+    {
+      "id": "admin.redirects.turned_off",
+      "text": "Redirect turned off."
+    },
+    {
+      "id": "admin.redirects.turned_on",
+      "text": "Redirect turned on."
+    },
+    {
+      "id": "admin.redirects.type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.redirects.unavailable",
+      "text": "Redirects is not available on this server."
+    },
+    {
+      "id": "admin.redirects.wildcard",
+      "text": "{source} (wildcard)"
+    },
+    {
       "id": "admin.review.approve",
       "text": "Approve and publish"
     },
