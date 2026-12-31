@@ -23,6 +23,7 @@ const (
 // auditLabels are the plain names of the actions the admin writes. Any other
 // action (packages, imports, CLI) shows as stored.
 var auditLabels = map[string]string{
+	"history.restore":              "Earlier state restored",
 	"session.sign_in":              "Signed in",
 	"session.sign_in_second_step":  "Signed in with a provider, second step asked",
 	"session.sign_in_failed":       "Sign-in refused",

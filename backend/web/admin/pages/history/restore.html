@@ -1,0 +1,29 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" (tr $ "admin.history.restore_intro" "noun" .Noun "when" .When) "V" $}}
+{{with .Problem}}{{template "hm/callout-start" (dict "Kind" "danger" "Title" .)}}{{template "hm/callout-end"}}{{end}}
+{{if .Nothing}}{{template "hm/callout-start" (dict "Kind" "info" "Title" (tr $ "admin.history.restore_nothing"))}}{{template "hm/callout-end"}}
+{{else if .Blocked}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" .Blocked)}}{{template "hm/callout-end"}}{{end}}
+<form method="post" action="{{adminPath}}/history/restore">{{template "hm/csrf" $}}
+<input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="object" value="{{.Object}}"><input type="hidden" name="asof" value="{{.At}}"><input type="hidden" name="basis" value="{{.Basis}}">
+{{range .Items}}{{$it := .}}<section class="hm-stack"><h2>{{.Label}}</h2>
+{{if or .LiveTree .RestoredTree}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.history.restore_diff_caption" "label" .Label}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $ "admin.history.restore_diff_caption" "label" .Label}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.history.restore_col_now"}}</th><th scope="col">{{tr $ "admin.history.restore_col_restored"}}</th></tr></thead>
+<tbody><tr><td><pre class="hm-diff__value">{{range .LiveTree}}{{.}}
+{{end}}</pre></td><td><pre class="hm-diff__value">{{range .RestoredTree}}{{.}}
+{{end}}</pre></td></tr></tbody></table></div>
+{{else if .Rows}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.history.restore_diff_caption" "label" .Label}}" tabindex="0"><table class="hm-table hm-diff"><caption class="hm-visually-hidden">{{tr $ "admin.history.restore_diff_caption" "label" .Label}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.history.restore_col_field"}}</th><th scope="col">{{tr $ "admin.history.restore_col_now"}}</th><th scope="col">{{tr $ "admin.history.restore_col_restored"}}</th><th scope="col">{{tr $ "admin.history.restore_col_change"}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr class="hm-diff__row hm-diff__row--{{.Kind}}"><th scope="row" class="hm-diff__field"><code>{{.Path}}</code></th><td><pre class="hm-diff__value">{{.Left}}</pre></td><td><pre class="hm-diff__value">{{.Right}}</pre></td><td>{{template "hm/badge" dict "Kind" .BadgeKind "Label" (tr $ .OpID)}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+{{with .Conflict}}{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true "Title" .)}}{{template "hm/field" dict "ID" (printf "confirm-%s" $it.Key) "Name" "confirm" "Label" (tr $ "admin.history.restore_confirm_overwrite") "Control" "checkbox" "Value" $it.Key}}{{template "hm/callout-end"}}{{end}}
+</section>
+{{end}}
+{{with .Removed}}<section class="hm-stack"><h2>{{tr $ "admin.history.restore_removed_head"}}</h2><ul class="hm-usage" role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{with .Changed}}<section class="hm-stack"><h2>{{tr $ "admin.history.restore_changed_head"}}</h2><ul class="hm-usage" role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{with .LeftOut}}<section class="hm-stack"><h2>{{tr $ "admin.history.restore_left_out_head"}}</h2><ul class="hm-usage" role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{with .NotRestored}}<section class="hm-stack"><h2>{{tr $ "admin.history.restore_not_restored_head"}}</h2><ul class="hm-usage" role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{with .Invalid}}<section class="hm-stack"><h2>{{tr $ "admin.history.restore_invalid_head"}}</h2><ul class="hm-usage" role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{if .CanApply}}<p class="hm-muted">{{tr $ "admin.history.restore_note"}}</p>{{end}}
+<div class="hm-row">{{if .CanApply}}{{template "hm/button" (dict "Label" (tr $ "admin.history.restore_submit") "Type" "submit")}}{{end}}{{template "hm/button" (dict "Label" (tr $ "admin.history.restore_back") "Variant" "ghost" "Href" .Back)}}</div>
+</form>
+{{end}}{{end}}
