@@ -2,17 +2,39 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // centityFormID is the id of the form the editors render after their own
 // form, so the card's select and button can post it with form= (no nesting).
 const centityFormID = "hm-commentsform"
+
+// Admin text of the entity and type editor Comments cards and their saves.
+var (
+	msgCommentsModeOpen        = i18n.AM("admin.comments.mode_open", "Open")
+	msgCommentsModeClosed      = i18n.AM("admin.comments.mode_closed", "Closed (no new comments)")
+	msgCommentsModeHidden      = i18n.AM("admin.comments.mode_hidden", "Hidden")
+	msgCommentsInheritSite     = i18n.AM("admin.comments.inherit_site", "Inherit the site setting")
+	msgCommentsInheritMode     = i18n.AM("admin.comments.inherit_mode", "Inherit ({mode})")
+	msgCommentsModeWordOff     = i18n.AM("admin.comments.mode_word_off", "off")
+	msgCommentsModeWordOpen    = i18n.AM("admin.comments.mode_word_open", "open")
+	msgCommentsModeWordClosed  = i18n.AM("admin.comments.mode_word_closed", "closed")
+	msgCommentsModeWordHidden  = i18n.AM("admin.comments.mode_word_hidden", "hidden")
+	msgCommentsCardSummary     = i18n.AP("admin.comments.card_summary", "{n} comments ({pending} pending)", "one", "{n} comment ({pending} pending)")
+	msgCommentsUnknownSetting  = i18n.AM("admin.comments.unknown_setting", "Unknown setting")
+	msgCommentsChooseMode      = i18n.AM("admin.comments.choose_mode", "Choose inherit, open, closed or hidden.")
+	msgCommentsSettingReadFail = i18n.AM("admin.comments.setting_read_fail", "The comment setting could not be read.")
+	msgCommentsSettingSaveFail = i18n.AM("admin.comments.setting_save_fail", "The comment setting could not be saved.")
+	msgCommentsSettingSaved    = i18n.AM("admin.comments.setting_saved", "Comment setting saved.")
+	msgCommentsBuiltinUnavail  = i18n.AM("admin.comments.builtin_unavailable", "Comment defaults for built-in types are not available yet.")
+	msgCommentsBackTypes       = i18n.AM("admin.comments.back_types", "Back to types")
+)
 
 // commentsPanel is the Comments card of the entity editors.
 type commentsPanel struct {
@@ -26,12 +48,12 @@ type commentsPanel struct {
 }
 
 // centityModeOptions are the choices of a mode select; value "" inherits.
-func centityModeOptions(override, inherit string) []ui.Option {
+func centityModeOptions(l i18n.Localizer, override, inherit string) []ui.Option {
 	opts := []ui.Option{
 		{Value: "", Label: inherit},
-		{Value: "open", Label: "Open"},
-		{Value: "closed", Label: "Closed (no new comments)"},
-		{Value: "hidden", Label: "Hidden"},
+		{Value: "open", Label: l.T(msgCommentsModeOpen)},
+		{Value: "closed", Label: l.T(msgCommentsModeClosed)},
+		{Value: "hidden", Label: l.T(msgCommentsModeHidden)},
 	}
 	for i := range opts {
 		opts[i].Selected = opts[i].Value == override
@@ -39,11 +61,20 @@ func centityModeOptions(override, inherit string) []ui.Option {
 	return opts
 }
 
-func centityPlural(n int, one, many string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, one)
+// commentModeWord is the lower-case word for a resolved comment mode; unknown
+// modes print as they are.
+func commentModeWord(l i18n.Localizer, mode string) string {
+	switch mode {
+	case "off":
+		return l.T(msgCommentsModeWordOff)
+	case "open":
+		return l.T(msgCommentsModeWordOpen)
+	case "closed":
+		return l.T(msgCommentsModeWordClosed)
+	case "hidden":
+		return l.T(msgCommentsModeWordHidden)
 	}
-	return fmt.Sprintf("%d %s", n, many)
+	return mode
 }
 
 // commentsPanel builds the card for the entity, or nil when no comment service
@@ -63,16 +94,17 @@ func (a *Admin) commentsPanel(r *http.Request, entityID string) *commentsPanel {
 		a.logger().Error("entity comments lookup failed", "entity", entityID, "err", err)
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	p := &commentsPanel{
 		EntityID:  entityID,
 		CardID:    "comments",
 		FormID:    centityFormID,
 		Back:      a.adminPath + "/entities/" + entityID,
 		QueueHref: a.adminPath + "/comments?entity=" + url.QueryEscape(entityID) + "&status=pending",
-		Options:   centityModeOptions(ec.Override, "Inherit ("+ec.Resolved+")"),
+		Options:   centityModeOptions(l, ec.Override, l.T(msgCommentsInheritMode, i18n.A("mode", commentModeWord(l, ec.Resolved)))),
 	}
 	if ec.Total > 0 {
-		p.Summary = fmt.Sprintf("%s (%d pending)", centityPlural(ec.Total, "comment", "comments"), ec.Pending)
+		p.Summary = l.Plural(msgCommentsCardSummary, ec.Total, i18n.A("pending", strconv.Itoa(ec.Pending)))
 	}
 	return p
 }
@@ -82,35 +114,35 @@ func (a *Admin) commentsPanel(r *http.Request, entityID string) *commentsPanel {
 func (a *Admin) handleEntityComments(w http.ResponseWriter, r *http.Request) {
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return
 	}
 	uid, ok := uuidParam(r, "id")
 	if !ok {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 		return
 	}
 	id := uid.String()
 	mode := r.PostFormValue("comments_mode")
 	if !validCommentMode(mode) {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Unknown setting", "Choose inherit, open, closed or hidden.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgCommentsUnknownSetting, msgCommentsChooseMode)
 		return
 	}
 	prev, err := svc.EntityComments(r.Context(), id)
 	if errors.Is(err, ErrCommentNotFound) {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 		return
 	}
 	if err != nil {
-		a.serverError(w, r, "The comment setting could not be read", err)
+		a.serverErrorT(w, r, msgCommentsSettingReadFail, err)
 		return
 	}
 	if err := svc.SetEntityMode(r.Context(), id, mode); err != nil {
-		a.serverError(w, r, "The comment setting could not be saved", err)
+		a.serverErrorT(w, r, msgCommentsSettingSaveFail, err)
 		return
 	}
 	a.audit(r, "comments.entity-mode", id, map[string]any{"old": prev.Override, "new": mode})
-	a.SetFlash(w, r, "success", "Comment setting saved.")
+	a.flashT(w, r, "success", msgCommentsSettingSaved)
 	Redirect(w, r, backTo(r, a.adminPath+"/entities", a.adminPath+"/entities/"+id))
 }
 
@@ -139,10 +171,11 @@ func (a *Admin) schemaCommentsPanel(r *http.Request, schemaID string, builtin bo
 		a.logger().Error("schema comment mode lookup failed", "schema", schemaID, "err", err)
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	return &schemaCommentsPanel{
 		SchemaID:  schemaID,
 		Mode:      mode,
-		Options:   centityModeOptions(mode, "Inherit the site setting"),
+		Options:   centityModeOptions(l, mode, l.T(msgCommentsInheritSite)),
 		Builtin:   builtin,
 		Supported: !builtin || svc.Supports("schema-mode-builtin"),
 	}
@@ -156,42 +189,42 @@ func (a *Admin) handleSchemaComments(w http.ResponseWriter, r *http.Request) {
 	}
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return
 	}
 	uid, ok := uuidParam(r, "id")
 	if !ok {
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to types")
+		a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+"/settings/types", msgCommentsBackTypes)
 		return
 	}
 	id := uid.String()
 	back := a.adminPath + "/settings/types/" + id
 	mode := r.PostFormValue("mode")
 	if !validCommentMode(mode) {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Unknown setting", "Choose inherit, open, closed or hidden.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgCommentsUnknownSetting, msgCommentsChooseMode)
 		return
 	}
 	prev, err := svc.SchemaMode(r.Context(), id)
 	if errors.Is(err, ErrCommentNotFound) {
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to types")
+		a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+"/settings/types", msgCommentsBackTypes)
 		return
 	}
 	if err != nil {
-		a.serverError(w, r, "The comment setting could not be read", err)
+		a.serverErrorT(w, r, msgCommentsSettingReadFail, err)
 		return
 	}
 	switch err := svc.SetSchemaMode(r.Context(), id, mode); {
 	case errors.Is(err, ErrCommentsUnsupported):
-		a.SetFlash(w, r, "error", "Comment defaults for built-in types are not available yet.")
+		a.flashT(w, r, "error", msgCommentsBuiltinUnavail)
 	case errors.Is(err, ErrCommentNotFound):
-		a.notFound(w, r, "Entity type", a.adminPath+"/settings/types", "Back to types")
+		a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+"/settings/types", msgCommentsBackTypes)
 		return
 	case err != nil:
-		a.serverError(w, r, "The comment setting could not be saved", err)
+		a.serverErrorT(w, r, msgCommentsSettingSaveFail, err)
 		return
 	default:
 		a.audit(r, "comments.schema-mode", id, map[string]any{"old": prev, "new": mode})
-		a.SetFlash(w, r, "success", "Comment setting saved.")
+		a.flashT(w, r, "success", msgCommentsSettingSaved)
 	}
 	Redirect(w, r, back)
 }

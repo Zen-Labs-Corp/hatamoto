@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -428,8 +427,7 @@ func (a *Admin) modLoad(w http.ResponseWriter, r *http.Request) (CommentsService
 		return nil, CommentRow{}, false
 	}
 	if err != nil {
-		a.logger().Error("comment load failed", "err", err)
-		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgCommentsLoadFail)
+		a.serverErrorT(w, r, msgCommentsLoadFail, err)
 		return nil, CommentRow{}, false
 	}
 	return svc, row, true
@@ -699,60 +697,96 @@ func modUniqueIDs(raw []string) []string {
 	return out
 }
 
+// Admin text of the bulk actions: confirm page and result flashes.
+var (
+	msgCommentsBulkNone        = i18n.AM("admin.comments.bulk_none", "Select at least one comment.")
+	msgCommentsBulkMax         = i18n.AP("admin.comments.bulk_max", "Select at most {n} comments.", "one", "Select at most {n} comment.")
+	msgCommentsBulkDeleteTitle = i18n.AP("admin.comments.bulk_delete_title", "Delete {n} comments?", "one", "Delete {n} comment?")
+	msgCommentsBulkDeleteMsg   = i18n.AP("admin.comments.bulk_delete_msg",
+		"Delete {n} comments and their replies for good? This cannot be undone.", "one", "Delete {n} comment and their replies for good? This cannot be undone.")
+	msgCommentsBulkDeleteLabel     = i18n.AP("admin.comments.bulk_delete_label", "Delete {n} comments", "one", "Delete {n} comment")
+	msgCommentsUnknownAction       = i18n.AM("admin.comments.unknown_action", "Unknown action")
+	msgCommentsBulkChoose          = i18n.AM("admin.comments.bulk_choose", "Choose an action for the selected comments.")
+	msgCommentsBulkApproved        = i18n.AP("admin.comments.bulk_approved", "{n} comments approved.", "one", "{n} comment approved.")
+	msgCommentsBulkApprovedStopped = i18n.AP("admin.comments.bulk_approved_stopped",
+		"{n} of {total} comments approved, then it stopped. Try again.", "one", "{n} of {total} comment approved, then it stopped. Try again.")
+	msgCommentsBulkApprovedNone = i18n.AP("admin.comments.bulk_approved_none",
+		"Nothing changed: the selected comments cannot be approved.", "one", "Nothing changed: the selected comment cannot be approved.")
+	msgCommentsBulkSpammed        = i18n.AP("admin.comments.bulk_spammed", "{n} comments marked as spam.", "one", "{n} comment marked as spam.")
+	msgCommentsBulkSpammedStopped = i18n.AP("admin.comments.bulk_spammed_stopped",
+		"{n} of {total} comments marked as spam, then it stopped. Try again.", "one", "{n} of {total} comment marked as spam, then it stopped. Try again.")
+	msgCommentsBulkSpammedNone = i18n.AP("admin.comments.bulk_spammed_none",
+		"Nothing changed: the selected comments cannot be marked as spam.", "one", "Nothing changed: the selected comment cannot be marked as spam.")
+	msgCommentsBulkTrashed        = i18n.AP("admin.comments.bulk_trashed", "{n} comments moved to trash.", "one", "{n} comment moved to trash.")
+	msgCommentsBulkTrashedStopped = i18n.AP("admin.comments.bulk_trashed_stopped",
+		"{n} of {total} comments moved to trash, then it stopped. Try again.", "one", "{n} of {total} comment moved to trash, then it stopped. Try again.")
+	msgCommentsBulkTrashedNone = i18n.AP("admin.comments.bulk_trashed_none",
+		"Nothing changed: the selected comments cannot be moved to trash.", "one", "Nothing changed: the selected comment cannot be moved to trash.")
+	msgCommentsBulkDeleted        = i18n.AP("admin.comments.bulk_deleted", "{n} comments deleted.", "one", "{n} comment deleted.")
+	msgCommentsBulkDeletedStopped = i18n.AP("admin.comments.bulk_deleted_stopped",
+		"{n} of {total} comments deleted, then it stopped. Try again.", "one", "{n} of {total} comment deleted, then it stopped. Try again.")
+	msgCommentsBulkDeletedNone = i18n.AP("admin.comments.bulk_deleted_none",
+		"Nothing changed: the selected comments cannot be deleted.", "one", "Nothing changed: the selected comment cannot be deleted.")
+	msgCommentsBulkSkipped = i18n.AP("admin.comments.bulk_skipped", "{n} skipped (already in that state or gone).", "one", "{n} skipped (already in that state or gone).")
+)
+
+// modBulkTexts are the result sentences of one bulk action (catalog ids).
+type modBulkTexts struct{ done, stopped, none string }
+
 func (a *Admin) handleCommentsBulk(w http.ResponseWriter, r *http.Request) {
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	_ = r.ParseForm()
 	back := a.modBack(r)
 	ids := modUniqueIDs(r.PostForm["id"])
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Select at least one comment.")
+		a.flashT(w, r, "error", msgCommentsBulkNone)
 		Redirect(w, r, back)
 		return
 	}
 	if len(ids) > modMaxBulk {
-		a.SetFlash(w, r, "error", fmt.Sprintf("Select at most %d comments.", modMaxBulk))
+		a.SetFlash(w, r, "error", l.Plural(msgCommentsBulkMax, modMaxBulk))
 		Redirect(w, r, back)
 		return
 	}
 	ctx, actor := r.Context(), modActor(r)
 	action := r.PostFormValue("action")
 	var (
-		n    int
-		err  error
-		verb string
+		n     int
+		err   error
+		texts modBulkTexts
 	)
 	switch action {
 	case "approve":
 		n, err = svc.Approve(ctx, ids, actor)
-		verb = "approved"
+		texts = modBulkTexts{msgCommentsBulkApproved, msgCommentsBulkApprovedStopped, msgCommentsBulkApprovedNone}
 	case "spam":
 		n, err = svc.MarkSpam(ctx, ids, SpamTeach{}, actor)
-		verb = "marked as spam"
+		texts = modBulkTexts{msgCommentsBulkSpammed, msgCommentsBulkSpammedStopped, msgCommentsBulkSpammedNone}
 	case "trash":
 		n, err = svc.Trash(ctx, ids, actor)
-		verb = "moved to trash"
+		texts = modBulkTexts{msgCommentsBulkTrashed, msgCommentsBulkTrashedStopped, msgCommentsBulkTrashedNone}
 	case "delete":
 		if r.PostFormValue("confirmed") != "1" {
 			hidden := []hiddenField{{"action", "delete"}, {"confirmed", "1"}, {"back", back}}
 			for _, id := range ids {
 				hidden = append(hidden, hiddenField{"id", id})
 			}
-			noun := plural(len(ids), "comment", "comments")
 			a.renderConfirm(w, r, confirmData{
-				Title:   fmt.Sprintf("Delete %d %s?", len(ids), noun),
-				Message: fmt.Sprintf("Delete %d %s and their replies for good? This cannot be undone.", len(ids), noun),
-				Post:    a.adminPath + "/comments/bulk", Label: fmt.Sprintf("Delete %d %s", len(ids), noun), Back: back, Danger: true, Hidden: hidden,
+				Title:   l.Plural(msgCommentsBulkDeleteTitle, len(ids)),
+				Message: l.Plural(msgCommentsBulkDeleteMsg, len(ids)),
+				Post:    a.adminPath + "/comments/bulk", Label: l.Plural(msgCommentsBulkDeleteLabel, len(ids)), Back: back, Danger: true, Hidden: hidden,
 			})
 			return
 		}
 		n, err = svc.Delete(ctx, ids, actor)
-		verb = "deleted"
+		texts = modBulkTexts{msgCommentsBulkDeleted, msgCommentsBulkDeletedStopped, msgCommentsBulkDeletedNone}
 	default:
-		a.Error(w, r, http.StatusBadRequest, "Unknown action", "Choose an action for the selected comments.")
+		a.errorT(w, r, http.StatusBadRequest, msgCommentsUnknownAction, msgCommentsBulkChoose)
 		return
 	}
 	// Rows changed before an error are real: audit them either way.
@@ -761,17 +795,18 @@ func (a *Admin) handleCommentsBulk(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.logger().Error("comment bulk "+action+" failed", "err", err)
-		a.SetFlash(w, r, "error", fmt.Sprintf("%d of %d %s %s, then it stopped. Try again.", n, len(ids), plural(len(ids), "comment", "comments"), verb))
+		stopped := l.Plural(texts.stopped, len(ids), i18n.A("n", strconv.Itoa(n)), i18n.A("total", strconv.Itoa(len(ids))))
+		a.SetFlash(w, r, "error", stopped)
 		Redirect(w, r, back)
 		return
 	}
-	msg := fmt.Sprintf("%d %s %s.", n, plural(n, "comment", "comments"), verb)
+	msg := l.Plural(texts.done, n)
 	kind := "success"
 	switch skipped := len(ids) - n; {
 	case n == 0:
-		kind, msg = "error", fmt.Sprintf("Nothing changed: the selected %s cannot be %s.", plural(len(ids), "comment", "comments"), verb)
+		kind, msg = "error", l.Plural(texts.none, len(ids))
 	case skipped > 0:
-		msg += fmt.Sprintf(" %d skipped (already in that state or gone).", skipped)
+		msg += " " + l.Plural(msgCommentsBulkSkipped, skipped)
 	}
 	a.SetFlash(w, r, kind, msg)
 	Redirect(w, r, back)

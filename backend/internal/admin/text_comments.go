@@ -17,5 +17,6 @@ var (
 	_ = i18n.AM("admin.comments.spam_card", "This comment")
 	_ = i18n.AM("admin.comments.spam_links", "Also block the link domains in this comment")
 	_ = i18n.AM("admin.comments.spam_email", "Also block the commenter's email domain")
+	_ = i18n.AM("admin.comments.new_comments", "New comments")
 	_ = i18n.AM("admin.comments.spam_email_help", "Only for throwaway domains. Never for a large provider such as gmail.com: every future commenter with an address there would be blocked.")
 )

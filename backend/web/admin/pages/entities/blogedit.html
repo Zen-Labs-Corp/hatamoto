@@ -122,7 +122,7 @@
 {{template "hm/field" dict "ID" "author" "Name" "author" "Label" (tr $ "admin.entities.author") "Control" "select" "Options" .AuthorOptions}}
 {{template "hm/field" dict "ID" "new_author" "Name" "new_author" "Label" (tr $ "admin.entities.new_author") "Value" .NewAuthor "Help" (tr $ "admin.blog.new_author_help") "Attrs" (attrmap "autocomplete" "off")}}
 </div>
-{{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" (dict "P" .Ownership "V" $)}}{{template "hm/comments-card" .Comments}}{{template "hm/branchlive" (dict "P" .BranchLive "V" $)}}{{template "hm/usage-card" (dict "P" .Usage "V" $)}}
+{{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" (dict "P" .Ownership "V" $)}}{{template "hm/comments-card" (dict "P" .Comments "V" $)}}{{template "hm/branchlive" (dict "P" .BranchLive "V" $)}}{{template "hm/usage-card" (dict "P" .Usage "V" $)}}
 </section>
 <section class="hm-be__panel hm-stack" role="tabpanel" id="be-tabpanel-seo" aria-labelledby="be-tab-seo" data-hm-be-panel>
 <h2 class="hm-be__panel-h" data-hm-be-panel-h>{{tr $ "admin.blog.tab_seo"}}</h2>
