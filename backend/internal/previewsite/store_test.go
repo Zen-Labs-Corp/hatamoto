@@ -261,3 +261,121 @@ func TestSweep(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateConcurrentCap(t *testing.T) {
+	s, db := fixture(t)
+	ctx := context.Background()
+	for i := 0; i < MaxActive-1; i++ {
+		create(t, s, CreateInput{})
+	}
+	start := make(chan struct{})
+	results := make(chan error, 12)
+	for i := 0; i < cap(results); i++ {
+		go func() {
+			<-start
+			_, _, err := New(db).Create(ctx, CreateInput{Name: "Concurrent", TTL: Lifetimes["1d"]})
+			results <- err
+		}()
+	}
+	close(start)
+	successes := 0
+	for i := 0; i < cap(results); i++ {
+		err := <-results
+		if err == nil {
+			successes++
+		} else if !errors.Is(err, ErrTooMany) {
+			t.Errorf("create: %v", err)
+		}
+	}
+	if successes != 1 {
+		t.Errorf("successful creates = %d, want 1", successes)
+	}
+	if n, err := s.CountActive(ctx); err != nil || n != MaxActive {
+		t.Fatalf("active = %d, %v", n, err)
+	}
+	// Ended links do not consume the cap.
+	sites, err := s.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Revoke(ctx, sites[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	create(t, s, CreateInput{})
+	if _, err := db.Pool().Exec(ctx, `UPDATE hatamoto_preview_sites SET expires_at = now() - interval '1 minute' WHERE id = $1`, sites[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	create(t, s, CreateInput{})
+}
+
+func TestPasswordAttemptsPersistAcrossStores(t *testing.T) {
+	s, _ := fixture(t)
+	ctx := context.Background()
+	tok, site := create(t, s, CreateInput{})
+	other, _ := create(t, s, CreateInput{})
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	s.now = func() time.Time { return now }
+	for i := 0; i < 10; i++ {
+		if ok, err := s.AllowPasswordAttempt(ctx, tok); err != nil || !ok {
+			t.Fatalf("attempt %d: %v %v", i+1, ok, err)
+		}
+	}
+	// Use a new pool as well as a new store, as another server process would.
+	db, err := database.New(ctx, config.DatabaseConfig{URL: os.Getenv("DATABASE_URL"), MaxConnections: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	fresh := New(db)
+	fresh.now = s.now
+	if ok, err := fresh.AllowPasswordAttempt(ctx, tok); err != nil || ok {
+		t.Fatalf("fresh store: %v %v", ok, err)
+	}
+	if ok, err := fresh.AllowPasswordAttempt(ctx, other); err != nil || !ok {
+		t.Fatalf("other link: %v %v", ok, err)
+	}
+	now = now.Add(15*time.Minute - time.Microsecond)
+	if ok, err := fresh.AllowPasswordAttempt(ctx, tok); err != nil || ok {
+		t.Fatalf("before reset: %v %v", ok, err)
+	}
+	now = now.Add(time.Microsecond)
+	if ok, err := fresh.AllowPasswordAttempt(ctx, tok); err != nil || !ok {
+		t.Fatalf("window reset: %v %v", ok, err)
+	}
+	if _, err := s.Revoke(ctx, site.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := fresh.AllowPasswordAttempt(ctx, tok); err != nil || ok {
+		t.Fatalf("revoked link: %v %v", ok, err)
+	}
+	if ok, err := fresh.AllowPasswordAttempt(ctx, "missing"); err != nil || ok {
+		t.Fatalf("unknown link: %v %v", ok, err)
+	}
+}
+
+func TestPasswordAttemptsConcurrent(t *testing.T) {
+	s, db := fixture(t)
+	tok, _ := create(t, s, CreateInput{})
+	start := make(chan struct{})
+	results := make(chan bool, 16)
+	for i := 0; i < cap(results); i++ {
+		go func() {
+			<-start
+			ok, err := New(db).AllowPasswordAttempt(context.Background(), tok)
+			if err != nil {
+				t.Errorf("attempt: %v", err)
+			}
+			results <- ok
+		}()
+	}
+	close(start)
+	allowed := 0
+	for i := 0; i < cap(results); i++ {
+		if <-results {
+			allowed++
+		}
+	}
+	if allowed != 10 {
+		t.Fatalf("allowed = %d, want 10", allowed)
+	}
+}

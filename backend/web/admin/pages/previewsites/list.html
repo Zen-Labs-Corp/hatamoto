@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" "Anyone with a link can read the live site and its drafts, without signing in, until the link ends." "CSRF" $.CSRF "Actions" .Actions}}
-<section class="hm-stack">
+<section class="hm-stack">{{if .StaticHosting}}{{template "hm/callout" (dict "Kind" "info" "Title" "Preview sites with static hosting" "Body" "Regenerate your web server config once so preview links show the preview instead of the public static site.")}}{{end}}
 {{with .Secret}}{{template "hm/secretbanner" .}}{{end}}
 {{if .Error}}{{template "hm/callout" (dict "Kind" "error" "Title" "The preview site was not made" "Body" .Error)}}{{end}}
 {{template "hm/table" .Table}}

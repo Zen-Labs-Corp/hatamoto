@@ -144,13 +144,6 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 	if !ok {
 		return "", nil, ErrTTL
 	}
-	n, err := s.CountActive(ctx)
-	if err != nil {
-		return "", nil, err
-	}
-	if n >= MaxActive {
-		return "", nil, ErrTooMany
-	}
 	var pw *string
 	if in.Password != "" {
 		h, err := auth.HashPasswordContext(ctx, in.Password)
@@ -175,7 +168,25 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 	if pw != nil {
 		x.passwordHash = *pw
 	}
-	_, err = s.db.Pool().Exec(ctx, `
+	// Every creator locks the same row before counting. A separate statement
+	// after the lock sees the previous creator's committed insert at READ COMMITTED.
+	tx, err := s.db.Pool().BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	if err != nil {
+		return "", nil, fmt.Errorf("previewsite: begin create: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	var locked bool
+	if err := tx.QueryRow(ctx, `SELECT singleton FROM hatamoto_preview_site_limits WHERE singleton FOR UPDATE`).Scan(&locked); err != nil {
+		return "", nil, fmt.Errorf("previewsite: lock create: %w", err)
+	}
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM hatamoto_preview_sites WHERE revoked_at IS NULL AND expires_at > $1`, now).Scan(&n); err != nil {
+		return "", nil, fmt.Errorf("previewsite: count create: %w", err)
+	}
+	if n >= MaxActive {
+		return "", nil, ErrTooMany
+	}
+	_, err = tx.Exec(ctx, `
 		INSERT INTO hatamoto_preview_sites
 		       (id, name, token_hash, token_tail, created_by, created_by_name, created_at,
 		        expires_at, password_hash, include_drafts, branch_id)
@@ -184,6 +195,9 @@ func (s *Store) Create(ctx context.Context, in CreateInput) (string, *Site, erro
 		x.ExpiresAt, pw, x.IncludeDrafts, x.BranchID)
 	if err != nil {
 		return "", nil, fmt.Errorf("previewsite: create: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", nil, fmt.Errorf("previewsite: commit create: %w", err)
 	}
 	return token, x, nil
 }
@@ -293,4 +307,21 @@ func (x *Site) CheckPassword(ctx context.Context, pw string) bool {
 	}
 	ok, err := auth.VerifyPasswordContext(ctx, pw, x.passwordHash)
 	return err == nil && ok
+}
+
+// AllowPasswordAttempt atomically counts at most ten attempts per link in a
+// fifteen-minute window. Counters live on the link row and disappear with it.
+func (s *Store) AllowPasswordAttempt(ctx context.Context, token string) (bool, error) {
+	now := s.now().UTC()
+	tag, err := s.db.Pool().Exec(ctx, `
+		UPDATE hatamoto_preview_sites
+		   SET password_attempts = CASE WHEN password_window_start IS NULL OR password_window_start <= $2 THEN 1 ELSE password_attempts + 1 END,
+		       password_window_start = CASE WHEN password_window_start IS NULL OR password_window_start <= $2 THEN $3 ELSE password_window_start END
+		 WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $3
+		   AND (password_window_start IS NULL OR password_window_start <= $2 OR password_attempts < 10)`,
+		hash(token), now.Add(-15*time.Minute), now)
+	if err != nil {
+		return false, fmt.Errorf("previewsite: password attempt: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
 }

@@ -45,9 +45,10 @@ func previewLifetimeItems(pick string) []ui.RadioCardItem {
 
 // previewSitesData feeds previewsites/list.
 type previewSitesData struct {
-	Action    string
-	Actions   []ui.Button
-	Lifetimes []ui.RadioCardItem
+	StaticHosting bool
+	Action        string
+	Actions       []ui.Button
+	Lifetimes     []ui.RadioCardItem
 	// Form values kept for a re-render after an error.
 	Name          string
 	IncludeDrafts bool
@@ -174,6 +175,11 @@ func (a *Admin) renderPreviewSites(w http.ResponseWriter, r *http.Request, statu
 	if err != nil {
 		a.serverError(w, r, "The preview sites could not be loaded", err)
 		return
+	}
+	if a.deps.Hosting != nil {
+		if hosting, err := a.deps.Hosting.View(ctx); err == nil {
+			d.StaticHosting = hosting.Mode == HostingStatic
+		}
 	}
 	d.Action = a.previewSitesHref()
 	d.Actions = []ui.Button{{Label: "Share a preview site", Variant: "primary", Icon: "plus", Href: d.Action, Attrs: map[string]string{"data-hm-open": "preview-site-new"}}}
