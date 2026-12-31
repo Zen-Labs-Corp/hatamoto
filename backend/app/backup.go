@@ -84,6 +84,8 @@ func runBackup(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	case "restore":
 		return runBackupRestore(ctx, args[1:], out, logger)
+	case "restore-in-place": // internal: the supervisor runs it
+		return runBackupRestoreInPlace(ctx, args[1:], out, logger)
 	case "create":
 		ca, err := parseCreateArgs(args[1:])
 		if err != nil {
