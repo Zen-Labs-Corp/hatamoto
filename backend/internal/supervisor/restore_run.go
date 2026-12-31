@@ -120,16 +120,13 @@ func (s *sup) setRestorePhase(phase string, mutate func(*RestoreJob)) {
 	}
 }
 
-// finishRestore ends the job in a final phase, then removes its archive.
+// finishRestore removes the job's archive, then ends the job in a final phase.
 func (s *sup) finishRestore(phase, errText string) {
-	var archive string
-	s.setRestorePhase(phase, func(j *RestoreJob) {
-		j.Error, j.FinishedAt = errText, time.Now().UTC()
-		archive = j.Archive
-	})
-	if archive != "" && strings.HasPrefix(filepath.Clean(archive), s.layout.RestoreDir()+string(filepath.Separator)) {
-		_ = os.Remove(archive)
+	if job, err := LoadRestoreJob(s.layout.RestorePath()); err == nil && job != nil && job.Archive != "" &&
+		strings.HasPrefix(filepath.Clean(job.Archive), s.layout.RestoreDir()+string(filepath.Separator)) {
+		_ = os.Remove(job.Archive)
 	}
+	s.setRestorePhase(phase, func(j *RestoreJob) { j.Error, j.FinishedAt = errText, time.Now().UTC() })
 	s.log.Info("restore ended", "event", "restore", "phase", phase, "reason", errText)
 }
 
