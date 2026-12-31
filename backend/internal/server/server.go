@@ -87,6 +87,7 @@ import (
 	"hatamoto.dev/core/internal/statictrigger"
 	"hatamoto.dev/core/internal/tags"
 	"hatamoto.dev/core/internal/taxonomy"
+	"hatamoto.dev/core/internal/trash"
 	"hatamoto.dev/core/internal/twofactor"
 	"hatamoto.dev/core/internal/updater"
 	"hatamoto.dev/core/internal/user"
@@ -180,6 +181,7 @@ type Server struct {
 	previewPinNotifier *previewPinNotifier              // creator mail of new pins; nil without mail, users or a database
 	previewPinClaims   func(*http.Request) *auth.Claims // test seam: the signed-in session of /-/preview/open; nil = production lookup
 	mediaService       *media.Service
+	trash              *trash.Service  // Trash of entries and media; nil without a site config
 	pmSigner           *pmlink.Signer  // /-/pm/ link tokens; nil without a secret
 	bundles            bundleSource    // /-/pm/ bundle layouts; nil without a database
 	bundleSlots        chan struct{}   // one token per running bundle stream
@@ -613,6 +615,13 @@ func (s *Server) setupDependencies() {
 	if s.siteConfig != nil {
 		s.mediaService.SetLimitSource(media.OverridesFrom(s.siteConfig.MediaLimits))
 	}
+	if s.siteConfig != nil {
+		var trashEnts trash.Entities
+		if s.entityService != nil {
+			trashEnts = s.entityService
+		}
+		s.trash = trash.New(trashEnts, s.mediaService, s.siteConfig, s.logger)
+	}
 	if s.cfg.Secret != "" {
 		s.pmSigner = pmlink.New(s.cfg.Secret)
 	}
@@ -884,6 +893,11 @@ func (s *Server) setupDependencies() {
 		if s.db != nil && s.siteConfig != nil && workerJobEnabled("history_retention") {
 			s.scheduler.SetHistoryRetentionWorker(worker.NewHistoryRetentionWorker(
 				history.NewStore(s.db), s.siteConfig.HistoryRetentionYears, s.logger))
+		}
+
+		// Entries and media that stayed in Trash past the owner's retention.
+		if s.trash != nil && workerJobEnabled("trash_purge") {
+			s.scheduler.SetTrashPurgeWorker(worker.NewTrashPurgeWorker(s.trash, s.logger))
 		}
 
 		s.scheduleWebhooks()

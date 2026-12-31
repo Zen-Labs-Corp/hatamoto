@@ -52,6 +52,7 @@ type Scheduler struct {
 	pruneWorker                *PruneWorker
 	versionWorker              *EntityVersionWorker
 	historyWorker              *HistoryRetentionWorker
+	trashWorker                *TrashPurgeWorker
 	versionEvery               time.Duration // 0: daily
 	logger                     *slog.Logger
 
@@ -258,6 +259,9 @@ func (s *Scheduler) SetEntityVersionInterval(d time.Duration) {
 
 // SetHistoryRetentionWorker registers the history cap job.
 func (s *Scheduler) SetHistoryRetentionWorker(w *HistoryRetentionWorker) { s.historyWorker = w }
+
+// SetTrashPurgeWorker registers the job that deletes expired Trash items for good.
+func (s *Scheduler) SetTrashPurgeWorker(w *TrashPurgeWorker) { s.trashWorker = w }
 
 // Schedule runs fn every `every` (at least a minute; the first run is one
 // period from now) under id, replacing a job with the same id. Jobs added
@@ -716,6 +720,11 @@ func (s *Scheduler) Start(ctx context.Context) {
 	// The owner's history cap, on its own job so it runs without entity_versions.
 	if s.historyWorker != nil {
 		s.startFixed(ctx, "history_retention", 12*time.Minute, 24*time.Hour, s.historyWorker.Run)
+	}
+
+	// Entries and media past the owner's Trash retention.
+	if s.trashWorker != nil {
+		s.startFixed(ctx, "trash_purge", 17*time.Minute, 24*time.Hour, s.trashWorker.Run)
 	}
 
 	s.dynMu.Lock()
