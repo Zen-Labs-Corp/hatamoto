@@ -180,6 +180,7 @@
         "check-and-apply-an-update",
         "pin-or-turn-off-updates",
         "backups-and-rollback",
+        "roll-back-a-theme",
         "upgrading-self-hosted",
         "verify-a-download"
       ],
