@@ -255,7 +255,7 @@ func TestMenuSaveFollowsUserLanguage(t *testing.T) {
 		{"moveto.0", "", msgMenusNoteChooseTarget}, {"moveto.0", "0", msgMenusNoteUnderSelf}, {"moveto.0", "1", msgMenusNoteMoved},
 	} {
 		rec := g.do("POST", path, "owner-token", rows3(tc.op, tc.target), nil)
-		if got := menuNotice(t, rec.Body.String()); rec.Code != 200 || got != pl.T(tc.id) || got == adminEnglish.T(tc.id) {
+		if got := menuNotice(t, rec.Body.String()); rec.Code != 200 || got != pl.T(tc.id) || got == adminEnglish().T(tc.id) {
 			t.Errorf("%s %s: %d notice %q, want %q", tc.op, tc.target, rec.Code, got, pl.T(tc.id))
 		}
 	}
@@ -373,7 +373,7 @@ func TestMenuPreviewFollowsUserLanguage(t *testing.T) {
 	}
 	same := func(rec *httptest.ResponseRecorder, code int, id string) {
 		t.Helper()
-		if want := pl.T(id) + "\n"; rec.Code != code || rec.Body.String() != want || want == adminEnglish.T(id)+"\n" {
+		if want := pl.T(id) + "\n"; rec.Code != code || rec.Body.String() != want || want == adminEnglish().T(id)+"\n" {
 			t.Errorf("%s: %d %q, want %d %q", id, rec.Code, rec.Body.String(), code, want)
 		}
 	}

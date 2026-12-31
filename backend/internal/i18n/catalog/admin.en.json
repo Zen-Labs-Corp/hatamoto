@@ -12054,20 +12054,104 @@
       "text": "Where it is used"
     },
     {
+      "id": "admin.menus.add",
+      "text": "Add"
+    },
+    {
+      "id": "admin.menus.add_address",
+      "text": "Add address"
+    },
+    {
+      "id": "admin.menus.add_an_item",
+      "text": "Add an item"
+    },
+    {
+      "id": "admin.menus.add_archive",
+      "text": "Add archive"
+    },
+    {
+      "id": "admin.menus.add_heading",
+      "text": "Add heading"
+    },
+    {
       "id": "admin.menus.add_item",
       "text": "Add item"
+    },
+    {
+      "id": "admin.menus.add_selected_pages",
+      "text": "Add selected pages"
+    },
+    {
+      "id": "admin.menus.address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.menus.address_help",
+      "text": "A path like /about or a full address."
+    },
+    {
+      "id": "admin.menus.advanced",
+      "text": "Advanced"
+    },
+    {
+      "id": "admin.menus.appearance",
+      "text": "Appearance"
+    },
+    {
+      "id": "admin.menus.archive_help",
+      "text": "The item links to the archive of this category or tag."
+    },
+    {
+      "id": "admin.menus.aria_help",
+      "text": "Read out instead of the label by screen readers."
+    },
+    {
+      "id": "admin.menus.aria_name",
+      "text": "Accessible name"
     },
     {
       "id": "admin.menus.back_menus",
       "text": "Back to menus"
     },
     {
+      "id": "admin.menus.badge",
+      "text": "Badge"
+    },
+    {
+      "id": "admin.menus.category_or_tag",
+      "text": "Category or tag"
+    },
+    {
+      "id": "admin.menus.chip_bad_address",
+      "text": "Bad address"
+    },
+    {
+      "id": "admin.menus.chip_no_page",
+      "text": "No page"
+    },
+    {
       "id": "admin.menus.choose_where",
       "text": "Choose where"
     },
     {
+      "id": "admin.menus.classes_help",
+      "text": "Separate classes with spaces."
+    },
+    {
+      "id": "admin.menus.classes_help_theme",
+      "text": "Separate classes with spaces. From your theme: {classes}."
+    },
+    {
       "id": "admin.menus.col_identifier",
       "text": "Identifier"
+    },
+    {
+      "id": "admin.menus.collapse_all",
+      "text": "Collapse all"
+    },
+    {
+      "id": "admin.menus.colour",
+      "text": "Colour"
     },
     {
       "id": "admin.menus.create_fail",
@@ -12080,6 +12164,18 @@
     {
       "id": "admin.menus.created",
       "text": "Menu created."
+    },
+    {
+      "id": "admin.menus.css_classes",
+      "text": "CSS classes"
+    },
+    {
+      "id": "admin.menus.custom_address",
+      "text": "Custom address"
+    },
+    {
+      "id": "admin.menus.custom_help",
+      "text": "Used for a custom address: a path like /about or a full address."
     },
     {
       "id": "admin.menus.delete_body",
@@ -12110,8 +12206,16 @@
       "text": "That menu was deleted."
     },
     {
+      "id": "admin.menus.desktop",
+      "text": "Desktop"
+    },
+    {
       "id": "admin.menus.discard",
       "text": "Discard changes"
+    },
+    {
+      "id": "admin.menus.duplicate",
+      "text": "Duplicate"
     },
     {
       "id": "admin.menus.edit_menu",
@@ -12130,12 +12234,28 @@
       "text": "No menus yet"
     },
     {
+      "id": "admin.menus.entity_help",
+      "text": "Used when the item links to a page or post."
+    },
+    {
       "id": "admin.menus.entity_missing",
       "text": "One of the linked pages no longer exists. Choose it again."
     },
     {
       "id": "admin.menus.entity_required",
       "text": "Choose the page or post this item links to"
+    },
+    {
+      "id": "admin.menus.expand_all",
+      "text": "Expand all"
+    },
+    {
+      "id": "admin.menus.filter",
+      "text": "Filter"
+    },
+    {
+      "id": "admin.menus.filter_items",
+      "text": "Filter items"
     },
     {
       "id": "admin.menus.group_site",
@@ -12150,8 +12270,40 @@
       "text": "Not used by the active theme"
     },
     {
+      "id": "admin.menus.heading",
+      "text": "Heading"
+    },
+    {
+      "id": "admin.menus.heading_help",
+      "text": "Shown as plain text above a group of links."
+    },
+    {
+      "id": "admin.menus.hide_sub",
+      "text": "Hide sub-items"
+    },
+    {
+      "id": "admin.menus.html_id",
+      "text": "HTML id"
+    },
+    {
+      "id": "admin.menus.icon",
+      "text": "Icon"
+    },
+    {
+      "id": "admin.menus.indent",
+      "text": "Indent"
+    },
+    {
+      "id": "admin.menus.ins_empty",
+      "text": "Select an item in the list to change its settings. Hold Shift or Ctrl and click to select several."
+    },
+    {
       "id": "admin.menus.item_n",
       "text": "Item {n}"
+    },
+    {
+      "id": "admin.menus.item_settings",
+      "text": "Item settings"
     },
     {
       "id": "admin.menus.items",
@@ -12166,6 +12318,118 @@
       "text": "Reorder with the buttons or by dragging. Indent an item to make it a sub-item of the one above. Nothing changes on your site until you save the menu."
     },
     {
+      "id": "admin.menus.key_alt",
+      "text": "Alt"
+    },
+    {
+      "id": "admin.menus.key_click",
+      "text": "click"
+    },
+    {
+      "id": "admin.menus.key_cmd",
+      "text": "Cmd"
+    },
+    {
+      "id": "admin.menus.key_ctrl",
+      "text": "Ctrl"
+    },
+    {
+      "id": "admin.menus.key_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.menus.key_down",
+      "text": "Down"
+    },
+    {
+      "id": "admin.menus.key_duplicate",
+      "text": "Duplicate the item"
+    },
+    {
+      "id": "admin.menus.key_enter",
+      "text": "Enter"
+    },
+    {
+      "id": "admin.menus.key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.menus.key_indent",
+      "text": "Indent or outdent the item"
+    },
+    {
+      "id": "admin.menus.key_left",
+      "text": "Left"
+    },
+    {
+      "id": "admin.menus.key_move",
+      "text": "Move the item up or down, with its"
+    },
+    {
+      "id": "admin.menus.key_nav",
+      "text": "Move to the previous or next item"
+    },
+    {
+      "id": "admin.menus.key_or",
+      "text": "or"
+    },
+    {
+      "id": "admin.menus.key_remove",
+      "text": "Remove the item and its"
+    },
+    {
+      "id": "admin.menus.key_rename",
+      "text": "Rename the item"
+    },
+    {
+      "id": "admin.menus.key_right",
+      "text": "Right"
+    },
+    {
+      "id": "admin.menus.key_save",
+      "text": "Save the menu"
+    },
+    {
+      "id": "admin.menus.key_select",
+      "text": "Select several items"
+    },
+    {
+      "id": "admin.menus.key_shift",
+      "text": "Shift"
+    },
+    {
+      "id": "admin.menus.key_sub_items",
+      "text": "sub-items"
+    },
+    {
+      "id": "admin.menus.key_to_redo",
+      "text": "to redo"
+    },
+    {
+      "id": "admin.menus.key_toggle",
+      "text": "Hide or show the"
+    },
+    {
+      "id": "admin.menus.key_toggle_end",
+      "text": "of the item"
+    },
+    {
+      "id": "admin.menus.key_undo",
+      "text": "Undo or redo"
+    },
+    {
+      "id": "admin.menus.key_up",
+      "text": "Up"
+    },
+    {
+      "id": "admin.menus.key_with",
+      "text": "with"
+    },
+    {
+      "id": "admin.menus.keys_intro",
+      "text": "Click an item or press Tab to reach the list, then use these keys. They do nothing while you type in a field."
+    },
+    {
       "id": "admin.menus.kind_archive",
       "text": "Archive"
     },
@@ -12178,12 +12442,20 @@
       "text": "Link"
     },
     {
+      "id": "admin.menus.label",
+      "text": "Label"
+    },
+    {
       "id": "admin.menus.label_required",
       "text": "Enter a label"
     },
     {
       "id": "admin.menus.limit",
       "text": "A menu holds at most 200 items."
+    },
+    {
+      "id": "admin.menus.links_to",
+      "text": "Links to"
     },
     {
       "id": "admin.menus.load_all_fail",
@@ -12226,12 +12498,28 @@
       "text": "{key} - not used by theme"
     },
     {
+      "id": "admin.menus.mobile",
+      "text": "Mobile"
+    },
+    {
+      "id": "admin.menus.move_down",
+      "text": "Move down"
+    },
+    {
       "id": "admin.menus.move_to",
       "text": "Move to"
     },
     {
+      "id": "admin.menus.move_up",
+      "text": "Move up"
+    },
+    {
       "id": "admin.menus.moveto_help",
       "text": "Choose a place here, then use Move to in the actions menu of the item to move. Its sub-items go with it."
+    },
+    {
+      "id": "admin.menus.moveto_place",
+      "text": "the place chosen below the items, item {n}"
     },
     {
       "id": "admin.menus.name_required",
@@ -12254,6 +12542,10 @@
       "text": "New menu"
     },
     {
+      "id": "admin.menus.new_tab",
+      "text": "Open in a new tab"
+    },
+    {
       "id": "admin.menus.no_items",
       "text": "This menu has no items"
     },
@@ -12272,6 +12564,10 @@
     {
       "id": "admin.menus.no_location",
       "text": "No location"
+    },
+    {
+      "id": "admin.menus.none_help",
+      "text": "Shown as plain text, for example a heading above a group of links."
     },
     {
       "id": "admin.menus.not_found",
@@ -12346,20 +12642,88 @@
       "text": "An item cannot move under itself."
     },
     {
+      "id": "admin.menus.open_it",
+      "text": "Open it"
+    },
+    {
+      "id": "admin.menus.outdent",
+      "text": "Outdent"
+    },
+    {
+      "id": "admin.menus.output",
+      "text": "Output"
+    },
+    {
+      "id": "admin.menus.page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.menus.pages",
+      "text": "Pages"
+    },
+    {
       "id": "admin.menus.pick_unavailable",
       "text": "not available"
+    },
+    {
+      "id": "admin.menus.preset_missing",
+      "text": "{value} (not in this theme)"
+    },
+    {
+      "id": "admin.menus.preset_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.menus.preview_colours",
+      "text": "Preview colours"
     },
     {
       "id": "admin.menus.preview_fail",
       "text": "The preview could not be rendered."
     },
     {
+      "id": "admin.menus.preview_frame",
+      "text": "Preview of the menu"
+    },
+    {
+      "id": "admin.menus.preview_help",
+      "text": "How your theme shows this menu, with the changes you have not saved yet. Select a link in the preview to select its item."
+    },
+    {
+      "id": "admin.menus.preview_region",
+      "text": "Menu preview"
+    },
+    {
       "id": "admin.menus.preview_unavailable",
       "text": "Menu preview is not available."
     },
     {
+      "id": "admin.menus.preview_width",
+      "text": "Preview width"
+    },
+    {
       "id": "admin.menus.redo",
       "text": "Redo"
+    },
+    {
+      "id": "admin.menus.refresh_after",
+      "text": "to show the matching field."
+    },
+    {
+      "id": "admin.menus.refresh_before",
+      "text": "After you change this, press"
+    },
+    {
+      "id": "admin.menus.rel",
+      "text": "Link relations"
+    },
+    {
+      "id": "admin.menus.rel_help",
+      "text": "Any of nofollow, sponsored, ugc and me, separated by commas."
+    },
+    {
+      "id": "admin.menus.remove",
+      "text": "Remove"
     },
     {
       "id": "admin.menus.rendering_off",
@@ -12374,16 +12738,60 @@
       "text": "Menu saved."
     },
     {
+      "id": "admin.menus.scheme_dark",
+      "text": "Dark"
+    },
+    {
+      "id": "admin.menus.scheme_light",
+      "text": "Light"
+    },
+    {
+      "id": "admin.menus.search_pages",
+      "text": "Search pages"
+    },
+    {
       "id": "admin.menus.shortcuts",
       "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.menus.show_all",
+      "text": "All devices"
+    },
+    {
+      "id": "admin.menus.show_desktop",
+      "text": "Desktop only"
+    },
+    {
+      "id": "admin.menus.show_mobile",
+      "text": "Mobile only"
+    },
+    {
+      "id": "admin.menus.show_on",
+      "text": "Show on"
+    },
+    {
+      "id": "admin.menus.style",
+      "text": "Style"
+    },
+    {
+      "id": "admin.menus.term_help",
+      "text": "Used when the item links to a category or tag archive."
     },
     {
       "id": "admin.menus.term_required",
       "text": "Choose a category or tag"
     },
     {
+      "id": "admin.menus.theme_classes",
+      "text": "Classes from your theme"
+    },
+    {
       "id": "admin.menus.title",
       "text": "Menus"
+    },
+    {
+      "id": "admin.menus.title_attr",
+      "text": "Title attribute"
     },
     {
       "id": "admin.menus.too_long",
@@ -12396,6 +12804,10 @@
     {
       "id": "admin.menus.top_level",
       "text": "Top level"
+    },
+    {
+      "id": "admin.menus.tree_foot",
+      "text": "Drag the grip to reorder, or hold Alt and use the arrow keys."
     },
     {
       "id": "admin.menus.type_archive",
@@ -12422,8 +12834,16 @@
       "text": "Untitled item"
     },
     {
+      "id": "admin.menus.update_link_fields",
+      "text": "Update link fields"
+    },
+    {
       "id": "admin.menus.url_invalid",
       "text": "Enter a path like /about or an address like https://example.com"
+    },
+    {
+      "id": "admin.menus.without_link",
+      "text": "Without a link"
     },
     {
       "id": "admin.nav.analytics",

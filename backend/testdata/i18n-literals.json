@@ -286,9 +286,9 @@
       }
     },
     "web/admin/pages/menus": {
-      "total": 199,
+      "total": 15,
       "files": {
-        "edit.html": 199
+        "edit.html": 15
       }
     },
     "web/admin/pages/oauth": {
