@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 469,
+      "total": 439,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -50,8 +50,6 @@
         "mcp_grants.go": 1,
         "mcp_signin_settings.go": 2,
         "media_limits_settings.go": 3,
-        "menus.go": 25,
-        "menus_preview.go": 5,
         "offsite_settings.go": 5,
         "people.go": 1,
         "performance.go": 5,
@@ -288,11 +286,9 @@
       }
     },
     "web/admin/pages/menus": {
-      "total": 231,
+      "total": 199,
       "files": {
-        "edit.html": 224,
-        "list.html": 4,
-        "new.html": 3
+        "edit.html": 199
       }
     },
     "web/admin/pages/oauth": {
@@ -490,7 +486,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 427,
+      "total": 424,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -504,7 +500,6 @@
         "form-apikey.html": 5,
         "form-invite.html": 7,
         "form-locale.html": 12,
-        "form-menu.html": 3,
         "form-person.html": 2,
         "form-redirect-import.html": 6,
         "form-redirect.html": 6,
