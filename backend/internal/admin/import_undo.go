@@ -80,9 +80,10 @@ type undoCountRow struct {
 
 // undoAsk is a row edited since the import: keep it or undo it.
 type undoAsk struct {
-	Label, Kind, Reason, Key string
-	// KeepID and UndoID are the ids of the two radios.
-	KeepID, UndoID string
+	Label, Kind, Reason string
+	// ID is the id of the choice group; Options are Keep (the default) and Undo.
+	ID      string
+	Options []ui.Option
 }
 
 // undoBlocked is a row undo cannot handle.
@@ -166,8 +167,8 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 		switch row.Do {
 		case importundo.Ask:
 			ask++
-			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason, Key: row.Key(),
-				KeepID: "undo-keep-" + strconv.Itoa(i), UndoID: "undo-do-" + strconv.Itoa(i)})
+			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason, ID: "undo-" + strconv.Itoa(i),
+				Options: []ui.Option{{Value: "", Label: "Keep my edit", Selected: true}, {Value: row.Key(), Label: "Undo it"}}})
 		case importundo.Blocked:
 			blocked++
 			d.Blocked = append(d.Blocked, undoBlocked{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason})
@@ -206,8 +207,12 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 			asks[row.Key()] = true
 		}
 	}
-	chosen := r.PostForm["undo"]
-	for _, k := range chosen {
+	var chosen []string
+	for _, k := range r.PostForm["undo"] {
+		if k == "" {
+			continue // "Keep my edit"
+		}
+		chosen = append(chosen, k)
 		if !asks[k] {
 			a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Choose from the list", "One of the choices is not an item this undo asks about. Open the preview again.", a.runURL(run.ID)+"/undo", "Back to the preview")
 			return
