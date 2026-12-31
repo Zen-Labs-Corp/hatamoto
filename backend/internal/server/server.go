@@ -329,6 +329,8 @@ type Server struct {
 	plugins *pluginhost.Runtime
 	// pluginDB is the runtime's database service (nil before plugins are set up).
 	pluginDB *pluginhost.PluginDB
+	// stopRollbackWatch removes the failed-call observer of the automatic plugin rollback.
+	stopRollbackWatch func()
 	// mailQuotas holds the owner-set mail.send quotas (nil before plugins are set up).
 	mailQuotas *pluginhost.MailQuotaStore
 
@@ -1355,6 +1357,9 @@ func (s *Server) Shutdown() error {
 	}
 	// A running preload watches the lifecycle context; wait for it to exit.
 	s.stopPreload()
+	if s.stopRollbackWatch != nil {
+		s.stopRollbackWatch()
+	}
 
 	// Stop background scheduler before HTTP server so in-flight jobs finish cleanly.
 	// Scheduler.Stop() closes its stopCh and waits on its WaitGroup.
