@@ -210,6 +210,8 @@ type themeDetailPage struct {
 	// Panel is true for the side-panel fragment: the actions are then
 	// rendered as a block pluginpanel.js moves into the drawer footer.
 	Panel bool
+	// Versions is the Versions disclosure of an installed theme (nil: nothing to show).
+	Versions *themeVersionsView
 }
 
 // handleThemeAbout is the no-script detail page of a registry theme. A request
@@ -243,6 +245,9 @@ func (a *Admin) handleThemeAbout(w http.ResponseWriter, r *http.Request) {
 		d.Title = e.Name
 	}
 	d.Version = e.Version
+	if e.Installed {
+		d.Versions = a.themeVersions(r, pk, e.Name)
+	}
 	if e.Update && e.InstalledVersion != "" {
 		d.Version = fmt.Sprintf("%s (installed %s)", e.Version, e.InstalledVersion)
 	}

@@ -14958,6 +14958,122 @@
       "text": "No match"
     },
     {
+      "id": "admin.theme.versions.activate",
+      "text": "Activate…"
+    },
+    {
+      "id": "admin.theme.versions.activate_anyway",
+      "text": "Activate anyway"
+    },
+    {
+      "id": "admin.theme.versions.activate_aria",
+      "text": "Activate version {version} of {theme}"
+    },
+    {
+      "id": "admin.theme.versions.activate_button",
+      "text": "Activate {version}"
+    },
+    {
+      "id": "admin.theme.versions.back",
+      "text": "Back to themes"
+    },
+    {
+      "id": "admin.theme.versions.col_kept",
+      "text": "Kept"
+    },
+    {
+      "id": "admin.theme.versions.col_signer",
+      "text": "Signer"
+    },
+    {
+      "id": "admin.theme.versions.col_status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.theme.versions.col_version",
+      "text": "Version"
+    },
+    {
+      "id": "admin.theme.versions.confirm_intro",
+      "text": "{theme} goes back to version {version}, kept since {date}. Version {current} stays kept: you can switch back from Versions."
+    },
+    {
+      "id": "admin.theme.versions.confirm_title",
+      "text": "Activate {theme} {version}?"
+    },
+    {
+      "id": "admin.theme.versions.current",
+      "text": "Current"
+    },
+    {
+      "id": "admin.theme.versions.done",
+      "text": "{theme} {version} is now live."
+    },
+    {
+      "id": "admin.theme.versions.error_activate",
+      "text": "The version could not be activated. Check the Themes page to see which version is live."
+    },
+    {
+      "id": "admin.theme.versions.error_list",
+      "text": "The versions could not be listed."
+    },
+    {
+      "id": "admin.theme.versions.missing_body",
+      "text": "Your content uses these section types, which this version does not have. They will not appear on the pages that use them until you switch back or change the content."
+    },
+    {
+      "id": "admin.theme.versions.missing_title",
+      "text": "This theme cannot show some of your content as designed."
+    },
+    {
+      "id": "admin.theme.versions.not_found",
+      "text": "That version of the theme is not kept."
+    },
+    {
+      "id": "admin.theme.versions.refused",
+      "text": "Refused: {reason}"
+    },
+    {
+      "id": "admin.theme.versions.refused_title",
+      "text": "Not activated"
+    },
+    {
+      "id": "admin.theme.versions.settings_keep",
+      "text": "Keep current theme settings"
+    },
+    {
+      "id": "admin.theme.versions.settings_keep_desc",
+      "text": "The settings you use now stay as they are."
+    },
+    {
+      "id": "admin.theme.versions.settings_legend",
+      "text": "Theme settings"
+    },
+    {
+      "id": "admin.theme.versions.settings_none",
+      "text": "No settings were recorded for {version}, so your current settings are kept."
+    },
+    {
+      "id": "admin.theme.versions.settings_restore",
+      "text": "Restore the settings {version} had"
+    },
+    {
+      "id": "admin.theme.versions.settings_restore_desc",
+      "text": "As they were on {date}, when this version was last live."
+    },
+    {
+      "id": "admin.theme.versions.signed_by",
+      "text": "signed by {signer}"
+    },
+    {
+      "id": "admin.theme.versions.unsigned",
+      "text": "unsigned"
+    },
+    {
+      "id": "admin.theme.versions.versions",
+      "text": "Versions"
+    },
+    {
       "id": "admin.translations.add_locale",
       "text": "Add a locale"
     },

@@ -340,6 +340,16 @@ func (s *Store) SetActiveTheme(ctx context.Context, name string) error {
 	return err
 }
 
+// setActiveThemeTx stores the active theme inside tx ("" selects the built-in default).
+func setActiveThemeTx(ctx context.Context, tx pgx.Tx, name string) error {
+	var v *string
+	if name != "" {
+		v = &name
+	}
+	_, err := tx.Exec(ctx, `UPDATE hatamoto_package_config SET active_theme = $1, updated_at = now() WHERE singleton`, v)
+	return err
+}
+
 // ThemeSettings returns a theme's stored settings object ({} when none).
 func (s *Store) ThemeSettings(ctx context.Context, theme string) (jsontext.Value, error) {
 	var raw []byte

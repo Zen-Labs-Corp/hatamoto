@@ -315,6 +315,7 @@ func (p *packageAdmin) Fetch(ctx context.Context, kind, name string) ([]byte, er
 func refusal(err error) error {
 	var pe *packages.ParseError
 	var need *packages.ConfirmationRequired
+	var rr *packages.RollbackRefusedError
 	switch {
 	case err == nil:
 		return nil
@@ -325,7 +326,8 @@ func refusal(err error) error {
 		errors.Is(err, packages.ErrUnsignedNotAllowed), errors.Is(err, packages.ErrSignerNotAllowed), errors.Is(err, packages.ErrDevDisabled),
 		errors.Is(err, packages.ErrReservedName), errors.Is(err, packages.ErrPermission), errors.Is(err, packages.ErrRegistryOff), errors.Is(err, packages.ErrCommunityScripts), errors.Is(err, packages.ErrCommunityTags), errors.Is(err, packages.ErrCommunityCSP),
 		errors.Is(err, packages.ErrDeveloperOff), errors.Is(err, packages.ErrDeveloperKeyMismatch), errors.Is(err, packages.ErrDeveloperSignerChanged), errors.Is(err, packages.ErrRevoked), errors.Is(err, packages.ErrRedirectPathTaken), errors.Is(err, packages.ErrAccessProviderTaken), errors.Is(err, packages.ErrPageFallbackTaken),
-		errors.Is(err, packages.ErrCommercialNotEntitled), errors.Is(err, packages.ErrCommercialSigner):
+		errors.Is(err, packages.ErrCommercialNotEntitled), errors.Is(err, packages.ErrCommercialSigner),
+		errors.As(err, &rr), errors.Is(err, packages.ErrVersionCurrent), errors.Is(err, packages.ErrNoSettingsRecord):
 		return &admin.Refusal{Msg: strings.TrimPrefix(err.Error(), "package: ")}
 	}
 	if strings.Contains(err.Error(), "registry") || strings.Contains(err.Error(), "download") {
@@ -604,6 +606,49 @@ func (p *packageAdmin) MissingSections(ctx context.Context, theme string) ([]adm
 // types on the confirmation page, so the check is not repeated.
 func (p *packageAdmin) Activate(ctx context.Context, theme string) error {
 	return refusal(p.mgr().Activate(actorCtx(ctx), theme, true))
+}
+
+// adminThemeVersion converts a kept version for the admin.
+func adminThemeVersion(v packages.ThemeVersion) admin.ThemeVersion {
+	return admin.ThemeVersion{Version: v.Version, SHA256: v.SHA256, Signer: v.SignerKeyID,
+		KeptAt: v.KeptAt, Current: v.Current, Refused: v.Refused}
+}
+
+func (p *packageAdmin) ThemeVersions(ctx context.Context, theme string) ([]admin.ThemeVersion, error) {
+	vs, err := p.mgr().ThemeVersions(ctx, theme)
+	if errors.Is(err, packages.ErrNotFound) {
+		return nil, admin.ErrVersionNotKept
+	}
+	out := make([]admin.ThemeVersion, 0, len(vs))
+	for _, v := range vs {
+		out = append(out, adminThemeVersion(v))
+	}
+	return out, err
+}
+
+func (p *packageAdmin) ThemeRollbackCheck(ctx context.Context, theme, sha string) (admin.ThemeRollbackCheck, error) {
+	c, err := p.mgr().CheckRollback(ctx, theme, sha)
+	if errors.Is(err, packages.ErrNotFound) {
+		return admin.ThemeRollbackCheck{}, admin.ErrVersionNotKept
+	}
+	if err != nil {
+		return admin.ThemeRollbackCheck{}, refusal(err)
+	}
+	out := admin.ThemeRollbackCheck{ThemeVersion: adminThemeVersion(c.ThemeVersion), SettingsAt: c.SettingsAt}
+	for _, m := range c.Missing {
+		out.Missing = append(out.Missing, admin.MissingSection{Type: m.Type, Uses: m.Uses})
+	}
+	return out, nil
+}
+
+// RollbackTheme activates a kept version. The admin showed the owner the
+// missing section types on the confirmation page, so Force skips that check.
+func (p *packageAdmin) RollbackTheme(ctx context.Context, theme, sha string, restoreSettings bool) error {
+	err := p.mgr().Rollback(actorCtx(ctx), theme, sha, packages.RollbackOptions{RestoreSettings: restoreSettings, Force: true})
+	if errors.Is(err, packages.ErrNotFound) {
+		return admin.ErrVersionNotKept
+	}
+	return refusal(err)
 }
 
 func (p *packageAdmin) ThemeSettingsSchema(ctx context.Context, theme string) []byte {

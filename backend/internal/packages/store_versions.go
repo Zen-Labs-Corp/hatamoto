@@ -26,6 +26,28 @@ func (v VersionRow) Row() Row {
 		SignerKeyID: v.SignerKeyID, Source: v.Source, Developer: v.Developer, DeveloperKey: v.DeveloperKey}
 }
 
+// Versions lists the kept versions of one package, newest first, without their bytes.
+func (s *Store) Versions(ctx context.Context, kind Kind, name string) ([]VersionRow, error) {
+	rows, err := s.pool.Query(ctx, `SELECT kind, name, version, sha256, COALESCE(signer_key_id, ''), source, developer,
+		COALESCE(developer_key, ''), created_at FROM hatamoto_package_versions
+		WHERE kind = $1 AND name = $2 ORDER BY created_at DESC, sha256 DESC`, string(kind), name)
+	if err != nil {
+		return nil, fmt.Errorf("packages: versions %s %q: %w", kind, name, err)
+	}
+	defer rows.Close()
+	var out []VersionRow
+	for rows.Next() {
+		var v VersionRow
+		var k, src string
+		if err := rows.Scan(&k, &v.Name, &v.Version, &v.SHA256, &v.SignerKeyID, &src, &v.Developer, &v.DeveloperKey, &v.CreatedAt); err != nil {
+			return nil, fmt.Errorf("packages: scan version: %w", err)
+		}
+		v.Kind, v.Source = Kind(k), Source(src)
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
 // Version loads a kept package version and parses its archive. It returns
 // ErrNotFound when that version was never kept. Parse does not verify the
 // signature; callers do.

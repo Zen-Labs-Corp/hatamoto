@@ -9,6 +9,8 @@ Hatamoto undoes a failed update on its own, but you stay in charge of your data.
 
 A **rollback**, going back to the previous version, swaps program files only and never changes the database. That is safe because a patch or minor release may only add to the database structure, never remove or rename, so the previous version still works on it. [Upgrade rules and support](upgrade-rules-and-support.md) explains the rules, including the oldest version you can roll back to.
 
+A **theme rollback** is separate: it changes only one theme package and, if you choose, its settings, never the program or the database structure. To go back to an earlier version of a theme from the admin, see [Roll back a theme](roll-back-a-theme.md).
+
 ## Before you start
 
 - A shell on the server as the service user, with the service's settings loaded. With systemd:

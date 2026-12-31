@@ -307,6 +307,7 @@ GET /admin/theme/themes/{name}/about anon=303 read-only=403 author=403 contribut
 GET /admin/theme/themes/{name}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/theme/themes/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/theme/themes/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/theme/themes/{name}/versions/{sha}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/{$} anon=303 read-only=200 author=200 contributor=200 reviewer=200
 GET /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /auth/{rest...} anon=302 read-only=302 author=302 contributor=302 reviewer=302
@@ -656,6 +657,7 @@ POST /admin/theme/themes/install anon=303 read-only=403 author=403 contributor=4
 POST /admin/theme/themes/{name}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/theme/themes/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/theme/themes/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/theme/themes/{name}/versions/{sha}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 PUT /admin/forms/{id}/definition anon=303 read-only=403 author=403 contributor=403 reviewer=403
 PUT /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404

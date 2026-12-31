@@ -48,6 +48,8 @@ func (a *Admin) mountThemes(authed *httpx.Group) {
 	owner.HandleFunc("POST /theme/presets/{name}/delete", a.handlePresetDelete)
 	owner.HandleFunc("GET /theme/themes/{name}/activate", a.handleThemeActivateForm)
 	owner.HandleFunc("POST /theme/themes/{name}/activate", a.handleThemeActivate)
+	owner.HandleFunc("GET /theme/themes/{name}/versions/{sha}/activate", a.handleThemeVersionForm)
+	owner.HandleFunc("POST /theme/themes/{name}/versions/{sha}/activate", a.handleThemeVersionActivate)
 	owner.HandleFunc("GET /theme/themes/{name}/settings", a.handleThemeSettings)
 	owner.HandleFunc("POST /theme/themes/{name}/settings", a.handleThemeSettingsSave)
 	owner.HandleFunc("GET /theme/themes/{name}/uninstall", a.handleThemeUninstallForm)
@@ -62,6 +64,8 @@ func (a *Admin) mountThemes(authed *httpx.Group) {
 type themeCard struct {
 	ThemeInfo
 	Palette []themeSwatch
+	// Versions is the Versions disclosure (nil: fewer than two kept versions).
+	Versions *themeVersionsView
 }
 
 type themeSwatch struct {
@@ -144,6 +148,9 @@ func (a *Admin) handleThemes(w http.ResponseWriter, r *http.Request) {
 	cards := make([]themeCard, len(themes))
 	for i, t := range themes {
 		cards[i] = themeCard{ThemeInfo: t, Palette: themePalette(t, cfg)}
+		if !t.Builtin {
+			cards[i].Versions = a.themeVersions(r, pk, t.Name)
+		}
 	}
 	d := themesPage{Themes: cards, AllowUnsigned: pk.AllowUnsigned(r.Context()), Developer: pk.AllowDeveloper(r.Context()),
 		Actions: []ui.Button{

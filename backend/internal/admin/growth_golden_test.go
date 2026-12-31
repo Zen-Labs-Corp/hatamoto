@@ -66,7 +66,13 @@ func TestGrowthPageGoldens(t *testing.T) {
 				Screenshot: "https://registry.example/screenshots/ledger.jpg", Homepage: "https://example.com/ledger", About: "Docs theme.", Size: 30720},
 			{Kind: "theme", Name: "kiln", Title: "Kiln", Version: "2.1.0", Description: "A landing page theme.", Author: "Example Author", Tier: "community", SiteType: "landing", Flags: []string{"builder"}, Installed: true, InstalledVersion: "2.0.0", Update: true},
 			{Kind: "theme", Name: "plain", Version: "0.1.0", Description: "A theme with no screenshot or site type."},
-		}}, themes: []ThemeInfo{{Name: "hanshi", Version: "1.0.0", Active: true, Signed: true, Signer: "Example signer"}}}
+		}}, themes: []ThemeInfo{{Name: "hanshi", Version: "1.0.0", Active: true, Signed: true, Signer: "Example signer"}},
+		versions: map[string][]ThemeVersion{"hanshi": {
+			{Version: "1.0.0", SHA256: strings.Repeat("a", 64), Signer: "Example signer", KeptAt: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), Current: true},
+			{Version: "0.9.0", SHA256: strings.Repeat("b", 64), Signer: "Example signer", KeptAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)},
+			{Version: "0.8.0", SHA256: strings.Repeat("c", 64), Signer: "Example signer", KeptAt: time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)},
+			{Version: "0.7.0", SHA256: strings.Repeat("d", 64), Signer: "Example signer", KeptAt: time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC), Refused: "revoked: test reason"},
+		}}}
 	g := newRig(t, func(d *Deps) {
 		d.Growth.Packages = pk
 		d.Growth.Menus, d.Growth.Forms, d.Growth.Agents, d.Growth.Linking, d.Growth.Plugins = fm, ff, stats, fl, fp

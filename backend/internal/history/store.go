@@ -163,7 +163,8 @@ func (s *Store) Earliest(ctx context.Context) (time.Time, bool, error) {
 
 // Prune deletes states that ended before the given time, and the kept theme package
 // versions created before it that no remaining theme_active state and no installed
-// package uses; it returns how many rows went. A zero time never prunes.
+// package uses, except the three newest versions of each theme, which always stay so
+// a rollback finds something; it returns how many rows went. A zero time never prunes.
 func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
 	if before.IsZero() {
 		return 0, nil
@@ -191,7 +192,10 @@ func (s *Store) Prune(ctx context.Context, before time.Time) (int64, error) {
 		  AND NOT EXISTS (SELECT 1 FROM hatamoto_history h WHERE h.kind = $2
 		                  AND h.snapshot->>'name' = v.name AND h.snapshot->>'sha256' = v.sha256)
 		  AND NOT EXISTS (SELECT 1 FROM hatamoto_packages p WHERE p.kind = 'theme'
-		                  AND p.name = v.name AND p.sha256 = v.sha256)`, before, string(KindThemeActive))
+		                  AND p.name = v.name AND p.sha256 = v.sha256)
+		  AND v.sha256 NOT IN (SELECT k.sha256 FROM hatamoto_package_versions k
+		                       WHERE k.kind = v.kind AND k.name = v.name
+		                       ORDER BY k.created_at DESC, k.sha256 DESC LIMIT 3)`, before, string(KindThemeActive))
 	if err != nil {
 		return 0, fmt.Errorf("prune theme versions: %w", err)
 	}

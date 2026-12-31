@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +25,7 @@ import (
 )
 
 func init() {
-	areaPages["packages"] = []string{"settings/pluginprompt", "settings/pluginretired", "settings/packageconfirm", "settings/pluginuninstall", "settings/theme", "settings/themeactivate", "settings/themesettings", "settings/themedesign", "settings/designtokens", "settings/designpresets"}
+	areaPages["packages"] = []string{"settings/pluginprompt", "settings/pluginretired", "settings/packageconfirm", "settings/pluginuninstall", "settings/theme", "settings/themeactivate", "settings/themerollback", "settings/themesettings", "settings/themedesign", "settings/designtokens", "settings/designpresets"}
 }
 
 type installCall struct {
@@ -52,9 +53,15 @@ type fakePackages struct {
 	themeSchema  []byte            // overrides themeSchemaJSON when set
 	activateErr  error             // makes Activate fail
 	missing      []MissingSection
-	activated    string
-	settings     map[string]any
-	saved        []map[string]any
+	// versions holds kept theme versions per theme; rollbackChecks the confirm data per sha.
+	versions       map[string][]ThemeVersion
+	rollbackChecks map[string]ThemeRollbackCheck
+	rollbackErr    error    // makes RollbackTheme fail
+	checkErr       error    // makes ThemeRollbackCheck fail
+	rolledBack     []string // "theme@sha restore=<bool>" per RollbackTheme call
+	activated      string
+	settings       map[string]any
+	saved          []map[string]any
 	// schemas holds a settings schema per theme, consulted before the "sunrise" default.
 	schemas map[string][]byte
 	// themeSettings holds stored settings per theme, consulted before settings.
@@ -253,6 +260,30 @@ func (f *fakePackages) Activate(_ context.Context, theme string) error {
 		return f.activateErr
 	}
 	f.activated = theme
+	return nil
+}
+func (f *fakePackages) ThemeVersions(_ context.Context, theme string) ([]ThemeVersion, error) {
+	vs, ok := f.versions[theme]
+	if !ok {
+		return nil, ErrVersionNotKept
+	}
+	return vs, nil
+}
+func (f *fakePackages) ThemeRollbackCheck(_ context.Context, _, sha string) (ThemeRollbackCheck, error) {
+	if f.checkErr != nil {
+		return ThemeRollbackCheck{}, f.checkErr
+	}
+	c, ok := f.rollbackChecks[sha]
+	if !ok {
+		return ThemeRollbackCheck{}, ErrVersionNotKept
+	}
+	return c, nil
+}
+func (f *fakePackages) RollbackTheme(_ context.Context, theme, sha string, restore bool) error {
+	if f.rollbackErr != nil {
+		return f.rollbackErr
+	}
+	f.rolledBack = append(f.rolledBack, fmt.Sprintf("%s@%s restore=%t", theme, sha, restore))
 	return nil
 }
 func (f *fakePackages) ThemeSettingsSchema(_ context.Context, theme string) []byte {

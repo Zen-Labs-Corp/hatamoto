@@ -308,6 +308,27 @@ type ThemeInfo struct {
 	Revoked string
 }
 
+// ThemeVersion is one kept version of an installed theme in the Versions panel.
+type ThemeVersion struct {
+	Version, SHA256, Signer string
+	KeptAt                  time.Time
+	Current                 bool
+	// Refused is "" or why the version cannot be activated.
+	Refused string
+}
+
+// ThemeRollbackCheck is what the confirm page shows before activating a kept version.
+type ThemeRollbackCheck struct {
+	ThemeVersion
+	// Missing lists section types the content uses that the version lacks.
+	Missing []MissingSection
+	// SettingsAt is when the version was last live; zero means restoring settings is not offered.
+	SettingsAt time.Time
+}
+
+// ErrVersionNotKept is returned when the theme or the requested version is not kept.
+var ErrVersionNotKept = errors.New("that version is not kept")
+
 // defaultRevocation is the reason stored when the registry gives none.
 const defaultRevocation = "revoked by the registry"
 
@@ -423,6 +444,12 @@ type PackageAdmin interface {
 	MissingSections(ctx context.Context, theme string) ([]MissingSection, error)
 	// Activate switches the site to the theme ("default" is the built-in one).
 	Activate(ctx context.Context, theme string) error
+	// ThemeVersions lists the kept versions of an installed theme, newest first.
+	ThemeVersions(ctx context.Context, theme string) ([]ThemeVersion, error)
+	// ThemeRollbackCheck describes activating the kept version sha (ErrVersionNotKept when absent).
+	ThemeRollbackCheck(ctx context.Context, theme, sha string) (ThemeRollbackCheck, error)
+	// RollbackTheme activates the kept version sha, optionally restoring the settings it had.
+	RollbackTheme(ctx context.Context, theme, sha string, restoreSettings bool) error
 	ThemeSettingsSchema(ctx context.Context, theme string) []byte
 	// ThemeStrings is the UI strings the theme declares (ok false: not installed).
 	ThemeStrings(ctx context.Context, theme string) (themestrings.Decl, bool)
