@@ -63,6 +63,8 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_media.variants":                      {decode: decodeAs[[]media.ImageVariant](), shape: keynorm.ShapeOf(reflect.TypeFor[[]media.ImageVariant]())},
 	"hatamoto_media_bundles.parts":                 {decode: decodeAs[[]media.BundlePart]()},
 	"hatamoto_media_access.access":                 opaque, // a level string or {level,tiers}: parsed by entity.AccessOf/ValidateAccess, no Go type
+	"hatamoto_media_trash.row":                     opaque, // free-form copy of the trashed media row
+	"hatamoto_media_trash.access":                  opaque, // free-form copy of the trashed media access value
 	"hatamoto_comment_settings.settings":           {decode: decodeAs[comment.Settings](), shape: keynorm.ShapeOf(reflect.TypeFor[comment.Settings]())},
 	"hatamoto_comments.spam_reasons":               {decode: decodeAs[[]string]()},
 	"hatamoto_api_keys.scopes":                     {decode: decodeAs[[]string]()},
@@ -80,6 +82,7 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_entities.attributes":                 opaque,
 	"hatamoto_entities.editorial":                  opaque,
 	"hatamoto_entities.metadata":                   opaque,
+	"hatamoto_entities.trash_state":                opaque, // state captured when the entry was trashed; free-form
 	"hatamoto_entity_schemas.schema":               opaque,
 	"hatamoto_entity_schemas.ui_schema":            opaque,
 	"hatamoto_entity_versions.attributes":          opaque,
@@ -88,6 +91,7 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_history.snapshot":                    opaque, // free-form copy of the object as it was; shape depends on kind and version
 	"hatamoto_import_runs.options":                 opaque,
 	"hatamoto_import_runs.report":                  opaque,
+	"hatamoto_import_ledger.before":                opaque, // free-form copy of the row before an import changed it
 	"hatamoto_locale_conversion_rows.before_attrs": opaque,
 	"hatamoto_locale_conversions.plan":             opaque,
 	"hatamoto_locale_conversions.report":           opaque,
