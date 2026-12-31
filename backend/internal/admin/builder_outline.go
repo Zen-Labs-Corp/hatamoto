@@ -19,6 +19,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -535,7 +536,7 @@ func (a *Admin) outlineData(ctx context.Context, e *entity.Entity, doc *builder.
 }
 
 func (a *Admin) renderOutline(w http.ResponseWriter, r *http.Request, status int, d *outlineData) {
-	v := a.NewView(w, r, "Edit "+d.Name)
+	v := a.newViewT(w, r, msgBuilderEdit, i18n.A("name", d.Name))
 	v.Data = d
 	v.Width = "full"
 	v.SkipMarkupHooks = d.Shell != nil
@@ -672,7 +673,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		d.Version = strconv.Itoa(posted)
 		if conflict {
 			d.Version = strconv.Itoa(e.Version)
-			d.Conflict = staleMessage(posted, e.Version)
+			d.Conflict = staleMessageT(a.requestLocalizer(r), posted, e.Version)
 		}
 		d.Notice = notice
 		d.Outline = r.PostFormValue("outline") == "1"

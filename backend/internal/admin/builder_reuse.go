@@ -16,6 +16,7 @@ import (
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -409,10 +410,11 @@ func (a *Admin) builderReuse(r *http.Request, e *entity.Entity, sc *entity.Entit
 // shellReuse fills the shell data of a block or part: the save label and, for a
 // block, where it is used.
 func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, sc *entity.EntitySchema) {
+	l := a.requestLocalizer(r)
 	sh.Components = a.reuseAvailable(r)
 	switch reuseRole(sc) {
 	case roleBlock:
-		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = roleBlock, "Save component", "Component name", a.adminPath+blocksPath
+		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = roleBlock, l.T(msgBuilderSaveComponent), l.T(msgBuilderComponentName), a.adminPath+blocksPath
 		sh.Noun = "component"
 		sh.StatusBadge = nil
 		users, capped, err := a.blockUsage(r.Context(), e.ID)
@@ -421,7 +423,7 @@ func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, 
 			return
 		}
 		sh.Usage, sh.UsageLoaded = users, true
-		sh.UsageLabel = usageLabel(len(users), capped)
+		sh.UsageLabel = usageLabel(l, len(users), capped)
 		sh.Master = &masterBanner{Name: e.Name, Usage: sh.UsageLabel}
 		if d, _ := builderDoc(e); d != nil {
 			for _, def := range d.Props {
@@ -429,18 +431,25 @@ func (a *Admin) shellReuse(r *http.Request, sh *builderShell, e *entity.Entity, 
 			}
 		}
 	case rolePart:
-		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = rolePart, "Save part", "Part name", a.adminPath+"/theme/parts"
+		sh.Role, sh.SaveLabel, sh.TitleLabel, sh.ListHref = rolePart, l.T(msgBuilderSavePart), l.T(msgBuilderPartName), a.adminPath+"/theme/parts"
 		sh.StatusBadge = nil
 	}
 }
 
-func usageLabel(n int, capped bool) string {
-	c := strconv.Itoa(n)
+// Admin text of the component and part builder shells.
+var (
+	msgBuilderSaveComponent = i18n.AM("admin.builder.save_component", "Save component")
+	msgBuilderComponentName = i18n.AM("admin.builder.component_name", "Component name")
+	msgBuilderSavePart      = i18n.AM("admin.builder.save_part", "Save part")
+	msgBuilderPartName      = i18n.AM("admin.builder.part_name", "Part name")
+	msgBuilderUsedOn        = i18n.AP("admin.builder.used_on", "Used on {n} pages", "one", "Used on {n} page")
+	msgBuilderUsedOnCapped  = i18n.AM("admin.builder.used_on_capped", "Used on {n}+ pages")
+)
+
+// usageLabel is the "Used on N pages" label, in l's language; capped means N is a floor.
+func usageLabel(l i18n.Localizer, n int, capped bool) string {
 	if capped {
-		c += "+"
+		return l.T(msgBuilderUsedOnCapped, i18n.A("n", strconv.Itoa(n)))
 	}
-	if n == 1 && !capped {
-		return "Used on 1 page"
-	}
-	return "Used on " + c + " pages"
+	return l.Plural(msgBuilderUsedOn, n)
 }

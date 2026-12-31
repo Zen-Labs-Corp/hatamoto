@@ -1497,6 +1497,69 @@
       "text": "Withdrawn."
     },
     {
+      "id": "admin.builder.component_name",
+      "text": "Component name"
+    },
+    {
+      "id": "admin.builder.delete_component",
+      "text": "Delete component"
+    },
+    {
+      "id": "admin.builder.delete_confirm_component",
+      "text": "This component and its version history will be deleted. This cannot be undone."
+    },
+    {
+      "id": "admin.builder.delete_confirm_page",
+      "text": "This page and its version history will be deleted. This cannot be undone."
+    },
+    {
+      "id": "admin.builder.delete_confirm_part",
+      "text": "This part and its version history will be deleted. This cannot be undone."
+    },
+    {
+      "id": "admin.builder.delete_page",
+      "text": "Delete page"
+    },
+    {
+      "id": "admin.builder.delete_part",
+      "text": "Delete part"
+    },
+    {
+      "id": "admin.builder.edit",
+      "text": "Edit {name}"
+    },
+    {
+      "id": "admin.builder.open_fail",
+      "text": "The builder could not be opened."
+    },
+    {
+      "id": "admin.builder.outline_fail",
+      "text": "The page outline could not be built."
+    },
+    {
+      "id": "admin.builder.part_name",
+      "text": "Part name"
+    },
+    {
+      "id": "admin.builder.save_component",
+      "text": "Save component"
+    },
+    {
+      "id": "admin.builder.save_part",
+      "text": "Save part"
+    },
+    {
+      "id": "admin.builder.used_on",
+      "text": "Used on {n} pages",
+      "plural": {
+        "one": "Used on {n} page"
+      }
+    },
+    {
+      "id": "admin.builder.used_on_capped",
+      "text": "Used on {n}+ pages"
+    },
+    {
       "id": "admin.callout.dismiss",
       "text": "Dismiss"
     },

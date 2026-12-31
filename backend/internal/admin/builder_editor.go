@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -26,6 +27,31 @@ const (
 	docLegacy = entity.DocLegacy
 )
 
+// Admin text of the page builder shell.
+var (
+	msgBuilderEdit                   = i18n.AM("admin.builder.edit", "Edit {name}")
+	msgBuilderOutlineFail            = i18n.AM("admin.builder.outline_fail", "The page outline could not be built.")
+	msgBuilderOpenFail               = i18n.AM("admin.builder.open_fail", "The builder could not be opened.")
+	msgBuilderDeletePage             = i18n.AM("admin.builder.delete_page", "Delete page")
+	msgBuilderDeleteComponent        = i18n.AM("admin.builder.delete_component", "Delete component")
+	msgBuilderDeletePart             = i18n.AM("admin.builder.delete_part", "Delete part")
+	msgBuilderDeleteConfirmPage      = i18n.AM("admin.builder.delete_confirm_page", "This page and its version history will be deleted. This cannot be undone.")
+	msgBuilderDeleteConfirmComponent = i18n.AM("admin.builder.delete_confirm_component", "This component and its version history will be deleted. This cannot be undone.")
+	msgBuilderDeleteConfirmPart      = i18n.AM("admin.builder.delete_confirm_part", "This part and its version history will be deleted. This cannot be undone.")
+)
+
+// builderDeleteText is the More menu's delete item and its confirm for noun
+// ("page", "component" or "part"), in l's language: whole sentences per noun.
+func builderDeleteText(l i18n.Localizer, noun string) (label, confirm string) {
+	switch noun {
+	case "component":
+		return l.T(msgBuilderDeleteComponent), l.T(msgBuilderDeleteConfirmComponent)
+	case "part":
+		return l.T(msgBuilderDeletePart), l.T(msgBuilderDeleteConfirmPart)
+	}
+	return l.T(msgBuilderDeletePage), l.T(msgBuilderDeleteConfirmPage)
+}
+
 // builderDoc reads the page_doc stored on e.
 func builderDoc(e *entity.Entity) (*builder.Doc, docState) { return entity.BuilderDoc(e) }
 
@@ -37,13 +63,13 @@ func (a *Admin) handleBuilderScreen(w http.ResponseWriter, r *http.Request, e *e
 	st.review, st.reviewSet = rs, true
 	d, err := a.outlineData(r.Context(), e, doc, st, plain, e.Name)
 	if err != nil {
-		a.serverError(w, r, "The page outline could not be built", err)
+		a.serverErrorT(w, r, msgBuilderOutlineFail, err)
 		return
 	}
 	d.Outline = plain
 	if !plain {
 		if d.Shell, err = a.builderShellData(r, e, sc, doc); err != nil {
-			a.serverError(w, r, "The builder could not be opened", err)
+			a.serverErrorT(w, r, msgBuilderOpenFail, err)
 			return
 		}
 	}
@@ -73,6 +99,8 @@ type builderShell struct {
 	Role, SaveLabel, TitleLabel string
 	// Noun is what the delete confirm calls the thing ("" falls back to Role).
 	Noun string
+	// DeleteLabel and DeleteConfirm are the More menu's delete item and its confirm, for Noun.
+	DeleteLabel, DeleteConfirm string
 	// Master is the banner shown in a component's own builder (nil elsewhere).
 	Master *masterBanner
 	// Usage is where a block is used, listed server-side in its own builder.
@@ -167,6 +195,7 @@ func sectionExample(schema jsontext.Value) jsontext.Value {
 
 func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.EntitySchema, doc *builder.Doc) (*builderShell, error) {
 	id := e.ID.String()
+	l := a.requestLocalizer(r)
 	kinds := builder.BootKinds(false)
 	bindSources := []bootBindSource{}
 	for _, b := range builder.BindSources() {
@@ -179,7 +208,7 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 	}
 	sh := &builderShell{
 		SchemaName: sc.Name + "s", ListHref: a.adminPath + "/entities?type=" + url.QueryEscape(sc.Slug),
-		VersionsHref: a.adminPath + "/entities/" + id + "/versions", DeleteHref: a.adminPath + "/entities/" + id + "/delete", DuplicateHref: a.duplicateHref(r, sc, id), StatusBadge: statusBadge(a.requestLocalizer(r), e.Status),
+		VersionsHref: a.adminPath + "/entities/" + id + "/versions", DeleteHref: a.adminPath + "/entities/" + id + "/delete", DuplicateHref: a.duplicateHref(r, sc, id), StatusBadge: statusBadge(l, e.Status),
 		ShareHref: a.shareHrefFor(id, string(e.Status)),
 	}
 	if c := a.deps.Content; c.PublicPath != nil && e.Status == entity.StatusPublished {
@@ -192,6 +221,7 @@ func (a *Admin) builderShellData(r *http.Request, e *entity.Entity, sc *entity.E
 		user = u.ID
 	}
 	a.shellReuse(r, sh, e, sc)
+	sh.DeleteLabel, sh.DeleteConfirm = builderDeleteText(l, cmp.Or(sh.Noun, sh.Role, "page"))
 	if sh.Role == "" && sh.ShareHref != "" && a.can(r.Context(), authz.ActionEntityShare) {
 		sh.PreviewLink = base + "/builder/preview-link"
 	}
