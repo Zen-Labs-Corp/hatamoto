@@ -51,6 +51,7 @@ func (fa formActivity) sum(from, to int) int {
 // newest rows from it (only when withLatest: they hold personal data). A form whose scan fails shows dashes and is left out of
 // the totals; a capped scan shows a lower bound and no comparison or sparkline.
 func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.Form, withLatest bool) formsListData {
+	l := a.ctxLocalizer(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow().In(loc)
 	since := now.AddDate(0, 0, -(formsListWindowDays - 1))
@@ -114,7 +115,7 @@ func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: f.Name, Cells: []ui.Cell{
 			{Text: f.Name, Link: a.adminPath + "/forms/design/" + id, Sub: f.Slug},
-			{Badge: formStatusBadge(f.Status)},
+			{Badge: formStatusBadge(l, f.Status)},
 			{Text: strconv.Itoa(len(f.Fields))},
 			a.recentCell(fa),
 			a.unreadCell(f, unread, unreadErr),

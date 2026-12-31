@@ -197,7 +197,7 @@ func (a *Admin) renderFormShare(w http.ResponseWriter, r *http.Request, f *form.
 		Usage:     a.shareUsageTable(ctx, fs, f, origin),
 		Shortcode: `[form slug="` + f.Slug + `"]`, Link: origin + formHostedPath(f),
 		Endpoint: endpoint, Markup: markup,
-		Status: formStatusBadge(f.Status), Fields: fields,
+		Status: formStatusBadge(a.requestLocalizer(r), f.Status), Fields: fields,
 		Paused: f.Status != form.StatusActive, Captcha: f.Settings.EnableCaptcha,
 	}
 	v := a.NewView(w, r, "Share and embed: "+f.Name)
