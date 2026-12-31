@@ -521,6 +521,31 @@ func (d *PluginDB) Drop(ctx context.Context, plugin string) error {
 			if _, err := tx.Exec(ctx, `SET LOCAL ROLE `+ident(role)); err != nil {
 				return err
 			}
+			// Snapshot schemas of the plugin's data are owned by the role too, and
+			// DROP ROLE would fail on them.
+			rows, err := tx.Query(ctx, `SELECT n.nspname FROM pg_namespace n WHERE n.nspname LIKE 'hm\_psnap\_%'
+				AND n.nspowner = (SELECT oid FROM pg_roles WHERE rolname = $1)`, role)
+			if err != nil {
+				return err
+			}
+			var snaps []string
+			for rows.Next() {
+				var s string
+				if err := rows.Scan(&s); err != nil {
+					rows.Close()
+					return err
+				}
+				snaps = append(snaps, s)
+			}
+			rows.Close()
+			if err := rows.Err(); err != nil {
+				return err
+			}
+			for _, s := range snaps {
+				if _, err := tx.Exec(ctx, `DROP SCHEMA IF EXISTS `+ident(s)+` CASCADE`); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.Exec(ctx, `DROP SCHEMA IF EXISTS `+ident(SchemaName(plugin))+` CASCADE`); err != nil {
 				return err
 			}
