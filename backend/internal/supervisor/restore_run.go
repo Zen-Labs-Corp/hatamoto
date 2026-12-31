@@ -20,6 +20,12 @@ const (
 	restoreModeFinish  = "finish"
 )
 
+// RestoreExitNotStarted is the helper exit status for a run that refused before it moved anything aside.
+const RestoreExitNotStarted = 3
+
+// errNotStarted marks a helper run that changed nothing, so there is nothing of this job to put back.
+var errNotStarted = errors.New("the restore changed nothing")
+
 // execRestore runs one restore helper mode through the test seam or the real command.
 func (s *sup) execRestore(ctx context.Context, bin, mode string) error {
 	return s.cfg.restoreExec(ctx, bin, s.restoreEnv(), mode, s.layout.RestorePath())
@@ -65,6 +71,10 @@ func defaultRestoreExec(log *slog.Logger) func(ctx context.Context, binary strin
 		err := cmd.Run()
 		w.flush()
 		if err != nil {
+			var ee *exec.ExitError
+			if mode == restoreModeRun && errors.As(err, &ee) && ee.ExitCode() == RestoreExitNotStarted {
+				err = fmt.Errorf("%w: %w", errNotStarted, err)
+			}
 			return fmt.Errorf("restore helper %s: %w", mode, err)
 		}
 		return nil
@@ -164,9 +174,12 @@ func (s *sup) runRestore(ctx context.Context) error {
 		}
 		s.log.Warn("restore failed, putting the site back", "event", "restore", "err", err)
 		msg := err.Error()
-		if perr := s.execRestore(ctx, bin, restoreModePutBack); perr != nil {
-			s.log.Error("put back failed", "event", "restore", "err", perr)
-			msg += "; put back failed: " + perr.Error()
+		// A refused run moved nothing; a put-back would swap in a copy an earlier restore left.
+		if !errors.Is(err, errNotStarted) {
+			if perr := s.execRestore(ctx, bin, restoreModePutBack); perr != nil {
+				s.log.Error("put back failed", "event", "restore", "err", perr)
+				msg += "; put back failed: " + perr.Error()
+			}
 		}
 		s.startChosen()
 		s.finishRestore(RestoreFailed, msg)

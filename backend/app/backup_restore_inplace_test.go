@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -9,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/backup"
 	"hatamoto.dev/core/internal/supervisor"
 )
 
@@ -48,5 +51,13 @@ func TestRestoreInPlaceArgs(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
 		}
+	}
+}
+
+func TestLeftoverRefusalExitsNotStarted(t *testing.T) {
+	err := reportRestoreRefusal(io.Discard, fmt.Errorf("prepare: %w", backup.ErrLeftover))
+	var ee exitError
+	if !errors.As(err, &ee) || ee.code != supervisor.RestoreExitNotStarted {
+		t.Fatalf("err = %v, want exit %d", err, supervisor.RestoreExitNotStarted)
 	}
 }

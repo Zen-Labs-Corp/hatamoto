@@ -71,7 +71,7 @@ func TestInPlacePrepareRefusesBeforeConnecting(t *testing.T) {
 	if err := os.Mkdir(p.asideDir(p.MediaDir), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Prepare(t.Context()); err == nil || !strings.Contains(err.Error(), "put-back") {
+	if _, err := p.Prepare(t.Context()); !errors.Is(err, ErrLeftover) {
 		t.Errorf("leftover dir: err = %v", err)
 	}
 }

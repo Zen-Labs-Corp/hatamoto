@@ -98,6 +98,10 @@ func archiveInRestoreDir(dir, archive string) error {
 
 // reportRestoreRefusal prints each refusal reason on its own line and returns the error.
 func reportRestoreRefusal(out io.Writer, err error) error {
+	if errors.Is(err, backup.ErrLeftover) {
+		fmt.Fprintln(out, "refused:", err)
+		return exitError{code: supervisor.RestoreExitNotStarted}
+	}
 	var ref *backup.RefusalError
 	if errors.As(err, &ref) {
 		for _, r := range ref.Reasons {

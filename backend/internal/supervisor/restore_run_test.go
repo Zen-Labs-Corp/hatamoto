@@ -165,6 +165,19 @@ func TestRestoreRunErrorPutsBack(t *testing.T) {
 	}
 }
 
+// A leftover set-aside copy makes the run refuse before it moves anything: no put-back may follow, or the
+// older copy would replace the live site.
+func TestRestoreRefusedRunDoesNotPutBack(t *testing.T) {
+	b := newRestoreBox(t, "")
+	b.ex.fail["run"] = errNotStarted
+	b.run()
+	eventually(t, "first child", func() bool { return b.lastStart() == "v1.0.0" })
+	b.request()
+	b.await(RestoreFailed)
+	b.wantModes("run")
+	eventually(t, "site started again", func() bool { return len(b.startsList()) == 2 })
+}
+
 func TestRestoreFinishErrorStaysDone(t *testing.T) {
 	b := newRestoreBox(t, "")
 	b.ex.fail["finish"] = errors.New("drop failed")

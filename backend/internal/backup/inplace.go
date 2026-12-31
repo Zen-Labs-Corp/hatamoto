@@ -61,6 +61,10 @@ func (p InPlace) dbName() (string, error) {
 	return name, nil
 }
 
+// ErrLeftover means a previous restore's set-aside copy is still there. Prepare refuses before it moves
+// anything, so the caller must not put back: that would replace the live site with the older copy.
+var ErrLeftover = errors.New("a previous restore left a set-aside copy")
+
 // asideDB is the name the live database is kept under during a restore.
 func (p InPlace) asideDB() string {
 	name, _ := p.dbName()
@@ -179,7 +183,7 @@ func (p InPlace) Prepare(ctx context.Context) (adopt []string, err error) {
 	}
 	for _, d := range p.dirs() {
 		if _, err := os.Lstat(p.asideDir(d)); err == nil {
-			return nil, fmt.Errorf("a previous restore left %s; run put-back first", p.asideDir(d))
+			return nil, fmt.Errorf("%w: %s; remove it once the live site is confirmed good", ErrLeftover, p.asideDir(d))
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
@@ -192,7 +196,7 @@ func (p InPlace) Prepare(ctx context.Context) (adopt []string, err error) {
 	if left, err := dbExists(ctx, c, aside); err != nil {
 		return nil, fmt.Errorf("check for a previous restore: %w", err)
 	} else if left {
-		return nil, fmt.Errorf("a previous restore left database %s; run put-back first", aside)
+		return nil, fmt.Errorf("%w: database %s; remove it once the live site is confirmed good", ErrLeftover, aside)
 	}
 	var owner, encoding, collate, ctype string
 	err = c.QueryRow(ctx, `SELECT pg_get_userbyid(datdba), pg_encoding_to_char(encoding), datcollate, datctype FROM pg_database WHERE datname = $1`, name).
