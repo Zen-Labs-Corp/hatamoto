@@ -3,10 +3,11 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
+	"strconv"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -30,7 +31,23 @@ type mediaFormatsView struct {
 	SkippedMore int
 }
 
-func (a *Admin) mediaFormatsView(ctx context.Context) *mediaFormatsView {
+// Admin text of the Image formats card on the media library.
+var (
+	msgMediaFormatsRebuilding  = i18n.AM("admin.media.formats_rebuilding", "Rebuilding copies")
+	msgMediaFormatsProgress    = i18n.AM("admin.media.formats_progress", "{done} of {total} images")
+	msgMediaFormatsKeepsGoing  = i18n.AM("admin.media.formats_keeps_going", "The rebuild keeps going if you leave this page, and continues after a restart.")
+	msgMediaFormatsLast        = i18n.AP("admin.media.formats_last", "Last rebuild: {when}, {n} images.", "one", "Last rebuild: {when}, {n} image.")
+	msgMediaFormatsLastSkipped = i18n.AP("admin.media.formats_last_skipped", "Last rebuild: {when}, {n} images, {skipped} skipped.", "one", "Last rebuild: {when}, {n} image, {skipped} skipped.")
+	msgMediaFormatsUnavailable = i18n.AM("admin.media.formats_unavailable", "Image formats is not available on this server.")
+	msgMediaFormatsLoadFail    = i18n.AM("admin.media.formats_load_fail", "The image format settings could not be loaded.")
+	msgMediaFormatsSaveFail    = i18n.AM("admin.media.formats_save_fail", "The image format settings could not be saved.")
+	msgMediaFormatsSaved       = i18n.AM("admin.media.formats_saved", "Image format settings saved. New uploads follow them; rebuild to apply them to existing images.")
+	msgMediaRebuildStarted     = i18n.AM("admin.media.rebuild_started", "Rebuild started.")
+	msgMediaRebuildRunning     = i18n.AM("admin.media.rebuild_running", "A rebuild is already running.")
+	msgMediaRebuildFail        = i18n.AM("admin.media.rebuild_fail", "The rebuild did not start.")
+)
+
+func (a *Admin) mediaFormatsView(ctx context.Context, l i18n.Localizer) *mediaFormatsView {
 	svc := a.deps.MediaFormats
 	if svc == nil {
 		return nil
@@ -47,14 +64,15 @@ func (a *Admin) mediaFormatsView(ctx context.Context) *mediaFormatsView {
 	loc := a.siteLocation(ctx)
 	switch {
 	case st.Running:
-		v.Progress = &ui.Progress{Label: "Rebuilding copies", Value: fmt.Sprintf("%d of %d images", st.Done, st.Total), Pct: float64(st.Pct()), Kind: "info", Thin: true}
-		v.Line = "The rebuild keeps going if you leave this page, and continues after a restart."
+		v.Progress = &ui.Progress{Label: l.T(msgMediaFormatsRebuilding), Value: l.T(msgMediaFormatsProgress, i18n.A("done", strconv.Itoa(st.Done)), i18n.A("total", strconv.Itoa(st.Total))), Pct: float64(st.Pct()), Kind: "info", Thin: true}
+		v.Line = l.T(msgMediaFormatsKeepsGoing)
 	case st.Last != nil:
-		v.Line = fmt.Sprintf("Last rebuild: %s, %s", fmtDateTime(st.Last.FinishedAt.In(loc)), countNoun(st.Last.Images, "image"))
+		when := fmtDateTime(st.Last.FinishedAt.In(loc))
 		if st.Last.Skipped > 0 {
-			v.Line += fmt.Sprintf(", %d skipped", st.Last.Skipped)
+			v.Line = l.Plural(msgMediaFormatsLastSkipped, st.Last.Images, i18n.A("n", thousands(st.Last.Images)), i18n.A("when", when), i18n.A("skipped", strconv.Itoa(st.Last.Skipped)))
+		} else {
+			v.Line = l.Plural(msgMediaFormatsLast, st.Last.Images, i18n.A("n", thousands(st.Last.Images)), i18n.A("when", when))
 		}
-		v.Line += "."
 	}
 	if !st.Running || len(st.Skipped) > 0 {
 		v.Skipped = st.Skipped
@@ -66,31 +84,31 @@ func (a *Admin) mediaFormatsView(ctx context.Context) *mediaFormatsView {
 func (a *Admin) handleMediaFormatsSave(w http.ResponseWriter, r *http.Request) {
 	svc := a.deps.MediaFormats
 	if svc == nil {
-		a.unavailable(w, r, "Image formats")
+		a.unavailableT(w, r, msgMediaFormatsUnavailable)
 		return
 	}
 	_ = r.ParseForm()
 	old, err := svc.Settings(r.Context())
 	if err != nil {
-		a.serverError(w, r, "The image format settings could not be loaded", err)
+		a.serverErrorT(w, r, msgMediaFormatsLoadFail, err)
 		return
 	}
 	next := media.Settings{WebP: r.PostFormValue("webp") == "on", AVIF: r.PostFormValue("avif") == "on"}
 	if err := svc.SaveSettings(r.Context(), next); err != nil {
-		a.serverError(w, r, "The image format settings could not be saved", err)
+		a.serverErrorT(w, r, msgMediaFormatsSaveFail, err)
 		return
 	}
 	a.audit(r, "media.formats.settings", "media", map[string]any{
 		"old": map[string]any{"webp": old.WebP, "avif": old.AVIF}, "new": map[string]any{"webp": next.WebP, "avif": next.AVIF},
 	})
-	a.SetFlash(w, r, "success", "Image format settings saved. New uploads follow them; rebuild to apply them to existing images.")
+	a.SetFlash(w, r, "success", a.T(r, msgMediaFormatsSaved))
 	http.Redirect(w, r, a.adminPath+"/media", http.StatusSeeOther)
 }
 
 func (a *Admin) handleMediaRebuild(w http.ResponseWriter, r *http.Request) {
 	svc := a.deps.MediaFormats
 	if svc == nil {
-		a.unavailable(w, r, "Image formats")
+		a.unavailableT(w, r, msgMediaFormatsUnavailable)
 		return
 	}
 	actor := ""
@@ -99,12 +117,12 @@ func (a *Admin) handleMediaRebuild(w http.ResponseWriter, r *http.Request) {
 	}
 	switch err := svc.StartRebuild(r.Context(), actor); {
 	case err == nil:
-		a.SetFlash(w, r, "success", "Rebuild started.")
+		a.SetFlash(w, r, "success", a.T(r, msgMediaRebuildStarted))
 	case errors.Is(err, media.ErrRebuildRunning):
-		a.SetFlash(w, r, "info", "A rebuild is already running.")
+		a.SetFlash(w, r, "info", a.T(r, msgMediaRebuildRunning))
 	default:
 		a.logger().Error("image rebuild", "err", err)
-		a.SetFlash(w, r, "error", "The rebuild did not start.")
+		a.SetFlash(w, r, "error", a.T(r, msgMediaRebuildFail))
 	}
 	http.Redirect(w, r, a.adminPath+"/media", http.StatusSeeOther)
 }

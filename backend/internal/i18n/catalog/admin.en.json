@@ -11123,6 +11123,48 @@
       "text": "Folder settings"
     },
     {
+      "id": "admin.media.formats_keeps_going",
+      "text": "The rebuild keeps going if you leave this page, and continues after a restart."
+    },
+    {
+      "id": "admin.media.formats_last",
+      "text": "Last rebuild: {when}, {n} images.",
+      "plural": {
+        "one": "Last rebuild: {when}, {n} image."
+      }
+    },
+    {
+      "id": "admin.media.formats_last_skipped",
+      "text": "Last rebuild: {when}, {n} images, {skipped} skipped.",
+      "plural": {
+        "one": "Last rebuild: {when}, {n} image, {skipped} skipped."
+      }
+    },
+    {
+      "id": "admin.media.formats_load_fail",
+      "text": "The image format settings could not be loaded."
+    },
+    {
+      "id": "admin.media.formats_progress",
+      "text": "{done} of {total} images"
+    },
+    {
+      "id": "admin.media.formats_rebuilding",
+      "text": "Rebuilding copies"
+    },
+    {
+      "id": "admin.media.formats_save_fail",
+      "text": "The image format settings could not be saved."
+    },
+    {
+      "id": "admin.media.formats_saved",
+      "text": "Image format settings saved. New uploads follow them; rebuild to apply them to existing images."
+    },
+    {
+      "id": "admin.media.formats_unavailable",
+      "text": "Image formats is not available on this server."
+    },
+    {
       "id": "admin.media.grid",
       "text": "Grid"
     },
@@ -11169,6 +11211,18 @@
     {
       "id": "admin.media.read_fail",
       "text": "{name}: the file could not be read."
+    },
+    {
+      "id": "admin.media.rebuild_fail",
+      "text": "The rebuild did not start."
+    },
+    {
+      "id": "admin.media.rebuild_running",
+      "text": "A rebuild is already running."
+    },
+    {
+      "id": "admin.media.rebuild_started",
+      "text": "Rebuild started."
     },
     {
       "id": "admin.media.storage_label",

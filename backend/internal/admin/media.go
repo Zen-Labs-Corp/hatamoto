@@ -517,7 +517,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		d.Storage, d.StorageNote, d.StorageSize = a.mediaStorage(ctx, l, ms)
 	}
 	if a.can(ctx, authz.ActionMediaSettingsManage) {
-		d.Formats = a.mediaFormatsView(ctx)
+		d.Formats = a.mediaFormatsView(ctx, l)
 	}
 	d.Page = ui.Pagination{Page: page, PerPage: per, Total: res.Total, BaseURL: a.adminPath + "/media", Query: pq}
 	loc := a.siteLocation(ctx)
