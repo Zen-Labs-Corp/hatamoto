@@ -51,3 +51,30 @@ func TestFormNoIPRequestLog(t *testing.T) {
 		}
 	}
 }
+
+// TestFormNoIPRequestLogInactive: the 404 for a form that is switched off must
+// not log the visitor of a no_ip form either.
+func TestFormNoIPRequestLogInactive(t *testing.T) {
+	t.Parallel()
+	for _, path := range []string{"/forms/contact/submit", "/forms/contact/post"} {
+		srv, repo := settingsServer(t, form.FormSettings{NoIP: true})
+		repo.forms["contact"].Status = form.StatusInactive
+		var buf bytes.Buffer
+		mux := http.NewServeMux()
+		mux.HandleFunc("POST /forms/{slug}/submit", srv.handlePublicFormSubmit)
+		mux.HandleFunc("POST /forms/{slug}/post", srv.handlePublicFormPost)
+		h := middleware.RequestLogger(slog.New(slog.NewTextHandler(&buf, nil)), nil)(mux)
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"name":"Ada"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "TestAgent/1.0")
+		req.RemoteAddr = "203.0.113.7:4000"
+		h.ServeHTTP(httptest.NewRecorder(), req)
+		line := buf.String()
+		if !strings.Contains(line, "http request") {
+			t.Errorf("%s: no request line:\n%s", path, line)
+		}
+		if strings.Contains(line, "remote_addr") || strings.Contains(line, "user_agent") || strings.Contains(line, "203.0.113.7") {
+			t.Errorf("%s: inactive no_ip form logged the visitor:\n%s", path, line)
+		}
+	}
+}
