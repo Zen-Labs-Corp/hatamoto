@@ -2315,6 +2315,395 @@
       "text": "Toggle sidebar"
     },
     {
+      "id": "admin.comments.act_spam",
+      "text": "Spam"
+    },
+    {
+      "id": "admin.comments.act_trash",
+      "text": "Trash"
+    },
+    {
+      "id": "admin.comments.approve",
+      "text": "Approve"
+    },
+    {
+      "id": "admin.comments.approve_selected",
+      "text": "Approve selected"
+    },
+    {
+      "id": "admin.comments.approve_vouch",
+      "text": "Approve + vouch"
+    },
+    {
+      "id": "admin.comments.approved",
+      "text": "Comment approved."
+    },
+    {
+      "id": "admin.comments.approved_blocked",
+      "text": "Comment approved. The commenter is blocked, so they were not vouched for."
+    },
+    {
+      "id": "admin.comments.approved_count",
+      "text": "{n} approved",
+      "plural": {
+        "one": "{n} approved"
+      }
+    },
+    {
+      "id": "admin.comments.approved_vouched",
+      "text": "Comment approved. {name} is now {trust}."
+    },
+    {
+      "id": "admin.comments.back",
+      "text": "Back to comments"
+    },
+    {
+      "id": "admin.comments.badge_author",
+      "text": "Author"
+    },
+    {
+      "id": "admin.comments.bulk_delete_confirm",
+      "text": "Delete the selected comments and their replies for good?"
+    },
+    {
+      "id": "admin.comments.col_comment",
+      "text": "Comment"
+    },
+    {
+      "id": "admin.comments.col_on",
+      "text": "On"
+    },
+    {
+      "id": "admin.comments.col_trust",
+      "text": "Trust"
+    },
+    {
+      "id": "admin.comments.col_written",
+      "text": "Written"
+    },
+    {
+      "id": "admin.comments.comment",
+      "text": "Comment"
+    },
+    {
+      "id": "admin.comments.dead_by",
+      "text": "Marked dead by plugin {plugin}."
+    },
+    {
+      "id": "admin.comments.desc",
+      "text": "Review what visitors wrote."
+    },
+    {
+      "id": "admin.comments.edit_desc",
+      "text": "Change the text of this comment."
+    },
+    {
+      "id": "admin.comments.edit_help",
+      "text": "The new text replaces the old one."
+    },
+    {
+      "id": "admin.comments.edit_label",
+      "text": "Comment text"
+    },
+    {
+      "id": "admin.comments.edit_title",
+      "text": "Edit comment"
+    },
+    {
+      "id": "admin.comments.empty_body",
+      "text": "Nothing matches this view."
+    },
+    {
+      "id": "admin.comments.empty_title",
+      "text": "No comments here"
+    },
+    {
+      "id": "admin.comments.entity_all",
+      "text": "All entities"
+    },
+    {
+      "id": "admin.comments.entity_selected",
+      "text": "Selected entity"
+    },
+    {
+      "id": "admin.comments.fail_approved",
+      "text": "The comment could not be approved."
+    },
+    {
+      "id": "admin.comments.fail_posted",
+      "text": "The comment could not be posted."
+    },
+    {
+      "id": "admin.comments.fail_saved",
+      "text": "The comment could not be saved."
+    },
+    {
+      "id": "admin.comments.fail_spam",
+      "text": "The comment could not be marked as spam."
+    },
+    {
+      "id": "admin.comments.fail_trashed",
+      "text": "The comment could not be moved to trash."
+    },
+    {
+      "id": "admin.comments.filter_entity",
+      "text": "Entity"
+    },
+    {
+      "id": "admin.comments.filter_status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.comments.filter_trust",
+      "text": "Commenter trust"
+    },
+    {
+      "id": "admin.comments.has_links",
+      "text": "Has links"
+    },
+    {
+      "id": "admin.comments.held_reasons",
+      "text": "Held: {reasons}"
+    },
+    {
+      "id": "admin.comments.held_reasons_score",
+      "text": "Held: {reasons} · score {score}"
+    },
+    {
+      "id": "admin.comments.held_score",
+      "text": "Held · score {score}"
+    },
+    {
+      "id": "admin.comments.list_load_fail",
+      "text": "The comments could not be loaded."
+    },
+    {
+      "id": "admin.comments.load_fail",
+      "text": "Comment load failed."
+    },
+    {
+      "id": "admin.comments.mark_spam",
+      "text": "Mark as spam"
+    },
+    {
+      "id": "admin.comments.not_found",
+      "text": "Comment not found"
+    },
+    {
+      "id": "admin.comments.not_found_body",
+      "text": "That comment does not exist or was deleted."
+    },
+    {
+      "id": "admin.comments.not_spam",
+      "text": "Not spam"
+    },
+    {
+      "id": "admin.comments.on_page",
+      "text": "{n} comments on this page",
+      "plural": {
+        "one": "{n} comment on this page"
+      }
+    },
+    {
+      "id": "admin.comments.one_commenter",
+      "text": "One commenter"
+    },
+    {
+      "id": "admin.comments.post_reply",
+      "text": "Post reply"
+    },
+    {
+      "id": "admin.comments.reason_blocked",
+      "text": "blocked commenter"
+    },
+    {
+      "id": "admin.comments.reason_check_failed",
+      "text": "plugin check failed"
+    },
+    {
+      "id": "admin.comments.reason_check_timeout",
+      "text": "plugin check timed out"
+    },
+    {
+      "id": "admin.comments.reason_first",
+      "text": "first comment"
+    },
+    {
+      "id": "admin.comments.reason_link",
+      "text": "contains a link"
+    },
+    {
+      "id": "admin.comments.reason_score",
+      "text": "high spam score"
+    },
+    {
+      "id": "admin.comments.reason_surge",
+      "text": "surge mode"
+    },
+    {
+      "id": "admin.comments.reply",
+      "text": "Reply"
+    },
+    {
+      "id": "admin.comments.reply_card",
+      "text": "Your reply"
+    },
+    {
+      "id": "admin.comments.reply_desc",
+      "text": "Answer this comment as the site."
+    },
+    {
+      "id": "admin.comments.reply_help",
+      "text": "Your reply is published at once and shows an author badge."
+    },
+    {
+      "id": "admin.comments.reply_label",
+      "text": "Reply as the site"
+    },
+    {
+      "id": "admin.comments.reply_posted",
+      "text": "Reply posted."
+    },
+    {
+      "id": "admin.comments.restore",
+      "text": "Restore"
+    },
+    {
+      "id": "admin.comments.row_label",
+      "text": "comment by {name}"
+    },
+    {
+      "id": "admin.comments.saved",
+      "text": "Comment saved."
+    },
+    {
+      "id": "admin.comments.search",
+      "text": "Search comments"
+    },
+    {
+      "id": "admin.comments.spam_card",
+      "text": "This comment"
+    },
+    {
+      "id": "admin.comments.spam_desc",
+      "text": "This blocks the commenter and remembers the text."
+    },
+    {
+      "id": "admin.comments.spam_email",
+      "text": "Also block the commenter's email domain"
+    },
+    {
+      "id": "admin.comments.spam_email_help",
+      "text": "Only for throwaway domains. Never for a large provider such as gmail.com: every future commenter with an address there would be blocked."
+    },
+    {
+      "id": "admin.comments.spam_links",
+      "text": "Also block the link domains in this comment"
+    },
+    {
+      "id": "admin.comments.spammed",
+      "text": "Comment marked as spam."
+    },
+    {
+      "id": "admin.comments.status_approved",
+      "text": "Approved"
+    },
+    {
+      "id": "admin.comments.status_dead",
+      "text": "Dead"
+    },
+    {
+      "id": "admin.comments.status_pending",
+      "text": "Pending"
+    },
+    {
+      "id": "admin.comments.status_spam",
+      "text": "Spam"
+    },
+    {
+      "id": "admin.comments.status_trash",
+      "text": "Trash"
+    },
+    {
+      "id": "admin.comments.the_commenter",
+      "text": "The commenter"
+    },
+    {
+      "id": "admin.comments.title",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.comments.too_long",
+      "text": "This text is too long."
+    },
+    {
+      "id": "admin.comments.trashed",
+      "text": "Comment moved to trash."
+    },
+    {
+      "id": "admin.comments.trust_all",
+      "text": "All commenters"
+    },
+    {
+      "id": "admin.comments.trust_blocked",
+      "text": "Blocked"
+    },
+    {
+      "id": "admin.comments.trust_known",
+      "text": "Known"
+    },
+    {
+      "id": "admin.comments.trust_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.comments.trust_trusted",
+      "text": "Trusted"
+    },
+    {
+      "id": "admin.comments.trust_word_blocked",
+      "text": "blocked"
+    },
+    {
+      "id": "admin.comments.trust_word_known",
+      "text": "known"
+    },
+    {
+      "id": "admin.comments.trust_word_new",
+      "text": "new"
+    },
+    {
+      "id": "admin.comments.trust_word_trusted",
+      "text": "trusted"
+    },
+    {
+      "id": "admin.comments.unavailable",
+      "text": "Comments is not available on this server."
+    },
+    {
+      "id": "admin.comments.unnamed",
+      "text": "Unnamed"
+    },
+    {
+      "id": "admin.comments.vouch_fail",
+      "text": "Comment approved, but the commenter could not be vouched for."
+    },
+    {
+      "id": "admin.comments.waiting",
+      "text": "{n} waiting for review.",
+      "plural": {
+        "one": "{n} waiting for review."
+      }
+    },
+    {
+      "id": "admin.comments.write_comment",
+      "text": "Write a comment."
+    },
+    {
+      "id": "admin.comments.write_reply",
+      "text": "Write a reply."
+    },
+    {
       "id": "admin.common.all_kinds",
       "text": "All kinds"
     },

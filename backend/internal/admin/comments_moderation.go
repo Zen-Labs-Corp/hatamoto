@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // Moderation status tabs; the whitelist excludes drafts (unconfirmed commenters).
@@ -29,14 +30,91 @@ const (
 	modExcerptRunes   = 140
 )
 
-var modStatusTabs = []struct{ Value, Label string }{
-	{modStatusPending, "Pending"}, {modStatusApproved, "Approved"}, {modStatusSpam, "Spam"}, {modStatusTrash, "Trash"},
-	{modStatusDead, "Dead"},
+// Admin text of the comment moderation queue and its single-comment actions.
+var (
+	msgCommentsStatusPending     = i18n.AM("admin.comments.status_pending", "Pending")
+	msgCommentsStatusApproved    = i18n.AM("admin.comments.status_approved", "Approved")
+	msgCommentsStatusSpam        = i18n.AM("admin.comments.status_spam", "Spam")
+	msgCommentsStatusTrash       = i18n.AM("admin.comments.status_trash", "Trash")
+	msgCommentsStatusDead        = i18n.AM("admin.comments.status_dead", "Dead")
+	msgCommentsTrustAll          = i18n.AM("admin.comments.trust_all", "All commenters")
+	msgCommentsTrustNew          = i18n.AM("admin.comments.trust_new", "New")
+	msgCommentsTrustKnown        = i18n.AM("admin.comments.trust_known", "Known")
+	msgCommentsTrustTrusted      = i18n.AM("admin.comments.trust_trusted", "Trusted")
+	msgCommentsTrustBlocked      = i18n.AM("admin.comments.trust_blocked", "Blocked")
+	msgCommentsTrustWordNew      = i18n.AM("admin.comments.trust_word_new", "new")
+	msgCommentsTrustWordKnown    = i18n.AM("admin.comments.trust_word_known", "known")
+	msgCommentsTrustWordTrusted  = i18n.AM("admin.comments.trust_word_trusted", "trusted")
+	msgCommentsTrustWordBlocked  = i18n.AM("admin.comments.trust_word_blocked", "blocked")
+	msgCommentsUnavailable       = i18n.AM("admin.comments.unavailable", "Comments is not available on this server.")
+	msgCommentsFilterStatus      = i18n.AM("admin.comments.filter_status", "Status")
+	msgCommentsEntityAll         = i18n.AM("admin.comments.entity_all", "All entities")
+	msgCommentsEntitySelected    = i18n.AM("admin.comments.entity_selected", "Selected entity")
+	msgCommentsFilterEntity      = i18n.AM("admin.comments.filter_entity", "Entity")
+	msgCommentsFilterTrust       = i18n.AM("admin.comments.filter_trust", "Commenter trust")
+	msgCommentsHasLinks          = i18n.AM("admin.comments.has_links", "Has links")
+	msgCommentsOneCommenter      = i18n.AM("admin.comments.one_commenter", "One commenter")
+	msgCommentsTitle             = i18n.AM("admin.comments.title", "Comments")
+	msgCommentsColComment        = i18n.AM("admin.comments.col_comment", "Comment")
+	msgCommentsColTrust          = i18n.AM("admin.comments.col_trust", "Trust")
+	msgCommentsColOn             = i18n.AM("admin.comments.col_on", "On")
+	msgCommentsColWritten        = i18n.AM("admin.comments.col_written", "Written")
+	msgCommentsSearch            = i18n.AM("admin.comments.search", "Search comments")
+	msgCommentsEmptyTitle        = i18n.AM("admin.comments.empty_title", "No comments here")
+	msgCommentsEmptyBody         = i18n.AM("admin.comments.empty_body", "Nothing matches this view.")
+	msgCommentsListLoadFail      = i18n.AM("admin.comments.list_load_fail", "The comments could not be loaded.")
+	msgCommentsDesc              = i18n.AM("admin.comments.desc", "Review what visitors wrote.")
+	msgCommentsWaiting           = i18n.AP("admin.comments.waiting", "{n} waiting for review.", "one", "{n} waiting for review.")
+	msgCommentsOnPage            = i18n.AP("admin.comments.on_page", "{n} comments on this page", "one", "{n} comment on this page")
+	msgCommentsUnnamed           = i18n.AM("admin.comments.unnamed", "Unnamed")
+	msgCommentsDeadBy            = i18n.AM("admin.comments.dead_by", "Marked dead by plugin {plugin}.")
+	msgCommentsBadgeAuthor       = i18n.AM("admin.comments.badge_author", "Author")
+	msgCommentsApprovedCount     = i18n.AP("admin.comments.approved_count", "{n} approved", "one", "{n} approved")
+	msgCommentsApprove           = i18n.AM("admin.comments.approve", "Approve")
+	msgCommentsReply             = i18n.AM("admin.comments.reply", "Reply")
+	msgCommentsActSpam           = i18n.AM("admin.comments.act_spam", "Spam")
+	msgCommentsActTrash          = i18n.AM("admin.comments.act_trash", "Trash")
+	msgCommentsApproveVouch      = i18n.AM("admin.comments.approve_vouch", "Approve + vouch")
+	msgCommentsNotSpam           = i18n.AM("admin.comments.not_spam", "Not spam")
+	msgCommentsRestore           = i18n.AM("admin.comments.restore", "Restore")
+	msgCommentsRowLabel          = i18n.AM("admin.comments.row_label", "comment by {name}")
+	msgCommentsApproveSelected   = i18n.AM("admin.comments.approve_selected", "Approve selected")
+	msgCommentsBulkDeleteConfirm = i18n.AM("admin.comments.bulk_delete_confirm", "Delete the selected comments and their replies for good?")
+	msgCommentsNotFound          = i18n.AM("admin.comments.not_found", "Comment not found")
+	msgCommentsNotFoundBody      = i18n.AM("admin.comments.not_found_body", "That comment does not exist or was deleted.")
+	msgCommentsBack              = i18n.AM("admin.comments.back", "Back to comments")
+	msgCommentsLoadFail          = i18n.AM("admin.comments.load_fail", "Comment load failed.")
+	msgCommentsFailApproved      = i18n.AM("admin.comments.fail_approved", "The comment could not be approved.")
+	msgCommentsFailTrashed       = i18n.AM("admin.comments.fail_trashed", "The comment could not be moved to trash.")
+	msgCommentsFailSpam          = i18n.AM("admin.comments.fail_spam", "The comment could not be marked as spam.")
+	msgCommentsFailPosted        = i18n.AM("admin.comments.fail_posted", "The comment could not be posted.")
+	msgCommentsFailSaved         = i18n.AM("admin.comments.fail_saved", "The comment could not be saved.")
+	msgCommentsApproved          = i18n.AM("admin.comments.approved", "Comment approved.")
+	msgCommentsApprovedBlocked   = i18n.AM("admin.comments.approved_blocked", "Comment approved. The commenter is blocked, so they were not vouched for.")
+	msgCommentsVouchFail         = i18n.AM("admin.comments.vouch_fail", "Comment approved, but the commenter could not be vouched for.")
+	msgCommentsApprovedVouched   = i18n.AM("admin.comments.approved_vouched", "Comment approved. {name} is now {trust}.")
+	msgCommentsTheCommenter      = i18n.AM("admin.comments.the_commenter", "The commenter")
+	msgCommentsTrashed           = i18n.AM("admin.comments.trashed", "Comment moved to trash.")
+	msgCommentsSpammed           = i18n.AM("admin.comments.spammed", "Comment marked as spam.")
+	msgCommentsMarkSpam          = i18n.AM("admin.comments.mark_spam", "Mark as spam")
+	msgCommentsTooLong           = i18n.AM("admin.comments.too_long", "This text is too long.")
+	msgCommentsWriteReply        = i18n.AM("admin.comments.write_reply", "Write a reply.")
+	msgCommentsWriteComment      = i18n.AM("admin.comments.write_comment", "Write a comment.")
+	msgCommentsEditTitle         = i18n.AM("admin.comments.edit_title", "Edit comment")
+	msgCommentsComment           = i18n.AM("admin.comments.comment", "Comment")
+	msgCommentsReplyPosted       = i18n.AM("admin.comments.reply_posted", "Reply posted.")
+	msgCommentsSaved             = i18n.AM("admin.comments.saved", "Comment saved.")
+)
+
+var modStatusTabs = []struct{ Value, LabelID string }{
+	{modStatusPending, msgCommentsStatusPending}, {modStatusApproved, msgCommentsStatusApproved}, {modStatusSpam, msgCommentsStatusSpam},
+	{modStatusTrash, msgCommentsStatusTrash}, {modStatusDead, msgCommentsStatusDead},
 }
 
+// modTrustOptions: the Labels are catalog ids; handleComments reads them.
 var modTrustOptions = []ui.Option{
-	{Value: "", Label: "All commenters"}, {Value: "new", Label: "New"}, {Value: "known", Label: "Known"},
-	{Value: "trusted", Label: "Trusted"}, {Value: "blocked", Label: "Blocked"},
+	{Value: "", Label: msgCommentsTrustAll}, {Value: "new", Label: msgCommentsTrustNew}, {Value: "known", Label: msgCommentsTrustKnown},
+	{Value: "trusted", Label: msgCommentsTrustTrusted}, {Value: "blocked", Label: msgCommentsTrustBlocked},
 }
 
 // commentListParams are the moderation screen's filters, read from the URL.
@@ -111,9 +189,10 @@ type modData struct {
 }
 
 func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return
 	}
 	ctx := r.Context()
@@ -126,16 +205,16 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 	}
 	showCounts := countsErr == nil && !p.filtered()
 
-	status := &ui.Segmented{Mode: "radio", Label: "Status", Name: "status"}
+	status := &ui.Segmented{Mode: "radio", Label: l.T(msgCommentsFilterStatus), Name: "status"}
 	for _, t := range modStatusTabs {
-		item := ui.SegmentedItem{Label: t.Label, Value: t.Value, Pressed: p.Status == t.Value}
+		item := ui.SegmentedItem{Label: l.T(t.LabelID), Value: t.Value, Pressed: p.Status == t.Value}
 		if showCounts {
 			item.Count, item.CountID = strconv.Itoa(modCount(counts, t.Value)), "comments-seg-"+t.Value+"-n"
 		}
 		status.Items = append(status.Items, item)
 	}
 
-	entityOpts := []ui.Option{{Value: "", Label: "All entities", Selected: p.Entity == ""}}
+	entityOpts := []ui.Option{{Value: "", Label: l.T(msgCommentsEntityAll), Selected: p.Entity == ""}}
 	if svc.Supports("entity-options") {
 		if opts, err := svc.EntityOptions(ctx, modOptionLimit); err == nil {
 			found := p.Entity == ""
@@ -144,7 +223,7 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 				found = found || p.Entity == o.ID
 			}
 			if !found {
-				entityOpts = append(entityOpts, ui.Option{Value: p.Entity, Label: "Selected entity", Selected: true})
+				entityOpts = append(entityOpts, ui.Option{Value: p.Entity, Label: l.T(msgCommentsEntitySelected), Selected: true})
 			}
 		} else {
 			a.logger().Error("comment entity options failed", "err", err)
@@ -152,26 +231,27 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 	}
 	var primary []ui.Filter
 	if len(entityOpts) > 1 {
-		primary = append(primary, ui.Filter{Name: "entity", Label: "Entity", Options: entityOpts})
+		primary = append(primary, ui.Filter{Name: "entity", Label: l.T(msgCommentsFilterEntity), Options: entityOpts})
 	}
 	trustOpts := make([]ui.Option, len(modTrustOptions))
 	for i, o := range modTrustOptions {
+		o.Label = l.T(o.Label)
 		o.Selected = p.Trust == o.Value
 		trustOpts[i] = o
 	}
-	primary = append(primary, ui.Filter{Name: "trust", Label: "Commenter trust", Options: trustOpts})
-	popover := []ui.Filter{{Control: "switch", Name: "has_links", Label: "Has links", Value: "1", Checked: p.HasLinks}}
+	primary = append(primary, ui.Filter{Name: "trust", Label: l.T(msgCommentsFilterTrust), Options: trustOpts})
+	popover := []ui.Filter{{Control: "switch", Name: "has_links", Label: l.T(msgCommentsHasLinks), Value: "1", Checked: p.HasLinks}}
 
 	var chips []ui.Chip
 	if p.Commenter != "" {
 		rest := p
 		rest.Commenter = ""
-		chips = append(chips, ui.Chip{Label: "One commenter", RemoveHref: modHref(base, rest.query())})
+		chips = append(chips, ui.Chip{Label: l.T(msgCommentsOneCommenter), RemoveHref: modHref(base, rest.query())})
 	}
 	if p.HasLinks {
 		rest := p
 		rest.HasLinks = false
-		chips = append(chips, ui.Chip{Label: "Has links", RemoveHref: modHref(base, rest.query())})
+		chips = append(chips, ui.Chip{Label: l.T(msgCommentsHasLinks), RemoveHref: modHref(base, rest.query())})
 	}
 
 	var hidden map[string]string
@@ -179,17 +259,17 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 		hidden = map[string]string{"commenter": p.Commenter}
 	}
 	t := ui.Table{
-		ID: "comments", Hidden: hidden, Caption: "Comments", BaseURL: base, CSRF: csrfToken(ctx), Wrap: true,
+		ID: "comments", Hidden: hidden, Caption: l.T(msgCommentsTitle), BaseURL: base, CSRF: csrfToken(ctx), Wrap: true,
 		Columns: []ui.Col{
-			{Key: "comment", Label: "Comment", Role: "title"}, {Key: "trust", Label: "Trust"},
-			{Key: "entity", Label: "On"}, {Key: "when", Label: "Written"},
+			{Key: "comment", Label: l.T(msgCommentsColComment), Role: "title"}, {Key: "trust", Label: l.T(msgCommentsColTrust)},
+			{Key: "entity", Label: l.T(msgCommentsColOn)}, {Key: "when", Label: l.T(msgCommentsColWritten)},
 		},
-		Segmented: status, Query: p.Q, SearchLabel: "Search comments",
+		Segmented: status, Query: p.Q, SearchLabel: l.T(msgCommentsSearch),
 		PrimaryFilters: primary, PopoverFilters: popover, Chips: chips,
 		ClearHref: modHref(base, commentListParams{Status: p.Status, Q: p.Q, Entity: p.Entity, Commenter: p.Commenter, Trust: p.Trust}.query()),
 		ListBar:   true, Live: true, Target: "comments-results", ChipsOutside: true,
-		Bulk: modBulkActions(a.adminPath, p.Status), BulkURL: a.adminPath + "/comments/bulk",
-		Empty: ui.Empty{Icon: "inbox", Title: "No comments here", Body: "Nothing matches this view."},
+		Bulk: modBulkActions(l, a.adminPath, p.Status), BulkURL: a.adminPath + "/comments/bulk",
+		Empty: ui.Empty{Icon: "inbox", Title: l.T(msgCommentsEmptyTitle), Body: l.T(msgCommentsEmptyBody)},
 	}
 
 	page, err := svc.Queue(ctx, CommentFilter{
@@ -197,11 +277,11 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		a.logger().Error("comment queue failed", "err", err)
-		t.Error = "The comments could not be loaded."
+		t.Error = l.T(msgCommentsListLoadFail)
 	}
 	back := r.URL.RequestURI()
 	for _, c := range page.Rows {
-		t.Rows = append(t.Rows, a.modRow(c, p.Status, back))
+		t.Rows = append(t.Rows, a.modRow(l, c, p.Status, back))
 	}
 	total := (p.Page-1)*modPerPage + len(page.Rows)
 	if page.HasMore {
@@ -212,14 +292,14 @@ func (a *Admin) handleComments(w http.ResponseWriter, r *http.Request) {
 	}
 	t.Page = ui.Pagination{Page: p.Page, PerPage: modPerPage, Total: total, BaseURL: base, Query: p.query()}
 
-	d := modData{Title: "Comments", Description: "Review what visitors wrote.", Table: t}
+	d := modData{Title: l.T(msgCommentsTitle), Description: l.T(msgCommentsDesc), Table: t}
 	if countsErr == nil {
-		d.Description = fmt.Sprintf("%d waiting for review.", counts.Pending)
+		d.Description = l.Plural(msgCommentsWaiting, counts.Pending, i18n.A("n", strconv.Itoa(counts.Pending)))
 	}
-	d.Status = fmt.Sprintf("%d %s on this page", len(page.Rows), plural(len(page.Rows), "comment", "comments"))
+	d.Status = l.Plural(msgCommentsOnPage, len(page.Rows), i18n.A("n", strconv.Itoa(len(page.Rows))))
 	d.Results = t
 	d.Results.SearchLabel, d.Results.PrimaryFilters, d.Results.PopoverFilters, d.Results.Segmented = "", nil, nil, nil
-	v := a.NewView(w, r, "Comments")
+	v := a.newViewT(w, r, msgCommentsTitle)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "comments/list", v)
 }
@@ -246,24 +326,24 @@ func modHref(base string, q url.Values) string {
 }
 
 // modRow is one comment row with the actions its tab allows.
-func (a *Admin) modRow(c CommentRow, tab, back string) ui.Row {
+func (a *Admin) modRow(l i18n.Localizer, c CommentRow, tab, back string) ui.Row {
 	base := a.adminPath + "/comments/" + c.ID
-	name := cmp.Or(c.AuthorName, "Unnamed")
+	name := cmp.Or(c.AuthorName, l.T(msgCommentsUnnamed))
 	who := ui.Cell{Text: name, Notes: []string{modExcerpt(c.BodyRaw)}}
-	if why := heldWhy(c); why != "" {
+	if why := heldWhy(l, c); why != "" {
 		who.Notes = append(who.Notes, why)
 	}
 	if tab == modStatusDead {
-		who.Tag = &ui.Badge{Label: "Dead", Kind: "muted"}
+		who.Tag = &ui.Badge{Label: l.T(msgCommentsStatusDead), Kind: "muted"}
 		if c.DeadBy != "" {
-			who.Notes = append(who.Notes, "Marked dead by plugin "+c.DeadBy+".")
+			who.Notes = append(who.Notes, l.T(msgCommentsDeadBy, i18n.A("plugin", c.DeadBy)))
 		}
 	}
 	trust := ui.Cell{}
 	if c.AuthorUserID != "" {
-		who.Tag = &ui.Badge{Label: "Author", Kind: "info"}
+		who.Tag = &ui.Badge{Label: l.T(msgCommentsBadgeAuthor), Kind: "info"}
 	} else {
-		trust = ui.Cell{Tag: &ui.Badge{Label: c.Trust, Kind: "neutral"}, Sub: fmt.Sprintf("%d approved", c.ApprovedCount)}
+		trust = ui.Cell{Tag: &ui.Badge{Label: trustWord(l, c.Trust), Kind: "neutral"}, Sub: l.Plural(msgCommentsApprovedCount, c.ApprovedCount, i18n.A("n", strconv.Itoa(c.ApprovedCount)))}
 	}
 	on := ui.Cell{Text: c.EntityTitle}
 	if c.EntityID != "" {
@@ -272,35 +352,51 @@ func (a *Admin) modRow(c CommentRow, tab, back string) ui.Row {
 	when := ui.Cell{Text: relTime(time.Now(), c.CreatedAt), Title: fmtDateTime(c.CreatedAt), Nowrap: true}
 
 	fields := map[string]string{"back": back}
-	approve := ui.Action{Label: "Approve", Post: base + "/approve", Fields: fields}
-	reply := ui.Action{Label: "Reply", Href: base + "/reply"}
-	edit := ui.Action{Label: "Edit", Href: base + "/edit"}
-	spam := ui.Action{Label: "Spam", Href: base + "/spam"}
-	trash := ui.Action{Label: "Trash", Post: base + "/trash", Fields: fields, Danger: true}
+	approve := ui.Action{Label: l.T(msgCommentsApprove), Post: base + "/approve", Fields: fields}
+	reply := ui.Action{Label: l.T(msgCommentsReply), Href: base + "/reply"}
+	edit := ui.Action{Label: l.T(msgCommonEdit), Href: base + "/edit"}
+	spam := ui.Action{Label: l.T(msgCommentsActSpam), Href: base + "/spam"}
+	trash := ui.Action{Label: l.T(msgCommentsActTrash), Post: base + "/trash", Fields: fields, Danger: true}
 	var actions []ui.Action
 	switch tab {
 	case modStatusPending:
 		actions = []ui.Action{approve}
 		if c.CommenterID != "" {
-			actions = append(actions, ui.Action{Label: "Approve + vouch", Post: base + "/approve", Fields: map[string]string{"back": back, "vouch": "1"}})
+			actions = append(actions, ui.Action{Label: l.T(msgCommentsApproveVouch), Post: base + "/approve", Fields: map[string]string{"back": back, "vouch": "1"}})
 		}
 		actions = append(actions, reply, edit, spam, trash)
 	case modStatusApproved:
 		actions = []ui.Action{reply, edit, spam, trash}
 	case modStatusSpam:
-		approve.Label = "Not spam"
+		approve.Label = l.T(msgCommentsNotSpam)
 		actions = []ui.Action{approve, trash}
 	case modStatusTrash:
-		approve.Label = "Restore"
+		approve.Label = l.T(msgCommentsRestore)
 		actions = []ui.Action{approve, spam}
 	case modStatusDead:
-		approve.Label = "Restore"
+		approve.Label = l.T(msgCommentsRestore)
 		// Delete posts to the bulk handler, which asks on its confirm page first.
-		del := ui.Action{Label: "Delete", Post: a.adminPath + "/comments/bulk", Danger: true,
+		del := ui.Action{Label: l.T(msgCommonDelete), Post: a.adminPath + "/comments/bulk", Danger: true,
 			Fields: map[string]string{"back": back, "action": "delete", "id": c.ID}}
 		actions = []ui.Action{approve, trash, del}
 	}
-	return ui.Row{ID: c.ID, Label: "comment by " + name, Cells: []ui.Cell{who, trust, on, when}, Actions: actions}
+	return ui.Row{ID: c.ID, Label: l.T(msgCommentsRowLabel, i18n.A("name", name)), Cells: []ui.Cell{who, trust, on, when}, Actions: actions}
+}
+
+// trustWord is the moderator's word for a commenter's trust level; an unknown
+// level prints as it is.
+func trustWord(l i18n.Localizer, trust string) string {
+	switch trust {
+	case "new":
+		return l.T(msgCommentsTrustWordNew)
+	case "known":
+		return l.T(msgCommentsTrustWordKnown)
+	case "trusted":
+		return l.T(msgCommentsTrustWordTrusted)
+	case "blocked":
+		return l.T(msgCommentsTrustWordBlocked)
+	}
+	return trust
 }
 
 // modExcerpt is the first modExcerptRunes characters of a body on one line.
@@ -318,7 +414,7 @@ func modExcerpt(body string) string {
 func (a *Admin) modLoad(w http.ResponseWriter, r *http.Request) (CommentsService, CommentRow, bool) {
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return nil, CommentRow{}, false
 	}
 	id, ok := uuidParam(r, "id")
@@ -332,14 +428,15 @@ func (a *Admin) modLoad(w http.ResponseWriter, r *http.Request) (CommentsService
 		return nil, CommentRow{}, false
 	}
 	if err != nil {
-		a.serverError(w, r, "comment load failed", err)
+		a.logger().Error("comment load failed", "err", err)
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgCommentsLoadFail)
 		return nil, CommentRow{}, false
 	}
 	return svc, row, true
 }
 
 func (a *Admin) modNotFound(w http.ResponseWriter, r *http.Request) {
-	a.notFound(w, r, "Comment", a.adminPath+"/comments", "Back to comments")
+	a.errorBackT(w, r, http.StatusNotFound, msgCommentsNotFound, msgCommentsNotFoundBody, a.adminPath+"/comments", msgCommentsBack)
 }
 
 // modActor is the signed-in user's id, as the service records it.
@@ -355,10 +452,11 @@ func (a *Admin) modBack(r *http.Request) string {
 	return backTo(r, a.adminPath+"/comments", a.adminPath+"/comments")
 }
 
-// modFail logs err, tells the user the action failed without detail and goes back.
-func (a *Admin) modFail(w http.ResponseWriter, r *http.Request, what string, err error) {
+// modFail logs err, tells the user the action failed without detail (failID,
+// in the user's language) and goes back. what names the action in the log only.
+func (a *Admin) modFail(w http.ResponseWriter, r *http.Request, what, failID string, err error) {
 	a.logger().Error("comment "+what+" failed", "err", err)
-	a.SetFlash(w, r, "error", "The comment could not be "+what+".")
+	a.flashT(w, r, "error", failID)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -367,28 +465,29 @@ func (a *Admin) handleCommentApprove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	ctx, actor := r.Context(), modActor(r)
 	if _, err := svc.Approve(ctx, []string{row.ID}, actor); err != nil {
-		a.modFail(w, r, "approved", err)
+		a.modFail(w, r, "approved", msgCommentsFailApproved, err)
 		return
 	}
 	a.audit(r, "comments.approve", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1})
-	msg := "Comment approved."
+	msg := l.T(msgCommentsApproved)
 	if r.PostFormValue("vouch") == "1" && row.CommenterID != "" {
 		trust, err := svc.Vouch(ctx, row.CommenterID, actor)
 		if errors.Is(err, ErrCommentBlocked) {
-			a.SetFlash(w, r, "success", "Comment approved. The commenter is blocked, so they were not vouched for.")
+			a.flashT(w, r, "success", msgCommentsApprovedBlocked)
 			Redirect(w, r, a.modBack(r))
 			return
 		}
 		if err != nil {
 			a.logger().Error("comment vouch failed", "err", err)
-			a.SetFlash(w, r, "error", "Comment approved, but the commenter could not be vouched for.")
+			a.flashT(w, r, "error", msgCommentsVouchFail)
 			Redirect(w, r, a.modBack(r))
 			return
 		}
 		a.audit(r, "comments.commenter.vouch", row.CommenterID, map[string]any{"comment": row.ID, "trust": trust})
-		msg += " " + cmp.Or(row.AuthorName, "The commenter") + " is now " + trust + "."
+		msg = l.T(msgCommentsApprovedVouched, i18n.A("name", cmp.Or(row.AuthorName, l.T(msgCommentsTheCommenter))), i18n.A("trust", trustWord(l, trust)))
 	}
 	a.SetFlash(w, r, "success", msg)
 	Redirect(w, r, a.modBack(r))
@@ -400,11 +499,11 @@ func (a *Admin) handleCommentTrash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := svc.Trash(r.Context(), []string{row.ID}, modActor(r)); err != nil {
-		a.modFail(w, r, "moved to trash", err)
+		a.modFail(w, r, "moved to trash", msgCommentsFailTrashed, err)
 		return
 	}
 	a.audit(r, "comments.trash", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1})
-	a.SetFlash(w, r, "success", "Comment moved to trash.")
+	a.flashT(w, r, "success", msgCommentsTrashed)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -419,9 +518,9 @@ func (a *Admin) handleCommentSpamPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v := a.NewView(w, r, "Mark as spam")
+	v := a.newViewT(w, r, msgCommentsMarkSpam)
 	v.Width = "narrow"
-	v.Crumbs = crumbList("Comments", a.adminPath+"/comments", "Mark as spam")
+	v.Crumbs = crumbList(v.T(msgCommentsTitle), a.adminPath+"/comments", v.T(msgCommentsMarkSpam))
 	v.Data = modSpamData{ID: row.ID, Excerpt: modExcerpt(row.BodyRaw), Back: a.modBack(r), HasLinks: row.HasLinks}
 	a.Render(w, r, http.StatusOK, "comments/spam", v)
 }
@@ -434,11 +533,11 @@ func (a *Admin) handleCommentSpam(w http.ResponseWriter, r *http.Request) {
 	on := func(name string) bool { v := r.PostFormValue(name); return v == "1" || v == "true" }
 	teach := SpamTeach{LinkDomains: on("link_domains"), EmailDomain: on("email_domain")}
 	if _, err := svc.MarkSpam(r.Context(), []string{row.ID}, teach, modActor(r)); err != nil {
-		a.modFail(w, r, "marked as spam", err)
+		a.modFail(w, r, "marked as spam", msgCommentsFailSpam, err)
 		return
 	}
 	a.audit(r, "comments.spam", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1, "link_domains": teach.LinkDomains, "email_domain": teach.EmailDomain})
-	a.SetFlash(w, r, "success", "Comment marked as spam.")
+	a.flashT(w, r, "success", msgCommentsSpammed)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -449,28 +548,30 @@ type modFormData struct {
 	Summary                []ui.FieldError
 }
 
-// modCheckBody trims the text and says what is wrong with it ("" when fine).
-// The formatter has the last word; this only refuses early with its limit.
-func modCheckBody(body, empty string) (string, string) {
+// modCheckBody trims the text and returns the catalog id of what is wrong with
+// it ("" when fine). The formatter has the last word; this only refuses early
+// with its limit.
+func modCheckBody(body, emptyID string) (string, string) {
 	body = strings.TrimSpace(body)
 	switch {
 	case body == "":
-		return body, empty
+		return body, emptyID
 	case len(body) > maxCommentBodyBytes:
-		return body, "This text is too long."
+		return body, msgCommentsTooLong
 	}
 	return body, ""
 }
 
-func (a *Admin) renderModForm(w http.ResponseWriter, r *http.Request, status int, page, title, label string, d modFormData, msg string) {
+func (a *Admin) renderModForm(w http.ResponseWriter, r *http.Request, status int, page, titleID, labelID string, d modFormData, msgID string) {
+	v := a.newViewT(w, r, titleID)
 	d.Errs = map[string]string{}
-	if msg != "" {
+	if msgID != "" {
+		msg := v.T(msgID)
 		d.Errs["body"] = msg
-		d.Summary = []ui.FieldError{{ID: "body", Label: label, Message: msg}}
+		d.Summary = []ui.FieldError{{ID: "body", Label: v.T(labelID), Message: msg}}
 	}
-	v := a.NewView(w, r, title)
 	v.Width = "narrow"
-	v.Crumbs = crumbList("Comments", a.adminPath+"/comments", title)
+	v.Crumbs = crumbList(v.T(msgCommentsTitle), a.adminPath+"/comments", v.T(titleID))
 	v.Data = d
 	a.Render(w, r, status, page, v)
 }
@@ -490,7 +591,7 @@ func (a *Admin) handleCommentReplyPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderModForm(w, r, http.StatusOK, "comments/reply", "Reply", "Reply", modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Back: a.modBack(r)}, "")
+	a.renderModForm(w, r, http.StatusOK, "comments/reply", msgCommentsReply, msgCommentsReply, modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Back: a.modBack(r)}, "")
 }
 
 func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
@@ -498,7 +599,7 @@ func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	body, msg := modCheckBody(r.PostFormValue("body"), "Write a reply.")
+	body, msg := modCheckBody(r.PostFormValue("body"), msgCommentsWriteReply)
 	d := modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Body: body, Back: a.modBack(r)}
 	if msg == "" {
 		u := userFrom(r.Context())
@@ -506,19 +607,19 @@ func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case err == nil:
 			a.audit(r, "comments.reply", row.ID, map[string]any{"reply": replyID})
-			a.SetFlash(w, r, "success", "Reply posted.")
+			a.flashT(w, r, "success", msgCommentsReplyPosted)
 			Redirect(w, r, a.adminPath+"/comments?status=approved")
 			return
 		case errors.Is(err, ErrCommentEmpty):
-			msg = "Write a reply."
+			msg = msgCommentsWriteReply
 		case errors.Is(err, ErrCommentTooLong):
-			msg = "This text is too long."
+			msg = msgCommentsTooLong
 		default:
-			a.modFail(w, r, "posted", err)
+			a.modFail(w, r, "posted", msgCommentsFailPosted, err)
 			return
 		}
 	}
-	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/reply", "Reply", "Reply", d, msg)
+	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/reply", msgCommentsReply, msgCommentsReply, d, msg)
 }
 
 func (a *Admin) handleCommentEditPage(w http.ResponseWriter, r *http.Request) {
@@ -526,7 +627,7 @@ func (a *Admin) handleCommentEditPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderModForm(w, r, http.StatusOK, "comments/edit", "Edit comment", "Comment", modFormData{ID: row.ID, Body: row.BodyRaw, Back: a.modBack(r)}, "")
+	a.renderModForm(w, r, http.StatusOK, "comments/edit", msgCommentsEditTitle, msgCommentsComment, modFormData{ID: row.ID, Body: row.BodyRaw, Back: a.modBack(r)}, "")
 }
 
 func (a *Admin) handleCommentEdit(w http.ResponseWriter, r *http.Request) {
@@ -534,26 +635,26 @@ func (a *Admin) handleCommentEdit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	body, msg := modCheckBody(r.PostFormValue("body"), "Write a comment.")
+	body, msg := modCheckBody(r.PostFormValue("body"), msgCommentsWriteComment)
 	d := modFormData{ID: row.ID, Body: body, Back: a.modBack(r)}
 	if msg == "" {
 		err := svc.Edit(r.Context(), row.ID, body, modActor(r))
 		switch {
 		case err == nil:
 			a.audit(r, "comments.edit", row.ID, map[string]any{})
-			a.SetFlash(w, r, "success", "Comment saved.")
+			a.flashT(w, r, "success", msgCommentsSaved)
 			Redirect(w, r, d.Back)
 			return
 		case errors.Is(err, ErrCommentEmpty):
-			msg = "Write a comment."
+			msg = msgCommentsWriteComment
 		case errors.Is(err, ErrCommentTooLong):
-			msg = "This text is too long."
+			msg = msgCommentsTooLong
 		default:
-			a.modFail(w, r, "saved", err)
+			a.modFail(w, r, "saved", msgCommentsFailSaved, err)
 			return
 		}
 	}
-	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/edit", "Edit comment", "Comment", d, msg)
+	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/edit", msgCommentsEditTitle, msgCommentsComment, d, msg)
 }
 
 // modMaxBulk caps one bulk request.
@@ -561,26 +662,26 @@ const modMaxBulk = 100
 
 // modBulkActions are the bulk actions that make sense on a tab: no Approve on
 // Approved, no Spam on Spam, no Trash on Trash.
-func modBulkActions(adminPath, tab string) []ui.BulkAction {
+func modBulkActions(l i18n.Localizer, adminPath, tab string) []ui.BulkAction {
 	target := adminPath + "/comments/bulk"
 	var out []ui.BulkAction
 	switch tab {
 	case modStatusPending:
-		out = append(out, ui.BulkAction{Label: "Approve selected", Action: target, Value: "approve"})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsApproveSelected), Action: target, Value: "approve"})
 	case modStatusSpam:
-		out = append(out, ui.BulkAction{Label: "Not spam", Action: target, Value: "approve"})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsNotSpam), Action: target, Value: "approve"})
 	case modStatusTrash:
-		out = append(out, ui.BulkAction{Label: "Restore", Action: target, Value: "approve"})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsRestore), Action: target, Value: "approve"})
 	case modStatusDead:
-		out = append(out, ui.BulkAction{Label: "Restore", Action: target, Value: "approve"})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsRestore), Action: target, Value: "approve"})
 	}
 	if tab != modStatusSpam {
-		out = append(out, ui.BulkAction{Label: "Spam", Action: target, Value: "spam", Danger: true})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsActSpam), Action: target, Value: "spam", Danger: true})
 	}
 	if tab != modStatusTrash {
-		out = append(out, ui.BulkAction{Label: "Trash", Action: target, Value: "trash", Danger: true})
+		out = append(out, ui.BulkAction{Label: l.T(msgCommentsActTrash), Action: target, Value: "trash", Danger: true})
 	}
-	return append(out, ui.BulkAction{Label: "Delete", Action: target, Value: "delete", Danger: true, Confirm: "Delete the selected comments and their replies for good?"})
+	return append(out, ui.BulkAction{Label: l.T(msgCommonDelete), Action: target, Value: "delete", Danger: true, Confirm: l.T(msgCommentsBulkDeleteConfirm)})
 }
 
 // modUniqueIDs keeps the valid, distinct ids in order.
