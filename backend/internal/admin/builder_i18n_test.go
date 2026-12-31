@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"encoding/json/jsontext"
 	"html/template"
 	"net/http"
@@ -263,5 +264,93 @@ func TestBuilderErrorsFollowUserLanguage(t *testing.T) {
 		if got, want := sentence(entityErrorText(pl, entity.ErrReviewUnsupported)), sentence(pl.T(msgEntitiesReasonReviewUnsupported)); got != want {
 			t.Errorf("review_unsupported in the pack = %q, want %q", got, want)
 		}
+	})
+}
+
+// The builder shell's markup reads the pack: top bar, menu, panes, drawers and banners.
+func TestBuilderPageFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+
+	t.Run("draft page", func(t *testing.T) {
+		t.Parallel()
+		p := newEditorRig(t)
+		pseudoDefault(t, p.rig)
+		body := builderPage(t, p, builderOnlyDoc)
+		wantAll(t, body, "Back to pages", "Show or hide the navigator pane (Ctrl/Cmd+Alt+[)", "Undo (Ctrl/Cmd + Z)", "Redo (Ctrl/Cmd + Shift + Z)",
+			"History (Ctrl/Cmd + H)", "Search appearance and checks", "Publish to view", "Page settings", "Builder panes", "Layers", "Panels", "Left pane",
+			"Insert (/)", "Hide panel", "Find a layer…", "Find a layer", "Resize the navigator pane", "Drag to resize. Double-click for the default width.",
+			"Page canvas", "Preview width and zoom", "Zoom", "Resize the inspector pane", "Select an element on the page to edit it.", "Close SEO",
+			"Show or hide the inspector pane (Ctrl/Cmd+Alt+])", "Page title")
+		wantAt(t, body, `aria-label="`, "Undo", `"`)
+		wantAt(t, body, `aria-label="`, "Redo", `"`)
+		wantAt(t, body, `data-hm-bs-proxy="[data-hm-bs-seo]">`, "SEO", `<`)
+		wantAt(t, body, `data-hm-bs-proxy="[data-hm-bs-save=save]">`, "Save draft", `<`)
+		wantAt(t, body, `data-hm-bs-dock="pages">`, "Pages", `<`)
+		wantAt(t, body, `data-hm-bs-dock="insp">`, "Inspector", `<`)
+		wantAt(t, body, `data-hm-bs-dock="nav">`, "Layers", `<`)
+		wantAt(t, body, `<span>`, "Save draft", `</span>`)
+		wantAt(t, body, `<span>`, "Publish", `</span>`)
+		wantAt(t, body, `aria-label="`, "Inspector", `"`)
+		wantAt(t, body, `<span class="hm-visually-hidden">`, "Insert", `</span>`)
+		wantAt(t, body, `data-hm-bs-ptitle>`, "Layers", `</h2>`)
+		wantAt(t, body, `data-hm-bs-collapse><span>`, "Collapse", `</span>`)
+		wantAt(t, body, `<span>`, "Add section", `</span>`)
+		wantAt(t, body, `data-hm-bs-device="base" title="`, "Desktop", `"`)
+		wantAt(t, body, `data-hm-bs-device="md" title="`, "Tablet", `"`)
+		wantAt(t, body, `data-hm-bs-device="sm" title="`, "Phone", `"`)
+		wantAt(t, body, `<span class="hm-savestate__text">`, "Saved", `</span>`)
+		if want := escaped("Zoom: {zoom}", i18n.A("zoom", P("Fit"))); !strings.Contains(body, `aria-label="`+want+`"`) {
+			t.Errorf("zoom trigger aria-label is not %q", want)
+		}
+		if want := escaped("Edit {name}", i18n.A("name", p.ent.Name)); !strings.Contains(body, `<h1 class="hm-visually-hidden">`+want+`</h1>`) {
+			t.Errorf("h1 is not %q", want)
+		}
+		confirm, label := escaped("This page and its version history will be deleted. This cannot be undone."), escaped("Delete page")
+		if !strings.Contains(body, `data-hm-confirm="`+confirm+`"`) || !strings.Contains(body, `data-hm-danger>`+label+`</a>`) {
+			t.Errorf("delete item is not the pack's:\n%s", firstLines(body, 12))
+		}
+		lacks(t, body, ">Layers<", "Page canvas", "Find a layer", "Back to pages", "Page settings", "Builder panes", ">Delete page<")
+	})
+
+	t.Run("published page", func(t *testing.T) {
+		t.Parallel()
+		p := newEditorRig(t)
+		pseudoDefault(t, p.rig)
+		p.ent.Status = entity.StatusPublished
+		p.a.deps.Content.PublicPath = func(context.Context, *entity.Entity) string { return "/landing" }
+		body := builderPage(t, p, builderOnlyDoc)
+		wantAt(t, body, `<span>`, "Update", `</span>`)
+		wantAll(t, body, "Preview the live page")
+		lacks(t, body, ">Publish to view<")
+	})
+
+	t.Run("component and part", func(t *testing.T) {
+		t.Parallel()
+		r := newReuseRig(t)
+		pseudoDefault(t, r.rig)
+		body := r.get(t, "owner-token", r.url(r.block, "/edit"), "")
+		if want := escaped("Editing component {name}", i18n.A("name", r.block.Name)); !strings.Contains(body, want) {
+			t.Errorf("master banner title is not %q", want)
+		}
+		usage := pl.Plural(msgBuilderUsedOn, 0)
+		if want := escaped("{usage}. Changes apply everywhere it is used.", i18n.A("usage", usage)); !strings.Contains(body, want) {
+			t.Errorf("master banner is not %q:\n%s", want, firstLines(body, 12))
+		}
+		wantAll(t, body, "No page uses this component yet")
+		wantAt(t, body, `data-hm-confirm="`, "This component and its version history will be deleted. This cannot be undone.", `"`)
+		wantAt(t, body, `data-hm-danger>`, "Delete component", `</a>`)
+
+		r.page.Attributes = jsontext.Value(`{"page_doc":` + refDoc(r.block.ID.String()) + `}`)
+		body = r.get(t, "owner-token", r.url(r.block, "/edit"), "")
+		if want := `<summary>` + pl.Plural(msgBuilderUsedOn, 1) + `</summary>`; !strings.Contains(body, want) {
+			t.Errorf("usage summary is not %q", want)
+		}
+
+		part := r.part(81, "header", `{"v":2,"nodes":[]}`)
+		body = r.get(t, "owner-token", r.url(part, "/edit"), "")
+		wantAt(t, body, `data-hm-danger>`, "Delete part", `</a>`)
+		wantAt(t, body, `data-hm-confirm="`, "This part and its version history will be deleted. This cannot be undone.", `"`)
 	})
 }

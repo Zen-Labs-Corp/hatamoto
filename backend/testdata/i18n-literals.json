@@ -233,10 +233,10 @@
       }
     },
     "web/admin/pages/entities": {
-      "total": 122,
+      "total": 9,
       "files": {
         "blogedit.html": 2,
-        "builder.html": 116,
+        "builder.html": 3,
         "edit.html": 2,
         "list.html": 1,
         "translations.html": 1

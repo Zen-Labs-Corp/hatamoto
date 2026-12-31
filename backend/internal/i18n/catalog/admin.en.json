@@ -1497,6 +1497,14 @@
       "text": "Withdrawn."
     },
     {
+      "id": "admin.builder.action",
+      "text": "Action"
+    },
+    {
+      "id": "admin.builder.back_pages",
+      "text": "Back to pages"
+    },
+    {
       "id": "admin.builder.bad_body",
       "text": "Invalid request body."
     },
@@ -1509,8 +1517,24 @@
       "text": "This page's layout cannot be read"
     },
     {
+      "id": "admin.builder.canvas",
+      "text": "Page canvas"
+    },
+    {
+      "id": "admin.builder.close_seo",
+      "text": "Close SEO"
+    },
+    {
+      "id": "admin.builder.close_translations",
+      "text": "Close translations"
+    },
+    {
       "id": "admin.builder.component_name",
       "text": "Component name"
+    },
+    {
+      "id": "admin.builder.component_unused",
+      "text": "No page uses this component yet"
     },
     {
       "id": "admin.builder.delete_component",
@@ -1541,6 +1565,42 @@
       "text": "Edit {name}"
     },
     {
+      "id": "admin.builder.find_layer",
+      "text": "Find a layer"
+    },
+    {
+      "id": "admin.builder.find_layer_ph",
+      "text": "Find a layer…"
+    },
+    {
+      "id": "admin.builder.hide_panel",
+      "text": "Hide panel"
+    },
+    {
+      "id": "admin.builder.history_title",
+      "text": "History (Ctrl/Cmd + H)"
+    },
+    {
+      "id": "admin.builder.insert_title",
+      "text": "Insert (/)"
+    },
+    {
+      "id": "admin.builder.insp_toggle_title",
+      "text": "Show or hide the inspector pane (Ctrl/Cmd+Alt+])"
+    },
+    {
+      "id": "admin.builder.inspector",
+      "text": "Inspector"
+    },
+    {
+      "id": "admin.builder.layers",
+      "text": "Layers"
+    },
+    {
+      "id": "admin.builder.left_pane",
+      "text": "Left pane"
+    },
+    {
       "id": "admin.builder.legacy_heading",
       "text": "Legacy layout"
     },
@@ -1555,6 +1615,22 @@
     {
       "id": "admin.builder.legacy_title",
       "text": "This page has a legacy layout"
+    },
+    {
+      "id": "admin.builder.master_editing",
+      "text": "Editing component {name}"
+    },
+    {
+      "id": "admin.builder.master_props",
+      "text": "Props: {props}."
+    },
+    {
+      "id": "admin.builder.master_usage",
+      "text": "{usage}. Changes apply everywhere it is used."
+    },
+    {
+      "id": "admin.builder.nav_toggle_title",
+      "text": "Show or hide the navigator pane (Ctrl/Cmd+Alt+[)"
     },
     {
       "id": "admin.builder.no_builder",
@@ -1585,12 +1661,48 @@
       "text": "The page outline could not be built."
     },
     {
+      "id": "admin.builder.page_settings",
+      "text": "Page settings"
+    },
+    {
+      "id": "admin.builder.page_title",
+      "text": "Page title"
+    },
+    {
+      "id": "admin.builder.panels",
+      "text": "Panels"
+    },
+    {
+      "id": "admin.builder.panes",
+      "text": "Builder panes"
+    },
+    {
       "id": "admin.builder.part_name",
       "text": "Part name"
     },
     {
+      "id": "admin.builder.preview_draft",
+      "text": "Save and preview this draft in a new tab"
+    },
+    {
+      "id": "admin.builder.preview_live",
+      "text": "Preview the live page"
+    },
+    {
       "id": "admin.builder.preview_unreadable",
       "text": "The page could not be read. Reload the editor and try again."
+    },
+    {
+      "id": "admin.builder.preview_zoom",
+      "text": "Preview width and zoom"
+    },
+    {
+      "id": "admin.builder.publish_to_view",
+      "text": "Publish to view"
+    },
+    {
+      "id": "admin.builder.redo_title",
+      "text": "Redo (Ctrl/Cmd + Shift + Z)"
     },
     {
       "id": "admin.builder.render_build_fail",
@@ -1601,6 +1713,18 @@
       "text": "Node rendering is not available."
     },
     {
+      "id": "admin.builder.resize_help",
+      "text": "Drag to resize. Double-click for the default width."
+    },
+    {
+      "id": "admin.builder.resize_insp",
+      "text": "Resize the inspector pane"
+    },
+    {
+      "id": "admin.builder.resize_nav",
+      "text": "Resize the navigator pane"
+    },
+    {
       "id": "admin.builder.save_component",
       "text": "Save component"
     },
@@ -1609,8 +1733,32 @@
       "text": "Save part"
     },
     {
+      "id": "admin.builder.select_hint",
+      "text": "Select an element on the page to edit it."
+    },
+    {
+      "id": "admin.builder.seo_title",
+      "text": "Search appearance and checks"
+    },
+    {
+      "id": "admin.builder.tab_insert",
+      "text": "Insert"
+    },
+    {
+      "id": "admin.builder.tab_pages",
+      "text": "Pages"
+    },
+    {
       "id": "admin.builder.too_large_render",
       "text": "This page is too large to render."
+    },
+    {
+      "id": "admin.builder.translations_title",
+      "text": "Copies in other languages"
+    },
+    {
+      "id": "admin.builder.undo_title",
+      "text": "Undo (Ctrl/Cmd + Z)"
     },
     {
       "id": "admin.builder.used_on",
@@ -1622,6 +1770,10 @@
     {
       "id": "admin.builder.used_on_capped",
       "text": "Used on {n}+ pages"
+    },
+    {
+      "id": "admin.builder.zoom",
+      "text": "Zoom"
     },
     {
       "id": "admin.callout.dismiss",
