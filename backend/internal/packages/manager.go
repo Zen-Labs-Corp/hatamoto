@@ -596,6 +596,9 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		}
 	}
 	m.reconcile(ctx)
+	if updating && p.Kind == KindPlugin {
+		m.prunePluginVersions(ctx, p.Name)
+	}
 	var seeded []string
 	if updating && p.Kind == KindTheme {
 		if cfg, err := m.store.Config(ctx); err == nil && cfg.ActiveTheme == p.Name {
@@ -1211,6 +1214,10 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		return fmt.Errorf("detaching the commenters of %q (uninstall is unfinished; try again): %w", name, err)
 	}
 	if opts.DropData {
+		// The snapshots hold the plugin's data, so they go with it (Drop removes their schemas).
+		if _, err := m.Pool.Exec(ctx, `DELETE FROM hatamoto_plugin_snapshots WHERE plugin = $1`, name); err != nil {
+			return err
+		}
 		if m.Dropper != nil {
 			if err := m.Dropper.Drop(ctx, name); err != nil {
 				return fmt.Errorf("dropping the data of %q (uninstall is unfinished; try again): %w", name, err)
