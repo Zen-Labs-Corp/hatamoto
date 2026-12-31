@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -102,9 +103,12 @@ type importUndoData struct {
 	Ask       []undoAsk
 	Blocked   []undoBlocked
 	NotUndone []string
-	Post      string
-	Back      string
-	Finish    bool
+	// Locations lists the menu locations the import took that undo gives back.
+	Locations      []string
+	LocationsTitle string
+	Post           string
+	Back           string
+	Finish         bool
 }
 
 // undoRefusal answers the sentinels of Preview and Apply; it reports whether err was one.
@@ -168,6 +172,9 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 	}
 	stays := 0
 	for i, row := range plan.Rows {
+		if loc := row.TakenLocation(); loc != "" && row.Do == importundo.Restore {
+			d.Locations = append(d.Locations, fmt.Sprintf("The %q menu location goes back to the menu %q.", loc, row.Label))
+		}
 		switch row.Do {
 		case importundo.Ask:
 			ask++
@@ -182,6 +189,7 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Stats = []ui.Stat{{Label: "To delete", Value: fmtNum(int64(del))}, {Label: "To restore", Value: fmtNum(int64(restore))},
 		{Label: "Edited since", Value: fmtNum(int64(ask))}, {Label: "Cannot be undone", Value: fmtNum(int64(blocked))}}
+	d.LocationsTitle = "Menu locations given back"
 	d.NotUndone = plan.NotUndone
 	if stays > 0 {
 		d.NotUndone = append(slices.Clone(d.NotUndone), "Items the import found already on the site stay as they are ("+strconv.Itoa(stays)+").")

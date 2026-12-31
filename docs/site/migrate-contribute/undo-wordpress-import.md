@@ -19,9 +19,10 @@ In this guide you take back a WordPress import from its job page. Undo deletes w
 1. Open **Settings > Tools > WordPress import** and open the job you want to undo.
 2. Select **Undo this import**. A preview opens and nothing has changed yet.
 3. Read the counts. The table shows, for each kind of item, how many are deleted and how many are restored.
-4. Look at **Edited since the import**. It lists every item someone changed after the import ran, a later re-sync included. Each one is set to **Keep my edit**. Select **Undo it** for the items you want put back to the way the import left them or deleted.
-5. Check **Cannot be undone** for items undo cannot handle, with the reason for each.
-6. Select **Undo**, then enter your password when asked.
+4. If the import moved a menu location (for example the header menu) away from a menu you had, **Menu locations given back** lists it. Undo puts the location back on your menu.
+5. Look at **Edited since the import**. It lists every item someone changed after the import ran, a later re-sync included. Each one is set to **Keep my edit**. Select **Undo it** for the items you want put back to the way the import left them or deleted.
+6. Check **Cannot be undone** for items undo cannot handle, with the reason for each.
+7. Select **Undo**, then enter your password when asked.
 
 If your server stops during the undo, open the same job again. The card reads **Finish undo**, and a second run picks up the items that are left.
 

@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/historyrestore"
 	"hatamoto.dev/core/internal/jsonx"
+	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -267,6 +268,9 @@ func (w *worker) restore(ctx context.Context, r Row) string {
 	case wpimport.LedgerTerm:
 		return w.restoreHistory(ctx, history.KindTerm, r.Target, r.BeforeAt, nil)
 	case wpimport.LedgerMenu:
+		if loc := r.TakenLocation(); loc != "" {
+			return w.giveLocationBack(ctx, r.Target, loc)
+		}
 		return w.restoreHistory(ctx, history.KindMenu, r.Target, r.BeforeAt, nil)
 	case wpimport.LedgerRedirect:
 		return w.restoreHistory(ctx, history.KindRedirect, r.Target, r.BeforeAt, nil)
@@ -276,6 +280,22 @@ func (w *worker) restore(ctx context.Context, r Row) string {
 		return w.activatePrevious(ctx, r)
 	}
 	return outcomeBlocked
+}
+
+// giveLocationBack puts a menu back on the location the import took from it.
+func (w *worker) giveLocationBack(ctx context.Context, target, loc string) string {
+	id, err := uuid.Parse(target)
+	if err != nil {
+		return outcomeBlocked
+	}
+	_, err = w.s.Menus.UpdateMenu(ctx, id, &menu.UpdateMenuInput{Location: &loc, TakeLocation: true})
+	switch {
+	case gone(err):
+		return outcomeUndone
+	case err != nil:
+		return outcomeFailed
+	}
+	return outcomeUndone
 }
 
 // restoreEntity restores the version before the import, only while the live version is still the

@@ -34,6 +34,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/historyrestore"
+	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/taxonomy"
 	"hatamoto.dev/core/internal/wpimport"
 	"hatamoto.dev/core/migrations"
@@ -230,7 +231,7 @@ func (f *fx) run(o importOptions) uuid.UUID {
 		dump.Media = append(dump.Media, wpimport.Media{ID: string(rune('1' + i)), URL: f.media.URL + p, Title: p})
 	}
 	if o.menu {
-		dump.Menus = []wpimport.Menu{{ID: "7", Name: "Undo menu", Slug: "undo-menu", Items: []wpimport.MenuItem{{ID: "1", Title: "Home", URL: "/", Type: "custom"}}}}
+		dump.Menus = []wpimport.Menu{{ID: "7", Name: "Undo menu", Slug: "undo-menu", Shown: menu.LocationHeader, Items: []wpimport.MenuItem{{ID: "1", Title: "Home", URL: "/", Type: "custom"}}}}
 	}
 	opts := wpimport.Options{AllowPrivate: true, WorkDir: f.t.TempDir()}
 	if o.redirect != "" {
@@ -520,5 +521,39 @@ func TestUndoDesignImportRestoresThemeSettings(t *testing.T) {
 				t.Errorf("activated = %v, want %v", f.themes.activated, c.wantActivated)
 			}
 		})
+	}
+}
+
+// The import takes a menu location from the owner's menu; undo gives it back.
+func TestUndoGivesMenuLocationBack(t *testing.T) {
+	f := newFx(t)
+	ctx := context.Background()
+	loc := menu.LocationHeader
+	mine, err := f.deps.Menus.CreateMenu(ctx, &menu.CreateMenuInput{Name: "My header", Slug: "my-header", Location: &loc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := f.run(importOptions{menu: true})
+	created := mustHave(t, f.ledger(run), "menu/created")[0]
+	if held := f.scalar(`SELECT COALESCE(location, '') FROM hatamoto_menus WHERE id = $1`, created); held != loc {
+		t.Skipf("the import placed its menu at %q, not %q", held, loc)
+	}
+	if held := f.scalar(`SELECT COALESCE(location, '') FROM hatamoto_menus WHERE id = $1`, mine.ID); held != "" {
+		t.Fatalf("the owner's menu still holds %q", held)
+	}
+	var back string
+	for _, r := range f.plan(run).Rows {
+		if r.Target == mine.ID.String() && r.TakenLocation() == loc {
+			back = string(r.Do)
+		}
+	}
+	if back != string(Restore) {
+		t.Fatalf("preview decision for the owner's menu = %q, want restore", back)
+	}
+	if res := f.undo(run); res.State != "undone" {
+		t.Fatalf("result = %+v", res)
+	}
+	if held := f.scalar(`SELECT COALESCE(location, '') FROM hatamoto_menus WHERE id = $1`, mine.ID); held != loc {
+		t.Errorf("the owner's menu holds %q after undo, want %q", held, loc)
 	}
 }

@@ -91,6 +91,7 @@ type world struct {
 	media     map[uuid.UUID][]media.Usage
 	terms     map[uuid.UUID]bool
 	menus     map[uuid.UUID]bool
+	locations map[string]uuid.UUID // menu location -> holder
 	redirects map[uuid.UUID]bool
 	edits     map[string][]history.Edit // "kind/object"
 	active    string
@@ -102,7 +103,7 @@ type world struct {
 
 func newWorld(state string, rows ...Row) *world {
 	return &world{store: newFakeStore(state, rows...), ents: map[uuid.UUID]*entity.Entity{}, versions: map[string]bool{},
-		media: map[uuid.UUID][]media.Usage{}, terms: map[uuid.UUID]bool{}, menus: map[uuid.UUID]bool{}, redirects: map[uuid.UUID]bool{},
+		media: map[uuid.UUID][]media.Usage{}, terms: map[uuid.UUID]bool{}, menus: map[uuid.UUID]bool{}, locations: map[string]uuid.UUID{}, redirects: map[uuid.UUID]bool{},
 		edits: map[string][]history.Edit{}, installed: map[string]bool{}}
 }
 
@@ -195,6 +196,20 @@ func (f *fakeMenus) GetMenu(_ context.Context, id uuid.UUID) (*menu.Menu, error)
 		return &menu.Menu{}, nil
 	}
 	return nil, menu.ErrMenuNotFound
+}
+
+func (f *fakeMenus) GetMenuByLocation(_ context.Context, loc string) (*menu.Menu, error) {
+	if id, ok := f.locations[loc]; ok {
+		return &menu.Menu{ID: id}, nil
+	}
+	return nil, menu.ErrMenuNotFound
+}
+
+func (f *fakeMenus) UpdateMenu(_ context.Context, id uuid.UUID, in *menu.UpdateMenuInput) (*menu.Menu, error) {
+	if in.Location != nil {
+		f.locations[*in.Location] = id
+	}
+	return &menu.Menu{ID: id}, (*world)(f).call("locate menu %s at %s", id, *in.Location)
 }
 
 func (f *fakeMenus) DeleteMenu(_ context.Context, id uuid.UUID) error {
@@ -434,5 +449,41 @@ func TestApplyChosenMediaStaysWhilePageStays(t *testing.T) {
 	}
 	if !w.called("delete media " + img.String()) {
 		t.Errorf("image kept although page and image were both chosen: %v", w.calls)
+	}
+}
+
+// A menu the import took a location from gets it back on undo, and the preview says so.
+func TestUndoGivesTakenLocationBack(t *testing.T) {
+	owner, imported := uuid.New(), uuid.New()
+	taken := row(2, wpimport.LedgerMenu, owner.String(), "changed")
+	taken.Before = jsontext.Value(`{"location":"primary"}`)
+	w := newWorld("ready", taken, row(3, wpimport.LedgerMenu, imported.String(), "created"))
+	w.menus[owner], w.menus[imported] = true, true
+	w.locations["primary"] = imported
+	p, err := w.service().Preview(context.Background(), w.store.info.id, admin, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := decisionOf(t, p, wpimport.LedgerMenu, owner.String())
+	if got.Do != Restore || got.TakenLocation() != "primary" {
+		t.Errorf("owner menu row: Do = %s, location = %q, want restore and primary", got.Do, got.TakenLocation())
+	}
+	if _, err := w.apply(); err != nil {
+		t.Fatal(err)
+	}
+	if w.locations["primary"] != owner || !w.called("delete menu "+imported.String()) {
+		t.Errorf("location holder = %s, calls = %v", w.locations["primary"], w.calls)
+	}
+	// The owner gave the location to a third menu since: ask first.
+	other := uuid.New()
+	w = newWorld("ready", taken)
+	w.menus[owner], w.menus[other] = true, true
+	w.locations["primary"] = other
+	p, err = w.service().Preview(context.Background(), w.store.info.id, admin, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decisionOf(t, p, wpimport.LedgerMenu, owner.String()); got.Do != Ask {
+		t.Errorf("location held by another menu: Do = %s, want ask", got.Do)
 	}
 }

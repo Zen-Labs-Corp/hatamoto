@@ -7,6 +7,7 @@
 {{else}}{{template "hm/callout" (dict "Kind" "info" "Title" "Nothing to delete or restore" "Body" "Everything this import wrote was edited since or cannot be undone.")}}{{end}}
 <form method="post" action="{{.Post}}" class="hm-stack">
 {{template "hm/csrf" $}}
+{{if .Locations}}{{template "hm/card-start" dict "Title" .LocationsTitle "ID" "undo-locations" "Heading" "h2"}}<ul>{{range .Locations}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
 {{if .Ask}}{{template "hm/card-start" dict "Title" "Edited since the import" "ID" "undo-ask" "Heading" "h2"}}
 <p>These were edited after the import. They are kept unless you choose to undo them.</p>
 <div class="hm-table__scroll" role="region" aria-label="Items edited since the import" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items edited since the import</caption>

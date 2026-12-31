@@ -14,10 +14,12 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/historyrestore"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/redirect"
 	"hatamoto.dev/core/internal/taxonomy"
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 // Decision says what undo does with a ledger row.
@@ -67,6 +69,18 @@ type Row struct {
 	Edited bool
 	// Reason explains a Blocked or Stays decision, or why an Ask row asks.
 	Reason string
+}
+
+// TakenLocation is the menu location the import took from this menu row; empty for any other row.
+func (r Row) TakenLocation() string {
+	if r.Kind != string(wpimport.LedgerMenu) {
+		return ""
+	}
+	var b struct {
+		Location string `json:"location"`
+	}
+	_ = jsonx.Unmarshal(r.Before, &b, jsonx.StoredLoose)
+	return b.Location
 }
 
 // Key is the form key of a row: "kind:target".
@@ -132,6 +146,10 @@ type Terms interface {
 
 // Menus is the menu service as undo uses it.
 type Menus interface {
+	// GetMenuByLocation reads the menu that holds a location.
+	GetMenuByLocation(ctx context.Context, location string) (*menu.Menu, error)
+	// UpdateMenu gives a menu its location back.
+	UpdateMenu(ctx context.Context, id uuid.UUID, input *menu.UpdateMenuInput) (*menu.Menu, error)
 	// GetMenu reads a menu.
 	GetMenu(ctx context.Context, id uuid.UUID) (*menu.Menu, error)
 	// DeleteMenu deletes a menu.

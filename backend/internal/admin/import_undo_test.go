@@ -203,6 +203,20 @@ func TestImportUndoPost(t *testing.T) {
 	}
 }
 
+// The preview names the menu locations undo gives back.
+func TestImportUndoPreviewListsLocationsGivenBack(t *testing.T) {
+	t.Parallel()
+	g, fu, base, _ := undoRig(t, "ready")
+	fu.plan.Rows = append(fu.plan.Rows, importundo.Row{Kind: "menu", Target: "00000000-0000-4000-8000-0000000000f3", Action: "changed", Label: "Main", Do: importundo.Restore,
+		Before: []byte(`{"location":"primary"}`)})
+	body := g.do("GET", base+"/undo", "owner-token", nil, nil).Body.String()
+	for _, w := range []string{"Menu locations given back", "primary", "goes back to the menu"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("preview lacks %q", w)
+		}
+	}
+}
+
 // Every edited row has its own radio group: two rows can both be set to "Undo it".
 func TestImportUndoRowsHaveOwnRadioNames(t *testing.T) {
 	t.Parallel()

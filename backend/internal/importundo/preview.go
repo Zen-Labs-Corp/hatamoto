@@ -81,10 +81,13 @@ func (s *Service) plan(ctx context.Context, info *runInfo, user uuid.UUID, canTh
 	if err != nil {
 		return nil, err
 	}
-	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}, going: map[string]bool{}, looks: map[string]bool{}}
+	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}, going: map[string]bool{}, looks: map[string]bool{}, runMenus: map[string]bool{}}
 	for _, r := range rows {
 		if r.Action == wpimport.ActionCreated && (r.Kind == string(wpimport.LedgerEntity) || r.Kind == string(wpimport.LedgerMenu)) {
 			c.madeEntities[r.Target] = true
+		}
+		if r.Kind == string(wpimport.LedgerMenu) {
+			c.runMenus[r.Target] = true
 		}
 		if r.Kind == string(wpimport.LedgerThemeActive) {
 			var b struct {
@@ -165,6 +168,7 @@ type classifier struct {
 	madeEntities map[string]bool // ids of entities and menus this run created
 	going        map[string]bool // ids of entities and menus the plan deletes by default
 	prevTheme    string          // the theme active before the first Pick your look
+	runMenus     map[string]bool // ids of the menus this run wrote
 	looks        map[string]bool // themes Pick your look switched on
 	acting       string          // key of the theme_active row that switches back
 	hasActiveRow bool
@@ -321,6 +325,9 @@ func (c *classifier) object(ctx context.Context, r *Row) error {
 	if !ok {
 		return nil
 	}
+	if r.TakenLocation() != "" {
+		return c.location(ctx, r, id)
+	}
 	var err error
 	switch wpimport.LedgerKind(r.Kind) {
 	case wpimport.LedgerTerm:
@@ -345,6 +352,33 @@ func (c *classifier) object(ctx context.Context, r *Row) error {
 	r.Edited = len(edits) > 0
 	decide(r)
 	return c.checkRestore(ctx, r, k, r.Target, nil)
+}
+
+// location classifies a menu the import took a location from: it gets the location back unless
+// another menu of the owner holds it now.
+func (c *classifier) location(ctx context.Context, r *Row, id uuid.UUID) error {
+	if _, err := c.s.Menus.GetMenu(ctx, id); gone(err) {
+		r.Do, r.Reason = Stays, "already deleted"
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("failed to read %s: %w", r.Label, err)
+	}
+	holder, err := c.s.Menus.GetMenuByLocation(ctx, r.TakenLocation())
+	switch {
+	case gone(err):
+		r.Do = Restore
+	case err != nil:
+		return fmt.Errorf("failed to read the menu at %s: %w", r.TakenLocation(), err)
+	case holder.ID == id:
+		r.Do, r.Reason = Stays, "it already has the location"
+	case c.runMenus[holder.ID.String()]:
+		r.Do = Restore
+	default:
+		r.Edited = true
+		decide(r)
+		r.Reason = "the location went to another menu since"
+	}
+	return nil
 }
 
 // checkRestore blocks a row to restore when the history before the import is gone.
