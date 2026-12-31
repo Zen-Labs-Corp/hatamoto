@@ -120,7 +120,7 @@ func (a *Admin) handleTermSEOInline(w http.ResponseWriter, r *http.Request) {
 		if _, err := a.deps.Content.Terms.UpdateTerm(r.Context(), in); err != nil {
 			f := termForm{Errors: map[string]string{}}
 			switch {
-			case termFieldError(&f, err):
+			case termFieldError(a.requestLocalizer(r), &f, err):
 				msg := "The SEO values could not be saved."
 				for _, m := range f.Errors {
 					msg = sentence(m)

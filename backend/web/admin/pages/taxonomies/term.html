@@ -1,19 +1,19 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/seopanel{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "Actions" .Actions "Badge" (dict "Label" .Kind "Mono" true "Prefix" "Kind: ")}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "Actions" .Actions "Badge" (dict "Label" .Kind "Mono" true "Prefix" .KindPrefix)}}
 {{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{adminPath}}/settings/taxonomies/terms/{{.ID}}" id="hm-termform" class="hm-cardform">
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "term" .ID)}}{{end}}
 {{template "hm/card-start" dict}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off") "V" $}}
-{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" "Changing the slug or parent moves the term's page; the old address redirects." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "parent" "Name" "parent" "Label" "Parent" "Control" "select" "Options" .ParentOptions "Error" (index .Errors "parent")}}
-{{template "hm/field" dict "ID" "description" "Name" "description" "Label" "Description" "Control" "textarea" "Rows" 3 "Value" .Desc "Error" (index .Errors "description")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "autocomplete" "off") "V" $}}
+{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" (tr $ "admin.taxonomies.slug") "Value" .Slug "Help" (tr $ "admin.taxonomies.slug_move_help") "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "parent" "Name" "parent" "Label" (tr $ "admin.taxonomies.parent") "Control" "select" "Options" .ParentOptions "Error" (index .Errors "parent")}}
+{{template "hm/field" dict "ID" "description" "Name" "description" "Label" (tr $ "admin.common.description") "Control" "textarea" "Rows" 3 "Value" .Desc "Error" (index .Errors "description")}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "ID" "seo" "Title" "Search appearance"}}
+{{template "hm/card-start" dict "ID" "seo" "Title" (tr $ "admin.taxonomies.search_appearance")}}
 {{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "AnalyzeURL" "" "Include" "#hm-termform" "NoHeading" true}}
 {{template "hm/card-end"}}
-<div class="hm-savebar">{{template "hm/button" dict "Label" "Cancel" "Href" .Back}}{{template "hm/button" dict "Label" "Merge into another term" "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}</div>
+<div class="hm-savebar">{{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Href" .Back}}{{template "hm/button" dict "Label" (tr $ "admin.taxonomies.merge_other") "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.common.save")) "Variant" "primary" "Type" "submit"}}</div>
 </form>{{with .Locales}}
 {{template "hm/term-locales" dict "L" . "CSRF" $.CSRF}}{{end}}
 {{end}}{{end}}

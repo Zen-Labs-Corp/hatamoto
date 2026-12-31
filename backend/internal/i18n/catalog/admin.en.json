@@ -17805,6 +17805,280 @@
       "text": "Remove"
     },
     {
+      "id": "admin.taxonomies.add_term",
+      "text": "Add term"
+    },
+    {
+      "id": "admin.taxonomies.added",
+      "text": "Added “{name}”."
+    },
+    {
+      "id": "admin.taxonomies.back",
+      "text": "Back to taxonomies"
+    },
+    {
+      "id": "admin.taxonomies.cannot_undo",
+      "text": "This cannot be undone."
+    },
+    {
+      "id": "admin.taxonomies.cannot_undo_title",
+      "text": "This cannot be undone"
+    },
+    {
+      "id": "admin.taxonomies.caption",
+      "text": "Terms of kind {kind}"
+    },
+    {
+      "id": "admin.taxonomies.children_move",
+      "text": "Its child terms move to the top level."
+    },
+    {
+      "id": "admin.taxonomies.choose_term",
+      "text": "Choose a term"
+    },
+    {
+      "id": "admin.taxonomies.col_entities",
+      "text": "Entities"
+    },
+    {
+      "id": "admin.taxonomies.create_fail",
+      "text": "The term could not be created."
+    },
+    {
+      "id": "admin.taxonomies.delete_fail",
+      "text": "The term could not be deleted."
+    },
+    {
+      "id": "admin.taxonomies.delete_message",
+      "text": "The term is removed from every entity that uses it. Its child terms move to the top level. This cannot be undone."
+    },
+    {
+      "id": "admin.taxonomies.delete_term",
+      "text": "Delete term"
+    },
+    {
+      "id": "admin.taxonomies.delete_title",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.taxonomies.delete_warning",
+      "text": "“{name}” is removed from {n} entities.",
+      "plural": {
+        "one": "“{name}” is removed from {n} entity."
+      }
+    },
+    {
+      "id": "admin.taxonomies.deleted",
+      "text": "Deleted “{name}”."
+    },
+    {
+      "id": "admin.taxonomies.edit_title",
+      "text": "Edit {name}"
+    },
+    {
+      "id": "admin.taxonomies.empty_body",
+      "text": "Add the first one."
+    },
+    {
+      "id": "admin.taxonomies.empty_title",
+      "text": "No {kind} terms yet"
+    },
+    {
+      "id": "admin.taxonomies.err_description",
+      "text": "Use at most 2000 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_kind",
+      "text": "Use a short lower-case word (letters, digits, - or _) that the site does not already use"
+    },
+    {
+      "id": "admin.taxonomies.err_name",
+      "text": "Enter a name of up to 128 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_og_image",
+      "text": "Use at most 2048 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_parent_gone",
+      "text": "That parent no longer exists"
+    },
+    {
+      "id": "admin.taxonomies.err_parent_loop",
+      "text": "That parent is not allowed: it would nest too deeply or loop back"
+    },
+    {
+      "id": "admin.taxonomies.err_seo_description",
+      "text": "Use at most 500 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_seo_title",
+      "text": "Use at most 255 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_slug",
+      "text": "Use lower-case letters, digits and hyphens"
+    },
+    {
+      "id": "admin.taxonomies.err_slug_taken",
+      "text": "Another term of this kind already uses that slug"
+    },
+    {
+      "id": "admin.taxonomies.kind_prefix",
+      "text": "Kind:"
+    },
+    {
+      "id": "admin.taxonomies.kinds",
+      "text": "Kinds"
+    },
+    {
+      "id": "admin.taxonomies.load_fail",
+      "text": "The term could not be loaded."
+    },
+    {
+      "id": "admin.taxonomies.merge",
+      "text": "Merge"
+    },
+    {
+      "id": "admin.taxonomies.merge_children",
+      "text": "This term has child terms. Move or delete them first."
+    },
+    {
+      "id": "admin.taxonomies.merge_choose",
+      "text": "Choose the term to merge into"
+    },
+    {
+      "id": "admin.taxonomies.merge_desc",
+      "text": "Everything tagged “{name}” is tagged with the term you choose instead, then “{name}” is deleted. This cannot be undone."
+    },
+    {
+      "id": "admin.taxonomies.merge_fail",
+      "text": "The terms could not be merged."
+    },
+    {
+      "id": "admin.taxonomies.merge_gone",
+      "text": "That term no longer exists"
+    },
+    {
+      "id": "admin.taxonomies.merge_into",
+      "text": "Merge into"
+    },
+    {
+      "id": "admin.taxonomies.merge_kind",
+      "text": "Choose another term of the same kind"
+    },
+    {
+      "id": "admin.taxonomies.merge_other",
+      "text": "Merge into another term"
+    },
+    {
+      "id": "admin.taxonomies.merge_terms",
+      "text": "Merge terms"
+    },
+    {
+      "id": "admin.taxonomies.merge_title",
+      "text": "Merge {name}"
+    },
+    {
+      "id": "admin.taxonomies.merge_warning",
+      "text": "{n} entities will be re-tagged with the term you choose, then “{name}” is deleted.",
+      "plural": {
+        "one": "{n} entity will be re-tagged with the term you choose, then “{name}” is deleted."
+      }
+    },
+    {
+      "id": "admin.taxonomies.merged",
+      "text": "Merged “{name}” into “{into}”."
+    },
+    {
+      "id": "admin.taxonomies.more_options",
+      "text": "More options"
+    },
+    {
+      "id": "admin.taxonomies.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.taxonomies.new_kind",
+      "text": "New kind"
+    },
+    {
+      "id": "admin.taxonomies.new_kind_help",
+      "text": "A short lower-case word such as genre. It exists as soon as its first term does."
+    },
+    {
+      "id": "admin.taxonomies.new_kind_label",
+      "text": "Or start a new kind"
+    },
+    {
+      "id": "admin.taxonomies.new_term",
+      "text": "New term"
+    },
+    {
+      "id": "admin.taxonomies.no_parent",
+      "text": "No parent (top level)"
+    },
+    {
+      "id": "admin.taxonomies.not_found",
+      "text": "Term not found"
+    },
+    {
+      "id": "admin.taxonomies.not_found_body",
+      "text": "That term does not exist or was deleted."
+    },
+    {
+      "id": "admin.taxonomies.parent",
+      "text": "Parent"
+    },
+    {
+      "id": "admin.taxonomies.parent_help",
+      "text": "Only for the kind chosen here."
+    },
+    {
+      "id": "admin.taxonomies.row_level",
+      "text": "{name} (level {n})"
+    },
+    {
+      "id": "admin.taxonomies.save_fail",
+      "text": "The term could not be saved."
+    },
+    {
+      "id": "admin.taxonomies.saved",
+      "text": "Term saved."
+    },
+    {
+      "id": "admin.taxonomies.search_appearance",
+      "text": "Search appearance"
+    },
+    {
+      "id": "admin.taxonomies.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.taxonomies.slug_help",
+      "text": "Used in the address. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.taxonomies.slug_move_help",
+      "text": "Changing the slug or parent moves the term's page; the old address redirects."
+    },
+    {
+      "id": "admin.taxonomies.terms_load_fail",
+      "text": "The terms could not be loaded."
+    },
+    {
+      "id": "admin.taxonomies.title",
+      "text": "Taxonomies"
+    },
+    {
+      "id": "admin.taxonomies.unavailable",
+      "text": "Taxonomies is not available on this server."
+    },
+    {
+      "id": "admin.taxonomies.view_seo",
+      "text": "SEO"
+    },
+    {
       "id": "admin.theme.versions.activate",
       "text": "Activate…"
     },
