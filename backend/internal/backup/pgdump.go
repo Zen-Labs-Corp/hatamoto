@@ -58,9 +58,15 @@ func (e *Engine) checkTool(ctx context.Context) (string, error) {
 	return version, nil
 }
 
-// dumpCore dumps everything but the admin schema and the plugin schemas.
+// snapshotSchemaPattern matches the plugin data snapshot schemas (the
+// pluginhost.SnapshotSchemaPrefix ones): owned by the plugin role, unreadable
+// to the app role that runs the core dump, and not part of a backup.
+const snapshotSchemaPattern = "hm_psnap_*"
+
+// dumpCore dumps everything but the admin schema, the plugin schemas and the
+// plugin data snapshot schemas.
 func (e *Engine) dumpCore(ctx context.Context, out string, plugins []Plugin) error {
-	args := []string{"--format=custom", "--file=" + out, "--exclude-schema=" + excludedAdminSchema}
+	args := []string{"--format=custom", "--file=" + out, "--exclude-schema=" + excludedAdminSchema, "--exclude-schema=" + snapshotSchemaPattern}
 	for _, p := range plugins {
 		args = append(args, "--exclude-schema="+p.Schema)
 	}
