@@ -4564,6 +4564,10 @@
       "text": "Why it does not pass"
     },
     {
+      "id": "admin.history.restore_invalid_value",
+      "text": "A restored setting does not pass the theme's current rules. Nothing was restored."
+    },
+    {
       "id": "admin.history.restore_left_out_head",
       "text": "Left out"
     },

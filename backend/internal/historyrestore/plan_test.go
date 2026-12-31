@@ -3,6 +3,7 @@ package historyrestore
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -77,7 +78,7 @@ func (f *fakeHistory) Start(context.Context, history.Kind) (time.Time, bool, err
 	return time.Time{}, false, nil
 }
 
-type fakeEngine struct{}
+type fakeEngine struct{ published changeset.Result }
 
 func (fakeEngine) LiveToken(_ context.Context, k changeset.Kind, id string) (string, error) {
 	return "tok:" + string(k) + ":" + id, nil
@@ -85,8 +86,8 @@ func (fakeEngine) LiveToken(_ context.Context, k changeset.Kind, id string) (str
 
 func (fakeEngine) BeginEdit(context.Context, changeset.EditOptions) (int64, error) { return 1, nil }
 func (fakeEngine) Stage(context.Context, int64, changeset.Item) error              { return nil }
-func (fakeEngine) PublishWhole(context.Context, int64, changeset.BranchItemCheck, string) (changeset.Result, error) {
-	return changeset.Result{}, nil
+func (f fakeEngine) PublishWhole(context.Context, int64, changeset.BranchItemCheck, string) (changeset.Result, error) {
+	return f.published, nil
 }
 func (fakeEngine) Discard(context.Context, int64) error { return nil }
 
@@ -310,5 +311,22 @@ func TestOrderMenuItemsParentIndex(t *testing.T) {
 	}
 	if !slices.Equal(parents, []int{-1, 0, 1}) {
 		t.Errorf("parents = %v", parents)
+	}
+}
+
+func TestApplyInvalidThemeValue(t *testing.T) {
+	h := &fakeHistory{}
+	h.add(history.KindThemeSettings, "aurora", t0, t1, `{"theme":"aurora","settings":{"accent":"red"}}`)
+	h.add(history.KindThemeSettings, "aurora", t1, time.Time{}, `{"theme":"aurora","settings":{"accent":"blue"}}`)
+	s := newService(h)
+	p := preview(t, s, history.KindThemeSettings, "aurora", t0)
+
+	s.Engine = fakeEngine{published: changeset.Result{Conflicts: []changeset.ConflictItem{{Reason: changeset.ReasonInvalidValue}}}}
+	if _, err := s.Apply(context.Background(), Request{Target: p.Target, Basis: p.Basis, User: user}); !errors.Is(err, ErrInvalidValue) {
+		t.Errorf("invalid value: %v, want ErrInvalidValue, not a stale page", err)
+	}
+	s.Engine = fakeEngine{published: changeset.Result{Conflicts: []changeset.ConflictItem{{Reason: "the setting changed"}}}}
+	if _, err := s.Apply(context.Background(), Request{Target: p.Target, Basis: p.Basis, User: user}); !errors.Is(err, ErrStale) {
+		t.Errorf("other conflict: %v, want ErrStale", err)
 	}
 }

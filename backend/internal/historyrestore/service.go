@@ -190,6 +190,9 @@ func (s *Service) applyChangeset(ctx context.Context, p *Preview, req Request) (
 	}
 	res, err := s.Engine.PublishWhole(ctx, cs, nil, "")
 	switch {
+	case invalidValue(res.Conflicts):
+		s.discard(ctx, cs)
+		return Result{}, ErrInvalidValue
 	case errors.Is(err, changeset.ErrConflictsOpen) || (err == nil && len(res.Conflicts) > 0):
 		s.discard(ctx, cs)
 		return Result{}, ErrStale
@@ -203,4 +206,15 @@ func (s *Service) applyChangeset(ctx context.Context, p *Preview, req Request) (
 // discard drops a changeset that will never publish; a failure only leaves it staged.
 func (s *Service) discard(ctx context.Context, cs int64) {
 	_ = s.Engine.Discard(ctx, cs)
+}
+
+// invalidValue reports whether a publish conflict is a theme value that fails validation, which
+// retrying cannot fix.
+func invalidValue(conflicts []changeset.ConflictItem) bool {
+	for _, c := range conflicts {
+		if c.Reason == changeset.ReasonInvalidValue {
+			return true
+		}
+	}
+	return false
 }

@@ -158,6 +158,8 @@ func (a *Admin) handleHistoryRestoreApply(w http.ResponseWriter, r *http.Request
 		a.renderRestore(w, r, t, user, http.StatusConflict, msgRestoreStale)
 	case errors.Is(err, historyrestore.ErrUnconfirmed):
 		a.renderRestore(w, r, t, user, http.StatusConflict, msgRestoreUnconfirmed)
+	case errors.Is(err, historyrestore.ErrInvalidValue):
+		a.renderRestore(w, r, t, user, http.StatusConflict, msgRestoreInvalidValue)
 	case errors.Is(err, historyrestore.ErrNotRestorable), errors.Is(err, historyrestore.ErrNothing):
 		a.renderRestore(w, r, t, user, http.StatusConflict, msgRestoreRefused)
 	default:

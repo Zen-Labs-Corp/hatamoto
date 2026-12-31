@@ -51,6 +51,7 @@ The confirm page says why and nothing is changed:
 - **These settings belong to a theme that is not the active one.**
 - **This state no longer passes the current rules.** For theme settings or a content type. The page lists the reasons.
 - **This content type is built in.**
+- **A restored setting does not pass the theme's current rules.** Nothing was restored, and a retry gives the same result.
 - **It already matches that state.**
 - **Something changed while you were looking at this page.** Check the changes again and confirm again.
 - **Someone else edited a part since.** Turn on **Overwrite their edit** for each part and confirm again.

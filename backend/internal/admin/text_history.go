@@ -27,6 +27,7 @@ var (
 	msgRestoreStale          = i18n.AM("admin.history.restore_stale", "Something changed while you were looking at this page. Nothing was restored. Check the changes below and confirm again.")
 	msgRestoreUnconfirmed    = i18n.AM("admin.history.restore_unconfirmed", "Someone else edited a part since. Tick the box under each one you want to overwrite. Nothing was restored.")
 	msgRestoreRefused        = i18n.AM("admin.history.restore_refused", "This state can no longer be restored. Nothing was changed.")
+	msgRestoreInvalidValue   = i18n.AM("admin.history.restore_invalid_value", "A restored setting does not pass the theme's current rules. Nothing was restored.")
 	msgRestoreEditedSince    = i18n.AM("admin.history.restore_edited_since", "Edited since by {name} on {when}")
 	msgRestoreBlockedGone    = i18n.AM("admin.history.restore_blocked_gone", "This no longer exists, so there is nothing to restore it onto.")
 	msgRestoreBlockedTooOld  = i18n.AM("admin.history.restore_blocked_too_old", "This state is older than the history that is kept.")

@@ -93,6 +93,7 @@ var (
 	ErrStale         = errors.New("the object changed since the restore was prepared")
 	ErrUnconfirmed   = errors.New("an edit made since by someone else is not confirmed")
 	ErrNotRestorable = errors.New("this state cannot be restored")
+	ErrInvalidValue  = errors.New("a restored value does not pass the current rules")
 )
 
 // Restorable reports whether rows of kind k can offer "Restore this state". The active theme and
