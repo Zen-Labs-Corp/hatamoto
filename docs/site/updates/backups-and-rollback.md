@@ -11,6 +11,8 @@ A **rollback**, going back to the previous version, swaps program files only and
 
 A **theme rollback** is separate: it changes only one theme package and, if you choose, its settings, never the program or the database structure. To go back to an earlier version of a theme from the admin, see [Roll back a theme](roll-back-a-theme.md).
 
+A **plugin rollback** is separate too: it changes one plugin package and the plugin's own data, never the program or the rest of the database. Hatamoto also does it on its own when an updated plugin fails to load or keeps failing. To go back to an earlier version of a plugin, see [Roll back a plugin](roll-back-a-plugin.md).
+
 ## Restore deleted content
 
 Deleted entries and media files wait in Trash for the retention period, 30 days by default, and an owner or editor restores them there without touching a backup. After that time, or for anything else you lost, a restore from a backup is the way back. See [Restore deleted content from Trash](../admin/trash.md) for what Trash covers.
