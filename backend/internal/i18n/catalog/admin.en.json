@@ -2394,6 +2394,18 @@
       "text": "Review what visitors wrote."
     },
     {
+      "id": "admin.comments.edit_desc",
+      "text": "Change the text of this comment."
+    },
+    {
+      "id": "admin.comments.edit_help",
+      "text": "The new text replaces the old one."
+    },
+    {
+      "id": "admin.comments.edit_label",
+      "text": "Comment text"
+    },
+    {
       "id": "admin.comments.edit_title",
       "text": "Edit comment"
     },
@@ -2497,6 +2509,10 @@
       "text": "One commenter"
     },
     {
+      "id": "admin.comments.post_reply",
+      "text": "Post reply"
+    },
+    {
       "id": "admin.comments.reason_blocked",
       "text": "blocked commenter"
     },
@@ -2529,6 +2545,22 @@
       "text": "Reply"
     },
     {
+      "id": "admin.comments.reply_card",
+      "text": "Your reply"
+    },
+    {
+      "id": "admin.comments.reply_desc",
+      "text": "Answer this comment as the site."
+    },
+    {
+      "id": "admin.comments.reply_help",
+      "text": "Your reply is published at once and shows an author badge."
+    },
+    {
+      "id": "admin.comments.reply_label",
+      "text": "Reply as the site"
+    },
+    {
       "id": "admin.comments.reply_posted",
       "text": "Reply posted."
     },
@@ -2547,6 +2579,26 @@
     {
       "id": "admin.comments.search",
       "text": "Search comments"
+    },
+    {
+      "id": "admin.comments.spam_card",
+      "text": "This comment"
+    },
+    {
+      "id": "admin.comments.spam_desc",
+      "text": "This blocks the commenter and remembers the text."
+    },
+    {
+      "id": "admin.comments.spam_email",
+      "text": "Also block the commenter's email domain"
+    },
+    {
+      "id": "admin.comments.spam_email_help",
+      "text": "Only for throwaway domains. Never for a large provider such as gmail.com: every future commenter with an address there would be blocked."
+    },
+    {
+      "id": "admin.comments.spam_links",
+      "text": "Also block the link domains in this comment"
     },
     {
       "id": "admin.comments.spammed",

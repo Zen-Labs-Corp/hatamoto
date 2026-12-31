@@ -211,14 +211,6 @@
         "two-step.html": 1
       }
     },
-    "web/admin/pages/comments": {
-      "total": 22,
-      "files": {
-        "edit.html": 7,
-        "reply.html": 7,
-        "spam.html": 8
-      }
-    },
     "web/admin/pages/dev": {
       "total": 2,
       "files": {
