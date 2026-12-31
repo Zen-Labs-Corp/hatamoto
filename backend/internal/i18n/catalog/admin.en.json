@@ -4041,6 +4041,396 @@
       "text": "{label} results"
     },
     {
+      "id": "admin.forms.across_forms",
+      "text": "across {n} forms",
+      "plural": {
+        "one": "across {n} form"
+      }
+    },
+    {
+      "id": "admin.forms.action",
+      "text": "Action"
+    },
+    {
+      "id": "admin.forms.active_forms",
+      "text": "Active forms"
+    },
+    {
+      "id": "admin.forms.add_field",
+      "text": "Add a field"
+    },
+    {
+      "id": "admin.forms.back_forms",
+      "text": "Back to forms"
+    },
+    {
+      "id": "admin.forms.col_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.forms.col_from",
+      "text": "From"
+    },
+    {
+      "id": "admin.forms.col_last",
+      "text": "Last one"
+    },
+    {
+      "id": "admin.forms.col_message",
+      "text": "Message"
+    },
+    {
+      "id": "admin.forms.col_received",
+      "text": "Received"
+    },
+    {
+      "id": "admin.forms.col_status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.forms.col_used",
+      "text": "Used on"
+    },
+    {
+      "id": "admin.forms.counted_from",
+      "text": "Counted from the newest {n} per form"
+    },
+    {
+      "id": "admin.forms.create_fail",
+      "text": "The form could not be created."
+    },
+    {
+      "id": "admin.forms.create_form",
+      "text": "Create form"
+    },
+    {
+      "id": "admin.forms.created",
+      "text": "Form created. It goes live when you set it to Active."
+    },
+    {
+      "id": "admin.forms.delete_body",
+      "text": "The form and all of its submissions are deleted. Pages that embed it stop showing it."
+    },
+    {
+      "id": "admin.forms.delete_fail",
+      "text": "The form could not be deleted."
+    },
+    {
+      "id": "admin.forms.delete_form",
+      "text": "Delete form"
+    },
+    {
+      "id": "admin.forms.delete_row_confirm",
+      "text": "The form {name} and all of its submissions are deleted. Pages that embed it stop showing it."
+    },
+    {
+      "id": "admin.forms.delete_title",
+      "text": "Delete the form {name}?"
+    },
+    {
+      "id": "admin.forms.deleted",
+      "text": "Form deleted."
+    },
+    {
+      "id": "admin.forms.desc_help",
+      "text": "Only shown here, to you."
+    },
+    {
+      "id": "admin.forms.description_too_long",
+      "text": "Use at most 500 characters"
+    },
+    {
+      "id": "admin.forms.design_h1",
+      "text": "Design {name}"
+    },
+    {
+      "id": "admin.forms.design_title",
+      "text": "Design form: {name}"
+    },
+    {
+      "id": "admin.forms.desktop",
+      "text": "Desktop"
+    },
+    {
+      "id": "admin.forms.dialog_desc",
+      "text": "Pick a template to start from. The form starts paused, so nothing goes live until you set it to Active."
+    },
+    {
+      "id": "admin.forms.dup_fail",
+      "text": "The form could not be duplicated."
+    },
+    {
+      "id": "admin.forms.dup_no_slug",
+      "text": "No free identifier was found for the copy. Rename a form and try again."
+    },
+    {
+      "id": "admin.forms.dup_pause_fail",
+      "text": "The copy was made but could not be paused."
+    },
+    {
+      "id": "admin.forms.dup_slug_invalid",
+      "text": "The identifier can use lower-case letters, digits and dashes, up to 90 characters. Nothing was duplicated."
+    },
+    {
+      "id": "admin.forms.dup_slug_taken",
+      "text": "Another form already uses the identifier {slug}. Nothing was duplicated."
+    },
+    {
+      "id": "admin.forms.dup_title",
+      "text": "Could not duplicate"
+    },
+    {
+      "id": "admin.forms.duplicated",
+      "text": "Form duplicated. The copy is paused."
+    },
+    {
+      "id": "admin.forms.empty_body",
+      "text": "A form collects enquiries from your pages."
+    },
+    {
+      "id": "admin.forms.empty_title",
+      "text": "No forms yet"
+    },
+    {
+      "id": "admin.forms.field_settings",
+      "text": "Field settings"
+    },
+    {
+      "id": "admin.forms.form",
+      "text": "Form"
+    },
+    {
+      "id": "admin.forms.identifier",
+      "text": "Identifier"
+    },
+    {
+      "id": "admin.forms.last_14",
+      "text": "Last 14 days"
+    },
+    {
+      "id": "admin.forms.latest",
+      "text": "Latest submissions, all forms"
+    },
+    {
+      "id": "admin.forms.list_desc",
+      "text": "Build forms, see what comes in, and decide where it goes."
+    },
+    {
+      "id": "admin.forms.list_load_fail",
+      "text": "The forms could not be loaded."
+    },
+    {
+      "id": "admin.forms.load_fail",
+      "text": "The form could not be loaded."
+    },
+    {
+      "id": "admin.forms.n_places",
+      "text": "{n} places",
+      "plural": {
+        "one": "{n} place"
+      }
+    },
+    {
+      "id": "admin.forms.n_unread",
+      "text": "{n} unread"
+    },
+    {
+      "id": "admin.forms.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.forms.name_help",
+      "text": "Leave empty to use the template name."
+    },
+    {
+      "id": "admin.forms.name_too_long",
+      "text": "Use at most 120 characters"
+    },
+    {
+      "id": "admin.forms.needs_js",
+      "text": "The form designer needs JavaScript."
+    },
+    {
+      "id": "admin.forms.never",
+      "text": "Never"
+    },
+    {
+      "id": "admin.forms.new_badge",
+      "text": "New"
+    },
+    {
+      "id": "admin.forms.new_form",
+      "text": "New form"
+    },
+    {
+      "id": "admin.forms.not_found",
+      "text": "Form not found"
+    },
+    {
+      "id": "admin.forms.not_found_body",
+      "text": "That form does not exist."
+    },
+    {
+      "id": "admin.forms.not_placed",
+      "text": "Not placed"
+    },
+    {
+      "id": "admin.forms.of_total",
+      "text": "of {n}"
+    },
+    {
+      "id": "admin.forms.phone",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.forms.recent",
+      "text": "Submissions, 30 days"
+    },
+    {
+      "id": "admin.forms.row_from",
+      "text": "submission from {name}"
+    },
+    {
+      "id": "admin.forms.screen_size",
+      "text": "Screen size"
+    },
+    {
+      "id": "admin.forms.sections",
+      "text": "Form sections"
+    },
+    {
+      "id": "admin.forms.share_embed",
+      "text": "Share and embed"
+    },
+    {
+      "id": "admin.forms.slug_help",
+      "text": "Used in the form's address. Leave empty to make it from the name."
+    },
+    {
+      "id": "admin.forms.slug_invalid",
+      "text": "Use lowercase letters, numbers and dashes"
+    },
+    {
+      "id": "admin.forms.slug_taken",
+      "text": "A form with this identifier already exists"
+    },
+    {
+      "id": "admin.forms.spam",
+      "text": "Spam"
+    },
+    {
+      "id": "admin.forms.spam_caught",
+      "text": "Spam caught"
+    },
+    {
+      "id": "admin.forms.spam_note",
+      "text": "never reached your inbox"
+    },
+    {
+      "id": "admin.forms.spam_protection",
+      "text": "Spam protection"
+    },
+    {
+      "id": "admin.forms.status_active",
+      "text": "Active"
+    },
+    {
+      "id": "admin.forms.status_archived",
+      "text": "Archived"
+    },
+    {
+      "id": "admin.forms.status_paused",
+      "text": "Paused"
+    },
+    {
+      "id": "admin.forms.submissions",
+      "text": "Submissions"
+    },
+    {
+      "id": "admin.forms.tab_build",
+      "text": "Build"
+    },
+    {
+      "id": "admin.forms.tab_settings",
+      "text": "Settings"
+    },
+    {
+      "id": "admin.forms.template",
+      "text": "Template"
+    },
+    {
+      "id": "admin.forms.template_required",
+      "text": "Choose one of the templates"
+    },
+    {
+      "id": "admin.forms.title",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.forms.tpl_blank",
+      "text": "Blank"
+    },
+    {
+      "id": "admin.forms.tpl_blank_blurb",
+      "text": "Start empty and add your own fields."
+    },
+    {
+      "id": "admin.forms.tpl_contact",
+      "text": "Contact"
+    },
+    {
+      "id": "admin.forms.tpl_contact_blurb",
+      "text": "Name, email and a message."
+    },
+    {
+      "id": "admin.forms.tpl_job",
+      "text": "Job application"
+    },
+    {
+      "id": "admin.forms.tpl_job_blurb",
+      "text": "Applicant details and a short pitch."
+    },
+    {
+      "id": "admin.forms.tpl_newsletter",
+      "text": "Newsletter signup"
+    },
+    {
+      "id": "admin.forms.tpl_newsletter_blurb",
+      "text": "Email address and consent."
+    },
+    {
+      "id": "admin.forms.tpl_quote",
+      "text": "Quote request"
+    },
+    {
+      "id": "admin.forms.tpl_quote_blurb",
+      "text": "Contact details and what the visitor needs."
+    },
+    {
+      "id": "admin.forms.tpl_rsvp",
+      "text": "Event RSVP"
+    },
+    {
+      "id": "admin.forms.tpl_rsvp_blurb",
+      "text": "Attendance, guests and dietary needs."
+    },
+    {
+      "id": "admin.forms.try_it",
+      "text": "Try it"
+    },
+    {
+      "id": "admin.forms.unavailable",
+      "text": "Forms is not available on this server."
+    },
+    {
+      "id": "admin.forms.unread",
+      "text": "Unread"
+    },
+    {
+      "id": "admin.forms.view_mode",
+      "text": "View"
+    },
+    {
       "id": "admin.garden.comments",
       "text": "{n} comments are waiting for review",
       "plural": {

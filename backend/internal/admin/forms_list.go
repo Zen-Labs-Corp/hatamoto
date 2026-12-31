@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const (
@@ -17,7 +18,38 @@ const (
 	formsListMaxForms   = 20                      // forms the latest-submissions list reads
 	formsListLatest     = 5
 	formsListExcerpt    = 90
-	notPlaced           = "Not placed"
+)
+
+// Admin text of the forms list table, its stat strip and the latest submissions.
+var (
+	msgFormsForm       = i18n.AM("admin.forms.form", "Form")
+	msgFormsColStatus  = i18n.AM("admin.forms.col_status", "Status")
+	msgFormsColFields  = i18n.AM("admin.forms.col_fields", "Fields")
+	msgFormsRecent     = i18n.AM("admin.forms.recent", "Submissions, 30 days")
+	msgFormsUnread     = i18n.AM("admin.forms.unread", "Unread")
+	msgFormsColLast    = i18n.AM("admin.forms.col_last", "Last one")
+	msgFormsColUsed    = i18n.AM("admin.forms.col_used", "Used on")
+	msgFormsNever      = i18n.AM("admin.forms.never", "Never")
+	msgFormsShareEmbed = i18n.AM("admin.forms.share_embed", "Share and embed")
+
+	msgFormsDeleteRowConfirm = i18n.AM("admin.forms.delete_row_confirm", "The form {name} and all of its submissions are deleted. Pages that embed it stop showing it.")
+	msgFormsCountedFrom      = i18n.AM("admin.forms.counted_from", "Counted from the newest {n} per form")
+	msgFormsLast14           = i18n.AM("admin.forms.last_14", "Last 14 days")
+	msgFormsAcrossForms      = i18n.AP("admin.forms.across_forms", "across {n} forms", "one", "across {n} form")
+	msgFormsSpamCaught       = i18n.AM("admin.forms.spam_caught", "Spam caught")
+	msgFormsSpamNote         = i18n.AM("admin.forms.spam_note", "never reached your inbox")
+	msgFormsActiveForms      = i18n.AM("admin.forms.active_forms", "Active forms")
+	msgFormsOfTotal          = i18n.AM("admin.forms.of_total", "of {n}")
+	msgFormsNotPlaced        = i18n.AM("admin.forms.not_placed", "Not placed")
+	msgFormsNUnread          = i18n.AM("admin.forms.n_unread", "{n} unread")
+	msgFormsNPlaces          = i18n.AP("admin.forms.n_places", "{n} places", "one", "{n} place")
+
+	msgFormsLatest      = i18n.AM("admin.forms.latest", "Latest submissions, all forms")
+	msgFormsColFrom     = i18n.AM("admin.forms.col_from", "From")
+	msgFormsColMessage  = i18n.AM("admin.forms.col_message", "Message")
+	msgFormsColReceived = i18n.AM("admin.forms.col_received", "Received")
+	msgFormsNewBadge    = i18n.AM("admin.forms.new_badge", "New")
+	msgFormsRowFrom     = i18n.AM("admin.forms.row_from", "submission from {name}")
 )
 
 // formsListData is the Forms list: the stat strip, the table of forms and the
@@ -51,6 +83,7 @@ func (fa formActivity) sum(from, to int) int {
 // newest rows from it (only when withLatest: they hold personal data). A form whose scan fails shows dashes and is left out of
 // the totals; a capped scan shows a lower bound and no comparison or sparkline.
 func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.Form, withLatest bool) formsListData {
+	l := a.ctxLocalizer(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow().In(loc)
 	since := now.AddDate(0, 0, -(formsListWindowDays - 1))
@@ -68,12 +101,12 @@ func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.
 	}
 
 	t := ui.Table{
-		ID: "forms", Caption: "Forms", BaseURL: a.adminPath + "/forms", CSRF: csrfToken(ctx),
+		ID: "forms", Caption: l.T(msgFormsTitle), BaseURL: a.adminPath + "/forms", CSRF: csrfToken(ctx),
 		Columns: []ui.Col{
-			{Key: "name", Label: "Form"}, {Key: "status", Label: "Status"},
-			{Key: "fields", Label: "Fields", Align: "right", WideOnly: true},
-			{Key: "recent", Label: "Submissions, 30 days"}, {Key: "new", Label: "Unread"},
-			{Key: "last", Label: "Last one", WideOnly: true}, {Key: "used", Label: "Used on"},
+			{Key: "name", Label: l.T(msgFormsForm)}, {Key: "status", Label: l.T(msgFormsColStatus)},
+			{Key: "fields", Label: l.T(msgFormsColFields), Align: "right", WideOnly: true},
+			{Key: "recent", Label: l.T(msgFormsRecent)}, {Key: "new", Label: l.T(msgFormsUnread)},
+			{Key: "last", Label: l.T(msgFormsColLast), WideOnly: true}, {Key: "used", Label: l.T(msgFormsColUsed)},
 		},
 	}
 	var (
@@ -96,7 +129,7 @@ func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.
 				withUnread++
 			}
 		}
-		last := "Never"
+		last := l.T(msgFormsNever)
 		if fa.ok {
 			anyCapped = anyCapped || fa.capped
 			cur += int64(fa.sum(submissionDaysShown, formsListWindowDays))
@@ -110,33 +143,33 @@ func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.
 					latest = append(latest, latestRow{f, s})
 				}
 			}
-			last = a.lastOne(ctx, fs, f, fa, now)
+			last = a.lastOne(l, ctx, fs, f, fa, now)
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: f.Name, Cells: []ui.Cell{
 			{Text: f.Name, Link: a.adminPath + "/forms/design/" + id, Sub: f.Slug},
-			{Badge: formStatusBadge(f.Status)},
+			{Badge: formStatusBadge(l, f.Status)},
 			{Text: strconv.Itoa(len(f.Fields))},
 			a.recentCell(fa),
-			a.unreadCell(f, unread, unreadErr),
+			a.unreadCell(l, f, unread, unreadErr),
 			{Text: last, Nowrap: true},
-			a.usedOnCell(ctx, f, usage, usageOK),
+			a.usedOnCell(l, ctx, f, usage, usageOK),
 		}, Actions: []ui.Action{
-			{Label: "Submissions", Href: a.tabURL(f.ID, "", "", 1, "")},
-			{Label: "Share and embed", Href: a.adminPath + "/forms/design/" + id + "/share"},
-			{Label: "Edit", Href: a.adminPath + "/forms/design/" + id},
-			{Label: "Delete", Href: a.adminPath + "/forms/delete/" + id, Post: a.adminPath + "/forms/delete/" + id, Danger: true, ConfirmLabel: "Delete form",
-				Confirm: "The form " + f.Name + " and all of its submissions are deleted. Pages that embed it stop showing it."},
+			{Label: l.T(msgFormsSubmissions), Href: a.tabURL(f.ID, "", "", 1, "")},
+			{Label: l.T(msgFormsShareEmbed), Href: a.adminPath + "/forms/design/" + id + "/share"},
+			{Label: l.T(msgCommonEdit), Href: a.adminPath + "/forms/design/" + id},
+			{Label: l.T(msgCommonDelete), Href: a.adminPath + "/forms/delete/" + id, Post: a.adminPath + "/forms/delete/" + id, Danger: true, ConfirmLabel: l.T(msgFormsDeleteForm),
+				Confirm: l.T(msgFormsDeleteRowConfirm, i18n.A("name", f.Name))},
 		}})
 	}
 
-	subsStat := ui.Stat{Label: "Submissions, 30 days", Value: fmtNum(cur)}
+	subsStat := ui.Stat{Label: l.T(msgFormsRecent), Value: fmtNum(cur)}
 	if anyCapped {
 		subsStat.Value += "+"
-		subsStat.Note = "Counted from the newest " + fmtNum(submissionTrackerCap) + " per form"
+		subsStat.Note = l.T(msgFormsCountedFrom, i18n.A("n", fmtNum(submissionTrackerCap)))
 	} else if ch := ui.StatChangeOf(cur, prev, fmtNum); ch != nil {
 		subsStat.Change = ch
 	}
-	trendStat := ui.Stat{Label: "Last 14 days", Spark: ui.SparkOf(trend)}
+	trendStat := ui.Stat{Label: l.T(msgFormsLast14), Spark: ui.SparkOf(trend)}
 	if trendStat.Spark == nil {
 		trendStat.Value = "0"
 	}
@@ -145,12 +178,12 @@ func (a *Admin) buildFormsList(ctx context.Context, fs FormStore, forms []*form.
 		Table:    t,
 		Stats: []ui.Stat{
 			subsStat,
-			{Label: "Unread", Value: fmtNum(unreadTotal), Note: "across " + strconv.Itoa(withUnread) + " " + plural(withUnread, "form", "forms")},
-			{Label: "Spam caught", Value: fmtNum(spam), Note: "never reached your inbox"},
-			{Label: "Active forms", Value: strconv.Itoa(active), Note: "of " + strconv.Itoa(len(forms))},
+			{Label: l.T(msgFormsUnread), Value: fmtNum(unreadTotal), Note: l.Plural(msgFormsAcrossForms, withUnread)},
+			{Label: l.T(msgFormsSpamCaught), Value: fmtNum(spam), Note: l.T(msgFormsSpamNote)},
+			{Label: l.T(msgFormsActiveForms), Value: strconv.Itoa(active), Note: l.T(msgFormsOfTotal, i18n.A("n", strconv.Itoa(len(forms))))},
 			trendStat,
 		},
-		Latest: a.latestTable(latest, now, loc),
+		Latest: a.latestTable(l, latest, now, loc),
 	}
 	return d
 }
@@ -183,12 +216,12 @@ func (a *Admin) formUnread(ctx context.Context, fs FormStore, f *form.Form) (int
 
 // lastOne words when the form last heard from a visitor. The scan covers 60
 // days; a form quiet for longer asks the store for its newest row.
-func (a *Admin) lastOne(ctx context.Context, fs FormStore, f *form.Form, fa formActivity, now time.Time) string {
+func (a *Admin) lastOne(l i18n.Localizer, ctx context.Context, fs FormStore, f *form.Form, fa formActivity, now time.Time) string {
 	if len(fa.subs) > 0 {
 		return relTime(now, fa.subs[0].CreatedAt)
 	}
 	if fa.total == 0 {
-		return "Never"
+		return l.T(msgFormsNever)
 	}
 	rows, _, err := fs.ListSubmissions(ctx, f.ID, &form.ListSubmissionsParams{Limit: 1})
 	if err != nil || len(rows) == 0 {
@@ -216,26 +249,26 @@ func (a *Admin) recentCell(fa formActivity) ui.Cell {
 }
 
 // unreadCell is a link to the form's unread submissions, plain 0 when none.
-func (a *Admin) unreadCell(f *form.Form, n int, err error) ui.Cell {
+func (a *Admin) unreadCell(l i18n.Localizer, f *form.Form, n int, err error) ui.Cell {
 	switch {
 	case err != nil:
 		return ui.Cell{Text: "—"}
 	case n == 0:
 		return ui.Cell{Text: "0"}
 	}
-	return ui.Cell{Text: strconv.Itoa(n) + " unread", Link: a.tabURL(f.ID, "", form.SubmissionStatusNew, 1, "")}
+	return ui.Cell{Text: l.T(msgFormsNUnread, i18n.A("n", strconv.Itoa(n))), Link: a.tabURL(f.ID, "", form.SubmissionStatusNew, 1, "")}
 }
 
 // usedOnCell counts where the form is placed, with the first place beneath.
-func (a *Admin) usedOnCell(ctx context.Context, f *form.Form, usage map[string][]entity.FormPlacement, ok bool) ui.Cell {
+func (a *Admin) usedOnCell(l i18n.Localizer, ctx context.Context, f *form.Form, usage map[string][]entity.FormPlacement, ok bool) ui.Cell {
 	if !ok {
 		return ui.Cell{Text: "—"}
 	}
 	ps := usage[f.Slug]
 	if len(ps) == 0 {
-		return ui.Cell{Text: notPlaced}
+		return ui.Cell{Text: l.T(msgFormsNotPlaced)}
 	}
-	return ui.Cell{Text: strconv.Itoa(len(ps)) + " " + plural(len(ps), "place", "places"), Sub: a.firstPlace(ctx, ps)}
+	return ui.Cell{Text: l.Plural(msgFormsNPlaces, len(ps)), Sub: a.firstPlace(ctx, ps)}
 }
 
 // firstPlace names one place of a form: the path of a published page, else an
@@ -283,14 +316,14 @@ type latestRow struct {
 
 // latestTable lists the newest submissions across forms: who, which form, the
 // message, and when. A row opens the submission in its form's Submissions tab.
-func (a *Admin) latestTable(rows []latestRow, now time.Time, loc *time.Location) ui.Table {
+func (a *Admin) latestTable(l i18n.Localizer, rows []latestRow, now time.Time, loc *time.Location) ui.Table {
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].sub.CreatedAt.After(rows[j].sub.CreatedAt) })
 	rows = rows[:min(len(rows), formsListLatest)]
 	t := ui.Table{
-		ID: "forms-latest", Caption: "Latest submissions, all forms",
+		ID: "forms-latest", Caption: l.T(msgFormsLatest),
 		Columns: []ui.Col{
-			{Key: "from", Label: "From", Role: "title"}, {Key: "form", Label: "Form"},
-			{Key: "message", Label: "Message", WideOnly: true}, {Key: "received", Label: "Received", Align: "right"},
+			{Key: "from", Label: l.T(msgFormsColFrom), Role: "title"}, {Key: "form", Label: l.T(msgFormsForm)},
+			{Key: "message", Label: l.T(msgFormsColMessage), WideOnly: true}, {Key: "received", Label: l.T(msgFormsColReceived), Align: "right"},
 		},
 	}
 	for _, r := range rows {
@@ -302,9 +335,9 @@ func (a *Admin) latestTable(rows []latestRow, now time.Time, loc *time.Location)
 		}
 		cell := ui.Cell{Text: from, Link: a.tabURL(r.form.ID, "", "", 1, id), Sub: sub}
 		if r.sub.Status == form.SubmissionStatusNew {
-			cell.Tag = &ui.Badge{Label: "New", Kind: "info"}
+			cell.Tag = &ui.Badge{Label: l.T(msgFormsNewBadge), Kind: "info"}
 		}
-		t.Rows = append(t.Rows, ui.Row{ID: id, Label: "submission from " + from, Cells: []ui.Cell{
+		t.Rows = append(t.Rows, ui.Row{ID: id, Label: l.T(msgFormsRowFrom, i18n.A("name", from)), Cells: []ui.Cell{
 			cell,
 			{Text: r.form.Name},
 			{Text: submissionExcerpt(r.form, r.sub), Clip: true},

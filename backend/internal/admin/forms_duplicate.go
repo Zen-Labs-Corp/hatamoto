@@ -7,11 +7,23 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const (
 	formNameMaxRunes = 120
 	formSlugTries    = 20
+)
+
+// Admin text of the form duplicate answers.
+var (
+	msgFormsDupSlugInvalid = i18n.AM("admin.forms.dup_slug_invalid", "The identifier can use lower-case letters, digits and dashes, up to 90 characters. Nothing was duplicated.")
+	msgFormsDupFail        = i18n.AM("admin.forms.dup_fail", "The form could not be duplicated.")
+	msgFormsDupSlugTaken   = i18n.AM("admin.forms.dup_slug_taken", "Another form already uses the identifier {slug}. Nothing was duplicated.")
+	msgFormsDupTitle       = i18n.AM("admin.forms.dup_title", "Could not duplicate")
+	msgFormsDupNoSlug      = i18n.AM("admin.forms.dup_no_slug", "No free identifier was found for the copy. Rename a form and try again.")
+	msgFormsDupPauseFail   = i18n.AM("admin.forms.dup_pause_fail", "The copy was made but could not be paused.")
+	msgFormsDuplicated     = i18n.AM("admin.forms.duplicated", "Form duplicated. The copy is paused.")
 )
 
 // handleFormDuplicate copies a form's fields and settings into a new paused
@@ -23,6 +35,7 @@ func (a *Admin) handleFormDuplicate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	name := []rune("Copy of " + cur.Name)
 	if len(name) > formNameMaxRunes {
 		name = name[:formNameMaxRunes]
@@ -32,7 +45,7 @@ func (a *Admin) handleFormDuplicate(w http.ResponseWriter, r *http.Request) {
 	base := slugifyName(string(name))
 	if want := strings.TrimSpace(r.FormValue("slug")); want != "" {
 		if slugifyName(want) != want || len(want) > 90 {
-			a.SetFlash(w, r, "error", "The identifier can use lower-case letters, digits and dashes, up to 90 characters. Nothing was duplicated.")
+			a.SetFlash(w, r, "error", l.T(msgFormsDupSlugInvalid))
 			Redirect(w, r, settingsTab)
 			return
 		}
@@ -59,26 +72,26 @@ func (a *Admin) handleFormDuplicate(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, form.ErrSlugAlreadyExists):
 		default:
 			a.logger().Error("duplicate form failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be duplicated.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsDupFail)
 			return
 		}
 	}
 	if copied == nil && tries == 1 {
-		a.SetFlash(w, r, "error", "Another form already uses the identifier "+base+". Nothing was duplicated.")
+		a.SetFlash(w, r, "error", l.T(msgFormsDupSlugTaken, i18n.A("slug", base)))
 		Redirect(w, r, settingsTab)
 		return
 	}
 	if copied == nil {
-		a.Error(w, r, http.StatusConflict, "Could not duplicate", "No free identifier was found for the copy. Rename a form and try again.")
+		a.errorT(w, r, http.StatusConflict, msgFormsDupTitle, msgFormsDupNoSlug)
 		return
 	}
 	paused := form.StatusInactive
 	if _, err := a.deps.Growth.Forms.UpdateForm(r.Context(), copied.ID, &form.UpdateFormInput{Status: &paused}); err != nil {
 		a.logger().Error("pause duplicated form failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The copy was made but could not be paused.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsDupPauseFail)
 		return
 	}
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", "Form duplicated. The copy is paused.")
+	a.SetFlash(w, r, "success", l.T(msgFormsDuplicated))
 	Redirect(w, r, a.adminPath+"/forms/design/"+copied.ID.String()+"/settings")
 }

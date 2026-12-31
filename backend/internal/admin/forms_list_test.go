@@ -61,7 +61,7 @@ func TestBuildFormsList(t *testing.T) {
 		t.Errorf("Contact row = %q", c)
 	}
 	q := rows["Quiet"]
-	if q[3] != "0" || q[4] != "0" || q[5] != "Never" || q[6] != notPlaced {
+	if q[3] != "0" || q[4] != "0" || q[5] != "Never" || q[6] != "Not placed" {
 		t.Errorf("Quiet row = %q", q)
 	}
 
