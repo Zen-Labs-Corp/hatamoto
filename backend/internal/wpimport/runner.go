@@ -311,7 +311,9 @@ type Runner struct {
 	// other run of the source completed. Both are set by loadSettingPrints; a
 	// nil map lets every setting be written (tests that run one phase).
 	settingPrints map[string]string
-	firstImport   bool
+	// ledgerBroken is set once a ledger write failed and the run was marked not undoable.
+	ledgerBroken bool
+	firstImport  bool
 }
 
 // NewRunner prepares a run over dump.
