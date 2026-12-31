@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/historyrestore"
 	"hatamoto.dev/core/internal/i18n"
 )
 
@@ -62,22 +63,25 @@ var (
 	msgHistoryThingOtherPlain     = i18n.AM("admin.history.thing_other_plain", "{kind} {verb}")
 	msgHistoryAndMore             = i18n.AP("admin.history.and_more", "{change} and {n} more", "one", "{change} and {n} more")
 
-	msgHistoryChipFrom   = i18n.AM("admin.history.chip_from", "From {date}")
-	msgHistoryChipTo     = i18n.AM("admin.history.chip_to", "To {date}")
-	msgHistoryEmpty      = i18n.AM("admin.history.empty", "No changes yet")
-	msgHistoryEmptyBody  = i18n.AM("admin.history.empty_body", "Published changes to content, menus, settings and more appear here.")
-	msgHistoryNoMatch    = i18n.AM("admin.history.no_match", "No matching changes")
-	msgHistoryNoMatchBod = i18n.AM("admin.history.no_match_body", "Try another kind or a wider date range.")
-	msgHistoryNotRecord  = i18n.AM("admin.history.not_recorded", "Not recorded")
-	msgHistoryUnknownUsr = i18n.AM("admin.history.unknown_user", "Unknown user")
-	msgHistoryFrom       = i18n.AM("admin.history.from", "From")
-	msgHistoryTo         = i18n.AM("admin.history.to", "To")
-	msgHistoryColWhen    = i18n.AM("admin.history.col_when", "When")
-	msgHistoryColChange  = i18n.AM("admin.history.col_change", "Change")
-	msgHistoryColBy      = i18n.AM("admin.history.col_by", "By")
-	msgHistoryRowLabel   = i18n.AM("admin.history.row_label", "{change} at {when}")
-	msgHistoryViewHere   = i18n.AM("admin.history.view_here", "View site here")
-	msgHistoryViewAria   = i18n.AM("admin.history.view_here_aria", "View site here, {when} (opens in a new tab)")
+	msgHistoryChipFrom    = i18n.AM("admin.history.chip_from", "From {date}")
+	msgHistoryChipTo      = i18n.AM("admin.history.chip_to", "To {date}")
+	msgHistoryChipObject  = i18n.AM("admin.history.chip_object", "Only this object")
+	msgHistoryRestore     = i18n.AM("admin.history.restore", "Restore this state")
+	msgHistoryRestoreAria = i18n.AM("admin.history.restore_aria", "Restore {change} as of {when}")
+	msgHistoryEmpty       = i18n.AM("admin.history.empty", "No changes yet")
+	msgHistoryEmptyBody   = i18n.AM("admin.history.empty_body", "Published changes to content, menus, settings and more appear here.")
+	msgHistoryNoMatch     = i18n.AM("admin.history.no_match", "No matching changes")
+	msgHistoryNoMatchBod  = i18n.AM("admin.history.no_match_body", "Try another kind or a wider date range.")
+	msgHistoryNotRecord   = i18n.AM("admin.history.not_recorded", "Not recorded")
+	msgHistoryUnknownUsr  = i18n.AM("admin.history.unknown_user", "Unknown user")
+	msgHistoryFrom        = i18n.AM("admin.history.from", "From")
+	msgHistoryTo          = i18n.AM("admin.history.to", "To")
+	msgHistoryColWhen     = i18n.AM("admin.history.col_when", "When")
+	msgHistoryColChange   = i18n.AM("admin.history.col_change", "Change")
+	msgHistoryColBy       = i18n.AM("admin.history.col_by", "By")
+	msgHistoryRowLabel    = i18n.AM("admin.history.row_label", "{change} at {when}")
+	msgHistoryViewHere    = i18n.AM("admin.history.view_here", "View site here")
+	msgHistoryViewAria    = i18n.AM("admin.history.view_here_aria", "View site here, {when} (opens in a new tab)")
 )
 
 // historyKinds are the kind filter's groups, in the order shown (Label is a catalog id).
@@ -180,7 +184,8 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 	if fromDay != "" && toDay != "" && fromDay > toDay {
 		fromDay, toDay = toDay, fromDay
 	}
-	tq := history.TimelineQuery{Kinds: kinds, Before: history.DecodeCursor(qv.Get("before")), Limit: historyPer}
+	object := qv.Get("object")
+	tq := history.TimelineQuery{Kinds: kinds, Object: object, Before: history.DecodeCursor(qv.Get("before")), Limit: historyPer}
 	if t, ok := parseDay(fromDay, loc); ok {
 		tq.From = t
 	}
@@ -201,7 +206,7 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	params := url.Values{}
-	for k, v := range map[string]string{"kind": kind, "from": fromDay, "to": toDay} {
+	for k, v := range map[string]string{"kind": kind, "from": fromDay, "to": toDay, "object": object} {
 		if v != "" {
 			params.Set(k, v)
 		}
@@ -220,6 +225,9 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 		return a.adminPath + historyRel + "?" + p.Encode()
 	}
 	var chips []ui.Chip
+	if object != "" {
+		chips = append(chips, ui.Chip{Label: l.T(msgHistoryChipObject), RemoveHref: href("object")})
+	}
 	if t, ok := parseDay(fromDay, loc); ok {
 		chips = append(chips, ui.Chip{Label: l.T(msgHistoryChipFrom, i18n.A("date", fmtDate(t))), RemoveHref: href("from")})
 	}
@@ -257,7 +265,7 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 			{Name: "from", Label: l.T(msgHistoryFrom), Input: "date", Value: fromDay},
 			{Name: "to", Label: l.T(msgHistoryTo), Input: "date", Value: toDay},
 		},
-		Chips: chips, ClearHref: href("kind", "from", "to"),
+		Chips: chips, ClearHref: href("kind", "from", "to", "object"),
 		OOB:     "#history-older",
 		Columns: []ui.Col{{Key: "when", Label: l.T(msgHistoryColWhen)}, {Key: "change", Label: l.T(msgHistoryColChange)}, {Key: "by", Label: l.T(msgHistoryColBy)}},
 		Empty:   empty,
@@ -273,6 +281,9 @@ func (a *Admin) handleHistory(w http.ResponseWriter, r *http.Request) {
 			if next := a.historyNext(ctx, c, nextMemo); next != "" {
 				row.Actions = []ui.Action{{Label: l.T(msgHistoryViewHere), Href: a.deps.AsOfLink(c.At, next), Button: true, NewTab: true, AriaLabel: l.T(msgHistoryViewAria, i18n.A("when", when))}}
 			}
+		}
+		if act, ok := a.restoreAction(ctx, l, c, when, text); ok {
+			row.Actions = append(row.Actions, act)
 		}
 		t.Rows = append(t.Rows, row)
 	}
@@ -323,4 +334,27 @@ func (a *Admin) historyNext(ctx context.Context, c history.Change, memo map[stri
 	}
 	memo[c.ObjectID] = p
 	return p
+}
+
+// restoreAction is the "Restore this state" button of a row; ok is false when the row offers none:
+// no restore service, a kind that has its own tools, the removal of a standalone object (a menu item's
+// removal restores its menu) or a role that may not change that kind.
+func (a *Admin) restoreAction(ctx context.Context, l i18n.Localizer, c history.Change, when, text string) (ui.Action, bool) {
+	if a.deps.HistoryRestore == nil || !historyrestore.Restorable(c.Kind) {
+		return ui.Action{}, false
+	}
+	kind, object := c.Kind, c.ObjectID
+	if c.Kind == history.KindMenuItem {
+		if c.Parent == "" {
+			return ui.Action{}, false
+		}
+		kind, object = history.KindMenu, c.Parent
+	} else if c.Verb == history.VerbRemoved {
+		return ui.Action{}, false
+	}
+	if act, _ := kindAction(kind); !a.can(ctx, act) {
+		return ui.Action{}, false
+	}
+	return ui.Action{Label: l.T(msgHistoryRestore), Href: a.restoreHref(kind, object, c.At), Button: true,
+		AriaLabel: l.T(msgHistoryRestoreAria, i18n.A("change", text), i18n.A("when", when))}, true
 }
