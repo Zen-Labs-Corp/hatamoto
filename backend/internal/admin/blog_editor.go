@@ -75,6 +75,26 @@ var (
 	msgBlogPostNotFoundBody = i18n.AM("admin.blog.post_not_found_body", "That post does not exist or was deleted.")
 )
 
+// Admin text of the blog editor's JSON replies (the editor script shows them).
+var (
+	msgBlogLinksUnavailable   = i18n.AM("admin.blog.links_unavailable", "Link suggestions are not available.")
+	msgBlogLinkPostNotFound   = i18n.AM("admin.blog.link_post_not_found", "Post not found.")
+	msgBlogLinksTooLarge      = i18n.AM("admin.blog.links_too_large", "The post is too large to scan.")
+	msgBlogLinksFail          = i18n.AM("admin.blog.links_fail", "Link suggestions could not be loaded.")
+	msgBlogLinkChoose         = i18n.AM("admin.blog.link_choose", "Choose a suggestion to insert.")
+	msgBlogLinkFail           = i18n.AM("admin.blog.link_fail", "The link could not be inserted.")
+	msgBlogSkipLinked         = i18n.AM("admin.blog.skip_linked", "Already linked")
+	msgBlogSkipNoMatch        = i18n.AM("admin.blog.skip_no_match", "Phrase not found")
+	msgBlogSkipHeading        = i18n.AM("admin.blog.skip_heading", "Only in a heading")
+	msgBlogSkipCode           = i18n.AM("admin.blog.skip_code", "Only in code")
+	msgBlogSkipBlocked        = i18n.AM("admin.blog.skip_blocked", "Cannot be linked")
+	msgBlogAutosaveNoPost     = i18n.AM("admin.blog.autosave_no_post", "This post does not exist.")
+	msgBlogAutosaveTypeFail   = i18n.AM("admin.blog.autosave_type_fail", "The post type could not be loaded.")
+	msgBlogAutosaveNotPost    = i18n.AM("admin.blog.autosave_not_post", "This is not a post.")
+	msgBlogAutosaveDraftsOnly = i18n.AM("admin.blog.autosave_drafts_only", "Only drafts autosave. Use Update to save this post.")
+	msgBlogAutosaveFail       = i18n.AM("admin.blog.autosave_fail", "The draft could not be saved.")
+)
+
 // linkSuggestionJSON is one row of the editor's link suggestions panel.
 type linkSuggestionJSON struct {
 	Target     string `json:"target"`
@@ -85,45 +105,45 @@ type linkSuggestionJSON struct {
 	Reason     string `json:"reason,omitempty"`
 }
 
-// linkSkipText says why a suggestion cannot be inserted, in the editor's words.
-func linkSkipText(reason string) string {
+// linkSkipText says why a suggestion cannot be inserted, in l's language.
+func linkSkipText(l i18n.Localizer, reason string) string {
 	switch reason {
 	case "":
 		return ""
 	case "already_linked":
-		return "Already linked"
+		return l.T(msgBlogSkipLinked)
 	case "no_match":
-		return "Phrase not found"
+		return l.T(msgBlogSkipNoMatch)
 	case "in_heading":
-		return "Only in a heading"
+		return l.T(msgBlogSkipHeading)
 	case "in_code":
-		return "Only in code"
+		return l.T(msgBlogSkipCode)
 	case "excluded_schema", "not_linkable":
-		return "Cannot be linked"
+		return l.T(msgBlogSkipBlocked)
 	}
 	return strings.ReplaceAll(reason, "_", " ")
 }
 
 // blogLinkSource loads the post and reads the live content field for the link endpoints.
-func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request) (*entity.Entity, string, LinkingStore, bool) {
+func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request, l i18n.Localizer) (*entity.Entity, string, LinkingStore, bool) {
 	ls := a.deps.Growth.Linking
 	if ls == nil {
-		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Link suggestions are not available."})
+		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": l.T(msgBlogLinksUnavailable)})
 		return nil, "", nil, false
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": "Post not found."})
+		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": l.T(msgBlogLinkPostNotFound)})
 		return nil, "", nil, false
 	}
 	e, err := a.deps.Content.Entities.GetEntity(r.Context(), id)
 	if err != nil || e == nil {
-		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": "Post not found."})
+		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": l.T(msgBlogLinkPostNotFound)})
 		return nil, "", nil, false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxLiveContent)
 	if err := r.ParseForm(); err != nil {
-		a.writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "The post is too large to scan."})
+		a.writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": l.T(msgBlogLinksTooLarge)})
 		return nil, "", nil, false
 	}
 	return e, r.PostFormValue("content"), ls, true
@@ -132,14 +152,15 @@ func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request) (*entity.
 // handleBlogLinkSuggest lists the link rules that match the editor's live
 // content (unsaved edits count), insertable ones first.
 func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
-	e, html, ls, ok := a.blogLinkSource(w, r)
+	l := a.requestLocalizer(r)
+	e, html, ls, ok := a.blogLinkSource(w, r, l)
 	if !ok {
 		return
 	}
 	list, err := ls.SuggestIn(r.Context(), e.ID, html)
 	if err != nil {
 		a.logger().Error("editor link suggestions failed", "err", err, "entity", e.ID)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Link suggestions could not be loaded."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": l.T(msgBlogLinksFail)})
 		return
 	}
 	out := make([]linkSuggestionJSON, 0, len(list))
@@ -160,7 +181,7 @@ func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
 			}
 			paths[s.TargetEntityID] = u
 		}
-		out = append(out, linkSuggestionJSON{Target: s.TargetEntityID.String(), TargetName: s.TargetName, Anchor: s.AnchorPhrase, URL: u, Insertable: s.Status == "insertable", Reason: linkSkipText(s.SkipReason)})
+		out = append(out, linkSuggestionJSON{Target: s.TargetEntityID.String(), TargetName: s.TargetName, Anchor: s.AnchorPhrase, URL: u, Insertable: s.Status == "insertable", Reason: linkSkipText(l, s.SkipReason)})
 	}
 	slices.SortStableFunc(out, func(x, y linkSuggestionJSON) int {
 		if x.Insertable != y.Insertable {
@@ -177,24 +198,25 @@ func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
 // handleBlogLinkInsert links one suggested phrase in the live content and
 // answers the new html; the editor applies it and saves it with the post.
 func (a *Admin) handleBlogLinkInsert(w http.ResponseWriter, r *http.Request) {
-	src, html, ls, ok := a.blogLinkSource(w, r)
+	l := a.requestLocalizer(r)
+	src, html, ls, ok := a.blogLinkSource(w, r, l)
 	if !ok {
 		return
 	}
 	target, err := uuid.Parse(r.PostFormValue("target"))
 	anchor := strings.TrimSpace(r.PostFormValue("anchor"))
 	if err != nil || anchor == "" {
-		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Choose a suggestion to insert."})
+		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": l.T(msgBlogLinkChoose)})
 		return
 	}
 	out, res, err := ls.WrapIn(r.Context(), target, anchor, html)
 	if err != nil {
 		a.logger().Error("editor link insert failed", "err", err, "target", target)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "The link could not be inserted."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": l.T(msgBlogLinkFail)})
 		return
 	}
 	if !res.Inserted {
-		a.writeJSON(w, http.StatusOK, map[string]any{"inserted": false, "reason": linkSkipText(res.SkipReason)})
+		a.writeJSON(w, http.StatusOK, map[string]any{"inserted": false, "reason": linkSkipText(l, res.SkipReason)})
 		return
 	}
 	a.audit(r, AuditEntityLinksInserted, src.ID.String(), map[string]any{"count": 1})
@@ -865,36 +887,37 @@ type autosaveReply struct {
 // scheduled posts are never touched here: they change only on "Update", and the
 // server keeps a recovery copy per user instead (recovery_handlers.go).
 func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	reply := func(status int, v autosaveReply) { a.writeJSON(w, status, v) }
 	id, ok := uuidParam(r, "id")
 	c := a.deps.Content
 	if !ok || c.Entities == nil {
-		reply(http.StatusNotFound, autosaveReply{Error: "This post does not exist."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNoPost)})
 		return
 	}
 	e, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil {
-		reply(http.StatusNotFound, autosaveReply{Error: "This post does not exist."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNoPost)})
 		return
 	}
 	sc := e.Schema
 	if sc == nil {
 		if sc, err = c.Entities.GetSchema(r.Context(), e.SchemaID); err != nil {
-			reply(http.StatusInternalServerError, autosaveReply{Error: "The post type could not be loaded."})
+			reply(http.StatusInternalServerError, autosaveReply{Error: l.T(msgBlogAutosaveTypeFail)})
 			return
 		}
 	}
 	if !blogEditorFor(sc) {
-		reply(http.StatusNotFound, autosaveReply{Error: "This is not a post."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNotPost)})
 		return
 	}
 	if e.Status != entity.StatusDraft {
-		reply(http.StatusConflict, autosaveReply{Version: e.Version, Error: "Only drafts autosave. Use Update to save this post."})
+		reply(http.StatusConflict, autosaveReply{Version: e.Version, Error: l.T(msgBlogAutosaveDraftsOnly)})
 		return
 	}
 	_ = r.ParseForm()
 	if posted, _ := strconv.Atoi(r.PostFormValue("version")); posted != e.Version {
-		reply(http.StatusConflict, autosaveReply{Conflict: true, Version: e.Version, Error: staleMessage(posted, e.Version)})
+		reply(http.StatusConflict, autosaveReply{Conflict: true, Version: e.Version, Error: staleMessageT(l, posted, e.Version)})
 		return
 	}
 	attrs := attrsMap(e.Attributes)
@@ -940,7 +963,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrNotAllowed) {
-			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(a.requestLocalizer(r), err)})
+			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(l, err)})
 			return
 		}
 		if errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrRejectedByPlugin) {
@@ -948,7 +971,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Error("blog autosave failed", "err", err)
-		reply(http.StatusInternalServerError, autosaveReply{Version: e.Version, Error: "The draft could not be saved."})
+		reply(http.StatusInternalServerError, autosaveReply{Version: e.Version, Error: l.T(msgBlogAutosaveFail)})
 		return
 	}
 	if updated.TookOwnership {

@@ -17,6 +17,8 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/jsonx"
+	linkingv2 "hatamoto.dev/core/internal/linking/v2"
 )
 
 func TestBlogEditorFollowUpsFollowUserLanguage(t *testing.T) {
@@ -290,4 +292,113 @@ func newBlogRigPublishedBody(t *testing.T, status int) string {
 	r.a.deps.Content.Crawlers = fakeCrawlers{agents.EntityActivityData{Exists: true, Last: map[string]agents.LastFetch{"gptbot": {At: t0, Status: &status}}}}
 	r.ents.UpdateEntityStatus(context.Background(), r.ent.ID, nil, entity.StatusPublished)
 	return r.get(t, "owner-token", r.path(), "")
+}
+
+func TestBlogEditorJSONFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+
+	jsonField := func(t *testing.T, rec *httptest.ResponseRecorder, key string) string {
+		t.Helper()
+		var m map[string]any
+		if err := jsonx.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+			t.Fatalf("not JSON: %s", rec.Body.String())
+		}
+		s, _ := m[key].(string)
+		return s
+	}
+
+	t.Run("link suggestions", func(t *testing.T) {
+		t.Parallel()
+		r := newBlogRig(t)
+		pseudoDefault(t, r.rig)
+		fl := newFakeLinking()
+		r.a.deps.Growth.Linking = fl
+		target := fid(11)
+		fl.names[r.ent.ID] = "Go servers"
+		fl.sugg = []linkingv2.Suggestion{{TargetEntityID: target, TargetName: "Alpha service", AnchorPhrase: "already", URL: "/x", Status: "skipped", SkipReason: "already_linked"}}
+		rec := r.post(r.path()+"/links/suggest", url.Values{"content": {"<p>Go is live</p>"}})
+		var got struct {
+			Suggestions []linkSuggestionJSON `json:"suggestions"`
+		}
+		if rec.Code != 200 || jsonx.Unmarshal(rec.Body.Bytes(), &got) != nil || len(got.Suggestions) != 1 || got.Suggestions[0].Reason != P("Already linked") {
+			t.Errorf("skip reason: %d %s", rec.Code, rec.Body.String())
+		}
+		rec = r.post(r.path()+"/links/insert", url.Values{"content": {"<p>nothing here</p>"}, "target": {target.String()}, "anchor": {"Go"}})
+		if got := jsonField(t, rec, "reason"); got != P("Phrase not found") {
+			t.Errorf("no match reason = %q", got)
+		}
+		rec = r.post(r.path()+"/links/insert", url.Values{"content": {"x"}, "target": {"nope"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 400 || got != P("Choose a suggestion to insert.") {
+			t.Errorf("choose: %d %q", rec.Code, got)
+		}
+		rec = r.post("/admin/entities/"+fid(999).String()+"/edit/links/suggest", url.Values{"content": {"x"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 404 || got != P("Post not found.") {
+			t.Errorf("unknown post: %d %q", rec.Code, got)
+		}
+		r.a.deps.Growth.Linking = nil
+		rec = r.post(r.path()+"/links/suggest", url.Values{"content": {"x"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 503 || got != P("Link suggestions are not available.") {
+			t.Errorf("no linking: %d %q", rec.Code, got)
+		}
+	})
+
+	t.Run("autosave", func(t *testing.T) {
+		t.Parallel()
+		r := newBlogRig(t)
+		pseudoDefault(t, r.rig)
+		rec := r.post(r.path()+"/autosave", url.Values{"version": {"99"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 409 || got != pl.T(msgEntitiesStale, i18n.A("current", "1"), i18n.A("posted", "99")) {
+			t.Errorf("stale: %d %q", rec.Code, got)
+		}
+		rec = r.post("/admin/entities/"+fid(14).String()+"/edit/autosave", url.Values{"version": {"1"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 404 || got != P("This is not a post.") {
+			t.Errorf("not a post: %d %q", rec.Code, got)
+		}
+		r.ents.UpdateEntityStatus(context.Background(), r.ent.ID, nil, entity.StatusPublished)
+		rec = r.post(r.path()+"/autosave", url.Values{"version": {"1"}})
+		if got := jsonField(t, rec, "error"); rec.Code != 409 || got != P("Only drafts autosave. Use Update to save this post.") {
+			t.Errorf("published: %d %q", rec.Code, got)
+		}
+	})
+
+	t.Run("texts read by id", func(t *testing.T) {
+		t.Parallel()
+		// These replies need a store or linker that fails mid-request, which no
+		// rig makes: pin the text each id gives under the pack.
+		for id, en := range map[string]string{
+			msgBlogLinksTooLarge:      "The post is too large to scan.",
+			msgBlogLinksFail:          "Link suggestions could not be loaded.",
+			msgBlogLinkFail:           "The link could not be inserted.",
+			msgBlogAutosaveNoPost:     "This post does not exist.",
+			msgBlogAutosaveTypeFail:   "The post type could not be loaded.",
+			msgBlogAutosaveFail:       "The draft could not be saved.",
+			msgBlogLinkPostNotFound:   "Post not found.",
+			msgBlogLinksUnavailable:   "Link suggestions are not available.",
+			msgBlogAutosaveNotPost:    "This is not a post.",
+			msgBlogAutosaveDraftsOnly: "Only drafts autosave. Use Update to save this post.",
+		} {
+			if got := pl.T(id); got != P(en) {
+				t.Errorf("%s = %q, want %q", id, got, P(en))
+			}
+		}
+		for code, en := range map[string]string{
+			"already_linked": "Already linked", "no_match": "Phrase not found", "in_heading": "Only in a heading",
+			"in_code": "Only in code", "excluded_schema": "Cannot be linked", "not_linkable": "Cannot be linked",
+		} {
+			if got := linkSkipText(pl, code); got != P(en) {
+				t.Errorf("linkSkipText(%q) = %q, want %q", code, got, P(en))
+			}
+			if got := linkSkipText(adminEnglish, code); got != en {
+				t.Errorf("English linkSkipText(%q) = %q", code, got)
+			}
+		}
+		if got := linkSkipText(pl, ""); got != "" {
+			t.Errorf("empty reason = %q", got)
+		}
+		if got := linkSkipText(pl, "some_code"); got != "some code" {
+			t.Errorf("unknown reason = %q", got)
+		}
+	})
 }

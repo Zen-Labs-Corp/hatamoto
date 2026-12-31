@@ -272,6 +272,26 @@
       "text": "Who can read this"
     },
     {
+      "id": "admin.blog.autosave_drafts_only",
+      "text": "Only drafts autosave. Use Update to save this post."
+    },
+    {
+      "id": "admin.blog.autosave_fail",
+      "text": "The draft could not be saved."
+    },
+    {
+      "id": "admin.blog.autosave_no_post",
+      "text": "This post does not exist."
+    },
+    {
+      "id": "admin.blog.autosave_not_post",
+      "text": "This is not a post."
+    },
+    {
+      "id": "admin.blog.autosave_type_fail",
+      "text": "The post type could not be loaded."
+    },
+    {
       "id": "admin.blog.back_posts",
       "text": "Back to posts"
     },
@@ -368,6 +388,30 @@
     {
       "id": "admin.blog.last_edited",
       "text": "Last edited by {name}"
+    },
+    {
+      "id": "admin.blog.link_choose",
+      "text": "Choose a suggestion to insert."
+    },
+    {
+      "id": "admin.blog.link_fail",
+      "text": "The link could not be inserted."
+    },
+    {
+      "id": "admin.blog.link_post_not_found",
+      "text": "Post not found."
+    },
+    {
+      "id": "admin.blog.links_fail",
+      "text": "Link suggestions could not be loaded."
+    },
+    {
+      "id": "admin.blog.links_too_large",
+      "text": "The post is too large to scan."
+    },
+    {
+      "id": "admin.blog.links_unavailable",
+      "text": "Link suggestions are not available."
     },
     {
       "id": "admin.blog.mobile",
@@ -484,6 +528,26 @@
     {
       "id": "admin.blog.settings",
       "text": "Settings"
+    },
+    {
+      "id": "admin.blog.skip_blocked",
+      "text": "Cannot be linked"
+    },
+    {
+      "id": "admin.blog.skip_code",
+      "text": "Only in code"
+    },
+    {
+      "id": "admin.blog.skip_heading",
+      "text": "Only in a heading"
+    },
+    {
+      "id": "admin.blog.skip_linked",
+      "text": "Already linked"
+    },
+    {
+      "id": "admin.blog.skip_no_match",
+      "text": "Phrase not found"
     },
     {
       "id": "admin.blog.slug_auto_help",
