@@ -350,6 +350,7 @@ func (r *Runner) upsertRule(ctx context.Context, rule RedirectRule, source, targ
 		if _, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &target, StatusCode: &rule.Code, IsActive: &rule.Enabled}); err != nil {
 			return "", err
 		}
+		r.ledger(ctx, LedgerEntry{Kind: LedgerRedirect, Target: id.String(), Action: ActionChanged, Label: source})
 		return outcomeUpdated, r.st.Put(ctx, r.run.ID, KindRedirectRule, source, id, desired)
 	}
 	live, err := r.livePathSet(ctx)
@@ -368,6 +369,7 @@ func (r *Runner) upsertRule(ctx context.Context, rule RedirectRule, source, targ
 	if err != nil {
 		return "", err
 	}
+	r.ledger(ctx, LedgerEntry{Kind: LedgerRedirect, Target: rd.ID.String(), Action: ActionCreated, Label: source})
 	return outcomeAdded, r.st.Put(ctx, r.run.ID, KindRedirectRule, source, rd.ID, desired)
 }
 
