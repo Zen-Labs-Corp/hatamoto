@@ -265,6 +265,24 @@ func TestPlanSite(t *testing.T) {
 	}
 }
 
+func TestPlanSiteKeys(t *testing.T) {
+	h := &fakeHistory{}
+	h.add(history.KindSiteConfig, "site", t0, t1, `{"company_name":"Old","tagline":"Old","timezone":"UTC","theme_extra":{}}`)
+	h.add(history.KindSiteConfig, "site", t1, time.Time{}, `{"company_name":"New","tagline":"New","timezone":"UTC","theme_extra":{}}`)
+	s := newService(h)
+	all := preview(t, s, history.KindSiteConfig, "site", t0)
+	if len(all.Items) != 2 {
+		t.Fatalf("nil Keys items = %+v, want two", all.Items)
+	}
+	p, err := s.Preview(context.Background(), Target{Kind: history.KindSiteConfig, Object: "site", At: t0, Keys: []string{"tagline"}}, user)
+	if err != nil {
+		t.Fatalf("Preview: %v", err)
+	}
+	if len(p.Items) != 1 || p.Items[0].Key != "tagline" {
+		t.Errorf("Keys=[tagline] items = %+v, want only tagline", p.Items)
+	}
+}
+
 func TestPlanTheme(t *testing.T) {
 	h := &fakeHistory{}
 	h.add(history.KindThemeSettings, "aurora", t0, t1, `{"theme":"aurora","settings":{"accent":"red","title":"x"}}`)

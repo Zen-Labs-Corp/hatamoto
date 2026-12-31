@@ -106,6 +106,10 @@ func (s *Service) Preview(ctx context.Context, t Target, user uuid.UUID) (*Previ
 	if p.Blocked != "" {
 		return p, nil
 	}
+	if len(t.Keys) > 0 {
+		p.Items = slices.DeleteFunc(p.Items, func(it Item) bool { return !slices.Contains(t.Keys, it.Key) })
+		p.NotRestored = slices.DeleteFunc(p.NotRestored, func(k string) bool { return !slices.Contains(t.Keys, k) })
+	}
 	if len(p.Items) == 0 {
 		return p, ErrNothing
 	}
