@@ -1,35 +1,35 @@
 {{template "layouts/editor" .}}
 {{define "modules"}}@hm/blogeditor @hm/seopanel @hm/repeater @hm/content @hm/editor/kit @hm/editor/blocks @hm/editor/slash @hm/editor/bubble @hm/editor/upload @hm/editor/paste @hm/editor/embed @hm/editor/longform @hm/editor/footnotes @hm/editor/mediablocks @hm/usageconfirm{{end}}
 {{define "scripts"}}sortablejs{{end}}
-{{define "editorbar"}}{{with .Data}}<a class="hm-editor-bar__back" href="{{.ListHref}}" aria-label="Back to posts">{{icon "chevron-left"}}</a>
-<nav class="hm-crumbs hm-editor-bar__crumbs" aria-label="Breadcrumb"><ol class="hm-crumbs__list"><li><a href="{{adminPath}}/entities">Content</a></li><li><a href="{{.ListHref}}">{{.SchemaName}}</a></li><li><span aria-current="page">{{or .Name (printf "Untitled %s" .Noun)}}</span></li></ol></nav>
+{{define "editorbar"}}{{with .Data}}<a class="hm-editor-bar__back" href="{{.ListHref}}" aria-label="{{tr $ "admin.blog.back_posts"}}">{{icon "chevron-left"}}</a>
+<nav class="hm-crumbs hm-editor-bar__crumbs" aria-label="{{tr $ "admin.chrome.breadcrumb"}}"><ol class="hm-crumbs__list"><li><a href="{{adminPath}}/entities">{{tr $ "admin.nav.content"}}</a></li><li><a href="{{.ListHref}}">{{.SchemaName}}</a></li><li><span aria-current="page">{{or .Name (tr $ "admin.blog.untitled" "noun" .Noun)}}</span></li></ol></nav>
 {{with .StatusBadge}}{{template "hm/badge" .}}{{end}}
-<span class="hm-editor-bar__state" data-hm-be-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (printf "Saved %s" .UpdatedAt))}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span><span class="hm-visually-hidden" role="status" aria-live="polite" data-hm-be-notice></span>
+<span class="hm-editor-bar__state" data-hm-be-status>{{if .UpdatedAt}}{{template "hm/savestate" (dict "State" "saved" "Text" (tr $ "admin.entities.saved_when" "when" .UpdatedAt))}}{{else}}{{template "hm/savestate" (dict "State" "idle" "Text" "")}}{{end}}</span><span class="hm-visually-hidden" role="status" aria-live="polite" data-hm-be-notice></span>
 <span class="hm-editor-bar__spacer"></span>
 <span class="hm-be__tools hm-row" hidden data-hm-be-tools>
-<span class="hm-be__bar-settings" hidden data-hm-be-drawer-js>{{template "hm/button" (dict "Label" "Settings" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-settings" ""))}}</span>
-{{template "hm/button" (dict "Label" "Focus" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-focus" "" "aria-pressed" "false"))}}
-{{template "hm/button" (dict "Label" "Toolbar" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-toolbar" "" "aria-pressed" "true" "title" "Show or hide the formatting toolbar (Alt+Shift+T)"))}}
-{{if .CanPreview}}{{template "hm/button" (dict "Label" "Preview" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-preview-toggle" "" "aria-haspopup" "dialog"))}}{{end}}
-{{if and (not .Published) (not .HidePublish)}}{{template "hm/button" (dict "Label" "Schedule" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-schedule" ""))}}{{end}}
+<span class="hm-be__bar-settings" hidden data-hm-be-drawer-js>{{template "hm/button" (dict "Label" (tr $ "admin.blog.settings") "Variant" "ghost" "Attrs" (attrmap "data-hm-be-settings" ""))}}</span>
+{{template "hm/button" (dict "Label" (tr $ "admin.blog.focus") "Variant" "ghost" "Attrs" (attrmap "data-hm-be-focus" "" "aria-pressed" "false"))}}
+{{template "hm/button" (dict "Label" (tr $ "admin.blog.toolbar") "Variant" "ghost" "Attrs" (attrmap "data-hm-be-toolbar" "" "aria-pressed" "true" "title" (tr $ "admin.blog.toolbar_title")))}}
+{{if .CanPreview}}{{template "hm/button" (dict "Label" (tr $ "admin.common.preview") "Variant" "ghost" "Attrs" (attrmap "data-hm-be-preview-toggle" "" "aria-haspopup" "dialog"))}}{{end}}
+{{if and (not .Published) (not .HidePublish)}}{{template "hm/button" (dict "Label" (tr $ "admin.blog.schedule") "Variant" "ghost" "Attrs" (attrmap "data-hm-be-schedule" ""))}}{{end}}
 </span>
-{{if .Published}}{{template "hm/button" (dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (cond .Review.SendsForReview "Send for review" "Update")) "Variant" "primary" "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "save"))}}
-{{else}}{{template "hm/button" (dict "Label" "Save draft" "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "save"))}}
-{{if .HidePublish}}{{template "hm/button" (dict "Label" "Send for review" "Attrs" (attrmap "aria-disabled" "true" "aria-describedby" "be-review-why" "data-hm-review-placeholder" ""))}}<span class="hm-visually-hidden" id="be-review-why">Review is off. An editor or reviewer publishes this draft.</span>
-{{else}}{{template "hm/button" (dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (cond .Review.SendsForReview "Send for review" "Publish")) "Variant" "primary" "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "publish"))}}{{end}}{{end}}
-{{template "hm/button" (dict "Label" "More actions" "AriaLabel" "More actions" "IconOnly" true "Icon" "more" "Variant" "ghost" "Attrs" (attrmap "aria-haspopup" "menu" "aria-expanded" "false" "popovertarget" "be-more"))}}
-<div class="hm-menu" id="be-more" popover role="menu" aria-label="More actions"><a role="menuitem" href="{{.VersionsHref}}">Versions</a><a role="menuitem" href="{{.DetailsHref}}">Details</a>{{with .ShareHref}}<a role="menuitem" href="{{.}}">Share preview</a>{{end}}{{with .ViewHref}}<a role="menuitem" href="{{.}}">View on site</a>{{end}}
-<button type="button" role="menuitem" class="hm-be__menu-drawer" hidden data-hm-be-settings>Settings</button>
-<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="focus">Focus mode</button>
-<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="toolbar">Formatting toolbar</button>
-{{if .CanPreview}}<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="preview-toggle">Preview</button>
-<button type="submit" role="menuitem" form="hm-be" formaction="{{adminPath}}/entities/{{.ID}}/edit/preview" formtarget="_blank" formnovalidate name="_op" value="preview">Open preview in a new tab</button>{{end}}
-{{if and (not .Published) (not .HidePublish)}}<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="schedule">Schedule</button>{{end}}
-{{with .DuplicateHref}}<form method="post" action="{{.}}">{{template "hm/csrf" $}}<button role="menuitem">Duplicate</button></form>{{end}}
+{{if .Published}}{{template "hm/button" (dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (cond .Review.SendsForReview (tr $ "admin.blog.send_review") (tr $ "admin.blog.update"))) "Variant" "primary" "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "save"))}}
+{{else}}{{template "hm/button" (dict "Label" (tr $ "admin.blog.save_draft") "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "save"))}}
+{{if .HidePublish}}{{template "hm/button" (dict "Label" (tr $ "admin.blog.send_review") "Attrs" (attrmap "aria-disabled" "true" "aria-describedby" "be-review-why" "data-hm-review-placeholder" ""))}}<span class="hm-visually-hidden" id="be-review-why">{{tr $ "admin.blog.review_off"}}</span>
+{{else}}{{template "hm/button" (dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (cond .Review.SendsForReview (tr $ "admin.blog.send_review") (tr $ "admin.entities.publish"))) "Variant" "primary" "Type" "submit" "Attrs" (attrmap "form" "hm-be" "name" "_op" "value" "publish"))}}{{end}}{{end}}
+{{template "hm/button" (dict "Label" (tr $ "admin.chrome.more_actions") "AriaLabel" (tr $ "admin.chrome.more_actions") "IconOnly" true "Icon" "more" "Variant" "ghost" "Attrs" (attrmap "aria-haspopup" "menu" "aria-expanded" "false" "popovertarget" "be-more"))}}
+<div class="hm-menu" id="be-more" popover role="menu" aria-label="{{tr $ "admin.chrome.more_actions"}}"><a role="menuitem" href="{{.VersionsHref}}">{{tr $ "admin.entities.tab_versions"}}</a><a role="menuitem" href="{{.DetailsHref}}">{{tr $ "admin.entities.tab_details"}}</a>{{with .ShareHref}}<a role="menuitem" href="{{.}}">{{tr $ "admin.entities.share_preview"}}</a>{{end}}{{with .ViewHref}}<a role="menuitem" href="{{.}}">{{tr $ "admin.entities.view_on_site"}}</a>{{end}}
+<button type="button" role="menuitem" class="hm-be__menu-drawer" hidden data-hm-be-settings>{{tr $ "admin.blog.settings"}}</button>
+<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="focus">{{tr $ "admin.blog.focus_mode"}}</button>
+<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="toolbar">{{tr $ "admin.blog.formatting_toolbar"}}</button>
+{{if .CanPreview}}<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="preview-toggle">{{tr $ "admin.common.preview"}}</button>
+<button type="submit" role="menuitem" form="hm-be" formaction="{{adminPath}}/entities/{{.ID}}/edit/preview" formtarget="_blank" formnovalidate name="_op" value="preview">{{tr $ "admin.blog.preview_new_tab"}}</button>{{end}}
+{{if and (not .Published) (not .HidePublish)}}<button type="button" role="menuitem" class="hm-be__menu-narrow" hidden data-hm-be-proxy="schedule">{{tr $ "admin.blog.schedule"}}</button>{{end}}
+{{with .DuplicateHref}}<form method="post" action="{{.}}">{{template "hm/csrf" $}}<button role="menuitem">{{tr $ "admin.entities.duplicate"}}</button></form>{{end}}
 <div role="separator"></div><a role="menuitem" href="{{adminPath}}/entities/{{.ID}}/delete" data-hm-confirm="{{.DeleteConfirm}}" data-hm-confirm-label="{{tr $ "admin.entities.delete_entity"}}" data-hm-post="{{adminPath}}/entities/{{.ID}}/delete" data-tone="danger" data-hm-danger>{{tr $ "admin.common.delete"}}</a></div>
 {{end}}{{end}}
-{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Write {{or .Name (printf "Untitled %s" .Noun)}}</h1>
-{{template "hm/formerrors" dict "Errors" .Summary "V" $}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">Open the change</a>{{end}}{{template "hm/callout-end"}}{{end}}
+{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">{{tr $ "admin.blog.write" "name" (or .Name (tr $ "admin.blog.untitled" "noun" .Noun))}}</h1>
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}{{with .Review.Banner}}{{template "hm/callout-start" (dict "Kind" $.Data.Review.Kind)}}{{.}}{{if $.Data.Review.Mine}} <a href="{{adminPath}}/review/{{$.Data.Review.Pending.ID}}">{{tr $ "admin.entities.open_change"}}</a>{{end}}{{template "hm/callout-end"}}{{end}}
 {{with .Conflict}}{{template "hm/flash" (dict "Kind" "error" "Message" . "Inline" true)}}{{end}}
 <form method="post" action="{{adminPath}}/entities/{{.ID}}/edit" class="hm-be" id="hm-be" novalidate data-hm-blog-editor{{with .Usage}}{{if .NeedsConfirm}} data-hm-usage-dialog="{{.DialogID}}"{{if .Live}} data-hm-usage-live{{end}}{{end}}{{end}}{{if .Review.SendsForReview}} data-hm-review="1"{{end}} data-hm-entity="{{.ID}}" data-hm-status="{{.Status}}"{{with $.User}} data-hm-user="{{.ID}}"{{end}} data-hm-version="{{.Version}}" data-hm-recovery-url="{{adminPath}}/entities/{{.ID}}/edit/recovery" data-hm-recovery-discard-url="{{adminPath}}/entities/{{.ID}}/edit/recovery/discard"{{if .CanPreview}} data-hm-preview="{{adminPath}}/entities/{{.ID}}/edit/preview"{{end}}{{with trScript $ "admin.js.unsaved" "admin.js.saving" "admin.js.be_saved_at" "admin.js.be_retrying" "admin.js.be_not_scheduled" "admin.js.be_offline_not_saved" "admin.js.be_session_ended" "admin.js.be_draft_failed" "admin.js.be_published_review" "admin.js.be_published_update" "admin.js.be_linked_draft" "admin.js.be_linked_review" "admin.js.be_linked_update" "admin.js.be_overwrite" "admin.js.be_reload_theirs" "admin.js.be_conflict" "admin.js.be_copy_refused" "admin.js.be_recover_stale" "admin.js.be_recover_stale_undated" "admin.js.be_recover_kept" "admin.js.be_recover_kept_undated" "admin.js.be_words" "admin.js.be_min_read" "admin.js.be_press_review" "admin.js.be_press_update" "admin.js.be_categories" "admin.js.be_add_categories" "admin.js.be_tags" "admin.js.be_add_tags" "admin.js.be_add_terms" "admin.js.be_term_suggestions" "admin.js.remove_name" "admin.js.be_removed" "admin.js.be_create" "admin.js.be_suggestions_n" "admin.js.be_added" "admin.js.be_toolbar_shown" "admin.js.be_toolbar_hidden" "admin.js.be_focus_on" "admin.js.be_focus_off" "admin.js.be_links_unavailable" "admin.js.be_offline" "admin.js.be_links_looking" "admin.js.be_links_none" "admin.js.be_links_ready" "admin.js.be_link_blocked" "admin.js.be_insert" "admin.js.be_insert_link" "admin.js.be_inserting" "admin.js.be_not_inserted" "admin.js.be_not_linkable" "admin.js.be_linked" "admin.js.be_links_title" "admin.js.be_refresh" "admin.js.close" "admin.js.be_has_cut" "admin.js.be_footnote_text" "admin.js.be_add_footnote" "admin.js.be_write_note" "admin.js.be_embed_address" "admin.js.be_embed" "admin.js.be_body" "admin.js.be_placeholder" "admin.js.be_uploading_images" "admin.js.be_upload_finished" "admin.js.be_callout" "admin.js.be_faq_block" "admin.js.be_faq" "admin.js.be_cut_title" "admin.js.be_cut" "admin.js.be_upload_image" "admin.js.be_upload" "admin.js.be_suggest_title" "admin.js.be_suggest" "admin.js.be_preview_loading" "admin.js.be_preview_title" "admin.js.be_preview_failed"}} data-hm-t="{{.}}"{{end}}>
 {{template "hm/csrf" $}}
@@ -37,107 +37,107 @@
 {{with .RecoveryScript}}{{.}}{{end}}
 <input type="hidden" name="_seo_llms" value="1">
 {{if .SlugAuto}}<input type="hidden" name="slug_auto" value="">{{end}}
-<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true" name="_op" value="save">Save</button>
-<div class="hm-be__recover" hidden data-hm-be-recover>{{template "hm/callout-start" (dict "Kind" "info" "Compact" true)}}<span data-hm-be-recover-text>Unsaved changes to this post were kept for you.</span>
-{{template "hm/button" (dict "Label" "Restore it" "Size" "sm" "Attrs" (attrmap "data-hm-be-recover-use" ""))}} {{template "hm/button" (dict "Label" "Discard it" "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-recover-drop" ""))}}{{template "hm/callout-end"}}</div>
+<button type="submit" class="hm-visually-hidden" tabindex="-1" aria-hidden="true" name="_op" value="save">{{tr $ "admin.common.save"}}</button>
+<div class="hm-be__recover" hidden data-hm-be-recover>{{template "hm/callout-start" (dict "Kind" "info" "Compact" true)}}<span data-hm-be-recover-text>{{tr $ "admin.blog.recover_kept"}}</span>
+{{template "hm/button" (dict "Label" (tr $ "admin.blog.restore") "Size" "sm" "Attrs" (attrmap "data-hm-be-recover-use" ""))}} {{template "hm/button" (dict "Label" (tr $ "admin.blog.discard") "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-recover-drop" ""))}}{{template "hm/callout-end"}}</div>
 <dialog class="hm-dialog hm-be__dialog" id="be-preview" aria-labelledby="be-preview-t" data-hm-be-preview-pane>
-<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-preview-t">Preview</h2>
-<div class="hm-row hm-be__dialog-tools">{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Preview width" "Items" (list (dict "Label" "Desktop" "Pressed" true "Attrs" (attrmap "data-hm-be-width" "1100")) (dict "Label" "Mobile" "Attrs" (attrmap "data-hm-be-width" "390"))))}}{{template "hm/button" (dict "Label" "Refresh preview" "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-width" "refresh"))}}</div>
-{{template "hm/button" (dict "Label" "Close" "Size" "sm" "Attrs" (attrmap "data-hm-be-preview-close" "" "command" "close" "commandfor" "be-preview"))}}</div>
+<div class="hm-be__dialog-head"><h2 class="hm-dialog__title" id="be-preview-t">{{tr $ "admin.common.preview"}}</h2>
+<div class="hm-row hm-be__dialog-tools">{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.blog.preview_width") "Items" (list (dict "Label" (tr $ "admin.blog.desktop") "Pressed" true "Attrs" (attrmap "data-hm-be-width" "1100")) (dict "Label" (tr $ "admin.blog.mobile") "Attrs" (attrmap "data-hm-be-width" "390"))))}}{{template "hm/button" (dict "Label" (tr $ "admin.blog.refresh_preview") "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-be-width" "refresh"))}}</div>
+{{template "hm/button" (dict "Label" (tr $ "admin.common.close") "Size" "sm" "Attrs" (attrmap "data-hm-be-preview-close" "" "command" "close" "commandfor" "be-preview"))}}</div>
 <div class="hm-be__stage" data-hm-be-stage></div>
 </dialog>
 <div class="hm-be__grid">
 <div class="hm-be__main">
 <div class="hm-field{{if index .Errors "name"}} hm-field--invalid{{end}}">
-<label class="hm-field__label hm-visually-hidden" for="name">Title</label>
-<textarea class="hm-be__title" id="name" name="name" rows="1" placeholder="Untitled {{.Noun}}" maxlength="255" autocomplete="off"{{with .ContentDir}} dir="{{.}}"{{end}}{{with index .Errors "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>{{.Name}}</textarea>
+<label class="hm-field__label hm-visually-hidden" for="name">{{tr $ "admin.entities.title"}}</label>
+<textarea class="hm-be__title" id="name" name="name" rows="1" placeholder="{{tr $ "admin.blog.untitled" "noun" .Noun}}" maxlength="255" autocomplete="off"{{with .ContentDir}} dir="{{.}}"{{end}}{{with index .Errors "name"}} aria-invalid="true" aria-describedby="name-error"{{end}}>{{.Name}}</textarea>
 {{with index .Errors "name"}}<p class="hm-field__error" id="name-error">{{.}}</p>{{end}}</div>
-<p class="hm-be__meta"><span data-hm-be-count>{{.Panel.Words}} words · {{.Panel.ReadingMinutes}} min read</span>{{with .EditedBy}}<span aria-hidden="true">·</span><span>Last edited by {{.}}</span>{{end}}</p>
-<div class="hm-field"><label class="hm-field__label" for="content">Body</label>
+<p class="hm-be__meta"><span data-hm-be-count>{{tr $ "admin.js.be_words" .Panel.Words}} · {{tr $ "admin.js.be_min_read" .Panel.ReadingMinutes}}</span>{{with .EditedBy}}<span aria-hidden="true">·</span><span>{{tr $ "admin.blog.last_edited" "name" .}}</span>{{end}}</p>
+<div class="hm-field"><label class="hm-field__label" for="content">{{tr $ "admin.js.be_body"}}</label>
 <textarea class="hm-field__control hm-be__body" id="content" name="content" rows="24"{{with .ContentDir}} dir="{{.}}"{{end}} data-hm-editor="blog" data-hm-site-hosts="{{.SiteHost}}" data-hm-embed-providers="{{.EmbedProviders}}">{{.Content}}</textarea>
-<p class="hm-field__help" id="content-help">Rich text. Type / for blocks (headings, lists, images, galleries, audio, files, footnotes, pull quotes, embeds, FAQ). Without JavaScript this is plain HTML.</p></div>
+<p class="hm-field__help" id="content-help">{{tr $ "admin.blog.body_help"}}</p></div>
 </div>
-<aside class="hm-be__side" aria-label="Post settings">
-<div class="hm-be__side-head" hidden data-hm-be-drawer-js><h2 class="hm-be__side-title">Post settings</h2>{{template "hm/button" (dict "Label" "Close" "Size" "sm" "Attrs" (attrmap "data-hm-be-settings-close" ""))}}</div>
-{{template "hm/tabs" (dict "Variant" "tablist" "Label" "Post settings" "Class" "hm-tablist--bar hm-be__tabrow" "Attrs" (attrmap "hidden" "hidden" "data-hm-be-tabs" "") "Items" .AsideTabs)}}
+<aside class="hm-be__side" aria-label="{{tr $ "admin.blog.post_settings"}}">
+<div class="hm-be__side-head" hidden data-hm-be-drawer-js><h2 class="hm-be__side-title">{{tr $ "admin.blog.post_settings"}}</h2>{{template "hm/button" (dict "Label" (tr $ "admin.common.close") "Size" "sm" "Attrs" (attrmap "data-hm-be-settings-close" ""))}}</div>
+{{template "hm/tabs" (dict "Variant" "tablist" "Label" (tr $ "admin.blog.post_settings") "Class" "hm-tablist--bar hm-be__tabrow" "Attrs" (attrmap "hidden" "hidden" "data-hm-be-tabs" "") "Items" .AsideTabs)}}
 <section class="hm-be__panel hm-stack" role="tabpanel" id="be-tabpanel-post" aria-labelledby="be-tab-post" data-hm-be-panel>
-<h2 class="hm-be__panel-h" data-hm-be-panel-h>Post</h2>
-{{template "hm/card-start" dict "ID" "be-publish" "Title" "Publish"}}
+<h2 class="hm-be__panel-h" data-hm-be-panel-h>{{tr $ "admin.blog.tab_post"}}</h2>
+{{template "hm/card-start" dict "ID" "be-publish" "Title" (tr $ "admin.entities.publish")}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "status" "Name" "status" "Label" "Status" "Control" "select" "Options" .StatusOptions "Help" .StatusHelp "Error" (index .Errors "status")}}
+{{template "hm/field" dict "ID" "status" "Name" "status" "Label" (tr $ "admin.entities.status") "Control" "select" "Options" .StatusOptions "Help" .StatusHelp "Error" (index .Errors "status")}}
 {{if not .HidePublish}}<div data-hm-be-sched>
-{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" "Publish at" "Type" "datetime-local" "Value" .Schedule "Help" (printf "Used when the status is Scheduled. Times are in %s." .Zone) "Error" (index .Errors "schedule")}}
+{{template "hm/field" dict "ID" "schedule" "Name" "schedule" "Label" (tr $ "admin.entities.publish_at") "Type" "datetime-local" "Value" .Schedule "Help" (tr $ "admin.entities.schedule_help" "zone" .Zone) "Error" (index .Errors "schedule")}}
 </div>
 <div class="hm-field" data-hm-be-sched-js data-hm-zone="{{.Zone}}" hidden>
-<span class="hm-field__label" id="be-sched-label">Publish at</span>
-{{template "hm/button" (dict "Label" "Not scheduled" "Icon" "calendar" "Attrs" (attrmap "popovertarget" "be-sched-pop" "aria-haspopup" "dialog" "aria-describedby" "be-sched-label be-sched-help" "data-hm-be-sched-button" ""))}}
-<p class="hm-field__help" id="be-sched-help">Used when the status is Scheduled. Times are in {{.Zone}}.</p>
-<div class="hm-popover-panel hm-be__sched-pop" popover id="be-sched-pop" role="dialog" aria-label="Choose when to publish" data-hm-be-sched-pop>
+<span class="hm-field__label" id="be-sched-label">{{tr $ "admin.entities.publish_at"}}</span>
+{{template "hm/button" (dict "Label" (tr $ "admin.js.be_not_scheduled") "Icon" "calendar" "Attrs" (attrmap "popovertarget" "be-sched-pop" "aria-haspopup" "dialog" "aria-describedby" "be-sched-label be-sched-help" "data-hm-be-sched-button" ""))}}
+<p class="hm-field__help" id="be-sched-help">{{tr $ "admin.entities.schedule_help" "zone" .Zone}}</p>
+<div class="hm-popover-panel hm-be__sched-pop" popover id="be-sched-pop" role="dialog" aria-label="{{tr $ "admin.blog.sched_choose"}}" data-hm-be-sched-pop>
 <div class="hm-daterange__grid">
-<ul class="hm-daterange__presets" aria-label="Presets"><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="now">Now</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="tomorrow">Tomorrow 9:00</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="monday">Next Monday 9:00</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="week">In a week</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="clear">Not scheduled</button></li></ul>
-<fieldset class="hm-daterange__dates"><legend class="hm-field__label">Custom time</legend>
-<div class="hm-field"><label class="hm-field__label" for="be-sched-date">Date</label><input class="hm-field__control" type="date" id="be-sched-date" name="_sched_date" data-hm-be-sched-date></div>
-<div class="hm-field"><label class="hm-field__label" for="be-sched-time">Time ({{.Zone}})</label><input class="hm-field__control" type="time" id="be-sched-time" name="_sched_time" data-hm-be-sched-time></div>
+<ul class="hm-daterange__presets" aria-label="{{tr $ "admin.blog.sched_presets"}}"><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="now">{{tr $ "admin.blog.sched_now"}}</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="tomorrow">{{tr $ "admin.blog.sched_tomorrow"}}</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="monday">{{tr $ "admin.blog.sched_monday"}}</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="week">{{tr $ "admin.blog.sched_week"}}</button></li><li><button type="button" class="hm-daterange__preset" data-hm-be-sched-preset="clear">{{tr $ "admin.js.be_not_scheduled"}}</button></li></ul>
+<fieldset class="hm-daterange__dates"><legend class="hm-field__label">{{tr $ "admin.blog.sched_custom"}}</legend>
+<div class="hm-field"><label class="hm-field__label" for="be-sched-date">{{tr $ "admin.history.date"}}</label><input class="hm-field__control" type="date" id="be-sched-date" name="_sched_date" data-hm-be-sched-date></div>
+<div class="hm-field"><label class="hm-field__label" for="be-sched-time">{{tr $ "admin.blog.sched_time" "zone" .Zone}}</label><input class="hm-field__control" type="time" id="be-sched-time" name="_sched_time" data-hm-be-sched-time></div>
 </fieldset></div>
-<footer>{{template "hm/button" (dict "Label" "Cancel" "Attrs" (attrmap "popovertarget" "be-sched-pop" "popovertargetaction" "hide"))}}{{template "hm/button" (dict "Label" "Apply" "Variant" "primary" "Attrs" (attrmap "data-hm-be-sched-apply" ""))}}</footer>
+<footer>{{template "hm/button" (dict "Label" (tr $ "admin.common.cancel") "Attrs" (attrmap "popovertarget" "be-sched-pop" "popovertargetaction" "hide"))}}{{template "hm/button" (dict "Label" (tr $ "admin.table.apply") "Variant" "primary" "Attrs" (attrmap "data-hm-be-sched-apply" ""))}}</footer>
 </div>
 </div>{{end}}
 {{template "hm/unpublishfields" (dict "F" . "V" $)}}
-{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Slug" "Value" .Slug "Help" (or (and .SlugAuto "Follows the title until you change it.") "The address of this post. Changing it after publishing breaks links.") "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .SlugAuto "1") "0"))}}
+{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" (tr $ "admin.entities.slug") "Value" .Slug "Help" (cond .SlugAuto (tr $ "admin.blog.slug_auto_help") (tr $ "admin.blog.slug_help")) "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off" "data-hm-slug-from" "name" "data-hm-slug-auto" (or (and .SlugAuto "1") "0"))}}
 </div>
 {{template "hm/card-end"}}
-{{$errs := .Errors}}{{with .Access}}{{template "hm/card-start" dict "ID" "be-access" "Title" "Who can read this"}}
+{{$errs := .Errors}}{{with .Access}}{{template "hm/card-start" dict "ID" "be-access" "Title" (tr $ "admin.blog.access_title")}}
 <div class="hm-stack">
 {{if not .Unavailable}}<input type="hidden" name="_access" value="1">{{end}}
 {{if .Note}}<p class="hm-muted" id="access" tabindex="-1">{{.Note}}</p>{{with index $errs "access"}}<p class="hm-field__error" id="access-error">{{.}}</p>{{end}}
-{{else}}{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" "Readers" "Control" "radio" "Options" .Levels "Error" (index $errs "access") "Help" (cond (not .Unavailable) "Readers without access see the start of the post, up to the cut." "")}}
-{{if .Tiers}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
+{{else}}{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" (tr $ "admin.blog.readers") "Control" "radio" "Options" .Levels "Error" (index $errs "access") "Help" (cond (not .Unavailable) (tr $ "admin.blog.readers_help") "")}}
+{{if .Tiers}}<fieldset class="hm-field__group"><legend class="hm-field__label">{{tr $ "admin.blog.tiers"}}</legend>
 <div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked}}
 {{end}}</div></fieldset>{{end}}{{end}}
 </div>
 {{template "hm/card-end"}}{{end}}
-{{template "hm/card-start" dict "ID" "be-image" "Title" "Featured image"}}
+{{template "hm/card-start" dict "ID" "be-image" "Title" (tr $ "admin.blog.featured_image")}}
 <div class="hm-stack">
-<div class="hm-field"><label class="hm-field__label" for="featured_image">Image address</label>
-<div class="hm-row"><input class="hm-field__control" type="text" id="featured_image" name="featured_image" value="{{.Featured}}" data-hm-image autocomplete="off">{{template "hm/button" (dict "Label" "Choose from library" "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" "featured_image" "hidden" "hidden"))}}</div></div>
-{{template "hm/field" dict "ID" "excerpt" "Name" "excerpt" "Label" "Excerpt" "Control" "textarea" "Rows" 3 "Value" .Excerpt "Dir" .ContentDir "Help" "A short summary for lists and, when there is no search description, for search results."}}
+<div class="hm-field"><label class="hm-field__label" for="featured_image">{{tr $ "admin.blog.image_address"}}</label>
+<div class="hm-row"><input class="hm-field__control" type="text" id="featured_image" name="featured_image" value="{{.Featured}}" data-hm-image autocomplete="off">{{template "hm/button" (dict "Label" (tr $ "admin.sf.choose_library") "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" "featured_image" "hidden" "hidden"))}}</div></div>
+{{template "hm/field" dict "ID" "excerpt" "Name" "excerpt" "Label" (tr $ "admin.blog.excerpt") "Control" "textarea" "Rows" 3 "Value" .Excerpt "Dir" .ContentDir "Help" (tr $ "admin.blog.excerpt_help")}}
 <p class="hm-be__count hm-muted" data-hm-be-excerpt-count hidden></p>
 </div>
 {{template "hm/card-end"}}
-{{with .Fields}}{{template "hm/card-start" dict "ID" "be-fields" "Title" $.Data.FieldsTitle}}<div class="hm-stack">{{.}}</div>{{template "hm/card-end"}}{{end}}{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "be-terms" "Title" "Categories and tags"}}
+{{with .Fields}}{{template "hm/card-start" dict "ID" "be-fields" "Title" $.Data.FieldsTitle}}<div class="hm-stack">{{.}}</div>{{template "hm/card-end"}}{{end}}{{if .ShowTerms}}{{template "hm/card-start" dict "ID" "be-terms" "Title" (tr $ "admin.blog.terms_title")}}
 <div class="hm-stack" data-hm-terms{{if and .CanCreateTerm (not (and $.Branch $.Branch.Name))}} data-hm-terms-create{{end}}>
 {{if (and $.Branch $.Branch.Name)}}<p class="hm-muted">{{tr $ "admin.branch.live_only"}}</p>{{else}}<input type="hidden" name="_terms" value="1">{{end}}
 {{range .TermGroups}}<fieldset class="hm-terms" data-hm-terms-kind="{{.Kind}}"><legend class="hm-field__label">{{.Kind}}</legend>
 <ul class="hm-terms__list" role="list">{{range .Terms}}<li class="hm-depth-{{.Depth}}"><label class="hm-field__check"><input class="hm-field__box" type="checkbox" name="term" value="{{.ID}}"{{if .Checked}} checked{{end}}{{if (and $.Branch $.Branch.Name)}} disabled{{end}}><span>{{.Name}}</span></label></li>
 {{end}}</ul></fieldset>
-{{else}}{{template "hm/empty" (dict "Title" "No categories or tags yet" "Body" (cond .CanCreateTerm "Add one below." "") "Compact" true)}}{{end}}
+{{else}}{{template "hm/empty" (dict "Title" (tr $ "admin.blog.no_terms") "Body" (cond .CanCreateTerm (tr $ "admin.entities.no_terms_body") "") "Compact" true)}}{{end}}
 {{if and .CanCreateTerm (not (and $.Branch $.Branch.Name))}}<div class="hm-row hm-row--top" data-hm-terms-new>
-{{template "hm/field" dict "ID" "new_term_name" "Name" "new_term_name" "Label" "New term" "Value" .NewTermName "Error" (index .Errors "new_term_name") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" "Kind" "Control" "select" "Options" .KindOptions}}
+{{template "hm/field" dict "ID" "new_term_name" "Name" "new_term_name" "Label" (tr $ "admin.entities.new_term") "Value" .NewTermName "Error" (index .Errors "new_term_name") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "new_term_kind" "Name" "new_term_kind" "Label" (tr $ "admin.common.kind") "Control" "select" "Options" .KindOptions}}
 </div>{{end}}
 </div>
 {{template "hm/card-end"}}{{end}}
-{{if .ShowAuthor}}{{template "hm/card-start" dict "ID" "be-author" "Title" "Author"}}
+{{if .ShowAuthor}}{{template "hm/card-start" dict "ID" "be-author" "Title" (tr $ "admin.entities.author")}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "author" "Name" "author" "Label" "Author" "Control" "select" "Options" .AuthorOptions}}
-{{template "hm/field" dict "ID" "new_author" "Name" "new_author" "Label" "Or add a new author" "Value" .NewAuthor "Help" "Type a name to create an author and use it for this post." "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "author" "Name" "author" "Label" (tr $ "admin.entities.author") "Control" "select" "Options" .AuthorOptions}}
+{{template "hm/field" dict "ID" "new_author" "Name" "new_author" "Label" (tr $ "admin.entities.new_author") "Value" .NewAuthor "Help" (tr $ "admin.blog.new_author_help") "Attrs" (attrmap "autocomplete" "off")}}
 </div>
 {{template "hm/card-end"}}{{end}}{{template "hm/ownership-card" (dict "P" .Ownership "V" $)}}{{template "hm/comments-card" .Comments}}{{template "hm/branchlive" (dict "P" .BranchLive "V" $)}}{{template "hm/usage-card" (dict "P" .Usage "V" $)}}
 </section>
 <section class="hm-be__panel hm-stack" role="tabpanel" id="be-tabpanel-seo" aria-labelledby="be-tab-seo" data-hm-be-panel>
-<h2 class="hm-be__panel-h" data-hm-be-panel-h>SEO and AEO</h2>
+<h2 class="hm-be__panel-h" data-hm-be-panel-h>{{tr $ "admin.blog.tab_seo"}}</h2>
 {{template "hm/card-start" dict "ID" "be-seo"}}
 {{template "hm/seopanel" dict "Panel" .Panel "SEO" .SEO "Errors" .Errors "AnalyzeURL" (printf "%s/entities/%s/edit/analyze" adminPath .ID) "Include" "#hm-be" "Keyword" .Keyword "ShowKeyword" true "InLLMs" .InLLMs "ShowLLMs" true "ShowCrawler" true "CrawlerVersion" .CrawlerVersion "CrawlerPreview" .CrawlerPreview "ShowSocialText" true "ShowRobotsAdvanced" true "ShowTitleExact" true}}
 {{template "hm/card-end"}}
-{{if .Crawlers}}{{template "hm/card-start" dict "ID" "be-crawlers" "Title" "AI crawlers" "Description" "Assistants that fetched this post."}}
-{{if .Crawlers.Error}}<p class="hm-muted">Crawler activity could not be loaded.</p>
-{{else}}<p class="hm-be__crawl"><strong>{{.Crawlers.Fetch7d}}</strong> fetches in 7 days · <strong>{{.Crawlers.Fetch30d}}</strong> in 30 days{{with .Crawlers.FirstCrawl}} · first crawled {{.}}{{end}}</p>
-{{if .Crawlers.Rows}}<ul class="hm-bp__list" role="list">{{range .Crawlers.Rows}}<li class="hm-bp__item"><span><strong>{{.Name}}</strong> ({{.Operator}}) last fetched {{.Last}}{{with .Status}} · status {{.}}{{end}}</span></li>
-{{end}}</ul>{{else}}{{template "hm/empty" (dict "Title" "No AI crawler has fetched this post yet" "Compact" true)}}{{end}}{{end}}
+{{if .Crawlers}}{{template "hm/card-start" dict "ID" "be-crawlers" "Title" (tr $ "admin.blog.crawlers_title") "Description" (tr $ "admin.blog.crawlers_desc")}}
+{{if .Crawlers.Error}}<p class="hm-muted">{{tr $ "admin.blog.crawlers_error"}}</p>
+{{else}}<p class="hm-be__crawl"><strong>{{.Crawlers.Fetch7d}}</strong> {{tr $ "admin.blog.crawl_7d" .Crawlers.Fetch7d}} · <strong>{{.Crawlers.Fetch30d}}</strong> {{tr $ "admin.blog.crawl_30d" .Crawlers.Fetch30d}}{{with .Crawlers.FirstCrawl}} · {{tr $ "admin.blog.crawl_first" "date" .}}{{end}}</p>
+{{if .Crawlers.Rows}}<ul class="hm-bp__list" role="list">{{range .Crawlers.Rows}}<li class="hm-bp__item"><span><strong>{{.Name}}</strong> ({{.Operator}}) {{tr $ "admin.blog.crawl_last" "when" .Last}}{{with .Status}} · {{tr $ "admin.blog.crawl_status" "code" .}}{{end}}</span></li>
+{{end}}</ul>{{else}}{{template "hm/empty" (dict "Title" (tr $ "admin.blog.crawlers_none") "Compact" true)}}{{end}}{{end}}
 {{template "hm/card-end"}}{{end}}
 </section>{{with .Translations}}
 <section class="hm-be__panel hm-stack" role="tabpanel" id="be-tabpanel-translations" aria-labelledby="be-tab-translations" data-hm-be-panel>
-<h2 class="hm-be__panel-h" data-hm-be-panel-h>Translations</h2>
+<h2 class="hm-be__panel-h" data-hm-be-panel-h>{{tr $ "admin.entities.tab_translations"}}</h2>
 {{template "hm/card-start" dict "ID" "be-translations"}}
 {{template "hm/translations" (dict "V" $ "P" .)}}
 {{template "hm/card-end"}}

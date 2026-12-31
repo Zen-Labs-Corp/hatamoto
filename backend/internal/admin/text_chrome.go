@@ -18,6 +18,7 @@ var (
 	_                = i18n.AM("admin.common.password", "Password")
 	msgCommonSignIn  = i18n.AM("admin.common.sign_in", "Sign in")
 
+	_ = i18n.AM("admin.common.close", "Close")
 	_ = i18n.AM("admin.chrome.skip", "Skip to content")
 	_ = i18n.AM("admin.chrome.toggle_sidebar", "Toggle sidebar")
 	_ = i18n.AM("admin.chrome.breadcrumb", "Breadcrumb")

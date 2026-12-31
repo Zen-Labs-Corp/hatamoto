@@ -60,6 +60,41 @@ var (
 	msgEntitiesSavedPublished = i18n.AM("admin.entities.saved_published", "Saved and published.")
 )
 
+// Admin text of the blog editor page and its error pages.
+var (
+	msgBlogWrite            = i18n.AM("admin.blog.write", "Write {name}")
+	msgBlogTabPost          = i18n.AM("admin.blog.tab_post", "Post")
+	msgBlogTabSEO           = i18n.AM("admin.blog.tab_seo", "SEO and AEO")
+	msgBlogAccessTitle      = i18n.AM("admin.blog.access_title", "Who can read this")
+	msgBlogAccessPublic     = i18n.AM("admin.blog.access_public", "Public")
+	msgBlogAccessTiers      = i18n.AM("admin.blog.access_tiers", "Specific tiers")
+	msgBlogAccessNote       = i18n.AM("admin.blog.access_note", "The access provider did not answer; this entry stays {level}.")
+	msgBlogDetailsTitle     = i18n.AM("admin.blog.details_title", "{name} details")
+	msgBlogSaveFail         = i18n.AM("admin.blog.save_fail", "The post could not be saved.")
+	msgBlogPostNotFound     = i18n.AM("admin.blog.post_not_found", "Post not found")
+	msgBlogPostNotFoundBody = i18n.AM("admin.blog.post_not_found_body", "That post does not exist or was deleted.")
+)
+
+// Admin text of the blog editor's JSON replies (the editor script shows them).
+var (
+	msgBlogLinksUnavailable   = i18n.AM("admin.blog.links_unavailable", "Link suggestions are not available.")
+	msgBlogLinkPostNotFound   = i18n.AM("admin.blog.link_post_not_found", "Post not found.")
+	msgBlogLinksTooLarge      = i18n.AM("admin.blog.links_too_large", "The post is too large to scan.")
+	msgBlogLinksFail          = i18n.AM("admin.blog.links_fail", "Link suggestions could not be loaded.")
+	msgBlogLinkChoose         = i18n.AM("admin.blog.link_choose", "Choose a suggestion to insert.")
+	msgBlogLinkFail           = i18n.AM("admin.blog.link_fail", "The link could not be inserted.")
+	msgBlogSkipLinked         = i18n.AM("admin.blog.skip_linked", "Already linked")
+	msgBlogSkipNoMatch        = i18n.AM("admin.blog.skip_no_match", "Phrase not found")
+	msgBlogSkipHeading        = i18n.AM("admin.blog.skip_heading", "Only in a heading")
+	msgBlogSkipCode           = i18n.AM("admin.blog.skip_code", "Only in code")
+	msgBlogSkipBlocked        = i18n.AM("admin.blog.skip_blocked", "Cannot be linked")
+	msgBlogAutosaveNoPost     = i18n.AM("admin.blog.autosave_no_post", "This post does not exist.")
+	msgBlogAutosaveTypeFail   = i18n.AM("admin.blog.autosave_type_fail", "The post type could not be loaded.")
+	msgBlogAutosaveNotPost    = i18n.AM("admin.blog.autosave_not_post", "This is not a post.")
+	msgBlogAutosaveDraftsOnly = i18n.AM("admin.blog.autosave_drafts_only", "Only drafts autosave. Use Update to save this post.")
+	msgBlogAutosaveFail       = i18n.AM("admin.blog.autosave_fail", "The draft could not be saved.")
+)
+
 // linkSuggestionJSON is one row of the editor's link suggestions panel.
 type linkSuggestionJSON struct {
 	Target     string `json:"target"`
@@ -70,45 +105,45 @@ type linkSuggestionJSON struct {
 	Reason     string `json:"reason,omitempty"`
 }
 
-// linkSkipText says why a suggestion cannot be inserted, in the editor's words.
-func linkSkipText(reason string) string {
+// linkSkipText says why a suggestion cannot be inserted, in l's language.
+func linkSkipText(l i18n.Localizer, reason string) string {
 	switch reason {
 	case "":
 		return ""
 	case "already_linked":
-		return "Already linked"
+		return l.T(msgBlogSkipLinked)
 	case "no_match":
-		return "Phrase not found"
+		return l.T(msgBlogSkipNoMatch)
 	case "in_heading":
-		return "Only in a heading"
+		return l.T(msgBlogSkipHeading)
 	case "in_code":
-		return "Only in code"
+		return l.T(msgBlogSkipCode)
 	case "excluded_schema", "not_linkable":
-		return "Cannot be linked"
+		return l.T(msgBlogSkipBlocked)
 	}
 	return strings.ReplaceAll(reason, "_", " ")
 }
 
 // blogLinkSource loads the post and reads the live content field for the link endpoints.
-func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request) (*entity.Entity, string, LinkingStore, bool) {
+func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request, l i18n.Localizer) (*entity.Entity, string, LinkingStore, bool) {
 	ls := a.deps.Growth.Linking
 	if ls == nil {
-		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Link suggestions are not available."})
+		a.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": l.T(msgBlogLinksUnavailable)})
 		return nil, "", nil, false
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": "Post not found."})
+		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": l.T(msgBlogLinkPostNotFound)})
 		return nil, "", nil, false
 	}
 	e, err := a.deps.Content.Entities.GetEntity(r.Context(), id)
 	if err != nil || e == nil {
-		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": "Post not found."})
+		a.writeJSON(w, http.StatusNotFound, map[string]string{"error": l.T(msgBlogLinkPostNotFound)})
 		return nil, "", nil, false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxLiveContent)
 	if err := r.ParseForm(); err != nil {
-		a.writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "The post is too large to scan."})
+		a.writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": l.T(msgBlogLinksTooLarge)})
 		return nil, "", nil, false
 	}
 	return e, r.PostFormValue("content"), ls, true
@@ -117,14 +152,15 @@ func (a *Admin) blogLinkSource(w http.ResponseWriter, r *http.Request) (*entity.
 // handleBlogLinkSuggest lists the link rules that match the editor's live
 // content (unsaved edits count), insertable ones first.
 func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
-	e, html, ls, ok := a.blogLinkSource(w, r)
+	l := a.requestLocalizer(r)
+	e, html, ls, ok := a.blogLinkSource(w, r, l)
 	if !ok {
 		return
 	}
 	list, err := ls.SuggestIn(r.Context(), e.ID, html)
 	if err != nil {
 		a.logger().Error("editor link suggestions failed", "err", err, "entity", e.ID)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Link suggestions could not be loaded."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": l.T(msgBlogLinksFail)})
 		return
 	}
 	out := make([]linkSuggestionJSON, 0, len(list))
@@ -145,7 +181,7 @@ func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
 			}
 			paths[s.TargetEntityID] = u
 		}
-		out = append(out, linkSuggestionJSON{Target: s.TargetEntityID.String(), TargetName: s.TargetName, Anchor: s.AnchorPhrase, URL: u, Insertable: s.Status == "insertable", Reason: linkSkipText(s.SkipReason)})
+		out = append(out, linkSuggestionJSON{Target: s.TargetEntityID.String(), TargetName: s.TargetName, Anchor: s.AnchorPhrase, URL: u, Insertable: s.Status == "insertable", Reason: linkSkipText(l, s.SkipReason)})
 	}
 	slices.SortStableFunc(out, func(x, y linkSuggestionJSON) int {
 		if x.Insertable != y.Insertable {
@@ -162,24 +198,25 @@ func (a *Admin) handleBlogLinkSuggest(w http.ResponseWriter, r *http.Request) {
 // handleBlogLinkInsert links one suggested phrase in the live content and
 // answers the new html; the editor applies it and saves it with the post.
 func (a *Admin) handleBlogLinkInsert(w http.ResponseWriter, r *http.Request) {
-	src, html, ls, ok := a.blogLinkSource(w, r)
+	l := a.requestLocalizer(r)
+	src, html, ls, ok := a.blogLinkSource(w, r, l)
 	if !ok {
 		return
 	}
 	target, err := uuid.Parse(r.PostFormValue("target"))
 	anchor := strings.TrimSpace(r.PostFormValue("anchor"))
 	if err != nil || anchor == "" {
-		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Choose a suggestion to insert."})
+		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": l.T(msgBlogLinkChoose)})
 		return
 	}
 	out, res, err := ls.WrapIn(r.Context(), target, anchor, html)
 	if err != nil {
 		a.logger().Error("editor link insert failed", "err", err, "target", target)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "The link could not be inserted."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": l.T(msgBlogLinkFail)})
 		return
 	}
 	if !res.Inserted {
-		a.writeJSON(w, http.StatusOK, map[string]any{"inserted": false, "reason": linkSkipText(res.SkipReason)})
+		a.writeJSON(w, http.StatusOK, map[string]any{"inserted": false, "reason": linkSkipText(l, res.SkipReason)})
 		return
 	}
 	a.audit(r, AuditEntityLinksInserted, src.ID.String(), map[string]any{"count": 1})
@@ -248,10 +285,10 @@ type accessTier struct {
 
 // accessPanelFor builds the card for the access held in attrs (the stored
 // attributes, or the posted ones on a re-render).
-func (a *Admin) accessPanelFor(ctx context.Context, attrs map[string]any) *accessPanel {
+func (a *Admin) accessPanelFor(ctx context.Context, l i18n.Localizer, attrs map[string]any) *accessPanel {
 	raw, _ := jsonx.Marshal(attrs)
 	cur := entity.AccessOf(raw)
-	pub := ui.Option{Value: string(entity.LevelPublic), Label: "Public", Selected: cur.Level == entity.LevelPublic}
+	pub := ui.Option{Value: string(entity.LevelPublic), Label: l.T(msgBlogAccessPublic), Selected: cur.Level == entity.LevelPublic}
 	var opts AccessOptions
 	loaded := false
 	if f := a.deps.Content.AccessOptions; f != nil {
@@ -265,7 +302,7 @@ func (a *Admin) accessPanelFor(ctx context.Context, attrs map[string]any) *acces
 			if cur.Level != entity.LevelUnknown {
 				level = string(cur.Level)
 			}
-			p.Note = "The access provider did not answer; this entry stays " + level + "."
+			p.Note = l.T(msgBlogAccessNote, i18n.A("level", level))
 		}
 		return p
 	}
@@ -276,7 +313,7 @@ func (a *Admin) accessPanelFor(ctx context.Context, attrs map[string]any) *acces
 			continue
 		}
 		if len(p.Tiers) == 0 {
-			p.Levels = append(p.Levels, ui.Option{Value: o.Level, Label: "Specific tiers", Selected: cur.Level == entity.LevelTiers})
+			p.Levels = append(p.Levels, ui.Option{Value: o.Level, Label: l.T(msgBlogAccessTiers), Selected: cur.Level == entity.LevelTiers})
 		}
 		p.Tiers = append(p.Tiers, accessTier{Slug: o.Tier, Label: o.Label, Checked: cur.Level == entity.LevelTiers && slices.Contains(cur.Tiers, o.Tier)})
 	}
@@ -580,6 +617,7 @@ func (a *Admin) buildBlog(r *http.Request, e *entity.Entity, sc *entity.EntitySc
 // buildBlogView is buildBlog; full=false builds only what the panel fragment
 // shows (the checks), skipping the author, term and crawler queries.
 func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.EntitySchema, p *posted, b blogBody, version int, full bool) *blogData {
+	l := a.requestLocalizer(r)
 	f := p.f
 	f.ID, f.Version = e.ID.String(), version
 	if f.Status == "" {
@@ -616,7 +654,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 			a.logger().Error("post editor type fields failed", "schema", sc.Slug, "err", err)
 			hasFields = false
 		} else {
-			d.Fields, d.FieldsTitle = html, detailsTitle(sc)
+			d.Fields, d.FieldsTitle = html, detailsTitleT(l, sc)
 		}
 	}
 	// Validation errors on attributes this view has no field for (errors on the type's own fields show inline).
@@ -631,12 +669,12 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	for _, path := range paths {
 		d.Summary = append(d.Summary, ui.FieldError{ID: strings.ReplaceAll(path, ".", "-"), Label: schemaform.Humanize(path), Message: sentence(p.errs[path][0])})
 	}
-	d.Noun = draftNoun(sc)
+	d.Noun = draftNounT(l, sc)
 	d.SchemaName, d.ListHref = sc.Name+"s", a.adminPath+"/entities?type="+url.QueryEscape(sc.Slug)
 	d.VersionsHref, d.DetailsHref = a.adminPath+"/entities/"+f.ID+"/versions", a.adminPath+"/entities/"+f.ID
 	d.DuplicateHref = a.duplicateHref(r, sc, f.ID)
 	d.ShareHref = a.shareHrefFor(f.ID, string(e.Status))
-	d.StatusBadge = statusBadge(a.requestLocalizer(r), e.Status)
+	d.StatusBadge = statusBadge(l, e.Status)
 	if d.Ownership = a.ownershipPanel(r, e); d.Ownership != nil {
 		d.Ownership.CardID = "be-own"
 	}
@@ -645,7 +683,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	}
 	d.Usage = a.usagePanel(r, e, "be-usage")
 	d.BranchLive = a.branchLivePanel(r, e)
-	d.DeleteConfirm = withUsage(a.requestLocalizer(r), d.Usage, a.T(r, msgEntitiesDeleteConfirm))
+	d.DeleteConfirm = withUsage(l, d.Usage, l.T(msgEntitiesDeleteConfirm))
 	if !e.UpdatedAt.IsZero() {
 		d.UpdatedAt = fmtDateTime(e.UpdatedAt.In(a.siteLocation(r.Context())))
 	}
@@ -657,7 +695,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	d.SlugAuto = neverPublished(e) && (f.Slug == "" || strings.HasPrefix(f.Slug, "untitled-") || f.Slug == slugifyName(e.Name))
 	d.Panel = a.panelFor(r, e, sc, p, b)
 	if full {
-		d.Access = a.accessPanelFor(r.Context(), p.attrs)
+		d.Access = a.accessPanelFor(r.Context(), l, p.attrs)
 	}
 	if a.deps.BaseURL != nil {
 		if u, err := url.Parse(a.deps.BaseURL(r)); err == nil {
@@ -671,18 +709,18 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 		d.Crawlers = a.crawlers(r.Context(), e)
 	}
 	e.Schema = sc
-	d.AsideTabs = []asideTab{{ID: "be-tab-post", Controls: "be-tabpanel-post", Label: "Post", Active: true}, {ID: "be-tab-seo", Controls: "be-tabpanel-seo", Label: "SEO and AEO"}}
+	d.AsideTabs = []asideTab{{ID: "be-tab-post", Controls: "be-tabpanel-post", Label: l.T(msgBlogTabPost), Active: true}, {ID: "be-tab-seo", Controls: "be-tabpanel-seo", Label: l.T(msgBlogTabSEO)}}
 	if set, ok := a.multiLocale(r.Context()); ok && full {
 		if tp, err := a.translationsPanel(r.Context(), r, e, set); err != nil {
 			a.logger().Error("translations panel failed", "entity", e.ID, "err", err)
-			d.Translations = &translationsPanelData{Err: a.T(r, msgTranslationsLoadFail)}
+			d.Translations = &translationsPanelData{Err: l.T(msgTranslationsLoadFail)}
 			if r.Method != http.MethodPost {
 				d.Translations.RetryURL = a.adminPath + "/entities/" + e.ID.String() + "/edit"
 			}
-			d.AsideTabs = append(d.AsideTabs, asideTab{ID: "be-tab-translations", Controls: "be-tabpanel-translations", Label: "Translations"})
+			d.AsideTabs = append(d.AsideTabs, asideTab{ID: "be-tab-translations", Controls: "be-tabpanel-translations", Label: l.T(msgEntitiesTabTranslations)})
 		} else if tp != nil {
 			d.Translations = tp
-			d.AsideTabs = append(d.AsideTabs, asideTab{ID: "be-tab-translations", Controls: "be-tabpanel-translations", Label: "Translations"})
+			d.AsideTabs = append(d.AsideTabs, asideTab{ID: "be-tab-translations", Controls: "be-tabpanel-translations", Label: l.T(msgEntitiesTabTranslations)})
 		}
 	}
 	if a.deps.Content.PublicPath != nil && e.Status == entity.StatusPublished {
@@ -694,12 +732,18 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 }
 
 func (a *Admin) renderBlog(w http.ResponseWriter, r *http.Request, status int, d *blogData) {
-	for _, k := range []struct{ id, label string }{{"name", "Title"}, {"slug", "Slug"}, {"status", "Status"}, {"schedule", "Publish date"}, {"access", "Who can read this"}, {"new_term_name", "New term"}, {"seo_title", "SEO title"}, {"seo_title_exact", "Exact title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}, {"seo_og_title", "Social title"}, {"seo_og_description", "Social description"}, {"seo_schema_type", "Schema type"}, {"seo_custom_jsonld", "Custom JSON-LD"}, {"seo_jsonld_webpage", "WebPage"}, {"seo_jsonld_breadcrumb", "BreadcrumbList"}, {"seo_max_snippet", "Max snippet"}, {"seo_max_image_preview", "Max image preview"}} {
+	l := a.requestLocalizer(r)
+	// token labels are schema.org type names, not translated
+	for _, k := range []struct{ id, label, token string }{{"name", msgEntitiesTitle, ""}, {"slug", msgEntitiesSlug, ""}, {"status", msgEntitiesStatus, ""}, {"schedule", msgEntitiesPublishDate, ""}, {"access", msgBlogAccessTitle, ""}, {"new_term_name", msgEntitiesNewTerm, ""}, {"seo_title", msgSEOTitle, ""}, {"seo_title_exact", msgSEOTitleExactShort, ""}, {"seo_description", msgSEODescription, ""}, {"seo_canonical", msgSEOCanonicalURL, ""}, {"seo_og_image", msgSEOSocialImage, ""}, {"seo_og_title", msgSEOSocialTitle, ""}, {"seo_og_description", msgSEOSocialDesc, ""}, {"seo_schema_type", msgSEOSchemaType, ""}, {"seo_custom_jsonld", msgSEOCustomJSONLD, ""}, {"seo_jsonld_webpage", "", "WebPage"}, {"seo_jsonld_breadcrumb", "", "BreadcrumbList"}, {"seo_max_snippet", msgSEOMaxSnippet, ""}, {"seo_max_image_preview", msgSEOMaxImagePreview, ""}} {
 		if m := d.Errors[k.id]; m != "" {
-			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			label := k.token
+			if k.label != "" {
+				label = l.T(k.label)
+			}
+			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: label, Message: m})
 		}
 	}
-	v := a.NewView(w, r, "Write "+d.Name)
+	v := a.newViewT(w, r, msgBlogWrite, i18n.A("name", d.Name))
 	v.Data = d
 	v.Width = "full"
 	a.Render(w, r, status, "entities/blogedit", v)
@@ -743,7 +787,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 		d := a.buildBlog(r, e, sc, p, b, posted)
 		if conflict {
 			d.Version = e.Version
-			d.Conflict = staleMessage(posted, e.Version)
+			d.Conflict = staleMessageT(a.requestLocalizer(r), posted, e.Version)
 		}
 		a.renderBlog(w, r, status, d)
 	}
@@ -791,7 +835,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 			return
 		}
 		if errors.Is(err, entity.ErrEntityNotFound) {
-			a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+			a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 			return
 		}
 		if a.entityFormError(r, p.f, err) { // a refusal keeps the typed input and the recovery copy
@@ -805,7 +849,7 @@ func (a *Admin) handleBlogSave(w http.ResponseWriter, r *http.Request, e *entity
 		if a.refuseNotAllowed(w, r, err) {
 			return
 		}
-		a.serverError(w, r, "The post could not be saved", err)
+		a.serverErrorT(w, r, msgBlogSaveFail, err)
 		return
 	}
 	updated.PublishedAt = e.PublishedAt
@@ -843,36 +887,37 @@ type autosaveReply struct {
 // scheduled posts are never touched here: they change only on "Update", and the
 // server keeps a recovery copy per user instead (recovery_handlers.go).
 func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	reply := func(status int, v autosaveReply) { a.writeJSON(w, status, v) }
 	id, ok := uuidParam(r, "id")
 	c := a.deps.Content
 	if !ok || c.Entities == nil {
-		reply(http.StatusNotFound, autosaveReply{Error: "This post does not exist."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNoPost)})
 		return
 	}
 	e, err := c.Entities.GetEntity(r.Context(), id)
 	if err != nil {
-		reply(http.StatusNotFound, autosaveReply{Error: "This post does not exist."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNoPost)})
 		return
 	}
 	sc := e.Schema
 	if sc == nil {
 		if sc, err = c.Entities.GetSchema(r.Context(), e.SchemaID); err != nil {
-			reply(http.StatusInternalServerError, autosaveReply{Error: "The post type could not be loaded."})
+			reply(http.StatusInternalServerError, autosaveReply{Error: l.T(msgBlogAutosaveTypeFail)})
 			return
 		}
 	}
 	if !blogEditorFor(sc) {
-		reply(http.StatusNotFound, autosaveReply{Error: "This is not a post."})
+		reply(http.StatusNotFound, autosaveReply{Error: l.T(msgBlogAutosaveNotPost)})
 		return
 	}
 	if e.Status != entity.StatusDraft {
-		reply(http.StatusConflict, autosaveReply{Version: e.Version, Error: "Only drafts autosave. Use Update to save this post."})
+		reply(http.StatusConflict, autosaveReply{Version: e.Version, Error: l.T(msgBlogAutosaveDraftsOnly)})
 		return
 	}
 	_ = r.ParseForm()
 	if posted, _ := strconv.Atoi(r.PostFormValue("version")); posted != e.Version {
-		reply(http.StatusConflict, autosaveReply{Conflict: true, Version: e.Version, Error: staleMessage(posted, e.Version)})
+		reply(http.StatusConflict, autosaveReply{Conflict: true, Version: e.Version, Error: staleMessageT(l, posted, e.Version)})
 		return
 	}
 	attrs := attrsMap(e.Attributes)
@@ -918,7 +963,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, entity.ErrNotAllowed) {
-			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(a.requestLocalizer(r), err)})
+			reply(http.StatusForbidden, autosaveReply{Version: e.Version, Error: notAllowedSentence(l, err)})
 			return
 		}
 		if errors.Is(err, entity.ErrValidationFailed) || errors.Is(err, entity.ErrRejectedByPlugin) {
@@ -926,7 +971,7 @@ func (a *Admin) handleBlogAutosave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Error("blog autosave failed", "err", err)
-		reply(http.StatusInternalServerError, autosaveReply{Version: e.Version, Error: "The draft could not be saved."})
+		reply(http.StatusInternalServerError, autosaveReply{Version: e.Version, Error: l.T(msgBlogAutosaveFail)})
 		return
 	}
 	if updated.TookOwnership {
@@ -942,7 +987,7 @@ func (a *Admin) handleBlogAnalyze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !blogEditorFor(sc) {
-		a.notFound(w, r, "Post", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgBlogPostNotFound, msgBlogPostNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 		return
 	}
 	p, b := a.readBlogForm(r, sc, attrsMap(e.Attributes))
@@ -998,15 +1043,19 @@ func typeFieldsSchema(sc *entity.EntitySchema) (schema jsontext.Value, ok bool, 
 	return schema, len(schemaform.TopFields(schema)) > 0, nil
 }
 
-// detailsTitle names the type's own fields card: "Episode details". A type named in the plural
-// ("Episodes") is named in the singular, as the card describes one entry.
-func detailsTitle(sc *entity.EntitySchema) string {
+// detailsTitleT names the type's own fields card in l's language: "Episode details".
+// A type named in the plural ("Episodes") is named in the singular, as the card
+// describes one entry.
+func detailsTitleT(l i18n.Localizer, sc *entity.EntitySchema) string {
 	name := strings.TrimSpace(sc.Name)
 	if strings.HasSuffix(name, "s") && !strings.HasSuffix(name, "ss") && len(name) > 1 {
 		name = strings.TrimSuffix(name, "s")
 	}
-	return name + " details"
+	return l.T(msgBlogDetailsTitle, i18n.A("name", name))
 }
+
+// detailsTitle is detailsTitleT in English.
+func detailsTitle(sc *entity.EntitySchema) string { return detailsTitleT(adminEnglish, sc) }
 
 // topPropertyNames lists the top-level property names of schema.
 func topPropertyNames(schema jsontext.Value) []string {

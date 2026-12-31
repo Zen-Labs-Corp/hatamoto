@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/jsontext"
-	"fmt"
 	"html/template"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -16,6 +16,7 @@ import (
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -130,9 +131,20 @@ func setPageName(in *entity.UpdateEntityInput, e *entity.Entity, title string) {
 	}
 }
 
-func staleMessage(posted, current int) string {
-	return fmt.Sprintf("This page was saved by someone else (version %d, you opened version %d). Your changes are still here and nothing was saved. Save again to replace the newer version, or open the versions tab to compare.", current, posted)
+// Admin text of the page editors' conflict message and the blog preview errors.
+var (
+	msgEntitiesStale       = i18n.AM("admin.entities.stale", "This page was saved by someone else (version {current}, you opened version {posted}). Your changes are still here and nothing was saved. Save again to replace the newer version, or open the versions tab to compare.")
+	msgBlogPreviewFail     = i18n.AM("admin.blog.preview_fail", "The preview could not be built.")
+	msgBlogPreviewTooLarge = i18n.AM("admin.blog.preview_too_large", "This page is too large to preview.")
+)
+
+// staleMessageT is the conflict message in l's language.
+func staleMessageT(l i18n.Localizer, posted, current int) string {
+	return l.T(msgEntitiesStale, i18n.A("current", strconv.Itoa(current)), i18n.A("posted", strconv.Itoa(posted)))
 }
+
+// staleMessage is staleMessageT in English (the builder's callers).
+func staleMessage(posted, current int) string { return staleMessageT(adminEnglish, posted, current) }
 
 // ---- preview -----------------------------------------------------------------
 
@@ -347,12 +359,12 @@ func (a *Admin) handlePreviewPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.deps.Content.Preview == nil || !blogEditorFor(sc) {
-		a.Error(w, r, http.StatusNotFound, "No preview", "The page preview is not available.")
+		a.errorT(w, r, http.StatusNotFound, msgSEOBuilderNoPreview, msgSEOBuilderPreviewMissing)
 		return
 	}
 	body, err := a.blogPreviewRequest(r, e, sc)
 	if err != nil {
-		a.serverError(w, r, "The preview could not be built", err)
+		a.serverErrorT(w, r, msgBlogPreviewFail, err)
 		return
 	}
 	if r.Header.Get("X-HM-Stage") != "1" {
@@ -361,7 +373,7 @@ func (a *Admin) handlePreviewPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(body) > previewMaxBody {
-		http.Error(w, "This page is too large to preview.", http.StatusRequestEntityTooLarge)
+		a.httpErrorT(w, r, http.StatusRequestEntityTooLarge, msgBlogPreviewTooLarge)
 		return
 	}
 	tok, ok := a.mintPreview(r, e.ID, body)
