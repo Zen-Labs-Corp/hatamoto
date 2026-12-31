@@ -59,9 +59,18 @@ type fakePackages struct {
 	rollbackErr    error    // makes RollbackTheme fail
 	checkErr       error    // makes ThemeRollbackCheck fail
 	rolledBack     []string // "theme@sha restore=<bool>" per RollbackTheme call
-	activated      string
-	settings       map[string]any
-	saved          []map[string]any
+	// pluginVersions, pluginChecks and pluginNotices feed the plugin rollback views;
+	// pluginRolledBack records "name@sha nosnap=<bool>" per RollbackPlugin call.
+	pluginVersions    map[string][]PluginVersion
+	pluginChecks      map[string]PluginRollbackCheck
+	pluginNotices     map[string]PluginRollbackNotice
+	pluginRollbackErr error
+	pluginRolledBack  []string
+	// installErrs makes Install fail with the error keyed by the package data.
+	installErrs map[string]error
+	activated   string
+	settings    map[string]any
+	saved       []map[string]any
 	// schemas holds a settings schema per theme, consulted before the "sunrise" default.
 	schemas map[string][]byte
 	// themeSettings holds stored settings per theme, consulted before settings.
@@ -207,6 +216,9 @@ func (f *fakePackages) Install(_ context.Context, data []byte, source string, gr
 	if strings.Contains(string(data), "evil") {
 		return &Refusal{Msg: "package signature does not match its contents"}
 	}
+	if err, ok := f.installErrs[string(data)]; ok {
+		return err
+	}
 	if msg, ok := f.installFails[string(data)]; ok {
 		return &Refusal{Msg: msg}
 	}
@@ -285,6 +297,30 @@ func (f *fakePackages) RollbackTheme(_ context.Context, theme, sha string, resto
 	}
 	f.rolledBack = append(f.rolledBack, fmt.Sprintf("%s@%s restore=%t", theme, sha, restore))
 	return nil
+}
+func (f *fakePackages) PluginVersions(_ context.Context, name string) ([]PluginVersion, error) {
+	vs, ok := f.pluginVersions[name]
+	if !ok {
+		return nil, ErrVersionNotKept
+	}
+	return vs, nil
+}
+func (f *fakePackages) PluginRollbackCheck(_ context.Context, _, sha string) (PluginRollbackCheck, error) {
+	c, ok := f.pluginChecks[sha]
+	if !ok {
+		return PluginRollbackCheck{}, ErrVersionNotKept
+	}
+	return c, nil
+}
+func (f *fakePackages) RollbackPlugin(_ context.Context, name, sha string, allowNoSnapshot bool) error {
+	if f.pluginRollbackErr != nil {
+		return f.pluginRollbackErr
+	}
+	f.pluginRolledBack = append(f.pluginRolledBack, fmt.Sprintf("%s@%s nosnap=%t", name, sha, allowNoSnapshot))
+	return nil
+}
+func (f *fakePackages) PluginRollbackNotices(context.Context) map[string]PluginRollbackNotice {
+	return f.pluginNotices
 }
 func (f *fakePackages) ThemeSettingsSchema(_ context.Context, theme string) []byte {
 	if s, ok := f.schemas[theme]; ok {

@@ -651,6 +651,26 @@ func (p *packageAdmin) RollbackTheme(ctx context.Context, theme, sha string, res
 	return refusal(err)
 }
 
+// PluginVersions is filled in by the plugin rollback wiring.
+func (p *packageAdmin) PluginVersions(context.Context, string) ([]admin.PluginVersion, error) {
+	return nil, admin.ErrVersionNotKept
+}
+
+// PluginRollbackCheck is filled in by the plugin rollback wiring.
+func (p *packageAdmin) PluginRollbackCheck(context.Context, string, string) (admin.PluginRollbackCheck, error) {
+	return admin.PluginRollbackCheck{}, admin.ErrVersionNotKept
+}
+
+// RollbackPlugin is filled in by the plugin rollback wiring.
+func (p *packageAdmin) RollbackPlugin(context.Context, string, string, bool) error {
+	return admin.ErrVersionNotKept
+}
+
+// PluginRollbackNotices is filled in by the plugin rollback wiring.
+func (p *packageAdmin) PluginRollbackNotices(context.Context) map[string]admin.PluginRollbackNotice {
+	return nil
+}
+
 func (p *packageAdmin) ThemeSettingsSchema(ctx context.Context, theme string) []byte {
 	b, _ := p.mgr().ThemeSettingsSchema(ctx, theme)
 	return b
