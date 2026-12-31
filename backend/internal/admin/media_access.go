@@ -45,7 +45,7 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 	}
 	attrs := map[string]any{}
 	mergeAccess(attrs, string(shown.Level), shown.Tiers)
-	inner := a.accessPanelFor(r.Context(), attrs)
+	inner := a.accessPanelFor(r.Context(), a.requestLocalizer(r), attrs)
 	if inner.Unavailable && !cur.Gated() {
 		return nil
 	}

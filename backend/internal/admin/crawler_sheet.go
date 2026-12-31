@@ -6,7 +6,11 @@ import (
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
+
+// Admin text of the crawler version error page.
+var msgBlogCrawlerSheetFail = i18n.AM("admin.blog.crawler_sheet_fail", "The crawler version could not be built.")
 
 // handleCrawlerSheet answers the crawler version of a post for the editor's
 // preview. It is the Markdown sheet sent as text/plain, because some browsers
@@ -20,13 +24,13 @@ func (a *Admin) handleCrawlerSheet(w http.ResponseWriter, r *http.Request) {
 	}
 	if !blogEditorFor(sc) || !a.canEntity(r.Context(), authz.ActionEntityRead, e) ||
 		!entity.CrawlerVersionOn(e.Attributes) || a.deps.CrawlerSheet == nil {
-		a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+		a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 		return
 	}
 	e.Schema = sc
 	md, err := a.deps.CrawlerSheet(r, e)
 	if err != nil {
-		a.serverError(w, r, "The crawler version could not be built", err)
+		a.serverErrorT(w, r, msgBlogCrawlerSheetFail, err)
 		return
 	}
 	h := w.Header()
