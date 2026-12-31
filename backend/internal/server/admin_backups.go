@@ -223,5 +223,8 @@ func (s *Server) SetBackupRestore(eng *backup.Engine, version string, objectMedi
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	go svc.watch(ctx)
+	go func() {
+		svc.failOrphaned()
+		svc.watch(ctx)
+	}()
 }

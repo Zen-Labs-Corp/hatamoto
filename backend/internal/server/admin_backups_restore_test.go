@@ -197,6 +197,49 @@ func TestBackupRestoreWatchRecordsOutcomeWhileRunning(t *testing.T) {
 	}
 }
 
+func TestBackupRestoreFailOrphanedBackupJob(t *testing.T) {
+	g := newRestoreRig(t)
+	set := func(phase string) {
+		err := supervisor.UpdateRestoreJob(g.r.sup, func(j *supervisor.RestoreJob) error {
+			*j = supervisor.RestoreJob{V: 1, Backup: g.ok, Phase: phase}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(supervisor.RestoreRequested)
+	g.r.failOrphaned()
+	if st, _ := g.r.Status(t.Context()); st.Phase != supervisor.RestoreRequested {
+		t.Fatalf("a requested job must be left to the supervisor, got %q", st.Phase)
+	}
+	set(supervisor.RestoreBackup)
+	g.r.failOrphaned()
+	if st, _ := g.r.Status(t.Context()); st.Phase != supervisor.RestoreFailed || st.Error == "" {
+		t.Fatalf("Status = %+v, want a failed job", st)
+	}
+	if ok, why := g.r.Check(t.Context(), g.ok); !ok {
+		t.Fatalf("Check after the orphan ended: %q", why)
+	}
+}
+
+func TestBackupRestoreStageTightensRestoreDir(t *testing.T) {
+	g := newRestoreRig(t)
+	dir := g.r.layout().RestoreDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.r.stage(g.ok); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(dir); err != nil || fi.Mode().Perm() != 0o700 {
+		t.Fatalf("restore dir mode = %v, %v, want 0700", fi.Mode().Perm(), err)
+	}
+}
+
 func TestBackupRestoreStartFailedPreRestoreLeavesNoLink(t *testing.T) {
 	g := newRestoreRig(t)
 	ctx := context.Background()

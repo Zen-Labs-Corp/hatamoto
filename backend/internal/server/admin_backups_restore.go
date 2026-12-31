@@ -171,6 +171,9 @@ func (r *adminBackupRestore) stage(id string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", fmt.Errorf("create the restore directory: %w", err)
 	}
+	if err := os.Chmod(dir, 0o700); err != nil { // MkdirAll keeps the mode of a directory that exists
+		return "", fmt.Errorf("secure the restore directory: %w", err)
+	}
 	dst := dir + string(os.PathSeparator) + id + ".tar"
 	_ = os.Remove(dst)
 	if err := os.Link(f.Name(), dst); err == nil {
@@ -213,6 +216,20 @@ func (r *adminBackupRestore) Status(context.Context) (admin.RestoreStatus, bool)
 		Backup: j.Backup, PreRestore: j.PreRestore, Phase: j.Phase, Error: j.Error,
 		RequestedAt: j.RequestedAt, FinishedAt: j.FinishedAt,
 	}, true
+}
+
+// failOrphaned ends a job still in the backup phase when the site boots: the process that took the fresh
+// backup is gone, and the job would otherwise block every restore.
+func (r *adminBackupRestore) failOrphaned() {
+	err := supervisor.UpdateRestoreJob(r.sup, func(j *supervisor.RestoreJob) error {
+		if j.Phase == supervisor.RestoreBackup {
+			j.Phase, j.Error, j.FinishedAt = supervisor.RestoreFailed, "the site restarted before the restore began", time.Now().UTC()
+		}
+		return nil
+	})
+	if err != nil {
+		r.logger.Error("backup restore: end orphaned job", "err", err)
+	}
 }
 
 // watch records the outcome of the job once it ends, also while this site keeps running: a restore that
