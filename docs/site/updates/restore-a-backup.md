@@ -37,7 +37,7 @@ If the restored site does not start or does not pass its health checks, the supe
 
 ## Check it worked
 
-The Backups page shows a notice for a day after the restore: **Restored** with the backup time. Open the **Audit log**: it lists **Started a restore** and then **Restored a backup**, **A restore was rolled back** or **A restore failed**.
+The Backups page shows a notice for a day after the restore: **Restored** with the backup time. Open the **Audit log**: it lists **Restored a backup**, **A restore was rolled back** or **A restore failed**, with who asked for it and when. **Started a restore** is listed only when the site kept its old data, because a successful restore replaces the log that held it.
 
 If the page says the restore could not start, read the reason it gives. A backup or another restore that is still running must finish first.
 

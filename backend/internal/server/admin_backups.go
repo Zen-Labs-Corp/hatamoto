@@ -211,7 +211,8 @@ func (s *Server) SetBackups(eng *backup.Engine) {
 }
 
 // SetBackupRestore hands the admin the restore service and audits a restore
-// that ended since the last start. Call it after SetBackups, before serving.
+// that ended since the last start or ends while the site runs. Call it after
+// SetBackups, before serving.
 func (s *Server) SetBackupRestore(eng *backup.Engine, version string, objectMedia bool) {
 	base := func() context.Context { return s.lifecycleCtx }
 	svc := newAdminBackupRestore(eng, config.ResolveDataDir(), version, objectMedia, s.adminAudit, s.logger, base)
@@ -222,5 +223,5 @@ func (s *Server) SetBackupRestore(eng *backup.Engine, version string, objectMedi
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	go svc.RecordOutcome(ctx)
+	go svc.watch(ctx)
 }

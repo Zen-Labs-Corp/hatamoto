@@ -168,6 +168,35 @@ func TestBackupRestoreRecordOutcomeSkipsActive(t *testing.T) {
 	}
 }
 
+// The restored site boots while the job is still gating; its success must be audited when the job ends, not
+// only at the next boot.
+func TestBackupRestoreWatchRecordsOutcomeWhileRunning(t *testing.T) {
+	g := newRestoreRig(t)
+	g.r.poll = time.Millisecond
+	set := func(phase string) {
+		err := supervisor.UpdateRestoreJob(g.r.sup, func(j *supervisor.RestoreJob) error {
+			*j = supervisor.RestoreJob{V: 1, Backup: g.ok, Actor: "owner@example.com", Phase: phase}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(supervisor.RestoreGating)
+	done := make(chan struct{})
+	go func() { g.r.watch(t.Context()); close(done) }()
+	time.Sleep(20 * time.Millisecond)
+	set(supervisor.RestoreDone)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("watch did not return after the job ended")
+	}
+	if len(g.events) != 1 || g.events[0].Action != "backups.restore.done" {
+		t.Fatalf("events = %+v, want one done", g.events)
+	}
+}
+
 func TestBackupRestoreStartFailedPreRestoreLeavesNoLink(t *testing.T) {
 	g := newRestoreRig(t)
 	ctx := context.Background()

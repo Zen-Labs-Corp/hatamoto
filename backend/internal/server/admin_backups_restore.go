@@ -27,6 +27,7 @@ type adminBackupRestore struct {
 	audit       func(ctx context.Context, e admin.AuditEvent)
 	logger      *slog.Logger
 	wg          sync.WaitGroup // background pre-restore backups
+	poll        time.Duration  // how often watch looks at the job
 }
 
 var _ admin.BackupRestoreService = (*adminBackupRestore)(nil)
@@ -40,7 +41,7 @@ func newAdminBackupRestore(eng *backup.Engine, dataDir, version string, objectMe
 	return &adminBackupRestore{
 		eng: eng, sup: cfg, version: version, objectMedia: objectMedia, getenv: os.Getenv,
 		running: func() bool { return supervisor.Running(cfg) },
-		base:    base, audit: audit, logger: logger,
+		base:    base, audit: audit, logger: logger, poll: 2 * time.Second,
 	}
 }
 
@@ -127,6 +128,7 @@ func (r *adminBackupRestore) Start(ctx context.Context, id, actor string) error 
 		defer r.wg.Done()
 		r.run(parent, id)
 	}()
+	go r.watch(parent)
 	return nil
 }
 
@@ -213,6 +215,23 @@ func (r *adminBackupRestore) Status(context.Context) (admin.RestoreStatus, bool)
 	}, true
 }
 
+// watch records the outcome of the job once it ends, also while this site keeps running: a restore that
+// passes the gate ends under the site it restored, a failure before the hand-over under the old one.
+func (r *adminBackupRestore) watch(ctx context.Context) {
+	for {
+		r.RecordOutcome(ctx)
+		j, err := supervisor.LoadRestoreJob(r.layout().RestorePath())
+		if err != nil || j == nil || !j.Active() {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(r.poll):
+		}
+	}
+}
+
 // RecordOutcome audits a restore that ended while the site was down, once.
 func (r *adminBackupRestore) RecordOutcome(ctx context.Context) {
 	err := supervisor.UpdateRestoreJob(r.sup, func(j *supervisor.RestoreJob) error {
@@ -221,7 +240,7 @@ func (r *adminBackupRestore) RecordOutcome(ctx context.Context) {
 		}
 		r.audit(ctx, admin.AuditEvent{
 			Actor: j.Actor, Action: "backups.restore." + j.Phase, Target: j.Backup,
-			Detail: map[string]any{"id": j.Backup, "pre_restore": j.PreRestore, "actor": j.Actor, "error": j.Error},
+			Detail: map[string]any{"id": j.Backup, "pre_restore": j.PreRestore, "actor": j.Actor, "requested_at": j.RequestedAt, "error": j.Error},
 		})
 		j.Recorded = true
 		return nil
