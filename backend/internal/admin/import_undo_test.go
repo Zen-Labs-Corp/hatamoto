@@ -160,7 +160,7 @@ func TestImportUndoPreviewPage(t *testing.T) {
 		t.Fatalf("GET undo = %d: %s", rec.Code, body)
 	}
 	for _, w := range []string{"To delete", "To restore", "Pages and posts", "Redirects", "About", "edited after the import", "Keep my edit", "Undo it",
-		`value="` + undoAskKey + `"`, "Cannot be undone", "the theme was switched since", "Comments stay", "1 item the import found already on the site"} {
+		`value="` + undoAskKey + `"`, "Cannot be undone", "the theme was switched since", "Comments stay", "Items the import found already on the site stay as they are (1)."} {
 		if !strings.Contains(body, w) {
 			t.Errorf("preview lacks %q", w)
 		}

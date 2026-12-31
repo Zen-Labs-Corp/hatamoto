@@ -180,7 +180,7 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 		{Label: "Edited since", Value: fmtNum(int64(ask))}, {Label: "Cannot be undone", Value: fmtNum(int64(blocked))}}
 	d.NotUndone = plan.NotUndone
 	if stays > 0 {
-		d.NotUndone = append(slices.Clone(d.NotUndone), countNoun(stays, "item")+" the import found already on the site stay as they are.")
+		d.NotUndone = append(slices.Clone(d.NotUndone), "Items the import found already on the site stay as they are ("+strconv.Itoa(stays)+").")
 	}
 	title := "Undo import"
 	if d.Finish {
