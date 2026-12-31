@@ -38,6 +38,7 @@ Each server runs its own scheduler. A job is one of three kinds:
 | `prune` | claimed |
 | `entity_versions` | claimed |
 | `history_retention` | claimed |
+| `trash_purge` | claimed |
 | `changeset_sweep` | claimed |
 | `preview_sweep` | claimed |
 | `preview_pin_digest` | claimed |

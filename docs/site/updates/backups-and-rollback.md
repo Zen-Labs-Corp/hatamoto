@@ -11,6 +11,10 @@ A **rollback**, going back to the previous version, swaps program files only and
 
 A **theme rollback** is separate: it changes only one theme package and, if you choose, its settings, never the program or the database structure. To go back to an earlier version of a theme from the admin, see [Roll back a theme](roll-back-a-theme.md).
 
+## Restore deleted content
+
+Deleted entries and media files wait in Trash for the retention period, 30 days by default, and an owner or editor restores them there without touching a backup. After that time, or for anything else you lost, a restore from a backup is the way back. See [Restore deleted content from Trash](../admin/trash.md) for what Trash covers.
+
 ## Before you start
 
 - A shell on the server as the service user, with the service's settings loaded. With systemd:

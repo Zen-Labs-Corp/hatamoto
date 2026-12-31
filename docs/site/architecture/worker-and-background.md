@@ -27,6 +27,7 @@ Each job is a function the scheduler calls on a timer. Every run has a 10 minute
 | `prune` | batch-deletes old rows: the 404 log after 90 days, the MCP audit after 90 days, the admin audit after 1 year | 8 minutes | daily |
 | `entity_versions` | merges identical consecutive versions and keeps the newest N per entity (setting, default 50) and every version live in the last 30 days | 10 minutes | daily |
 | `history_retention` | when the owner caps kept history (Settings > Backups & recovery > Versions), deletes history states that ended before the cap and the kept theme package versions no remaining state or installed theme uses | 12 minutes | daily |
+| `trash_purge` | deletes for good the entries and media files that stayed in Trash longer than the retention setting (default 30 days), see [Trash](../admin/trash.md) | 17 minutes | daily |
 | `webhook_deliver` | sends due outgoing webhook deliveries, up to 100 per run within 25 seconds, see [Webhooks](../admin/webhooks.md) | 5 seconds | every 10 seconds, give or take 2 seconds (idle beat while the site is idle with the back-off on) |
 | `webhook_prune` | deletes old webhook deliveries (30 days delivered, 90 days other, at most 1,000 per webhook) | 2 minutes | hourly, give or take 5 minutes |
 | `preview_sweep` | deletes preview sites that ended more than an hour ago (revoked or expired) | 3 minutes | hourly, give or take 5 minutes |
@@ -76,7 +77,7 @@ Partitions for the crawler hits table are also ensured at boot, independently of
 | `WORKER_DISABLE_JOBS=publish,prune` | skip the named jobs; names are comma separated and case-insensitive |
 | `WORKER_DRAIN=true` | create the scheduler but start none of its loops (also accepts `1`, `yes`, `on`); meant for the moments you run a risky migration and want no background writes |
 
-The job names accepted by `WORKER_DISABLE_JOBS` are exactly `publish`, `retention_purge`, `prune`, `entity_versions`, `history_retention`, `agent_hits_partition`, `agent_hits_maintenance`, `agent_ranges_refresh`, `agent_verify`, `update_check`, `webhook_deliver`, `webhook_prune`, `changeset_sweep`, `preview_sweep`, `preview_pin_digest`, `standing_digest` and `user_access`. The server logs which of them are disabled at start-up. Pruning of history states and of kept theme package versions belongs to `history_retention`, not to `entity_versions` (which only trims entity versions). To keep old history, add `history_retention` to the disabled list; disabling `entity_versions` alone no longer stops it.
+The job names accepted by `WORKER_DISABLE_JOBS` are exactly `publish`, `retention_purge`, `prune`, `entity_versions`, `history_retention`, `trash_purge`, `agent_hits_partition`, `agent_hits_maintenance`, `agent_ranges_refresh`, `agent_verify`, `update_check`, `webhook_deliver`, `webhook_prune`, `changeset_sweep`, `preview_sweep`, `preview_pin_digest`, `standing_digest` and `user_access`. The server logs which of them are disabled at start-up. Pruning of history states and of kept theme package versions belongs to `history_retention`, not to `entity_versions` (which only trims entity versions). To keep old history, add `history_retention` to the disabled list; disabling `entity_versions` alone no longer stops it.
 
 ```bash
 # a second replica that should serve traffic but not run maintenance
