@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/media"
 )
 
 // LedgerKind names what a ledger row points at.
@@ -106,10 +107,9 @@ func (r *Runner) ledger(ctx context.Context, e LedgerEntry) {
 // breakLedger marks the run as not undoable because err stopped the ledger from
 // being complete, and warns about it once.
 func (r *Runner) breakLedger(ctx context.Context, err error) {
-	if r.st == nil || r.run == nil || r.ledgerBroken {
+	if r.st == nil || r.run == nil || !r.ledgerBroken.CompareAndSwap(false, true) {
 		return
 	}
-	r.ledgerBroken = true
 	_ = r.st.BreakLedger(ctx, r.run.ID)
 	r.warn(fmt.Sprintf("undo record: %v; this import cannot be undone", err))
 }
@@ -170,4 +170,12 @@ func (r *Runner) ledgerEntity(ctx context.Context, ent *entity.Entity, key strin
 func (r *Runner) ledgerRewrite(ctx context.Context, ent *entity.Entity, key string) {
 	_, existed := r.preVersion[key]
 	r.ledgerEntity(ctx, ent, key, !existed)
+}
+
+// ledgerMedia records a media row this run uploaded (created) or found and used
+// without writing (reused). A reused row is never deleted by an undo. The
+// first action for a row stays, so a file the run uploaded and then met again
+// remains created.
+func (r *Runner) ledgerMedia(ctx context.Context, m *media.Media, action, label string) {
+	r.ledger(ctx, LedgerEntry{Kind: LedgerMedia, Target: m.ID.String(), Action: action, Label: label})
 }
