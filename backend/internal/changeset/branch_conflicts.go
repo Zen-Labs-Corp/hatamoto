@@ -60,10 +60,57 @@ func (e *Engine) BranchConflicts(ctx context.Context, csID int64) ([]BranchConfl
 	if err != nil {
 		return nil, err
 	}
-	clashes, err := urlClashes(ctx, tx, items, branchDeletedIDs(items))
+	clashes, err := urlClashesFor(ctx, tx, items, items)
 	if err != nil {
 		return nil, err
 	}
+	return buildBranchConflicts(items, live, changed, clashes), nil
+}
+
+// BranchItemConflict checks a single item of branch changeset csID for
+// conflicts (one token lookup, one content-type fingerprint lookup, one URL
+// clash check). Returns nil, nil when the item is not found or has no conflict.
+func (e *Engine) BranchItemConflict(ctx context.Context, csID int64, itemID int64) (*BranchConflict, error) {
+	tx, err := e.readTx(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin read: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // read-only
+	items, err := readBranchItems(ctx, tx, csID)
+	if err != nil {
+		return nil, err
+	}
+	var target *BranchItem
+	for i := range items {
+		if items[i].ID == itemID {
+			target = &items[i]
+			break
+		}
+	}
+	if target == nil {
+		return nil, nil
+	}
+	single := []BranchItem{*target}
+	live, err := liveTokens(ctx, tx, single)
+	if err != nil {
+		return nil, err
+	}
+	changed, err := changedTypes(ctx, tx, single)
+	if err != nil {
+		return nil, err
+	}
+	clashes, err := urlClashesFor(ctx, tx, single, items)
+	if err != nil {
+		return nil, err
+	}
+	list := buildBranchConflicts(single, live, changed, clashes)
+	if len(list) == 0 {
+		return nil, nil
+	}
+	return &list[0], nil
+}
+
+func buildBranchConflicts(items []BranchItem, live map[int64]string, changed map[int64]bool, clashes map[int64]string) []BranchConflict {
 	var out []BranchConflict
 	for _, it := range items {
 		c := BranchConflict{ItemID: it.ID, Kind: it.Kind, Key: it.TargetID}
@@ -90,7 +137,7 @@ func (e *Engine) BranchConflicts(ctx context.Context, csID int64) ([]BranchConfl
 			out = append(out, c)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // readBranchItems loads the items of the changeset in item order.
@@ -256,30 +303,19 @@ func fingerprintSlug(fp string) string {
 	return fp
 }
 
-// branchDeletedIDs lists the entities the branch deletes; they free their URL.
-func branchDeletedIDs(items []BranchItem) []uuid.UUID {
-	ids := []uuid.UUID{}
-	for _, it := range items {
-		if it.Kind != KindEntity || it.Op != OpDelete {
-			continue
-		}
-		if id, err := uuid.Parse(it.TargetID); err == nil {
-			ids = append(ids, id)
-		}
-	}
-	return ids
+type urlClaim struct {
+	itemID    int64
+	key       string
+	self      *uuid.UUID
+	schema    string
+	slug      string
+	locale    string
+	parent    *uuid.UUID
+	parentKey string
 }
 
-// urlClashes returns, by item id, the id of the live entry that holds the slug
-// an entity upsert item claims; items whose URL is free are left out. One query
-// covers every item. The predicate follows the unique slug indexes and the
-// und/language rule of the entity service.
-func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uuid.UUID) (map[int64]string, error) {
-	out := map[int64]string{}
-	var ords []int64
-	var schemas, slugs, locales []string
-	var selves, parents []*uuid.UUID
-	var nested []bool
+func extractURLClaims(items []BranchItem) []urlClaim {
+	claims := make([]urlClaim, 0, len(items))
 	for _, it := range items {
 		if it.Kind != KindEntity || it.Op != OpUpsert {
 			continue
@@ -296,12 +332,160 @@ func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uu
 			}
 			self = &id
 		}
-		ords = append(ords, it.ID)
-		schemas, slugs, locales = append(schemas, p.Schema), append(slugs, p.Slug), append(locales, p.Locale)
-		selves, parents, nested = append(selves, self), append(parents, p.ParentID), append(nested, p.ParentKey != "")
+		key := it.TargetID
+		if key == "" {
+			key = it.SourceKey
+		}
+		if key == "" {
+			key = fmt.Sprintf("item:%d", it.ID)
+		}
+		claims = append(claims, urlClaim{
+			itemID:    it.ID,
+			key:       key,
+			self:      self,
+			schema:    p.Schema,
+			slug:      p.Slug,
+			locale:    p.Locale,
+			parent:    p.ParentID,
+			parentKey: p.ParentKey,
+		})
 	}
-	if len(ords) == 0 {
+	return claims
+}
+
+// branchExcludedLiveIDs lists the live entity ids whose live URL should not be
+// compared against branch claims: entries deleted on the branch (they free their
+// URL) and entries updated on the branch with a valid URL payload (their branch
+// URL is checked by branchPeerURLClashes instead of their stale live row).
+func branchExcludedLiveIDs(items []BranchItem) []uuid.UUID {
+	ids := []uuid.UUID{}
+	seen := map[uuid.UUID]bool{}
+	for _, it := range items {
+		if it.Kind != KindEntity {
+			continue
+		}
+		switch it.Op {
+		case OpDelete:
+			if id, err := uuid.Parse(it.TargetID); err == nil && !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		case OpUpsert:
+			if it.TargetID == "" {
+				continue
+			}
+			id, err := uuid.Parse(it.TargetID)
+			if err != nil || seen[id] {
+				continue
+			}
+			var p entityPayload
+			if err := decodePayload(it.Payload, &p); err != nil || p.Schema == "" || p.Slug == "" {
+				continue
+			}
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+func sameUUIDPtr(a, b *uuid.UUID) bool {
+	if a == nil && b == nil {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	return *a == *b
+}
+
+// branchPeerURLClashes checks each claim in checked against every other claim
+// in peers for the same schema, slug, parent (when the schema uses nested
+// slugs), and conflicting locale.
+func branchPeerURLClashes(checked []urlClaim, peers []urlClaim, nestedBySchema map[string]bool, siteLang string) map[int64]string {
+	out := map[int64]string{}
+	for _, a := range checked {
+		locA := a.locale
+		if locA == "" {
+			locA = siteLang
+		}
+		isNested := nestedBySchema[a.schema]
+		for _, b := range peers {
+			if a.itemID == b.itemID {
+				continue
+			}
+			if a.self != nil && b.self != nil && *a.self == *b.self {
+				continue
+			}
+			if a.schema != b.schema || a.slug != b.slug {
+				continue
+			}
+			if isNested {
+				if a.parentKey != "" || b.parentKey != "" {
+					if a.parentKey == "" || a.parentKey != b.parentKey {
+						continue
+					}
+				} else if !sameUUIDPtr(a.parent, b.parent) {
+					continue
+				}
+			}
+			locB := b.locale
+			if locB == "" {
+				locB = siteLang
+			}
+			if locA == locB || (locA == "und") != (locB == "und") {
+				out[a.itemID] = b.key
+				break
+			}
+		}
+	}
+	return out
+}
+
+// urlClashesFor returns, by item id, the id/key of the live entry or peer
+// branch item that holds the slug an entity upsert item in checked claims;
+// items whose URL is free are left out. allItems provides the branch context
+// (deleted/moved live rows and peer branch claims).
+func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uuid.UUID) (map[int64]string, error) {
+	excluded := branchExcludedLiveIDs(items)
+	seen := make(map[uuid.UUID]bool, len(excluded))
+	for _, id := range excluded {
+		seen[id] = true
+	}
+	for _, id := range deleted {
+		if !seen[id] {
+			seen[id] = true
+			excluded = append(excluded, id)
+		}
+	}
+	return urlClashesWithExcluded(ctx, tx, items, items, excluded)
+}
+
+func urlClashesFor(ctx context.Context, tx pgx.Tx, checked []BranchItem, allItems []BranchItem) (map[int64]string, error) {
+	return urlClashesWithExcluded(ctx, tx, checked, allItems, branchExcludedLiveIDs(allItems))
+}
+
+func urlClashesWithExcluded(ctx context.Context, tx pgx.Tx, checked []BranchItem, allItems []BranchItem, excluded []uuid.UUID) (map[int64]string, error) {
+	out := map[int64]string{}
+	claims := extractURLClaims(checked)
+	if len(claims) == 0 {
 		return out, nil
+	}
+	ords := make([]int64, 0, len(claims))
+	schemas := make([]string, 0, len(claims))
+	slugs := make([]string, 0, len(claims))
+	locales := make([]string, 0, len(claims))
+	selves := make([]*uuid.UUID, 0, len(claims))
+	parents := make([]*uuid.UUID, 0, len(claims))
+	nested := make([]bool, 0, len(claims))
+	for _, c := range claims {
+		ords = append(ords, c.itemID)
+		schemas = append(schemas, c.schema)
+		slugs = append(slugs, c.slug)
+		locales = append(locales, c.locale)
+		selves = append(selves, c.self)
+		parents = append(parents, c.parent)
+		nested = append(nested, c.parentKey != "")
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT ON (c.ord) c.ord, e.id::text
@@ -317,7 +501,7 @@ func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uu
 		  AND (e.locale = COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language())
 		       OR (e.locale = 'und') <> (COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language()) = 'und'))
 		ORDER BY c.ord, e.id`,
-		ords, schemas, slugs, selves, parents, nested, locales, deleted)
+		ords, schemas, slugs, selves, parents, nested, locales, excluded)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check the URLs: %w", err)
 	}
@@ -332,6 +516,46 @@ func urlClashes(ctx context.Context, tx pgx.Tx, items []BranchItem, deleted []uu
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to check the URLs: %w", err)
+	}
+
+	peers := extractURLClaims(allItems)
+	if len(peers) > 1 {
+		uniqueSchemas := make([]string, 0, len(claims))
+		seenSchema := map[string]bool{}
+		for _, c := range claims {
+			if !seenSchema[c.schema] {
+				seenSchema[c.schema] = true
+				uniqueSchemas = append(uniqueSchemas, c.schema)
+			}
+		}
+		nestedBySchema := map[string]bool{}
+		var siteLang string
+		srows, err := tx.Query(ctx, `
+			SELECT s.slug, public.entity_schema_nested(s.settings), public.hatamoto_site_language()
+			FROM public.hatamoto_entity_schemas s
+			WHERE s.slug = ANY($1)`, uniqueSchemas)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
+		}
+		defer srows.Close()
+		for srows.Next() {
+			var slug string
+			var isNested bool
+			var lang string
+			if err := srows.Scan(&slug, &isNested, &lang); err != nil {
+				return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
+			}
+			nestedBySchema[slug] = isNested
+			siteLang = lang
+		}
+		if err := srows.Err(); err != nil {
+			return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
+		}
+		for id, clash := range branchPeerURLClashes(claims, peers, nestedBySchema, siteLang) {
+			if _, exists := out[id]; !exists {
+				out[id] = clash
+			}
+		}
 	}
 	return out, nil
 }

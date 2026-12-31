@@ -205,6 +205,19 @@ func (s *Store) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset.Branch
 	return s.Engine.BranchConflicts(ctx, b.ChangesetID)
 }
 
+// ItemConflict checks a single item of an open or in-review branch for conflicts
+// (see changeset.Engine.BranchItemConflict); nil for an inactive branch.
+func (s *Store) ItemConflict(ctx context.Context, id uuid.UUID, itemID int64) (*changeset.BranchConflict, error) {
+	b, err := s.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !b.Status.Active() || b.ChangesetID == 0 {
+		return nil, nil
+	}
+	return s.Engine.BranchItemConflict(ctx, b.ChangesetID, itemID)
+}
+
 // Rebase re-bases one item of an open branch on live (Keep branch; see
 // changeset.Engine.RebaseBranchItem).
 func (s *Store) Rebase(ctx context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error) {
