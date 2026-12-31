@@ -1,10 +1,14 @@
 package admin
 
 import (
+	"encoding/json/jsontext"
+	"html/template"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 )
@@ -77,6 +81,187 @@ func TestBuilderComponentShellFollowsUserLanguage(t *testing.T) {
 		add := escaped("Add {label} item", i18n.A("label", "Questions"))
 		if !strings.Contains(en.HTML, ">Add Questions item<") || strings.Contains(en.HTML, add) || !strings.Contains(out.HTML, add) {
 			t.Errorf("form words: English is not plain or the pack form lacks the pack text:\n%s", out.HTML)
+		}
+	})
+}
+
+// oldLegacyLayoutMessage is the English concatenation legacyLayoutMessageT replaced.
+func oldLegacyLayoutMessage(e *entity.Entity) string {
+	_, err := entity.LegacyPageDocErr(e.Attributes)
+	msg := "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity " + e.ID.String()
+	if err != nil {
+		msg += " (" + err.Error() + ")"
+	}
+	return msg + "."
+}
+
+// The builder's error pages, render replies, conflict texts and recovery replies read the pack.
+func TestBuilderErrorsFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+	const (
+		duplicateIDs = `{"page_sections":[{"id":"a","type":"html","content":{"html":"<p>x</p>"},"sort_order":0},{"id":"a","type":"html","content":{"html":"<p>y</p>"},"sort_order":1}]}`
+		okBody       = `{"doc":` + stageDoc + `}`
+	)
+	t.Run("pages", func(t *testing.T) {
+		t.Parallel()
+		r := newBuilderRenderRig(t)
+		pseudoDefault(t, r.rig)
+
+		r.page.Attributes = jsontext.Value(duplicateIDs)
+		rec := r.do("GET", r.url(r.page, "/edit"), "owner-token", nil, nil)
+		body := rec.Body.String()
+		if rec.Code != http.StatusConflict || !strings.Contains(body, escaped("This page has a legacy layout")) ||
+			!strings.Contains(body, template.HTMLEscapeString(legacyLayoutMessageT(pl, r.page))) || !strings.Contains(body, escaped("Open the versions")) {
+			t.Errorf("legacy screen: %d\n%s", rec.Code, firstLines(body, 12))
+		}
+		rec = r.postJSON(r.url(r.page, "/edit/render"), "owner-token", okBody, nil)
+		if body = rec.Body.String(); rec.Code != http.StatusConflict || !strings.Contains(body, escaped("Legacy layout")) {
+			t.Errorf("render on a legacy page: %d\n%s", rec.Code, firstLines(body, 12))
+		}
+
+		r.page.Attributes = jsontext.Value(brokenDocAttrs)
+		rec = r.do("GET", r.url(r.page, "/edit"), "owner-token", nil, nil)
+		if body = rec.Body.String(); rec.Code != http.StatusUnprocessableEntity ||
+			!strings.Contains(body, escaped("This page's layout cannot be read")) ||
+			!strings.Contains(body, escaped("Its stored layout is damaged, so the builder cannot open it. Restore an earlier version from the versions list, or edit the page's other fields under Details.")) ||
+			!strings.Contains(body, escaped("Open the versions")) {
+			t.Errorf("damaged screen: %d\n%s", rec.Code, firstLines(body, 12))
+		}
+
+		rec = r.postJSON(r.url(r.page, "/edit/render"), "owner-token", okBody, nil)
+		if body = rec.Body.String(); rec.Code != http.StatusNotFound || !strings.Contains(body, escaped("No builder")) || !strings.Contains(body, escaped("This page has no builder layout.")) {
+			t.Errorf("no layout: %d\n%s", rec.Code, firstLines(body, 12))
+		}
+
+		post := r.ents.addSchema(21, "Post", "post", `{"type":"object","properties":{}}`, `{}`, true)
+		e := r.ents.addEntity(75, post, "Not a page", "not-a-page", entity.StatusDraft, `{"page_doc":{"v":2,"nodes":[]}}`, t0)
+		rec = r.postJSON(r.url(e, "/edit/render"), "owner-token", okBody, nil)
+		if body = rec.Body.String(); rec.Code != http.StatusNotFound || !strings.Contains(body, escaped("No builder")) || !strings.Contains(body, escaped("This entity is not edited in the builder.")) {
+			t.Errorf("not a builder entity: %d\n%s", rec.Code, firstLines(body, 12))
+		}
+	})
+
+	t.Run("render and preview", func(t *testing.T) {
+		t.Parallel()
+		r := newBuilderRenderRig(t)
+		pseudoDefault(t, r.rig)
+		stage := r.url(r.page, "/builder/stage")
+
+		rec := r.postJSON(stage, "owner-token", `{"doc":`+stageDoc+`,"pad":"`+strings.Repeat("a", previewMaxBody)+`"}`, nil)
+		if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), P("This page is too large to render.")) {
+			t.Errorf("stage too large: %d %s", rec.Code, rec.Body)
+		}
+		rec = r.postJSON(stage, "owner-token", `{nope`, nil)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), P("Invalid request body.")) {
+			t.Errorf("stage bad body: %d %s", rec.Code, rec.Body)
+		}
+
+		pub := r.ents.addEntity(76, r.renderRig.page, "Live page", "live-page", entity.StatusPublished,
+			`{"title":"T","page_doc":{"v":2,"nodes":[{"id":"old","t":"container"}]},"page_sections":[]}`, t0)
+		path := r.url(pub, "/builder/preview")
+		post := func(doc string) (int, string) {
+			rec := r.browserForm(path, "owner-token", "", url.Values{"doc": {doc}}, nil)
+			return rec.Code, rec.Body.String()
+		}
+		if code, body := post(`{"v":1}`); code != http.StatusUnprocessableEntity || !strings.Contains(body, escaped("No preview")) ||
+			!strings.Contains(body, escaped("The page could not be read. Reload the editor and try again.")) {
+			t.Errorf("unreadable doc: %d\n%s", code, firstLines(body, 12))
+		}
+		if code, body := post(stageDoc + strings.Repeat(" ", previewMaxBody)); code != http.StatusRequestEntityTooLarge || !strings.Contains(body, P("This page is too large to preview.")) {
+			t.Errorf("preview too large: %d %s", code, body)
+		}
+		r.a.deps.Content.Preview = nil
+		for _, path := range []string{path, stage} {
+			rec := r.browserForm(path, "owner-token", "", url.Values{"doc": {stageDoc}}, nil)
+			if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), escaped("No preview")) || !strings.Contains(rec.Body.String(), escaped("The page preview is not available.")) {
+				t.Errorf("%s without a preview: %d\n%s", path, rec.Code, firstLines(rec.Body.String(), 12))
+			}
+		}
+		r.a.deps.Content.RenderNodes = nil
+		rec = r.postJSON(r.url(r.page, "/edit/render"), "owner-token", okBody, nil)
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), escaped("No render")) || !strings.Contains(rec.Body.String(), escaped("Node rendering is not available.")) {
+			t.Errorf("no render: %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+		}
+	})
+
+	t.Run("conflicts", func(t *testing.T) {
+		t.Parallel()
+		r := newSaveRig(t)
+		pseudoDefault(t, r.rig)
+		code, out := r.save(t, r.page, saveBody(0, saveDoc, "save", ""))
+		if want := staleMessageT(pl, 0, 1); code != http.StatusConflict || out.Error != want || out.Error == staleMessageT(adminEnglish, 0, 1) {
+			t.Errorf("save conflict: %d %q, want %q", code, out.Error, want)
+		}
+
+		o := newOutlineRig(t)
+		pseudoDefault(t, o.rig)
+		f := o.form(t)
+		o.entity().Version = 5
+		rec := o.post(f, "save")
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), template.HTMLEscapeString(staleMessageT(pl, 1, 5))) {
+			t.Errorf("outline conflict: %d\n%s", rec.Code, firstLines(rec.Body.String(), 12))
+		}
+	})
+
+	t.Run("recovery", func(t *testing.T) {
+		t.Parallel()
+		r := newBuilderRenderRig(t)
+		pseudoDefault(t, r.rig)
+		r.a.deps.Content.Recovery = newFakeRecovery()
+		base := r.url(r.page, "/builder/recovery")
+		for _, c := range []struct {
+			name, body string
+			status     int
+			want       string
+		}{
+			{"bad body", `{nope`, http.StatusBadRequest, "Invalid request body."},
+			{"long title", `{"content":"{}","version":1,"name":"` + strings.Repeat("x", 256) + `"}`, http.StatusUnprocessableEntity, "Use at most 255 characters for the title."},
+			{"not a document", `{"content":"[]","version":1,"name":"P"}`, http.StatusUnprocessableEntity, "The page document is not valid."},
+		} {
+			rec := r.postJSON(base, "owner-token", c.body, nil)
+			if rec.Code != c.status || !strings.Contains(rec.Body.String(), P(c.want)) {
+				t.Errorf("%s: %d %s", c.name, rec.Code, rec.Body)
+			}
+		}
+		// The blog route on a page answers with the pack's not-a-post text.
+		rec := r.postJSON(r.url(r.page, "/edit/recovery"), "owner-token", `{"content":"x","version":1}`, nil)
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), P("This is not a post.")) {
+			t.Errorf("not a post: %d %s", rec.Code, rec.Body)
+		}
+		// Sign in again, too large, keep and discard failures are unit-only: the id's text is the pack's.
+		for en, id := range map[string]string{
+			"Sign in again.":                            msgSecSignInAgain,
+			"This is too large to keep.":                msgEntitiesRecoveryTooLarge,
+			"The copy could not be kept.":               msgEntitiesRecoveryKeepFail,
+			"The copy could not be discarded.":          msgEntitiesRecoveryDiscardFail,
+			"The page document is not valid.":           msgEntitiesRecoveryDocInvalid,
+			"Use at most 255 characters for the title.": msgEntitiesRecoveryTitleLong,
+		} {
+			if got := pl.T(id); got != P(en) || adminEnglish.T(id) != en {
+				t.Errorf("%s: pack %q, English %q", id, got, adminEnglish.T(id))
+			}
+		}
+	})
+
+	t.Run("units", func(t *testing.T) {
+		t.Parallel()
+		withDetail := &entity.Entity{ID: fid(90), Attributes: jsontext.Value(duplicateIDs)}
+		plain := &entity.Entity{ID: fid(91), Attributes: jsontext.Value(`{"page_sections":[]}`)}
+		for _, e := range []*entity.Entity{withDetail, plain} {
+			if got, want := legacyLayoutMessageT(adminEnglish, e), oldLegacyLayoutMessage(e); got != want {
+				t.Errorf("legacy message for %s:\n got %q\nwant %q", e.ID, got, want)
+			}
+		}
+		if _, err := entity.LegacyPageDocErr(withDetail.Attributes); err == nil {
+			t.Error("the duplicate-id page has no legacy detail: the detail branch is untested")
+		}
+		if got, want := sentence(entityErrorText(adminEnglish, entity.ErrReviewUnsupported)), sentence(entity.ErrReviewUnsupported.Error()); got != want {
+			t.Errorf("review_unsupported in English = %q, want %q", got, want)
+		}
+		if got, want := sentence(entityErrorText(pl, entity.ErrReviewUnsupported)), sentence(pl.T(msgEntitiesReasonReviewUnsupported)); got != want {
+			t.Errorf("review_unsupported in the pack = %q, want %q", got, want)
 		}
 	})
 }

@@ -71,6 +71,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -83,8 +84,18 @@ type recoveryRequest struct {
 	FeaturedImage string `json:"featured_image"`
 }
 
-func (a *Admin) recoveryReply(w http.ResponseWriter, status int, msg string) {
-	a.writeJSON(w, status, map[string]string{"error": msg})
+// Admin text of the recovery copy replies, shared by the blog editor and the builder.
+var (
+	msgEntitiesRecoveryTooLarge    = i18n.AM("admin.entities.recovery_too_large", "This is too large to keep.")
+	msgEntitiesRecoveryTitleLong   = i18n.AM("admin.entities.recovery_title_long", "Use at most 255 characters for the title.")
+	msgEntitiesRecoveryDocInvalid  = i18n.AM("admin.entities.recovery_doc_invalid", "The page document is not valid.")
+	msgEntitiesRecoveryKeepFail    = i18n.AM("admin.entities.recovery_keep_fail", "The copy could not be kept.")
+	msgEntitiesRecoveryDiscardFail = i18n.AM("admin.entities.recovery_discard_fail", "The copy could not be discarded.")
+)
+
+// recoveryReply answers a refusal as JSON with the text of id in r's admin language.
+func (a *Admin) recoveryReply(w http.ResponseWriter, r *http.Request, status int, id string) {
+	a.writeJSON(w, status, map[string]string{"error": a.T(r, id)})
 }
 
 // recoveryAtKey is the JSON key of a delivered copy's save time. It is built
@@ -150,7 +161,7 @@ func (a *Admin) handleBlogRecoveryPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !blogEditorFor(sc) {
-		a.recoveryReply(w, http.StatusNotFound, "This is not a post.")
+		a.recoveryReply(w, r, http.StatusNotFound, msgBlogAutosaveNotPost)
 		return
 	}
 	a.recoveryPut(w, r, e.ID, maxLiveContent, false)
@@ -170,7 +181,7 @@ func (a *Admin) handleBlogRecoveryDiscard(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if !blogEditorFor(sc) {
-		a.recoveryReply(w, http.StatusNotFound, "This is not a post.")
+		a.recoveryReply(w, r, http.StatusNotFound, msgBlogAutosaveNotPost)
 		return
 	}
 	a.recoveryDiscard(w, r, e.ID)
@@ -188,15 +199,15 @@ func (a *Admin) recoveryPut(w http.ResponseWriter, r *http.Request, entityID uui
 	store := a.deps.Content.Recovery
 	user, ok := recoveryUser(r)
 	if !ok {
-		a.recoveryReply(w, http.StatusUnauthorized, "Sign in again.")
+		a.recoveryReply(w, r, http.StatusUnauthorized, msgSecSignInAgain)
 		return
 	}
 	var req recoveryRequest
 	if status, _ := jsonx.DecodeRequest(w, r, &req, maxBody); status == http.StatusRequestEntityTooLarge {
-		a.recoveryReply(w, status, "This is too large to keep.")
+		a.recoveryReply(w, r, status, msgEntitiesRecoveryTooLarge)
 		return
 	} else if status != 0 {
-		a.recoveryReply(w, status, "Invalid request body.")
+		a.recoveryReply(w, r, status, msgBuilderBadBody)
 		return
 	}
 	if store == nil {
@@ -204,13 +215,13 @@ func (a *Admin) recoveryPut(w http.ResponseWriter, r *http.Request, entityID uui
 		return
 	}
 	if len([]rune(req.Name)) > 255 {
-		a.recoveryReply(w, http.StatusUnprocessableEntity, "Use at most 255 characters for the title.")
+		a.recoveryReply(w, r, http.StatusUnprocessableEntity, msgEntitiesRecoveryTitleLong)
 		return
 	}
 	if builder {
 		var obj map[string]jsontext.Value
 		if jsonx.Unmarshal([]byte(req.Content), &obj, jsonx.Stored) != nil || obj == nil {
-			a.recoveryReply(w, http.StatusUnprocessableEntity, "The page document is not valid.")
+			a.recoveryReply(w, r, http.StatusUnprocessableEntity, msgEntitiesRecoveryDocInvalid)
 			return
 		}
 		req.Excerpt, req.FeaturedImage = "", ""
@@ -220,7 +231,7 @@ func (a *Admin) recoveryPut(w http.ResponseWriter, r *http.Request, entityID uui
 	})
 	if err != nil {
 		a.logger().Error("admin: recovery put failed", "err", err)
-		a.recoveryReply(w, http.StatusInternalServerError, "The copy could not be kept.")
+		a.recoveryReply(w, r, http.StatusInternalServerError, msgEntitiesRecoveryKeepFail)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -229,13 +240,13 @@ func (a *Admin) recoveryPut(w http.ResponseWriter, r *http.Request, entityID uui
 func (a *Admin) recoveryDiscard(w http.ResponseWriter, r *http.Request, entityID uuid.UUID) {
 	user, ok := recoveryUser(r)
 	if !ok {
-		a.recoveryReply(w, http.StatusUnauthorized, "Sign in again.")
+		a.recoveryReply(w, r, http.StatusUnauthorized, msgSecSignInAgain)
 		return
 	}
 	if store := a.deps.Content.Recovery; store != nil {
 		if err := store.Delete(r.Context(), user, entityID); err != nil {
 			a.logger().Error("admin: recovery discard failed", "err", err)
-			a.recoveryReply(w, http.StatusInternalServerError, "The copy could not be discarded.")
+			a.recoveryReply(w, r, http.StatusInternalServerError, msgEntitiesRecoveryDiscardFail)
 			return
 		}
 	}

@@ -277,13 +277,13 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		case errors.Is(err, entity.ErrReviewPending):
 			return nil, &saveProblem{http.StatusConflict, "review_pending", sentence(err.Error()), 0}
 		case errors.Is(err, entity.ErrReviewUnsupported):
-			return nil, &saveProblem{http.StatusUnprocessableEntity, "review_unsupported", sentence(err.Error()), 0}
+			return nil, &saveProblem{http.StatusUnprocessableEntity, "review_unsupported", sentence(entityErrorText(a.ctxLocalizer(ctx), err)), 0}
 		case errors.Is(err, entity.ErrReviewHold):
 			return nil, &saveProblem{http.StatusServiceUnavailable, "review_hold", sentence(err.Error()), 0}
 		case errors.Is(err, entity.ErrNotAllowed):
 			return nil, &saveProblem{http.StatusForbidden, "not_allowed", sentence(err.Error()), 0}
 		case errors.As(err, &vc):
-			return nil, &saveProblem{http.StatusConflict, "conflict", staleMessage(e.Version, vc.Current), vc.Current}
+			return nil, &saveProblem{http.StatusConflict, "conflict", staleMessageT(a.ctxLocalizer(ctx), e.Version, vc.Current), vc.Current}
 		case errors.Is(err, entity.ErrEntityNotFound):
 			return nil, &saveProblem{http.StatusNotFound, "not_found", "This page does not exist.", 0}
 		}
@@ -366,7 +366,7 @@ func (a *Admin) handleBuilderSave(w http.ResponseWriter, r *http.Request) {
 	// A missing version is stale: only the version the page was opened at
 	// proves nobody saved in between.
 	if req.Version != e.Version {
-		reply(http.StatusConflict, builderSaveReply{Conflict: true, Version: e.Version, Error: staleMessage(req.Version, e.Version)})
+		reply(http.StatusConflict, builderSaveReply{Conflict: true, Version: e.Version, Error: staleMessageT(a.requestLocalizer(r), req.Version, e.Version)})
 		return
 	}
 	// An autosave carries no actor: it leaves no audit row. A save or publish

@@ -8,7 +8,22 @@ import (
 
 	"hatamoto.dev/core/internal/builder"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Admin text of the builder's error pages and render replies.
+var (
+	msgBuilderNoBuilder         = i18n.AM("admin.builder.no_builder", "No builder")
+	msgBuilderNotBuilder        = i18n.AM("admin.builder.not_builder", "This entity is not edited in the builder.")
+	msgBuilderNoLayout          = i18n.AM("admin.builder.no_layout", "This page has no builder layout.")
+	msgBuilderLegacyHeading     = i18n.AM("admin.builder.legacy_heading", "Legacy layout")
+	msgBuilderNoRender          = i18n.AM("admin.builder.no_render", "No render")
+	msgBuilderRenderMissing     = i18n.AM("admin.builder.render_missing", "Node rendering is not available.")
+	msgBuilderRenderBuildFail   = i18n.AM("admin.builder.render_build_fail", "The render request could not be built.")
+	msgBuilderTooLargeRender    = i18n.AM("admin.builder.too_large_render", "This page is too large to render.")
+	msgBuilderBadBody           = i18n.AM("admin.builder.bad_body", "Invalid request body.")
+	msgBuilderPreviewUnreadable = i18n.AM("admin.builder.preview_unreadable", "The page could not be read. Reload the editor and try again.")
 )
 
 // builderRenderBody is what the builder client posts to render: the doc as the
@@ -23,13 +38,13 @@ type builderRenderBody struct {
 
 // readBuilderBody reads a JSON body of at most previewMaxBody and checks that its
 // doc parses. It answers the error itself and reports false.
-func readBuilderBody(w http.ResponseWriter, r *http.Request) (*builderRenderBody, bool) {
+func readBuilderBody(w http.ResponseWriter, r *http.Request, l i18n.Localizer) (*builderRenderBody, bool) {
 	var b builderRenderBody
 	if status, _ := jsonx.DecodeRequest(w, r, &b, previewMaxBody); status == http.StatusRequestEntityTooLarge {
-		jsonx.WriteError(w, status, "This page is too large to render.")
+		jsonx.WriteError(w, status, l.T(msgBuilderTooLargeRender))
 		return nil, false
 	} else if status != 0 {
-		jsonx.WriteError(w, status, "Invalid request body.")
+		jsonx.WriteError(w, status, l.T(msgBuilderBadBody))
 		return nil, false
 	}
 	if _, err := builder.Parse(b.Doc); err != nil {
@@ -68,15 +83,15 @@ func (a *Admin) builderGate(w http.ResponseWriter, r *http.Request) (*entity.Ent
 		return nil, nil, false
 	}
 	if !pageEditorFor(sc, e) {
-		a.Error(w, r, http.StatusNotFound, "No builder", "This entity is not edited in the builder.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoBuilder, msgBuilderNotBuilder)
 		return nil, nil, false
 	}
 	e.Schema = sc
 	if _, state := builderDoc(e); state == docLegacy {
-		a.Error(w, r, http.StatusConflict, "Legacy layout", legacyLayoutMessage(e))
+		a.Error(w, r, http.StatusConflict, a.T(r, msgBuilderLegacyHeading), legacyLayoutMessageT(a.requestLocalizer(r), e))
 		return nil, nil, false
 	} else if state != docOK {
-		a.Error(w, r, http.StatusNotFound, "No builder", "This page has no builder layout.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoBuilder, msgBuilderNoLayout)
 		return nil, nil, false
 	}
 	return e, sc, true
@@ -86,21 +101,21 @@ func (a *Admin) builderGate(w http.ResponseWriter, r *http.Request) (*entity.Ent
 // endpoint (JSON mode). Nothing is stored.
 func (a *Admin) handleBuilderRender(w http.ResponseWriter, r *http.Request, e *entity.Entity, sc *entity.EntitySchema) {
 	if a.deps.Content.RenderNodes == nil {
-		a.Error(w, r, http.StatusNotFound, "No render", "Node rendering is not available.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoRender, msgBuilderRenderMissing)
 		return
 	}
 	if !pageEditorFor(sc, e) {
-		a.Error(w, r, http.StatusNotFound, "No builder", "This entity is not edited in the builder.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoBuilder, msgBuilderNotBuilder)
 		return
 	}
 	if _, state := builderDoc(e); state == docLegacy {
-		a.Error(w, r, http.StatusConflict, "Legacy layout", legacyLayoutMessage(e))
+		a.Error(w, r, http.StatusConflict, a.T(r, msgBuilderLegacyHeading), legacyLayoutMessageT(a.requestLocalizer(r), e))
 		return
 	} else if state != docOK {
-		a.Error(w, r, http.StatusNotFound, "No builder", "This page has no builder layout.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoBuilder, msgBuilderNoLayout)
 		return
 	}
-	b, ok := readBuilderBody(w, r)
+	b, ok := readBuilderBody(w, r, a.requestLocalizer(r))
 	if !ok {
 		return
 	}
@@ -113,7 +128,7 @@ func (a *Admin) handleBuilderRender(w http.ResponseWriter, r *http.Request, e *e
 	}
 	body, err := jsonx.Marshal(req)
 	if err != nil {
-		a.serverError(w, r, "The render request could not be built", err)
+		a.serverErrorT(w, r, msgBuilderRenderBuildFail, err)
 		return
 	}
 	serveJSON(a.deps.Content.RenderNodes, w, r, body)
@@ -129,17 +144,17 @@ func (a *Admin) handleBuilderPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.deps.Content.Preview == nil {
-		a.Error(w, r, http.StatusNotFound, "No preview", "The page preview is not available.")
+		a.errorT(w, r, http.StatusNotFound, msgSEOBuilderNoPreview, msgSEOBuilderPreviewMissing)
 		return
 	}
 	raw := r.PostFormValue("doc")
 	if len(raw) > previewMaxBody {
-		http.Error(w, "This page is too large to preview.", http.StatusRequestEntityTooLarge)
+		a.httpErrorT(w, r, http.StatusRequestEntityTooLarge, msgBlogPreviewTooLarge)
 		return
 	}
 	doc := jsontext.Value(raw)
 	if _, err := builder.Parse(doc); err != nil {
-		a.Error(w, r, http.StatusUnprocessableEntity, "No preview", "The page could not be read. Reload the editor and try again.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgSEOBuilderNoPreview, msgBuilderPreviewUnreadable)
 		return
 	}
 	req := a.builderBase(r, e, sc, false)
@@ -150,7 +165,7 @@ func (a *Admin) handleBuilderPreview(w http.ResponseWriter, r *http.Request) {
 	req["banner"] = "unsaved"
 	body, err := jsonx.Marshal(req)
 	if err != nil {
-		a.serverError(w, r, "The preview could not be built", err)
+		a.serverErrorT(w, r, msgBlogPreviewFail, err)
 		return
 	}
 	a.servePreview(w, r, body)
@@ -164,10 +179,10 @@ func (a *Admin) handleBuilderStage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.deps.Content.Preview == nil {
-		a.Error(w, r, http.StatusNotFound, "No preview", "The page preview is not available.")
+		a.errorT(w, r, http.StatusNotFound, msgSEOBuilderNoPreview, msgSEOBuilderPreviewMissing)
 		return
 	}
-	b, ok := readBuilderBody(w, r)
+	b, ok := readBuilderBody(w, r, a.requestLocalizer(r))
 	if !ok {
 		return
 	}
@@ -175,11 +190,11 @@ func (a *Admin) handleBuilderStage(w http.ResponseWriter, r *http.Request) {
 	req["attributes"].(map[string]jsontext.Value)["page_doc"] = b.Doc
 	body, err := jsonx.Marshal(req)
 	if err != nil {
-		a.serverError(w, r, "The preview could not be built", err)
+		a.serverErrorT(w, r, msgBlogPreviewFail, err)
 		return
 	}
 	if len(body) > previewMaxBody {
-		jsonx.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "This page is too large to preview."})
+		jsonx.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": a.T(r, msgBlogPreviewTooLarge)})
 		return
 	}
 	tok, ok := a.mintPreview(r, e.ID, body)

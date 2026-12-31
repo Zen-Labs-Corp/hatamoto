@@ -1497,6 +1497,18 @@
       "text": "Withdrawn."
     },
     {
+      "id": "admin.builder.bad_body",
+      "text": "Invalid request body."
+    },
+    {
+      "id": "admin.builder.broken_body",
+      "text": "Its stored layout is damaged, so the builder cannot open it. Restore an earlier version from the versions list, or edit the page's other fields under Details."
+    },
+    {
+      "id": "admin.builder.broken_title",
+      "text": "This page's layout cannot be read"
+    },
+    {
       "id": "admin.builder.component_name",
       "text": "Component name"
     },
@@ -1529,8 +1541,44 @@
       "text": "Edit {name}"
     },
     {
+      "id": "admin.builder.legacy_heading",
+      "text": "Legacy layout"
+    },
+    {
+      "id": "admin.builder.legacy_message",
+      "text": "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity {id}."
+    },
+    {
+      "id": "admin.builder.legacy_message_detail",
+      "text": "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity {id} ({detail})."
+    },
+    {
+      "id": "admin.builder.legacy_title",
+      "text": "This page has a legacy layout"
+    },
+    {
+      "id": "admin.builder.no_builder",
+      "text": "No builder"
+    },
+    {
+      "id": "admin.builder.no_layout",
+      "text": "This page has no builder layout."
+    },
+    {
+      "id": "admin.builder.no_render",
+      "text": "No render"
+    },
+    {
+      "id": "admin.builder.not_builder",
+      "text": "This entity is not edited in the builder."
+    },
+    {
       "id": "admin.builder.open_fail",
       "text": "The builder could not be opened."
+    },
+    {
+      "id": "admin.builder.open_versions",
+      "text": "Open the versions"
     },
     {
       "id": "admin.builder.outline_fail",
@@ -1541,12 +1589,28 @@
       "text": "Part name"
     },
     {
+      "id": "admin.builder.preview_unreadable",
+      "text": "The page could not be read. Reload the editor and try again."
+    },
+    {
+      "id": "admin.builder.render_build_fail",
+      "text": "The render request could not be built."
+    },
+    {
+      "id": "admin.builder.render_missing",
+      "text": "Node rendering is not available."
+    },
+    {
       "id": "admin.builder.save_component",
       "text": "Save component"
     },
     {
       "id": "admin.builder.save_part",
       "text": "Save part"
+    },
+    {
+      "id": "admin.builder.too_large_render",
+      "text": "This page is too large to render."
     },
     {
       "id": "admin.builder.used_on",
@@ -2804,6 +2868,26 @@
     {
       "id": "admin.entities.reason_unknown",
       "text": "something went wrong."
+    },
+    {
+      "id": "admin.entities.recovery_discard_fail",
+      "text": "The copy could not be discarded."
+    },
+    {
+      "id": "admin.entities.recovery_doc_invalid",
+      "text": "The page document is not valid."
+    },
+    {
+      "id": "admin.entities.recovery_keep_fail",
+      "text": "The copy could not be kept."
+    },
+    {
+      "id": "admin.entities.recovery_title_long",
+      "text": "Use at most 255 characters for the title."
+    },
+    {
+      "id": "admin.entities.recovery_too_large",
+      "text": "This is too large to keep."
     },
     {
       "id": "admin.entities.reorder",
