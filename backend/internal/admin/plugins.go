@@ -54,6 +54,8 @@ func (a *Admin) mountPlugins(authed *httpx.Group) {
 	owner.HandleFunc("GET /plugins/{name}/permissions", a.handlePluginPermissions)
 	owner.HandleFunc("POST /plugins/{name}/grant", a.handlePluginGrant)
 	owner.HandleFunc("POST /plugins/{name}/mail", a.handlePluginMail)
+	owner.HandleFunc("GET /plugins/{name}/versions/{sha}/rollback", a.handlePluginRollbackForm)
+	owner.HandleFunc("POST /plugins/{name}/versions/{sha}/rollback", a.handlePluginRollback)
 	owner.HandleFunc("POST /plugins/{name}/runs/{run}/start", a.handlePluginRunStart)
 }
 

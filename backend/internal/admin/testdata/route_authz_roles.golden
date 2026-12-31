@@ -113,6 +113,7 @@ GET /admin/plugins/{name}/runs/{id} anon=303 read-only=403 author=403 contributo
 GET /admin/plugins/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/ui anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/plugins/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/plugins/{name}/versions/{sha}/rollback anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/preview-sites anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/preview-sites/{id}/comments anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/preview/theme/{name} anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -438,6 +439,7 @@ POST /admin/plugins/{name}/runs/{run}/start anon=303 read-only=403 author=403 co
 POST /admin/plugins/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/plugins/{name}/update anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/plugins/{name}/versions/{sha}/rollback anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/preview-sites anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/preview-sites/{id}/comments/{pin}/reopen anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/preview-sites/{id}/comments/{pin}/resolve anon=303 read-only=403 author=403 contributor=403 reviewer=403
