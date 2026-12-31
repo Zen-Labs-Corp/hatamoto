@@ -315,9 +315,8 @@
       }
     },
     "web/admin/pages/redirects": {
-      "total": 20,
+      "total": 2,
       "files": {
-        "explain.html": 18,
         "list.html": 2
       }
     },

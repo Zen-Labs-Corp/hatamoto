@@ -1,22 +1,22 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/sectionheadact" dict "V" $}}
-{{template "hm/tabs" dict "Label" "Redirect tools" "Items" .Tabs}}
+{{template "hm/tabs" dict "Label" (tr $ "admin.redirects.tools") "Items" .Tabs}}
 <form method="get" action="{{adminPath}}/settings/redirects/explain" class="hm-row hm-explain__form" role="search">
-{{template "hm/field" dict "ID" "path" "Name" "path" "Label" "Address path" "Value" .Path "Placeholder" "/old-page" "Required" true "Help" "The path of an address on your site, starting with /." "Error" (cond .Inline "" .Err) "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/button" dict "Label" "Explain" "Variant" "primary" "Type" "submit"}}
+{{template "hm/field" dict "ID" "path" "Name" "path" "Label" (tr $ "admin.redirects.explain_address_path") "Value" .Path "Placeholder" "/old-page" "Required" true "Help" (tr $ "admin.redirects.explain_path_help") "Error" (cond .Inline "" .Err) "Attrs" (attrmap "autocomplete" "off") "V" $}}
+{{template "hm/button" dict "Label" (tr $ "admin.redirects.explain") "Variant" "primary" "Type" "submit"}}
 </form>
 <div id="explain-answer">
 {{if and .Asked .Err .Inline}}{{template "hm/callout" (dict "Kind" "danger" "Title" .Err)}}{{end}}
 {{if and .Asked (not .Err)}}
-{{template "hm/card-start" dict "ID" "explain-result" "Title" "Result"}}
+{{template "hm/card-start" dict "ID" "explain-result" "Title" (tr $ "admin.redirects.explain_result")}}
 {{template "hm/callout" (dict "Kind" .VerdictKind "Title" .VerdictTitle "Body" .Verdict)}}
-{{if .PagePath}}<p class="hm-muted">Canonical address <code>{{.PagePath}}</code>{{if .PageSchema}} · {{.PageSchema}}{{end}}</p>{{end}}
-{{if .CreateURL}}<div class="hm-row">{{template "hm/button" dict "Label" "Create a redirect for it" "Variant" "primary" "Href" .CreateURL}}</div>{{end}}
-{{if .Stages}}<div class="hm-table__scroll" role="region" aria-label="How each step answered" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">How each redirect step answered for {{.Normalised}}</caption>
-<thead><tr><th scope="col">Step</th><th scope="col">Answer</th><th scope="col">Rule</th></tr></thead>
-<tbody>{{range .Stages}}<tr><th scope="row" class="hm-table__rowhead">{{.Provider}}</th><td data-label="Answer">{{if .Matched}}<div class="hm-row">{{template "hm/badge" (dict "Label" "Matched" "Kind" "success")}}<span>{{.Result}}{{if .Variant}} ({{.Variant}}){{end}}</span></div>{{else}}{{template "hm/badge" (dict "Label" "No match" "Kind" "neutral")}}{{end}}</td><td data-label="Rule">{{.Rule}}</td></tr>
+{{if .PagePath}}<p class="hm-muted">{{tr $ "admin.redirects.explain_canonical"}} <code>{{.PagePath}}</code>{{if .PageSchema}} · {{.PageSchema}}{{end}}</p>{{end}}
+{{if .CreateURL}}<div class="hm-row">{{template "hm/button" dict "Label" (tr $ "admin.redirects.explain_create") "Variant" "primary" "Href" .CreateURL}}</div>{{end}}
+{{if .Stages}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.redirects.explain_steps_label"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.redirects.explain_steps_caption" "path" .Normalised}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.redirects.explain_col_step"}}</th><th scope="col">{{tr $ "admin.redirects.explain_col_answer"}}</th><th scope="col">{{tr $ "admin.redirects.explain_col_rule"}}</th></tr></thead>
+<tbody>{{range .Stages}}<tr><th scope="row" class="hm-table__rowhead">{{.Provider}}</th><td data-label="{{tr $ "admin.redirects.explain_col_answer"}}">{{if .Matched}}<div class="hm-row">{{template "hm/badge" (dict "Label" (tr $ "admin.redirects.explain_matched_badge") "Kind" "success")}}<span>{{.Result}}{{if .Variant}} ({{.Variant}}){{end}}</span></div>{{else}}{{template "hm/badge" (dict "Label" (tr $ "admin.redirects.explain_no_match") "Kind" "neutral")}}{{end}}</td><td data-label="{{tr $ "admin.redirects.explain_col_rule"}}">{{.Rule}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
-<p class="hm-muted">Address checked as <code>{{.Normalised}}</code> (repeated slashes and a trailing slash are ignored).</p>
+<p class="hm-muted">{{tr $ "admin.redirects.explain_checked_as"}} <code>{{.Normalised}}</code> {{tr $ "admin.redirects.explain_checked_note"}}</p>
 {{template "hm/card-end"}}
 {{end}}
 </div>

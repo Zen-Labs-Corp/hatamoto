@@ -15276,6 +15276,110 @@
       "text": "Explain"
     },
     {
+      "id": "admin.redirects.explain_address_path",
+      "text": "Address path"
+    },
+    {
+      "id": "admin.redirects.explain_bad_path",
+      "text": "Enter an address path starting with /, without a query string or fragment, for example /old-page."
+    },
+    {
+      "id": "admin.redirects.explain_canonical",
+      "text": "Canonical address"
+    },
+    {
+      "id": "admin.redirects.explain_check_fail",
+      "text": "The address could not be checked."
+    },
+    {
+      "id": "admin.redirects.explain_checked_as",
+      "text": "Address checked as"
+    },
+    {
+      "id": "admin.redirects.explain_checked_note",
+      "text": "(repeated slashes and a trailing slash are ignored)."
+    },
+    {
+      "id": "admin.redirects.explain_col_answer",
+      "text": "Answer"
+    },
+    {
+      "id": "admin.redirects.explain_col_rule",
+      "text": "Rule"
+    },
+    {
+      "id": "admin.redirects.explain_col_step",
+      "text": "Step"
+    },
+    {
+      "id": "admin.redirects.explain_create",
+      "text": "Create a redirect for it"
+    },
+    {
+      "id": "admin.redirects.explain_matched",
+      "text": "Matched: redirects to {target} ({status})"
+    },
+    {
+      "id": "admin.redirects.explain_matched_badge",
+      "text": "Matched"
+    },
+    {
+      "id": "admin.redirects.explain_no_match",
+      "text": "No match"
+    },
+    {
+      "id": "admin.redirects.explain_nothing",
+      "text": "Nothing answers this address"
+    },
+    {
+      "id": "admin.redirects.explain_page_found",
+      "text": "Page found"
+    },
+    {
+      "id": "admin.redirects.explain_path_help",
+      "text": "The path of an address on your site, starting with /."
+    },
+    {
+      "id": "admin.redirects.explain_redirected",
+      "text": "Redirected"
+    },
+    {
+      "id": "admin.redirects.explain_result",
+      "text": "Result"
+    },
+    {
+      "id": "admin.redirects.explain_steps_caption",
+      "text": "How each redirect step answered for {path}"
+    },
+    {
+      "id": "admin.redirects.explain_steps_label",
+      "text": "How each step answered"
+    },
+    {
+      "id": "admin.redirects.explain_unavailable",
+      "text": "Explaining addresses is not available on this server."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_archive",
+      "text": "{path} shows the archive {name}."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_home",
+      "text": "{path} shows the home page."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_none",
+      "text": "Nothing answers {path}: no redirect matches and no page or archive lives there, so visitors get a 404. (Category and tag archives, author pages, search and feeds are not checked here.)"
+    },
+    {
+      "id": "admin.redirects.explain_verdict_page",
+      "text": "{path} shows the page {name}."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_redirect",
+      "text": "{path} is redirected to {target} with status {status}, by {provider}."
+    },
+    {
       "id": "admin.redirects.export_csv",
       "text": "Export CSV"
     },
@@ -15585,6 +15689,18 @@
     {
       "id": "admin.redirects.on",
       "text": "On"
+    },
+    {
+      "id": "admin.redirects.provider_bare_slug",
+      "text": "Bare post address to blog"
+    },
+    {
+      "id": "admin.redirects.provider_rules",
+      "text": "Your redirect rules"
+    },
+    {
+      "id": "admin.redirects.provider_wp",
+      "text": "Built-in WordPress addresses"
     },
     {
       "id": "admin.redirects.redirect",
