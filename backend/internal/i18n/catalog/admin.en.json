@@ -12054,6 +12054,158 @@
       "text": "Where it is used"
     },
     {
+      "id": "admin.menus.back_menus",
+      "text": "Back to menus"
+    },
+    {
+      "id": "admin.menus.col_identifier",
+      "text": "Identifier"
+    },
+    {
+      "id": "admin.menus.create_fail",
+      "text": "The menu could not be created. Try again."
+    },
+    {
+      "id": "admin.menus.created",
+      "text": "Menu created."
+    },
+    {
+      "id": "admin.menus.delete_body",
+      "text": "The menu and its items are removed. Pages that show it lose the navigation."
+    },
+    {
+      "id": "admin.menus.delete_fail",
+      "text": "The menu could not be deleted."
+    },
+    {
+      "id": "admin.menus.delete_menu",
+      "text": "Delete menu"
+    },
+    {
+      "id": "admin.menus.delete_row_confirm",
+      "text": "The menu {name} and its items are removed. Pages that show it lose the navigation."
+    },
+    {
+      "id": "admin.menus.delete_title",
+      "text": "Delete the menu {name}?"
+    },
+    {
+      "id": "admin.menus.deleted",
+      "text": "Menu deleted."
+    },
+    {
+      "id": "admin.menus.empty_body",
+      "text": "Create a menu, then choose where it appears."
+    },
+    {
+      "id": "admin.menus.empty_title",
+      "text": "No menus yet"
+    },
+    {
+      "id": "admin.menus.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.menus.group_theme",
+      "text": "Theme"
+    },
+    {
+      "id": "admin.menus.group_unused",
+      "text": "Not used by the active theme"
+    },
+    {
+      "id": "admin.menus.load_all_fail",
+      "text": "The menus could not be loaded."
+    },
+    {
+      "id": "admin.menus.load_fail",
+      "text": "The menu could not be loaded."
+    },
+    {
+      "id": "admin.menus.location",
+      "text": "Location"
+    },
+    {
+      "id": "admin.menus.location_footer",
+      "text": "Footer"
+    },
+    {
+      "id": "admin.menus.location_header",
+      "text": "Header"
+    },
+    {
+      "id": "admin.menus.location_invalid",
+      "text": "Choose one of the listed locations."
+    },
+    {
+      "id": "admin.menus.location_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.menus.location_sidebar",
+      "text": "Sidebar"
+    },
+    {
+      "id": "admin.menus.location_unused",
+      "text": "{key} - not used by theme"
+    },
+    {
+      "id": "admin.menus.name_required",
+      "text": "Give the menu a name."
+    },
+    {
+      "id": "admin.menus.name_taken",
+      "text": "A menu with that name already exists. Choose another name."
+    },
+    {
+      "id": "admin.menus.name_too_long_create",
+      "text": "Use up to 100 characters."
+    },
+    {
+      "id": "admin.menus.new_menu",
+      "text": "New menu"
+    },
+    {
+      "id": "admin.menus.no_link",
+      "text": "No link"
+    },
+    {
+      "id": "admin.menus.no_location",
+      "text": "No location"
+    },
+    {
+      "id": "admin.menus.not_found",
+      "text": "Menu not found"
+    },
+    {
+      "id": "admin.menus.not_found_body",
+      "text": "That menu does not exist."
+    },
+    {
+      "id": "admin.menus.pick_unavailable",
+      "text": "not available"
+    },
+    {
+      "id": "admin.menus.title",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.menus.type_archive",
+      "text": "A category or tag archive"
+    },
+    {
+      "id": "admin.menus.type_custom",
+      "text": "A custom address"
+    },
+    {
+      "id": "admin.menus.type_entity",
+      "text": "A page or post"
+    },
+    {
+      "id": "admin.menus.unavailable",
+      "text": "Menus is not available on this server."
+    },
+    {
       "id": "admin.nav.analytics",
       "text": "Analytics"
     },

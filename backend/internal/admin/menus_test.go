@@ -765,18 +765,18 @@ func TestPickerItemsDefaultOnce(t *testing.T) {
 		}
 		return out
 	}
-	own := pickerItems([]render.MenuPreset{{ID: "default", Label: "Default"}, {ID: "button", Label: "Button"}})
+	own := pickerItems(adminEnglish, []render.MenuPreset{{ID: "default", Label: "Default"}, {ID: "button", Label: "Button"}})
 	if got := strings.Join(labels(own), ","); got != "Default,Button" {
 		t.Fatalf("a theme with its own Default is listed once, got %s", got)
 	}
 	if _, ok := own[0]["Attrs"]; !ok {
 		t.Fatal("the theme's Default must say it stands for the empty value")
 	}
-	plain := pickerItems([]render.MenuPreset{{ID: "accent", Label: "Accent", Swatch: "#2563eb"}})
+	plain := pickerItems(adminEnglish, []render.MenuPreset{{ID: "accent", Label: "Accent", Swatch: "#2563eb"}})
 	if got := strings.Join(labels(plain), ","); got != "Default,Accent" || plain[0]["Value"] != "" {
 		t.Fatalf("a theme without one gets the empty Default first, got %s", got)
 	}
-	if pickerItems(nil) != nil {
+	if pickerItems(adminEnglish, nil) != nil {
 		t.Fatal("no presets, no picker")
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/menu"
 	"hatamoto.dev/core/internal/render"
 )
@@ -32,16 +33,58 @@ const (
 	maxURLLen   = 500
 )
 
+// Admin text of the menu list, the create form and the menu editor.
+var (
+	msgMenusTypeEntity        = i18n.AM("admin.menus.type_entity", "A page or post")
+	msgMenusTypeCustom        = i18n.AM("admin.menus.type_custom", "A custom address")
+	msgMenusTypeArchive       = i18n.AM("admin.menus.type_archive", "A category or tag archive")
+	msgMenusNoLink            = i18n.AM("admin.menus.no_link", "No link")
+	msgMenusGroupSite         = i18n.AM("admin.menus.group_site", "Site")
+	msgMenusGroupUnused       = i18n.AM("admin.menus.group_unused", "Not used by the active theme")
+	msgMenusGroupTheme        = i18n.AM("admin.menus.group_theme", "Theme")
+	msgMenusNoLocation        = i18n.AM("admin.menus.no_location", "No location")
+	msgMenusLocationHeader    = i18n.AM("admin.menus.location_header", "Header")
+	msgMenusLocationFooter    = i18n.AM("admin.menus.location_footer", "Footer")
+	msgMenusLocationSidebar   = i18n.AM("admin.menus.location_sidebar", "Sidebar")
+	msgMenusLocationNone      = i18n.AM("admin.menus.location_none", "None")
+	msgMenusLocationUnused    = i18n.AM("admin.menus.location_unused", "{key} - not used by theme")
+	msgMenusUnavailable       = i18n.AM("admin.menus.unavailable", "Menus is not available on this server.")
+	msgMenusLoadAllFail       = i18n.AM("admin.menus.load_all_fail", "The menus could not be loaded.")
+	msgMenusTitle             = i18n.AM("admin.menus.title", "Menus")
+	msgMenusLocation          = i18n.AM("admin.menus.location", "Location")
+	msgMenusColIdentifier     = i18n.AM("admin.menus.col_identifier", "Identifier")
+	msgMenusEmptyTitle        = i18n.AM("admin.menus.empty_title", "No menus yet")
+	msgMenusEmptyBody         = i18n.AM("admin.menus.empty_body", "Create a menu, then choose where it appears.")
+	msgMenusDeleteMenu        = i18n.AM("admin.menus.delete_menu", "Delete menu")
+	msgMenusDeleteRowConfirm  = i18n.AM("admin.menus.delete_row_confirm", "The menu {name} and its items are removed. Pages that show it lose the navigation.")
+	msgMenusNameRequired      = i18n.AM("admin.menus.name_required", "Give the menu a name.")
+	msgMenusNameTooLongCreate = i18n.AM("admin.menus.name_too_long_create", "Use up to 100 characters.")
+	msgMenusLocationInvalid   = i18n.AM("admin.menus.location_invalid", "Choose one of the listed locations.")
+	msgMenusNameTaken         = i18n.AM("admin.menus.name_taken", "A menu with that name already exists. Choose another name.")
+	msgMenusCreateFail        = i18n.AM("admin.menus.create_fail", "The menu could not be created. Try again.")
+	msgMenusCreated           = i18n.AM("admin.menus.created", "Menu created.")
+	msgMenusNewMenu           = i18n.AM("admin.menus.new_menu", "New menu")
+	msgMenusLoadFail          = i18n.AM("admin.menus.load_fail", "The menu could not be loaded.")
+	msgMenusNotFound          = i18n.AM("admin.menus.not_found", "Menu not found")
+	msgMenusNotFoundBody      = i18n.AM("admin.menus.not_found_body", "That menu does not exist.")
+	msgMenusBackMenus         = i18n.AM("admin.menus.back_menus", "Back to menus")
+	msgMenusDeleteTitle       = i18n.AM("admin.menus.delete_title", "Delete the menu {name}?")
+	msgMenusDeleteBody        = i18n.AM("admin.menus.delete_body", "The menu and its items are removed. Pages that show it lose the navigation.")
+	msgMenusDeleteFail        = i18n.AM("admin.menus.delete_fail", "The menu could not be deleted.")
+	msgMenusDeleted           = i18n.AM("admin.menus.deleted", "Menu deleted.")
+	msgMenusPickUnavailable   = i18n.AM("admin.menus.pick_unavailable", "not available")
+)
+
 // menuTypes are the kinds of target a menu item can have, as the form names
-// them. They map to menu link types: entity -> entity; custom -> external for
+// them (Label holds the catalog id; typeOptions reads it). They map to menu link types: entity -> entity; custom -> external for
 // an absolute address and custom for a path; archive -> archive (a term's
 // archive page, stored as its path). An item may have no target yet: it is
 // stored as the type chosen and shown with a warning. The form also knows the
 // type none (plain text).
 var menuTypes = []ui.Option{
-	{Value: "entity", Label: "A page or post"},
-	{Value: "custom", Label: "A custom address"},
-	{Value: "archive", Label: "A category or tag archive"},
+	{Value: "entity", Label: msgMenusTypeEntity},
+	{Value: "custom", Label: msgMenusTypeCustom},
+	{Value: "archive", Label: msgMenusTypeArchive},
 }
 
 // menuNoLinkWarning is shown on an item that will render as plain text.
@@ -121,12 +164,6 @@ func (a *Admin) mountMenus(authed *httpx.Group) {
 	authed.HandleFunc("GET /pick/fact-fields", a.handlePickFactFields)
 }
 
-const (
-	groupSite    = "Site"
-	groupUnused  = "Not used by the active theme"
-	themeGroupFB = "Theme"
-)
-
 // themeLocations is the active theme's title and the locations it declares.
 func (a *Admin) themeLocations() (string, []menu.DeclLocation) {
 	if a.deps.Content.MenuLocations == nil {
@@ -139,16 +176,17 @@ func (a *Admin) themeLocations() (string, []menu.DeclLocation) {
 // under Site (a theme that declares header only supplies the list title), the
 // theme's own locations under its title, and the selected location under
 // "Not used by the active theme" when it is neither.
-func (a *Admin) locationOptions(selected string) []ui.Option {
+func (a *Admin) locationOptions(l i18n.Localizer, selected string) []ui.Option {
 	title, decls := a.themeLocations()
 	if title == "" {
-		title = themeGroupFB
+		title = l.T(msgMenusGroupTheme)
 	}
+	site := l.T(msgMenusGroupSite)
 	out := []ui.Option{
-		{Value: "", Label: "No location", Selected: selected == ""},
-		{Value: menu.LocationHeader, Label: "Header", Selected: selected == menu.LocationHeader, Group: groupSite},
-		{Value: menu.LocationFooter, Label: "Footer", Selected: selected == menu.LocationFooter, Group: groupSite},
-		{Value: menu.LocationSidebar, Label: "Sidebar", Selected: selected == menu.LocationSidebar, Group: groupSite},
+		{Value: "", Label: l.T(msgMenusNoLocation), Selected: selected == ""},
+		{Value: menu.LocationHeader, Label: l.T(msgMenusLocationHeader), Selected: selected == menu.LocationHeader, Group: site},
+		{Value: menu.LocationFooter, Label: l.T(msgMenusLocationFooter), Selected: selected == menu.LocationFooter, Group: site},
+		{Value: menu.LocationSidebar, Label: l.T(msgMenusLocationSidebar), Selected: selected == menu.LocationSidebar, Group: site},
 	}
 	for _, d := range decls {
 		if !menu.IsCoreLocation(d.Name) {
@@ -156,7 +194,7 @@ func (a *Admin) locationOptions(selected string) []ui.Option {
 		}
 	}
 	if selected != "" && !menu.IsCoreLocation(selected) && !declares(decls, selected) {
-		out = append(out, ui.Option{Value: selected, Label: selected, Selected: true, Group: groupUnused})
+		out = append(out, ui.Option{Value: selected, Label: selected, Selected: true, Group: l.T(msgMenusGroupUnused)})
 	}
 	return out
 }
@@ -187,21 +225,22 @@ func (a *Admin) locationAllowed(loc, current string) bool {
 }
 
 // typeOptions lists the types, "No link" last, with selected marked.
-func typeOptions(selected string) []ui.Option {
+func typeOptions(l i18n.Localizer, selected string) []ui.Option {
 	out := make([]ui.Option, len(menuTypes), len(menuTypes)+1)
 	for i, o := range menuTypes {
+		o.Label = l.T(o.Label)
 		o.Selected = o.Value == selected
 		out[i] = o
 	}
-	return append(out, ui.Option{Value: menu.LinkTypeNone, Label: "No link", Selected: selected == menu.LinkTypeNone})
+	return append(out, ui.Option{Value: menu.LinkTypeNone, Label: l.T(msgMenusNoLink), Selected: selected == menu.LinkTypeNone})
 }
 
 // locationLabel is the list badge: the declared title, else the capitalised
 // key, and for a non-core location the theme does not declare "<key> - not used
 // by theme".
-func locationLabel(loc *string, decls []menu.DeclLocation) string {
+func locationLabel(l i18n.Localizer, loc *string, decls []menu.DeclLocation) string {
 	if loc == nil || *loc == "" {
-		return "None"
+		return l.T(msgMenusLocationNone)
 	}
 	for _, d := range decls {
 		if d.Name == *loc {
@@ -209,28 +248,42 @@ func locationLabel(loc *string, decls []menu.DeclLocation) string {
 		}
 	}
 	if !menu.IsCoreLocation(*loc) {
-		return *loc + " - not used by theme"
+		return l.T(msgMenusLocationUnused, i18n.A("key", *loc))
 	}
-	return strings.ToUpper((*loc)[:1]) + (*loc)[1:]
+	return coreLocationLabel(l, *loc)
+}
+
+// coreLocationLabel is the name of a core location (header, footer, sidebar).
+func coreLocationLabel(l i18n.Localizer, key string) string {
+	switch key {
+	case menu.LocationHeader:
+		return l.T(msgMenusLocationHeader)
+	case menu.LocationFooter:
+		return l.T(msgMenusLocationFooter)
+	case menu.LocationSidebar:
+		return l.T(msgMenusLocationSidebar)
+	}
+	return strings.ToUpper(key[:1]) + key[1:]
 }
 
 func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Growth.Menus == nil {
-		a.unavailable(w, r, "Menus")
+		a.unavailableT(w, r, msgMenusUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	menus, err := a.deps.Growth.Menus.ListMenus(r.Context())
 	if err != nil {
 		a.logger().Error("list menus failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The menus could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgMenusLoadAllFail)
 		return
 	}
 	created := createdID(r)
 	marks := a.branchMarks(r.Context(), changeset.KindMenu)
 	t := ui.Table{
-		ID: "menus", CreatedID: created, Caption: "Menus", BaseURL: a.adminPath + "/theme/menus", CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "name", Label: "Name"}, {Key: "location", Label: "Location"}, {Key: "slug", Label: "Identifier"}},
-		Empty:   ui.Empty{Icon: "menu", Title: "No menus yet", Body: "Create a menu, then choose where it appears."},
+		ID: "menus", CreatedID: created, Caption: l.T(msgMenusTitle), BaseURL: a.adminPath + "/theme/menus", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "name", Label: l.T(msgCommonName)}, {Key: "location", Label: l.T(msgMenusLocation)}, {Key: "slug", Label: l.T(msgMenusColIdentifier)}},
+		Empty:   ui.Empty{Icon: "menu", Title: l.T(msgMenusEmptyTitle), Body: l.T(msgMenusEmptyBody)},
 	}
 	_, decls := a.themeLocations()
 	for _, m := range menus {
@@ -241,41 +294,42 @@ func (a *Admin) handleMenus(w http.ResponseWriter, r *http.Request) {
 		}
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: m.Name, Cells: []ui.Cell{
 			{Text: m.Name, Link: a.adminPath + "/theme/menus/" + id},
-			{Badge: &ui.Badge{Label: locationLabel(m.Location, decls), Kind: kind}},
+			{Badge: &ui.Badge{Label: locationLabel(l, m.Location, decls), Kind: kind}},
 			{Text: m.Slug, Mono: true},
 		}, Actions: []ui.Action{
-			{Label: "Edit", Href: a.adminPath + "/theme/menus/" + id},
-			{Label: "Delete", Href: a.adminPath + "/theme/menus/" + id + "/delete", Post: a.adminPath + "/theme/menus/" + id + "/delete", Danger: true, ConfirmLabel: "Delete menu",
-				Confirm: "The menu " + m.Name + " and its items are removed. Pages that show it lose the navigation."},
+			{Label: l.T(msgCommonEdit), Href: a.adminPath + "/theme/menus/" + id},
+			{Label: l.T(msgCommonDelete), Href: a.adminPath + "/theme/menus/" + id + "/delete", Post: a.adminPath + "/theme/menus/" + id + "/delete", Danger: true, ConfirmLabel: l.T(msgMenusDeleteMenu),
+				Confirm: l.T(msgMenusDeleteRowConfirm, i18n.A("name", m.Name))},
 		}})
 	}
 	t.Rows = pinFirst(t.Rows, created)
 	a.markTable(r, &t, marks)
-	v := a.NewView(w, r, "Menus")
+	v := a.newViewT(w, r, msgMenusTitle)
 	v.Data = struct {
 		Table     ui.Table
 		Locations []ui.Option
 		Errors    map[string]string
 		Name      string
-	}{Table: t, Locations: a.locationOptions("")}
+	}{Table: t, Locations: a.locationOptions(l, "")}
 	a.Render(w, r, http.StatusOK, "menus/list", v)
 }
 
 func (a *Admin) handleMenuCreate(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Growth.Menus == nil {
-		a.unavailable(w, r, "Menus")
+		a.unavailableT(w, r, msgMenusUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	name, loc := strings.TrimSpace(r.PostFormValue("name")), r.PostFormValue("location")
 	f := menuForm{Name: name, Location: loc, New: true, Errors: map[string]string{}}
 	switch {
 	case name == "":
-		f.Errors["name"] = "Give the menu a name."
+		f.Errors["name"] = l.T(msgMenusNameRequired)
 	case utf8.RuneCountInString(name) > maxNameLen:
-		f.Errors["name"] = "Use up to 100 characters."
+		f.Errors["name"] = l.T(msgMenusNameTooLongCreate)
 	}
 	if !a.locationAllowed(loc, "") {
-		f.Errors["location"] = "Choose one of the listed locations."
+		f.Errors["location"] = l.T(msgMenusLocationInvalid)
 	}
 	if len(f.Errors) > 0 {
 		a.renderMenuNew(w, r, f)
@@ -290,24 +344,24 @@ func (a *Admin) handleMenuCreate(w http.ResponseWriter, r *http.Request) {
 	case a.branchRefused(w, r, err):
 		return
 	case errors.Is(err, menu.ErrSlugAlreadyExists):
-		f.Errors["name"] = "A menu with that name already exists. Choose another name."
+		f.Errors["name"] = l.T(msgMenusNameTaken)
 		a.renderMenuNew(w, r, f)
 		return
 	case err != nil:
 		a.logger().Error("create menu failed", "err", err)
-		f.Errors["name"] = "The menu could not be created. Try again."
+		f.Errors["name"] = l.T(msgMenusCreateFail)
 		a.renderMenuNew(w, r, f)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditMenuCreated, m.ID.String(), menuAuditDetail(name, loc, -1))
-	a.SetFlash(w, r, "success", "Menu created.")
+	a.SetFlash(w, r, "success", l.T(msgMenusCreated))
 	Redirect(w, r, createdRedirect(a.adminPath+"/theme/menus", m.ID.String()))
 }
 
 func (a *Admin) handleMenuNew(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Growth.Menus == nil {
-		a.unavailable(w, r, "Menus")
+		a.unavailableT(w, r, msgMenusUnavailable)
 		return
 	}
 	a.renderMenuNew(w, r, menuForm{New: true})
@@ -315,19 +369,21 @@ func (a *Admin) handleMenuNew(w http.ResponseWriter, r *http.Request) {
 
 // renderMenuNew shows the no-JS create page; with errors it is a 422 that keeps what was typed.
 func (a *Admin) renderMenuNew(w http.ResponseWriter, r *http.Request, f menuForm) {
-	f.Locations = a.locationOptions(f.Location)
+	l := a.requestLocalizer(r)
+	f.Locations = a.locationOptions(l, f.Location)
 	status := http.StatusOK
 	if len(f.Errors) > 0 {
 		status = http.StatusUnprocessableEntity
+		labels := map[string]string{"name": msgCommonName, "location": msgMenusLocation}
 		for _, k := range []string{"name", "location"} {
 			if m := f.Errors[k]; m != "" {
 				id := "menu-" + k
-				f.Summary = append(f.Summary, ui.FieldError{ID: id, Label: strings.ToUpper(k[:1]) + k[1:], Message: m})
+				f.Summary = append(f.Summary, ui.FieldError{ID: id, Label: l.T(labels[k]), Message: m})
 			}
 		}
 	}
-	v := a.NewView(w, r, "New menu")
-	v.Crumbs = a.areaCrumbs("menus", Crumb{Label: "New menu"}) // the same trail for /new and the 422 re-render
+	v := a.newViewT(w, r, msgMenusNewMenu)
+	v.Crumbs = a.areaCrumbs("menus", Crumb{Label: v.T(msgMenusNewMenu)}) // the same trail for /new and the 422 re-render
 	v.Data = f
 	a.Render(w, r, status, "menus/new", v)
 }
@@ -372,7 +428,7 @@ func flattenMenu(items []*menu.MenuItem, depth int, out *[]menuRow) {
 
 func (a *Admin) loadMenu(w http.ResponseWriter, r *http.Request) (*menu.Menu, bool) {
 	if a.deps.Growth.Menus == nil {
-		a.unavailable(w, r, "Menus")
+		a.unavailableT(w, r, msgMenusUnavailable)
 		return nil, false
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
@@ -383,11 +439,11 @@ func (a *Admin) loadMenu(w http.ResponseWriter, r *http.Request) (*menu.Menu, bo
 		}
 		if !errors.Is(err, menu.ErrMenuNotFound) {
 			a.logger().Error("load menu failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The menu could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgMenusLoadFail)
 			return nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Menu not found", "That menu does not exist.", a.adminPath+"/theme/menus", "Back to menus")
+	a.errorBackT(w, r, http.StatusNotFound, msgMenusNotFound, msgMenusNotFoundBody, a.adminPath+"/theme/menus", msgMenusBackMenus)
 	return nil, false
 }
 
@@ -438,7 +494,7 @@ func (a *Admin) handleMenuEdit(w http.ResponseWriter, r *http.Request) {
 // "Default" choice that stores nothing, unless the theme declares a Default of
 // its own: that one stands in for it (and marks itself as the one an empty value
 // shows). A theme with no presets gets no picker.
-func pickerItems(list []render.MenuPreset) []map[string]any {
+func pickerItems(l i18n.Localizer, list []render.MenuPreset) []map[string]any {
 	if len(list) == 0 {
 		return nil
 	}
@@ -448,7 +504,7 @@ func pickerItems(list []render.MenuPreset) []map[string]any {
 		own = own || strings.EqualFold(p.Label, "Default")
 	}
 	if !own {
-		out = append(out, map[string]any{"Label": "Default", "Value": ""})
+		out = append(out, map[string]any{"Label": l.T(msgCommonDefault), "Value": ""})
 	}
 	for _, p := range list {
 		it := map[string]any{"Label": p.Label, "Value": p.ID, "Swatch": p.Swatch}
@@ -461,8 +517,9 @@ func pickerItems(list []render.MenuPreset) []map[string]any {
 }
 
 func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status int, f menuForm) {
-	f.Locations = a.locationOptions(f.Location)
-	f.AddTypes = typeOptions(f.AddType)
+	l := a.requestLocalizer(r)
+	f.Locations = a.locationOptions(l, f.Location)
+	f.AddTypes = typeOptions(l, f.AddType)
 	f.MaxDepth, f.MaxItems = maxMenuDepth, maxMenuItems
 	if a.deps.Content.MenuTheme != nil {
 		f.Decl = a.deps.Content.MenuTheme()
@@ -472,7 +529,7 @@ func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status in
 		if len(f.Items[i].Err) == 0 {
 			f.Items[i].Warn = menuRowWarning(f.Items[i])
 		}
-		f.Items[i].Types = typeOptions(f.Items[i].Type)
+		f.Items[i].Types = typeOptions(l, f.Items[i].Type)
 		f.Items[i].Subtree = i+1 < len(f.Items) && f.Items[i+1].Depth > f.Items[i].Depth
 		f.Items[i].TypeIcon, f.Items[i].Target = menuTarget(f.Items[i])
 		f.Items[i].NoOutdent = f.Items[i].Depth == 0
@@ -481,10 +538,10 @@ func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status in
 	// N is past the last row a menu can hold, so the ids in the copy are unique on the page;
 	// the script renumbers the copy when it is added.
 	f.Blank = menuRow{N: maxMenuItems, Type: "entity", NoIndent: true, NoOutdent: true}
-	f.Blank.Types = typeOptions(f.Blank.Type)
+	f.Blank.Types = typeOptions(l, f.Blank.Type)
 	f.Blank.TypeIcon, f.Blank.Target = menuTarget(f.Blank)
-	f.StyleItems = pickerItems(f.Decl.Styles)
-	f.ColorItems = pickerItems(f.Decl.Colors)
+	f.StyleItems = pickerItems(l, f.Decl.Styles)
+	f.ColorItems = pickerItems(l, f.Decl.Colors)
 	f.Actions = []ui.Button{{Label: "Keyboard shortcuts", Icon: "help", Attrs: map[string]string{"data-hm-open": "menu-shortcuts", "data-hm-editor-only": "", "hidden": ""}}}
 	if b := a.historyButton(r.Context(), "menus", f.ID); b != nil && !f.New {
 		f.Actions = append(f.Actions, *b)
@@ -1008,15 +1065,16 @@ func (a *Admin) handleMenuDeleteForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete the menu " + m.Name + "?", Message: "The menu and its items are removed. Pages that show it lose the navigation.",
-		Post: a.adminPath + "/theme/menus/" + m.ID.String() + "/delete", Label: "Delete menu", Back: a.adminPath + "/theme/menus", Danger: true,
+		Title: l.T(msgMenusDeleteTitle, i18n.A("name", m.Name)), Message: l.T(msgMenusDeleteBody),
+		Post: a.adminPath + "/theme/menus/" + m.ID.String() + "/delete", Label: l.T(msgMenusDeleteMenu), Back: a.adminPath + "/theme/menus", Danger: true,
 	})
 }
 
 func (a *Admin) handleMenuDelete(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Growth.Menus == nil {
-		a.unavailable(w, r, "Menus")
+		a.unavailableT(w, r, msgMenusUnavailable)
 		return
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
@@ -1027,16 +1085,16 @@ func (a *Admin) handleMenuDelete(w http.ResponseWriter, r *http.Request) {
 	case a.branchRefused(w, r, err):
 		return
 	case errors.Is(err, menu.ErrMenuNotFound) || (err != nil && id == uuid.Nil):
-		a.ErrorBack(w, r, http.StatusNotFound, "Menu not found", "That menu does not exist.", a.adminPath+"/theme/menus", "Back to menus")
+		a.errorBackT(w, r, http.StatusNotFound, msgMenusNotFound, msgMenusNotFoundBody, a.adminPath+"/theme/menus", msgMenusBackMenus)
 		return
 	case err != nil:
 		a.logger().Error("delete menu failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The menu could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgMenusDeleteFail)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditMenuDeleted, id.String(), nil)
-	a.SetFlash(w, r, "success", "Menu deleted.")
+	a.SetFlash(w, r, "success", a.T(r, msgMenusDeleted))
 	Redirect(w, r, a.adminPath+"/theme/menus")
 }
 
@@ -1072,13 +1130,13 @@ func (a *Admin) handlePickTerms(w http.ResponseWriter, r *http.Request) {
 // pick answers the search-select partial: a JSON list of options.
 func (a *Admin) pick(w http.ResponseWriter, r *http.Request, search func(context.Context, string) ([]PickOption, error)) {
 	if a.deps.Growth.Pickers == nil {
-		http.Error(w, "not available", http.StatusServiceUnavailable)
+		a.httpErrorT(w, r, http.StatusServiceUnavailable, msgMenusPickUnavailable)
 		return
 	}
 	opts, err := search(r.Context(), strings.TrimSpace(r.URL.Query().Get("q")))
 	if err != nil {
 		a.logger().Error("pick failed", "err", err)
-		http.Error(w, "search failed", http.StatusInternalServerError)
+		a.httpErrorT(w, r, http.StatusInternalServerError, msgTranslationsSearchFail)
 		return
 	}
 	out := make([]pickJSON, 0, len(opts))
