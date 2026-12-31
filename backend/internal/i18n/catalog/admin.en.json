@@ -4303,6 +4303,21 @@
       "text": "Shown on every page that uses it"
     },
     {
+      "id": "admin.forms.share_block_form",
+      "text": "Form"
+    },
+    {
+      "id": "admin.forms.share_block_line",
+      "text": "block: {name}, {n} fields",
+      "plural": {
+        "one": "block: {name}, {n} field"
+      }
+    },
+    {
+      "id": "admin.forms.share_captcha_note",
+      "text": "This form uses the spam check widget, which plain HTML cannot show. Use the Form block, the shortcode or the link instead."
+    },
+    {
       "id": "admin.forms.share_col_conversion",
       "text": "Conversion"
     },
@@ -4319,6 +4334,30 @@
       "text": "Views, 30 days"
     },
     {
+      "id": "admin.forms.share_copy_endpoint",
+      "text": "Copy endpoint"
+    },
+    {
+      "id": "admin.forms.share_copy_html",
+      "text": "Copy HTML"
+    },
+    {
+      "id": "admin.forms.share_copy_link",
+      "text": "Copy link"
+    },
+    {
+      "id": "admin.forms.share_copy_shortcode",
+      "text": "Copy shortcode"
+    },
+    {
+      "id": "admin.forms.share_editor_desc",
+      "text": "Add a Form block and pick this form. Edits here show up everywhere it is used, with no copy to keep in sync."
+    },
+    {
+      "id": "admin.forms.share_editor_title",
+      "text": "In the page editor"
+    },
+    {
       "id": "admin.forms.share_embed",
       "text": "Share and embed"
     },
@@ -4331,8 +4370,36 @@
       "text": "Not on any page yet"
     },
     {
+      "id": "admin.forms.share_endpoint",
+      "text": "Endpoint"
+    },
+    {
+      "id": "admin.forms.share_endpoint_help",
+      "text": "For scripts that send the form as JSON or a form post."
+    },
+    {
       "id": "admin.forms.share_hosted_page",
       "text": "Hosted form page"
+    },
+    {
+      "id": "admin.forms.share_html",
+      "text": "HTML"
+    },
+    {
+      "id": "admin.forms.share_html_desc",
+      "text": "Build the markup yourself and post to the form address. Fields are matched by name, and the same checks, spam rules and notifications apply."
+    },
+    {
+      "id": "admin.forms.share_html_title",
+      "text": "Your own HTML"
+    },
+    {
+      "id": "admin.forms.share_link",
+      "text": "Link to just the form"
+    },
+    {
+      "id": "admin.forms.share_link_help",
+      "text": "A plain page with only this form, for emails, QR codes and ads."
     },
     {
       "id": "admin.forms.share_not_published",
@@ -4347,8 +4414,32 @@
       "text": "Open page {path} (opens in a new tab)"
     },
     {
+      "id": "admin.forms.share_paused_body",
+      "text": "The link below shows a not found page and the shortcode and Form block show nothing until you set the form to Active. Visitors cannot send it while it is paused."
+    },
+    {
+      "id": "admin.forms.share_paused_title",
+      "text": "This form is paused"
+    },
+    {
+      "id": "admin.forms.share_shortcode",
+      "text": "Shortcode"
+    },
+    {
+      "id": "admin.forms.share_shortcode_help",
+      "text": "For rich text and templates. It shows nothing while the form is paused."
+    },
+    {
+      "id": "admin.forms.share_shortcode_title",
+      "text": "Shortcode and link"
+    },
+    {
       "id": "admin.forms.share_title",
       "text": "Share and embed: {name}"
+    },
+    {
+      "id": "admin.forms.share_views_note",
+      "text": "Views are visits that started on the page, so a page people reach mid-visit can show fewer views than submissions."
     },
     {
       "id": "admin.forms.share_where_used",

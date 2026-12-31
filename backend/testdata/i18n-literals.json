@@ -239,11 +239,10 @@
       }
     },
     "web/admin/pages/forms": {
-      "total": 104,
+      "total": 79,
       "files": {
         "design.html": 1,
         "settings.html": 71,
-        "share.html": 25,
         "submissionstab.html": 7
       }
     },
