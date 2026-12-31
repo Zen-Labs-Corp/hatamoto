@@ -68,10 +68,27 @@ var (
 	msgRedirBulkOn         = i18n.AP("admin.redirects.bulk_on", "{n} redirects turned on.", "one", "{n} redirect turned on.")
 	msgRedirBulkOff        = i18n.AP("admin.redirects.bulk_off", "{n} redirects turned off.", "one", "{n} redirect turned off.")
 	msgRedirExportFail     = i18n.AM("admin.redirects.export_fail", "The redirects could not be exported.")
-)
 
-// redirectSourceExists is the message for a source that already has a rule.
-const redirectSourceExists = "A redirect from this address already exists"
+	msgRedirSourceExists   = i18n.AM("admin.redirects.source_exists", "A redirect from this address already exists")
+	msgRedirCode301        = i18n.AM("admin.redirects.code_301", "301: moved permanently")
+	msgRedirCode302        = i18n.AM("admin.redirects.code_302", "302: moved temporarily")
+	msgRedirCode307        = i18n.AM("admin.redirects.code_307", "307: temporary, keeps the request method")
+	msgRedirCode308        = i18n.AM("admin.redirects.code_308", "308: permanent, keeps the request method")
+	msgRedirEdit           = i18n.AM("admin.redirects.edit_redirect", "Edit redirect")
+	msgRedirErrSourceEmpty = i18n.AM("admin.redirects.err_source_empty", "Enter the address to redirect from")
+	msgRedirErrSourceShape = i18n.AM("admin.redirects.err_source_shape", "Start with / and leave out spaces, ? and #. Example: /old-page or /blog/**")
+	msgRedirErrTargetEmpty = i18n.AM("admin.redirects.err_target_empty", "Enter where visitors should go")
+	msgRedirErrTargetShape = i18n.AM("admin.redirects.err_target_shape", "Enter a path starting with / or a full address starting with https://")
+	msgRedirErrSelf        = i18n.AM("admin.redirects.err_self", "A redirect cannot point to itself. Choose a different address.")
+	msgRedirErrCode        = i18n.AM("admin.redirects.err_code", "Choose a redirect type")
+	msgRedirErrPattern     = i18n.AM("admin.redirects.err_pattern", "Wildcards must be whole segments: * for one segment, ** as the last segment to match the rest. Example: /blog/*/old")
+	msgRedirErrUnsafe      = i18n.AM("admin.redirects.err_unsafe", "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself")
+	msgRedirErrExternal    = i18n.AM("admin.redirects.err_external", "The public demo only redirects to a path on this site, such as /new-page.")
+	msgRedirCreateFail     = i18n.AM("admin.redirects.create_fail", "The redirect could not be created.")
+	msgRedirCreated        = i18n.AM("admin.redirects.created", "Redirect created.")
+	msgRedirSaveFail       = i18n.AM("admin.redirects.save_fail", "The redirect could not be saved.")
+	msgRedirSaved          = i18n.AM("admin.redirects.saved", "Redirect saved.")
+)
 
 const redirectsPerPage = 25
 
@@ -230,7 +247,7 @@ func (a *Admin) handleRedirects(w http.ResponseWriter, r *http.Request) {
 			host = u.Host
 		}
 	}
-	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(l, a.adminPath+"/settings/redirects"), Table: t, Codes: codeOptions(""), Actions: []ui.Button{
+	v.Data = redirectsPage{Host: host, Tabs: a.redirectTabs(l, a.adminPath+"/settings/redirects"), Table: t, Codes: codeOptions(l, ""), Actions: []ui.Button{
 		{Label: l.T(msgRedirExportCSV), Href: exportURL, Icon: "download"},
 		{Label: l.T(msgRedirImport), Href: a.adminPath + "/settings/redirects/import", Icon: "upload", Attrs: map[string]string{"data-hm-open": "import-redirects"}},
 		{Label: l.T(msgRedirNew), Href: a.adminPath + "/settings/redirects/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-redirect"}},
@@ -528,29 +545,30 @@ type redirectForm struct {
 	Actions                       []ui.Button
 }
 
-func codeOptions(selected string) []ui.Option {
+func codeOptions(l i18n.Localizer, selected string) []ui.Option {
 	if selected == "" {
 		selected = "301"
 	}
 	return []ui.Option{
-		{Value: "301", Label: "301: moved permanently", Selected: selected == "301"},
-		{Value: "302", Label: "302: moved temporarily", Selected: selected == "302"},
-		{Value: "307", Label: "307: temporary, keeps the request method", Selected: selected == "307"},
-		{Value: "308", Label: "308: permanent, keeps the request method", Selected: selected == "308"},
+		{Value: "301", Label: l.T(msgRedirCode301), Selected: selected == "301"},
+		{Value: "302", Label: l.T(msgRedirCode302), Selected: selected == "302"},
+		{Value: "307", Label: l.T(msgRedirCode307), Selected: selected == "307"},
+		{Value: "308", Label: l.T(msgRedirCode308), Selected: selected == "308"},
 	}
 }
 
 func (a *Admin) renderRedirectForm(w http.ResponseWriter, r *http.Request, status int, f redirectForm) {
-	f.Codes = codeOptions(f.Code)
+	l := a.requestLocalizer(r)
+	f.Codes = codeOptions(l, f.Code)
 	f.Summary = nil
-	for _, k := range []struct{ id, label string }{{"source", "From"}, {"target", "To"}, {"code", "Type"}} {
+	for _, k := range []struct{ id, label string }{{"source", msgRedirFrom}, {"target", msgRedirTo}, {"code", msgRedirType}} {
 		if m := f.Errors[k.id]; m != "" {
-			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: l.T(k.label), Message: m})
 		}
 	}
-	title := "Edit redirect"
+	title := l.T(msgRedirEdit)
 	if f.New {
-		title = "New redirect"
+		title = l.T(msgRedirNew)
 	} else if b := a.historyButton(r.Context(), "redirects", f.ID); b != nil {
 		f.Actions = []ui.Button{*b}
 	}
@@ -575,25 +593,25 @@ func (a *Admin) handleRedirectNew(w http.ResponseWriter, r *http.Request) {
 
 // validateRedirect checks what the form can check; the service adds the
 // wildcard rules.
-func validateRedirect(f *redirectForm, host string) {
+func validateRedirect(l i18n.Localizer, f *redirectForm, host string) {
 	f.Errors = map[string]string{}
 	switch {
 	case f.Source == "":
-		f.Errors["source"] = "Enter the address to redirect from"
+		f.Errors["source"] = l.T(msgRedirErrSourceEmpty)
 	case !strings.HasPrefix(f.Source, "/") || strings.ContainsAny(f.Source, "?# \t\r\n\\") || utf8.RuneCountInString(f.Source) > 2000:
-		f.Errors["source"] = "Start with / and leave out spaces, ? and #. Example: /old-page or /blog/**"
+		f.Errors["source"] = l.T(msgRedirErrSourceShape)
 	}
 	switch {
 	case f.Target == "":
-		f.Errors["target"] = "Enter where visitors should go"
+		f.Errors["target"] = l.T(msgRedirErrTargetEmpty)
 	case !redirect.SafeLocation(f.Target, true) || utf8.RuneCountInString(f.Target) > 2000:
-		f.Errors["target"] = "Enter a path starting with / or a full address starting with https://"
+		f.Errors["target"] = l.T(msgRedirErrTargetShape)
 	}
 	if f.Errors["target"] == "" && f.Source != "" && redirectsToItself(f.Source, f.Target, host) {
-		f.Errors["target"] = "A redirect cannot point to itself. Choose a different address."
+		f.Errors["target"] = l.T(msgRedirErrSelf)
 	}
 	if c, err := strconv.Atoi(f.Code); err != nil || !redirect.ValidStatusCode(c) {
-		f.Errors["code"] = "Choose a redirect type"
+		f.Errors["code"] = l.T(msgRedirErrCode)
 	}
 }
 
@@ -623,18 +641,18 @@ func (a *Admin) siteHost(r *http.Request) string {
 
 // redirectErr maps a service error to a field message; ok is false for an
 // error that is not the editor's to fix.
-func redirectErr(err error) (field, msg string, ok bool) {
+func redirectErr(l i18n.Localizer, err error) (field, msg string, ok bool) {
 	switch {
 	case errors.Is(err, redirect.ErrInvalidPattern):
-		return "source", "Wildcards must be whole segments: * for one segment, ** as the last segment to match the rest. Example: /blog/*/old", true
+		return "source", l.T(msgRedirErrPattern), true
 	case errors.Is(err, redirect.ErrUnsafePattern):
-		return "source", "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself", true
+		return "source", l.T(msgRedirErrUnsafe), true
 	case errors.Is(err, redirect.ErrExternalTarget):
-		return "target", "The public demo only redirects to a path on this site, such as /new-page.", true
+		return "target", l.T(msgRedirErrExternal), true
 	case errors.Is(err, redirect.ErrDuplicateSourcePath):
-		return "source", redirectSourceExists, true
+		return "source", l.T(msgRedirSourceExists), true
 	case errors.Is(err, redirect.ErrInvalidStatusCode):
-		return "code", "Choose a redirect type", true
+		return "code", l.T(msgRedirErrCode), true
 	}
 	return "", "", false
 }
@@ -658,7 +676,7 @@ func (a *Admin) handleRedirectCreate(w http.ResponseWriter, r *http.Request) {
 	if id, err := uuid.Parse(r.PostFormValue("log")); err == nil {
 		f.Log = id.String()
 	}
-	validateRedirect(&f, a.siteHost(r))
+	validateRedirect(a.requestLocalizer(r), &f, a.siteHost(r))
 	if len(f.Errors) > 0 {
 		a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
 		return
@@ -673,18 +691,18 @@ func (a *Admin) handleRedirectCreate(w http.ResponseWriter, r *http.Request) {
 		if a.branchRefused(w, r, err) {
 			return
 		}
-		if field, msg, ok := redirectErr(err); ok {
+		if field, msg, ok := redirectErr(a.requestLocalizer(r), err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
 			return
 		}
 		a.logger().Error("create redirect failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be created.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirCreateFail)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditRedirectCreated, created.ID.String(), redirectAuditDetail(f.Source, f.Target, code, true))
-	a.SetFlash(w, r, "success", "Redirect created.")
+	a.flashT(w, r, "success", msgRedirCreated)
 	Redirect(w, r, createdRedirect(a.adminPath+"/settings/redirects", created.ID.String()))
 }
 
@@ -723,7 +741,7 @@ func (a *Admin) handleRedirectSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := redirectForm{ID: rd.ID.String(), Source: strings.TrimSpace(r.PostFormValue("source")), Target: strings.TrimSpace(r.PostFormValue("target")), Code: r.PostFormValue("code"), Active: r.PostFormValue("active") != ""}
-	validateRedirect(&f, a.siteHost(r))
+	validateRedirect(a.requestLocalizer(r), &f, a.siteHost(r))
 	if len(f.Errors) > 0 {
 		a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
 		return
@@ -733,18 +751,18 @@ func (a *Admin) handleRedirectSave(w http.ResponseWriter, r *http.Request) {
 		if a.branchRefused(w, r, err) {
 			return
 		}
-		if field, msg, ok := redirectErr(err); ok {
+		if field, msg, ok := redirectErr(a.requestLocalizer(r), err); ok {
 			f.Errors[field] = msg
 			a.renderRedirectForm(w, r, http.StatusUnprocessableEntity, f)
 			return
 		}
 		a.logger().Error("save redirect failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirect could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirSaveFail)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditRedirectUpdated, rd.ID.String(), redirectAuditDetail(f.Source, f.Target, code, f.Active))
-	a.SetFlash(w, r, "success", "Redirect saved.")
+	a.flashT(w, r, "success", msgRedirSaved)
 	http.Redirect(w, r, a.adminPath+"/settings/redirects", http.StatusSeeOther)
 }
 

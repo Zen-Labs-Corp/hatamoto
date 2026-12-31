@@ -128,7 +128,7 @@ func markExistingSources(ctx context.Context, rs RedirectStore, rows []importRow
 	}
 	for i := range rows {
 		if rows[i].Problem == "" && have[rows[i].Source] {
-			rows[i].Problem = redirectSourceExists
+			rows[i].Problem = adminEnglish().T(msgRedirSourceExists)
 		}
 	}
 	return nil
@@ -175,7 +175,7 @@ func (a *Admin) handleRedirectsImportConfirm(w http.ResponseWriter, r *http.Requ
 					added++
 					a.audit(r, AuditRedirectCreated, created.ID.String(), redirectAuditDetail(row.Source, row.Target, row.Code, row.Enabled))
 				default:
-					if _, msg, ok := redirectErr(err); ok {
+					if _, msg, ok := redirectErr(adminEnglish(), err); ok {
 						row.Problem = msg
 					} else {
 						a.logger().Error("import redirect failed", "line", row.Line, "err", err)
@@ -297,14 +297,14 @@ func importSkipSentence(reason string) string {
 // rules the store enforces, and returns the first problem.
 func importRowProblem(rule wpimport.RedirectRule, host string) string {
 	f := redirectForm{Source: rule.Source, Target: rule.Target, Code: strconv.Itoa(rule.Code)}
-	validateRedirect(&f, host)
+	validateRedirect(adminEnglish(), &f, host)
 	for _, k := range []string{"source", "target", "code"} {
 		if m := f.Errors[k]; m != "" {
 			return m
 		}
 	}
 	if err := redirect.ValidatePatternRule(rule.Source, rule.Target); err != nil {
-		if _, msg, ok := redirectErr(err); ok {
+		if _, msg, ok := redirectErr(adminEnglish(), err); ok {
 			return msg
 		}
 		return "Cannot be imported"

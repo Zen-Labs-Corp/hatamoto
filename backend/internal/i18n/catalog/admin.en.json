@@ -15093,12 +15093,36 @@
       "text": "Delete redirects"
     },
     {
+      "id": "admin.redirects.code_301",
+      "text": "301: moved permanently"
+    },
+    {
+      "id": "admin.redirects.code_302",
+      "text": "302: moved temporarily"
+    },
+    {
+      "id": "admin.redirects.code_307",
+      "text": "307: temporary, keeps the request method"
+    },
+    {
+      "id": "admin.redirects.code_308",
+      "text": "308: permanent, keeps the request method"
+    },
+    {
       "id": "admin.redirects.code_permanent",
       "text": "{code} Permanent"
     },
     {
       "id": "admin.redirects.code_temporary",
       "text": "{code} Temporary"
+    },
+    {
+      "id": "admin.redirects.create_fail",
+      "text": "The redirect could not be created."
+    },
+    {
+      "id": "admin.redirects.created",
+      "text": "Redirect created."
     },
     {
       "id": "admin.redirects.delete_confirm",
@@ -15121,12 +15145,52 @@
       "text": "Redirect deleted."
     },
     {
+      "id": "admin.redirects.edit_redirect",
+      "text": "Edit redirect"
+    },
+    {
       "id": "admin.redirects.empty",
       "text": "No redirects"
     },
     {
       "id": "admin.redirects.empty_body",
       "text": "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log."
+    },
+    {
+      "id": "admin.redirects.err_code",
+      "text": "Choose a redirect type"
+    },
+    {
+      "id": "admin.redirects.err_external",
+      "text": "The public demo only redirects to a path on this site, such as /new-page."
+    },
+    {
+      "id": "admin.redirects.err_pattern",
+      "text": "Wildcards must be whole segments: * for one segment, ** as the last segment to match the rest. Example: /blog/*/old"
+    },
+    {
+      "id": "admin.redirects.err_self",
+      "text": "A redirect cannot point to itself. Choose a different address."
+    },
+    {
+      "id": "admin.redirects.err_source_empty",
+      "text": "Enter the address to redirect from"
+    },
+    {
+      "id": "admin.redirects.err_source_shape",
+      "text": "Start with / and leave out spaces, ? and #. Example: /old-page or /blog/**"
+    },
+    {
+      "id": "admin.redirects.err_target_empty",
+      "text": "Enter where visitors should go"
+    },
+    {
+      "id": "admin.redirects.err_target_shape",
+      "text": "Enter a path starting with / or a full address starting with https://"
+    },
+    {
+      "id": "admin.redirects.err_unsafe",
+      "text": "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself"
     },
     {
       "id": "admin.redirects.export_csv",
@@ -15196,8 +15260,20 @@
       "text": "Redirect rules"
     },
     {
+      "id": "admin.redirects.save_fail",
+      "text": "The redirect could not be saved."
+    },
+    {
+      "id": "admin.redirects.saved",
+      "text": "Redirect saved."
+    },
+    {
       "id": "admin.redirects.search",
       "text": "Search redirects"
+    },
+    {
+      "id": "admin.redirects.source_exists",
+      "text": "A redirect from this address already exists"
     },
     {
       "id": "admin.redirects.state",
