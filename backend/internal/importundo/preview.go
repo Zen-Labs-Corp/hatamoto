@@ -81,7 +81,7 @@ func (s *Service) plan(ctx context.Context, info *runInfo, user uuid.UUID, canTh
 	if err != nil {
 		return nil, err
 	}
-	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}, going: map[string]bool{}}
+	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}, going: map[string]bool{}, looks: map[string]bool{}}
 	for _, r := range rows {
 		if r.Action == wpimport.ActionCreated && (r.Kind == string(wpimport.LedgerEntity) || r.Kind == string(wpimport.LedgerMenu)) {
 			c.madeEntities[r.Target] = true
@@ -91,7 +91,17 @@ func (s *Service) plan(ctx context.Context, info *runInfo, user uuid.UUID, canTh
 				Theme string `json:"theme"`
 			}
 			_ = jsonx.Unmarshal(r.Before, &b, jsonx.StoredLoose)
-			c.prevTheme, c.hasActiveRow = b.Theme, true
+			// Looks applied more than once: the first one saw the original theme.
+			if !c.hasActiveRow {
+				c.prevTheme, c.hasActiveRow = b.Theme, true
+			}
+			c.looks[r.Target] = true
+		}
+	}
+	for _, r := range rows {
+		if r.Kind == string(wpimport.LedgerThemeActive) && r.Target != c.prevTheme {
+			c.acting = r.Key() // the one row that switches back; the others stay
+			break
 		}
 	}
 	p := &Plan{Run: info.id, State: info.state, Counts: map[string]map[Decision]int{}}
@@ -154,7 +164,9 @@ type classifier struct {
 	canTheme     bool
 	madeEntities map[string]bool // ids of entities and menus this run created
 	going        map[string]bool // ids of entities and menus the plan deletes by default
-	prevTheme    string          // the theme active before Pick your look
+	prevTheme    string          // the theme active before the first Pick your look
+	looks        map[string]bool // themes Pick your look switched on
+	acting       string          // key of the theme_active row that switches back
 	hasActiveRow bool
 	active       *string // the active theme, read once
 }
@@ -431,10 +443,12 @@ func (c *classifier) theme(ctx context.Context, r *Row) error {
 			r.Do, r.Reason = Stays, "that theme was already active"
 		case c.prevTheme == "":
 			r.Do, r.Reason = Blocked, "the earlier theme was not recorded"
+		case r.Key() != c.acting:
+			r.Do, r.Reason = Stays, "an earlier look already brings the first theme back"
 		case !c.s.Themes.Installed(ctx, c.prevTheme):
 			r.Do, r.Reason = Blocked, "the earlier theme is no longer installed"
 		default:
-			r.Edited = active != r.Target
+			r.Edited = !c.looks[active]
 			decide(r)
 		}
 		return nil

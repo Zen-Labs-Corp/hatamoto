@@ -190,3 +190,24 @@ func TestApplyDesignNeedsPermission(t *testing.T) {
 		t.Errorf("res = %+v, calls = %v", res, w.calls)
 	}
 }
+
+// Pick your look applied twice: undo brings back the theme from before the first look.
+func TestApplyDesignTwoLooksRestoresOriginalTheme(t *testing.T) {
+	a := row(1, wpimport.LedgerThemeActive, "aurora", "changed")
+	a.Before = jsontext.Value(`{"theme":"classic"}`)
+	b := row(2, wpimport.LedgerThemeActive, "bold", "changed")
+	b.Before = jsontext.Value(`{"theme":"aurora"}`)
+	w := newWorld("ready", a, row(3, wpimport.LedgerThemeSettings, "aurora", "changed"), b, row(4, wpimport.LedgerThemeSettings, "bold", "changed"))
+	w.active = "bold"
+	w.installed["classic"], w.installed["aurora"] = true, true
+	res, err := w.apply()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.active != "classic" || res.State != "undone" || res.Blocked != 0 || res.Kept != 0 {
+		t.Errorf("active = %s, res = %+v, calls = %v", w.active, res, w.calls)
+	}
+	if w.called("activate aurora") {
+		t.Errorf("an earlier look's theme was activated: %v", w.calls)
+	}
+}
