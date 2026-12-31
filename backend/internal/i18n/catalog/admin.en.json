@@ -15056,6 +15056,206 @@
       "text": "Save and continue"
     },
     {
+      "id": "admin.redirects.back",
+      "text": "Back to redirects"
+    },
+    {
+      "id": "admin.redirects.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.redirects.bulk_deleted",
+      "text": "{n} redirects deleted.",
+      "plural": {
+        "one": "{n} redirect deleted."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_invalid",
+      "text": "That is not a bulk action."
+    },
+    {
+      "id": "admin.redirects.bulk_off",
+      "text": "{n} redirects turned off.",
+      "plural": {
+        "one": "{n} redirect turned off."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_on",
+      "text": "{n} redirects turned on.",
+      "plural": {
+        "one": "{n} redirect turned on."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_title",
+      "text": "Delete redirects"
+    },
+    {
+      "id": "admin.redirects.code_permanent",
+      "text": "{code} Permanent"
+    },
+    {
+      "id": "admin.redirects.code_temporary",
+      "text": "{code} Temporary"
+    },
+    {
+      "id": "admin.redirects.delete_confirm",
+      "text": "Visitors to {source} are no longer sent anywhere."
+    },
+    {
+      "id": "admin.redirects.delete_fail",
+      "text": "The redirect could not be deleted."
+    },
+    {
+      "id": "admin.redirects.delete_redirect",
+      "text": "Delete redirect"
+    },
+    {
+      "id": "admin.redirects.delete_title",
+      "text": "Delete the redirect from {source}?"
+    },
+    {
+      "id": "admin.redirects.deleted",
+      "text": "Redirect deleted."
+    },
+    {
+      "id": "admin.redirects.empty",
+      "text": "No redirects"
+    },
+    {
+      "id": "admin.redirects.empty_body",
+      "text": "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log."
+    },
+    {
+      "id": "admin.redirects.export_csv",
+      "text": "Export CSV"
+    },
+    {
+      "id": "admin.redirects.export_fail",
+      "text": "The redirects could not be exported."
+    },
+    {
+      "id": "admin.redirects.from",
+      "text": "From"
+    },
+    {
+      "id": "admin.redirects.hits",
+      "text": "Hits"
+    },
+    {
+      "id": "admin.redirects.hits_n",
+      "text": "{n} hits",
+      "plural": {
+        "one": "{n} hit"
+      }
+    },
+    {
+      "id": "admin.redirects.import",
+      "text": "Import"
+    },
+    {
+      "id": "admin.redirects.load_fail",
+      "text": "The redirects could not be loaded."
+    },
+    {
+      "id": "admin.redirects.load_one_fail",
+      "text": "The redirect could not be loaded."
+    },
+    {
+      "id": "admin.redirects.new_redirect",
+      "text": "New redirect"
+    },
+    {
+      "id": "admin.redirects.not_found",
+      "text": "Redirect not found"
+    },
+    {
+      "id": "admin.redirects.not_found_body",
+      "text": "That redirect does not exist."
+    },
+    {
+      "id": "admin.redirects.off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.redirects.on",
+      "text": "On"
+    },
+    {
+      "id": "admin.redirects.row_label",
+      "text": "redirect from {source}"
+    },
+    {
+      "id": "admin.redirects.rows_per_page",
+      "text": "Rows per page"
+    },
+    {
+      "id": "admin.redirects.rules",
+      "text": "Redirect rules"
+    },
+    {
+      "id": "admin.redirects.search",
+      "text": "Search redirects"
+    },
+    {
+      "id": "admin.redirects.state",
+      "text": "State"
+    },
+    {
+      "id": "admin.redirects.tab_404",
+      "text": "404 log"
+    },
+    {
+      "id": "admin.redirects.tab_explain",
+      "text": "Explain a URL"
+    },
+    {
+      "id": "admin.redirects.tick_first",
+      "text": "Tick at least one redirect first."
+    },
+    {
+      "id": "admin.redirects.title",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.redirects.to",
+      "text": "To"
+    },
+    {
+      "id": "admin.redirects.toggle_fail",
+      "text": "The redirect could not be changed."
+    },
+    {
+      "id": "admin.redirects.turn_off",
+      "text": "Turn off"
+    },
+    {
+      "id": "admin.redirects.turn_on",
+      "text": "Turn on"
+    },
+    {
+      "id": "admin.redirects.turned_off",
+      "text": "Redirect turned off."
+    },
+    {
+      "id": "admin.redirects.turned_on",
+      "text": "Redirect turned on."
+    },
+    {
+      "id": "admin.redirects.type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.redirects.unavailable",
+      "text": "Redirects is not available on this server."
+    },
+    {
+      "id": "admin.redirects.wildcard",
+      "text": "{source} (wildcard)"
+    },
+    {
       "id": "admin.review.approve",
       "text": "Approve and publish"
     },

@@ -94,7 +94,7 @@ func (a *Admin) handleRedirectsImportPreview(w http.ResponseWriter, r *http.Requ
 		}
 		var code ui.Cell
 		if row.Code != 0 && redirect.ValidStatusCode(row.Code) {
-			code = ui.Cell{Badge: codeBadge(row.Code)}
+			code = ui.Cell{Badge: codeBadge(adminEnglish(), row.Code)}
 		} else {
 			code = ui.Cell{Text: strconv.Itoa(row.Code)}
 		}

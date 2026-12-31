@@ -23,7 +23,7 @@ func (a *Admin) handleRedirectsExport(w http.ResponseWriter, r *http.Request) {
 	list, total, err := rs.ListRedirects(r.Context(), redirect.RedirectListParams{Search: q, Page: 1, PerPage: exportPageSize})
 	if err != nil {
 		a.logger().Error("export redirects failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The redirects could not be exported.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirExportFail)
 		return
 	}
 	h := w.Header()
