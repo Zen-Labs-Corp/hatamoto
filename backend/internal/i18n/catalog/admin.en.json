@@ -12054,8 +12054,16 @@
       "text": "Where it is used"
     },
     {
+      "id": "admin.menus.add_item",
+      "text": "Add item"
+    },
+    {
       "id": "admin.menus.back_menus",
       "text": "Back to menus"
+    },
+    {
+      "id": "admin.menus.choose_where",
+      "text": "Choose where"
     },
     {
       "id": "admin.menus.col_identifier",
@@ -12064,6 +12072,10 @@
     {
       "id": "admin.menus.create_fail",
       "text": "The menu could not be created. Try again."
+    },
+    {
+      "id": "admin.menus.create_menu",
+      "text": "Create menu"
     },
     {
       "id": "admin.menus.created",
@@ -12096,6 +12108,14 @@
     {
       "id": "admin.menus.deleted_body",
       "text": "That menu was deleted."
+    },
+    {
+      "id": "admin.menus.discard",
+      "text": "Discard changes"
+    },
+    {
+      "id": "admin.menus.edit_menu",
+      "text": "Edit menu"
     },
     {
       "id": "admin.menus.edit_title",
@@ -12134,8 +12154,16 @@
       "text": "Item {n}"
     },
     {
+      "id": "admin.menus.items",
+      "text": "Items"
+    },
+    {
       "id": "admin.menus.items_attention",
       "text": "Some items need attention."
+    },
+    {
+      "id": "admin.menus.items_help",
+      "text": "Reorder with the buttons or by dragging. Indent an item to make it a sub-item of the one above. Nothing changes on your site until you save the menu."
     },
     {
       "id": "admin.menus.kind_archive",
@@ -12178,6 +12206,10 @@
       "text": "Header"
     },
     {
+      "id": "admin.menus.location_help",
+      "text": "Where your theme shows this menu. Themes can add their own locations."
+    },
+    {
       "id": "admin.menus.location_invalid",
       "text": "Choose one of the listed locations."
     },
@@ -12194,6 +12226,14 @@
       "text": "{key} - not used by theme"
     },
     {
+      "id": "admin.menus.move_to",
+      "text": "Move to"
+    },
+    {
+      "id": "admin.menus.moveto_help",
+      "text": "Choose a place here, then use Move to in the actions menu of the item to move. Its sub-items go with it."
+    },
+    {
       "id": "admin.menus.name_required",
       "text": "Give the menu a name."
     },
@@ -12206,8 +12246,20 @@
       "text": "Use up to 100 characters."
     },
     {
+      "id": "admin.menus.new_item_links_to",
+      "text": "New item links to"
+    },
+    {
       "id": "admin.menus.new_menu",
       "text": "New menu"
+    },
+    {
+      "id": "admin.menus.no_items",
+      "text": "This menu has no items"
+    },
+    {
+      "id": "admin.menus.no_items_body",
+      "text": "Add the first item below."
     },
     {
       "id": "admin.menus.no_link",
@@ -12306,6 +12358,10 @@
       "text": "Menu preview is not available."
     },
     {
+      "id": "admin.menus.redo",
+      "text": "Redo"
+    },
+    {
       "id": "admin.menus.rendering_off",
       "text": "Page rendering is off."
     },
@@ -12338,6 +12394,10 @@
       "text": "A menu holds at most 200 items"
     },
     {
+      "id": "admin.menus.top_level",
+      "text": "Top level"
+    },
+    {
       "id": "admin.menus.type_archive",
       "text": "A category or tag archive"
     },
@@ -12352,6 +12412,10 @@
     {
       "id": "admin.menus.unavailable",
       "text": "Menus is not available on this server."
+    },
+    {
+      "id": "admin.menus.undo",
+      "text": "Undo"
     },
     {
       "id": "admin.menus.untitled",

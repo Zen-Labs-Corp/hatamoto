@@ -70,7 +70,7 @@ func checkChromeCalls(src string) []string {
 			if !strings.Contains(args, `"CloseLabel"`) && !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the default Cancel text)`)
 			}
-		case "form-copy", "translations-dialogs":
+		case "form-copy", "translations-dialogs", "form-menu":
 			if !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the dialog words)`)
 			}
@@ -145,6 +145,8 @@ func TestChromeCallsCarryLocalizerSelf(t *testing.T) {
 		{"danger-confirm bare", `{{template "hm/danger-confirm" .D}}`, 1},
 		{"form-copy bare", `{{template "hm/form-copy" .}}`, 1},
 		{"form-copy V", `{{template "hm/form-copy" (dict "V" $ "P" .)}}`, 0},
+		{"form-menu bare", `{{template "hm/form-menu" .}}`, 1},
+		{"form-menu V", `{{template "hm/form-menu" (dict "V" $ "P" .)}}`, 0},
 		{"dropzone bare", `{{template "hm/dropzone" dict "ID" "x"}}`, 1},
 		{"dropzone V", `{{template "hm/dropzone" dict "ID" "x" "V" $}}`, 0},
 		{"mediatile bare", `{{template "hm/mediatile" dict "ID" .ID}}`, 1},

@@ -286,11 +286,9 @@
       }
     },
     "web/admin/pages/menus": {
-      "total": 231,
+      "total": 199,
       "files": {
-        "edit.html": 224,
-        "list.html": 4,
-        "new.html": 3
+        "edit.html": 199
       }
     },
     "web/admin/pages/oauth": {
@@ -488,7 +486,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 427,
+      "total": 424,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -502,7 +500,6 @@
         "form-apikey.html": 5,
         "form-invite.html": 7,
         "form-locale.html": 12,
-        "form-menu.html": 3,
         "form-person.html": 2,
         "form-redirect-import.html": 6,
         "form-redirect.html": 6,
