@@ -308,6 +308,9 @@ GET /admin/theme/themes/{name}/activate anon=303 read-only=403 author=403 contri
 GET /admin/theme/themes/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/theme/themes/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/theme/themes/{name}/versions/{sha}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/trash anon=303 read-only=503 author=503 contributor=503 reviewer=503
+GET /admin/trash/empty anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/trash/{kind}/{id}/purge anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/{$} anon=303 read-only=200 author=200 contributor=200 reviewer=200
 GET /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 GET /auth/{rest...} anon=302 read-only=302 author=302 contributor=302 reviewer=302
@@ -658,6 +661,9 @@ POST /admin/theme/themes/{name}/activate anon=303 read-only=403 author=403 contr
 POST /admin/theme/themes/{name}/settings anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/theme/themes/{name}/uninstall anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/theme/themes/{name}/versions/{sha}/activate anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/trash/empty anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/trash/{kind}/{id}/purge anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/trash/{kind}/{id}/restore anon=303 read-only=403 author=503 contributor=503 reviewer=503
 POST /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404
 PUT /admin/forms/{id}/definition anon=303 read-only=403 author=403 contributor=403 reviewer=403
 PUT /admin/{rest...} anon=303 read-only=404 author=404 contributor=404 reviewer=404

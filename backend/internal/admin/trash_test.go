@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/trash"
 	"hatamoto.dev/core/internal/user"
@@ -23,6 +24,7 @@ type fakeTrash struct {
 	items      []trash.Item
 	calls      []string
 	restoreErr error
+	days       int
 }
 
 func (f *fakeTrash) List(context.Context) ([]trash.Item, error) { return f.items, nil }
@@ -37,9 +39,17 @@ func (f *fakeTrash) Purge(_ context.Context, k trash.Kind, id uuid.UUID) error {
 }
 func (f *fakeTrash) Empty(context.Context) (int, error) { f.record("empty"); return len(f.items), nil }
 func (f *fakeTrash) RetentionDays(context.Context) (int, error) {
-	return 30, nil
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.days == 0 {
+		return 30, nil
+	}
+	return f.days, nil
 }
 func (f *fakeTrash) SetRetentionDays(_ context.Context, d int) error {
+	f.mu.Lock()
+	f.days = d
+	f.mu.Unlock()
 	f.record(fmt.Sprintf("retention %d", d))
 	return nil
 }
@@ -93,6 +103,9 @@ func TestTrashPageRolesAndRows(t *testing.T) {
 		if !strings.Contains(owner, want) {
 			t.Errorf("owner page lacks %q", want)
 		}
+	}
+	if issues := a11y.Check(owner, a11y.Options{Page: true}); len(issues) > 0 {
+		t.Errorf("a11y: %s", strings.Join(issues, "; "))
 	}
 	editor := g.do("GET", "/admin/trash", "editor-token", nil, nil).Body.String()
 	if !strings.Contains(editor, "Restore") || !strings.Contains(editor, "Stranger page") {
