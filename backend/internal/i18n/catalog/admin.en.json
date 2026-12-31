@@ -4497,7 +4497,7 @@
     },
     {
       "id": "admin.history.restore_blocked_builtin",
-      "text": "This content type is built in or owned by a plugin and cannot be restored."
+      "text": "This content type is built in and cannot be restored."
     },
     {
       "id": "admin.history.restore_blocked_gone",
@@ -4505,7 +4505,7 @@
     },
     {
       "id": "admin.history.restore_blocked_invalid",
-      "text": "These theme settings no longer pass the theme's current rules."
+      "text": "This state no longer passes the current rules."
     },
     {
       "id": "admin.history.restore_blocked_theme",
@@ -4561,7 +4561,7 @@
     },
     {
       "id": "admin.history.restore_invalid_head",
-      "text": "Why the settings do not pass"
+      "text": "Why it does not pass"
     },
     {
       "id": "admin.history.restore_left_out_head",

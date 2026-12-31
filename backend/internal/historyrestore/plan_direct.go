@@ -20,6 +20,7 @@ import (
 // SchemaRestorer is the part of entity.Service the schema planner uses.
 type SchemaRestorer interface {
 	GetSchema(ctx context.Context, id uuid.UUID) (*entity.EntitySchema, error)
+	CheckRestoreFields(live *entity.EntitySchema, fields jsontext.Value) error
 	RestoreSchemaFields(ctx context.Context, id uuid.UUID, fields jsontext.Value, base time.Time) (*entity.EntitySchema, error)
 }
 
@@ -80,6 +81,12 @@ func (schemaPlanner) plan(ctx context.Context, s *Service, t Target) (*Preview, 
 		direct: directWrite{id: id, base: live.UpdatedAt, fields: was.Schema}}
 	if sameValue(live.Schema, was.Schema) {
 		return p, nil
+	}
+	switch err := s.Schemas.CheckRestoreFields(live, was.Schema); {
+	case errors.Is(err, entity.ErrCannotModifyBuiltin):
+		return &Preview{Blocked: BlockedBuiltin}, nil
+	case err != nil:
+		return &Preview{Blocked: BlockedInvalid, Invalid: []string{err.Error()}}, nil
 	}
 	changes, err := entity.DiffSchemas(live.Schema, was.Schema, nil)
 	if err != nil {

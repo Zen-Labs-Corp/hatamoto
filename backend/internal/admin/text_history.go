@@ -31,8 +31,8 @@ var (
 	msgRestoreBlockedGone    = i18n.AM("admin.history.restore_blocked_gone", "This no longer exists, so there is nothing to restore it onto.")
 	msgRestoreBlockedTooOld  = i18n.AM("admin.history.restore_blocked_too_old", "This state is older than the history that is kept.")
 	msgRestoreBlockedTheme   = i18n.AM("admin.history.restore_blocked_theme", "These settings belong to a theme that is not the active one.")
-	msgRestoreBlockedBuiltin = i18n.AM("admin.history.restore_blocked_builtin", "This content type is built in or owned by a plugin and cannot be restored.")
-	msgRestoreBlockedInvalid = i18n.AM("admin.history.restore_blocked_invalid", "These theme settings no longer pass the theme's current rules.")
+	msgRestoreBlockedBuiltin = i18n.AM("admin.history.restore_blocked_builtin", "This content type is built in and cannot be restored.")
+	msgRestoreBlockedInvalid = i18n.AM("admin.history.restore_blocked_invalid", "This state no longer passes the current rules.")
 )
 
 var (
@@ -47,7 +47,7 @@ var (
 	_ = i18n.AM("admin.history.restore_changed_head", "Other changes to the fields")
 	_ = i18n.AM("admin.history.restore_left_out_head", "Left out")
 	_ = i18n.AM("admin.history.restore_not_restored_head", "Not restored")
-	_ = i18n.AM("admin.history.restore_invalid_head", "Why the settings do not pass")
+	_ = i18n.AM("admin.history.restore_invalid_head", "Why it does not pass")
 	_ = i18n.AM("admin.history.restore_confirm_overwrite", "Overwrite their edit")
 	_ = i18n.AM("admin.history.restore_submit", "Restore this state")
 	_ = i18n.AM("admin.history.restore_back", "Back to History")

@@ -17,6 +17,7 @@ import (
 )
 
 type fakeSchemas struct {
+	check   error
 	live    entity.EntitySchema
 	restore error
 	wrote   jsontext.Value
@@ -25,6 +26,8 @@ type fakeSchemas struct {
 func (f *fakeSchemas) GetSchema(context.Context, uuid.UUID) (*entity.EntitySchema, error) {
 	return &f.live, nil
 }
+
+func (f *fakeSchemas) CheckRestoreFields(*entity.EntitySchema, jsontext.Value) error { return f.check }
 
 func (f *fakeSchemas) RestoreSchemaFields(_ context.Context, _ uuid.UUID, fields jsontext.Value, _ time.Time) (*entity.EntitySchema, error) {
 	f.wrote = fields
@@ -128,5 +131,29 @@ func TestMediaWriteErr(t *testing.T) {
 	}
 	if err := mediaWriteErr(errors.New("boom")); errors.Is(err, ErrStale) || err == nil {
 		t.Errorf("other error -> %v", err)
+	}
+}
+
+func TestPlanSchemaBlocked(t *testing.T) {
+	id := uuid.New()
+	h := &fakeHistory{}
+	h.add(history.KindEntitySchema, id.String(), t0, t1, `{"schema":{"properties":{"a":{"type":"string"}}}}`)
+	h.add(history.KindEntitySchema, id.String(), t1, time.Time{}, `{"schema":{"properties":{"b":{"type":"string"}}}}`)
+	live := entity.EntitySchema{ID: id, UpdatedAt: t2, Schema: jsontext.Value(`{"properties":{"b":{"type":"string"}}}`)}
+	for _, tc := range []struct {
+		name    string
+		check   error
+		want    Blocked
+		invalid []string
+	}{
+		{"built in", fmt.Errorf("%w: no", entity.ErrCannotModifyBuiltin), BlockedBuiltin, nil},
+		{"invalid", errors.New("editor needs content"), BlockedInvalid, []string{"editor needs content"}},
+	} {
+		s := newService(h)
+		s.Schemas = &fakeSchemas{live: live, check: tc.check}
+		p := preview(t, s, history.KindEntitySchema, id.String(), t0)
+		if p.Blocked != tc.want || !slices.Equal(p.Invalid, tc.invalid) {
+			t.Errorf("%s: Blocked = %q, Invalid = %v", tc.name, p.Blocked, p.Invalid)
+		}
 	}
 }

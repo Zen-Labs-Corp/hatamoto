@@ -49,8 +49,8 @@ The confirm page says why and nothing is changed:
 - **This no longer exists.** The object was deleted. There is nothing to put the state back onto.
 - **This state is older than the history that is kept.**
 - **These settings belong to a theme that is not the active one.**
-- **These theme settings no longer pass the theme's current rules.** The page lists the reasons.
-- **This content type is built in or owned by a plugin.**
+- **This state no longer passes the current rules.** For theme settings or a content type. The page lists the reasons.
+- **This content type is built in.**
 - **It already matches that state.**
 - **Something changed while you were looking at this page.** Check the changes again and confirm again.
 - **Someone else edited a part since.** Turn on **Overwrite their edit** for each part and confirm again.

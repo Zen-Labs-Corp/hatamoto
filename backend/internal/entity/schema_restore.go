@@ -46,3 +46,18 @@ func (s *Service) RestoreSchemaFields(ctx context.Context, id uuid.UUID, fields 
 	)
 	return schema, nil
 }
+
+// CheckRestoreFields reports whether fields could replace the field definitions of live now: the
+// same built-in, schema and editor checks an update runs. A built-in refusal wraps
+// ErrCannotModifyBuiltin; the rest wrap the validator's error.
+func (s *Service) CheckRestoreFields(live *EntitySchema, fields jsontext.Value) error {
+	if live.IsBuiltin {
+		if err := checkBuiltinUpdate(live, &UpdateSchemaInput{Schema: &fields}); err != nil {
+			return err
+		}
+	}
+	if err := s.validator.ValidateSchema(fields); err != nil {
+		return err
+	}
+	return ValidateEditorSetting(live.Slug, fields, live.Settings)
+}
