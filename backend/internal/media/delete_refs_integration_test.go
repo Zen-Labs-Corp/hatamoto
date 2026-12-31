@@ -13,7 +13,7 @@ import (
 	"hatamoto.dev/core/internal/history"
 )
 
-// A file kept history still uses survives Delete; the item's own media_meta
+// A file kept history still uses survives Purge; the item's own media_meta
 // history does not keep it.
 func TestDeleteRefsKeepFilesUsedByHistory(t *testing.T) {
 	repo := scratchMediaRepo(t)
@@ -43,6 +43,9 @@ func TestDeleteRefsKeepFilesUsedByHistory(t *testing.T) {
 	if err := svc.Delete(bg, a.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := svc.Purge(bg, a.ID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.Get(bg, a.ID); err == nil {
 		t.Fatal("row A still there")
 	}
@@ -57,6 +60,9 @@ func TestDeleteRefsKeepFilesUsedByHistory(t *testing.T) {
 	if err := svc.Delete(bg, b.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := svc.Purge(bg, b.ID); err != nil {
+		t.Fatal(err)
+	}
 	if onDisk(b) {
 		t.Fatal("unreferenced file kept")
 	}
@@ -64,6 +70,9 @@ func TestDeleteRefsKeepFilesUsedByHistory(t *testing.T) {
 	svc.SetFileRefs(func(context.Context, string, []string) (bool, error) { return false, errors.New("boom") })
 	c := upload("c.png", 640, 480)
 	if err := svc.Delete(bg, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Purge(bg, c.ID); err != nil {
 		t.Fatal(err)
 	}
 	if !onDisk(c) {

@@ -566,9 +566,25 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input *UpdateMediaIn
 	return m, nil
 }
 
-// Delete removes a media file and its database record.
+// Delete moves a media item to Trash. Its files stay until it is purged.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	defer s.idLocks.lock(id)()
+	tr, ok := s.repo.(TrashRepository)
+	if !ok {
+		return s.deleteNow(ctx, id)
+	}
+	m, err := tr.Trash(ctx, id, actorOf(ctx))
+	if err != nil {
+		return err
+	}
+	s.notifyChanged(ctx)
+	s.record(ctx, "media.deleted", id.String(), map[string]any{"name": m.OriginalFilename, "trash": true})
+	return nil
+}
+
+// deleteNow removes a media file and its database record at once, for
+// repositories without a Trash. The caller holds the item's lock.
+func (s *Service) deleteNow(ctx context.Context, id uuid.UUID) error {
 	// Get media to find file path
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
@@ -582,17 +598,21 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 
 	s.notifyChanged(ctx)
 	s.record(ctx, "media.deleted", id.String(), map[string]any{"name": m.OriginalFilename})
+	s.removeFiles(ctx, m)
+	return nil
+}
 
+// removeFiles deletes m's original and variants unless kept history still uses
+// them; a missing file is not a problem.
+func (s *Service) removeFiles(ctx context.Context, m *Media) {
 	if s.keepFiles(ctx, m) {
-		s.logger.Info("kept files used by history", slog.String("id", id.String()))
-		return nil
+		s.logger.Info("kept files used by history", slog.String("id", m.ID.String()))
+		return
 	}
-
-	// Delete main file and variants; a missing file is not a problem.
 	store, _, err := s.storeFor(m.Private)
 	if err != nil {
-		s.logger.Warn("failed to delete private files", slog.String("id", id.String()), slog.String("error", err.Error()))
-		return nil
+		s.logger.Warn("failed to delete private files", slog.String("id", m.ID.String()), slog.String("error", err.Error()))
+		return
 	}
 	if err := store.Delete(ctx, m.StoragePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		s.logger.Warn("failed to delete file", slog.String("path", m.StoragePath), slog.String("error", err.Error()))
@@ -602,8 +622,6 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 			s.logger.Warn("failed to delete variant", slog.String("path", variant.Path), slog.String("error", err.Error()))
 		}
 	}
-
-	return nil
 }
 
 // staleBlob is a copy a rebuild replaced and the store it is in.
