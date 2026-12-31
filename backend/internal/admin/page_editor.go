@@ -143,9 +143,6 @@ func staleMessageT(l i18n.Localizer, posted, current int) string {
 	return l.T(msgEntitiesStale, i18n.A("current", strconv.Itoa(current)), i18n.A("posted", strconv.Itoa(posted)))
 }
 
-// staleMessage is staleMessageT in English (the builder's callers).
-func staleMessage(posted, current int) string { return staleMessageT(adminEnglish, posted, current) }
-
 // ---- preview -----------------------------------------------------------------
 
 // servePreview runs the render preview handler with body as its request.
@@ -308,26 +305,34 @@ func (a *Admin) handleEntityEditor(w http.ResponseWriter, r *http.Request) {
 // Details tab, where the page's own fields still edit.
 func (a *Admin) renderBrokenDoc(w http.ResponseWriter, r *http.Request, e *entity.Entity, state docState) {
 	id := e.ID.String()
+	l := a.requestLocalizer(r)
+	versions := a.adminPath + "/entities/" + id + "/versions"
 	if state == docLegacy {
-		a.ErrorBack(w, r, http.StatusConflict, "This page has a legacy layout",
-			legacyLayoutMessage(e), a.adminPath+"/entities/"+id+"/versions", "Open the versions")
+		a.ErrorBack(w, r, http.StatusConflict, l.T(msgBuilderLegacyTitle), legacyLayoutMessageT(l, e), versions, l.T(msgBuilderOpenVersions))
 		return
 	}
-	a.ErrorBack(w, r, http.StatusUnprocessableEntity, "This page's layout cannot be read",
-		"Its stored layout is damaged, so the builder cannot open it. Restore an earlier version from the versions list, or edit the page's other fields under Details.",
-		a.adminPath+"/entities/"+id+"/versions", "Open the versions")
+	a.errorBackT(w, r, http.StatusUnprocessableEntity, msgBuilderBrokenTitle, msgBuilderBrokenBody, versions, msgBuilderOpenVersions)
 }
 
-// legacyLayoutMessage explains a page whose page_sections cannot become a
+// Admin text of the builder's legacy-layout and damaged-layout screens.
+var (
+	msgBuilderLegacyMessage       = i18n.AM("admin.builder.legacy_message", "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity {id}.")
+	msgBuilderLegacyMessageDetail = i18n.AM("admin.builder.legacy_message_detail", "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity {id} ({detail}).")
+	msgBuilderLegacyTitle         = i18n.AM("admin.builder.legacy_title", "This page has a legacy layout")
+	msgBuilderBrokenTitle         = i18n.AM("admin.builder.broken_title", "This page's layout cannot be read")
+	msgBuilderBrokenBody          = i18n.AM("admin.builder.broken_body", "Its stored layout is damaged, so the builder cannot open it. Restore an earlier version from the versions list, or edit the page's other fields under Details.")
+	msgBuilderOpenVersions        = i18n.AM("admin.builder.open_versions", "Open the versions")
+)
+
+// legacyLayoutMessageT explains a page whose page_sections cannot become a
 // page_doc: the builder will not open it and nothing is written, so the public
-// page stays as it is.
-func legacyLayoutMessage(e *entity.Entity) string {
-	_, err := entity.LegacyPageDocErr(e.Attributes)
-	msg := "This page has a legacy layout that cannot be opened in the builder. Its content is intact and the public page is unchanged. To edit it here, its section ids must first be made valid (unique; letters, digits, - and _; at most 64 characters): an administrator can fix them in the stored sections or send a corrected page_doc through the API or MCP. Fixing ids changes the section id attributes in the public HTML. Entity " + e.ID.String()
-	if err != nil {
-		msg += " (" + err.Error() + ")"
+// page stays as it is. It reads in l's language.
+func legacyLayoutMessageT(l i18n.Localizer, e *entity.Entity) string {
+	id := i18n.A("id", e.ID.String())
+	if _, err := entity.LegacyPageDocErr(e.Attributes); err != nil {
+		return l.T(msgBuilderLegacyMessageDetail, id, i18n.A("detail", err.Error()))
 	}
-	return msg + "."
+	return l.T(msgBuilderLegacyMessage, id)
 }
 
 func (a *Admin) handlePageEditorPost(w http.ResponseWriter, r *http.Request) {
