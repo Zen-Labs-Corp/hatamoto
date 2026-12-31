@@ -10,7 +10,7 @@ import (
 // A page's bylines are read once and shared by its JSON-LD and its HTML view.
 func TestRenderMissBylineStatements(t *testing.T) {
 	credits := regexp.MustCompile(`byline_person_id`)
-	people := regexp.MustCompile(`WHERE e\.id = ANY`)
+	people := regexp.MustCompile(`e\.id = ANY`)
 	e := newMissEnv(t)
 	for _, c := range []struct {
 		path           string
