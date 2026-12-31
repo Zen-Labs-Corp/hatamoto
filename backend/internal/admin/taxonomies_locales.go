@@ -227,7 +227,7 @@ func (a *Admin) handleTermCopy(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		tf := termForm{Errors: map[string]string{}}
 		switch {
-		case termFieldError(&tf, err):
+		case termFieldError(a.requestLocalizer(r), &tf, err):
 			f.Errs = map[string]string{}
 			for k, v := range tf.Errors {
 				f.Errs[k] = v

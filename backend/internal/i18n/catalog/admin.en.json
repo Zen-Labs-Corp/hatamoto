@@ -17805,6 +17805,137 @@
       "text": "Remove"
     },
     {
+      "id": "admin.taxonomies.added",
+      "text": "Added “{name}”."
+    },
+    {
+      "id": "admin.taxonomies.cannot_undo",
+      "text": "This cannot be undone."
+    },
+    {
+      "id": "admin.taxonomies.caption",
+      "text": "Terms of kind {kind}"
+    },
+    {
+      "id": "admin.taxonomies.children_move",
+      "text": "Its child terms move to the top level."
+    },
+    {
+      "id": "admin.taxonomies.col_entities",
+      "text": "Entities"
+    },
+    {
+      "id": "admin.taxonomies.create_fail",
+      "text": "The term could not be created."
+    },
+    {
+      "id": "admin.taxonomies.delete_term",
+      "text": "Delete term"
+    },
+    {
+      "id": "admin.taxonomies.delete_warning",
+      "text": "“{name}” is removed from {n} entities.",
+      "plural": {
+        "one": "“{name}” is removed from {n} entity."
+      }
+    },
+    {
+      "id": "admin.taxonomies.empty_body",
+      "text": "Add the first one."
+    },
+    {
+      "id": "admin.taxonomies.empty_title",
+      "text": "No {kind} terms yet"
+    },
+    {
+      "id": "admin.taxonomies.err_description",
+      "text": "Use at most 2000 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_kind",
+      "text": "Use a short lower-case word (letters, digits, - or _) that the site does not already use"
+    },
+    {
+      "id": "admin.taxonomies.err_name",
+      "text": "Enter a name of up to 128 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_og_image",
+      "text": "Use at most 2048 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_parent_gone",
+      "text": "That parent no longer exists"
+    },
+    {
+      "id": "admin.taxonomies.err_parent_loop",
+      "text": "That parent is not allowed: it would nest too deeply or loop back"
+    },
+    {
+      "id": "admin.taxonomies.err_seo_description",
+      "text": "Use at most 500 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_seo_title",
+      "text": "Use at most 255 characters"
+    },
+    {
+      "id": "admin.taxonomies.err_slug",
+      "text": "Use lower-case letters, digits and hyphens"
+    },
+    {
+      "id": "admin.taxonomies.err_slug_taken",
+      "text": "Another term of this kind already uses that slug"
+    },
+    {
+      "id": "admin.taxonomies.merge",
+      "text": "Merge"
+    },
+    {
+      "id": "admin.taxonomies.name_empty",
+      "text": "Enter a name"
+    },
+    {
+      "id": "admin.taxonomies.new_kind",
+      "text": "New kind"
+    },
+    {
+      "id": "admin.taxonomies.new_term",
+      "text": "New term"
+    },
+    {
+      "id": "admin.taxonomies.no_parent",
+      "text": "No parent (top level)"
+    },
+    {
+      "id": "admin.taxonomies.parent",
+      "text": "Parent"
+    },
+    {
+      "id": "admin.taxonomies.row_level",
+      "text": "{name} (level {n})"
+    },
+    {
+      "id": "admin.taxonomies.slug",
+      "text": "Slug"
+    },
+    {
+      "id": "admin.taxonomies.terms_load_fail",
+      "text": "The terms could not be loaded."
+    },
+    {
+      "id": "admin.taxonomies.title",
+      "text": "Taxonomies"
+    },
+    {
+      "id": "admin.taxonomies.unavailable",
+      "text": "Taxonomies is not available on this server."
+    },
+    {
+      "id": "admin.taxonomies.view_seo",
+      "text": "SEO"
+    },
+    {
       "id": "admin.theme.versions.activate",
       "text": "Activate…"
     },
