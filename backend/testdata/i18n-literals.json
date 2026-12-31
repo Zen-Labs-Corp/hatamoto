@@ -444,13 +444,12 @@
       }
     },
     "web/admin/pages/taxonomies": {
-      "total": 28,
+      "total": 6,
       "files": {
-        "list.html": 5,
-        "merge.html": 5,
-        "new.html": 4,
+        "list.html": 1,
+        "new.html": 1,
         "term-copy-new.html": 3,
-        "term.html": 11
+        "term.html": 1
       }
     },
     "web/admin/pages/theme": {
@@ -472,7 +471,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 390,
+      "total": 380,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -489,7 +488,6 @@
         "form-redirect-import.html": 6,
         "form-redirect.html": 6,
         "form-term-copy.html": 13,
-        "form-term.html": 10,
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,

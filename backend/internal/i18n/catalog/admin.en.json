@@ -17805,6 +17805,10 @@
       "text": "Remove"
     },
     {
+      "id": "admin.taxonomies.add_term",
+      "text": "Add term"
+    },
+    {
       "id": "admin.taxonomies.added",
       "text": "Added “{name}”."
     },
@@ -17815,6 +17819,10 @@
     {
       "id": "admin.taxonomies.cannot_undo",
       "text": "This cannot be undone."
+    },
+    {
+      "id": "admin.taxonomies.cannot_undo_title",
+      "text": "This cannot be undone"
     },
     {
       "id": "admin.taxonomies.caption",
@@ -17920,6 +17928,10 @@
       "text": "Kind:"
     },
     {
+      "id": "admin.taxonomies.kinds",
+      "text": "Kinds"
+    },
+    {
       "id": "admin.taxonomies.load_fail",
       "text": "The term could not be loaded."
     },
@@ -17934,6 +17946,10 @@
     {
       "id": "admin.taxonomies.merge_choose",
       "text": "Choose the term to merge into"
+    },
+    {
+      "id": "admin.taxonomies.merge_desc",
+      "text": "Everything tagged “{name}” is tagged with the term you choose instead, then “{name}” is deleted. This cannot be undone."
     },
     {
       "id": "admin.taxonomies.merge_fail",
@@ -17952,6 +17968,14 @@
       "text": "Choose another term of the same kind"
     },
     {
+      "id": "admin.taxonomies.merge_other",
+      "text": "Merge into another term"
+    },
+    {
+      "id": "admin.taxonomies.merge_terms",
+      "text": "Merge terms"
+    },
+    {
       "id": "admin.taxonomies.merge_title",
       "text": "Merge {name}"
     },
@@ -17967,12 +17991,24 @@
       "text": "Merged “{name}” into “{into}”."
     },
     {
+      "id": "admin.taxonomies.more_options",
+      "text": "More options"
+    },
+    {
       "id": "admin.taxonomies.name_empty",
       "text": "Enter a name"
     },
     {
       "id": "admin.taxonomies.new_kind",
       "text": "New kind"
+    },
+    {
+      "id": "admin.taxonomies.new_kind_help",
+      "text": "A short lower-case word such as genre. It exists as soon as its first term does."
+    },
+    {
+      "id": "admin.taxonomies.new_kind_label",
+      "text": "Or start a new kind"
     },
     {
       "id": "admin.taxonomies.new_term",
@@ -17995,6 +18031,10 @@
       "text": "Parent"
     },
     {
+      "id": "admin.taxonomies.parent_help",
+      "text": "Only for the kind chosen here."
+    },
+    {
       "id": "admin.taxonomies.row_level",
       "text": "{name} (level {n})"
     },
@@ -18007,8 +18047,20 @@
       "text": "Term saved."
     },
     {
+      "id": "admin.taxonomies.search_appearance",
+      "text": "Search appearance"
+    },
+    {
       "id": "admin.taxonomies.slug",
       "text": "Slug"
+    },
+    {
+      "id": "admin.taxonomies.slug_help",
+      "text": "Used in the address. Leave it empty to make one from the name."
+    },
+    {
+      "id": "admin.taxonomies.slug_move_help",
+      "text": "Changing the slug or parent moves the term's page; the old address redirects."
     },
     {
       "id": "admin.taxonomies.terms_load_fail",
