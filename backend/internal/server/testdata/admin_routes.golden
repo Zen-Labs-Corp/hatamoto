@@ -173,6 +173,7 @@ GET /admin/settings/import/wordpress/{id} -> admin.(*Admin).handleImportRun-fm
 GET /admin/settings/import/wordpress/{id}/cancel -> admin.(*Admin).handleImportCancelForm-fm
 GET /admin/settings/import/wordpress/{id}/look -> admin.(*Admin).handleImportLook-fm
 GET /admin/settings/import/wordpress/{id}/options -> admin.(*Admin).handleImportOptions-fm
+GET /admin/settings/import/wordpress/{id}/undo -> admin.(*Admin).handleImportUndoForm-fm
 GET /admin/settings/import/{source} -> admin.(*Admin).handlePlatformSource-fm
 GET /admin/settings/import/{source}/{id} -> admin.(*Admin).handlePlatformRun-fm
 GET /admin/settings/import/{source}/{id}/report.json -> admin.(*Admin).handlePlatformReportJSON-fm
@@ -511,6 +512,7 @@ POST /admin/settings/import/wordpress/{id}/cancel -> admin.(*Admin).handleImport
 POST /admin/settings/import/wordpress/{id}/look -> admin.(*Admin).handleImportLookApply-fm
 POST /admin/settings/import/wordpress/{id}/resume -> admin.(*Admin).handleImportResume-fm
 POST /admin/settings/import/wordpress/{id}/start -> admin.(*Admin).handleImportStart-fm
+POST /admin/settings/import/wordpress/{id}/undo -> admin.(*Admin).handleImportUndo-fm
 POST /admin/settings/import/{source}/{id}/cancel -> admin.(*Admin).handlePlatformCancel-fm
 POST /admin/settings/import/{source}/{id}/resume -> admin.(*Admin).handlePlatformResume-fm
 POST /admin/settings/import/{source}/{id}/start -> admin.(*Admin).handlePlatformStart-fm
