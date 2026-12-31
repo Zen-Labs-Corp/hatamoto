@@ -24,9 +24,6 @@ import (
 const (
 	maxMenuItems = 200
 	maxMenuDepth = 5
-	// menuLimitNotice is the refusal for an edit that would pass maxMenuItems; the
-	// editor script says the same (menutree.js).
-	menuLimitNotice = "A menu holds at most 200 items."
 	// The menu and menu_items columns: name and label varchar(100), url varchar(500).
 	maxNameLen  = 100
 	maxLabelLen = 100
@@ -35,44 +32,83 @@ const (
 
 // Admin text of the menu list, the create form and the menu editor.
 var (
-	msgMenusTypeEntity        = i18n.AM("admin.menus.type_entity", "A page or post")
-	msgMenusTypeCustom        = i18n.AM("admin.menus.type_custom", "A custom address")
-	msgMenusTypeArchive       = i18n.AM("admin.menus.type_archive", "A category or tag archive")
-	msgMenusNoLink            = i18n.AM("admin.menus.no_link", "No link")
-	msgMenusGroupSite         = i18n.AM("admin.menus.group_site", "Site")
-	msgMenusGroupUnused       = i18n.AM("admin.menus.group_unused", "Not used by the active theme")
-	msgMenusGroupTheme        = i18n.AM("admin.menus.group_theme", "Theme")
-	msgMenusNoLocation        = i18n.AM("admin.menus.no_location", "No location")
-	msgMenusLocationHeader    = i18n.AM("admin.menus.location_header", "Header")
-	msgMenusLocationFooter    = i18n.AM("admin.menus.location_footer", "Footer")
-	msgMenusLocationSidebar   = i18n.AM("admin.menus.location_sidebar", "Sidebar")
-	msgMenusLocationNone      = i18n.AM("admin.menus.location_none", "None")
-	msgMenusLocationUnused    = i18n.AM("admin.menus.location_unused", "{key} - not used by theme")
-	msgMenusUnavailable       = i18n.AM("admin.menus.unavailable", "Menus is not available on this server.")
-	msgMenusLoadAllFail       = i18n.AM("admin.menus.load_all_fail", "The menus could not be loaded.")
-	msgMenusTitle             = i18n.AM("admin.menus.title", "Menus")
-	msgMenusLocation          = i18n.AM("admin.menus.location", "Location")
-	msgMenusColIdentifier     = i18n.AM("admin.menus.col_identifier", "Identifier")
-	msgMenusEmptyTitle        = i18n.AM("admin.menus.empty_title", "No menus yet")
-	msgMenusEmptyBody         = i18n.AM("admin.menus.empty_body", "Create a menu, then choose where it appears.")
-	msgMenusDeleteMenu        = i18n.AM("admin.menus.delete_menu", "Delete menu")
-	msgMenusDeleteRowConfirm  = i18n.AM("admin.menus.delete_row_confirm", "The menu {name} and its items are removed. Pages that show it lose the navigation.")
-	msgMenusNameRequired      = i18n.AM("admin.menus.name_required", "Give the menu a name.")
-	msgMenusNameTooLongCreate = i18n.AM("admin.menus.name_too_long_create", "Use up to 100 characters.")
-	msgMenusLocationInvalid   = i18n.AM("admin.menus.location_invalid", "Choose one of the listed locations.")
-	msgMenusNameTaken         = i18n.AM("admin.menus.name_taken", "A menu with that name already exists. Choose another name.")
-	msgMenusCreateFail        = i18n.AM("admin.menus.create_fail", "The menu could not be created. Try again.")
-	msgMenusCreated           = i18n.AM("admin.menus.created", "Menu created.")
-	msgMenusNewMenu           = i18n.AM("admin.menus.new_menu", "New menu")
-	msgMenusLoadFail          = i18n.AM("admin.menus.load_fail", "The menu could not be loaded.")
-	msgMenusNotFound          = i18n.AM("admin.menus.not_found", "Menu not found")
-	msgMenusNotFoundBody      = i18n.AM("admin.menus.not_found_body", "That menu does not exist.")
-	msgMenusBackMenus         = i18n.AM("admin.menus.back_menus", "Back to menus")
-	msgMenusDeleteTitle       = i18n.AM("admin.menus.delete_title", "Delete the menu {name}?")
-	msgMenusDeleteBody        = i18n.AM("admin.menus.delete_body", "The menu and its items are removed. Pages that show it lose the navigation.")
-	msgMenusDeleteFail        = i18n.AM("admin.menus.delete_fail", "The menu could not be deleted.")
-	msgMenusDeleted           = i18n.AM("admin.menus.deleted", "Menu deleted.")
-	msgMenusPickUnavailable   = i18n.AM("admin.menus.pick_unavailable", "not available")
+	msgMenusTypeEntity         = i18n.AM("admin.menus.type_entity", "A page or post")
+	msgMenusTypeCustom         = i18n.AM("admin.menus.type_custom", "A custom address")
+	msgMenusTypeArchive        = i18n.AM("admin.menus.type_archive", "A category or tag archive")
+	msgMenusNoLink             = i18n.AM("admin.menus.no_link", "No link")
+	msgMenusGroupSite          = i18n.AM("admin.menus.group_site", "Site")
+	msgMenusGroupUnused        = i18n.AM("admin.menus.group_unused", "Not used by the active theme")
+	msgMenusGroupTheme         = i18n.AM("admin.menus.group_theme", "Theme")
+	msgMenusNoLocation         = i18n.AM("admin.menus.no_location", "No location")
+	msgMenusLocationHeader     = i18n.AM("admin.menus.location_header", "Header")
+	msgMenusLocationFooter     = i18n.AM("admin.menus.location_footer", "Footer")
+	msgMenusLocationSidebar    = i18n.AM("admin.menus.location_sidebar", "Sidebar")
+	msgMenusLocationNone       = i18n.AM("admin.menus.location_none", "None")
+	msgMenusLocationUnused     = i18n.AM("admin.menus.location_unused", "{key} - not used by theme")
+	msgMenusUnavailable        = i18n.AM("admin.menus.unavailable", "Menus is not available on this server.")
+	msgMenusLoadAllFail        = i18n.AM("admin.menus.load_all_fail", "The menus could not be loaded.")
+	msgMenusTitle              = i18n.AM("admin.menus.title", "Menus")
+	msgMenusLocation           = i18n.AM("admin.menus.location", "Location")
+	msgMenusColIdentifier      = i18n.AM("admin.menus.col_identifier", "Identifier")
+	msgMenusEmptyTitle         = i18n.AM("admin.menus.empty_title", "No menus yet")
+	msgMenusEmptyBody          = i18n.AM("admin.menus.empty_body", "Create a menu, then choose where it appears.")
+	msgMenusDeleteMenu         = i18n.AM("admin.menus.delete_menu", "Delete menu")
+	msgMenusDeleteRowConfirm   = i18n.AM("admin.menus.delete_row_confirm", "The menu {name} and its items are removed. Pages that show it lose the navigation.")
+	msgMenusNameRequired       = i18n.AM("admin.menus.name_required", "Give the menu a name.")
+	msgMenusNameTooLongCreate  = i18n.AM("admin.menus.name_too_long_create", "Use up to 100 characters.")
+	msgMenusLocationInvalid    = i18n.AM("admin.menus.location_invalid", "Choose one of the listed locations.")
+	msgMenusNameTaken          = i18n.AM("admin.menus.name_taken", "A menu with that name already exists. Choose another name.")
+	msgMenusCreateFail         = i18n.AM("admin.menus.create_fail", "The menu could not be created. Try again.")
+	msgMenusCreated            = i18n.AM("admin.menus.created", "Menu created.")
+	msgMenusNewMenu            = i18n.AM("admin.menus.new_menu", "New menu")
+	msgMenusLoadFail           = i18n.AM("admin.menus.load_fail", "The menu could not be loaded.")
+	msgMenusNotFound           = i18n.AM("admin.menus.not_found", "Menu not found")
+	msgMenusNotFoundBody       = i18n.AM("admin.menus.not_found_body", "That menu does not exist.")
+	msgMenusBackMenus          = i18n.AM("admin.menus.back_menus", "Back to menus")
+	msgMenusDeleteTitle        = i18n.AM("admin.menus.delete_title", "Delete the menu {name}?")
+	msgMenusDeleteBody         = i18n.AM("admin.menus.delete_body", "The menu and its items are removed. Pages that show it lose the navigation.")
+	msgMenusDeleteFail         = i18n.AM("admin.menus.delete_fail", "The menu could not be deleted.")
+	msgMenusDeleted            = i18n.AM("admin.menus.deleted", "Menu deleted.")
+	msgMenusPickUnavailable    = i18n.AM("admin.menus.pick_unavailable", "not available")
+	msgMenusNoLinkWarning      = i18n.AM("admin.menus.no_link_warning", "This item has no link, so it shows as plain text.")
+	msgMenusKindLink           = i18n.AM("admin.menus.kind_link", "Link")
+	msgMenusKindEntity         = i18n.AM("admin.menus.kind_entity", "Page or post")
+	msgMenusKindArchive        = i18n.AM("admin.menus.kind_archive", "Archive")
+	msgMenusShortcuts          = i18n.AM("admin.menus.shortcuts", "Keyboard shortcuts")
+	msgMenusItemN              = i18n.AM("admin.menus.item_n", "Item {n}")
+	msgMenusEditTitle          = i18n.AM("admin.menus.edit_title", "Edit menu: {name}")
+	msgMenusNoteAdded          = i18n.AM("admin.menus.note_added", "Item added. It is not saved yet.")
+	msgMenusNoteLinkUpdated    = i18n.AM("admin.menus.note_link_updated", "Link fields updated. It is not saved yet.")
+	msgMenusNoteRemoved        = i18n.AM("admin.menus.note_removed", "Item removed with its sub-items. It is not saved yet.")
+	msgMenusNoteDuplicated     = i18n.AM("admin.menus.note_duplicated", "Item duplicated. It is not saved yet.")
+	msgMenusNoteCannotIndent   = i18n.AM("admin.menus.note_cannot_indent", "This item cannot be indented: it needs an item above it to go under.")
+	msgMenusNoteIndented       = i18n.AM("admin.menus.note_indented", "Item indented. It is not saved yet.")
+	msgMenusNoteAtTop          = i18n.AM("admin.menus.note_at_top", "This item is already at the top level.")
+	msgMenusNoteMovedOut       = i18n.AM("admin.menus.note_moved_out", "Item moved out. It is not saved yet.")
+	msgMenusNoteFirst          = i18n.AM("admin.menus.note_first", "This item is already first.")
+	msgMenusNoteMovedUp        = i18n.AM("admin.menus.note_moved_up", "Item moved up. It is not saved yet.")
+	msgMenusNoteLast           = i18n.AM("admin.menus.note_last", "This item is already last.")
+	msgMenusNoteMovedDown      = i18n.AM("admin.menus.note_moved_down", "Item moved down. It is not saved yet.")
+	msgMenusNoteChooseTarget   = i18n.AM("admin.menus.note_choose_target", "Choose where to move this item, then use Move to again.")
+	msgMenusNoteUnderSelf      = i18n.AM("admin.menus.note_under_self", "An item cannot move under itself.")
+	msgMenusNoteTooDeep        = i18n.AM("admin.menus.note_too_deep", "This item has too many levels under it to move there.")
+	msgMenusNoteMoved          = i18n.AM("admin.menus.note_moved", "Item moved. It is not saved yet.")
+	msgMenusLimit              = i18n.AM("admin.menus.limit", "A menu holds at most 200 items.")
+	msgMenusTooManyItems       = i18n.AM("admin.menus.too_many_items", "A menu holds at most 200 items")
+	msgMenusTooLong            = i18n.AM("admin.menus.too_long", "Use at most 100 characters")
+	msgMenusItemsAttention     = i18n.AM("admin.menus.items_attention", "Some items need attention.")
+	msgMenusEntityMissing      = i18n.AM("admin.menus.entity_missing", "One of the linked pages no longer exists. Choose it again.")
+	msgMenusDeletedBody        = i18n.AM("admin.menus.deleted_body", "That menu was deleted.")
+	msgMenusSaveFail           = i18n.AM("admin.menus.save_fail", "The menu could not be saved. Your changes are still here; try again.")
+	msgMenusSaved              = i18n.AM("admin.menus.saved", "Menu saved.")
+	msgMenusLabelRequired      = i18n.AM("admin.menus.label_required", "Enter a label")
+	msgMenusEntityRequired     = i18n.AM("admin.menus.entity_required", "Choose the page or post this item links to")
+	msgMenusTermRequired       = i18n.AM("admin.menus.term_required", "Choose a category or tag")
+	msgMenusURLInvalid         = i18n.AM("admin.menus.url_invalid", "Enter a path like /about or an address like https://example.com")
+	msgMenusUntitled           = i18n.AM("admin.menus.untitled", "Untitled item")
+	msgMenusPreviewUnavailable = i18n.AM("admin.menus.preview_unavailable", "Menu preview is not available.")
+	msgMenusRenderingOff       = i18n.AM("admin.menus.rendering_off", "Page rendering is off.")
+	msgMenusPreviewFail        = i18n.AM("admin.menus.preview_fail", "The preview could not be rendered.")
 )
 
 // menuTypes are the kinds of target a menu item can have, as the form names
@@ -86,9 +122,6 @@ var menuTypes = []ui.Option{
 	{Value: "custom", Label: msgMenusTypeCustom},
 	{Value: "archive", Label: msgMenusTypeArchive},
 }
-
-// menuNoLinkWarning is shown on an item that will render as plain text.
-const menuNoLinkWarning = "This item has no link, so it shows as plain text."
 
 // menuItemErrKeys are the per-item field errors in the order the summary lists them.
 var menuItemErrKeys = []string{"label", "entity", "url", "term", "class", "style", "color", "badge", "icon", "show", "id", "title", "aria", "rel"}
@@ -389,7 +422,7 @@ func (a *Admin) renderMenuNew(w http.ResponseWriter, r *http.Request, f menuForm
 }
 
 // flattenMenu lists the item tree in reading order with depths.
-func flattenMenu(items []*menu.MenuItem, depth int, out *[]menuRow) {
+func flattenMenu(l i18n.Localizer, items []*menu.MenuItem, depth int, out *[]menuRow) {
 	for _, it := range items {
 		row := menuRow{Label: it.Label, Depth: depth, NewTab: it.OpenInNewTab, Subtree: len(it.Children) > 0}
 		a := it.Attrs
@@ -420,9 +453,9 @@ func flattenMenu(items []*menu.MenuItem, depth int, out *[]menuRow) {
 				row.URL = *it.URL
 			}
 		}
-		row.Warn = menuRowWarning(row)
+		row.Warn = menuRowWarning(l, row)
 		*out = append(*out, row)
-		flattenMenu(it.Children, depth+1, out)
+		flattenMenu(l, it.Children, depth+1, out)
 	}
 }
 
@@ -449,27 +482,27 @@ func (a *Admin) loadMenu(w http.ResponseWriter, r *http.Request) (*menu.Menu, bo
 
 // menuRowWarning is the warning of a row that has no target to link to; none
 // for a No-link row, which is plain text on purpose.
-func menuRowWarning(r menuRow) string {
+func menuRowWarning(l i18n.Localizer, r menuRow) string {
 	switch {
 	case r.Type == menu.LinkTypeNone:
 		return ""
 	case r.Type == "entity" && r.Entity == "", r.Type == "archive" && r.Term == "", r.Type == "custom" && r.URL == "":
-		return menuNoLinkWarning
+		return l.T(msgMenusNoLinkWarning)
 	}
 	return ""
 }
 
 // menuTarget is the row's type icon and a short summary of where it links, as
 // "Page or post · About us". The name is left out when it repeats the item's own title.
-func menuTarget(r menuRow) (icon, target string) {
-	icon, kind, name := "link", "Link", r.URL
+func menuTarget(l i18n.Localizer, r menuRow) (icon, target string) {
+	icon, kind, name := "link", l.T(msgMenusKindLink), r.URL
 	switch r.Type {
 	case menu.LinkTypeNone:
-		return "minus", "No link"
+		return "minus", l.T(msgMenusNoLink)
 	case "entity":
-		icon, kind, name = "file-text", "Page or post", r.EntityLb
+		icon, kind, name = "file-text", l.T(msgMenusKindEntity), r.EntityLb
 	case "archive":
-		icon, kind, name = "tag", "Archive", r.TermLb
+		icon, kind, name = "tag", l.T(msgMenusKindArchive), r.TermLb
 	}
 	if name == "" || name == r.Label {
 		return icon, kind
@@ -486,7 +519,7 @@ func (a *Admin) handleMenuEdit(w http.ResponseWriter, r *http.Request) {
 	if m.Location != nil {
 		f.Location = *m.Location
 	}
-	flattenMenu(m.Items, 0, &f.Items)
+	flattenMenu(a.requestLocalizer(r), m.Items, 0, &f.Items)
 	a.renderMenuForm(w, r, http.StatusOK, f)
 }
 
@@ -527,11 +560,11 @@ func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status in
 	for i := range f.Items {
 		f.Items[i].N = i
 		if len(f.Items[i].Err) == 0 {
-			f.Items[i].Warn = menuRowWarning(f.Items[i])
+			f.Items[i].Warn = menuRowWarning(l, f.Items[i])
 		}
 		f.Items[i].Types = typeOptions(l, f.Items[i].Type)
 		f.Items[i].Subtree = i+1 < len(f.Items) && f.Items[i+1].Depth > f.Items[i].Depth
-		f.Items[i].TypeIcon, f.Items[i].Target = menuTarget(f.Items[i])
+		f.Items[i].TypeIcon, f.Items[i].Target = menuTarget(l, f.Items[i])
 		f.Items[i].NoOutdent = f.Items[i].Depth == 0
 		f.Items[i].NoIndent = i == 0 || f.Items[i].Depth > f.Items[i-1].Depth || f.Items[i].Depth >= maxMenuDepth
 	}
@@ -539,31 +572,32 @@ func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status in
 	// the script renumbers the copy when it is added.
 	f.Blank = menuRow{N: maxMenuItems, Type: "entity", NoIndent: true, NoOutdent: true}
 	f.Blank.Types = typeOptions(l, f.Blank.Type)
-	f.Blank.TypeIcon, f.Blank.Target = menuTarget(f.Blank)
+	f.Blank.TypeIcon, f.Blank.Target = menuTarget(l, f.Blank)
 	f.StyleItems = pickerItems(l, f.Decl.Styles)
 	f.ColorItems = pickerItems(l, f.Decl.Colors)
-	f.Actions = []ui.Button{{Label: "Keyboard shortcuts", Icon: "help", Attrs: map[string]string{"data-hm-open": "menu-shortcuts", "data-hm-editor-only": "", "hidden": ""}}}
+	f.Actions = []ui.Button{{Label: l.T(msgMenusShortcuts), Icon: "help", Attrs: map[string]string{"data-hm-open": "menu-shortcuts", "data-hm-editor-only": "", "hidden": ""}}}
 	if b := a.historyButton(r.Context(), "menus", f.ID); b != nil && !f.New {
 		f.Actions = append(f.Actions, *b)
 	}
 	f.Summary = nil
 	if m := f.Errors["name"]; m != "" {
-		f.Summary = append(f.Summary, ui.FieldError{ID: "name", Label: "Name", Message: m})
+		f.Summary = append(f.Summary, ui.FieldError{ID: "name", Label: l.T(msgCommonName), Message: m})
 	}
 	if m := f.Errors["location"]; m != "" {
-		f.Summary = append(f.Summary, ui.FieldError{ID: "location", Label: "Location", Message: m})
+		f.Summary = append(f.Summary, ui.FieldError{ID: "location", Label: l.T(msgMenusLocation), Message: m})
 	}
 	for _, it := range f.Items {
 		if len(it.Err) == 0 {
 			continue
 		}
+		label := l.T(msgMenusItemN, i18n.A("n", strconv.Itoa(it.N+1)))
 		for _, k := range menuItemErrKeys {
 			if m := it.Err[k]; m != "" {
-				f.Summary = append(f.Summary, ui.FieldError{ID: "i-" + strconv.Itoa(it.N) + "-" + k, Label: "Item " + strconv.Itoa(it.N+1), Message: m})
+				f.Summary = append(f.Summary, ui.FieldError{ID: "i-" + strconv.Itoa(it.N) + "-" + k, Label: label, Message: m})
 			}
 		}
 	}
-	v := a.NewView(w, r, "Edit menu: "+f.Name)
+	v := a.newViewT(w, r, msgMenusEditTitle, i18n.A("name", f.Name))
 	v.Crumbs = a.areaCrumbs("menus", Crumb{Label: f.Name})
 	v.Data = f
 	a.Render(w, r, status, "menus/edit", v)
@@ -652,20 +686,20 @@ func blockEnd(rows []menuRow, i int) int {
 
 // applyMenuOp performs one structural edit named "<op>.<index>" (or "add").
 // target is the chosen destination of "moveto": the index of a top-level row, or "top".
-func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string) {
+func applyMenuOp(l i18n.Localizer, rows []menuRow, op, addType, target string) ([]menuRow, string) {
 	if op == "add" {
 		if len(rows) >= maxMenuItems {
-			return rows, menuLimitNotice
+			return rows, l.T(msgMenusLimit)
 		}
 		if addType != "custom" && addType != "archive" && addType != menu.LinkTypeNone {
 			addType = "entity"
 		}
 		row := menuRow{Type: addType}
-		row.Warn = menuRowWarning(row)
-		return append(rows, row), "Item added. It is not saved yet."
+		row.Warn = menuRowWarning(l, row)
+		return append(rows, row), l.T(msgMenusNoteAdded)
 	}
 	if op == "refresh" {
-		return rows, "Link fields updated. It is not saved yet."
+		return rows, l.T(msgMenusNoteLinkUpdated)
 	}
 	name, idx, ok := strings.Cut(op, ".")
 	i, err := strconv.Atoi(idx)
@@ -677,10 +711,10 @@ func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string)
 	switch name {
 	case "remove":
 		// The item goes with everything under it.
-		return append(rows[:i:i], rows[end:]...), "Item removed with its sub-items. It is not saved yet."
+		return append(rows[:i:i], rows[end:]...), l.T(msgMenusNoteRemoved)
 	case "dup":
 		if len(rows)+end-i > maxMenuItems {
-			return rows, menuLimitNotice
+			return rows, l.T(msgMenusLimit)
 		}
 		out := make([]menuRow, 0, len(rows)+end-i)
 		out = append(out, rows[:end]...)
@@ -688,20 +722,20 @@ func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string)
 			r.Err, r.HTMLID = nil, "" // an id is unique on the page
 			out = append(out, r)
 		}
-		return append(out, rows[end:]...), "Item duplicated. It is not saved yet."
+		return append(out, rows[end:]...), l.T(msgMenusNoteDuplicated)
 	case "moveto":
-		return moveMenuBlock(rows, i, end, target)
+		return moveMenuBlock(l, rows, i, end, target)
 	case "indent":
 		if i == 0 || d > rows[i-1].Depth || d >= maxMenuDepth {
-			return rows, "This item cannot be indented: it needs an item above it to go under."
+			return rows, l.T(msgMenusNoteCannotIndent)
 		}
 		for k := i; k < end; k++ {
 			rows[k].Depth++
 		}
-		return rows, "Item indented. It is not saved yet."
+		return rows, l.T(msgMenusNoteIndented)
 	case "outdent":
 		if d == 0 {
-			return rows, "This item is already at the top level."
+			return rows, l.T(msgMenusNoteAtTop)
 		}
 		// The item and its sub-items go right after the parent's group; the
 		// siblings that followed it stay under the parent.
@@ -717,7 +751,7 @@ func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string)
 			r.Depth--
 			out = append(out, r)
 		}
-		return append(out, rows[pend:]...), "Item moved out. It is not saved yet."
+		return append(out, rows[pend:]...), l.T(msgMenusNoteMovedOut)
 	case "up":
 		start := -1
 		for k := i - 1; k >= 0; k-- {
@@ -730,14 +764,14 @@ func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string)
 			}
 		}
 		if start < 0 {
-			return rows, "This item is already first."
+			return rows, l.T(msgMenusNoteFirst)
 		}
-		return swapBlocks(rows, start, i, end), "Item moved up. It is not saved yet."
+		return swapBlocks(rows, start, i, end), l.T(msgMenusNoteMovedUp)
 	case "down":
 		if end >= len(rows) || rows[end].Depth != d {
-			return rows, "This item is already last."
+			return rows, l.T(msgMenusNoteLast)
 		}
-		return swapBlocks(rows, i, end, blockEnd(rows, end)), "Item moved down. It is not saved yet."
+		return swapBlocks(rows, i, end, blockEnd(rows, end)), l.T(msgMenusNoteMovedDown)
 	}
 	return rows, ""
 }
@@ -745,15 +779,15 @@ func applyMenuOp(rows []menuRow, op, addType, target string) ([]menuRow, string)
 // moveMenuBlock moves rows[i:end] (an item and its sub-items) to the end of the
 // group of the top-level row named by target, or to the end of the top level
 // for "top".
-func moveMenuBlock(rows []menuRow, i, end int, target string) ([]menuRow, string) {
+func moveMenuBlock(l i18n.Localizer, rows []menuRow, i, end int, target string) ([]menuRow, string) {
 	t := -1
 	if target != "top" {
 		n, err := strconv.Atoi(target)
 		if err != nil || n < 0 || n >= len(rows) || rows[n].Depth != 0 {
-			return rows, "Choose where to move this item, then use Move to again."
+			return rows, l.T(msgMenusNoteChooseTarget)
 		}
 		if n >= i && n < end {
-			return rows, "An item cannot move under itself."
+			return rows, l.T(msgMenusNoteUnderSelf)
 		}
 		t = n
 	}
@@ -764,7 +798,7 @@ func moveMenuBlock(rows []menuRow, i, end int, target string) ([]menuRow, string
 	delta := newDepth - rows[i].Depth
 	for _, r := range rows[i:end] {
 		if r.Depth+delta > maxMenuDepth {
-			return rows, "This item has too many levels under it to move there."
+			return rows, l.T(msgMenusNoteTooDeep)
 		}
 	}
 	rest := make([]menuRow, 0, len(rows))
@@ -783,7 +817,7 @@ func moveMenuBlock(rows []menuRow, i, end int, target string) ([]menuRow, string
 		r.Depth += delta
 		out = append(out, r)
 	}
-	return append(out, rest[at:]...), "Item moved. It is not saved yet."
+	return append(out, rest[at:]...), l.T(msgMenusNoteMoved)
 }
 
 // swapBlocks exchanges rows[a:b] and rows[b:c].
@@ -813,15 +847,16 @@ func (a *Admin) handleMenuSave(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgSEOBuilderBadRequest, msgBuilderFormUnreadable)
 		return
 	}
 	f := menuForm{ID: m.ID.String(), Name: strings.TrimSpace(r.PostFormValue("name")), Location: r.PostFormValue("location"),
 		Items: parseMenuItems(r.PostForm), Errors: map[string]string{}, AddType: r.PostFormValue("add_type")}
 	if op := r.PostFormValue("_op"); op != "" && op != "save" {
 		before := slices.Clone(f.Items)
-		f.Items, f.Notice = applyMenuOp(f.Items, op, f.AddType, r.PostFormValue("moveto_target"))
+		f.Items, f.Notice = applyMenuOp(l, f.Items, op, f.AddType, r.PostFormValue("moveto_target"))
 		f.NoticeKind = menuNoticeKind(op, f.Notice, before, f.Items)
 		normaliseDepths(f.Items)
 		f.Errors = nil
@@ -829,22 +864,22 @@ func (a *Admin) handleMenuSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if f.Name == "" {
-		f.Errors["name"] = "Enter a name"
+		f.Errors["name"] = l.T(msgEntitiesNameEmpty)
 	} else if utf8.RuneCountInString(f.Name) > maxNameLen {
-		f.Errors["name"] = "Use at most 100 characters"
+		f.Errors["name"] = l.T(msgMenusTooLong)
 	}
 	if !a.locationAllowed(f.Location, existingLocation(m)) {
-		f.Errors["location"] = "Choose one of the listed locations."
+		f.Errors["location"] = l.T(msgMenusLocationInvalid)
 	}
 	if len(f.Items) > maxMenuItems {
-		f.Errors["name"] = "A menu holds at most 200 items"
+		f.Errors["name"] = l.T(msgMenusTooManyItems)
 		a.renderMenuForm(w, r, http.StatusUnprocessableEntity, f)
 		return
 	}
-	items := a.menuReplaceItems(r.Context(), f.Items)
+	items := a.menuReplaceItems(r.Context(), l, f.Items)
 	for _, it := range items.rows {
 		if len(it.Err) > 0 {
-			f.Errors["items"] = "Some items need attention."
+			f.Errors["items"] = l.T(msgMenusItemsAttention)
 		}
 	}
 	f.Items = items.rows
@@ -858,22 +893,22 @@ func (a *Admin) handleMenuSave(w http.ResponseWriter, r *http.Request) {
 	case a.branchRefused(w, r, err):
 		return
 	case errors.Is(err, menu.ErrEntityMissing):
-		f.Errors["name"] = "One of the linked pages no longer exists. Choose it again."
+		f.Errors["name"] = l.T(msgMenusEntityMissing)
 		a.renderMenuForm(w, r, http.StatusUnprocessableEntity, f)
 		return
 	case errors.Is(err, menu.ErrMenuNotFound):
-		a.ErrorBack(w, r, http.StatusNotFound, "Menu not found", "That menu was deleted.", a.adminPath+"/theme/menus", "Back to menus")
+		a.errorBackT(w, r, http.StatusNotFound, msgMenusNotFound, msgMenusDeletedBody, a.adminPath+"/theme/menus", msgMenusBackMenus)
 		return
 	case err != nil:
 		// Keep the editor's tree: a failed save never costs the unsaved rows.
 		a.logger().Error("save menu failed", "err", err)
-		f.Errors["name"] = "The menu could not be saved. Your changes are still here; try again."
+		f.Errors["name"] = l.T(msgMenusSaveFail)
 		a.renderMenuForm(w, r, http.StatusInternalServerError, f)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditMenuUpdated, m.ID.String(), menuAuditDetail(f.Name, loc, len(items.out)))
-	a.SetFlash(w, r, "success", "Menu saved.")
+	a.SetFlash(w, r, "success", l.T(msgMenusSaved))
 	http.Redirect(w, r, a.adminPath+"/theme/menus/"+m.ID.String(), http.StatusSeeOther)
 }
 
@@ -922,16 +957,16 @@ func safeMenuURL(u string) bool {
 // menuReplaceItems validates the rows (recording per-field errors on each) and
 // builds the ReplaceMenu items: Parent is the index of the nearest earlier item
 // one level up.
-func (a *Admin) menuReplaceItems(ctx context.Context, rows []menuRow) replaceResult {
+func (a *Admin) menuReplaceItems(ctx context.Context, l i18n.Localizer, rows []menuRow) replaceResult {
 	res := replaceResult{rows: rows}
 	parents := make([]int, maxMenuDepth+2)
 	for i := range rows {
 		it := &rows[i]
 		it.Err = map[string]string{}
 		if it.Label == "" {
-			it.Err["label"] = "Enter a label"
+			it.Err["label"] = l.T(msgMenusLabelRequired)
 		} else if utf8.RuneCountInString(it.Label) > maxLabelLen {
-			it.Err["label"] = "Use at most 100 characters"
+			it.Err["label"] = l.T(msgMenusTooLong)
 		}
 		ri := menu.ReplaceItem{Label: it.Label, OpenInNewTab: it.NewTab, Parent: -1}
 		if it.Depth > 0 {
@@ -950,9 +985,9 @@ func (a *Admin) menuReplaceItems(ctx context.Context, rows []menuRow) replaceRes
 				ri.EntityID = &eid
 				it.Entity, it.EntityLb = id, label
 			case id != "" || strings.TrimSpace(it.EntityQ) != "":
-				it.Err["entity"] = "Choose the page or post this item links to"
+				it.Err["entity"] = l.T(msgMenusEntityRequired)
 			default:
-				it.Warn = menuNoLinkWarning
+				it.Warn = l.T(msgMenusNoLinkWarning)
 			}
 		case "archive":
 			ri.LinkType = menu.LinkTypeArchive
@@ -962,15 +997,15 @@ func (a *Admin) menuReplaceItems(ctx context.Context, rows []menuRow) replaceRes
 				ri.URL = &path
 				it.Term, it.TermLb = path, label
 			case path != "" || strings.TrimSpace(it.TermQ) != "":
-				it.Err["term"] = "Choose a category or tag"
+				it.Err["term"] = l.T(msgMenusTermRequired)
 			default:
-				it.Warn = menuNoLinkWarning
+				it.Warn = l.T(msgMenusNoLinkWarning)
 			}
 		default:
 			ri.LinkType = menu.LinkTypeCustom
 			switch {
 			case it.URL == "":
-				it.Warn = menuNoLinkWarning
+				it.Warn = l.T(msgMenusNoLinkWarning)
 			case safeMenuURL(it.URL):
 				if !strings.HasPrefix(it.URL, "/") && !strings.HasPrefix(it.URL, "#") && !strings.HasPrefix(it.URL, "?") {
 					ri.LinkType = menu.LinkTypeExternal
@@ -978,7 +1013,7 @@ func (a *Admin) menuReplaceItems(ctx context.Context, rows []menuRow) replaceRes
 				u := it.URL
 				ri.URL = &u
 			default:
-				it.Err["url"] = "Enter a path like /about or an address like https://example.com"
+				it.Err["url"] = l.T(msgMenusURLInvalid)
 			}
 		}
 		a.menuItemSettings(it, &ri)

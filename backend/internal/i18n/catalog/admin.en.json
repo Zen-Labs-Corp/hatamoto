@@ -12094,12 +12094,28 @@
       "text": "Menu deleted."
     },
     {
+      "id": "admin.menus.deleted_body",
+      "text": "That menu was deleted."
+    },
+    {
+      "id": "admin.menus.edit_title",
+      "text": "Edit menu: {name}"
+    },
+    {
       "id": "admin.menus.empty_body",
       "text": "Create a menu, then choose where it appears."
     },
     {
       "id": "admin.menus.empty_title",
       "text": "No menus yet"
+    },
+    {
+      "id": "admin.menus.entity_missing",
+      "text": "One of the linked pages no longer exists. Choose it again."
+    },
+    {
+      "id": "admin.menus.entity_required",
+      "text": "Choose the page or post this item links to"
     },
     {
       "id": "admin.menus.group_site",
@@ -12112,6 +12128,34 @@
     {
       "id": "admin.menus.group_unused",
       "text": "Not used by the active theme"
+    },
+    {
+      "id": "admin.menus.item_n",
+      "text": "Item {n}"
+    },
+    {
+      "id": "admin.menus.items_attention",
+      "text": "Some items need attention."
+    },
+    {
+      "id": "admin.menus.kind_archive",
+      "text": "Archive"
+    },
+    {
+      "id": "admin.menus.kind_entity",
+      "text": "Page or post"
+    },
+    {
+      "id": "admin.menus.kind_link",
+      "text": "Link"
+    },
+    {
+      "id": "admin.menus.label_required",
+      "text": "Enter a label"
+    },
+    {
+      "id": "admin.menus.limit",
+      "text": "A menu holds at most 200 items."
     },
     {
       "id": "admin.menus.load_all_fail",
@@ -12170,6 +12214,10 @@
       "text": "No link"
     },
     {
+      "id": "admin.menus.no_link_warning",
+      "text": "This item has no link, so it shows as plain text."
+    },
+    {
       "id": "admin.menus.no_location",
       "text": "No location"
     },
@@ -12182,12 +12230,112 @@
       "text": "That menu does not exist."
     },
     {
+      "id": "admin.menus.note_added",
+      "text": "Item added. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_at_top",
+      "text": "This item is already at the top level."
+    },
+    {
+      "id": "admin.menus.note_cannot_indent",
+      "text": "This item cannot be indented: it needs an item above it to go under."
+    },
+    {
+      "id": "admin.menus.note_choose_target",
+      "text": "Choose where to move this item, then use Move to again."
+    },
+    {
+      "id": "admin.menus.note_duplicated",
+      "text": "Item duplicated. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_first",
+      "text": "This item is already first."
+    },
+    {
+      "id": "admin.menus.note_indented",
+      "text": "Item indented. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_last",
+      "text": "This item is already last."
+    },
+    {
+      "id": "admin.menus.note_link_updated",
+      "text": "Link fields updated. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_moved",
+      "text": "Item moved. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_moved_down",
+      "text": "Item moved down. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_moved_out",
+      "text": "Item moved out. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_moved_up",
+      "text": "Item moved up. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_removed",
+      "text": "Item removed with its sub-items. It is not saved yet."
+    },
+    {
+      "id": "admin.menus.note_too_deep",
+      "text": "This item has too many levels under it to move there."
+    },
+    {
+      "id": "admin.menus.note_under_self",
+      "text": "An item cannot move under itself."
+    },
+    {
       "id": "admin.menus.pick_unavailable",
       "text": "not available"
     },
     {
+      "id": "admin.menus.preview_fail",
+      "text": "The preview could not be rendered."
+    },
+    {
+      "id": "admin.menus.preview_unavailable",
+      "text": "Menu preview is not available."
+    },
+    {
+      "id": "admin.menus.rendering_off",
+      "text": "Page rendering is off."
+    },
+    {
+      "id": "admin.menus.save_fail",
+      "text": "The menu could not be saved. Your changes are still here; try again."
+    },
+    {
+      "id": "admin.menus.saved",
+      "text": "Menu saved."
+    },
+    {
+      "id": "admin.menus.shortcuts",
+      "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.menus.term_required",
+      "text": "Choose a category or tag"
+    },
+    {
       "id": "admin.menus.title",
       "text": "Menus"
+    },
+    {
+      "id": "admin.menus.too_long",
+      "text": "Use at most 100 characters"
+    },
+    {
+      "id": "admin.menus.too_many_items",
+      "text": "A menu holds at most 200 items"
     },
     {
       "id": "admin.menus.type_archive",
@@ -12204,6 +12352,14 @@
     {
       "id": "admin.menus.unavailable",
       "text": "Menus is not available on this server."
+    },
+    {
+      "id": "admin.menus.untitled",
+      "text": "Untitled item"
+    },
+    {
+      "id": "admin.menus.url_invalid",
+      "text": "Enter a path like /about or an address like https://example.com"
     },
     {
       "id": "admin.nav.analytics",

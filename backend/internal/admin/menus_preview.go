@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/menu"
 )
 
@@ -19,32 +20,33 @@ var ErrMenuPreviewOff = errors.New("page rendering is off")
 // saved. Rows with errors still render (a broken link shows as text), so the
 // preview follows the tree while the author is mid-edit.
 func (a *Admin) handleMenuPreview(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	if a.deps.Content.MenuPreview == nil {
-		http.Error(w, "Menu preview is not available.", http.StatusServiceUnavailable)
+		http.Error(w, l.T(msgMenusPreviewUnavailable), http.StatusServiceUnavailable)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxMenuPreviewBody)
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "The form could not be read.", http.StatusBadRequest)
+		http.Error(w, l.T(msgBuilderFormUnreadable), http.StatusBadRequest)
 		return
 	}
 	rows := parseMenuItems(r.PostForm)
 	if len(rows) > maxMenuItems {
-		http.Error(w, "A menu holds at most 200 items.", http.StatusUnprocessableEntity)
+		http.Error(w, l.T(msgMenusLimit), http.StatusUnprocessableEntity)
 		return
 	}
 	location := r.PostFormValue("location")
 	if !menu.ValidLocation(location) { // the theme may declare any well-formed name
 		location = ""
 	}
-	body, csp, err := a.deps.Content.MenuPreview(r, location, &menu.Menu{Items: a.previewMenuItems(r, rows)})
+	body, csp, err := a.deps.Content.MenuPreview(r, location, &menu.Menu{Items: a.previewMenuItems(l, r, rows)})
 	switch {
 	case errors.Is(err, ErrMenuPreviewOff):
-		http.Error(w, "Page rendering is off.", http.StatusServiceUnavailable)
+		http.Error(w, l.T(msgMenusRenderingOff), http.StatusServiceUnavailable)
 		return
 	case err != nil:
 		a.logger().Error("menu preview failed", "err", err)
-		http.Error(w, "The preview could not be rendered.", http.StatusInternalServerError)
+		http.Error(w, l.T(msgMenusPreviewFail), http.StatusInternalServerError)
 		return
 	}
 	h := w.Header()
@@ -64,8 +66,8 @@ func (a *Admin) handleMenuPreview(w http.ResponseWriter, r *http.Request) {
 // previewMenuItems builds the item tree of rows. Each item's Position is its
 // ordinal in the editor (pre-order), which the renderer turns into the
 // preview's click target id (menu-pv-<ordinal>). An item whose link has an error becomes plain text.
-func (a *Admin) previewMenuItems(r *http.Request, rows []menuRow) []*menu.MenuItem {
-	res := a.menuReplaceItems(r.Context(), rows)
+func (a *Admin) previewMenuItems(l i18n.Localizer, r *http.Request, rows []menuRow) []*menu.MenuItem {
+	res := a.menuReplaceItems(r.Context(), l, rows)
 	items := make([]*menu.MenuItem, len(res.out))
 	var top []*menu.MenuItem
 	for i, ri := range res.out {
@@ -74,7 +76,7 @@ func (a *Admin) previewMenuItems(r *http.Request, rows []menuRow) []*menu.MenuIt
 			OpenInNewTab: ri.OpenInNewTab, CSSClasses: ri.CSSClasses, Attrs: ri.Attrs, Position: i,
 		}
 		if it.Label == "" {
-			it.Label = "Untitled item"
+			it.Label = l.T(msgMenusUntitled)
 		}
 		if e := res.rows[i].Err; e["entity"] != "" || e["term"] != "" || e["url"] != "" {
 			it.LinkType, it.EntityID, it.URL = menu.LinkTypeNone, nil, nil

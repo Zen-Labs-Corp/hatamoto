@@ -408,13 +408,13 @@ func TestMenuTreeOps(t *testing.T) {
 		"cannot move under a nested item":                       {"moveto.0", "2", []string{"A:0", "B:0", "B1:1"}, "A:0 B:0 B1:1"},
 	}
 	for name, tc := range tests {
-		got, _ := applyMenuOp(treeRows(tc.in...), tc.op, "", tc.target)
+		got, _ := applyMenuOp(adminEnglish, treeRows(tc.in...), tc.op, "", tc.target)
 		if g := rowsOf(got); g != tc.want {
 			t.Errorf("%s: got %q, want %q", name, g, tc.want)
 		}
 	}
 	deep := treeRows("A:0", "B:0", "B1:1", "B2:2", "B3:3", "B4:4", "B5:5")
-	if got, msg := applyMenuOp(deep, "moveto.1", "", "0"); rowsOf(got) != rowsOf(deep) || !strings.Contains(msg, "too many levels") {
+	if got, msg := applyMenuOp(adminEnglish, deep, "moveto.1", "", "0"); rowsOf(got) != rowsOf(deep) || !strings.Contains(msg, "too many levels") {
 		t.Errorf("a move past the depth limit must be refused: %s %q", rowsOf(got), msg)
 	}
 }
@@ -596,13 +596,13 @@ func TestMenuNoLinkAndMissingTargetsSave(t *testing.T) {
 	}
 	// Reloaded, the editor keeps the type and warns about the three that lack a target, not the No-link one.
 	rows := []menuRow{}
-	flattenMenu([]*menu.MenuItem{
+	flattenMenu(adminEnglish, []*menu.MenuItem{
 		{Label: "Product", LinkType: menu.LinkTypeNone},
 		{Label: "Page", LinkType: menu.LinkTypeEntity},
 		{Label: "Address", LinkType: menu.LinkTypeCustom},
 		{Label: "Archive", LinkType: menu.LinkTypeArchive},
 	}, 0, &rows)
-	for i, want := range []struct{ typ, warn string }{{"none", ""}, {"entity", menuNoLinkWarning}, {"custom", menuNoLinkWarning}, {"archive", menuNoLinkWarning}} {
+	for i, want := range []struct{ typ, warn string }{{"none", ""}, {"entity", "This item has no link, so it shows as plain text."}, {"custom", "This item has no link, so it shows as plain text."}, {"archive", "This item has no link, so it shows as plain text."}} {
 		if rows[i].Type != want.typ || rows[i].Warn != want.warn {
 			t.Errorf("row %d: type %q warn %q, want %q %q", i, rows[i].Type, rows[i].Warn, want.typ, want.warn)
 		}
@@ -705,13 +705,13 @@ func TestMenuNoticeKind(t *testing.T) {
 	for name, tc := range tests {
 		rows := treeRows(tc.in...)
 		before := slices.Clone(rows)
-		got, msg := applyMenuOp(rows, tc.op, "", tc.target)
+		got, msg := applyMenuOp(adminEnglish, rows, tc.op, "", tc.target)
 		if k := menuNoticeKind(tc.op, msg, before, got); k != tc.want {
 			t.Errorf("%s: kind %q (%q), want %q", name, k, msg, tc.want)
 		}
 	}
 	rows := treeRows("A:0", "B:0")
-	if _, msg := applyMenuOp(rows, "moveto.0", "", ""); msg != "Choose where to move this item, then use Move to again." {
+	if _, msg := applyMenuOp(adminEnglish, rows, "moveto.0", "", ""); msg != "Choose where to move this item, then use Move to again." {
 		t.Errorf("moveto message: %q", msg)
 	}
 }
@@ -744,7 +744,7 @@ func TestMenuOpsRefuseAtTheItemLimit(t *testing.T) {
 	}
 	for _, op := range []string{"add", "dup.0"} {
 		rows := treeRows(full...)
-		got, msg := applyMenuOp(rows, op, "", "")
+		got, msg := applyMenuOp(adminEnglish, rows, op, "", "")
 		if msg != "A menu holds at most 200 items." || len(got) != maxMenuItems {
 			t.Errorf("%s at the limit: %d rows, %q", op, len(got), msg)
 		}
@@ -752,7 +752,7 @@ func TestMenuOpsRefuseAtTheItemLimit(t *testing.T) {
 			t.Errorf("%s at the limit: kind %q, want warning", op, k)
 		}
 	}
-	if _, msg := applyMenuOp(treeRows(full[1:]...), "add", "", ""); strings.Contains(msg, "at most") {
+	if _, msg := applyMenuOp(adminEnglish, treeRows(full[1:]...), "add", "", ""); strings.Contains(msg, "at most") {
 		t.Errorf("add below the limit refused: %q", msg)
 	}
 }
