@@ -443,11 +443,10 @@
       }
     },
     "web/admin/pages/taxonomies": {
-      "total": 6,
+      "total": 3,
       "files": {
         "list.html": 1,
         "new.html": 1,
-        "term-copy-new.html": 3,
         "term.html": 1
       }
     },
@@ -470,7 +469,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 379,
+      "total": 366,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -486,7 +485,6 @@
         "form-person.html": 2,
         "form-redirect-import.html": 6,
         "form-redirect.html": 6,
-        "form-term-copy.html": 13,
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,

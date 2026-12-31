@@ -17929,8 +17929,20 @@
       "text": "Copies of {name} by language"
     },
     {
+      "id": "admin.taxonomies.copies_help",
+      "text": "Used when a page is copied to another locale: the copy gets the term's copy in that locale, else this term."
+    },
+    {
       "id": "admin.taxonomies.copy_created",
       "text": "Created the {tag} copy."
+    },
+    {
+      "id": "admin.taxonomies.copy_desc",
+      "text": "Creates a linked copy of this term."
+    },
+    {
+      "id": "admin.taxonomies.copy_desc_page",
+      "text": "Creates a linked copy of this term in this language."
     },
     {
       "id": "admin.taxonomies.copy_fail",
@@ -18048,12 +18060,24 @@
       "text": "Kinds"
     },
     {
+      "id": "admin.taxonomies.languages",
+      "text": "Languages"
+    },
+    {
+      "id": "admin.taxonomies.link_existing",
+      "text": "Link an existing term"
+    },
+    {
       "id": "admin.taxonomies.link_option",
       "text": "{name} ({tag})"
     },
     {
       "id": "admin.taxonomies.link_refused",
       "text": "That term cannot be linked: it needs the same kind and a locale this term does not have yet."
+    },
+    {
+      "id": "admin.taxonomies.link_term",
+      "text": "Link term"
     },
     {
       "id": "admin.taxonomies.linked",
@@ -18064,12 +18088,20 @@
       "text": "The term could not be loaded."
     },
     {
+      "id": "admin.taxonomies.locale",
+      "text": "Locale"
+    },
+    {
       "id": "admin.taxonomies.locale_fail",
       "text": "The locale could not be saved."
     },
     {
       "id": "admin.taxonomies.locale_grouped",
       "text": "A term linked to copies needs a locale. Unlink its copies first."
+    },
+    {
+      "id": "admin.taxonomies.locale_help",
+      "text": "The language this term is for."
     },
     {
       "id": "admin.taxonomies.locale_not_found",
@@ -18227,6 +18259,10 @@
       "text": "The term could not be saved."
     },
     {
+      "id": "admin.taxonomies.save_locale",
+      "text": "Save locale"
+    },
+    {
       "id": "admin.taxonomies.saved",
       "text": "Term saved."
     },
@@ -18249,6 +18285,10 @@
     {
       "id": "admin.taxonomies.set_locale_first",
       "text": "Set a locale first."
+    },
+    {
+      "id": "admin.taxonomies.set_locale_hint",
+      "text": "Set a locale first to create copies in other languages."
     },
     {
       "id": "admin.taxonomies.slug",
