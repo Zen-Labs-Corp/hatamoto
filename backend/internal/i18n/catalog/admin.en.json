@@ -2358,8 +2358,16 @@
       "text": "Back to comments"
     },
     {
+      "id": "admin.comments.back_types",
+      "text": "Back to types"
+    },
+    {
       "id": "admin.comments.badge_author",
       "text": "Author"
+    },
+    {
+      "id": "admin.comments.builtin_unavailable",
+      "text": "Comment defaults for built-in types are not available yet."
     },
     {
       "id": "admin.comments.bulk_approved",
@@ -2493,6 +2501,17 @@
       }
     },
     {
+      "id": "admin.comments.card_summary",
+      "text": "{n} comments ({pending} pending)",
+      "plural": {
+        "one": "{n} comment ({pending} pending)"
+      }
+    },
+    {
+      "id": "admin.comments.choose_mode",
+      "text": "Choose inherit, open, closed or hidden."
+    },
+    {
       "id": "admin.comments.col_comment",
       "text": "Comment"
     },
@@ -2601,6 +2620,14 @@
       "text": "Held · score {score}"
     },
     {
+      "id": "admin.comments.inherit_mode",
+      "text": "Inherit ({mode})"
+    },
+    {
+      "id": "admin.comments.inherit_site",
+      "text": "Inherit the site setting"
+    },
+    {
       "id": "admin.comments.list_load_fail",
       "text": "The comments could not be loaded."
     },
@@ -2611,6 +2638,34 @@
     {
       "id": "admin.comments.mark_spam",
       "text": "Mark as spam"
+    },
+    {
+      "id": "admin.comments.mode_closed",
+      "text": "Closed (no new comments)"
+    },
+    {
+      "id": "admin.comments.mode_hidden",
+      "text": "Hidden"
+    },
+    {
+      "id": "admin.comments.mode_open",
+      "text": "Open"
+    },
+    {
+      "id": "admin.comments.mode_word_closed",
+      "text": "closed"
+    },
+    {
+      "id": "admin.comments.mode_word_hidden",
+      "text": "hidden"
+    },
+    {
+      "id": "admin.comments.mode_word_off",
+      "text": "off"
+    },
+    {
+      "id": "admin.comments.mode_word_open",
+      "text": "open"
     },
     {
       "id": "admin.comments.not_found",
@@ -2706,6 +2761,18 @@
     {
       "id": "admin.comments.search",
       "text": "Search comments"
+    },
+    {
+      "id": "admin.comments.setting_read_fail",
+      "text": "The comment setting could not be read."
+    },
+    {
+      "id": "admin.comments.setting_save_fail",
+      "text": "The comment setting could not be saved."
+    },
+    {
+      "id": "admin.comments.setting_saved",
+      "text": "Comment setting saved."
     },
     {
       "id": "admin.comments.spam_card",
@@ -2810,6 +2877,10 @@
     {
       "id": "admin.comments.unknown_action",
       "text": "Unknown action"
+    },
+    {
+      "id": "admin.comments.unknown_setting",
+      "text": "Unknown setting"
     },
     {
       "id": "admin.comments.unnamed",
