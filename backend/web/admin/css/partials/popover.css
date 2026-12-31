@@ -11,6 +11,6 @@
 .hm-btn .hm-btn-count[hidden] { display: none; }
 /* Active filters as removable chips under the bar. */
 .hm-filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; list-style: none; margin: 0; padding: 0; }
-.hm-filter-chip__x { display: inline-flex; align-items: center; justify-content: center; inline-size: calc(var(--chip-h) - var(--space-1-5)); block-size: calc(var(--chip-h) - var(--space-1-5)); border-radius: var(--radius-xs); color: var(--text-muted); }
+.hm-filter-chip__x { display: inline-flex; align-items: center; justify-content: center; inline-size: calc(var(--chip-h) - var(--space-1-5)); block-size: calc(var(--chip-h) - var(--space-1-5)); border-radius: var(--radius-xs); color: var(--text-muted); margin-inline-end: calc(var(--space-0-5) - var(--space-2)); }
 .hm-filter-chip__x:hover { background: var(--surface-hover); color: var(--text); }
 .hm-filter-chip__x:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }

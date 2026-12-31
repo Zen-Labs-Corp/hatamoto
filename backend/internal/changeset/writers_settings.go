@@ -17,6 +17,10 @@ const (
 	reasonInvalidValue = "the value is not valid for the theme"
 )
 
+// ReasonInvalidValue is the Conflict reason of a theme settings item whose resulting object
+// fails the theme's validation.
+const ReasonInvalidValue = reasonInvalidValue
+
 // SiteSettingsWriter applies site_settings items one key at a time. It emits
 // no events and no audit entry; only After invalidates.
 type SiteSettingsWriter struct {

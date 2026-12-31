@@ -79,6 +79,16 @@ A **rollback**, going back to the previous version, swaps program files only and
 
 2. If that fails too, reinstall the program file or the image of the version you had before. A program file or image that changed since the last start always runs first, and your data is untouched.
 
+## Undo a settings change
+
+A rollback and a backup are for the whole site. For a smaller mistake pick a smaller tool:
+
+- **History restore** puts back a menu, term, redirect, site or theme setting, the fields of a content type or the details of a media file. Open **Site > History** and press **Restore this state**.
+- **Versions** of an entry bring back the content of a page or post.
+- **Backups** bring back the whole site, and are the last resort.
+
+[Restore an earlier state of your settings](../admin/restore-earlier-settings.md) shows the steps.
+
 ## Check it worked
 
 Run `bin/hatamoto update status`. The `version` line shows the release you went back to, and **Settings > Updates** lists the switch as **Rolled back by hand** under **History**.

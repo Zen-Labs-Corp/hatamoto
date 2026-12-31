@@ -472,6 +472,7 @@ type redirectForm struct {
 	Errors                        map[string]string
 	Summary                       []ui.FieldError
 	Codes                         []ui.Option
+	Actions                       []ui.Button
 }
 
 func codeOptions(selected string) []ui.Option {
@@ -497,6 +498,8 @@ func (a *Admin) renderRedirectForm(w http.ResponseWriter, r *http.Request, statu
 	title := "Edit redirect"
 	if f.New {
 		title = "New redirect"
+	} else if b := a.historyButton(r.Context(), "redirects", f.ID); b != nil {
+		f.Actions = []ui.Button{*b}
 	}
 	v := a.NewView(w, r, title)
 	v.Crumbs = a.areaCrumbs("redirects", Crumb{Label: title})

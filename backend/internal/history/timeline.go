@@ -69,6 +69,7 @@ func DecodeCursor(s string) *Cursor {
 // TimelineQuery selects a page of changes.
 type TimelineQuery struct {
 	Kinds    []Kind    // empty = every kind
+	Object   string    // "" = every object; a menu id also matches the events of its items
 	From, To time.Time // From inclusive, To exclusive; zero = open
 	Before   *Cursor   // continue after this event (older)
 	Limit    int       // changes per page; default 50, max 200
@@ -81,7 +82,9 @@ type Change struct {
 	At       time.Time // the newest event of the change
 	Label    string
 	ObjectID string
-	Count    int // events folded into this change, at least 1
+	Parent   string // menu id for a menu_item event, else ""
+	Count    int    // events folded into this change, at least 1
+	Mixed    bool   // the folded events belong to more than one object
 	Actor    *uuid.UUID
 }
 
@@ -95,6 +98,7 @@ type event struct {
 	id       int64
 	kind     Kind
 	objectID string
+	parent   string
 	at       time.Time
 	ended    bool
 	verb     Verb
@@ -119,9 +123,10 @@ func fold(evs []event, limit int) ([]Change, *Cursor) {
 	var last *Cursor
 	var first event
 	for _, e := range evs {
-		if n := len(out); n > 0 && e.kind == first.kind && e.verb == first.verb &&
+		if n := len(out); n > 0 && e.kind == first.kind && e.parent == first.parent && e.verb == first.verb &&
 			sameActor(e.actor, first.actor) && first.at.Sub(e.at) <= foldWindow {
 			out[n-1].Count++
+			out[n-1].Mixed = out[n-1].Mixed || e.objectID != out[n-1].ObjectID
 			last = e.cursor()
 			continue
 		}
@@ -129,11 +134,13 @@ func fold(evs []event, limit int) ([]Change, *Cursor) {
 			break
 		}
 		first = e
-		out = append(out, Change{Kind: e.kind, Verb: e.verb, At: e.at, Label: e.label, ObjectID: e.objectID, Count: 1, Actor: e.actor})
+		out = append(out, Change{Kind: e.kind, Verb: e.verb, At: e.at, Label: e.label, ObjectID: e.objectID, Parent: e.parent, Count: 1, Actor: e.actor})
 		last = e.cursor()
 	}
 	return out, last
 }
+
+const parentSQL = `CASE WHEN kind = 'menu_item' THEN coalesce(snapshot->>'menu_id', '') ELSE '' END`
 
 const labelSQL = `btrim(coalesce(snapshot->>'name', snapshot->>'label', snapshot->>'source_path',
 	snapshot->>'original_filename', snapshot->>'filename', '') ||
@@ -141,23 +148,25 @@ const labelSQL = `btrim(coalesce(snapshot->>'name', snapshot->>'label', snapshot
 
 // timelineSQL lists starts (not baselines) and ends with no successor state,
 // newest first with a keyset on (at, id, ended). $1 kinds, $2 from, $3 to,
-// $4/$5/$6 the cursor (at, id, ended), $7 the row cap.
-const timelineSQL = `SELECT id, kind, object_id, at, ended, op, actor, label FROM (
-	(SELECT id, kind, object_id, valid_from AS at, false AS ended, op, changed_by AS actor, ` + labelSQL + ` AS label
+// $4/$5/$6 the cursor (at, id, ended), $7 the row cap, $8 the object filter (NULL = all).
+const timelineSQL = `SELECT id, kind, object_id, at, ended, op, actor, label, parent FROM (
+	(SELECT id, kind, object_id, valid_from AS at, false AS ended, op, changed_by AS actor, ` + labelSQL + ` AS label, ` + parentSQL + ` AS parent
 	 FROM hatamoto_history
 	 WHERE op <> 'baseline'
 	   AND ($1::text[] IS NULL OR kind = ANY($1))
+	   AND ($8::text IS NULL OR object_id = $8 OR (kind = 'menu_item' AND snapshot->>'menu_id' = $8))
 	   AND ($2::timestamptz IS NULL OR valid_from >= $2)
 	   AND ($3::timestamptz IS NULL OR valid_from < $3)
 	   AND ($4::timestamptz IS NULL OR (valid_from <= $4 AND (valid_from, id, false) < ($4, $5::bigint, $6::boolean)))
 	 ORDER BY valid_from DESC, id DESC LIMIT $7)
 	UNION ALL
-	(SELECT h.id, h.kind, h.object_id, h.valid_to AS at, true AS ended, 'remove' AS op, h.ended_by AS actor, ` + labelSQL + ` AS label
+	(SELECT h.id, h.kind, h.object_id, h.valid_to AS at, true AS ended, 'remove' AS op, h.ended_by AS actor, ` + labelSQL + ` AS label, ` + parentSQL + ` AS parent
 	 FROM hatamoto_history h
 	 WHERE h.valid_to IS NOT NULL
 	   AND NOT EXISTS (SELECT 1 FROM hatamoto_history n
 	                   WHERE n.kind = h.kind AND n.object_id = h.object_id AND n.valid_from = h.valid_to)
 	   AND ($1::text[] IS NULL OR h.kind = ANY($1))
+	   AND ($8::text IS NULL OR h.object_id = $8 OR (h.kind = 'menu_item' AND h.snapshot->>'menu_id' = $8))
 	   AND ($2::timestamptz IS NULL OR h.valid_to >= $2)
 	   AND ($3::timestamptz IS NULL OR h.valid_to < $3)
 	   AND ($4::timestamptz IS NULL OR (h.valid_to <= $4 AND (h.valid_to, h.id, true) < ($4, $5::bigint, $6::boolean)))
@@ -192,7 +201,11 @@ func (s *Store) Timeline(ctx context.Context, q TimelineQuery) (TimelinePage, er
 	}
 	defer conn.Release()
 
-	rows, err := conn.Query(ctx, timelineSQL, kinds, from, to, before, beforeID, beforeEnd, n)
+	var object *string
+	if q.Object != "" {
+		object = &q.Object
+	}
+	rows, err := conn.Query(ctx, timelineSQL, kinds, from, to, before, beforeID, beforeEnd, n, object)
 	if err != nil {
 		return TimelinePage{}, fmt.Errorf("history timeline: %w", err)
 	}
@@ -201,7 +214,7 @@ func (s *Store) Timeline(ctx context.Context, q TimelineQuery) (TimelinePage, er
 	for rows.Next() {
 		var e event
 		var kind, op string
-		if err := rows.Scan(&e.id, &kind, &e.objectID, &e.at, &e.ended, &op, &e.actor, &e.label); err != nil {
+		if err := rows.Scan(&e.id, &kind, &e.objectID, &e.at, &e.ended, &op, &e.actor, &e.label, &e.parent); err != nil {
 			return TimelinePage{}, fmt.Errorf("scan history timeline: %w", err)
 		}
 		e.kind = Kind(kind)

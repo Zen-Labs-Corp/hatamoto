@@ -4316,6 +4316,10 @@
       "text": "From {date}"
     },
     {
+      "id": "admin.history.chip_object",
+      "text": "Only this object"
+    },
+    {
       "id": "admin.history.chip_to",
       "text": "To {date}"
     },
@@ -4474,6 +4478,138 @@
     {
       "id": "admin.history.open_new_tab",
       "text": "Open in new tab"
+    },
+    {
+      "id": "admin.history.restore",
+      "text": "Restore this state"
+    },
+    {
+      "id": "admin.history.restore_aria",
+      "text": "Restore {change} as of {when}"
+    },
+    {
+      "id": "admin.history.restore_back",
+      "text": "Back to History"
+    },
+    {
+      "id": "admin.history.restore_bad_target",
+      "text": "That state cannot be restored. Open it again from History."
+    },
+    {
+      "id": "admin.history.restore_blocked_builtin",
+      "text": "This content type is built in and cannot be restored."
+    },
+    {
+      "id": "admin.history.restore_blocked_gone",
+      "text": "This no longer exists, so there is nothing to restore it onto."
+    },
+    {
+      "id": "admin.history.restore_blocked_invalid",
+      "text": "This state no longer passes the current rules."
+    },
+    {
+      "id": "admin.history.restore_blocked_theme",
+      "text": "These settings belong to a theme that is not the active one."
+    },
+    {
+      "id": "admin.history.restore_blocked_too_old",
+      "text": "This state is older than the history that is kept."
+    },
+    {
+      "id": "admin.history.restore_changed_head",
+      "text": "Other changes to the fields"
+    },
+    {
+      "id": "admin.history.restore_col_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.history.restore_col_field",
+      "text": "Field"
+    },
+    {
+      "id": "admin.history.restore_col_now",
+      "text": "Now"
+    },
+    {
+      "id": "admin.history.restore_col_restored",
+      "text": "Restored"
+    },
+    {
+      "id": "admin.history.restore_confirm_overwrite",
+      "text": "Overwrite their edit"
+    },
+    {
+      "id": "admin.history.restore_diff_caption",
+      "text": "Changes to {label}"
+    },
+    {
+      "id": "admin.history.restore_done",
+      "text": "Earlier state restored. The change is in History and can be undone there."
+    },
+    {
+      "id": "admin.history.restore_edited_since",
+      "text": "Edited since by {name} on {when}"
+    },
+    {
+      "id": "admin.history.restore_failed",
+      "text": "The restore could not be prepared or written."
+    },
+    {
+      "id": "admin.history.restore_intro",
+      "text": "{noun} as it was on {when}. Check what would change, then restore."
+    },
+    {
+      "id": "admin.history.restore_invalid_head",
+      "text": "Why it does not pass"
+    },
+    {
+      "id": "admin.history.restore_invalid_value",
+      "text": "A restored setting does not pass the theme's current rules. Nothing was restored."
+    },
+    {
+      "id": "admin.history.restore_left_out_head",
+      "text": "Left out"
+    },
+    {
+      "id": "admin.history.restore_not_restored_head",
+      "text": "Not restored"
+    },
+    {
+      "id": "admin.history.restore_note",
+      "text": "The restore is recorded as a new change. Nothing is deleted from History."
+    },
+    {
+      "id": "admin.history.restore_nothing",
+      "text": "It already matches that state. There is nothing to restore."
+    },
+    {
+      "id": "admin.history.restore_refused",
+      "text": "This state can no longer be restored. Nothing was changed."
+    },
+    {
+      "id": "admin.history.restore_removed_head",
+      "text": "Fields that would disappear from the form"
+    },
+    {
+      "id": "admin.history.restore_same",
+      "text": "Already the same"
+    },
+    {
+      "id": "admin.history.restore_stale",
+      "text": "Something changed while you were looking at this page. Nothing was restored. Check the changes below and confirm again."
+    },
+    {
+      "id": "admin.history.restore_submit",
+      "text": "Restore this state"
+    },
+    {
+      "id": "admin.history.restore_title",
+      "text": "Restore this state"
+    },
+    {
+      "id": "admin.history.restore_unconfirmed",
+      "text": "Someone else edited a part since. Tick the box under each one you want to overwrite. Nothing was restored."
     },
     {
       "id": "admin.history.row_label",

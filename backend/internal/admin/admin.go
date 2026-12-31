@@ -471,6 +471,9 @@ type Deps struct {
 	// History is the site history behind the History page; nil hides the page
 	// and its sidebar item.
 	History HistoryReader
+	// HistoryRestore previews and applies "Restore this state" on the History
+	// page; nil hides the action and leaves its routes unmounted.
+	HistoryRestore HistoryRestorer
 	// PreviewSites stores shared preview links to the whole site; nil answers 404 on its pages and hides the top-bar control.
 	PreviewSites PreviewSiteStore
 	// PreviewPins stores the comments visitors pin on preview sites; nil answers 404 on the comments page and hides the Comments row action.

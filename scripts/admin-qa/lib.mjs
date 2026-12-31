@@ -60,6 +60,7 @@ const tokenSources = {
   media: [`${admin}/media`, `a[href^="${admin}/media/"]`, ""],
   form: [`${admin}/forms`, 'a[href*="/forms/"]', ""],
   menu: [`${admin}/theme/menus`, 'a[href*="/menus/"]', ""],
+  restore: [`${admin}/history?kind=menus`, 'a[href*="/history/restore?"]', ""],
   section: [`${admin}/theme/templates`, 'a[href*="/templates/"]', ""],
   type: [`${admin}/settings/types`, `a[href^="${admin}/settings/types/"]`, ""],
   user: [`${admin}/settings/users`, 'a[href*="/users/"]', ""],
@@ -74,7 +75,8 @@ export async function resolvePath(page, urlPath, legacy = false) {
     const listPath = legacy ? legacyList[key] || list : list;
     await page.goto(base + listPath);
     const hrefs = await page.$$eval(sel, (as, t) => as.filter((a) => !t || a.textContent.includes(t)).map((a) => a.getAttribute("href")), text);
-    const id = hrefs.map((h) => h.match(/\/(?:entities|media|forms|menus|templates|sections|users|types)\/(?:edit\/|design\/)?([0-9a-f-]{36})/)?.[1]).find(Boolean);
+    // A restore link is the whole query string of the first Restore this state action.
+    const id = key === "restore" ? hrefs.find(Boolean)?.replace(/^.*\/history\/restore\?/, "") : hrefs.map((h) => h.match(/\/(?:entities|media|forms|menus|templates|sections|users|types)\/(?:edit\/|design\/)?([0-9a-f-]{36})/)?.[1]).find(Boolean);
     cache.set(key, id || null);
   }
   const id = cache.get(key);

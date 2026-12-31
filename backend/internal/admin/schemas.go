@@ -1058,6 +1058,9 @@ func (a *Admin) renderSchemaForm(w http.ResponseWriter, r *http.Request, status 
 			f.RefNames[s.Slug] = s.Name
 		}
 	}
+	if b := a.historyButton(r.Context(), "models", f.ID); b != nil && !f.New {
+		f.Actions = append(f.Actions, *b)
+	}
 	for _, k := range []struct{ id, label string }{{"name", msgCommonName}, {"slug", msgSchemasSlug}, {"url_pattern", msgSchemasURLPattern}, {"archive_path", msgSchemasArchivePath}, {"feed", msgSchemasFeedShort}, {"aliases", msgSchemasOtherSlugs}, {"schema_org_type", msgSchemasStructuredType}, {"modified_from", msgSchemasModifiedFrom}, {"author_from", msgSchemasAuthorFrom}, {"term_set_url", msgSchemasTermSetURL}, {"emit_webpage", msgSchemasWebPageNode}, {"emit_breadcrumb", msgSchemasBreadcrumbNode}, {"editor", msgSchemasEditor}, {"archive_title", msgSchemasArchiveTitle}, {"archive_crumb_label", msgSchemasCrumbLabel}, {"archive_description", msgSchemasArchiveDescription}, {"schema_json", msgSchemasJSONSchema}, {"confirm_breaking", ""}} {
 		if m := f.Errors[k.id]; m != "" {
 			label := ""

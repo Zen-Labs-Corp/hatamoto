@@ -26,6 +26,10 @@ func (a *Admin) mountHistory(authed *httpx.Group) {
 	if a.deps.History != nil {
 		g.HandleFunc("GET "+historyRel, a.handleHistory)
 	}
+	if a.deps.History != nil && a.deps.HistoryRestore != nil {
+		g.HandleFunc("GET "+historyRestoreRel, a.handleHistoryRestore)
+		g.HandleFunc("POST "+historyRestoreRel, a.handleHistoryRestoreApply)
+	}
 	if a.deps.AsOfLink != nil {
 		g.HandleFunc("GET "+historyRel+"/view", a.handleHistoryView)
 	}

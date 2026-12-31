@@ -264,6 +264,8 @@ type themeSettingsData struct {
 	Summary []ui.FieldError
 	// Branch is set only when the request works on a branch.
 	Branch *themeBranchView
+	// Actions is the header's History button.
+	Actions []ui.Button
 }
 
 // themeBranchView is what the theme settings page adds on a branch.
@@ -344,6 +346,9 @@ func (a *Admin) renderThemeSettings(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	d := themeSettingsData{Name: name, Form: form, Branch: branchView}
+	if b := a.historyButton(r.Context(), "theme", name); b != nil {
+		d.Actions = []ui.Button{*b}
+	}
 	for path, msgs := range errs {
 		for _, m := range msgs {
 			d.Summary = append(d.Summary, ui.FieldError{ID: strings.ReplaceAll(path, ".", "-"), Label: schemaform.Humanize(path[strings.LastIndex(path, ".")+1:]), Message: m})

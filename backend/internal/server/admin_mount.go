@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/json/jsontext"
+	"errors"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,8 +21,10 @@ import (
 	"hatamoto.dev/core/internal/auth"
 	"hatamoto.dev/core/internal/authbridge"
 	"hatamoto.dev/core/internal/authstate"
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/frameticket"
 	"hatamoto.dev/core/internal/history"
+	"hatamoto.dev/core/internal/historyrestore"
 	"hatamoto.dev/core/internal/httpx"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/mailsettings"
@@ -153,7 +157,14 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 	d.HashEmail = auditlog.NewEmailHasher(s.cfg.Secret)
 	if s.db != nil {
 		d.AuditLog = adminAuditLog{pool: s.db.Pool()}
-		d.History = history.NewStore(s.db).WithRetention(s.historyCap)
+		store := history.NewStore(s.db).WithRetention(s.historyCap)
+		d.History = store
+		if s.changesets != nil {
+			d.HistoryRestore = &historyrestore.Service{
+				History: store, Engine: s.changesets, DB: s.db, Schemas: s.entityService, Media: s.mediaService,
+				Theme: restoreTheme{s}, Entities: restoreEntities{s.db},
+			}
+		}
 		d.FrameTickets = frameticket.NewStore(s.db)
 		d.LocaleConvert = localeconv.NewService(s.db.Pool(), s.logger)
 		d.LocaleConvertCandidates = regionTreeCandidates(s.db.Pool())
@@ -596,4 +607,38 @@ func (a siteAccessAdmin) Save(ctx context.Context, s siteaccess.Settings) error 
 		a.purge(ctx)
 	}
 	return nil
+}
+
+// restoreTheme answers the theme questions of a history restore from the package manager.
+type restoreTheme struct{ s *Server }
+
+func (t restoreTheme) Active(context.Context) (string, error) {
+	if t.s.packages == nil {
+		return "", nil
+	}
+	return t.s.packages.ActiveTheme(), nil
+}
+
+func (t restoreTheme) Validate(ctx context.Context, theme string, v jsontext.Value) ([]string, error) {
+	if t.s.packages == nil {
+		return nil, errors.New("packages are off")
+	}
+	fields, err := t.s.packages.ValidateThemeSettings(ctx, theme, v)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(fields))
+	for _, f := range fields {
+		out = append(out, f.Path+": "+f.Message)
+	}
+	return out, nil
+}
+
+// restoreEntities tells a history restore whether an entry is still there.
+type restoreEntities struct{ db *database.DB }
+
+func (e restoreEntities) Exists(ctx context.Context, id uuid.UUID) (bool, error) {
+	var ok bool
+	err := e.db.Pool().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_entities WHERE id = $1)`, id).Scan(&ok)
+	return ok, err
 }

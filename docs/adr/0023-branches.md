@@ -52,3 +52,11 @@ Merge, review and undo are now part of branches. The decisions:
 7. A merge or undo that touches anything but entries clears the rendered pages and queues a purge of every page, because those changes reach pages that no entry event names.
 
 The items in "When to revisit" stay open, except that merging is no longer one of them. Merging some of the items of a branch, scheduled merges, and API and MCP merge remain out of scope.
+
+## Amendment: restore from history (2026-12-31)
+
+An owner can put an object back to an earlier state from History. The decisions:
+
+1. Menus, terms, redirects, site settings and theme settings restore through an edit changeset. The restore is visible as a changeset and can be reverted like any other.
+2. Content types restore their field definitions directly, and media files restore their alt text, caption and credit directly (never the folder, which moves the file between the private and public stores). Each runs in one locked transaction that is stamped with the acting user. They do not use a changeset, because section 5 keeps content types live-only and the media changeset kind covers alt text only.
+3. Menus changed by search and replace can now be restored from History.

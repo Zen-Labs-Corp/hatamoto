@@ -46,6 +46,8 @@ type termForm struct {
 	Panel                                   seoPanel
 	// Locales is the Locale field and copies block; nil on a single-locale site.
 	Locales *termLocales
+	// Actions is the header's History button.
+	Actions []ui.Button
 }
 
 type taxonomiesData struct {
@@ -391,6 +393,10 @@ func (a *Admin) renderTermEdit(w http.ResponseWriter, r *http.Request, status in
 	f.ID, f.Kind = t.ID.String(), t.Kind
 	f.ParentOptions = parentOptions(nodes, t.Kind, f.Parent, t.ID.String())
 	f.Back = a.taxBase(t.Kind)
+	f.Actions = nil
+	if b := a.historyButton(r.Context(), "terms", f.ID); b != nil {
+		f.Actions = []ui.Button{*b}
+	}
 	f.Crumbs = a.areaCrumbs("taxonomies", Crumb{Label: t.Kind, Href: a.taxBase(t.Kind)}, Crumb{Label: t.Name})
 	if f.Errors == nil {
 		f.Errors = map[string]string{}
