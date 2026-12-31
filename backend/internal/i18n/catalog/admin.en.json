@@ -272,12 +272,114 @@
       "text": "Who can read this"
     },
     {
+      "id": "admin.blog.back_posts",
+      "text": "Back to posts"
+    },
+    {
+      "id": "admin.blog.body_help",
+      "text": "Rich text. Type / for blocks (headings, lists, images, galleries, audio, files, footnotes, pull quotes, embeds, FAQ). Without JavaScript this is plain HTML."
+    },
+    {
+      "id": "admin.blog.crawl_30d",
+      "text": "in 30 days",
+      "plural": {
+        "one": "in 30 days"
+      }
+    },
+    {
+      "id": "admin.blog.crawl_7d",
+      "text": "fetches in 7 days",
+      "plural": {
+        "one": "fetches in 7 days"
+      }
+    },
+    {
+      "id": "admin.blog.crawl_first",
+      "text": "first crawled {date}"
+    },
+    {
+      "id": "admin.blog.crawl_last",
+      "text": "last fetched {when}"
+    },
+    {
+      "id": "admin.blog.crawl_status",
+      "text": "status {code}"
+    },
+    {
       "id": "admin.blog.crawler_sheet_fail",
       "text": "The crawler version could not be built."
     },
     {
+      "id": "admin.blog.crawlers_desc",
+      "text": "Assistants that fetched this post."
+    },
+    {
+      "id": "admin.blog.crawlers_error",
+      "text": "Crawler activity could not be loaded."
+    },
+    {
+      "id": "admin.blog.crawlers_none",
+      "text": "No AI crawler has fetched this post yet"
+    },
+    {
+      "id": "admin.blog.crawlers_title",
+      "text": "AI crawlers"
+    },
+    {
+      "id": "admin.blog.desktop",
+      "text": "Desktop"
+    },
+    {
       "id": "admin.blog.details_title",
       "text": "{name} details"
+    },
+    {
+      "id": "admin.blog.discard",
+      "text": "Discard it"
+    },
+    {
+      "id": "admin.blog.excerpt",
+      "text": "Excerpt"
+    },
+    {
+      "id": "admin.blog.excerpt_help",
+      "text": "A short summary for lists and, when there is no search description, for search results."
+    },
+    {
+      "id": "admin.blog.featured_image",
+      "text": "Featured image"
+    },
+    {
+      "id": "admin.blog.focus",
+      "text": "Focus"
+    },
+    {
+      "id": "admin.blog.focus_mode",
+      "text": "Focus mode"
+    },
+    {
+      "id": "admin.blog.formatting_toolbar",
+      "text": "Formatting toolbar"
+    },
+    {
+      "id": "admin.blog.image_address",
+      "text": "Image address"
+    },
+    {
+      "id": "admin.blog.last_edited",
+      "text": "Last edited by {name}"
+    },
+    {
+      "id": "admin.blog.mobile",
+      "text": "Mobile"
+    },
+    {
+      "id": "admin.blog.new_author_help",
+      "text": "Type a name to create an author and use it for this post."
+    },
+    {
+      "id": "admin.blog.no_terms",
+      "text": "No categories or tags yet"
     },
     {
       "id": "admin.blog.post_not_found",
@@ -288,16 +390,108 @@
       "text": "That post does not exist or was deleted."
     },
     {
+      "id": "admin.blog.post_settings",
+      "text": "Post settings"
+    },
+    {
       "id": "admin.blog.preview_fail",
       "text": "The preview could not be built."
+    },
+    {
+      "id": "admin.blog.preview_new_tab",
+      "text": "Open preview in a new tab"
     },
     {
       "id": "admin.blog.preview_too_large",
       "text": "This page is too large to preview."
     },
     {
+      "id": "admin.blog.preview_width",
+      "text": "Preview width"
+    },
+    {
+      "id": "admin.blog.readers",
+      "text": "Readers"
+    },
+    {
+      "id": "admin.blog.readers_help",
+      "text": "Readers without access see the start of the post, up to the cut."
+    },
+    {
+      "id": "admin.blog.recover_kept",
+      "text": "Unsaved changes to this post were kept for you."
+    },
+    {
+      "id": "admin.blog.refresh_preview",
+      "text": "Refresh preview"
+    },
+    {
+      "id": "admin.blog.restore",
+      "text": "Restore it"
+    },
+    {
+      "id": "admin.blog.review_off",
+      "text": "Review is off. An editor or reviewer publishes this draft."
+    },
+    {
+      "id": "admin.blog.save_draft",
+      "text": "Save draft"
+    },
+    {
       "id": "admin.blog.save_fail",
       "text": "The post could not be saved."
+    },
+    {
+      "id": "admin.blog.sched_choose",
+      "text": "Choose when to publish"
+    },
+    {
+      "id": "admin.blog.sched_custom",
+      "text": "Custom time"
+    },
+    {
+      "id": "admin.blog.sched_monday",
+      "text": "Next Monday 9:00"
+    },
+    {
+      "id": "admin.blog.sched_now",
+      "text": "Now"
+    },
+    {
+      "id": "admin.blog.sched_presets",
+      "text": "Presets"
+    },
+    {
+      "id": "admin.blog.sched_time",
+      "text": "Time ({zone})"
+    },
+    {
+      "id": "admin.blog.sched_tomorrow",
+      "text": "Tomorrow 9:00"
+    },
+    {
+      "id": "admin.blog.sched_week",
+      "text": "In a week"
+    },
+    {
+      "id": "admin.blog.schedule",
+      "text": "Schedule"
+    },
+    {
+      "id": "admin.blog.send_review",
+      "text": "Send for review"
+    },
+    {
+      "id": "admin.blog.settings",
+      "text": "Settings"
+    },
+    {
+      "id": "admin.blog.slug_auto_help",
+      "text": "Follows the title until you change it."
+    },
+    {
+      "id": "admin.blog.slug_help",
+      "text": "The address of this post. Changing it after publishing breaks links."
     },
     {
       "id": "admin.blog.tab_post",
@@ -306,6 +500,30 @@
     {
       "id": "admin.blog.tab_seo",
       "text": "SEO and AEO"
+    },
+    {
+      "id": "admin.blog.terms_title",
+      "text": "Categories and tags"
+    },
+    {
+      "id": "admin.blog.tiers",
+      "text": "Tiers"
+    },
+    {
+      "id": "admin.blog.toolbar",
+      "text": "Toolbar"
+    },
+    {
+      "id": "admin.blog.toolbar_title",
+      "text": "Show or hide the formatting toolbar (Alt+Shift+T)"
+    },
+    {
+      "id": "admin.blog.untitled",
+      "text": "Untitled {noun}"
+    },
+    {
+      "id": "admin.blog.update",
+      "text": "Update"
     },
     {
       "id": "admin.blog.write",
@@ -1337,6 +1555,10 @@
     {
       "id": "admin.common.cancel",
       "text": "Cancel"
+    },
+    {
+      "id": "admin.common.close",
+      "text": "Close"
     },
     {
       "id": "admin.common.confirm",

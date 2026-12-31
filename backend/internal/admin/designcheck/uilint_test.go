@@ -104,7 +104,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "partials/pageheader.html", Needle: `id="hm-overflow"`, Reason: "overflow menu item that posts, inside a popup menu"},
 	{Rule: "UI-01", File: "partials/sectionhead.html", Needle: `id="hm-overflow"`, Reason: "overflow menu item that posts, inside a popup menu"},
 	{Rule: "UI-01", File: "pages/entities/builder.html", Needle: `<button role="menuitem">Duplicate</button>`, Reason: "overflow menu item that posts, inside a popup menu"},
-	{Rule: "UI-01", File: "pages/entities/blogedit.html", Needle: `<button role="menuitem">Duplicate</button>`, Reason: "overflow menu item that posts, inside a popup menu"},
+	{Rule: "UI-01", File: "pages/entities/blogedit.html", Needle: `<button role="menuitem">{{tr $ "admin.entities.duplicate"}}</button>`, Reason: "overflow menu item that posts, inside a popup menu"},
 	{Rule: "UI-01", File: "partials/rowmenu.html", Needle: `{{$a.Post}}`, Reason: "row menu item that posts, inside a popup menu"},
 	{Rule: "UI-01", File: "pages/settings/locales.html", Needle: `"remove_entry_path"`, Reason: "Remove of an entry path row in the Visitor entry panel: a row operation that re-renders the panel without saving, like the schema field row buttons"},
 	{Rule: "UI-01", File: "pages/settings/locales.html", Needle: `"add_entry_path"`, Reason: "Add path of the Visitor entry panel: a row operation that re-renders the panel with one more input, without saving"},

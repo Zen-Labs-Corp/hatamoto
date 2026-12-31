@@ -41,7 +41,7 @@ func TestBlogPublishAtIsPresetPicker(t *testing.T) {
 	html := adminAsset(t, "pages", "entities", "blogedit.html")
 	for _, want := range []string{
 		`data-hm-be-sched-pop`, `data-hm-be-sched-preset="tomorrow"`, `data-hm-be-sched-preset="monday"`, `"popovertargetaction" "hide"`,
-		`"Name" "schedule" "Label" "Publish at" "Type" "datetime-local"`,
+		`"Name" "schedule" "Label" (tr $ "admin.entities.publish_at") "Type" "datetime-local"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("blogedit.html lacks %q", want)
