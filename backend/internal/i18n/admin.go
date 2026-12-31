@@ -10,8 +10,8 @@ import (
 var adminJSON []byte
 
 // admin is parsed on first use: the catalog is about 10k strings, and a
-// process that never renders the admin (the supervisor, a headless site)
-// should not hold them.
+// process that never builds a server (the supervisor, the CLI) never holds
+// them. The server process still parses it at boot (the i18n store reads it).
 var admin = sync.OnceValue(mustAdmin)
 
 func mustAdmin() *Catalog {

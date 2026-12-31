@@ -33,8 +33,8 @@ type keyRoute struct {
 	action authz.Action
 }
 
-// lazyRegexp compiles its pattern on first use. The allow-list has over a
-// hundred patterns and only a request carrying an API key reads it, so
+// lazyRegexp compiles its pattern on first use. The allow-list has 59
+// patterns and only a request carrying an API key reads it, so
 // compiling them all at start-up held a few hundred KiB in every process.
 type lazyRegexp struct {
 	src  string

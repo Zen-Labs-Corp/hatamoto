@@ -17,7 +17,8 @@ import (
 
 // adminEnglish serves built-in English admin text: views that never resolved a
 // language (no AdminLanguages dep, tests) fall back to it. It is built on
-// first use: building it parses the whole admin catalog.
+// first use, which saves nothing in the server process (building the admin
+// calls it for the default nav); only processes that never build one skip it.
 var adminEnglish = sync.OnceValue(func() i18n.Localizer { return i18n.NewResolver(i18n.Admin(), nil).For("en") })
 
 // adminLocalizer resolves the admin language of a request: the signed-in
