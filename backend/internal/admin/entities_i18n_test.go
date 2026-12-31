@@ -51,7 +51,7 @@ func TestEntityEditFollowsUserLanguage(t *testing.T) {
 	wantOwn(t, body, control, "Entity sections", "Fields", "Slug",
 		"Used in the address. Leave it empty to make one from the name.", "Publishing and terms", "Publishing", "Status", "Publish at",
 		"Author", "Or add a new author", "Type a name to create an author and use it for this entity.",
-		"Terms", "Tags, categories and other taxonomies.", "New term", "Delete entity", "Unpublish at",
+		"Terms", "Tags, categories and other taxonomies.", "New term", "Move to Trash", "Unpublish at",
 		"When it unpublishes, send visitors to", "A path such as /news, or a full https address. Leave blank: the page is gone.")
 	for _, key := range []string{"Used when the status is Scheduled. Times are in {zone}.", "The page goes back to draft then. Times are in {zone}."} {
 		if want := i18n.Format(i18ntest.Pseudo(key), i18n.A("zone", "UTC")); !strings.Contains(body, want) {
@@ -83,7 +83,7 @@ func TestEntityEditFollowsUserLanguage(t *testing.T) {
 	wantAt(t, body, `aria-current="page">`, "Details", "</a>")
 	wantAt(t, body, `/versions">`, "Versions", "</a>")
 	wantAt(t, body, `<li><a href="/admin/entities">`, "Content", "</a></li>")
-	if want := `data-hm-confirm="` + template.HTMLEscapeString(i18ntest.Pseudo("This entity and its version history will be deleted. This cannot be undone.")) + `"`; !strings.Contains(body, want) {
+	if want := `data-hm-confirm="` + escaped("Move to Trash. Restorable for {days} days.", i18n.A("days", "30")) + `"`; !strings.Contains(body, want) {
 		t.Errorf("missing the Delete confirm %q", want)
 	}
 

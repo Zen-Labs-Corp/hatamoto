@@ -79,7 +79,7 @@ func TestMediaLibraryFollowsUserLanguage(t *testing.T) {
 	}
 	wantAt(t, list, `</span>`, "Missing", "</span></td>")
 	wantAt(t, list, `data-hm-danger>`, "Delete", "</a>")
-	wantAt(t, list, `data-hm-confirm-label="`, "Delete file", `"`)
+	wantAt(t, list, `data-hm-confirm-label="`, "Move to Trash", `"`)
 	wantRaw(t, list, `data-hm-confirm="`+pl.T("admin.media.delete_row_confirm", i18n.A("name", "team.png")), `"`)
 	wantAt(t, list, `role="menuitem" href="/admin/media/`+fid(51).String()+`">`, "Edit", "</a>")
 

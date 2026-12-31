@@ -71,20 +71,20 @@ func TestEntityLifecycleFollowsUserLanguage(t *testing.T) {
 
 	t.Run("delete", func(t *testing.T) {
 		t.Parallel()
-		c, control := pseudoEditorRig(t, func(c *contentRig) {
+		c, _ := pseudoEditorRig(t, func(c *contentRig) {
 			child := c.ents.addEntity(61, c.service, "Child", "child", entity.StatusDraft, `{"summary":"x"}`, t0)
 			child.ParentID = ptr(fid(12))
 		})
 		body := c.do("GET", "/admin/entities/"+fid(11).String()+"/delete", "owner-token", nil, nil).Body.String()
-		wantOwn(t, body, control, "The entity and its version history will be deleted. This cannot be undone.")
-		has(t, body, escaped("Delete “{name}”?", i18n.A("name", "Alpha service")))
-		wantAt(t, body, `<span>`, "Delete entity", "</span>")
+		has(t, body, escaped("Move to Trash. Restorable for {days} days.", i18n.A("days", "30")))
+		has(t, body, escaped("Move “{name}” to Trash?", i18n.A("name", "Alpha service")))
+		wantAt(t, body, `<span>`, "Move to Trash", "</span>")
 		rec := c.post("/admin/entities/"+fid(12).String()+"/delete", url.Values{})
 		if got, want := flashText(t, rec), P("That entity has child entities: move or delete them first."); got != want {
 			t.Errorf("children flash = %q, want %q", got, want)
 		}
 		rec = c.post("/admin/entities/"+fid(13).String()+"/delete", url.Values{})
-		if got, want := flashText(t, rec), P("Entity deleted."); got != want {
+		if got, want := flashText(t, rec), P("Moved to Trash."); got != want {
 			t.Errorf("deleted flash = %q, want %q", got, want)
 		}
 	})

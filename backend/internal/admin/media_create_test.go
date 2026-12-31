@@ -112,7 +112,7 @@ func TestMediaBulkDeleteConfirmsThenDeletes(t *testing.T) {
 		}
 	}
 	rec := c.do("POST", "/admin/media/bulk", "owner-token", url.Values{"action": {"delete"}, "id": {id}}, nil)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Delete 1 file?") {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Move 1 file to Trash?") {
 		t.Fatalf("unconfirmed bulk: %d", rec.Code)
 	}
 	if again := c.get(t, "owner-token", "/admin/media/"+id, ""); !strings.Contains(again, "a.png") {

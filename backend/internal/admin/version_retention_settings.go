@@ -9,10 +9,18 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
 const versionRetentionPath = "/settings/versions"
+
+var (
+	msgVersionsTrashLabel    = i18n.AM("admin.versions.trash_label", "Keep trashed items for")
+	msgVersionsTrashError    = i18n.AM("admin.versions.trash_error", "Enter a number of days from {min} to {max}.")
+	msgVersionsTrashSaveFail = i18n.AM("admin.versions.trash_save_fail", "The Trash retention could not be saved.")
+	msgVersionsTrashHelp     = i18n.AM("admin.versions.trash_help", "Days, 1 to 365. Older items in Trash are deleted for good daily.")
+)
 
 // VersionRetentionService is the version history limits: how many earlier
 // versions of each item the daily prune keeps, and how long published history
@@ -38,6 +46,12 @@ type versionRetentionData struct {
 	YearsError     string
 	YearsMin       string
 	YearsMax       string
+	// ShowTrash adds the Trash retention row, which needs a Trash service.
+	ShowTrash  bool
+	TrashDays  string
+	TrashError string
+	TrashMin   string
+	TrashMax   string
 }
 
 func (a *Admin) mountVersionRetentionSettings(owner *httpx.Group) {
@@ -62,6 +76,15 @@ func (a *Admin) handleVersionRetention(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := versionRetentionData{Keep: strconv.Itoa(keep), HistoryOptions: historyOptions(years == nil)}
+	if a.deps.Trash != nil {
+		days, err := a.deps.Trash.RetentionDays(r.Context())
+		if err != nil {
+			a.logger().Error("trash retention settings", "err", err)
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limits could not be loaded.")
+			return
+		}
+		f.ShowTrash, f.TrashDays = true, strconv.Itoa(days)
+	}
 	if years != nil {
 		f.Years = strconv.Itoa(*years)
 	}
@@ -94,6 +117,23 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 		forever, rawYears = false, strconv.Itoa(*oldYears)
 	}
 	f := versionRetentionData{Keep: raw, Years: rawYears, HistoryOptions: historyOptions(forever)}
+	oldDays, days := 0, 0
+	if a.deps.Trash != nil {
+		if oldDays, err = a.deps.Trash.RetentionDays(ctx); err != nil {
+			a.logger().Error("trash retention settings", "err", err)
+			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The version history limits could not be loaded.")
+			return
+		}
+		f.ShowTrash, f.TrashDays = true, strings.TrimSpace(r.PostFormValue("trash_days"))
+		if !r.PostForm.Has("trash_days") {
+			// A form that does not carry the field keeps the stored value.
+			f.TrashDays = strconv.Itoa(oldDays)
+		}
+		days, err = strconv.Atoi(f.TrashDays)
+		if err != nil || days < siteconfig.TrashRetentionDaysMin || days > siteconfig.TrashRetentionDaysMax {
+			f.TrashError = a.T(r, msgVersionsTrashError, i18n.A("min", strconv.Itoa(siteconfig.TrashRetentionDaysMin)), i18n.A("max", strconv.Itoa(siteconfig.TrashRetentionDaysMax)))
+		}
+	}
 
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < entity.VersionKeepMin || n > entity.VersionKeepMax {
@@ -107,7 +147,7 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 		}
 		years = &y
 	}
-	if f.Error != "" || f.YearsError != "" {
+	if f.Error != "" || f.YearsError != "" || f.TrashError != "" {
 		a.renderVersionRetention(w, r, http.StatusUnprocessableEntity, f)
 		return
 	}
@@ -127,6 +167,13 @@ func (a *Admin) handleVersionRetentionSave(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		a.audit(r, "history.retention", "history", map[string]any{"old": yearsDetail(oldYears), "new": yearsDetail(years)})
+	}
+	if a.deps.Trash != nil && days != oldDays {
+		if err := a.deps.Trash.SetRetentionDays(ctx, days); err != nil {
+			a.serverErrorT(w, r, msgVersionsTrashSaveFail, err)
+			return
+		}
+		a.audit(r, "trash.retention", "trash", map[string]any{"old": oldDays, "new": days})
 	}
 	a.SetFlash(w, r, "success", "Version history settings saved.")
 	http.Redirect(w, r, a.adminPath+versionRetentionPath, http.StatusSeeOther)
@@ -162,6 +209,10 @@ func (a *Admin) renderVersionRetention(w http.ResponseWriter, r *http.Request, s
 	}
 	if d.YearsError != "" {
 		d.Summary = append(d.Summary, ui.FieldError{ID: "years", Label: "Years", Message: d.YearsError})
+	}
+	d.TrashMin, d.TrashMax = strconv.Itoa(siteconfig.TrashRetentionDaysMin), strconv.Itoa(siteconfig.TrashRetentionDaysMax)
+	if d.TrashError != "" {
+		d.Summary = append(d.Summary, ui.FieldError{ID: "trash_days", Label: a.T(r, msgVersionsTrashLabel), Message: d.TrashError})
 	}
 	v := a.NewView(w, r, "Versions")
 	v.Section, v.Tab = "backups-recovery", "versions"

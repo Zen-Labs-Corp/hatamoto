@@ -134,6 +134,11 @@ func (a *Admin) trashRetention(ctx context.Context) int {
 	return siteconfig.TrashRetentionDaysDefault
 }
 
+// trashDays is the {days} argument of the delete copy: how long an item stays in Trash.
+func (a *Admin) trashDays(ctx context.Context) i18n.Arg {
+	return i18n.A("days", strconv.Itoa(a.trashRetention(ctx)))
+}
+
 // trashKindParam reads the {kind} path value; ok is false for anything but entity or media.
 func trashKindParam(r *http.Request) (trash.Kind, bool) {
 	k := trash.Kind(r.PathValue("kind"))

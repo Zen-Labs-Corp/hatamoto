@@ -49,7 +49,7 @@ func TestBlogEditorFollowUpsFollowUserLanguage(t *testing.T) {
 	}
 
 	body := r.get(t, "owner-token", r.path(), "")
-	if want := `data-hm-confirm-label="` + escaped("Delete entity") + `"`; !strings.Contains(body, want) {
+	if want := `data-hm-confirm-label="` + escaped("Move to Trash") + `"`; !strings.Contains(body, want) {
 		t.Errorf("missing %q", want)
 	}
 	wantAt(t, body, `data-hm-danger>`, "Delete", `</a>`)

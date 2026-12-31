@@ -34,6 +34,7 @@ func newVersionRetentionRig(t *testing.T, svc *fakeVersionRetention) *perfRig {
 	t.Helper()
 	p := newPerfRig(t, nil)
 	p.a.deps.VersionRetention = svc
+	p.a.deps.Trash = &fakeTrash{}
 	return p
 }
 
@@ -197,5 +198,58 @@ func TestVersionRetentionUnavailable(t *testing.T) {
 	p := newPerfRig(t, nil)
 	if rec := p.do("GET", versionRetentionURL, "owner-token", nil, nil); rec.Code != 503 {
 		t.Errorf("GET without service = %d", rec.Code)
+	}
+}
+
+func TestVersionRetentionTrashDays(t *testing.T) {
+	t.Parallel()
+
+	p := newVersionRetentionRig(t, &fakeVersionRetention{keep: 50})
+	trashSvc := p.a.deps.Trash.(*fakeTrash)
+	body := p.do("GET", versionRetentionURL, "owner-token", nil, nil).Body.String()
+	for _, want := range []string{`name="trash_days"`, `value="30"`, "Keep trashed items for", "Days, 1 to 365."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "trash_days": {"7"}}, nil)
+	if rec.Code != 303 || trashSvc.days != 7 {
+		t.Fatalf("save = %d, days = %d", rec.Code, trashSvc.days)
+	}
+	if len(p.events) != 1 || p.events[0].Action != "trash.retention" || p.events[0].Detail["old"] != 30 || p.events[0].Detail["new"] != 7 {
+		t.Errorf("audit = %+v", p.events)
+	}
+	// A form without the field keeps the stored value and audits nothing more.
+	if rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"60"}}, nil); rec.Code != 303 || trashSvc.days != 7 || len(p.events) != 2 {
+		t.Errorf("form without the field: %d days=%d events=%d", rec.Code, trashSvc.days, len(p.events))
+	}
+}
+
+func TestVersionRetentionTrashDaysValidation(t *testing.T) {
+	t.Parallel()
+
+	for _, v := range []string{"0", "366", "x", ""} {
+		p := newVersionRetentionRig(t, &fakeVersionRetention{keep: 50})
+		rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"50"}, "trash_days": {v}}, nil)
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), "Enter a number of days from 1 to 365.") {
+			t.Errorf("%q: %d, want a field error", v, rec.Code)
+		}
+		if got := p.a.deps.Trash.(*fakeTrash).called(); len(got) != 0 || len(p.events) != 0 {
+			t.Errorf("%q: saved %v or audited %d", v, got, len(p.events))
+		}
+	}
+}
+
+func TestVersionRetentionWithoutTrash(t *testing.T) {
+	t.Parallel()
+
+	svc := &fakeVersionRetention{keep: 50}
+	p := newVersionRetentionRig(t, svc)
+	p.a.deps.Trash = nil
+	if body := p.do("GET", versionRetentionURL, "owner-token", nil, nil).Body.String(); strings.Contains(body, "trash_days") {
+		t.Error("the Trash row shows without a Trash service")
+	}
+	if rec := p.do("POST", versionRetentionURL, "owner-token", url.Values{"keep": {"80"}, "trash_days": {"0"}}, nil); rec.Code != 303 || len(svc.saved) != 1 {
+		t.Errorf("save without Trash = %d, saved %v", rec.Code, svc.saved)
 	}
 }

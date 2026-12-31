@@ -35,9 +35,9 @@ var (
 	msgBuilderDeletePage             = i18n.AM("admin.builder.delete_page", "Delete page")
 	msgBuilderDeleteComponent        = i18n.AM("admin.builder.delete_component", "Delete component")
 	msgBuilderDeletePart             = i18n.AM("admin.builder.delete_part", "Delete part")
-	msgBuilderDeleteConfirmPage      = i18n.AM("admin.builder.delete_confirm_page", "This page and its version history will be deleted. This cannot be undone.")
-	msgBuilderDeleteConfirmComponent = i18n.AM("admin.builder.delete_confirm_component", "This component and its version history will be deleted. This cannot be undone.")
-	msgBuilderDeleteConfirmPart      = i18n.AM("admin.builder.delete_confirm_part", "This part and its version history will be deleted. This cannot be undone.")
+	msgBuilderDeleteConfirmPage      = i18n.AM("admin.builder.delete_confirm_page", "This page moves to Trash with its version history. You can restore it from Trash.")
+	msgBuilderDeleteConfirmComponent = i18n.AM("admin.builder.delete_confirm_component", "This component moves to Trash with its version history. You can restore it from Trash.")
+	msgBuilderDeleteConfirmPart      = i18n.AM("admin.builder.delete_confirm_part", "This part moves to Trash with its version history. You can restore it from Trash.")
 )
 
 // builderDeleteText is the More menu's delete item and its confirm for noun
