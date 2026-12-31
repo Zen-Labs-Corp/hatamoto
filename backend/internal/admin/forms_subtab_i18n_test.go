@@ -266,19 +266,27 @@ func TestSubmissionsTabErrorsFollowUserLanguage(t *testing.T) {
 	wantErrorPage(t, rec.Body.String(), "Not found", "That file does not exist.")
 
 	// a store that cannot open the file (the form's directory is unreadable)
-	dir := t.TempDir()
-	og, ofm, _, _, opath := fileRigAt(t, dir)
-	pseudoDefault(t, og)
-	formDir := filepath.Join(dir, ofm.ID.String())
-	if err := os.Chmod(formDir, 0); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(formDir, 0o700) })
-	rec = og.do("GET", opath, "owner-token", nil, nil)
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("file open fail: %d", rec.Code)
-	}
-	wantErrorPage(t, rec.Body.String(), "Something went wrong", "The file could not be opened.")
+	t.Run("file open failure", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root ignores permissions")
+		}
+		dir := t.TempDir()
+		og, ofm, _, _, opath := fileRigAt(t, dir)
+		pseudoDefault(t, og)
+		formDir := filepath.Join(dir, ofm.ID.String())
+		if err := os.Chmod(formDir, 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(formDir, 0o700) })
+		if _, err := os.ReadDir(formDir); err == nil {
+			t.Skip("directory modes are not enforced")
+		}
+		rec := og.do("GET", opath, "owner-token", nil, nil)
+		if rec.Code != http.StatusInternalServerError {
+			t.Fatalf("file open fail: %d", rec.Code)
+		}
+		wantErrorPage(t, rec.Body.String(), "Something went wrong", "The file could not be opened.")
+	})
 	// the drawer partial 500 (forms_tabs.go) needs a render failure that cannot be forced
 	// cleanly; the literal ratchet covers it (a counted http.Error literal fails there).
 
