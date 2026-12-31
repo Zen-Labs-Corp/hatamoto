@@ -231,6 +231,7 @@
       "guides": [
         "move-your-site",
         "wordpress-import",
+        "undo-wordpress-import",
         "export-import",
         "redirects-after-migration",
         "contributing"

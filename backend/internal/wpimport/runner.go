@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 
@@ -311,7 +312,13 @@ type Runner struct {
 	// other run of the source completed. Both are set by loadSettingPrints; a
 	// nil map lets every setting be written (tests that run one phase).
 	settingPrints map[string]string
-	firstImport   bool
+	// ledgerBroken is set once a ledger write failed and the run was marked not undoable.
+	ledgerBroken atomic.Bool
+	// preVersion is the entity version per import key before this run first wrote it.
+	preVersion map[string]int
+	// adoptedHomeVersion is the version of the starter home page before the import took it over.
+	adoptedHomeVersion int
+	firstImport        bool
 }
 
 // NewRunner prepares a run over dump.

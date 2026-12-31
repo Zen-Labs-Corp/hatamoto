@@ -144,9 +144,23 @@ func (r *Runner) settingSet(ctx context.Context, key, value string) {
 		r.warn(fmt.Sprintf("site setting %s: the value the import set was not recorded (%v); the next re-sync treats it as changed here", key, err))
 		return
 	}
+	if site, ok := siteConfigKey[key]; ok {
+		r.ledger(ctx, LedgerEntry{Kind: LedgerSiteSetting, Target: site, Action: ActionChanged, Label: key})
+	}
 	if r.settingPrints != nil {
 		r.settingPrints[key] = p
 	}
+}
+
+// siteConfigKey maps the setting keys the import tracks to the site settings
+// keys the history restore knows (siteconfig.RestorableKeys). Only these can be
+// restored by an undo; the others (time zone, language, home page, address
+// settings, SEO, additional CSS) are not in that allowlist and are not ledgered.
+var siteConfigKey = map[string]string{
+	settingName:    "company_name",
+	"site.tagline": "tagline",
+	settingLogo:    "logo_url",
+	"site.icon":    "favicon_url",
 }
 
 // recordUntouchedSettings notes, at the end of the first import into an empty

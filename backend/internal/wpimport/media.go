@@ -136,6 +136,7 @@ func (r *Runner) fetchMedia(ctx context.Context, src *Media) (*media.Media, bool
 	} else if ok {
 		if m, err := r.d.Media.Get(ctx, id); err == nil {
 			r.media.add(src, m)
+			r.ledgerMedia(ctx, m, ActionReused, src.Title)
 			return m, true, r.putOldFile(ctx, src.URL, m.ID, "")
 		}
 	}
@@ -186,6 +187,8 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 	// do not, or two copies of one file would both miss.
 	r.mediaMu.Lock()
 	defer r.mediaMu.Unlock()
+	u, _ := url.Parse(rawURL)
+	label := path.Base(u.Path)
 	if m, ok := r.hashes[sum]; ok {
 		return m, true, sum, nil
 	}
@@ -194,6 +197,7 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 	} else if ok {
 		if m, err := r.d.Media.Get(ctx, id); err == nil {
 			r.hashes[sum] = m
+			r.ledgerMedia(ctx, m, ActionReused, label)
 			return m, true, sum, nil
 		}
 	}
@@ -202,7 +206,6 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 		return nil, false, "", err
 	}
 	defer f.Close()
-	u, _ := url.Parse(rawURL)
 	name := path.Base(u.Path)
 	head := make([]byte, media.SniffLen)
 	n, _ := io.ReadFull(f, head)
@@ -219,6 +222,7 @@ func (r *Runner) download(ctx context.Context, rawURL, mime, title string) (*med
 		return nil, false, "", refusedFileError(name, err)
 	}
 	r.hashes[sum] = m
+	r.ledgerMedia(context.WithoutCancel(ctx), m, ActionCreated, name)
 	return m, false, sum, nil
 }
 

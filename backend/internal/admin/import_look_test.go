@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"os"
@@ -122,6 +123,36 @@ func TestImportLookUseStarterInstallsSavesActivates(t *testing.T) {
 	}
 	if len(pk.fetched) != 0 || len(pk.installed) != 0 || pk.activated != u["starter"] || len(pk.saved) != 1 {
 		t.Errorf("fetched %v installed %v activated %q saved %d", pk.fetched, pk.installed, pk.activated, len(pk.saved))
+	}
+}
+
+// Applying a look records the previous live theme and the theme settings before it
+// changes anything; when the record cannot be written, nothing is installed or switched.
+func TestImportLookRecordsUndoFirst(t *testing.T) {
+	g, pk, f, u := lookRig(t)
+	pk.themes = []ThemeInfo{{Name: "sunrise", Version: "1.0.0", Active: true}, {Name: u["starter"], Version: "1.0.0"}}
+	if rec := g.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("apply: %d", rec.Code)
+	}
+	if len(f.looks) != 1 || len(f.looks[0]) != 2 {
+		t.Fatalf("RecordLook calls = %+v, want one with two rows", f.looks)
+	}
+	active, settings := f.looks[0][0], f.looks[0][1]
+	if active.Kind != wpimport.LedgerThemeActive || active.Target != u["starter"] || string(active.Before) != `{"theme":"sunrise"}` {
+		t.Errorf("theme_active row = %+v (before %s)", active, active.Before)
+	}
+	if settings.Kind != wpimport.LedgerThemeSettings || settings.Target != u["starter"] {
+		t.Errorf("theme_settings row = %+v", settings)
+	}
+
+	g, pk, f, u = lookRig(t)
+	f.lookErr = errors.New("ledger down")
+	rec := g.do("POST", u["look"], "owner-token", url.Values{"theme": {u["starter"]}}, nil)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Undo could not be prepared.") {
+		t.Fatalf("record failure: %d", rec.Code)
+	}
+	if len(pk.fetched)+len(pk.installed)+len(pk.saved) > 0 || pk.activated != "" {
+		t.Errorf("a failed undo record still changed the theme: %+v", pk)
 	}
 }
 

@@ -38,6 +38,8 @@ type fakeImport struct {
 	formUploads   [][]importjob.FormUpload
 	resumed       []*importjob.Source
 	retried       []uuid.UUID
+	looks         [][]wpimport.LedgerEntry
+	lookErr       error
 	cancels       int
 	err           error
 }
@@ -110,6 +112,15 @@ func (f *fakeImport) Cancel(context.Context, uuid.UUID, importjob.Actor) error {
 	return nil
 }
 
+func (f *fakeImport) RecordLook(_ context.Context, _ uuid.UUID, entries []wpimport.LedgerEntry) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.lookErr != nil {
+		return f.lookErr
+	}
+	f.looks = append(f.looks, entries)
+	return nil
+}
 func (f *fakeImport) RetryMedia(_ context.Context, id uuid.UUID, _ importjob.Actor) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

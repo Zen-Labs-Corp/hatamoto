@@ -608,6 +608,7 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	}
 	var term *taxonomy.Term
 	kept, own := false, false
+	action := "" // what this run did to the term, for the undo ledger
 	if ok {
 		label := fmt.Sprintf("%s %q", kind, t.Name)
 		now, gerr := r.d.Taxonomy.GetTerm(ctx, id)
@@ -630,14 +631,18 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 		desc := t.Description
 		in := taxonomy.UpdateTermInput{ID: id, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil}
 		term, err = r.d.Taxonomy.UpdateTerm(ctx, in)
+		action = ActionChanged
 	} else {
 		term, err = r.d.Taxonomy.CreateTerm(ctx, taxonomy.CreateTermInput{Kind: kind, Name: t.Name, Slug: slug, Description: t.Description, ParentID: parent})
+		action = ActionCreated
 		if errors.Is(err, taxonomy.ErrTermSlugConflict) {
 			// A term of that name exists already (a re-run without the map): adopt it.
 			if existing, gerr := r.d.Taxonomy.GetTermBySlug(ctx, kind, slug); gerr == nil {
 				if r.state.Mode == ModeExisting {
 					term, err, own = existing, nil, true // the site's own term: used as is
+					action = ""
 				} else {
+					action = ActionChanged
 					desc := t.Description
 					term, err = r.d.Taxonomy.UpdateTerm(ctx, taxonomy.UpdateTermInput{ID: existing.ID, Name: t.Name, Slug: slug, Description: &desc, ParentID: parent, ClearParent: parent == nil})
 				}
@@ -646,6 +651,9 @@ func (r *Runner) importTerm(ctx context.Context, t Term, k string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if action != "" {
+		r.ledger(ctx, LedgerEntry{Kind: LedgerTerm, Target: term.ID.String(), Action: action, Label: term.Name})
 	}
 	if !own && !kept {
 		r.setTermSEO(ctx, t, term)
@@ -759,6 +767,10 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 			r.res.Warnings = append(r.res.Warnings, label+" was changed here since the last import and was overwritten with the WordPress version")
 		}
 	}
+	taken, err := r.noteLocationHolder(ctx, loc, id)
+	if err != nil {
+		return nil, 0, "", err
+	}
 	if !ok {
 		slug := strings.Trim(cptSlugRe.ReplaceAllString(strings.ToLower(m.Slug), "-"), "-")
 		if slug == "" {
@@ -774,6 +786,7 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 			return nil, 0, "", err
 		}
 		id = mm.ID
+		r.ledger(ctx, LedgerEntry{Kind: LedgerMenu, Target: id.String(), Action: ActionCreated, Label: mm.Name})
 		if err := r.st.Put(ctx, r.run.ID, KindMenu, m.ID, id, ""); err != nil {
 			return nil, 0, "", err
 		}
@@ -793,6 +806,17 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 	if err != nil {
 		return nil, 0, "", err
 	}
+	if taken != nil {
+		// Recorded again so the write time passes the moment the location moved.
+		r.ledger(ctx, *taken)
+	}
+	// The items are written after a new menu is ledgered, so the row is recorded again to move
+	// its write time past them: its own items are not an edit made since.
+	action := ActionCreated
+	if ok {
+		action = ActionChanged
+	}
+	r.ledger(ctx, LedgerEntry{Kind: LedgerMenu, Target: id.String(), Action: action, Label: name})
 	if loc == "" && mm != nil && mm.Location != nil {
 		held = *mm.Location
 	}
@@ -804,6 +828,28 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 		return nil, 0, "", err
 	}
 	return removed, len(items), held, nil
+}
+
+// noteLocationHolder ledgers the menu that holds loc before the import takes the location from it,
+// so undo can give the location back. It returns the entry (nil when no other menu holds loc).
+func (r *Runner) noteLocationHolder(ctx context.Context, loc string, id uuid.UUID) (*LedgerEntry, error) {
+	if loc == "" {
+		return nil, nil
+	}
+	prev, err := r.d.Menus.GetMenuByLocation(ctx, loc)
+	if errors.Is(err, menu.ErrMenuNotFound) || (err == nil && prev.ID == id) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	before, err := jsonx.Marshal(map[string]string{"location": loc})
+	if err != nil {
+		return nil, err
+	}
+	e := LedgerEntry{Kind: LedgerMenu, Target: prev.ID.String(), Action: ActionChanged, Label: prev.Name, Before: before}
+	r.ledger(ctx, e)
+	return &e, nil
 }
 
 // menuItems converts the WordPress items, each parent before its children.
@@ -983,6 +1029,7 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		rd, err := r.d.Redirects.UpdateRedirect(ctx, id, &redirect.UpdateRedirectInput{TargetURL: &to, StatusCode: &status})
 		switch {
 		case err == nil:
+			r.ledger(ctx, LedgerEntry{Kind: LedgerRedirect, Target: id.String(), Action: ActionChanged, Label: rd.SourcePath})
 			return r.st.Put(ctx, r.run.ID, KindRedirect, from, id, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 		case !errors.Is(err, redirect.ErrRedirectNotFound):
 			return err
@@ -999,6 +1046,7 @@ func (r *Runner) upsertRedirect(ctx context.Context, from, to string) error {
 		return err
 	}
 	r.res.Redirects++
+	r.ledger(ctx, LedgerEntry{Kind: LedgerRedirect, Target: rd.ID.String(), Action: ActionCreated, Label: rd.SourcePath})
 	return r.st.Put(ctx, r.run.ID, KindRedirect, from, rd.ID, ruleHash(rd.TargetURL, rd.StatusCode, rd.IsActive))
 }
 

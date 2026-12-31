@@ -95,6 +95,17 @@ A rollback and a backup are for the whole site. For a smaller mistake pick a sma
 
 [Restore an earlier state of your settings](../admin/restore-earlier-settings.md) shows the steps.
 
+## Undo a WordPress import
+
+An import made with this release can be taken back from its job page. Open **Settings > Tools > WordPress import**, open the job and select **Undo this import**.
+
+- Undo deletes the pages, posts, media, terms, menus and redirects the import created.
+- Undo puts back the entries, redirects, menus, terms and site settings the import changed, and the theme and theme settings from **Pick your look**.
+- Undo asks about anything edited since the import. Each of those items is kept unless you choose to undo it.
+- Undo never touches comments, forms, content type fields, people, media files the site already had, or an installed theme.
+
+Imports made before this release show a disabled **Undo this import**. Deleted items are removed for good, so take a backup first if you are unsure. [Undo a WordPress import](../migrate-contribute/undo-wordpress-import.md) shows the steps.
+
 ## Check it worked
 
 Run `bin/hatamoto update status`. The `version` line shows the release you went back to, and **Settings > Updates** lists the switch as **Rolled back by hand** under **History**.

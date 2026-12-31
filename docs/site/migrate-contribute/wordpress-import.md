@@ -91,3 +91,5 @@ If the scan says WordPress refused the import, a security plugin on the old site
 If the scan says the old site asks for a password in front of the whole site, your host or a staging copy protects it with a password of its own, which is not your WordPress password. Switch it off while you import, and on again afterwards. An export file does not get around it, because the pictures are fetched from the old site too.
 
 If the scan fails to reach a site on your own network, such as a test copy at a private address, the wizard cannot read it. An administrator can run the same import from the server's command line with `--allow-private-hosts`; see the [WordPress import reference](wordpress-import-reference.md).
+
+Changed your mind? [Undo a WordPress import](undo-wordpress-import.md) deletes what the import created and puts back what it changed.

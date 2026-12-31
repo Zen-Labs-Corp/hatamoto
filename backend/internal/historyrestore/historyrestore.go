@@ -23,6 +23,9 @@ type Target struct {
 	Kind   history.Kind
 	Object string
 	At     time.Time
+	// Keys, when not empty, limits a settings restore to these item keys (the keys an import wrote).
+	// Only settings plans have per-key items; every other kind ignores it in effect.
+	Keys []string
 }
 
 // Blocked says why a preview cannot be applied.

@@ -477,6 +477,9 @@ type Deps struct {
 	// HistoryRestore previews and applies "Restore this state" on the History
 	// page; nil hides the action and leaves its routes unmounted.
 	HistoryRestore HistoryRestorer
+	// ImportUndo previews and applies the undo of a WordPress import from its job page; nil hides the
+	// Undo card and answers 404 on its routes.
+	ImportUndo ImportUndoer
 	// PreviewSites stores shared preview links to the whole site; nil answers 404 on its pages and hides the top-bar control.
 	PreviewSites PreviewSiteStore
 	// PreviewPins stores the comments visitors pin on preview sites; nil answers 404 on the comments page and hides the Comments row action.

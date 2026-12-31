@@ -76,15 +76,17 @@ func NewStore(pool *pgxpool.Pool, sourceRef string) *Store {
 // Ref is the source reference runs and map rows of this store carry.
 func (s *Store) Ref() string { return s.ref }
 
-// StartRun records a new run.
+// StartRun records a new run. A WordPress run that is not a plain scan starts
+// with undo enabled; a scan gets it when the run resumes it (ResumeRun).
 func (s *Store) StartRun(ctx context.Context, status string, options any) (*Run, error) {
 	opts, err := jsonx.Marshal(options)
 	if err != nil {
 		return nil, err
 	}
 	r := &Run{Source: s.source, SourceRef: s.ref, Status: status, Options: opts}
-	err = s.pool.QueryRow(ctx, `INSERT INTO hatamoto_import_runs (source, source_ref, status, options) VALUES ($1, $2, $3, $4) RETURNING id`,
-		s.source, s.ref, status, opts).Scan(&r.ID)
+	err = s.pool.QueryRow(ctx, `INSERT INTO hatamoto_import_runs (source, source_ref, status, options, undo_state, undo_since)
+		SELECT $1, $2, $3, $4, CASE WHEN $5 THEN 'ready' ELSE 'none' END, CASE WHEN $5 THEN now() END RETURNING id`,
+		s.source, s.ref, status, opts, s.source == SourceName && status != RunScanned).Scan(&r.ID)
 	return r, err
 }
 
@@ -99,9 +101,14 @@ func (s *Store) GetRun(ctx context.Context, id uuid.UUID) (*Run, error) {
 	return r, err
 }
 
-// ResumeRun marks a run running again.
+// ResumeRun marks a run running again. Resuming a scanned WordPress run (the
+// wizard start) enables undo for it; a resumed run keeps the undo state it had,
+// so a run from before undo existed stays without it.
 func (s *Store) ResumeRun(ctx context.Context, id uuid.UUID) error {
-	_, err := s.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET status = 'running', error = '', finished_at = NULL WHERE id = $1`, id)
+	_, err := s.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET
+		undo_state = CASE WHEN status = 'scanned' AND source = $2 THEN 'ready' ELSE undo_state END,
+		undo_since = CASE WHEN status = 'scanned' AND source = $2 THEN now() ELSE undo_since END,
+		status = 'running', error = '', finished_at = NULL WHERE id = $1`, id, SourceName)
 	return err
 }
 

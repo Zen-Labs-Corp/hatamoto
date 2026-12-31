@@ -70,6 +70,7 @@ func (r *Runner) importDiviPart(ctx context.Context, it *Item) (name string, err
 	if len(r.dump.DiviParts) > 1 {
 		name += " " + it.ID // several templates: their titles are often all "Global"
 	}
+	r.noteEntityVersions(ctx, []string{r.key(it.ID)})
 	res, err := r.d.Entities.Import(ctx, r.opts.Actor, entity.ImportBatch{Source: SourceName, Items: []entity.ImportItem{{
 		Key: r.key(it.ID), SchemaSlug: entity.PartSchemaSlug, Name: name, Slug: "divi-" + slot + "-" + it.ID, Status: entity.StatusPublished, Attributes: raw,
 	}}})
@@ -85,6 +86,9 @@ func (r *Runner) importDiviPart(ctx context.Context, it *Item) (name string, err
 	ent, err := r.d.Entities.GetEntity(ctx, res.Items[0].ID)
 	if err != nil {
 		return "", err
+	}
+	if !res.Items[0].Unchanged {
+		r.ledgerEntity(ctx, ent, r.key(it.ID), res.Items[0].Created)
 	}
 	return name, r.st.Put(ctx, r.run.ID, KindEntity, it.ID, ent.ID, stamp(ent.UpdatedAt))
 }

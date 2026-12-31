@@ -296,6 +296,7 @@ export const crawlIgnore = [
   { re: /^\/admin\/plugins\/[^/?]+\/settings$/, reason: "plugin settings need an installed plugin; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/options$/, reason: "import options need a finished WordPress scan (see Not inventoried above)" },
   { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/look$/, reason: "needs a finished run; covered by import-look.mjs and Go goldens" },
+  { re: /^\/admin\/settings\/import\/wordpress\/[^/?]+\/undo$/, reason: "needs a finished run with an undo record; covered by import-undo.mjs and Go tests" },
   { re: /^\/admin\/settings\/import\/(substack|ghost|feed)(\/[^/?]+(\/(start|resume|cancel|report\.json))?)?$/, reason: "needs an uploaded export; covered by import-platforms.mjs and Go goldens" },
   { re: /^\/admin\/plugins\/[^/?]+\/changesets\/\d+(\/preview)?$/, reason: "changeset pages need a staged changeset; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/plugins\/[^/?]+\/automatic$/, reason: "the Automatic updates tab needs a plugin that declares a standing approval; the seeded instance has none (see Not inventoried above)" },
