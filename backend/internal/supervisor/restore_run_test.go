@@ -301,9 +301,6 @@ func TestRestoreHelperEnvKeepsAdminURL(t *testing.T) {
 	}
 }
 
-// h returns the harness, so a test reads as b.run().
-func (b *restoreBox) h() *harness { return b.harness }
-
 // request marks the job requested and wakes the supervisor.
 func (b *restoreBox) request() {
 	b.t.Helper()
