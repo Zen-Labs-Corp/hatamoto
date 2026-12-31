@@ -1,27 +1,28 @@
 package admin
 
 import (
-	"fmt"
 	"net/http"
+	"strconv"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/taxonomy"
 )
 
 func (a *Admin) handleTermMove(w http.ResponseWriter, r *http.Request) {
 	id, ok := uuidParam(r, "id")
 	if !ok || a.deps.Content.Terms == nil {
-		a.notFound(w, r, "Term", a.adminPath+"/settings/taxonomies", "Back to taxonomies")
+		a.termNotFound(w, r)
 		return
 	}
 	t, err := a.deps.Content.Terms.GetTerm(r.Context(), id)
 	if err != nil {
-		a.notFound(w, r, "Term", a.adminPath+"/settings/taxonomies", "Back to taxonomies")
+		a.termNotFound(w, r)
 		return
 	}
 	back := backTo(r, a.adminPath+"/settings/taxonomies", a.adminPath+"/settings/taxonomies?kind="+t.Kind)
 	nodes, err := a.termNodesOf(r.Context(), t.Kind)
 	if err != nil {
-		a.serverError(w, r, "The terms could not be loaded", err)
+		a.serverErrorT(w, r, msgTaxTermsLoadFail, err)
 		return
 	}
 	on := make([]orderNode, 0, len(nodes))
@@ -34,18 +35,18 @@ func (a *Admin) handleTermMove(w http.ResponseWriter, r *http.Request) {
 	}
 	plan, can := planMove(r.PostFormValue("op"), on, id)
 	if !can {
-		a.SetFlash(w, r, "error", t.Name+" cannot move that way.")
+		a.flashT(w, r, "error", msgOrderCannotMove, i18n.A("name", t.Name))
 		Redirect(w, r, back)
 		return
 	}
 	res, err := a.deps.Content.Terms.MoveTerm(r.Context(), id, taxonomy.MoveInput{ParentID: plan.Parent, ClearParent: plan.Clear, Position: plan.Position})
 	if err != nil {
-		a.SetFlash(w, r, "error", "“"+t.Name+"” was not moved: "+sentence(err.Error()))
+		a.flashT(w, r, "error", msgOrderNotMoved, i18n.A("name", t.Name), i18n.A("reason", sentence(err.Error())))
 		Redirect(w, r, back)
 		return
 	}
 	a.audit(r, "term.reorder", id.String(), map[string]any{"name": t.Name, "slug": t.Slug, "kind": t.Kind, "position": res.Position, "of": res.Total})
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", fmt.Sprintf("%s moved to position %d of %d.", t.Name, res.Position, res.Total))
+	a.flashT(w, r, "success", msgOrderMoved, i18n.A("name", t.Name), i18n.A("pos", strconv.Itoa(res.Position)), i18n.A("total", strconv.Itoa(res.Total)))
 	Redirect(w, r, back)
 }

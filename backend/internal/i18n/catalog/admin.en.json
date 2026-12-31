@@ -17809,6 +17809,10 @@
       "text": "Added “{name}”."
     },
     {
+      "id": "admin.taxonomies.back",
+      "text": "Back to taxonomies"
+    },
+    {
       "id": "admin.taxonomies.cannot_undo",
       "text": "This cannot be undone."
     },
@@ -17821,6 +17825,10 @@
       "text": "Its child terms move to the top level."
     },
     {
+      "id": "admin.taxonomies.choose_term",
+      "text": "Choose a term"
+    },
+    {
       "id": "admin.taxonomies.col_entities",
       "text": "Entities"
     },
@@ -17829,8 +17837,20 @@
       "text": "The term could not be created."
     },
     {
+      "id": "admin.taxonomies.delete_fail",
+      "text": "The term could not be deleted."
+    },
+    {
+      "id": "admin.taxonomies.delete_message",
+      "text": "The term is removed from every entity that uses it. Its child terms move to the top level. This cannot be undone."
+    },
+    {
       "id": "admin.taxonomies.delete_term",
       "text": "Delete term"
+    },
+    {
+      "id": "admin.taxonomies.delete_title",
+      "text": "Delete “{name}”?"
     },
     {
       "id": "admin.taxonomies.delete_warning",
@@ -17838,6 +17858,14 @@
       "plural": {
         "one": "“{name}” is removed from {n} entity."
       }
+    },
+    {
+      "id": "admin.taxonomies.deleted",
+      "text": "Deleted “{name}”."
+    },
+    {
+      "id": "admin.taxonomies.edit_title",
+      "text": "Edit {name}"
     },
     {
       "id": "admin.taxonomies.empty_body",
@@ -17888,8 +17916,55 @@
       "text": "Another term of this kind already uses that slug"
     },
     {
+      "id": "admin.taxonomies.kind_prefix",
+      "text": "Kind:"
+    },
+    {
+      "id": "admin.taxonomies.load_fail",
+      "text": "The term could not be loaded."
+    },
+    {
       "id": "admin.taxonomies.merge",
       "text": "Merge"
+    },
+    {
+      "id": "admin.taxonomies.merge_children",
+      "text": "This term has child terms. Move or delete them first."
+    },
+    {
+      "id": "admin.taxonomies.merge_choose",
+      "text": "Choose the term to merge into"
+    },
+    {
+      "id": "admin.taxonomies.merge_fail",
+      "text": "The terms could not be merged."
+    },
+    {
+      "id": "admin.taxonomies.merge_gone",
+      "text": "That term no longer exists"
+    },
+    {
+      "id": "admin.taxonomies.merge_into",
+      "text": "Merge into"
+    },
+    {
+      "id": "admin.taxonomies.merge_kind",
+      "text": "Choose another term of the same kind"
+    },
+    {
+      "id": "admin.taxonomies.merge_title",
+      "text": "Merge {name}"
+    },
+    {
+      "id": "admin.taxonomies.merge_warning",
+      "text": "{n} entities will be re-tagged with the term you choose, then “{name}” is deleted.",
+      "plural": {
+        "one": "{n} entity will be re-tagged with the term you choose, then “{name}” is deleted."
+      }
+    },
+    {
+      "id": "admin.taxonomies.merged",
+      "text": "Merged “{name}” into “{into}”."
     },
     {
       "id": "admin.taxonomies.name_empty",
@@ -17908,12 +17983,28 @@
       "text": "No parent (top level)"
     },
     {
+      "id": "admin.taxonomies.not_found",
+      "text": "Term not found"
+    },
+    {
+      "id": "admin.taxonomies.not_found_body",
+      "text": "That term does not exist or was deleted."
+    },
+    {
       "id": "admin.taxonomies.parent",
       "text": "Parent"
     },
     {
       "id": "admin.taxonomies.row_level",
       "text": "{name} (level {n})"
+    },
+    {
+      "id": "admin.taxonomies.save_fail",
+      "text": "The term could not be saved."
+    },
+    {
+      "id": "admin.taxonomies.saved",
+      "text": "Term saved."
     },
     {
       "id": "admin.taxonomies.slug",

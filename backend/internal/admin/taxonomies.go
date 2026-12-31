@@ -2,7 +2,6 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -54,6 +53,31 @@ var (
 	msgTaxNameEmpty         = i18n.AM("admin.taxonomies.name_empty", "Enter a name")
 	msgTaxCreateFail        = i18n.AM("admin.taxonomies.create_fail", "The term could not be created.")
 	msgTaxAdded             = i18n.AM("admin.taxonomies.added", "Added “{name}”.")
+
+	msgTaxNotFound     = i18n.AM("admin.taxonomies.not_found", "Term not found")
+	msgTaxNotFoundBody = i18n.AM("admin.taxonomies.not_found_body", "That term does not exist or was deleted.")
+	msgTaxBack         = i18n.AM("admin.taxonomies.back", "Back to taxonomies")
+	msgTaxLoadFail     = i18n.AM("admin.taxonomies.load_fail", "The term could not be loaded.")
+	msgTaxSaveFail     = i18n.AM("admin.taxonomies.save_fail", "The term could not be saved.")
+	msgTaxSaved        = i18n.AM("admin.taxonomies.saved", "Term saved.")
+	msgTaxEditTitle    = i18n.AM("admin.taxonomies.edit_title", "Edit {name}")
+	msgTaxKindPrefix   = i18n.AM("admin.taxonomies.kind_prefix", "Kind:")
+	msgTaxMergeTitle   = i18n.AM("admin.taxonomies.merge_title", "Merge {name}")
+	msgTaxChooseTerm   = i18n.AM("admin.taxonomies.choose_term", "Choose a term")
+	msgTaxMergeInto    = i18n.AM("admin.taxonomies.merge_into", "Merge into")
+	msgTaxMergeWarning = i18n.AP("admin.taxonomies.merge_warning",
+		"{n} entities will be re-tagged with the term you choose, then “{name}” is deleted.", "one",
+		"{n} entity will be re-tagged with the term you choose, then “{name}” is deleted.")
+	msgTaxMergeChoose   = i18n.AM("admin.taxonomies.merge_choose", "Choose the term to merge into")
+	msgTaxMergeGone     = i18n.AM("admin.taxonomies.merge_gone", "That term no longer exists")
+	msgTaxMergeChildren = i18n.AM("admin.taxonomies.merge_children", "This term has child terms. Move or delete them first.")
+	msgTaxMergeKind     = i18n.AM("admin.taxonomies.merge_kind", "Choose another term of the same kind")
+	msgTaxMergeFail     = i18n.AM("admin.taxonomies.merge_fail", "The terms could not be merged.")
+	msgTaxMerged        = i18n.AM("admin.taxonomies.merged", "Merged “{name}” into “{into}”.")
+	msgTaxDeleteTitle   = i18n.AM("admin.taxonomies.delete_title", "Delete “{name}”?")
+	msgTaxDeleteMessage = i18n.AM("admin.taxonomies.delete_message", "The term is removed from every entity that uses it. Its child terms move to the top level. This cannot be undone.")
+	msgTaxDeleteFail    = i18n.AM("admin.taxonomies.delete_fail", "The term could not be deleted.")
+	msgTaxDeleted       = i18n.AM("admin.taxonomies.deleted", "Deleted “{name}”.")
 )
 
 func (a *Admin) mountTaxonomies(authed *httpx.Group) {
@@ -84,6 +108,8 @@ type termForm struct {
 	Panel                                   seoPanel
 	// Locales is the Locale field and copies block; nil on a single-locale site.
 	Locales *termLocales
+	// KindPrefix is the visually hidden "Kind:" before the kind badge, with its trailing space.
+	KindPrefix string
 	// Actions is the header's History button.
 	Actions []ui.Button
 }
@@ -408,25 +434,32 @@ func (a *Admin) loadTerm(w http.ResponseWriter, r *http.Request) (*taxonomy.Term
 	ts := a.deps.Content.Terms
 	id, ok := uuidParam(r, "id")
 	if !ok || ts == nil {
-		a.notFound(w, r, "Term", a.adminPath+"/settings/taxonomies", "Back to taxonomies")
+		a.termNotFound(w, r)
 		return nil, false
 	}
 	t, err := ts.GetTerm(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, taxonomy.ErrTermNotFound) {
-			a.notFound(w, r, "Term", a.adminPath+"/settings/taxonomies", "Back to taxonomies")
+			a.termNotFound(w, r)
 		} else {
-			a.serverError(w, r, "The term could not be loaded", err)
+			a.serverErrorT(w, r, msgTaxLoadFail, err)
 		}
 		return nil, false
 	}
 	return t, true
 }
 
+// termNotFound is the 404 of the term screens.
+func (a *Admin) termNotFound(w http.ResponseWriter, r *http.Request) {
+	a.errorBackT(w, r, http.StatusNotFound, msgTaxNotFound, msgTaxNotFoundBody, a.adminPath+"/settings/taxonomies", msgTaxBack)
+}
+
 func (a *Admin) renderTermEdit(w http.ResponseWriter, r *http.Request, status int, t *taxonomy.Term, f termForm) {
+	l := a.requestLocalizer(r)
 	nodes, _ := a.termNodes(r.Context())
 	f.ID, f.Kind = t.ID.String(), t.Kind
-	f.ParentOptions = parentOptions(a.requestLocalizer(r), nodes, t.Kind, f.Parent, t.ID.String())
+	f.KindPrefix = l.T(msgTaxKindPrefix) + " "
+	f.ParentOptions = parentOptions(l, nodes, t.Kind, f.Parent, t.ID.String())
 	f.Back = a.taxBase(t.Kind)
 	f.Actions = nil
 	if b := a.historyButton(r.Context(), "terms", f.ID); b != nil {
@@ -437,7 +470,7 @@ func (a *Admin) renderTermEdit(w http.ResponseWriter, r *http.Request, status in
 		f.Errors = map[string]string{}
 	}
 	f.Summary = nil
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Slug"}, {"parent", "Parent"}, {"description", "Description"}, {"seo_title", "SEO title"}, {"seo_description", "SEO description"}, {"seo_canonical", "Canonical URL"}, {"seo_og_image", "Social image"}} {
+	for _, k := range []struct{ id, label string }{{"name", l.T(msgCommonName)}, {"slug", l.T(msgTaxSlug)}, {"parent", l.T(msgTaxParent)}, {"description", l.T(msgCommonDescription)}, {"seo_title", l.T(msgSEOTitle)}, {"seo_description", l.T(msgSEODescription)}, {"seo_canonical", l.T(msgSEOCanonicalURL)}, {"seo_og_image", l.T(msgSEOSocialImage)}} {
 		if m := f.Errors[k.id]; m != "" {
 			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
 		}
@@ -449,11 +482,10 @@ func (a *Admin) renderTermEdit(w http.ResponseWriter, r *http.Request, status in
 		in.BaseURL = a.deps.BaseURL(r)
 	}
 	a.withSEOSettings(r, &in, "")
-	l := a.requestLocalizer(r)
 	f.Panel = buildPanel(l, in, l.T(msgSEONounTerm))
 	f.Locales = a.termLocalesFor(r, t)
 	f.Panel.JSONLDNote = l.T(msgSEOTermJSONLDNote)
-	v := a.NewView(w, r, "Edit "+t.Name)
+	v := a.NewView(w, r, l.T(msgTaxEditTitle, i18n.A("name", t.Name)))
 	v.Data = f
 	v.Width = "narrow"
 	v.Crumbs = f.Crumbs
@@ -501,9 +533,10 @@ func (a *Admin) handleTermSave(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	f := readTermForm(r)
 	if f.Name == "" {
-		f.Errors["name"] = "Enter a name"
+		f.Errors["name"] = l.T(msgTaxNameEmpty)
 		a.renderTermEdit(w, r, http.StatusUnprocessableEntity, t, f)
 		return
 	}
@@ -523,19 +556,19 @@ func (a *Admin) handleTermSave(w http.ResponseWriter, r *http.Request) {
 		if a.branchRefused(w, r, err) {
 			return
 		}
-		if termFieldError(a.requestLocalizer(r), &f, err) {
+		if termFieldError(l, &f, err) {
 			a.renderTermEdit(w, r, http.StatusUnprocessableEntity, t, f)
 			return
 		}
 		if errors.Is(err, taxonomy.ErrTermNotFound) {
-			a.notFound(w, r, "Term", a.adminPath+"/settings/taxonomies", "Back to taxonomies")
+			a.termNotFound(w, r)
 			return
 		}
-		a.serverError(w, r, "The term could not be saved", err)
+		a.serverErrorT(w, r, msgTaxSaveFail, err)
 		return
 	}
 	a.audit(r, AuditTermUpdated, t.ID.String(), termAuditDetail(saved))
-	a.SetFlash(w, r, "success", "Term saved.")
+	a.flashT(w, r, "success", msgTaxSaved)
 	Redirect(w, r, a.taxBase(t.Kind))
 }
 
@@ -549,10 +582,15 @@ type mergeData struct {
 	Warning        string // what the merge does, in numbers
 }
 
-func (a *Admin) renderMerge(w http.ResponseWriter, r *http.Request, status int, t *taxonomy.Term, errMsg string) {
+func (a *Admin) renderMerge(w http.ResponseWriter, r *http.Request, status int, t *taxonomy.Term, errID string) {
+	l := a.requestLocalizer(r)
+	errMsg := ""
+	if errID != "" {
+		errMsg = l.T(errID)
+	}
 	nodes, _ := a.termNodes(r.Context())
-	d := mergeData{ID: t.ID.String(), Name: t.Name, Kind: t.Kind, Error: errMsg, Crumbs: a.areaCrumbs("taxonomies", Crumb{Label: t.Kind, Href: a.taxBase(t.Kind)}, Crumb{Label: "Merge " + t.Name})}
-	d.Targets = []ui.Option{{Value: "", Label: "Choose a term", Selected: true}}
+	d := mergeData{ID: t.ID.String(), Name: t.Name, Kind: t.Kind, Error: errMsg, Crumbs: a.areaCrumbs("taxonomies", Crumb{Label: t.Kind, Href: a.taxBase(t.Kind)}, Crumb{Label: l.T(msgTaxMergeTitle, i18n.A("name", t.Name))})}
+	d.Targets = []ui.Option{{Value: "", Label: l.T(msgTaxChooseTerm), Selected: true}}
 	for _, n := range nodes {
 		if n.ID == t.ID {
 			d.Count = n.Count
@@ -563,10 +601,10 @@ func (a *Admin) renderMerge(w http.ResponseWriter, r *http.Request, status int, 
 		}
 	}
 	if errMsg != "" {
-		d.Summary = []ui.FieldError{{ID: "into", Label: "Merge into", Message: errMsg}}
+		d.Summary = []ui.FieldError{{ID: "into", Label: l.T(msgTaxMergeInto), Message: errMsg}}
 	}
-	d.Warning = fmt.Sprintf("%d %s will be re-tagged with the term you choose, then “%s” is deleted.", d.Count, plural(d.Count, "entity", "entities"), t.Name)
-	v := a.NewView(w, r, "Merge "+t.Name)
+	d.Warning = l.Plural(msgTaxMergeWarning, d.Count, i18n.A("name", t.Name))
+	v := a.NewView(w, r, l.T(msgTaxMergeTitle, i18n.A("name", t.Name)))
 	v.Data = d
 	v.Width = "narrow"
 	v.Crumbs = d.Crumbs
@@ -588,28 +626,28 @@ func (a *Admin) handleTermMerge(w http.ResponseWriter, r *http.Request) {
 	}
 	into, err := uuid.Parse(r.PostFormValue("into"))
 	if err != nil {
-		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, "Choose the term to merge into")
+		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, msgTaxMergeChoose)
 		return
 	}
 	target, err := a.deps.Content.Terms.GetTerm(r.Context(), into)
 	if err != nil {
-		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, "That term no longer exists")
+		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, msgTaxMergeGone)
 		return
 	}
 	switch err := a.deps.Content.Terms.MergeTerms(r.Context(), t.ID, into); {
 	case err == nil:
 	case errors.Is(err, taxonomy.ErrMergeHasChilds):
-		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, "This term has child terms. Move or delete them first.")
+		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, msgTaxMergeChildren)
 		return
 	case errors.Is(err, taxonomy.ErrMergeKind), errors.Is(err, taxonomy.ErrMergeSameTerm):
-		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, "Choose another term of the same kind")
+		a.renderMerge(w, r, http.StatusUnprocessableEntity, t, msgTaxMergeKind)
 		return
 	default:
-		a.serverError(w, r, "The terms could not be merged", err)
+		a.serverErrorT(w, r, msgTaxMergeFail, err)
 		return
 	}
 	a.audit(r, AuditTermMerged, t.ID.String(), map[string]any{"into": into.String()})
-	a.SetFlash(w, r, "success", "Merged “"+t.Name+"” into “"+target.Name+"”.")
+	a.flashT(w, r, "success", msgTaxMerged, i18n.A("name", t.Name), i18n.A("into", target.Name))
 	Redirect(w, r, a.taxBase(t.Kind))
 }
 
@@ -618,8 +656,8 @@ func (a *Admin) handleTermDeleteConfirm(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	msg := "The term is removed from every entity that uses it. Its child terms move to the top level. This cannot be undone."
-	a.renderConfirm(w, r, confirmData{Title: "Delete “" + t.Name + "”?", Message: msg, Post: a.adminPath + "/settings/taxonomies/terms/" + t.ID.String() + "/delete", Label: "Delete term", Back: a.taxBase(t.Kind), Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgTaxDeleteTitle, i18n.A("name", t.Name)), Message: l.T(msgTaxDeleteMessage), Post: a.adminPath + "/settings/taxonomies/terms/" + t.ID.String() + "/delete", Label: l.T(msgTaxDeleteTerm), Back: a.taxBase(t.Kind), Danger: true})
 }
 
 func (a *Admin) handleTermDelete(w http.ResponseWriter, r *http.Request) {
@@ -631,10 +669,10 @@ func (a *Admin) handleTermDelete(w http.ResponseWriter, r *http.Request) {
 		if a.branchRefused(w, r, err) {
 			return
 		}
-		a.serverError(w, r, "The term could not be deleted", err)
+		a.serverErrorT(w, r, msgTaxDeleteFail, err)
 		return
 	}
 	a.audit(r, AuditTermDeleted, t.ID.String(), termAuditDetail(t))
-	a.SetFlash(w, r, "success", "Deleted “"+t.Name+"”.")
+	a.flashT(w, r, "success", msgTaxDeleted, i18n.A("name", t.Name))
 	Redirect(w, r, a.taxBase(t.Kind))
 }
