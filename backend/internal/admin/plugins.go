@@ -110,6 +110,10 @@ type pluginRow struct {
 	// the letter of the row's neutral tile.
 	FirstParty bool
 	Initial    string
+	// Versions is the Versions disclosure of a package row with two or more kept
+	// versions; Notice is the worded automatic rollback of the last 7 days ("" when none).
+	Versions *pluginVersionsView
+	Notice   string
 	// updatable: takesUpdate said yes, so the row may show update state.
 	updatable bool
 }
@@ -244,6 +248,11 @@ func (a *Admin) handlePlugins(w http.ResponseWriter, r *http.Request) {
 		d.View = v
 	}
 	var rows []pluginRow
+	pkgs := a.deps.Growth.Packages
+	var notices map[string]PluginRollbackNotice
+	if pkgs != nil {
+		notices = pkgs.PluginRollbackNotices(r.Context())
+	}
 	for _, p := range pa.Plugins() {
 		row := pluginRow{Name: p.Name, Description: p.Description, Version: p.Version, Href: a.pluginURL(p.Name, "settings"), State: pluginStatus(p)}
 		if r, _ := utf8.DecodeRuneInString(p.Name); r != utf8.RuneError {
@@ -271,6 +280,12 @@ func (a *Admin) handlePlugins(w http.ResponseWriter, r *http.Request) {
 			row.Revoked = p.Package.RevokedText()
 			row.ScriptsBlocked, row.AsksScripts = p.Package.ScriptsBlocked, p.Package.AsksScripts
 			row.SectionsStopped = len(p.Package.MarkupStopped) > 0 || len(p.Package.TemplatesRefused) > 0
+			if pkgs != nil {
+				row.Versions = a.pluginVersions(r, pkgs, p.Name)
+			}
+			if n, ok := notices[p.Name]; ok {
+				row.Notice = autoRollbackText(a.requestLocalizer(r), n)
+			}
 		}
 		if takesUpdate(p) {
 			row.updatable = true

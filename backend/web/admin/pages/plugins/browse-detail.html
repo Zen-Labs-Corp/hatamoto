@@ -10,5 +10,5 @@
 {{template "hm/card-start" dict "ID" "details-card" "Title" "Details" "Heading" "h2"}}<dl class="hm-dl"><dt>Version</dt><dd class="hm-mono">{{.Entry.Version}}</dd>
 {{if .Entry.Category}}<dt>Category</dt><dd>{{.Entry.Category}}</dd>{{end}}{{with .Size}}<dt>Size</dt><dd>{{.}}</dd>{{end}}
 {{with .Source}}<dt>Source</dt><dd><a href="{{.}}" rel="noopener noreferrer">{{.}}</a></dd>{{end}}{{with .Entry.Commit}}<dt>Commit</dt><dd>{{template "hm/badge" (dict "Label" . "Mono" true)}}</dd>{{end}}
-{{with .Homepage}}<dt>Homepage</dt><dd><a href="{{.}}" rel="noopener noreferrer">{{.}}</a></dd>{{end}}</dl>{{template "hm/card-end"}}
+{{with .Homepage}}<dt>Homepage</dt><dd><a href="{{.}}" rel="noopener noreferrer">{{.}}</a></dd>{{end}}</dl>{{template "hm/card-end"}}{{template "hm/pluginversions" (dict "V" $ "T" .Versions)}}
 </div>{{end}}{{end}}
