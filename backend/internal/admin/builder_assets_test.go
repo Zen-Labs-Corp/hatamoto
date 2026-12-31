@@ -154,7 +154,7 @@ func TestBuilderScreenLoadsPickerLazily(t *testing.T) {
 	var src string
 	for path, f := range as.files {
 		if strings.HasPrefix(path, "js/builder/screen.") {
-			src = string(f.body)
+			src = assetText(t, f)
 		}
 	}
 	for _, want := range []string{`import("@hm/content")`, `[data-hm-media-picker]`, "stopImmediatePropagation"} {
@@ -183,7 +183,7 @@ func TestBuilderModulesAreFingerprintedAndMapped(t *testing.T) {
 		if !strings.HasPrefix(path, "js/builder/") && !strings.HasPrefix(path, "js/editor/mount.") {
 			continue
 		}
-		src := string(f.body)
+		src := assetText(t, f)
 		for _, bad := range []string{"eval(", "new Function", `setAttribute("style"`, "setAttribute('style'"} {
 			if strings.Contains(src, bad) {
 				t.Errorf("%s contains %q", path, bad)
@@ -201,7 +201,7 @@ func TestBuilderScreenExportsContract(t *testing.T) {
 	var src string
 	for path, f := range as.files {
 		if strings.HasPrefix(path, "js/builder/screen.") {
-			src = string(f.body)
+			src = assetText(t, f)
 		}
 	}
 	for _, name := range []string{"mountInspector", "onSelect", "insertAt"} {

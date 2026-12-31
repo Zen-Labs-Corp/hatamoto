@@ -36,9 +36,23 @@ type ScriptTag struct {
 	Integrity string
 }
 
+// asset is one served file. A file that exists unchanged in the embedded tree
+// (fonts, modules, vendored scripts) keeps no copy of its bytes: they are read
+// from fsys when served, so the heap does not hold the whole tree a second time.
+// Derived content (the css bundle) keeps its body.
 type asset struct {
 	body []byte
 	etag string
+	fsys fs.FS
+	name string
+}
+
+// bytes returns the content of a.
+func (a asset) bytes() ([]byte, error) {
+	if a.body != nil {
+		return a.body, nil
+	}
+	return fs.ReadFile(a.fsys, a.name)
 }
 
 // Assets is the fingerprinted CSS/JS bundle plus the vendored scripts, built
@@ -133,7 +147,7 @@ func buildAssets(adminFS, vendorFS fs.FS, prefix string) (*Assets, error) {
 			return nil, err
 		}
 		hashed := strings.TrimSuffix(f, ".woff2") + "." + hashName(b) + ".woff2"
-		a.files[hashed] = newAsset(b)
+		a.files[hashed] = newFileAsset(b, adminFS, f)
 		base = bytes.ReplaceAll(base, []byte("url("+f+")"), []byte("url("+hashed+")"))
 	}
 	var css []byte
@@ -165,7 +179,7 @@ func buildAssets(adminFS, vendorFS fs.FS, prefix string) (*Assets, error) {
 		}
 		short := strings.TrimSuffix(strings.TrimPrefix(n, "js/"), ".js")
 		hashed := "js/" + short + "." + hashName(b) + ".js"
-		a.files[hashed] = newAsset(b)
+		a.files[hashed] = newFileAsset(b, adminFS, n)
 		a.jsURL[short] = assetsURL + hashed
 		sources[a.jsURL[short]] = b
 		imports["@hm/"+short] = a.jsURL[short]
@@ -190,7 +204,7 @@ func buildAssets(adminFS, vendorFS fs.FS, prefix string) (*Assets, error) {
 			if err != nil {
 				return nil, err
 			}
-			a.files["vendor/"+v.File] = newAsset(b)
+			a.files["vendor/"+v.File] = newFileAsset(b, vendorFS, v.File)
 			a.scripts[v.Name] = ScriptTag{
 				URL:       assetsURL + "vendor/" + v.File,
 				Integrity: "sha256-" + base64.StdEncoding.EncodeToString(sum),
@@ -214,7 +228,7 @@ func buildAssets(adminFS, vendorFS fs.FS, prefix string) (*Assets, error) {
 				if err != nil {
 					return nil, err
 				}
-				a.files["vendor/"+f] = newAsset(b)
+				a.files["vendor/"+f] = newFileAsset(b, vendorFS, f)
 				sources[assetsURL+"vendor/"+f] = b
 			}
 		}
@@ -318,6 +332,13 @@ func newAsset(b []byte) asset {
 	return asset{body: b, etag: `"` + hex.EncodeToString(h[:8]) + `"`}
 }
 
+// newFileAsset is newAsset for the file name of fsys, whose bytes b are not kept.
+func newFileAsset(b []byte, fsys fs.FS, name string) asset {
+	a := newAsset(b)
+	a.body, a.fsys, a.name = nil, fsys, name
+	return a
+}
+
 // JSURL is the fingerprinted URL of js/<name>.js ("" if unknown).
 func (a *Assets) JSURL(name string) string { return a.jsURL[name] }
 
@@ -367,7 +388,12 @@ func (a *Assets) Handler() http.Handler {
 		}
 		h.Set("Content-Type", ct)
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+		body, err := f.bytes()
+		if err != nil {
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
+		}
 		h.Set("ETag", f.etag)
-		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(f.body))
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
 	})
 }

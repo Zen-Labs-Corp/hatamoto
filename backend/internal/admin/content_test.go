@@ -1290,7 +1290,7 @@ func TestMediaPickerFeedsImageFields(t *testing.T) {
 	has(t, form, `data-hm-media-picker="sf-attr-hero_image"`, `data-hm-media-picker="seo_og_image"`)
 	// and the JS that wires it exists
 	as, _ := c.a.state()
-	js := string(as.files[strings.TrimPrefix(as.jsURL["content"], "/admin/_/")].body)
+	js := assetText(t, as.files[strings.TrimPrefix(as.jsURL["content"], "/admin/_/")])
 	for _, want := range []string{"data-hm-media-picker", "data-hm-pick", "/media/picker"} {
 		if !strings.Contains(js, want) {
 			t.Errorf("content.js lacks %q", want)
