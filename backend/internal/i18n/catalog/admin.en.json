@@ -4171,6 +4171,50 @@
       "text": "Form created. It goes live when you set it to Active."
     },
     {
+      "id": "admin.forms.def_attention",
+      "text": "Some things need attention."
+    },
+    {
+      "id": "admin.forms.def_bad_body",
+      "text": "Invalid request body."
+    },
+    {
+      "id": "admin.forms.def_bad_version",
+      "text": "Invalid form version."
+    },
+    {
+      "id": "admin.forms.def_conflict",
+      "text": "This form was changed by someone else. Reload it to see their changes."
+    },
+    {
+      "id": "admin.forms.def_emails_invalid",
+      "text": "Enter email addresses separated by commas"
+    },
+    {
+      "id": "admin.forms.def_fields_attention",
+      "text": "Some fields need attention."
+    },
+    {
+      "id": "admin.forms.def_not_found",
+      "text": "This form does not exist."
+    },
+    {
+      "id": "admin.forms.def_redirect_invalid",
+      "text": "Enter a path like /thank-you or a full address starting with https://"
+    },
+    {
+      "id": "admin.forms.def_save_fail",
+      "text": "The form could not be saved."
+    },
+    {
+      "id": "admin.forms.def_status_invalid",
+      "text": "Choose active, paused or archived"
+    },
+    {
+      "id": "admin.forms.def_too_large",
+      "text": "This form is too large to save."
+    },
+    {
       "id": "admin.forms.delete_body",
       "text": "The form and all of its submissions are deleted. Pages that embed it stop showing it."
     },
@@ -4406,6 +4450,14 @@
       "text": "Submissions, 30 days"
     },
     {
+      "id": "admin.forms.reply_site",
+      "text": "The site address"
+    },
+    {
+      "id": "admin.forms.reply_visitor",
+      "text": "{label} (the visitor)"
+    },
+    {
       "id": "admin.forms.row_from",
       "text": "submission from {name}"
     },
@@ -4416,6 +4468,10 @@
     {
       "id": "admin.forms.sections",
       "text": "Form sections"
+    },
+    {
+      "id": "admin.forms.settings_title",
+      "text": "Settings: {name}"
     },
     {
       "id": "admin.forms.share_area_note",
@@ -4651,6 +4707,10 @@
     {
       "id": "admin.forms.tab_build",
       "text": "Build"
+    },
+    {
+      "id": "admin.forms.tab_not_found",
+      "text": "That form page does not exist."
     },
     {
       "id": "admin.forms.tab_settings",

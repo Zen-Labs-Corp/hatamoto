@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // formSettingsData is the Settings tab: the Build editor bar's data, plus
@@ -32,6 +33,14 @@ type formSettingsData struct {
 	Owner bool
 }
 
+// Admin text of the form tab router and the Settings tab.
+var (
+	msgFormsTabNotFound   = i18n.AM("admin.forms.tab_not_found", "That form page does not exist.")
+	msgFormsReplySite     = i18n.AM("admin.forms.reply_site", "The site address")
+	msgFormsReplyVisitor  = i18n.AM("admin.forms.reply_visitor", "{label} (the visitor)")
+	msgFormsSettingsTitle = i18n.AM("admin.forms.settings_title", "Settings: {name}")
+)
+
 func (a *Admin) mountFormTabs(authed *httpx.Group) {
 	authed.HandleFunc("GET /forms/design/{id}/{tab}", a.handleFormTab)
 	authed.HandleFunc("POST /forms/design/{id}/duplicate", a.handleFormDuplicate)
@@ -40,11 +49,11 @@ func (a *Admin) mountFormTabs(authed *httpx.Group) {
 func (a *Admin) handleFormTab(w http.ResponseWriter, r *http.Request) {
 	tab := r.PathValue("tab")
 	if tab != "settings" && tab != "share" && tab != "submissions" {
-		a.ErrorBack(w, r, http.StatusNotFound, "Page not found", "That form page does not exist.", a.adminPath+"/forms", "Back to forms")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFound, msgFormsTabNotFound, a.adminPath+"/forms", msgFormsBackForms)
 		return
 	}
 	if tab == "submissions" && !a.can(r.Context(), authz.ActionFormSubmissionRead) {
-		a.Error(w, r, http.StatusForbidden, "Not allowed", "Your role does not have access to this page.")
+		a.errorT(w, r, http.StatusForbidden, msgErrNotAllowed, msgErrRoleDenied)
 		return
 	}
 	f, ok := a.loadForm(w, r)
@@ -63,20 +72,21 @@ func (a *Admin) handleFormTab(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) renderFormSettings(w http.ResponseWriter, r *http.Request, f *form.Form) {
+	l := a.requestLocalizer(r)
 	owner := a.can(r.Context(), authz.ActionFormSettingsManage)
 	boot, _, err := a.formBoot(r.Context(), f, formModeSettings, owner, a.can(r.Context(), authz.ActionFormSubmissionRead))
 	if err != nil {
 		a.logger().Error("form settings boot failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsLoadFail)
 		return
 	}
 	id := f.ID.String()
 	d := formSettingsData{
 		formDesignData: formDesignData{
 			ID: id, Name: f.Name, Slug: f.Slug, Status: f.Status,
-			Tabs: a.formDesignTabs(r.Context(), id, "settings"), Statuses: formStatusPills(a.requestLocalizer(r), f.Status), Boot: boot,
+			Tabs: a.formDesignTabs(r.Context(), id, "settings"), Statuses: formStatusPills(l, f.Status), Boot: boot,
 		},
-		ReplyTo:      []ui.Option{{Value: "", Label: "The site address", Selected: f.Settings.NotifyReplyTo == ""}},
+		ReplyTo:      []ui.Option{{Value: "", Label: l.T(msgFormsReplySite), Selected: f.Settings.NotifyReplyTo == ""}},
 		CaptchaAttrs: map[string]string{"data-hm-fs-when": "enable_captcha"}, CaptchaUnconfigured: a.captchaUnconfigured(r.Context()), SpamLink: owner, Owner: owner,
 	}
 	if !f.Settings.EnableCaptcha {
@@ -84,14 +94,14 @@ func (a *Admin) renderFormSettings(w http.ResponseWriter, r *http.Request, f *fo
 	}
 	for _, fld := range f.Fields {
 		if fld.Type == form.FieldTypeEmail {
-			d.ReplyTo = append(d.ReplyTo, ui.Option{Value: fld.Name, Label: fld.Label + " (the visitor)", Selected: f.Settings.NotifyReplyTo == fld.Name})
+			d.ReplyTo = append(d.ReplyTo, ui.Option{Value: fld.Name, Label: l.T(msgFormsReplyVisitor, i18n.A("label", fld.Label)), Selected: f.Settings.NotifyReplyTo == fld.Name})
 		}
 		if fld.IsInput() && fld.Type != form.FieldTypeHidden && fld.Type != form.FieldTypeConsent && fld.Type != form.FieldTypeFile && len(d.Tokens) < 9 {
 			d.Tokens = append(d.Tokens, fld.Name)
 		}
 	}
-	v := a.NewView(w, r, "Settings: "+f.Name)
-	v.Crumbs = []Crumb{{Label: "Forms", Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + id}, {Label: "Settings"}}
+	v := a.newViewT(w, r, msgFormsSettingsTitle, i18n.A("name", f.Name))
+	v.Crumbs = []Crumb{{Label: v.T(msgFormsTitle), Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + id}, {Label: v.T(msgFormsTabSettings)}}
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "forms/settings", v)
 }
