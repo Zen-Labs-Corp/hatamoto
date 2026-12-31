@@ -166,8 +166,9 @@ func trustedEnglish(s, en string) any {
 	return template.HTML(s) // built-in English catalog text, checked above
 }
 
-// adminLocalizerOf reads the localizer from a root view or from a partial's
-// dict holding the root view as "V". Anything else gets English.
+// adminLocalizerOf reads the localizer from a root view, a table, a pagination,
+// an SEO panel or a submission drawer, or from a partial's dict holding the root
+// view (or the drawer) as "V". Anything else gets English.
 func adminLocalizerOf(v any) i18n.Localizer {
 	switch p := v.(type) {
 	case *View:
@@ -180,6 +181,10 @@ func adminLocalizerOf(v any) i18n.Localizer {
 		}
 	case seoPanel:
 		return orEnglish(p.L)
+	case *submissionDrawer:
+		if p != nil {
+			return orEnglish(p.L)
+		}
 	case *seoPanel:
 		if p != nil {
 			return orEnglish(p.L)
@@ -199,6 +204,9 @@ func adminLocalizerOf(v any) i18n.Localizer {
 	case map[string]any:
 		if vw, ok := p["V"].(*View); ok {
 			return vw.localizer()
+		}
+		if d, ok := p["V"].(*submissionDrawer); ok && d != nil {
+			return orEnglish(d.L)
 		}
 		if l, ok := p["Localizer"].(i18n.Localizer); ok && !l.IsZero() {
 			return l

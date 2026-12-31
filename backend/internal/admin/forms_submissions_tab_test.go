@@ -99,7 +99,7 @@ func TestFormConversionTab(t *testing.T) {
 		a.deps.Content.PublicPath = func(_ context.Context, e *entity.Entity) string { return "/" + e.Slug }
 		st := a.formConversion(context.Background(), f, subs, from, to)
 		if c.wantUnavailable {
-			if st.Value != notAvailable || st.Note != "" {
+			if st.Value != "Not available" || st.Note != "" {
 				t.Errorf("%s: %+v, want not available", name, st)
 			}
 			continue
@@ -156,7 +156,7 @@ func TestSubmissionDrawerTabEmptyMetadata(t *testing.T) {
 	for _, x := range d.Details {
 		labels[x.Label] = x.Value
 	}
-	if len(d.Details) != 3 || labels["Received"] != "1h ago" || labels["Location"] != notRecorded || labels["Notifications go to"] != "the site address" {
+	if len(d.Details) != 3 || labels["Received"] != "1h ago" || labels["Location"] != "Not recorded" || labels["Notifications go to"] != "the site address" {
 		t.Errorf("details: %+v", d.Details)
 	}
 	// An answer for a deleted field still shows, after the form's own.
@@ -203,7 +203,7 @@ func TestSubmissionsTabColumnsAndRow(t *testing.T) {
 		{Name: "extras", Label: "Extras", Type: form.FieldTypeCheckbox, Options: opts},
 	}}
 	var labels []string
-	for _, c := range submissionsTabColumns(f) {
+	for _, c := range submissionsTabColumns(adminEnglish(), f) {
 		labels = append(labels, c.Label)
 	}
 	if got, want := strings.Join(labels, "|"), "From|Email|Topic|Team size|Page|Received"; got != want {
@@ -213,7 +213,7 @@ func TestSubmissionsTabColumnsAndRow(t *testing.T) {
 	s := &form.FormSubmission{ID: uuid.New(), CreatedAt: now.Add(-3 * time.Hour), Status: form.SubmissionStatusRead,
 		Data:     map[string]any{"name": "Ada", "company": "Acme", "email": "ada@qa.test", "topic": "Sales", "size": "10"},
 		Metadata: form.SubmissionMetadata{PageURL: "https://qa.test/pricing"}}
-	cells := submissionsTabRow(f, s, now, time.UTC, "/open").Cells
+	cells := submissionsTabRow(adminEnglish(), f, s, now, time.UTC, "/open").Cells
 	if len(cells) != 6 {
 		t.Fatalf("%d cells, want 6", len(cells))
 	}
@@ -232,7 +232,7 @@ func TestSubmissionsRowOpensDrawerThroughHTMX(t *testing.T) {
 
 	s := &form.FormSubmission{ID: uuid.New(), Status: form.SubmissionStatusRead, Data: map[string]any{"name": "Ada"}}
 	f := &form.Form{}
-	attrs := submissionsTabRow(f, s, time.Now(), time.UTC, "/open?s=1").Cells[0].LinkAttrs
+	attrs := submissionsTabRow(adminEnglish(), f, s, time.Now(), time.UTC, "/open?s=1").Cells[0].LinkAttrs
 	want := map[string]string{"hx-get": "/open?s=1", "hx-target": "#hm-ss-drawer", "hx-swap": "innerHTML", "hx-sync": "#hm-ss-drawer:replace", "hx-push-url": "true"}
 	for k, v := range want {
 		if attrs[k] != v {
@@ -264,7 +264,7 @@ func TestFileLinkNote(t *testing.T) {
 		{FileLinkCounts{Links: 2, Downloads: 1}, "Linked by a plugin 2 times, downloaded 1 time by link"},
 		{FileLinkCounts{Links: 1, Downloads: 1}, "Linked by a plugin 1 time, downloaded 1 time by link"},
 	} {
-		if got := fileLinkNote(c.in); got != c.want {
+		if got := fileLinkNote(adminEnglish(), c.in); got != c.want {
 			t.Errorf("fileLinkNote(%+v) = %q, want %q", c.in, got, c.want)
 		}
 	}

@@ -106,6 +106,28 @@ func (a *Admin) renderFormSettings(w http.ResponseWriter, r *http.Request, f *fo
 	a.Render(w, r, http.StatusOK, "forms/settings", v)
 }
 
+// Admin text of the Submissions tab.
+var (
+	msgFormsSubWrongForm = i18n.AM("admin.forms.sub_wrong_form", "That submission does not belong to this form.")
+	msgFormsSubsLoadFail = i18n.AM("admin.forms.subs_load_fail", "The submissions could not be loaded.")
+	msgFormsSubsCaption  = i18n.AM("admin.forms.subs_caption", "Submissions of {name}")
+	msgFormsMarkRead     = i18n.AM("admin.forms.mark_read", "Mark read")
+	msgFormsMarkSpam     = i18n.AM("admin.forms.mark_spam", "Mark as spam")
+
+	msgFormsSubsEmptyTitle   = i18n.AM("admin.forms.subs_empty_title", "No submissions")
+	msgFormsSubsEmptyBody    = i18n.AM("admin.forms.subs_empty_body", "Submissions appear here when visitors send this form.")
+	msgFormsSubsNoMatchTitle = i18n.AM("admin.forms.subs_nomatch_title", "No submissions match")
+	msgFormsSubsNoMatchBody  = i18n.AM("admin.forms.subs_nomatch_body", "Try a different word or status.")
+	msgFormsClearFilters     = i18n.AM("admin.forms.clear_filters", "Clear filters")
+
+	msgFormsFilterStatus = i18n.AM("admin.forms.filter_status", "Status")
+	msgFormsFilterAll    = i18n.AM("admin.forms.filter_all", "All")
+	msgFormsFilterRead   = i18n.AM("admin.forms.filter_read", "Read")
+	msgFormsSubsTitle    = i18n.AM("admin.forms.subs_title", "Submissions: {name}")
+	msgFormsExportCSV    = i18n.AM("admin.forms.export_csv", "Export CSV")
+	msgFormsSubsSummary  = i18n.AP("admin.forms.subs_summary", "{n} submissions", "one", "{n} submission")
+)
+
 // submissionSearchMax is the longest search text the Submissions tab and its
 // export use, in characters.
 const submissionSearchMax = 100
@@ -170,11 +192,11 @@ func (a *Admin) openSubmission(w http.ResponseWriter, r *http.Request, fs FormSt
 	}
 	if err != nil {
 		a.logger().Error("get submission failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubLoadFail)
 		return nil, false
 	}
 	if s.FormID != f.ID {
-		a.ErrorBack(w, r, http.StatusNotFound, "Submission not found", "That submission does not belong to this form.", a.tabURL(f.ID, "", "", 1, ""), "Back to submissions")
+		a.errorBackT(w, r, http.StatusNotFound, msgFormsSubNotFound, msgFormsSubWrongForm, a.tabURL(f.ID, "", "", 1, ""), msgFormsBackSubmissions)
 		return nil, false
 	}
 	// A prerender or prefetch is a GET nobody made on purpose: it must not
@@ -191,6 +213,7 @@ func (a *Admin) openSubmission(w http.ResponseWriter, r *http.Request, fs FormSt
 }
 
 func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *form.Form) {
+	l := a.requestLocalizer(r)
 	ctx := r.Context()
 	fs := a.deps.Growth.Forms
 	q, status := submissionSearch(r), submissionStatusParam(r)
@@ -205,7 +228,7 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 	subs, total, err := fs.ListSubmissions(ctx, f.ID, &form.ListSubmissionsParams{Status: status, Search: q, Limit: submissionsPerPage, Offset: (page - 1) * submissionsPerPage})
 	if err != nil {
 		a.logger().Error("list submissions failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submissions could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubsLoadFail)
 		return
 	}
 	id := f.ID.String()
@@ -221,22 +244,22 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 	}
 	now := analyticsNow()
 	t := ui.Table{
-		ID: "submissions", Caption: "Submissions of " + f.Name, BaseURL: base, CSRF: csrfToken(ctx),
-		Columns: submissionsTabColumns(f),
-		Bulk: []ui.BulkAction{{Label: "Mark read", Action: bulk, Value: "read"}, {Label: "Mark as spam", Action: bulk, Value: "spam"},
-			{Label: "Delete", Action: bulk, Value: "delete", Danger: true}},
+		ID: "submissions", Caption: l.T(msgFormsSubsCaption, i18n.A("name", f.Name)), BaseURL: base, CSRF: csrfToken(ctx),
+		Columns: submissionsTabColumns(l, f),
+		Bulk: []ui.BulkAction{{Label: l.T(msgFormsMarkRead), Action: bulk, Value: "read"}, {Label: l.T(msgFormsMarkSpam), Action: bulk, Value: "spam"},
+			{Label: l.T(msgCommonDelete), Action: bulk, Value: "delete", Danger: true}},
 		BulkURL: bulk,
 		Page:    ui.Pagination{Page: page, PerPage: submissionsPerPage, Total: total, BaseURL: base, Query: query},
-		Empty:   ui.Empty{Icon: "inbox", Title: "No submissions", Body: "Submissions appear here when visitors send this form."},
+		Empty:   ui.Empty{Icon: "inbox", Title: l.T(msgFormsSubsEmptyTitle), Body: l.T(msgFormsSubsEmptyBody)},
 	}
 	if q != "" || status != "" {
-		t.Empty = ui.Empty{Icon: "search", Title: "No submissions match", Body: "Try a different word or status.", Actions: []ui.Button{{Label: "Clear filters", Href: base}}}
+		t.Empty = ui.Empty{Icon: "search", Title: l.T(msgFormsSubsNoMatchTitle), Body: l.T(msgFormsSubsNoMatchBody), Actions: []ui.Button{{Label: l.T(msgFormsClearFilters), Href: base}}}
 	}
 	ids := make([]string, len(subs))
 	loc := a.siteLocation(ctx)
 	for i, s := range subs {
 		ids[i] = s.ID.String()
-		row := submissionsTabRow(f, s, now, loc, a.tabURL(f.ID, q, status, page, ids[i]))
+		row := submissionsTabRow(l, f, s, now, loc, a.tabURL(f.ID, q, status, page, ids[i]))
 		if open != nil && s.ID == open.ID {
 			row.Attrs["aria-selected"] = "true"
 		}
@@ -276,7 +299,7 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 		html, err := a.RenderPartial("hm/formssubdrawer", drawer)
 		if err != nil {
 			a.logger().Error("submission drawer failed", "err", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			a.httpErrorT(w, r, http.StatusInternalServerError, msgErrInternal)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -287,11 +310,11 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 	stats, tracker, err := a.submissionsTabOverview(ctx, fs, f)
 	if err != nil {
 		a.logger().Error("submission overview failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submissions could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubsLoadFail)
 		return
 	}
-	filter := ui.Segmented{Mode: "radio", Label: "Status", Name: "status"}
-	for _, o := range []ui.Option{{Value: "", Label: "All"}, {Value: form.SubmissionStatusNew, Label: "Unread"}, {Value: form.SubmissionStatusRead, Label: "Read"}, {Value: form.SubmissionStatusSpam, Label: "Spam"}} {
+	filter := ui.Segmented{Mode: "radio", Label: l.T(msgFormsFilterStatus), Name: "status"}
+	for _, o := range []ui.Option{{Value: "", Label: l.T(msgFormsFilterAll)}, {Value: form.SubmissionStatusNew, Label: l.T(msgFormsUnread)}, {Value: form.SubmissionStatusRead, Label: l.T(msgFormsFilterRead)}, {Value: form.SubmissionStatusSpam, Label: l.T(msgFormsSpam)}} {
 		filter.Items = append(filter.Items, ui.SegmentedItem{Label: o.Label, Value: o.Value, Pressed: o.Value == status})
 	}
 	exportQ := formQ
@@ -302,14 +325,14 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 		exportQ += "&q=" + url.QueryEscape(q)
 	}
 	exportURL := a.adminPath + "/forms/submissions/export.csv" + exportQ
-	v := a.NewView(w, r, "Submissions: "+f.Name)
-	v.Crumbs = []Crumb{{Label: "Forms", Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + id}, {Label: "Submissions"}}
+	v := a.newViewT(w, r, msgFormsSubsTitle, i18n.A("name", f.Name))
+	v.Crumbs = []Crumb{{Label: v.T(msgFormsTitle), Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + id}, {Label: v.T(msgFormsSubmissions)}}
 	v.Width = "wide"
 	v.Data = submissionsTabData{
 		formDesignData: formDesignData{ID: id, Name: f.Name, Slug: f.Slug, Status: f.Status, Tabs: a.formDesignTabs(ctx, id, "submissions")},
 		Stats:          stats, Tracker: tracker, Filter: filter, Q: q, Status: status, ExportURL: exportURL,
-		Actions: []ui.Button{{Label: "Export CSV", Href: exportURL, Icon: "copy", Attrs: map[string]string{"id": "ss-export"}}},
-		Summary: fmtNum(int64(total)) + " " + plural(total, "submission", "submissions"),
+		Actions: []ui.Button{{Label: v.T(msgFormsExportCSV), Href: exportURL, Icon: "copy", Attrs: map[string]string{"id": "ss-export"}}},
+		Summary: l.Plural(msgFormsSubsSummary, total, i18n.A("n", fmtNum(int64(total)))),
 		Table:   t, Drawer: drawer,
 	}
 	a.Render(w, r, http.StatusOK, "forms/submissionstab", v)

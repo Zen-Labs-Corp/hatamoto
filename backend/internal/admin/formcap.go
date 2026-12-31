@@ -35,7 +35,7 @@ func (a *Admin) limitFormBody(next http.Handler) http.Handler {
 		default:
 			if !a.ownBodyLimit(r.URL.Path) {
 				if r.ContentLength > maxFormBody {
-					http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+					a.httpErrorT(w, r, http.StatusRequestEntityTooLarge, msgErrBodyTooLarge)
 					return
 				}
 				r.Body = http.MaxBytesReader(w, r.Body, maxFormBody)

@@ -27,7 +27,13 @@ const pdfBody = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 // is stored. The path of the download route is returned.
 func fileRig(t *testing.T) (g *rig, fm *form.Form, sub *form.FormSubmission, store *form.FileStore, path string) {
 	t.Helper()
-	store, err := form.NewFileStore(t.TempDir())
+	return fileRigAt(t, t.TempDir())
+}
+
+// fileRigAt is fileRig with the file store rooted at dir.
+func fileRigAt(t *testing.T, dir string) (g *rig, fm *form.Form, sub *form.FormSubmission, store *form.FileStore, path string) {
+	t.Helper()
+	store, err := form.NewFileStore(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,16 +9,18 @@ import (
 )
 
 var (
-	msgErrBackAdmin    = i18n.AM("admin.error.back_admin", "Back to the admin")
-	msgErrGoSignIn     = i18n.AM("admin.error.go_sign_in", "Go to sign in")
-	msgErrTryAgain     = i18n.AM("admin.error.try_again", "Try again")
-	msgErrSomething    = i18n.AM("admin.error.something_wrong", "Something went wrong")
-	msgErrNotFound     = i18n.AM("admin.error.not_found", "Page not found")
-	msgErrNoAddress    = i18n.AM("admin.error.no_address", "That address does not exist in the admin.")
-	msgErrNotAllowed   = i18n.AM("admin.error.not_allowed", "Not allowed")
-	msgErrRoleDenied   = i18n.AM("admin.error.role_denied", "Your role does not have access to this page.")
-	msgErrInternal     = i18n.AM("admin.error.internal", "internal error")
-	msgErrNotAvailable = i18n.AM("admin.error.not_available", "Not available")
+	msgErrBackAdmin     = i18n.AM("admin.error.back_admin", "Back to the admin")
+	msgErrGoSignIn      = i18n.AM("admin.error.go_sign_in", "Go to sign in")
+	msgErrTryAgain      = i18n.AM("admin.error.try_again", "Try again")
+	msgErrSomething     = i18n.AM("admin.error.something_wrong", "Something went wrong")
+	msgErrNotFound      = i18n.AM("admin.error.not_found", "Page not found")
+	msgErrNoAddress     = i18n.AM("admin.error.no_address", "That address does not exist in the admin.")
+	msgErrNotAllowed    = i18n.AM("admin.error.not_allowed", "Not allowed")
+	msgErrRoleDenied    = i18n.AM("admin.error.role_denied", "Your role does not have access to this page.")
+	msgErrInternal      = i18n.AM("admin.error.internal", "internal error")
+	msgErrNotAvailable  = i18n.AM("admin.error.not_available", "Not available")
+	msgErrNotFoundShort = i18n.AM("admin.error.not_found_short", "Not found")
+	msgErrBodyTooLarge  = i18n.AM("admin.error.body_too_large", "request body too large")
 )
 
 // errorData feeds the full-page error: Code and Icon draw the status on hm/empty, Actions are
