@@ -68,6 +68,14 @@ Deleted entries and media files wait in Trash for the retention period, 30 days 
    bin/hatamoto update pin v1.4
    ```
 
+### Restore a backup from the admin
+
+To put the site back to an earlier backup, use **Settings > Backups**. Open the row menu of a backup, choose **Restore...** and sign in again if asked. You need to be an owner. Type the site name to confirm.
+
+The server takes a fresh backup first, so the state you leave is kept. The site is then unavailable for a short time. It comes back only when its health checks pass; otherwise it returns to the state before the restore.
+
+The restore is refused when the site does not run under the supervisor, when the supervisor has no `HATAMOTO_RESTORE_ADMIN_URL`, when the backup comes from another version, and when media lives in object storage. The page names the reason. See [Restore a backup](restore-a-backup.md) for the steps and what to check afterwards.
+
 ### If the site will not start at all
 
 1. This is rare: the supervisor itself is broken, or the disk is full. Point the `current` link back at the previous release and restart. As the service user:
