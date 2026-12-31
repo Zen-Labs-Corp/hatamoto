@@ -27,11 +27,12 @@ func TestFoldSplits(t *testing.T) {
 	base := time.Date(2026, 3, 1, 12, 0, 10, 0, time.UTC)
 	a, b := uuid.New(), uuid.New()
 	cases := map[string][]event{
-		"kind":  {{id: 2, kind: KindMenu, verb: VerbChanged, at: base}, {id: 1, kind: KindMenuItem, verb: VerbChanged, at: base}},
-		"verb":  {{id: 2, kind: KindMenu, verb: VerbAdded, at: base}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base}},
-		"actor": {{id: 2, kind: KindMenu, verb: VerbChanged, at: base, actor: &a}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base, actor: &b}},
-		"nil":   {{id: 2, kind: KindMenu, verb: VerbChanged, at: base, actor: &a}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base}},
-		"gap":   {{id: 2, kind: KindMenu, verb: VerbChanged, at: base}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base.Add(-3 * time.Second)}},
+		"kind":   {{id: 2, kind: KindMenu, verb: VerbChanged, at: base}, {id: 1, kind: KindMenuItem, verb: VerbChanged, at: base}},
+		"verb":   {{id: 2, kind: KindMenu, verb: VerbAdded, at: base}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base}},
+		"actor":  {{id: 2, kind: KindMenu, verb: VerbChanged, at: base, actor: &a}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base, actor: &b}},
+		"nil":    {{id: 2, kind: KindMenu, verb: VerbChanged, at: base, actor: &a}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base}},
+		"parent": {{id: 2, kind: KindMenuItem, verb: VerbChanged, at: base, parent: "a"}, {id: 1, kind: KindMenuItem, verb: VerbChanged, at: base, parent: "b"}},
+		"gap":    {{id: 2, kind: KindMenu, verb: VerbChanged, at: base}, {id: 1, kind: KindMenu, verb: VerbChanged, at: base.Add(-3 * time.Second)}},
 	}
 	for name, evs := range cases {
 		if got, _ := fold(evs, 10); len(got) != 2 {

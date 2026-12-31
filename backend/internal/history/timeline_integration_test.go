@@ -307,3 +307,82 @@ func TestAdjacentLegacyRemovalsStandAlone(t *testing.T) {
 		t.Fatalf("legacy prev from the later removal: %v (want %v) %v", prev, lo, err)
 	}
 }
+
+func TestTimelineObjectFiltersOneTerm(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+
+	a, b := uuid.New(), uuid.New()
+	pre := uuid.NewString()[:8]
+	forgetHistory(t, db, KindTerm, a.String())
+	forgetHistory(t, db, KindTerm, b.String())
+	t.Cleanup(func() { mustExec(t, db, `DELETE FROM hatamoto_terms WHERE id = ANY($1)`, []uuid.UUID{a, b}) })
+
+	t0 := mark(t, db)
+	mustExec(t, db, `INSERT INTO hatamoto_terms (id, kind, slug, name) VALUES ($1, 'tag', $2, 'A')`, a, "a-"+pre)
+	mustExec(t, db, `INSERT INTO hatamoto_terms (id, kind, slug, name) VALUES ($1, 'tag', $2, 'B')`, b, "b-"+pre)
+	mark(t, db)
+	mustExec(t, db, `UPDATE hatamoto_terms SET name = 'A2' WHERE id = $1`, a)
+	t1 := mark(t, db)
+
+	page, err := s.Timeline(ctx, TimelineQuery{Kinds: []Kind{KindTerm}, Object: a.String(), From: t0, To: t1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Changes) != 2 {
+		t.Fatalf("want 2 changes for term a, got %+v", page.Changes)
+	}
+	for _, c := range page.Changes {
+		if c.ObjectID != a.String() || c.Parent != "" {
+			t.Fatalf("unexpected change %+v", c)
+		}
+	}
+}
+
+func TestTimelineParentOnMenuItems(t *testing.T) {
+	db := newHistoryDB(t)
+	ctx := context.Background()
+	s := NewStore(db)
+
+	m1, m2, i1, i2 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	pre := uuid.NewString()[:8]
+	forgetHistory(t, db, KindMenu, m1.String())
+	forgetHistory(t, db, KindMenu, m2.String())
+	forgetHistory(t, db, KindMenuItem, i1.String())
+	forgetHistory(t, db, KindMenuItem, i2.String())
+	t.Cleanup(func() { mustExec(t, db, `DELETE FROM hatamoto_menus WHERE id = ANY($1)`, []uuid.UUID{m1, m2}) })
+	mustExec(t, db, `INSERT INTO hatamoto_menus (id, name, slug) VALUES ($1, 'one', $2), ($3, 'two', $4)`, m1, "m1-"+pre, m2, "m2-"+pre)
+
+	t0 := mark(t, db)
+	// Back to back, same transaction clock: two menus must not fold into one change.
+	mustExec(t, db, `INSERT INTO hatamoto_menu_items (id, menu_id, label, link_type, url) VALUES ($1, $2, 'x', 'external', '/x')`, i1, m1)
+	mustExec(t, db, `INSERT INTO hatamoto_menu_items (id, menu_id, label, link_type, url) VALUES ($1, $2, 'y', 'external', '/y')`, i2, m2)
+	t1 := mark(t, db)
+
+	all, err := s.Timeline(ctx, TimelineQuery{Kinds: []Kind{KindMenuItem}, From: t0, To: t1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all.Changes) != 2 {
+		t.Fatalf("items of two menus folded: %+v", all.Changes)
+	}
+
+	page, err := s.Timeline(ctx, TimelineQuery{Kinds: []Kind{KindMenu, KindMenuItem}, Object: m1.String(), From: t0, To: t1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Changes) != 1 || page.Changes[0].Kind != KindMenuItem || page.Changes[0].Parent != m1.String() {
+		t.Fatalf("menu filter: %+v", page.Changes)
+	}
+
+	mustExec(t, db, `DELETE FROM hatamoto_menu_items WHERE id = $1`, i1)
+	t2 := mark(t, db)
+	rm, err := s.Timeline(ctx, TimelineQuery{Kinds: []Kind{KindMenuItem}, Object: m1.String(), From: t1, To: t2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rm.Changes) != 1 || rm.Changes[0].Verb != VerbRemoved || rm.Changes[0].Parent != m1.String() {
+		t.Fatalf("removal parent: %+v", rm.Changes)
+	}
+}
