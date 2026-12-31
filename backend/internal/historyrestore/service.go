@@ -27,6 +27,8 @@ type Service struct {
 	DB       *database.DB
 	Theme    ThemeInfo
 	Entities EntityExists
+	Schemas  SchemaRestorer
+	Media    MediaRestorer
 }
 
 // plannerFor returns the planner of a kind, nil when the kind has none.
@@ -42,6 +44,10 @@ func (s *Service) plannerFor(k history.Kind) planner {
 		return sitePlanner{}
 	case history.KindThemeSettings:
 		return themePlanner{}
+	case history.KindEntitySchema:
+		return schemaPlanner{}
+	case history.KindMediaMeta:
+		return mediaPlanner{}
 	}
 	return nil
 }

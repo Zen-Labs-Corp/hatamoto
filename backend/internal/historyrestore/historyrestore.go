@@ -69,6 +69,7 @@ type Preview struct {
 
 	scope  conflictScope
 	newest int64 // the newest history id the conflict scan saw
+	direct directWrite
 }
 
 // Request is a confirmed restore.
