@@ -48,7 +48,7 @@ func TestMenuOpsParity(t *testing.T) {
 		for _, r := range tc.Rows {
 			rows = append(rows, menuRow{Label: r[0].(string), Depth: int(r[1].(float64))})
 		}
-		got, _ := applyMenuOp(adminEnglish, rows, tc.Op, "", tc.Target)
+		got, _ := applyMenuOp(adminEnglish(), rows, tc.Op, "", tc.Target)
 		if g := pairs(got); !reflect.DeepEqual(g, tc.Want) {
 			t.Errorf("%s: %s got %v, want %v", tc.Name, tc.Op, g, tc.Want)
 		}
