@@ -2668,6 +2668,10 @@
       "text": "open"
     },
     {
+      "id": "admin.comments.new_comments",
+      "text": "New comments"
+    },
+    {
       "id": "admin.comments.not_found",
       "text": "Comment not found"
     },
