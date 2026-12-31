@@ -186,11 +186,13 @@ type saveProblem struct {
 }
 
 // saveProblemOf phrases a refusal of the shared save as the builder shows it:
-// the messages of the document rules are sentences.
-func saveProblemOf(p *entity.DocProblem) *saveProblem {
+// the messages of the document rules are sentences. phrased is a problem the
+// admin worded itself from its pack (the SEO checks): it is shown as written.
+func saveProblemOf(p, phrased *entity.DocProblem) *saveProblem {
 	msg := p.Msg
-	switch p.Code {
-	case "invalid_page_doc", "invalid", "invalid_canonical", "ref_cycle":
+	switch {
+	case p == phrased:
+	case p.Code == "invalid_page_doc", p.Code == "invalid", p.Code == "invalid_canonical", p.Code == "ref_cycle":
 		msg = sentence(msg)
 	}
 	return &saveProblem{p.Status, p.Code, msg, 0}
@@ -251,6 +253,7 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		}
 	}
 	isPage := false
+	var seoProb *entity.DocProblem
 	// The rules and the write are the shared builder save; the admin adds its
 	// own gates around them, in the order the builder has always reported them.
 	res, prob, err := entity.SaveBuilderDoc(ctx, c.Entities, actor, e, doc, entity.SaveOpts{
@@ -268,6 +271,7 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		BeforeWrite: func() *entity.DocProblem {
 			if seo != nil && isPage {
 				if p := seo.check(l, seoFrom(attrsMap(e.Attributes)).Canonical); p != nil {
+					seoProb = p
 					return p
 				}
 			}
@@ -294,7 +298,7 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		},
 	})
 	if prob != nil {
-		return nil, saveProblemOf(prob)
+		return nil, saveProblemOf(prob, seoProb)
 	}
 	if err != nil {
 		var vc *entity.VersionConflictError

@@ -456,6 +456,23 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 		}
 	})
 
+	// A pack text the admin phrased (the SEO checks) is shown as the translator
+	// wrote it: no full stop is added after a non-ASCII stop.
+	t.Run("phrased problem keeps its stop", func(t *testing.T) {
+		t.Parallel()
+		for _, stop := range []string{"。", "؟", "।"} {
+			msg := "SEO" + stop
+			p := &entity.DocProblem{Status: 422, Code: "invalid", Msg: msg}
+			if got := saveProblemOf(p, p).Msg; got != msg {
+				t.Errorf("phrased %q became %q", msg, got)
+			}
+			q := &entity.DocProblem{Status: 422, Code: "invalid", Msg: msg}
+			if got := saveProblemOf(q, p).Msg; got != msg+"." {
+				t.Errorf("entity text %q became %q, want a stop added", msg, got)
+			}
+		}
+	})
+
 	t.Run("replies", func(t *testing.T) {
 		t.Parallel()
 		r := newSaveRig(t)
@@ -474,8 +491,8 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 		check("too large", `{"doc":"`+strings.Repeat("x", builderSaveMaxBody)+`"}`, r.page, 413, P("This page is too large to save."))
 		check("bad body", `{`, r.page, 400, P("Invalid request body."))
 		check("unknown op", saveBody(1, saveDoc, "nope", ""), r.page, 400, P("Unknown save operation."))
-		check("seo title", saveBody(1, saveDoc, "save", `,"seo":{"title":"`+strings.Repeat("x", 256)+`"}`), r.page, 422, sentence(P("Use at most 255 characters for the SEO title.")))
-		check("seo canonical", saveBody(1, saveDoc, "save", `,"seo":{"canonical":"nope"}`), r.page, 422, sentence(P("The canonical address must be a full http(s) address or start with /.")))
+		check("seo title", saveBody(1, saveDoc, "save", `,"seo":{"title":"`+strings.Repeat("x", 256)+`"}`), r.page, 422, P("Use at most 255 characters for the SEO title."))
+		check("seo canonical", saveBody(1, saveDoc, "save", `,"seo":{"canonical":"nope"}`), r.page, 422, P("The canonical address must be a full http(s) address or start with /."))
 		check("title too long", saveBody(1, saveDoc, "publish", `,"name":"`+strings.Repeat("x", 256)+`"`), r.page, 422, P("Use at most 255 characters for the title."))
 
 		const lightbox = `{"v":2,"nodes":[{"id":"i1","t":"image","p":{"src":"/media/a.jpg","lightbox":true,"alt":""}}]}`
