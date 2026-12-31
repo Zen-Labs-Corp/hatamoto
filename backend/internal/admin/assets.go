@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -45,6 +46,28 @@ type asset struct {
 	etag string
 	fsys fs.FS
 	name string
+}
+
+// open returns a reader over the content of a and its close func. An embedded
+// file is an io.ReadSeeker over the binary's own data, so serving it copies
+// nothing, and a 304 or HEAD reads none of it.
+func (a asset) open() (io.ReadSeeker, func(), error) {
+	if a.body != nil {
+		return bytes.NewReader(a.body), func() {}, nil
+	}
+	f, err := a.fsys.Open(a.name)
+	if err != nil {
+		return nil, nil, err
+	}
+	if rs, ok := f.(io.ReadSeeker); ok {
+		return rs, func() { _ = f.Close() }, nil
+	}
+	_ = f.Close()
+	b, err := fs.ReadFile(a.fsys, a.name)
+	if err != nil {
+		return nil, nil, err
+	}
+	return bytes.NewReader(b), func() {}, nil
 }
 
 // bytes returns the content of a.
@@ -386,14 +409,15 @@ func (a *Assets) Handler() http.Handler {
 		if ct == "" {
 			ct = "application/octet-stream"
 		}
-		h.Set("Content-Type", ct)
-		h.Set("Cache-Control", "public, max-age=31536000, immutable")
-		body, err := f.bytes()
+		body, closeBody, err := f.open()
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			return
 		}
+		defer closeBody()
+		h.Set("Content-Type", ct)
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 		h.Set("ETag", f.etag)
-		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
+		http.ServeContent(w, r, name, time.Time{}, body)
 	})
 }
