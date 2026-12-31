@@ -100,6 +100,12 @@ func (s *sup) switchTo(ctx context.Context) error {
 // with backoff; the third boot-window crash fails the gate, as does any failed
 // check. nil means healthy.
 func (s *sup) probation(ctx context.Context, target string) error {
+	return s.probationWith(ctx, target, false)
+}
+
+// probationWith is probation; staleBaseline ignores the stored smoke baseline whatever its age, for a gate
+// that runs on data the baseline was not recorded against.
+func (s *sup) probationWith(ctx context.Context, target string, staleBaseline bool) error {
 	choice := Choice{Name: target, Reason: "switch target"}
 	if target == RunBootstrap {
 		choice.Bootstrap = true
@@ -121,7 +127,7 @@ func (s *sup) probation(ctx context.Context, target string) error {
 			SmokePoll:         s.cfg.SmokePoll,
 			KnownPluginErrors: s.st.PluginErrors,
 			Baseline:          s.st.SmokeBaseline,
-			StaleBaseline:     time.Since(s.st.BaselineAt) > baselineMaxAge,
+			StaleBaseline:     staleBaseline || time.Since(s.st.BaselineAt) > baselineMaxAge,
 			RenderBaseline:    s.st.RenderBaseline,
 			BootFaultBaseline: s.st.BootFaultBaseline,
 		}

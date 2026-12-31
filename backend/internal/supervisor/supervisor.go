@@ -147,6 +147,9 @@ func (s *sup) loop(ctx context.Context) error {
 	if s.writable {
 		s.gateOfflineApply()
 	}
+	if s.writable {
+		s.recoverRestore()
+	}
 	if s.writable && s.st.Pending != nil {
 		if err := s.switchTo(ctx); errors.Is(err, errStopped) {
 			return nil
@@ -178,6 +181,12 @@ func (s *sup) loop(ctx context.Context) error {
 				continue
 			}
 			if s.st.Pending == nil {
+				if job, err := LoadRestoreJob(s.layout.RestorePath()); err == nil && job != nil && job.Phase == RestoreRequested {
+					if err := s.runRestore(ctx); errors.Is(err, errStopped) {
+						return nil
+					}
+					continue
+				}
 				s.log.Info("hup: nothing pending", "event", "switch")
 				continue
 			}
@@ -377,7 +386,11 @@ func (s *sup) startChild(c Choice) {
 	if env == nil {
 		env = os.Environ()
 	}
-	p, err := s.cfg.launch(s.binaryPath(c), ChildEnv(env, s.cfg.Data, addr, s.token))
+	childEnv := ChildEnv(env, s.cfg.Data, addr, s.token)
+	if s.restoreEnabled() {
+		childEnv = append(childEnv, EnvRestoreReady+"=1")
+	}
+	p, err := s.cfg.launch(s.binaryPath(c), childEnv)
 	s.childName, s.childStart = c.Name, time.Now()
 	if err != nil {
 		s.log.Warn("child failed to launch", "event", "start", "version", c.Name, "err", err)
