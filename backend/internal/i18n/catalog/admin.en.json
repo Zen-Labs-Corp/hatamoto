@@ -4200,6 +4200,10 @@
       "text": "Entity sections"
     },
     {
+      "id": "admin.entities.seo_changed",
+      "text": "The entry changed while saving. Try again."
+    },
+    {
       "id": "admin.entities.share_hint",
       "text": "Make a link to this draft"
     },
@@ -16830,6 +16834,70 @@
       "text": "The phrase this {noun} should rank for. The checks below look for it."
     },
     {
+      "id": "admin.seo.list_conflict",
+      "text": "Changed elsewhere: {fields}. Review the current value."
+    },
+    {
+      "id": "admin.seo.list_description_cut",
+      "text": "Description may be cut off in results."
+    },
+    {
+      "id": "admin.seo.list_description_for",
+      "text": "SEO description for {name}"
+    },
+    {
+      "id": "admin.seo.list_description_longer",
+      "text": "Description could be longer."
+    },
+    {
+      "id": "admin.seo.list_description_max",
+      "text": "Use at most {n} characters for the SEO description."
+    },
+    {
+      "id": "admin.seo.list_description_short",
+      "text": "Description is too short."
+    },
+    {
+      "id": "admin.seo.list_keyword",
+      "text": "Keyword"
+    },
+    {
+      "id": "admin.seo.list_keyword_for",
+      "text": "Focus keyword for {name}"
+    },
+    {
+      "id": "admin.seo.list_noindex",
+      "text": "Noindex"
+    },
+    {
+      "id": "admin.seo.list_noindex_for",
+      "text": "Noindex for {name}"
+    },
+    {
+      "id": "admin.seo.list_saved",
+      "text": "Saved SEO for {name}."
+    },
+    {
+      "id": "admin.seo.list_title_cut",
+      "text": "Title may be cut off in results."
+    },
+    {
+      "id": "admin.seo.list_title_for",
+      "text": "SEO title for {name}"
+    },
+    {
+      "id": "admin.seo.list_title_longer",
+      "text": "Title could be longer."
+    },
+    {
+      "id": "admin.seo.list_title_max",
+      "text": "Use at most {n} characters for the SEO title."
+    },
+    {
+      "id": "admin.seo.list_title_short",
+      "text": "Title is too short."
+    },
+    {
       "id": "admin.seo.llms",
       "text": "Include in /llms.txt"
     },
@@ -18165,6 +18233,18 @@
     {
       "id": "admin.taxonomies.search_appearance",
       "text": "Search appearance"
+    },
+    {
+      "id": "admin.taxonomies.seo_caption",
+      "text": "SEO of terms of kind {kind}"
+    },
+    {
+      "id": "admin.taxonomies.seo_field_error",
+      "text": "{reason}."
+    },
+    {
+      "id": "admin.taxonomies.seo_save_fail",
+      "text": "The SEO values could not be saved."
     },
     {
       "id": "admin.taxonomies.set_locale_first",

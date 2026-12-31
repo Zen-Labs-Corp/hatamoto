@@ -470,7 +470,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 380,
+      "total": 379,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -500,8 +500,7 @@
         "secretbanner.html": 3,
         "sharepreview.html": 12,
         "stat.html": 4,
-        "steps.html": 3,
-        "table.html": 1
+        "steps.html": 3
       }
     }
   }

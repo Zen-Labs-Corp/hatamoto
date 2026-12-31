@@ -195,6 +195,12 @@ func adminLocalizerOf(v any) i18n.Localizer {
 		if p != nil {
 			return orEnglish(p.L)
 		}
+	case ui.EditCell:
+		return orEnglish(p.L)
+	case *ui.EditCell:
+		if p != nil {
+			return orEnglish(p.L)
+		}
 	case ui.DataTable:
 		return orEnglish(p.L)
 	case *ui.DataTable:

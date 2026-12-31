@@ -90,9 +90,10 @@ type Cell struct {
 // last cell instead: the row form itself with its save state and a Save button.
 type EditCell struct {
 	Name, Value, Orig, Placeholder string
-	Label                          string // the accessible name, e.g. "SEO title for About"
-	Control                        string // "text" | "textarea" | "switch" | "save"
-	Max                            int    // counter limit; used with Count
+	Label                          string         // the accessible name, e.g. "SEO title for About"
+	L                              i18n.Localizer // Control "save" only: the language of the Save button; zero = English
+	Control                        string         // "text" | "textarea" | "switch" | "save"
+	Max                            int            // counter limit; used with Count
 	Count                          *EditCount
 	Error                          string // the field's error, shown under the control
 	Form                           string // id of the row form the control belongs to

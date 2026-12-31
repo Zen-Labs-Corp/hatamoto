@@ -275,7 +275,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	t.Rows = pinFirst(t.Rows, t.CreatedID)
 	d.Table = t
 	if view == seoView {
-		d.Table = a.termsSEOTable(ctx, t, nodes, kind)
+		d.Table = a.termsSEOTable(ctx, l, t, nodes, kind)
 	}
 	a.markTable(r, &d.Table, marks)
 	d.Form = termFormOptions(l, nodes, kinds, kind, termForm{})

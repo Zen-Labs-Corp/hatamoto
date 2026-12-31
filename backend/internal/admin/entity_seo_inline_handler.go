@@ -3,15 +3,37 @@ package admin
 import (
 	"encoding/json/jsontext"
 	"errors"
-	"fmt"
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
+)
+
+// Admin text of the inline SEO views of the content and term lists.
+var (
+	msgSEOListKeyword          = i18n.AM("admin.seo.list_keyword", "Keyword")
+	msgSEOListNoindex          = i18n.AM("admin.seo.list_noindex", "Noindex")
+	msgSEOListTitleFor         = i18n.AM("admin.seo.list_title_for", "SEO title for {name}")
+	msgSEOListDescriptionFor   = i18n.AM("admin.seo.list_description_for", "SEO description for {name}")
+	msgSEOListKeywordFor       = i18n.AM("admin.seo.list_keyword_for", "Focus keyword for {name}")
+	msgSEOListNoindexFor       = i18n.AM("admin.seo.list_noindex_for", "Noindex for {name}")
+	msgSEOListTitleShort       = i18n.AM("admin.seo.list_title_short", "Title is too short.")
+	msgSEOListTitleLonger      = i18n.AM("admin.seo.list_title_longer", "Title could be longer.")
+	msgSEOListTitleCut         = i18n.AM("admin.seo.list_title_cut", "Title may be cut off in results.")
+	msgSEOListDescriptionShort = i18n.AM("admin.seo.list_description_short", "Description is too short.")
+	msgSEOListDescriptionLong  = i18n.AM("admin.seo.list_description_longer", "Description could be longer.")
+	msgSEOListDescriptionCut   = i18n.AM("admin.seo.list_description_cut", "Description may be cut off in results.")
+	msgSEOListTitleMax         = i18n.AM("admin.seo.list_title_max", "Use at most {n} characters for the SEO title.")
+	msgSEOListDescriptionMax   = i18n.AM("admin.seo.list_description_max", "Use at most {n} characters for the SEO description.")
+	msgSEOListSaved            = i18n.AM("admin.seo.list_saved", "Saved SEO for {name}.")
+	msgSEOListConflict         = i18n.AM("admin.seo.list_conflict", "Changed elsewhere: {fields}. Review the current value.")
+	msgEntitiesSEOChanged      = i18n.AM("admin.entities.seo_changed", "The entry changed while saving. Try again.")
 )
 
 // seoSaveTries is how often the inline save re-reads and re-applies after another
@@ -38,28 +60,38 @@ type seoInlineReply struct {
 
 // seoCounter measures a typed title or description against the limits the SEO
 // panel uses. An empty value is not a problem here: the template fills it in.
-func seoCounter(field, text string) seoCount {
+func seoCounter(l i18n.Localizer, field, text string) seoCount {
 	n := utf8.RuneCountInString(strings.TrimSpace(text))
 	c := seoCount{Len: n, Status: checkPass}
 	lo, mid, hi := 30, 50, 60
-	noun := "Title"
+	short, longer, cut := msgSEOListTitleShort, msgSEOListTitleLonger, msgSEOListTitleCut
 	if field == seoFieldDescription {
-		lo, mid, hi, noun = 60, 120, 160, "Description"
+		lo, mid, hi = 60, 120, 160
+		short, longer, cut = msgSEOListDescriptionShort, msgSEOListDescriptionLong, msgSEOListDescriptionCut
 	}
 	switch {
 	case n == 0:
 	case n < lo:
-		c.Status, c.Msg = checkFail, fmt.Sprintf("%s is too short.", noun)
+		c.Status, c.Msg = checkFail, l.T(short)
 	case n < mid:
-		c.Status, c.Msg = checkWarn, fmt.Sprintf("%s could be longer.", noun)
+		c.Status, c.Msg = checkWarn, l.T(longer)
 	case n > hi:
-		c.Status, c.Msg = checkWarn, fmt.Sprintf("%s may be cut off in results.", noun)
+		c.Status, c.Msg = checkWarn, l.T(cut)
 	}
 	return c
 }
 
-func seoCounters(f seoFields) map[string]seoCount {
-	return map[string]seoCount{seoFieldTitle: seoCounter(seoFieldTitle, f.Title), seoFieldDescription: seoCounter(seoFieldDescription, f.Description)}
+func seoCounters(l i18n.Localizer, f seoFields) map[string]seoCount {
+	return map[string]seoCount{seoFieldTitle: seoCounter(l, seoFieldTitle, f.Title), seoFieldDescription: seoCounter(l, seoFieldDescription, f.Description)}
+}
+
+// seoLengthText is the refusal of a value over the field's limit.
+func seoLengthText(l i18n.Localizer, le *seoLengthError) string {
+	id := msgSEOListTitleMax
+	if le.Field == seoFieldDescription {
+		id = msgSEOListDescriptionMax
+	}
+	return l.T(id, i18n.A("n", strconv.Itoa(le.Max)))
 }
 
 // readSEOEdit decodes a posted row: the values and the loaded copies (orig_*).
@@ -92,6 +124,7 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := a.deps.Content
+	l := a.requestLocalizer(r)
 	ed := readSEOEdit(r)
 	back := backTo(r, a.adminPath+"/entities", a.adminPath+"/entities?view=seo")
 	reply := func(status int, v seoInlineReply) {
@@ -107,20 +140,20 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 		Redirect(w, r, back)
 	}
 	fail := func(status int, cur seoFields, msg string) {
-		reply(status, seoInlineReply{Status: "error", Message: msg, Values: cur, Counters: seoCounters(cur)})
+		reply(status, seoInlineReply{Status: "error", Message: msg, Values: cur, Counters: seoCounters(l, cur)})
 	}
 	for try := 0; try < seoSaveTries; try++ {
 		if try > 0 {
 			var err error
 			if e, err = c.Entities.GetEntity(r.Context(), e.ID); err != nil {
-				fail(http.StatusInternalServerError, seoFields{}, "The entry could not be loaded.")
+				fail(http.StatusInternalServerError, seoFields{}, l.T(msgEntitiesEntryLoadFail))
 				return
 			}
 		}
 		res, err := applySEOEdit(attrsMap(e.Attributes), ed, postEditorFor(sc))
 		var le *seoLengthError
 		if errors.As(err, &le) {
-			fail(http.StatusUnprocessableEntity, res.Current, sentence(le.Error()))
+			fail(http.StatusUnprocessableEntity, res.Current, seoLengthText(l, le))
 			return
 		}
 		if len(res.Changed) > 0 {
@@ -138,7 +171,7 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 			}
 			if errors.Is(err, entity.ErrSentForReview) {
 				cur := seoFieldsOf(attrsMap(e.Attributes))
-				reply(http.StatusOK, seoInlineReply{Status: "pending_review", Message: a.T(r, msgEntitiesReviewSent), Values: cur, Counters: seoCounters(cur)})
+				reply(http.StatusOK, seoInlineReply{Status: "pending_review", Message: a.T(r, msgEntitiesReviewSent), Values: cur, Counters: seoCounters(l, cur)})
 				return
 			}
 			if errors.Is(err, entity.ErrReviewPending) {
@@ -153,14 +186,14 @@ func (a *Admin) handleEntitySEOInline(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		out := seoInlineReply{Status: "saved", Values: res.Current, Counters: seoCounters(res.Current), Message: "Saved SEO for " + e.Name + "."}
+		out := seoInlineReply{Status: "saved", Values: res.Current, Counters: seoCounters(l, res.Current), Message: l.T(msgSEOListSaved, i18n.A("name", e.Name))}
 		status := http.StatusOK
 		if len(res.Conflicts) > 0 {
 			out.Status, out.Conflicts, status = "conflict", res.Conflicts, http.StatusConflict
-			out.Message = "Changed elsewhere: " + strings.Join(slices.Sorted(maps.Keys(res.Conflicts)), ", ") + ". Review the current value."
+			out.Message = l.T(msgSEOListConflict, i18n.A("fields", strings.Join(slices.Sorted(maps.Keys(res.Conflicts)), ", ")))
 		}
 		reply(status, out)
 		return
 	}
-	fail(http.StatusConflict, seoFieldsOf(attrsMap(e.Attributes)), "The entry changed while saving. Try again.")
+	fail(http.StatusConflict, seoFieldsOf(attrsMap(e.Attributes)), l.T(msgEntitiesSEOChanged))
 }
