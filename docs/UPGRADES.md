@@ -203,6 +203,18 @@ Setting the state alone leaves the items behind, and the engine deletes them whe
 
 An older binary cannot apply `site_settings` or `theme_settings` items, which hold settings saved on a branch. Merge or discard every branch that holds settings before you roll back.
 
+## Content trash and rollback
+
+The trash migration adds nullable columns, a table and indexes, and widens the `status` check of `hatamoto_entities` with `trashed`, so the previous binary runs on the schema. It does not know Trash. Its queries have no `status <> 'trashed'` guard, so after a rollback, or while old and new instances run side by side, its admin lists trashed entries under mangled slugs and an editor could publish one. Before you roll back past this release, empty Trash in the admin (restore or delete each entry), or run this in one transaction:
+
+```sql
+BEGIN;
+DELETE FROM hatamoto_entities WHERE status = 'trashed';
+COMMIT;
+```
+
+Media in Trash sits in its own table, so the older binary never sees it, but it stays out of the media library until restored. Restore it first if you want it back. The `down` step of the migration deletes trashed entries and the media in Trash and keeps the files on disk.
+
 ## Two-step sign-in and the JSON login
 
 A user who sets up a second factor must send `code` (an authenticator code or a recovery code) with the JSON login. Scripts that sign in with the password alone stop working for those users. API keys are unaffected. Rolling back to the previous binary signs everyone in with the password only.

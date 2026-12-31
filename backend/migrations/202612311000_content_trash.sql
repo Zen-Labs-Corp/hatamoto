@@ -4,7 +4,10 @@
 -- Widening the status check is a contract change for the schema linter: the previous binary
 -- never writes 'trashed'. Down purges the entries in Trash (what the previous binary would have
 -- done with a delete), then drops the media trash table, the setting and the new columns.
--- Rollback floor: unchanged.
+-- Rollback floor: unchanged, because the previous binary runs on the new schema. It does not
+-- tolerate trashed rows: it has no status <> 'trashed' guards, so it lists them in the admin under
+-- mangled slugs and an editor could publish one. Empty Trash before a rollback or a rolling deploy
+-- (see docs/UPGRADES.md, "Content trash and rollback").
 
 -- hatamoto:contract unused-since v1.5
 
