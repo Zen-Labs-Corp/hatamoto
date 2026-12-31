@@ -57,6 +57,7 @@ type fakePackages struct {
 	versions       map[string][]ThemeVersion
 	rollbackChecks map[string]ThemeRollbackCheck
 	rollbackErr    error    // makes RollbackTheme fail
+	checkErr       error    // makes ThemeRollbackCheck fail
 	rolledBack     []string // "theme@sha restore=<bool>" per RollbackTheme call
 	activated      string
 	settings       map[string]any
@@ -269,6 +270,9 @@ func (f *fakePackages) ThemeVersions(_ context.Context, theme string) ([]ThemeVe
 	return vs, nil
 }
 func (f *fakePackages) ThemeRollbackCheck(_ context.Context, _, sha string) (ThemeRollbackCheck, error) {
+	if f.checkErr != nil {
+		return ThemeRollbackCheck{}, f.checkErr
+	}
 	c, ok := f.rollbackChecks[sha]
 	if !ok {
 		return ThemeRollbackCheck{}, ErrVersionNotKept

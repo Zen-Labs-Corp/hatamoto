@@ -66,6 +66,17 @@ func TestThemeRollbackFormRefusedVersionShowsReason(t *testing.T) {
 	}
 }
 
+func TestThemeRollbackFormRefusalErrorIs422(t *testing.T) {
+	t.Parallel()
+
+	g, pk := rollbackRig(t, ThemeRollbackCheck{})
+	pk.checkErr = &Refusal{Msg: "the signer changed"}
+	rec := g.do("GET", rollbackURL(rollbackSHA), "owner-token", nil, nil)
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "the signer changed") {
+		t.Errorf("status %d:\n%s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestThemeRollbackPostRestoresSettings(t *testing.T) {
 	t.Parallel()
 

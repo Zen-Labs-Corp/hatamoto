@@ -266,7 +266,7 @@ func (m *Manager) rollbackTarget(ctx context.Context, live Row, sha string) (*Pa
 		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
 	if err := CheckDeveloperPin(live, p, vr.DeveloperKey); err != nil {
-		return nil, vr, err
+		return nil, vr, &RollbackRefusedError{Fallback: FallbackUntrusted, Err: err}
 	}
 	return p, vr, nil
 }

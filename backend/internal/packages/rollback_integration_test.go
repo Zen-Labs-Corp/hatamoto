@@ -414,3 +414,22 @@ func TestThemeRollbackPolicy(t *testing.T) {
 		}
 	})
 }
+
+// A kept version that would change a pinned developer signer is a refusal, not an error.
+func TestThemeRollbackDeveloperPinIsRefusal(t *testing.T) {
+	ctx := context.Background()
+	r := asOfRig(t)
+	sha1 := r.installVersioned("1.0.0")
+	r.installVersioned("2.0.0")
+	if _, err := r.pool.Exec(ctx, `UPDATE hatamoto_packages SET developer = true, developer_key = 'pinned' WHERE name = 'sunrise'`); err != nil {
+		t.Fatal(err)
+	}
+	var refused *RollbackRefusedError
+	if err := r.mgr.Rollback(ctx, "sunrise", sha1, RollbackOptions{}); !errors.As(err, &refused) || !errors.Is(err, ErrDeveloperSignerChanged) {
+		t.Fatalf("Rollback = %v, want a refusal for the changed signer", err)
+	}
+	c, err := r.mgr.CheckRollback(ctx, "sunrise", sha1)
+	if err != nil || c.Refused == "" {
+		t.Errorf("CheckRollback = %+v, %v; want a refusal", c, err)
+	}
+}

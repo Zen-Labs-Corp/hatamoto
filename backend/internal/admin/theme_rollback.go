@@ -83,6 +83,12 @@ func (a *Admin) handleThemeVersionForm(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := pk.ThemeRollbackCheck(r.Context(), name, sha)
 	if err != nil {
+		var ref *Refusal
+		if errors.As(err, &ref) {
+			a.ErrorBack(w, r, http.StatusUnprocessableEntity, a.T(r, msgThemeVersionsRefusedTitle), ref.Msg,
+				a.adminPath+"/theme/themes", a.T(r, msgThemeVersionsBack))
+			return
+		}
 		if errors.Is(err, ErrVersionNotKept) {
 			a.themeVersionNotKept(w, r)
 			return
