@@ -144,7 +144,7 @@ func TestFolderConfirmMsgAgreesWithCount(t *testing.T) {
 		{1, false, "1 file gets a public address."},
 		{2, false, "2 files get public addresses."},
 	} {
-		if got := folderConfirmMsg(c.files, c.on); got != c.want {
+		if got := folderConfirmMsg(adminEnglish, c.files, c.on); got != c.want {
 			t.Errorf("folderConfirmMsg(%d, %v) = %q, want %q", c.files, c.on, got, c.want)
 		}
 	}

@@ -11039,6 +11039,10 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.media.access_note",
+      "text": "The access provider did not answer; this file stays {level}."
+    },
+    {
       "id": "admin.media.all_files",
       "text": "All files"
     },
@@ -11265,12 +11269,60 @@
       "text": "Folder"
     },
     {
+      "id": "admin.media.folder_confirm_private",
+      "text": "{n} files move to private storage. Their current addresses stop working (404).",
+      "plural": {
+        "one": "{n} file moves to private storage. Its current address stops working (404)."
+      }
+    },
+    {
+      "id": "admin.media.folder_confirm_public",
+      "text": "{n} files get public addresses.",
+      "plural": {
+        "one": "{n} file gets a public address."
+      }
+    },
+    {
       "id": "admin.media.folder_invalid",
       "text": "a folder name is 1 to 60 letters, digits, spaces, hyphens or underscores; folders cannot be nested"
     },
     {
+      "id": "admin.media.folder_not_found",
+      "text": "Folder not found"
+    },
+    {
+      "id": "admin.media.folder_not_found_body",
+      "text": "That folder does not exist or was deleted."
+    },
+    {
+      "id": "admin.media.folder_now_private",
+      "text": "Folder is now private. Moved {n} files.",
+      "plural": {
+        "one": "Folder is now private. Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.folder_now_public",
+      "text": "Folder is now public. Moved {n} files.",
+      "plural": {
+        "one": "Folder is now public. Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.folder_private_title",
+      "text": "Make this folder private?"
+    },
+    {
+      "id": "admin.media.folder_public_title",
+      "text": "Make this folder public?"
+    },
+    {
       "id": "admin.media.folder_settings",
       "text": "Folder settings"
+    },
+    {
+      "id": "admin.media.folder_title",
+      "text": "Folder: {name}"
     },
     {
       "id": "admin.media.folder_to_upload",
@@ -11279,6 +11331,10 @@
     {
       "id": "admin.media.folders",
       "text": "Folders"
+    },
+    {
+      "id": "admin.media.folders_load_fail",
+      "text": "The folders could not be loaded."
     },
     {
       "id": "admin.media.formats_help",
@@ -11446,6 +11502,18 @@
       "text": "Upload a file, or try another search."
     },
     {
+      "id": "admin.media.nothing_changed",
+      "text": "Nothing changed."
+    },
+    {
+      "id": "admin.media.off_site_note",
+      "text": "Files on this site are served from another address, so they cannot be restricted here."
+    },
+    {
+      "id": "admin.media.option_current",
+      "text": "{label} (current)"
+    },
+    {
       "id": "admin.media.page_of",
       "text": "Page {page} of {pages}"
     },
@@ -11468,6 +11536,10 @@
     {
       "id": "admin.media.private",
       "text": "Private"
+    },
+    {
+      "id": "admin.media.private_help",
+      "text": "Files in this folder are never public: no /media/ address, not in pickers, sitemaps or exports. Only plugins allowed to share private files can send links to them."
     },
     {
       "id": "admin.media.read_fail",
@@ -11535,6 +11607,10 @@
     {
       "id": "admin.media.select_one",
       "text": "Select at least one file first."
+    },
+    {
+      "id": "admin.media.settings",
+      "text": "Settings"
     },
     {
       "id": "admin.media.skipped",

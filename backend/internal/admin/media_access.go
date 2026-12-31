@@ -6,6 +6,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/media"
 )
@@ -21,7 +22,12 @@ type mediaAccessPanel struct {
 	Gated bool
 }
 
-const mediaOffSiteNote = "Files on this site are served from another address, so they cannot be restricted here."
+// Admin text of the "Who can open this file" block of the media detail page.
+var (
+	msgMediaOffSiteNote   = i18n.AM("admin.media.off_site_note", "Files on this site are served from another address, so they cannot be restricted here.")
+	msgMediaAccessNote    = i18n.AM("admin.media.access_note", "The access provider did not answer; this file stays {level}.")
+	msgMediaOptionCurrent = i18n.AM("admin.media.option_current", "{label} (current)")
+)
 
 // mediaAccessPanel builds the block for m: nil when the feature is absent, or
 // when the provider gave no options and the item is public. On a POST it shows
@@ -45,18 +51,19 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 	}
 	attrs := map[string]any{}
 	mergeAccess(attrs, string(shown.Level), shown.Tiers)
-	inner := a.accessPanelFor(r.Context(), a.requestLocalizer(r), attrs)
+	l := a.requestLocalizer(r)
+	inner := a.accessPanelFor(r.Context(), l, attrs)
 	if inner.Unavailable && !cur.Gated() {
 		return nil
 	}
 	p := &mediaAccessPanel{accessPanel: *inner, Error: errMsg, Gated: cur.Gated()}
-	keepStoredLevel(p, shown)
+	keepStoredLevel(l, p, shown)
 	if inner.Unavailable && inner.Note != "" {
-		p.Note = "The access provider did not answer; this file stays " + levelName(cur) + "."
+		p.Note = l.T(msgMediaAccessNote, i18n.A("level", levelName(cur)))
 	}
 	if store.OffSite() {
 		p.Disabled = true
-		p.Note = mediaOffSiteNote
+		p.Note = l.T(msgMediaOffSiteNote)
 	}
 	return p
 }
@@ -66,19 +73,19 @@ func (a *Admin) mediaAccessPanel(r *http.Request, m *media.Media) *mediaAccessPa
 // stored tiers the provider does not offer as checked chips. Otherwise the
 // browser would submit the first option, Public, or drop the tiers, and a
 // save of the caption would un-gate or narrow the file.
-func keepStoredLevel(p *mediaAccessPanel, shown entity.Access) {
+func keepStoredLevel(l i18n.Localizer, p *mediaAccessPanel, shown entity.Access) {
 	if !shown.Gated() || len(p.Levels) == 0 {
 		return
 	}
 	if !slices.ContainsFunc(p.Levels, func(o ui.Option) bool { return o.Selected }) {
-		p.Levels = append(p.Levels, ui.Option{Value: string(shown.Level), Label: levelName(shown) + " (current)", Selected: true})
+		p.Levels = append(p.Levels, ui.Option{Value: string(shown.Level), Label: l.T(msgMediaOptionCurrent, i18n.A("label", levelName(shown))), Selected: true})
 	}
 	if shown.Level != entity.LevelTiers {
 		return
 	}
 	for _, slug := range shown.Tiers {
 		if !slices.ContainsFunc(p.Tiers, func(t accessTier) bool { return t.Slug == slug }) {
-			p.Tiers = append(p.Tiers, accessTier{Slug: slug, Label: slug + " (current)", Checked: true})
+			p.Tiers = append(p.Tiers, accessTier{Slug: slug, Label: l.T(msgMediaOptionCurrent, i18n.A("label", slug)), Checked: true})
 		}
 	}
 }
@@ -110,7 +117,7 @@ func (a *Admin) postedMediaAccess(r *http.Request, cur entity.Access) (acc entit
 		}
 	}
 	if acc.Gated() && a.deps.Content.MediaAccess.OffSite() {
-		return cur, false, mediaOffSiteNote
+		return cur, false, a.T(r, msgMediaOffSiteNote)
 	}
 	return acc, !sameAccess(acc, cur), ""
 }
