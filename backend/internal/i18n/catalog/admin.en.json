@@ -12094,8 +12094,16 @@
       "text": "Advanced"
     },
     {
+      "id": "admin.menus.appearance",
+      "text": "Appearance"
+    },
+    {
       "id": "admin.menus.archive_help",
       "text": "The item links to the archive of this category or tag."
+    },
+    {
+      "id": "admin.menus.aria_help",
+      "text": "Read out instead of the label by screen readers."
     },
     {
       "id": "admin.menus.aria_name",
@@ -12130,6 +12138,10 @@
       "text": "Separate classes with spaces."
     },
     {
+      "id": "admin.menus.classes_help_theme",
+      "text": "Separate classes with spaces. From your theme: {classes}."
+    },
+    {
       "id": "admin.menus.col_identifier",
       "text": "Identifier"
     },
@@ -12160,6 +12172,10 @@
     {
       "id": "admin.menus.custom_address",
       "text": "Custom address"
+    },
+    {
+      "id": "admin.menus.custom_help",
+      "text": "Used for a custom address: a path like /about or a full address."
     },
     {
       "id": "admin.menus.delete_body",
@@ -12196,6 +12212,10 @@
     {
       "id": "admin.menus.discard",
       "text": "Discard changes"
+    },
+    {
+      "id": "admin.menus.duplicate",
+      "text": "Duplicate"
     },
     {
       "id": "admin.menus.edit_menu",
@@ -12256,6 +12276,10 @@
     {
       "id": "admin.menus.heading_help",
       "text": "Shown as plain text above a group of links."
+    },
+    {
+      "id": "admin.menus.hide_sub",
+      "text": "Hide sub-items"
     },
     {
       "id": "admin.menus.html_id",
@@ -12478,12 +12502,24 @@
       "text": "Mobile"
     },
     {
+      "id": "admin.menus.move_down",
+      "text": "Move down"
+    },
+    {
       "id": "admin.menus.move_to",
       "text": "Move to"
     },
     {
+      "id": "admin.menus.move_up",
+      "text": "Move up"
+    },
+    {
       "id": "admin.menus.moveto_help",
       "text": "Choose a place here, then use Move to in the actions menu of the item to move. Its sub-items go with it."
+    },
+    {
+      "id": "admin.menus.moveto_place",
+      "text": "the place chosen below the items, item {n}"
     },
     {
       "id": "admin.menus.name_required",
@@ -12630,6 +12666,14 @@
       "text": "not available"
     },
     {
+      "id": "admin.menus.preset_missing",
+      "text": "{value} (not in this theme)"
+    },
+    {
+      "id": "admin.menus.preset_none",
+      "text": "None"
+    },
+    {
       "id": "admin.menus.preview_colours",
       "text": "Preview colours"
     },
@@ -12660,6 +12704,14 @@
     {
       "id": "admin.menus.redo",
       "text": "Redo"
+    },
+    {
+      "id": "admin.menus.refresh_after",
+      "text": "to show the matching field."
+    },
+    {
+      "id": "admin.menus.refresh_before",
+      "text": "After you change this, press"
     },
     {
       "id": "admin.menus.rel",
@@ -12700,6 +12752,18 @@
     {
       "id": "admin.menus.shortcuts",
       "text": "Keyboard shortcuts"
+    },
+    {
+      "id": "admin.menus.show_all",
+      "text": "All devices"
+    },
+    {
+      "id": "admin.menus.show_desktop",
+      "text": "Desktop only"
+    },
+    {
+      "id": "admin.menus.show_mobile",
+      "text": "Mobile only"
     },
     {
       "id": "admin.menus.show_on",
@@ -12770,8 +12834,16 @@
       "text": "Untitled item"
     },
     {
+      "id": "admin.menus.update_link_fields",
+      "text": "Update link fields"
+    },
+    {
       "id": "admin.menus.url_invalid",
       "text": "Enter a path like /about or an address like https://example.com"
+    },
+    {
+      "id": "admin.menus.without_link",
+      "text": "Without a link"
     },
     {
       "id": "admin.nav.analytics",

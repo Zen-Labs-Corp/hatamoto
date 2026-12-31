@@ -84,6 +84,26 @@ var (
 	_ = i18n.AM("admin.menus.add_heading", "Add heading")
 	_ = i18n.AM("admin.menus.archive_help", "The item links to the archive of this category or tag.")
 	_ = i18n.AM("admin.menus.add_archive", "Add archive")
+
+	// The menu item rows.
+	_ = i18n.AM("admin.menus.hide_sub", "Hide sub-items")
+	_ = i18n.AM("admin.menus.without_link", "Without a link")
+	_ = i18n.AM("admin.menus.move_up", "Move up")
+	_ = i18n.AM("admin.menus.move_down", "Move down")
+	_ = i18n.AM("admin.menus.duplicate", "Duplicate")
+	_ = i18n.AM("admin.menus.moveto_place", "the place chosen below the items, item {n}")
+	_ = i18n.AM("admin.menus.refresh_before", "After you change this, press")
+	_ = i18n.AM("admin.menus.refresh_after", "to show the matching field.")
+	_ = i18n.AM("admin.menus.update_link_fields", "Update link fields")
+	_ = i18n.AM("admin.menus.custom_help", "Used for a custom address: a path like /about or a full address.")
+	_ = i18n.AM("admin.menus.appearance", "Appearance")
+	_ = i18n.AM("admin.menus.preset_none", "None")
+	_ = i18n.AM("admin.menus.show_all", "All devices")
+	_ = i18n.AM("admin.menus.show_desktop", "Desktop only")
+	_ = i18n.AM("admin.menus.show_mobile", "Mobile only")
+	_ = i18n.AM("admin.menus.classes_help_theme", "Separate classes with spaces. From your theme: {classes}.")
+	_ = i18n.AM("admin.menus.aria_help", "Read out instead of the label by screen readers.")
+	_ = i18n.AM("admin.menus.preset_missing", "{value} (not in this theme)")
 )
 
 // The menu editor's keyboard shortcuts dialog. Key caps that are letters stay as printed.

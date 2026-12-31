@@ -145,65 +145,65 @@
 </dl>
 {{template "hm/dialog-end" dict "ID" "menu-shortcuts" "V" $}}
 {{end}}{{end}}
-{{define "menus/item"}}{{$it := .It}}{{$n := $it.N}}<li class="hm-menutree__item" data-hm-item data-depth="{{$it.Depth}}" data-type="{{$it.Type}}">
+{{define "menus/item"}}{{$it := .It}}{{$n := $it.N}}{{$v := .V}}<li class="hm-menutree__item" data-hm-item data-depth="{{$it.Depth}}" data-type="{{$it.Type}}">
 <input type="hidden" name="i.{{$n}}.depth" value="{{$it.Depth}}" data-hm-depth>
-<div class="hm-menutree__head"><span class="hm-menutree__handle" data-hm-handle hidden aria-hidden="true">{{icon "grip"}}</span>{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-down" "AriaLabel" "Hide sub-items" "Attrs" (attrmap "hidden" "" "data-hm-collapse" "" "aria-expanded" "true"))}}{{icon $it.TypeIcon}}<span class="hm-menutree__kind" data-hm-kind-slot data-hm-editor-only hidden></span>
-<span class="hm-menutree__titles"><span class="hm-menutree__title">{{or $it.Label "Untitled item"}}</span>
+<div class="hm-menutree__head"><span class="hm-menutree__handle" data-hm-handle hidden aria-hidden="true">{{icon "grip"}}</span>{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-down" "AriaLabel" (tr $v "admin.menus.hide_sub") "Attrs" (attrmap "hidden" "" "data-hm-collapse" "" "aria-expanded" "true"))}}{{icon $it.TypeIcon}}<span class="hm-menutree__kind" data-hm-kind-slot data-hm-editor-only hidden></span>
+<span class="hm-menutree__titles"><span class="hm-menutree__title">{{or $it.Label (tr $v "admin.js.menu_untitled")}}</span>
 {{if $it.Target}}<span class="hm-menutree__target-summary">{{$it.Target}}</span>{{end}}
-<span class="hm-menutree__warn" data-hm-warn{{if not $it.Warn}} hidden{{end}}>{{icon "alert"}}Without a link</span>
-<span class="hm-menutree__level hm-visually-hidden" data-hm-level>Item {{add $n 1}}, level {{add $it.Depth 1}}</span></span>
+<span class="hm-menutree__warn" data-hm-warn{{if not $it.Warn}} hidden{{end}}>{{icon "alert"}}{{tr $v "admin.menus.without_link"}}</span>
+<span class="hm-menutree__level hm-visually-hidden" data-hm-level>{{tr $v "admin.js.menu_item_level" "n" (add $n 1) "level" (add $it.Depth 1)}}</span></span>
 <span class="hm-menutree__chips" data-hm-chips data-hm-editor-only hidden></span>
 <div class="hm-menutree__ops hm-row">
-<button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" data-icon-only name="_op" value="up.{{$n}}" formnovalidate data-hm-op="up">{{icon "arrow-up"}}<span class="hm-visually-hidden">Move up</span><span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
-<button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" data-icon-only name="_op" value="down.{{$n}}" formnovalidate data-hm-op="down">{{icon "arrow-down"}}<span class="hm-visually-hidden">Move down</span><span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
-{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "plus" "AriaLabel" (printf "Add an item after %s" (or $it.Label "Untitled item")) "Attrs" (attrmap "hidden" "" "data-hm-editor-only" "" "data-hm-add-after" ""))}}
-{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "more" "AriaLabel" (printf "Actions for %s" (or $it.Label "Untitled item")) "Attrs" (attrmap "aria-haspopup" "menu" "aria-expanded" "false" "popovertarget" (printf "i-%d-menu" $n)))}}
-<div class="hm-menu" popover id="i-{{$n}}-menu" role="menu" aria-label="{{printf "Actions for %s" (or $it.Label "Untitled item")}}">
-<button type="submit" role="menuitem" name="_op" value="outdent.{{$n}}" formnovalidate{{if $it.NoOutdent}} disabled{{end}}>{{icon "outdent"}}Outdent<span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
-<button type="submit" role="menuitem" name="_op" value="indent.{{$n}}" formnovalidate data-hm-op="indent"{{if $it.NoIndent}} disabled{{end}}>{{icon "indent"}}Indent<span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
+<button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" data-icon-only name="_op" value="up.{{$n}}" formnovalidate data-hm-op="up">{{icon "arrow-up"}}<span class="hm-visually-hidden">{{tr $v "admin.menus.move_up"}}</span><span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
+<button type="submit" class="hm-btn hm-btn--ghost hm-btn--sm" data-icon-only name="_op" value="down.{{$n}}" formnovalidate data-hm-op="down">{{icon "arrow-down"}}<span class="hm-visually-hidden">{{tr $v "admin.menus.move_down"}}</span><span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
+{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "plus" "AriaLabel" (tr $v "admin.js.menu_add_after" "name" (or $it.Label (tr $v "admin.js.menu_untitled"))) "Attrs" (attrmap "hidden" "" "data-hm-editor-only" "" "data-hm-add-after" ""))}}
+{{template "hm/button" (dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "more" "AriaLabel" (tr $v "admin.js.menu_actions_for" "name" (or $it.Label (tr $v "admin.js.menu_untitled"))) "Attrs" (attrmap "aria-haspopup" "menu" "aria-expanded" "false" "popovertarget" (printf "i-%d-menu" $n)))}}
+<div class="hm-menu" popover id="i-{{$n}}-menu" role="menu" aria-label="{{tr $v "admin.js.menu_actions_for" "name" (or $it.Label (tr $v "admin.js.menu_untitled"))}}">
+<button type="submit" role="menuitem" name="_op" value="outdent.{{$n}}" formnovalidate{{if $it.NoOutdent}} disabled{{end}}>{{icon "outdent"}}{{tr $v "admin.menus.outdent"}}<span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
+<button type="submit" role="menuitem" name="_op" value="indent.{{$n}}" formnovalidate data-hm-op="indent"{{if $it.NoIndent}} disabled{{end}}>{{icon "indent"}}{{tr $v "admin.menus.indent"}}<span class="hm-visually-hidden"> item {{add $n 1}}</span></button>
 <div role="separator"></div>
-<button type="submit" role="menuitem" name="_op" value="dup.{{$n}}" formnovalidate>{{icon "copy"}}Duplicate<span class="hm-visually-hidden"> item {{add $n 1}}{{if $it.Subtree}} and its sub-items{{end}}</span></button>
-<button type="submit" role="menuitem" name="_op" value="moveto.{{$n}}" formnovalidate>{{icon "arrow-right"}}Move to<span class="hm-visually-hidden"> the place chosen below the items, item {{add $n 1}}</span></button>
+<button type="submit" role="menuitem" name="_op" value="dup.{{$n}}" formnovalidate>{{icon "copy"}}{{tr $v "admin.menus.duplicate"}}<span class="hm-visually-hidden"> item {{add $n 1}}{{if $it.Subtree}} and its sub-items{{end}}</span></button>
+<button type="submit" role="menuitem" name="_op" value="moveto.{{$n}}" formnovalidate>{{icon "arrow-right"}}{{tr $v "admin.menus.move_to"}}<span class="hm-visually-hidden"> {{tr $v "admin.menus.moveto_place" "n" (add $n 1)}}</span></button>
 <div role="separator"></div>
-<button type="submit" role="menuitem" data-tone="danger" name="_op" value="remove.{{$n}}" formnovalidate>{{icon "trash"}}Remove<span class="hm-visually-hidden"> item {{add $n 1}}{{if $it.Subtree}} and its sub-items{{end}}</span></button>
+<button type="submit" role="menuitem" data-tone="danger" name="_op" value="remove.{{$n}}" formnovalidate>{{icon "trash"}}{{tr $v "admin.menus.remove"}}<span class="hm-visually-hidden"> item {{add $n 1}}{{if $it.Subtree}} and its sub-items{{end}}</span></button>
 </div>
 </div></div>
-<details class="hm-menutree__edit"{{if or $it.Err (not $it.Label)}} open{{end}}><summary><span class="hm-menutree__chev" aria-hidden="true">{{icon "chevron-right"}}</span>Edit<span class="hm-visually-hidden"> item {{add $n 1}}</span></summary>
+<details class="hm-menutree__edit"{{if or $it.Err (not $it.Label)}} open{{end}}><summary><span class="hm-menutree__chev" aria-hidden="true">{{icon "chevron-right"}}</span>{{tr $v "admin.common.edit"}}<span class="hm-visually-hidden"> item {{add $n 1}}</span></summary>
 <div class="hm-menutree__fields">
-{{template "hm/field" dict "ID" (printf "i-%d-label" $n) "Name" (printf "i.%d.label" $n) "Label" "Label" "Value" $it.Label "Required" true "Error" (index $it.Err "label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off") "V" .V}}
-<div class="hm-field"><span class="hm-field__label" aria-hidden="true">Links to</span>{{template "hm/segmented" (dict "Mode" "radio" "Label" "Links to" "Name" (printf "i.%d.type" $n) "Items" (list
-  (dict "Label" "Page" "Value" "entity" "Pressed" (streq $it.Type "entity") "Attrs" (attrmap "data-hm-type" ""))
-  (dict "Label" "Address" "Value" "custom" "Pressed" (streq $it.Type "custom") "Attrs" (attrmap "data-hm-type" ""))
-  (dict "Label" "Archive" "Value" "archive" "Pressed" (streq $it.Type "archive") "Attrs" (attrmap "data-hm-type" ""))
-  (dict "Label" "No link" "Value" "none" "Pressed" (streq $it.Type "none") "Attrs" (attrmap "data-hm-type" ""))))}}
-<noscript><p class="hm-field__help">After you change this, press {{template "hm/button" dict "Label" "Update link fields" "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "_op" "value" "refresh" "formnovalidate" "")}} to show the matching field.</p></noscript></div>
-<div class="hm-menutree__target hm-menutree__t-entity">{{template "hm/searchselect" dict "ID" (printf "i-%d-entity" $n) "V" .V "Name" (printf "i.%d.entity" $n) "Label" "Page or post" "Value" $it.Entity "Selected" $it.EntityLb "Src" (adminPath "pick" "entities") "Error" (index $it.Err "entity") "Help" "Used when the item links to a page or post."}}</div>
-<div class="hm-menutree__target hm-menutree__t-custom">{{template "hm/field" dict "ID" (printf "i-%d-url" $n) "Name" (printf "i.%d.url" $n) "Label" "Custom address" "Value" $it.URL "Error" (index $it.Err "url") "Help" "Used for a custom address: a path like /about or a full address." "Attrs" (attrmap "maxlength" "500" "autocomplete" "off")}}</div>
-<div class="hm-menutree__target hm-menutree__t-archive">{{template "hm/searchselect" dict "ID" (printf "i-%d-term" $n) "V" .V "Name" (printf "i.%d.term" $n) "Label" "Category or tag" "Value" $it.Term "Selected" $it.TermLb "Src" (adminPath "pick" "terms") "Error" (index $it.Err "term") "Help" "Used when the item links to a category or tag archive."}}</div>
-<div class="hm-menutree__target hm-menutree__t-none"><p class="hm-field__help">Shown as plain text, for example a heading above a group of links.</p></div>
+{{template "hm/field" dict "ID" (printf "i-%d-label" $n) "Name" (printf "i.%d.label" $n) "Label" (tr $v "admin.menus.label") "Value" $it.Label "Required" true "Error" (index $it.Err "label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off") "V" .V}}
+<div class="hm-field"><span class="hm-field__label" aria-hidden="true">{{tr $v "admin.menus.links_to"}}</span>{{template "hm/segmented" (dict "Mode" "radio" "Label" (tr $v "admin.menus.links_to") "Name" (printf "i.%d.type" $n) "Items" (list
+  (dict "Label" (tr $v "admin.menus.page") "Value" "entity" "Pressed" (streq $it.Type "entity") "Attrs" (attrmap "data-hm-type" ""))
+  (dict "Label" (tr $v "admin.menus.address") "Value" "custom" "Pressed" (streq $it.Type "custom") "Attrs" (attrmap "data-hm-type" ""))
+  (dict "Label" (tr $v "admin.menus.kind_archive") "Value" "archive" "Pressed" (streq $it.Type "archive") "Attrs" (attrmap "data-hm-type" ""))
+  (dict "Label" (tr $v "admin.menus.no_link") "Value" "none" "Pressed" (streq $it.Type "none") "Attrs" (attrmap "data-hm-type" ""))))}}
+<noscript><p class="hm-field__help">{{tr $v "admin.menus.refresh_before"}} {{template "hm/button" dict "Label" (tr $v "admin.menus.update_link_fields") "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "_op" "value" "refresh" "formnovalidate" "")}} {{tr $v "admin.menus.refresh_after"}}</p></noscript></div>
+<div class="hm-menutree__target hm-menutree__t-entity">{{template "hm/searchselect" dict "ID" (printf "i-%d-entity" $n) "V" .V "Name" (printf "i.%d.entity" $n) "Label" (tr $v "admin.menus.kind_entity") "Value" $it.Entity "Selected" $it.EntityLb "Src" (adminPath "pick" "entities") "Error" (index $it.Err "entity") "Help" (tr $v "admin.menus.entity_help")}}</div>
+<div class="hm-menutree__target hm-menutree__t-custom">{{template "hm/field" dict "ID" (printf "i-%d-url" $n) "Name" (printf "i.%d.url" $n) "Label" (tr $v "admin.menus.custom_address") "Value" $it.URL "Error" (index $it.Err "url") "Help" (tr $v "admin.menus.custom_help") "Attrs" (attrmap "maxlength" "500" "autocomplete" "off")}}</div>
+<div class="hm-menutree__target hm-menutree__t-archive">{{template "hm/searchselect" dict "ID" (printf "i-%d-term" $n) "V" .V "Name" (printf "i.%d.term" $n) "Label" (tr $v "admin.menus.category_or_tag") "Value" $it.Term "Selected" $it.TermLb "Src" (adminPath "pick" "terms") "Error" (index $it.Err "term") "Help" (tr $v "admin.menus.term_help")}}</div>
+<div class="hm-menutree__target hm-menutree__t-none"><p class="hm-field__help">{{tr $v "admin.menus.none_help"}}</p></div>
 {{if $it.Warn}}{{template "hm/callout" dict "Kind" "warning" "Compact" true "Body" $it.Warn}}{{end}}
-{{template "hm/field" dict "ID" (printf "i-%d-newtab" $n) "Name" (printf "i.%d.newtab" $n) "Label" "Open in a new tab" "Control" "switch" "Value" "1" "Checked" $it.NewTab}}
+{{template "hm/field" dict "ID" (printf "i-%d-newtab" $n) "Name" (printf "i.%d.newtab" $n) "Label" (tr $v "admin.menus.new_tab") "Control" "switch" "Value" "1" "Checked" $it.NewTab}}
 </div>
-<details class="hm-menutree__more"{{if or (index $it.Err "class") (index $it.Err "style") (index $it.Err "color") (index $it.Err "badge") (index $it.Err "icon") (index $it.Err "show")}} open{{end}}><summary>Appearance</summary>
+<details class="hm-menutree__more"{{if or (index $it.Err "class") (index $it.Err "style") (index $it.Err "color") (index $it.Err "badge") (index $it.Err "icon") (index $it.Err "show")}} open{{end}}><summary>{{tr $v "admin.menus.appearance"}}</summary>
 <div class="hm-menutree__fields">
-{{template "menus/preset" dict "ID" (printf "i-%d-style" $n) "Name" (printf "i.%d.style" $n) "Label" "Style" "None" "Default" "Value" $it.Style "List" .Decl.Styles "Error" (index $it.Err "style")}}
-{{template "menus/preset" dict "ID" (printf "i-%d-color" $n) "Name" (printf "i.%d.color" $n) "Label" "Colour" "None" "Default" "Value" $it.Color "List" .Decl.Colors "Error" (index $it.Err "color")}}
-{{template "menus/preset" dict "ID" (printf "i-%d-badge" $n) "Name" (printf "i.%d.badge" $n) "Label" "Badge" "None" "None" "Value" $it.Badge "List" .Decl.Badges "Error" (index $it.Err "badge")}}
-{{template "menus/preset" dict "ID" (printf "i-%d-icon" $n) "Name" (printf "i.%d.icon" $n) "Label" "Icon" "None" "None" "Value" $it.Icon "List" .Decl.Icons "Error" (index $it.Err "icon")}}
-<div class="hm-field"><label class="hm-field__label" for="i-{{$n}}-show">Show on</label>
-<div class="hm-select" data-hm-select><select class="hm-field__control" id="i-{{$n}}-show" name="i.{{$n}}.show"{{if index $it.Err "show"}} aria-invalid="true"{{end}}><option value="">All devices</option><option value="desktop"{{if streq $it.Show "desktop"}} selected{{end}}>Desktop only</option><option value="mobile"{{if streq $it.Show "mobile"}} selected{{end}}>Mobile only</option></select></div>{{with index $it.Err "show"}}<p class="hm-field__error" id="i-{{$n}}-show-error">{{.}}</p>{{end}}</div>
-{{template "hm/field" dict "ID" (printf "i-%d-class" $n) "Name" (printf "i.%d.class" $n) "Label" "CSS classes" "Value" $it.Class "Error" (index $it.Err "class") "Help" (or (and .Decl.Classes (printf "Separate classes with spaces. From your theme: %s." (join .Decl.Classes ", "))) "Separate classes with spaces.") "Attrs" (attrmap "maxlength" "200" "autocomplete" "off")}}
+{{template "menus/preset" dict "ID" (printf "i-%d-style" $n) "Name" (printf "i.%d.style" $n) "Label" (tr $v "admin.menus.style") "None" (tr $v "admin.common.default") "Value" $it.Style "List" .Decl.Styles "Error" (index $it.Err "style") "V" $v}}
+{{template "menus/preset" dict "ID" (printf "i-%d-color" $n) "Name" (printf "i.%d.color" $n) "Label" (tr $v "admin.menus.colour") "None" (tr $v "admin.common.default") "Value" $it.Color "List" .Decl.Colors "Error" (index $it.Err "color") "V" $v}}
+{{template "menus/preset" dict "ID" (printf "i-%d-badge" $n) "Name" (printf "i.%d.badge" $n) "Label" (tr $v "admin.menus.badge") "None" (tr $v "admin.menus.preset_none") "Value" $it.Badge "List" .Decl.Badges "Error" (index $it.Err "badge") "V" $v}}
+{{template "menus/preset" dict "ID" (printf "i-%d-icon" $n) "Name" (printf "i.%d.icon" $n) "Label" (tr $v "admin.menus.icon") "None" (tr $v "admin.menus.preset_none") "Value" $it.Icon "List" .Decl.Icons "Error" (index $it.Err "icon") "V" $v}}
+<div class="hm-field"><label class="hm-field__label" for="i-{{$n}}-show">{{tr $v "admin.menus.show_on"}}</label>
+<div class="hm-select" data-hm-select><select class="hm-field__control" id="i-{{$n}}-show" name="i.{{$n}}.show"{{if index $it.Err "show"}} aria-invalid="true"{{end}}><option value="">{{tr $v "admin.menus.show_all"}}</option><option value="desktop"{{if streq $it.Show "desktop"}} selected{{end}}>{{tr $v "admin.menus.show_desktop"}}</option><option value="mobile"{{if streq $it.Show "mobile"}} selected{{end}}>{{tr $v "admin.menus.show_mobile"}}</option></select></div>{{with index $it.Err "show"}}<p class="hm-field__error" id="i-{{$n}}-show-error">{{.}}</p>{{end}}</div>
+{{template "hm/field" dict "ID" (printf "i-%d-class" $n) "Name" (printf "i.%d.class" $n) "Label" (tr $v "admin.menus.css_classes") "Value" $it.Class "Error" (index $it.Err "class") "Help" (or (and .Decl.Classes (tr $v "admin.menus.classes_help_theme" "classes" (join .Decl.Classes ", "))) (tr $v "admin.menus.classes_help")) "Attrs" (attrmap "maxlength" "200" "autocomplete" "off")}}
 </div>
 </details>
-<details class="hm-menutree__more"{{if or (index $it.Err "id") (index $it.Err "title") (index $it.Err "aria") (index $it.Err "rel")}} open{{end}}><summary>Advanced</summary>
+<details class="hm-menutree__more"{{if or (index $it.Err "id") (index $it.Err "title") (index $it.Err "aria") (index $it.Err "rel")}} open{{end}}><summary>{{tr $v "admin.menus.advanced"}}</summary>
 <div class="hm-menutree__fields">
-{{template "hm/field" dict "ID" (printf "i-%d-id" $n) "Name" (printf "i.%d.id" $n) "Label" "HTML id" "Value" $it.HTMLID "Error" (index $it.Err "id") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
-{{template "hm/field" dict "ID" (printf "i-%d-title" $n) "Name" (printf "i.%d.title" $n) "Label" "Title attribute" "Value" $it.Title "Error" (index $it.Err "title") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
-{{template "hm/field" dict "ID" (printf "i-%d-aria" $n) "Name" (printf "i.%d.aria" $n) "Label" "Accessible name" "Value" $it.Aria "Error" (index $it.Err "aria") "Help" "Read out instead of the label by screen readers." "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
-{{template "hm/field" dict "ID" (printf "i-%d-rel" $n) "Name" (printf "i.%d.rel" $n) "Label" "Link relations" "Value" (join $it.Rel ", ") "Error" (index $it.Err "rel") "Help" "Any of nofollow, sponsored, ugc and me, separated by commas." "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" (printf "i-%d-id" $n) "Name" (printf "i.%d.id" $n) "Label" (tr $v "admin.menus.html_id") "Value" $it.HTMLID "Error" (index $it.Err "id") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" (printf "i-%d-title" $n) "Name" (printf "i.%d.title" $n) "Label" (tr $v "admin.menus.title_attr") "Value" $it.Title "Error" (index $it.Err "title") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" (printf "i-%d-aria" $n) "Name" (printf "i.%d.aria" $n) "Label" (tr $v "admin.menus.aria_name") "Value" $it.Aria "Error" (index $it.Err "aria") "Help" (tr $v "admin.menus.aria_help") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" (printf "i-%d-rel" $n) "Name" (printf "i.%d.rel" $n) "Label" (tr $v "admin.menus.rel") "Value" (join $it.Rel ", ") "Error" (index $it.Err "rel") "Help" (tr $v "admin.menus.rel_help") "Attrs" (attrmap "autocomplete" "off")}}
 </div>
 </details>
 </details>
 </li>{{end}}
 {{define "menus/preset"}}{{$v := .Value}}{{$found := false}}{{range .List}}{{if eq .ID $v}}{{$found = true}}{{end}}{{end}}{{if .List}}<div class="hm-field{{if .Error}} hm-field--invalid{{end}}"><label class="hm-field__label" for="{{.ID}}">{{.Label}}</label>
-<div class="hm-select" data-hm-select><select class="hm-field__control" id="{{.ID}}" name="{{.Name}}"{{if .Error}} aria-invalid="true"{{end}}><option value="">{{.None}}</option>{{if and $v (not $found)}}<option value="{{$v}}" selected>{{$v}} (not in this theme)</option>{{end}}{{range .List}}<option value="{{.ID}}"{{with .Class}} data-class="{{.}}"{{end}}{{if eq .ID $v}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>{{with .Error}}<p class="hm-field__error" id="{{$.ID}}-error">{{.}}</p>{{end}}</div>{{else if $v}}<input type="hidden" name="{{.Name}}" value="{{$v}}">{{end}}{{end}}
+<div class="hm-select" data-hm-select><select class="hm-field__control" id="{{.ID}}" name="{{.Name}}"{{if .Error}} aria-invalid="true"{{end}}><option value="">{{.None}}</option>{{if and $v (not $found)}}<option value="{{$v}}" selected>{{tr $ "admin.menus.preset_missing" "value" $v}}</option>{{end}}{{range .List}}<option value="{{.ID}}"{{with .Class}} data-class="{{.}}"{{end}}{{if eq .ID $v}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>{{with .Error}}<p class="hm-field__error" id="{{$.ID}}-error">{{.}}</p>{{end}}</div>{{else if $v}}<input type="hidden" name="{{.Name}}" value="{{$v}}">{{end}}{{end}}
