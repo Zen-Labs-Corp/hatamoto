@@ -140,6 +140,7 @@ GET /admin/settings/backups-recovery anon=303 read-only=403 author=403 contribut
 GET /admin/settings/backups/retention anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/backups/{id}/delete anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/backups/{id}/download anon=303 read-only=403 author=403 contributor=403 reviewer=403
+GET /admin/settings/backups/{id}/restore anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/changes anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/comments anon=303 read-only=403 author=403 contributor=403 reviewer=403
 GET /admin/settings/comments/blocklists anon=303 read-only=403 author=403 contributor=403 reviewer=403
@@ -481,6 +482,7 @@ POST /admin/settings/backups/offsite/run anon=303 read-only=403 author=403 contr
 POST /admin/settings/backups/offsite/test anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/backups/retention anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/backups/{id}/delete anon=303 read-only=403 author=403 contributor=403 reviewer=403
+POST /admin/settings/backups/{id}/restore anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/changes/{id}/undo anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/comments anon=303 read-only=403 author=403 contributor=403 reviewer=403
 POST /admin/settings/comments/blocklists anon=303 read-only=403 author=403 contributor=403 reviewer=403
