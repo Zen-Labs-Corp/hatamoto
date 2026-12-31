@@ -61,7 +61,7 @@ func (a *Admin) folderState(w http.ResponseWriter, r *http.Request, raw string) 
 		}
 		for _, f := range all {
 			if strings.EqualFold(f.Name, folder) {
-				d := folderSettingsData{Name: folderParamValue(f.Name), Label: folderLabel(f.Name), Private: f.Private, Files: f.Count, Back: back + "?folder=" + url.QueryEscape(folderParamValue(f.Name))}
+				d := folderSettingsData{Name: folderParamValue(f.Name), Label: folderLabel(a.requestLocalizer(r), f.Name), Private: f.Private, Files: f.Count, Back: back + "?folder=" + url.QueryEscape(folderParamValue(f.Name))}
 				d.Post, d.Help = a.adminPath+"/media/folder", folderPrivateHelp
 				if err := ms.PrivateAvailable(); err != nil {
 					d.Unavail = sentence(err.Error())

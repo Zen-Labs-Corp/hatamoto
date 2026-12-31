@@ -84,7 +84,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "partials/branchchange.html", Needle: `"admin.branch.keep_branch"`, Reason: "conflict action: re-bases one branch item on live, a one-button form inside the item's conflict callout"},
 	{Rule: "UI-01", File: "partials/branchchange.html", Needle: `"admin.branch.take_live"`, Reason: "conflict action: drops one branch item, a one-button form inside the item's conflict callout"},
 	{Rule: "UI-01", File: "partials/branchchange.html", Needle: `"admin.branch.edit_item") "Type" "submit"`, Reason: "conflict action: switches the session to the branch and opens the item's editor, a one-button form inside the item's conflict callout"},
-	{Rule: "UI-01", File: "pages/media/picker.html", Needle: `"Upload"`, Reason: "inline upload beside its file input in a dialog"},
+	{Rule: "UI-01", File: "pages/media/picker.html", Needle: `"admin.media.upload") "Variant" "primary"`, Reason: "inline upload beside its file input in a dialog"},
 	{Rule: "UI-01", File: "pages/schemas/edit.html", Needle: `"admin.schemas.add_field"`, Reason: "inline add row inside the editor, next to its select"},
 	{Rule: "UI-01", File: "pages/schemas/edit.html", Needle: `value="up:{{$f.Key}}"`, Reason: "field row operations (move, remove) inside the editor"},
 	{Rule: "UI-01", File: "pages/schemas/edit.html", Needle: `save_json`, Reason: "action of the advanced JSON disclosure, a nested form of its own"},

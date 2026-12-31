@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/content @hm/mediaupload{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title "Upload files") "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title (tr $ "admin.media.upload_files")) "CSRF" $.CSRF "V" $}}
 {{template "hm/form-upload-media" dict "Upload" .Upload "V" $ "CSRF" $.CSRF "MaxMB" .MaxMB "MaxAVMB" .MaxAVMB "DropMB" .UpDropMB "Folders" .UpFolders "Cap" .UpCap "MaxFiles" .UpMaxFiles "Foot" true}}
 {{end}}{{end}}

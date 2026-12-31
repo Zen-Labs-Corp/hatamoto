@@ -74,6 +74,10 @@ func checkChromeCalls(src string) []string {
 			if !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the dialog words)`)
 			}
+		case "dropzone", "mediatile", "mediabulk", "form-upload-media":
+			if !strings.Contains(args, `"V" `) {
+				report(`pass "V" $ (the partial's words)`)
+			}
 		case "callout", "callout-start":
 			if strings.Contains(args, `"DismissKey"`) && !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the Dismiss button name)`)
@@ -141,6 +145,12 @@ func TestChromeCallsCarryLocalizerSelf(t *testing.T) {
 		{"danger-confirm bare", `{{template "hm/danger-confirm" .D}}`, 1},
 		{"form-copy bare", `{{template "hm/form-copy" .}}`, 1},
 		{"form-copy V", `{{template "hm/form-copy" (dict "V" $ "P" .)}}`, 0},
+		{"dropzone bare", `{{template "hm/dropzone" dict "ID" "x"}}`, 1},
+		{"dropzone V", `{{template "hm/dropzone" dict "ID" "x" "V" $}}`, 0},
+		{"mediatile bare", `{{template "hm/mediatile" dict "ID" .ID}}`, 1},
+		{"mediatile V", `{{template "hm/mediatile" dict "ID" .ID "V" $}}`, 0},
+		{"mediabulk bare", `{{template "hm/mediabulk" dict "ID" "x"}}`, 1},
+		{"form-upload-media V", `{{template "hm/form-upload-media" dict "V" $}}`, 0},
 		{"translations-dialogs no V", `{{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}`, 1},
 		{"translations-dialogs V", `{{template "hm/translations-dialogs" (dict "V" $ "CSRF" $.CSRF "P" .)}}`, 0},
 	}

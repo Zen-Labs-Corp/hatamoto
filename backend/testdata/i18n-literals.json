@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 487,
+      "total": 481,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -49,9 +49,8 @@
         "locales_page.go": 3,
         "mcp_grants.go": 1,
         "mcp_signin_settings.go": 2,
-        "media.go": 13,
+        "media.go": 11,
         "media_folder_settings.go": 1,
-        "media_formats.go": 4,
         "media_limits_settings.go": 3,
         "menus.go": 25,
         "menus_preview.go": 5,
@@ -283,13 +282,12 @@
       }
     },
     "web/admin/pages/media": {
-      "total": 109,
+      "total": 59,
       "files": {
         "detail.html": 42,
         "folder.html": 15,
-        "list.html": 27,
-        "new.html": 2,
-        "picker.html": 23
+        "list.html": 1,
+        "new.html": 1
       }
     },
     "web/admin/pages/menus": {
@@ -495,7 +493,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 455,
+      "total": 427,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -505,7 +503,6 @@
         "barlist.html": 1,
         "comments-card.html": 3,
         "daterange.html": 8,
-        "dropzone.html": 4,
         "emailfields.html": 20,
         "form-apikey.html": 5,
         "form-invite.html": 7,
@@ -517,13 +514,11 @@
         "form-term-copy.html": 13,
         "form-term.html": 10,
         "form-tracking-tag.html": 17,
-        "form-upload-media.html": 10,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,
         "formseditorbar.html": 12,
         "formssubdrawer.html": 18,
         "kit-review.html": 33,
-        "mediatile.html": 14,
         "offsitefields.html": 24,
         "pkgconfirm.html": 82,
         "plugincamera.html": 4,

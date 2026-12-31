@@ -19,6 +19,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/media"
 )
 
@@ -122,8 +123,68 @@ const (
 	storageScanCap  = 2000 // files counted for the storage bar
 )
 
+// Admin text of the media library list, upload and picker.
+var (
+	msgMediaTitle       = i18n.AM("admin.media.title", "Media")
+	msgMediaUnavailable = i18n.AM("admin.media.unavailable", "Media is not available on this server.")
+	msgMediaLoadFail    = i18n.AM("admin.media.load_fail", "The media library could not be loaded.")
+	msgMediaAllFiles    = i18n.AM("admin.media.all_files", "All files")
+	msgMediaAllFolders  = i18n.AM("admin.media.all_folders", "All folders")
+	msgMediaUncat       = i18n.AM("admin.media.uncategorised", "Uncategorised")
+	msgMediaPrivate     = i18n.AM("admin.media.private", "Private")
+	msgMediaFolderSet   = i18n.AM("admin.media.folder_settings", "Folder settings")
+	msgMediaMoveTo      = i18n.AM("admin.media.move_to", "Move to")
+	msgMediaGrid        = i18n.AM("admin.media.grid", "Grid")
+	msgMediaList        = i18n.AM("admin.media.list", "List")
+	msgMediaCaption     = i18n.AM("admin.media.caption", "Media files")
+	msgMediaColFile     = i18n.AM("admin.media.col_file", "File")
+	msgMediaColType     = i18n.AM("admin.media.col_type", "Type")
+	msgMediaColSize     = i18n.AM("admin.media.col_size", "Size")
+	msgMediaColAlt      = i18n.AM("admin.media.col_alt", "Alt text")
+	msgMediaColUploaded = i18n.AM("admin.media.col_uploaded", "Uploaded")
+	msgMediaNoMatch     = i18n.AM("admin.media.no_match", "No files match")
+	msgMediaNoMatchBody = i18n.AM("admin.media.no_match_body", "Upload a file, or try another search.")
+	msgMediaMissing     = i18n.AM("admin.media.missing", "Missing")
+	msgMediaDeleteFile  = i18n.AM("admin.media.delete_file", "Delete file")
+	msgMediaDeleteRow   = i18n.AM("admin.media.delete_row_confirm", "“{name}” is deleted from the library. Check where it is used first.")
+	msgMediaTypeImages  = i18n.AM("admin.media.type_images", "Images")
+	msgMediaTypeVideos  = i18n.AM("admin.media.type_videos", "Videos")
+	msgMediaTypeAudio   = i18n.AM("admin.media.type_audio", "Audio")
+	msgMediaTypeDocs    = i18n.AM("admin.media.type_documents", "Documents")
+	msgMediaStorageLbl  = i18n.AM("admin.media.storage_label", "Storage used by file type")
+	msgMediaStorageVid  = i18n.AM("admin.media.storage_video", "Video")
+	msgMediaStorageOth  = i18n.AM("admin.media.storage_other", "Other")
+	msgMediaStorageNote = i18n.AM("admin.media.storage_note", "Counted from the first {n} files.")
+	msgMediaUpload      = i18n.AM("admin.media.upload", "Upload")
+	msgMediaUploadFiles = i18n.AM("admin.media.upload_files", "Upload files")
+
+	msgMediaUploadTooBig  = i18n.AM("admin.media.upload_too_large", "That upload is too large or was cut off. Try fewer or smaller files.")
+	msgMediaUploadNone    = i18n.AM("admin.media.upload_none", "Choose at least one file to upload.")
+	msgMediaUploadMax     = i18n.AP("admin.media.upload_max", "Upload at most {n} files at a time.", "one", "Upload at most {n} file at a time.")
+	msgMediaUploadFail    = i18n.AM("admin.media.upload_fail", "The upload failed. Try again.")
+	msgMediaFolderInvalid = i18n.AM("admin.media.folder_invalid", "a folder name is 1 to 60 letters, digits, spaces, hyphens or underscores; folders cannot be nested")
+	msgMediaReadFail      = i18n.AM("admin.media.read_fail", "{name}: the file could not be read.")
+	msgMediaErrTooLarge   = i18n.AM("admin.media.err_too_large", "{name}: the file is too large (the limit is {mb} MB).")
+	msgMediaErrQuota      = i18n.AM("admin.media.err_quota", "{name}: the demo's storage is full. It resets every hour.")
+	msgMediaErrPixels     = i18n.AM("admin.media.err_pixels", "{name}: the image has too many pixels.")
+	msgMediaErrType       = i18n.AM("admin.media.err_type", "{name}: this file type is not allowed, or the extension does not match the content.")
+	msgMediaErrDamaged    = i18n.AM("admin.media.err_damaged", "{name}: this file is damaged or not a valid image.")
+	msgMediaErrReplace    = i18n.AM("admin.media.err_replace_kind", "{name}: replace with the same kind of file.")
+	msgMediaErrPrivate    = i18n.AM("admin.media.err_private", "{name}: private folders are not available on this site.")
+	msgMediaErrSVG        = i18n.AM("admin.media.err_svg", "{name} was not uploaded: {reason}. Remove it and try again.")
+	msgMediaErrSVGLine    = i18n.AM("admin.media.err_svg_line", "{name} was not uploaded: {reason} (line {line}). Remove it and try again.")
+	msgMediaErrFailed     = i18n.AM("admin.media.err_failed", "{name}: the upload failed.")
+	msgMediaCleaned       = i18n.AM("admin.media.cleaned", "{name} was cleaned: removed {list}.")
+	msgMediaUploaded      = i18n.AP("admin.media.uploaded", "Uploaded {n} files.", "one", "Uploaded {n} file.")
+	msgMediaUploadedSome  = i18n.AP("admin.media.uploaded_some", "Uploaded {n}.", "one", "Uploaded {n}.")
+
+	msgMediaPickerImage = i18n.AM("admin.media.picker_image", "Choose an image")
+	msgMediaPickerDoc   = i18n.AM("admin.media.picker_document", "Choose a document")
+	msgMediaPickerAudio = i18n.AM("admin.media.picker_audio", "Choose an audio file")
+)
+
 // storageBar splits the stored bytes by file type: images, documents, video, other.
-func storageBar(items []*media.Media) *ui.CategoryBar {
+func storageBar(l i18n.Localizer, items []*media.Media) *ui.CategoryBar {
 	var img, doc, vid, other int64
 	for _, m := range items {
 		switch {
@@ -140,15 +201,15 @@ func storageBar(items []*media.Media) *ui.CategoryBar {
 	seg := func(label, kind string, n int64) ui.CategorySegment {
 		return ui.CategorySegment{Label: label, Value: humanSize(n), N: float64(n), Kind: kind}
 	}
-	return &ui.CategoryBar{Label: "Storage used by file type", Segments: []ui.CategorySegment{
-		seg("Images", "info", img), seg("Documents", "success", doc), seg("Video", "warning", vid), seg("Other", "neutral", other),
+	return &ui.CategoryBar{Label: l.T(msgMediaStorageLbl), Segments: []ui.CategorySegment{
+		seg(l.T(msgMediaTypeImages), "info", img), seg(l.T(msgMediaTypeDocs), "success", doc), seg(l.T(msgMediaStorageVid), "warning", vid), seg(l.T(msgMediaStorageOth), "neutral", other),
 	}}
 }
 
 // mediaStorage scans the library in pages of 100 (up to storageScanCap files)
 // for the storage bar; the service has no aggregate. A failed scan hides the bar.
 // It also returns the note and the total size of the files counted.
-func (a *Admin) mediaStorage(ctx context.Context, ms MediaStore) (*ui.CategoryBar, string, string) {
+func (a *Admin) mediaStorage(ctx context.Context, l i18n.Localizer, ms MediaStore) (*ui.CategoryBar, string, string) {
 	var all []*media.Media
 	total := 0
 	for len(all) < storageScanCap {
@@ -174,9 +235,9 @@ func (a *Admin) mediaStorage(ctx context.Context, ms MediaStore) (*ui.CategoryBa
 	}
 	note := ""
 	if total > len(all) {
-		note = fmt.Sprintf("Counted from the first %d files.", len(all))
+		note = l.T(msgMediaStorageNote, i18n.N(len(all)))
 	}
-	return storageBar(all), note, humanSize(size)
+	return storageBar(l, all), note, humanSize(size)
 }
 
 func mimePrefix(kind string) string {
@@ -270,9 +331,9 @@ func folderParam(r *http.Request) string {
 }
 
 // folderLabel is how a stored folder reads in the admin.
-func folderLabel(f string) string {
+func folderLabel(l i18n.Localizer, f string) string {
 	if f == media.RootFolder || f == "" {
-		return "Uncategorised"
+		return l.T(msgMediaUncat)
 	}
 	return strings.TrimPrefix(f, "/")
 }
@@ -310,14 +371,14 @@ func (a *Admin) mediaFolders(ctx context.Context, ms MediaStore) (named []media.
 
 // folderOptions are the options of a folder select: Uncategorised, then every
 // folder; selected is a stored folder ("" selects nothing).
-func folderOptions(named []media.FolderCount, selected string, placeholder string) []ui.Option {
+func folderOptions(l i18n.Localizer, named []media.FolderCount, selected string, placeholder string) []ui.Option {
 	var out []ui.Option
 	if placeholder != "" {
 		out = append(out, ui.Option{Value: "", Label: placeholder, Selected: selected == ""})
 	}
-	out = append(out, ui.Option{Value: media.RootFolder, Label: "Uncategorised", Selected: selected == media.RootFolder})
+	out = append(out, ui.Option{Value: media.RootFolder, Label: l.T(msgMediaUncat), Selected: selected == media.RootFolder})
 	for _, f := range named {
-		out = append(out, ui.Option{Value: folderParamValue(f.Name), Label: folderLabel(f.Name), Selected: strings.EqualFold(f.Name, selected)})
+		out = append(out, ui.Option{Value: folderParamValue(f.Name), Label: folderLabel(l, f.Name), Selected: strings.EqualFold(f.Name, selected)})
 	}
 	return out
 }
@@ -340,9 +401,9 @@ func chosenFolder(r *http.Request) (name string, ok bool) {
 	return "", false
 }
 
-func mediaTypeOptions(selected string) []ui.Option {
+func mediaTypeOptions(l i18n.Localizer, selected string) []ui.Option {
 	var out []ui.Option
-	for _, o := range []struct{ v, l string }{{"", "All files"}, {"image", "Images"}, {"video", "Videos"}, {"audio", "Audio"}, {"document", "Documents"}} {
+	for _, o := range []struct{ v, l string }{{"", l.T(msgMediaAllFiles)}, {"image", l.T(msgMediaTypeImages)}, {"video", l.T(msgMediaTypeVideos)}, {"audio", l.T(msgMediaTypeAudio)}, {"document", l.T(msgMediaTypeDocs)}} {
 		out = append(out, ui.Option{Value: o.v, Label: o.l, Selected: o.v == selected})
 	}
 	return out
@@ -351,9 +412,10 @@ func mediaTypeOptions(selected string) []ui.Option {
 func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	ms := a.deps.Content.Media
 	if ms == nil {
-		a.unavailable(w, r, "Media")
+		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	ctx := r.Context()
 	filter, q, typ, folder := a.mediaFilter(r)
 	view := r.URL.Query().Get("view")
@@ -368,13 +430,13 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	page := pageParam(r)
 	res, err := ms.List(ctx, filter, per, (page-1)*per)
 	if err != nil {
-		a.serverError(w, r, "The media library could not be loaded", err)
+		a.serverErrorT(w, r, msgMediaLoadFail, err)
 		return
 	}
 	if last := max((res.Total+per-1)/per, 1); page > last {
 		page = last
 		if res, err = ms.List(ctx, filter, per, (page-1)*per); err != nil {
-			a.serverError(w, r, "The media library could not be loaded", err)
+			a.serverErrorT(w, r, msgMediaLoadFail, err)
 			return
 		}
 	}
@@ -400,11 +462,11 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		return ui.Tab{Label: label, Href: a.adminPath + "/media?" + fq.Encode(), Count: count, Active: active}
 	}
 	if len(named) > 0 || folder != "" {
-		d0 := []ui.Tab{folderTab("All files", "", allFiles, folder == "")}
+		d0 := []ui.Tab{folderTab(l.T(msgMediaAllFiles), "", allFiles, folder == "")}
 		for _, f := range named {
-			d0 = append(d0, folderTab(folderLabel(f.Name), folderParamValue(f.Name), f.Count, strings.EqualFold(f.Name, folder)))
+			d0 = append(d0, folderTab(folderLabel(l, f.Name), folderParamValue(f.Name), f.Count, strings.EqualFold(f.Name, folder)))
 		}
-		d0 = append(d0, folderTab("Uncategorised", media.RootFolder, root, folder == media.RootFolder))
+		d0 = append(d0, folderTab(l.T(msgMediaUncat), media.RootFolder, root, folder == media.RootFolder))
 		folderTabs = d0
 	}
 	if folder != "" {
@@ -415,32 +477,32 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	created := createdID(r)
 	lim := ms.Limits(r.Context())
-	d := mediaListData{Actions: []ui.Button{{Label: "Upload", Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(typ), Total: res.Total, MaxMB: lim.MaxSizeMB,
+	d := mediaListData{Actions: []ui.Button{{Label: l.T(msgMediaUpload), Icon: "upload", Variant: "primary", Href: a.adminPath + "/media/new" + folderQuery(folder), Attrs: map[string]string{"data-hm-open": "upload"}}}, View: view, Q: q, Type: typ, Types: mediaTypeOptions(l, typ), Total: res.Total, MaxMB: lim.MaxSizeMB,
 		Upload: a.adminPath + "/media/upload"}
 	for _, f := range named {
 		if folder == "" || !strings.EqualFold(f.Name, folder) {
 			continue
 		}
 		if f.Private {
-			d.Badge = &ui.Badge{Label: "Private", Kind: "info", Icon: "lock"}
+			d.Badge = &ui.Badge{Label: l.T(msgMediaPrivate), Kind: "info", Icon: "lock"}
 		}
 		if a.can(ctx, authz.ActionMediaSettingsManage) {
-			d.Actions = append([]ui.Button{{Label: "Folder settings", Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
+			d.Actions = append([]ui.Button{{Label: l.T(msgMediaFolderSet), Icon: "settings", Href: a.adminPath + "/media/folder?name=" + url.QueryEscape(folderParamValue(f.Name))}}, d.Actions...)
 		}
 	}
 	d.MaxAVMB, d.UpDropMB = avLimits(lim)
-	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(named, "", "Move to")
-	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
+	d.FolderTabs, d.Folder, d.Folders = folderTabs, folderParamValue(folder), folderOptions(l, named, "", l.T(msgMediaMoveTo))
+	d.UpFolders, d.UpCap, d.UpMaxFiles = folderOptions(l, named, cmp.Or(folder, media.RootFolder), ""), uploadRequestCap(d.MaxMB), maxUploadFiles
 	if view == "list" {
 		d.UpView = view
 	}
-	for _, v := range []string{"grid", "list"} {
+	for i, v := range []string{"grid", "list"} {
 		kq := url.Values{}
 		for k, vs := range keep {
 			kq[k] = vs
 		}
 		kq.Set("view", v)
-		d.Tabs = append(d.Tabs, ui.Tab{Label: map[string]string{"grid": "Grid", "list": "List"}[v], Href: a.adminPath + "/media?" + kq.Encode(), Active: v == view})
+		d.Tabs = append(d.Tabs, ui.Tab{Label: [2]string{l.T(msgMediaGrid), l.T(msgMediaList)}[i], Href: a.adminPath + "/media?" + kq.Encode(), Active: v == view})
 	}
 	pq := url.Values{}
 	for k, vs := range keep {
@@ -452,18 +514,18 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 	d.Back = a.adminPath + "/media?" + pq.Encode()
 	// The bar sits outside the swapped results, so search keystrokes and filters never rescan the library.
 	if !IsHTMX(r) && page == 1 && q == "" && typ == "" && folder == "" {
-		d.Storage, d.StorageNote, d.StorageSize = a.mediaStorage(ctx, ms)
+		d.Storage, d.StorageNote, d.StorageSize = a.mediaStorage(ctx, l, ms)
 	}
 	if a.can(ctx, authz.ActionMediaSettingsManage) {
-		d.Formats = a.mediaFormatsView(ctx)
+		d.Formats = a.mediaFormatsView(ctx, l)
 	}
 	d.Page = ui.Pagination{Page: page, PerPage: per, Total: res.Total, BaseURL: a.adminPath + "/media", Query: pq}
 	loc := a.siteLocation(ctx)
 	t := ui.Table{
-		ID: "media", Caption: "Media files", BaseURL: a.adminPath + "/media", CSRF: csrfToken(ctx),
-		Columns: []ui.Col{{Key: "name", Label: "File"}, {Key: "type", Label: "Type"}, {Key: "size", Label: "Size", Align: "right"}, {Key: "alt", Label: "Alt text"}, {Key: "uploaded", Label: "Uploaded", Align: "right"}},
+		ID: "media", Caption: l.T(msgMediaCaption), BaseURL: a.adminPath + "/media", CSRF: csrfToken(ctx),
+		Columns: []ui.Col{{Key: "name", Label: l.T(msgMediaColFile)}, {Key: "type", Label: l.T(msgMediaColType)}, {Key: "size", Label: l.T(msgMediaColSize), Align: "right"}, {Key: "alt", Label: l.T(msgMediaColAlt)}, {Key: "uploaded", Label: l.T(msgMediaColUploaded), Align: "right"}},
 		Page:    d.Page,
-		Empty:   ui.Empty{Icon: "image", Title: "No files match", Body: "Upload a file, or try another search."},
+		Empty:   ui.Empty{Icon: "image", Title: l.T(msgMediaNoMatch), Body: l.T(msgMediaNoMatchBody)},
 	}
 	for _, m := range res.Items {
 		id := m.ID.String()
@@ -482,7 +544,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		}
 		alt := ui.Cell{Text: "—"}
 		if m.IsImage() {
-			alt = ui.Cell{Badge: &ui.Badge{Label: "Missing", Kind: "warning"}}
+			alt = ui.Cell{Badge: &ui.Badge{Label: l.T(msgMediaMissing), Kind: "warning"}}
 			if tile.Alt != "" {
 				alt = ui.Cell{Text: tile.Alt}
 			}
@@ -490,9 +552,9 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: name, Cells: []ui.Cell{
 			{Text: name, Link: tile.Href}, {Text: m.MimeType}, {Text: humanSize(m.FileSize)}, alt, {Text: fmtDate(m.CreatedAt.In(loc))},
 		}, Actions: []ui.Action{
-			{Label: "Edit", Href: tile.Href},
-			{Label: "Delete", Href: a.adminPath + "/media/" + id + "/delete", Post: a.adminPath + "/media/" + id + "/delete", Danger: true, ConfirmLabel: "Delete file",
-				Confirm: "“" + name + "” is deleted from the library. Check where it is used first."},
+			{Label: l.T(msgCommonEdit), Href: tile.Href},
+			{Label: l.T(msgCommonDelete), Href: a.adminPath + "/media/" + id + "/delete", Post: a.adminPath + "/media/" + id + "/delete", Danger: true, ConfirmLabel: l.T(msgMediaDeleteFile),
+				Confirm: l.T(msgMediaDeleteRow, i18n.A("name", name))},
 		}})
 	}
 	if page == 1 {
@@ -500,7 +562,7 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 		t.CreatedID = created
 	}
 	d.Table = t
-	v := a.NewView(w, r, "Media")
+	v := a.newViewT(w, r, msgMediaTitle)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "media/list", v)
 }
@@ -510,15 +572,15 @@ func (a *Admin) handleMedia(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) handleMediaNew(w http.ResponseWriter, r *http.Request) {
 	ms := a.deps.Content.Media
 	if ms == nil {
-		a.unavailable(w, r, "Media")
+		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
-	v := a.NewView(w, r, "Upload files")
+	v := a.newViewT(w, r, msgMediaUploadFiles)
 	lim := ms.Limits(r.Context())
 	d := mediaListData{MaxMB: lim.MaxSizeMB, Upload: a.adminPath + "/media/upload", UpMaxFiles: maxUploadFiles}
 	d.MaxAVMB, d.UpDropMB = avLimits(lim)
 	named, _, _ := a.mediaFolders(r.Context(), ms)
-	d.UpFolders, d.UpCap = folderOptions(named, cmp.Or(folderParam(r), media.RootFolder), ""), uploadRequestCap(d.MaxMB)
+	d.UpFolders, d.UpCap = folderOptions(a.requestLocalizer(r), named, cmp.Or(folderParam(r), media.RootFolder), ""), uploadRequestCap(d.MaxMB)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "media/new", v)
 }
@@ -543,38 +605,38 @@ func extendUploadDeadlines(w http.ResponseWriter) {
 
 // uploadErrorText is the sentence for a rejected upload. maxMB is the limit to
 // name when the error does not carry its own.
-func uploadErrorText(name string, err error, maxMB int) string {
+func uploadErrorText(l i18n.Localizer, name string, err error, maxMB int) string {
 	var tooLarge *media.FileTooLargeError
 	if errors.As(err, &tooLarge) {
 		maxMB = tooLarge.LimitMB
 	}
+	n := i18n.A("name", name)
 	switch {
 	case errors.Is(err, media.ErrFileTooLarge):
-		return fmt.Sprintf("%s: the file is too large (the limit is %d MB).", name, maxMB)
+		return l.T(msgMediaErrTooLarge, n, i18n.A("mb", strconv.Itoa(maxMB)))
 	case errors.Is(err, media.ErrQuotaExceeded):
-		return name + ": the demo's storage is full. It resets every hour."
+		return l.T(msgMediaErrQuota, n)
 	case errors.Is(err, media.ErrImageTooLarge):
-		return name + ": the image has too many pixels."
+		return l.T(msgMediaErrPixels, n)
 	case errors.Is(err, media.ErrInvalidMimeType):
-		return name + ": this file type is not allowed, or the extension does not match the content."
+		return l.T(msgMediaErrType, n)
 	case errors.Is(err, media.ErrInvalidFile):
-		return name + ": this file is damaged or not a valid image."
+		return l.T(msgMediaErrDamaged, n)
 	case errors.Is(err, media.ErrReplaceKind):
-		return name + ": replace with the same kind of file."
+		return l.T(msgMediaErrReplace, n)
 	case errors.Is(err, media.ErrInvalidFolder):
-		return media.ErrInvalidFolder.Error()
+		return l.T(msgMediaFolderInvalid)
 	case errors.Is(err, media.ErrPrivateUnavailable):
-		return name + ": private folders are not available on this site."
+		return l.T(msgMediaErrPrivate, n)
 	}
 	var svgErr *media.SVGError
 	if errors.As(err, &svgErr) {
-		line := ""
 		if svgErr.Line > 0 {
-			line = fmt.Sprintf(" (line %d)", svgErr.Line)
+			return l.T(msgMediaErrSVGLine, n, i18n.A("reason", svgErr.Reason), i18n.A("line", strconv.Itoa(svgErr.Line)))
 		}
-		return fmt.Sprintf("%s was not uploaded: %s%s. Remove it and try again.", name, svgErr.Reason, line)
+		return l.T(msgMediaErrSVG, n, i18n.A("reason", svgErr.Reason))
 	}
-	return name + ": the upload failed."
+	return l.T(msgMediaErrFailed, n)
 }
 
 // expectedUploadError is a refusal the user caused and can fix; it is not logged as a failure.
@@ -637,33 +699,34 @@ func (a *Admin) uploadFolder(ctx context.Context, ms MediaStore, raw string) (st
 func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	ms := a.deps.Content.Media
 	if ms == nil {
-		a.unavailable(w, r, "Media")
+		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, uploadBodyCap(ms.Config()))
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		a.fail(w, r, http.StatusRequestEntityTooLarge, "That upload is too large or was cut off. Try fewer or smaller files.")
+		a.fail(w, r, http.StatusRequestEntityTooLarge, l.T(msgMediaUploadTooBig))
 		return
 	}
 	defer r.MultipartForm.RemoveAll() //nolint:errcheck
 	files := r.MultipartForm.File["file"]
 	if len(files) == 0 {
-		a.fail(w, r, http.StatusUnprocessableEntity, "Choose at least one file to upload.")
+		a.fail(w, r, http.StatusUnprocessableEntity, l.T(msgMediaUploadNone))
 		return
 	}
 	if len(files) > maxUploadFiles {
-		a.fail(w, r, http.StatusUnprocessableEntity, fmt.Sprintf("Upload at most %d files at a time.", maxUploadFiles))
+		a.fail(w, r, http.StatusUnprocessableEntity, l.Plural(msgMediaUploadMax, maxUploadFiles))
 		return
 	}
 	folder, err := a.uploadFolder(r.Context(), ms, r.FormValue("folder"))
 	if errors.Is(err, media.ErrInvalidFolder) {
-		a.fail(w, r, http.StatusUnprocessableEntity, media.ErrInvalidFolder.Error())
+		a.fail(w, r, http.StatusUnprocessableEntity, l.T(msgMediaFolderInvalid))
 		return
 	}
 	if err != nil {
 		a.logger().Error("media upload folder failed", "err", err)
-		a.fail(w, r, http.StatusInternalServerError, "The upload failed. Try again.")
+		a.fail(w, r, http.StatusInternalServerError, l.T(msgMediaUploadFail))
 		return
 	}
 	done := 0
@@ -674,7 +737,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	for _, h := range files {
 		f, err := h.Open()
 		if err != nil {
-			msg := h.Filename + ": the file could not be read."
+			msg := l.T(msgMediaReadFail, i18n.A("name", h.Filename))
 			problems = append(problems, msg)
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
@@ -685,7 +748,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 			if !expectedUploadError(err) {
 				a.logger().Error("media upload failed", "err", err)
 			}
-			msg := uploadErrorText(h.Filename, err, ms.Limits(r.Context()).MaxSizeMB)
+			msg := uploadErrorText(l, h.Filename, err, ms.Limits(r.Context()).MaxSizeMB)
 			problems = append(problems, msg)
 			results = append(results, uploadResult{Name: h.Filename, Error: msg})
 			continue
@@ -695,7 +758,7 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 		a.audit(r, AuditMediaUploaded, m.ID.String(), map[string]any{"name": h.Filename, "mime": m.MimeType, "size": m.FileSize, "folder": m.Folder})
 		uploaded = append(uploaded, uploadedFile{ID: m.ID.String(), URL: mediaURL(m), Name: h.Filename})
 		if len(m.Cleaned) > 0 {
-			note := fmt.Sprintf("%s was cleaned: removed %s.", h.Filename, strings.Join(m.Cleaned, ", "))
+			note := l.T(msgMediaCleaned, i18n.A("name", h.Filename), i18n.A("list", strings.Join(m.Cleaned, ", ")))
 			cleanedNotes = append(cleanedNotes, note)
 			res.Note = strings.TrimSpace(res.Note + " " + note)
 			a.audit(r, "media.svg.upload", m.ID.String(), map[string]any{"name": h.Filename, "removed": m.Cleaned})
@@ -737,15 +800,11 @@ func (a *Admin) handleMediaUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case len(problems) == 0:
-		noun := "file"
-		if done != 1 {
-			noun = "files"
-		}
-		a.SetFlash(w, r, "success", strings.TrimSpace(fmt.Sprintf("Uploaded %d %s. %s", done, noun, strings.Join(cleanedNotes, " "))))
+		a.SetFlash(w, r, "success", strings.TrimSpace(l.Plural(msgMediaUploaded, done)+" "+strings.Join(cleanedNotes, " ")))
 	case done == 0:
 		a.SetFlash(w, r, "error", strings.Join(problems, " "))
 	default:
-		a.SetFlash(w, r, "error", strings.TrimSpace(fmt.Sprintf("Uploaded %d. %s %s", done, strings.Join(cleanedNotes, " "), strings.Join(problems, " "))))
+		a.SetFlash(w, r, "error", strings.TrimSpace(l.Plural(msgMediaUploadedSome, done)+" "+strings.Join(cleanedNotes, " ")+" "+strings.Join(problems, " ")))
 	}
 	Redirect(w, r, dest)
 }
@@ -839,14 +898,15 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	if name == "" {
 		name = m.Filename
 	}
+	l := a.requestLocalizer(r)
 	d := mediaDetailData{ID: m.ID.String(), Name: name, URL: mediaURL(m), Filename: m.Filename, Mime: m.MimeType, Size: humanSize(m.FileSize),
 		IsImage: m.IsImage(), Alt: alt, Caption: caption, Credit: credit, Variants: m.Variants, Error: errMsg,
 		Uploaded: fmtDateTime(m.CreatedAt.In(a.siteLocation(r.Context()))), Crumbs: []Crumb{{Label: "Media", Href: a.adminPath + "/media"}, {Label: name}},
-		Folder: folderLabel(m.Folder), FolderError: folderErr, Replace: a.adminPath + "/media/" + m.ID.String() + "/replace",
+		Folder: folderLabel(l, m.Folder), FolderError: folderErr, Replace: a.adminPath + "/media/" + m.ID.String() + "/replace",
 		ReplaceAccept: replaceAccept(m)}
 	if ms := a.deps.Content.Media; ms != nil {
 		named, _, _ := a.mediaFolders(r.Context(), ms)
-		d.FolderOptions = folderOptions(named, m.Folder, "")
+		d.FolderOptions = folderOptions(l, named, m.Folder, "")
 	}
 	d.PreviewURL, d.OpenURL, d.DownloadURL = d.URL, d.URL, d.URL
 	if m.Private {
@@ -1054,7 +1114,7 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 		if !expectedUploadError(err) {
 			a.logger().Error("media replace failed", "err", err)
 		}
-		a.SetFlash(w, r, "error", uploadErrorText(h.Filename, err, ms.Limits(r.Context()).MaxSizeMB))
+		a.SetFlash(w, r, "error", uploadErrorText(a.requestLocalizer(r), h.Filename, err, ms.Limits(r.Context()).MaxSizeMB))
 		Redirect(w, r, back)
 		return
 	}
@@ -1201,7 +1261,7 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 		a.renderMakePublicConfirm(w, r, len(needConfirm), want, back, needConfirm, nil, done, skipped, failed)
 		return
 	}
-	msg := fmt.Sprintf("Moved %d %s to %s.", done, plural(done, "file", "files"), folderLabel(folder))
+	msg := fmt.Sprintf("Moved %d %s to %s.", done, plural(done, "file", "files"), folderLabel(adminEnglish, folder))
 	msg += skippedMediaNote(skipped)
 	if failed > 0 {
 		a.SetFlash(w, r, "error", fmt.Sprintf("%s %d could not be moved.", msg, failed))
@@ -1235,7 +1295,7 @@ func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, 
 	}
 	files := plural(n, "private file", "private files")
 	msg := fmt.Sprintf("%d %s would move to %s and become public: %s a public address anyone can open. Cancel keeps %s private where %s.",
-		n, files, folderLabel(folder), plural(n, "it gets", "they get"), plural(n, "it", "them"), plural(n, "it is", "they are"))
+		n, files, folderLabel(adminEnglish, folder), plural(n, "it gets", "they get"), plural(n, "it", "them"), plural(n, "it is", "they are"))
 	if moved > 0 {
 		msg = fmt.Sprintf("Moved %d %s. ", moved, plural(moved, "file", "files")) + msg
 	}
@@ -1254,7 +1314,7 @@ func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, 
 func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 	ms := a.deps.Content.Media
 	if ms == nil {
-		a.unavailable(w, r, "Media")
+		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
 	_ = r.ParseForm()
@@ -1350,7 +1410,7 @@ func pickerType(r *http.Request) string {
 
 func (a *Admin) handleMediaPicker(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Content.Media == nil {
-		a.unavailable(w, r, "Media")
+		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
 	a.renderPicker(w, r, strings.TrimSpace(r.URL.Query().Get("q")), folderParam(r), pageParam(r))
@@ -1362,17 +1422,18 @@ func (a *Admin) handleMediaPicker(w http.ResponseWriter, r *http.Request) {
 // data-hm-picker-new, so the dialog can choose a single new file at once.
 func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder string, page int, fresh ...string) {
 	ms := a.deps.Content.Media
+	l := a.requestLocalizer(r)
 	typ := pickerType(r)
 	res, err := ms.List(r.Context(), typeFilter(typ, q, folder), pickerPerPage, (page-1)*pickerPerPage)
 	if err != nil {
-		a.serverError(w, r, "The media library could not be loaded", err)
+		a.serverErrorT(w, r, msgMediaLoadFail, err)
 		return
 	}
 	named, _, _ := a.mediaFolders(r.Context(), ms)
 	named = slices.DeleteFunc(named, func(f media.FolderCount) bool { return f.Private }) // private folders are not offered
 	lim := ms.Limits(r.Context())
 	avMB, _ := avLimits(lim)
-	d := pickerData{MaxAVMB: avMB, Type: typ, Q: q, Folders: folderOptions(named, folder, "All folders"), HasFolders: len(named) > 0, Total: res.Total, MaxMB: lim.MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
+	d := pickerData{MaxAVMB: avMB, Type: typ, Q: q, Folders: folderOptions(l, named, folder, l.T(msgMediaAllFolders)), HasFolders: len(named) > 0, Total: res.Total, MaxMB: lim.MaxSizeMB, Page: page, Pages: max((res.Total+pickerPerPage-1)/pickerPerPage, 1)}
 	for _, m := range res.Items {
 		name := m.OriginalFilename
 		if name == "" {
@@ -1407,14 +1468,14 @@ func (a *Admin) renderPicker(w http.ResponseWriter, r *http.Request, q, folder s
 	if page*pickerPerPage < res.Total {
 		d.Next = link(page + 1)
 	}
-	title := "Choose an image"
+	title := msgMediaPickerImage
 	switch typ {
 	case "document":
-		title = "Choose a document"
+		title = msgMediaPickerDoc
 	case "audio":
-		title = "Choose an audio file"
+		title = msgMediaPickerAudio
 	}
-	v := a.NewView(w, r, title)
+	v := a.newViewT(w, r, title)
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "media/picker", v)
 }
