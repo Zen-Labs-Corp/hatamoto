@@ -45,7 +45,7 @@ const (
 	restoreSiteName = "Example Co"
 )
 
-func newRestoreRig(t *testing.T, fr *fakeRestore) *backupsRig {
+func newBackupRestoreRig(t *testing.T, fr *fakeRestore) *backupsRig {
 	t.Helper()
 	f := baseBackups()
 	f.state.Rows = backupRows()
@@ -61,7 +61,7 @@ func TestBackupRestoreRoutesAreOwnerOnlyAndNeedCSRF(t *testing.T) {
 	t.Parallel()
 
 	fr := &fakeRestore{}
-	g := newRestoreRig(t, fr)
+	g := newBackupRestoreRig(t, fr)
 	if rec := g.do("GET", restorePath, "editor-token", nil, nil); rec.Code != 403 {
 		t.Errorf("editor GET = %d, want 403", rec.Code)
 	}
@@ -85,7 +85,7 @@ func TestBackupRestorePostNeedsSudo(t *testing.T) {
 	t.Parallel()
 
 	fr := &fakeRestore{}
-	g := newRestoreRig(t, fr)
+	g := newBackupRestoreRig(t, fr)
 	rec := g.do("POST", restorePath, "owner-token", url.Values{"confirm_phrase": {restoreSiteName}}, nil)
 	if rec.Code != 303 || !strings.HasPrefix(rec.Header().Get("Location"), g.a.sudoPath()) || len(fr.starts) != 0 || len(g.events) != 0 {
 		t.Fatalf("without sudo = %d %s, starts %v, audit %+v", rec.Code, rec.Header().Get("Location"), fr.starts, g.events)
@@ -95,7 +95,7 @@ func TestBackupRestorePostNeedsSudo(t *testing.T) {
 func TestBackupRestoreConfirmPageAndSudoState(t *testing.T) {
 	t.Parallel()
 
-	g := newRestoreRig(t, &fakeRestore{})
+	g := newBackupRestoreRig(t, &fakeRestore{})
 	rec := g.do("GET", restorePath, "owner-token", nil, nil)
 	body := rec.Body.String()
 	if rec.Code != 200 || !strings.Contains(body, "Confirm your password to continue") || strings.Contains(body, `name="confirm_phrase"`) {
@@ -136,7 +136,7 @@ func TestBackupRestoreRefusals(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			fr := &fakeRestore{availReason: c.avail, checkReason: c.check}
-			g := newRestoreRig(t, fr)
+			g := newBackupRestoreRig(t, fr)
 			grantSudo(g.ownerRig.rig)
 			rec := g.do("GET", restorePath, "owner-token", nil, nil)
 			body := rec.Body.String()
@@ -164,7 +164,7 @@ func TestBackupRestorePhraseAndStart(t *testing.T) {
 	t.Parallel()
 
 	fr := &fakeRestore{}
-	g := newRestoreRig(t, fr)
+	g := newBackupRestoreRig(t, fr)
 	grantSudo(g.ownerRig.rig)
 	rec := g.do("POST", restorePath, "owner-token", url.Values{"confirm_phrase": {"wrong"}}, nil)
 	if rec.Code != 422 || len(fr.starts) != 0 || len(g.events) != 0 {
@@ -188,7 +188,7 @@ func TestBackupRestorePhraseAndStart(t *testing.T) {
 func TestBackupRestoreInvalidAndMissingService(t *testing.T) {
 	t.Parallel()
 
-	g := newRestoreRig(t, &fakeRestore{})
+	g := newBackupRestoreRig(t, &fakeRestore{})
 	grantSudo(g.ownerRig.rig)
 	if rec := g.do("GET", backupsPath+"/not-an-id/restore", "owner-token", nil, nil); rec.Code != 404 {
 		t.Errorf("invalid id GET = %d, want 404", rec.Code)
@@ -196,7 +196,7 @@ func TestBackupRestoreInvalidAndMissingService(t *testing.T) {
 	if rec := g.do("POST", backupsPath+"/not-an-id/restore", "owner-token", url.Values{"confirm_phrase": {restoreSiteName}}, nil); rec.Code != 404 {
 		t.Errorf("invalid id POST = %d, want 404", rec.Code)
 	}
-	none := newRestoreRig(t, nil)
+	none := newBackupRestoreRig(t, nil)
 	if rec := none.do("GET", restorePath, "owner-token", nil, nil); rec.Code != 503 {
 		t.Errorf("no service GET = %d, want 503", rec.Code)
 	}
@@ -205,7 +205,7 @@ func TestBackupRestoreInvalidAndMissingService(t *testing.T) {
 func TestBackupsListRestoreAction(t *testing.T) {
 	t.Parallel()
 
-	g := newRestoreRig(t, &fakeRestore{})
+	g := newBackupRestoreRig(t, &fakeRestore{})
 	g.svc.state.Rows = append(backupRows(), BackupInfo{ID: "20261016T080000Z-pre_restore", Kind: BackupPreRestore, State: BackupOK, Size: 1 << 20,
 		Created: time.Date(2026, 10, 16, 8, 0, 0, 0, time.UTC)})
 	body := g.get(t)
@@ -226,7 +226,7 @@ func TestBackupsListWithoutRestoreShowsReason(t *testing.T) {
 	t.Parallel()
 
 	reason := "Restore needs the supervisor: this site is not running under hatamoto supervise."
-	g := newRestoreRig(t, &fakeRestore{availReason: reason})
+	g := newBackupRestoreRig(t, &fakeRestore{availReason: reason})
 	body := g.get(t)
 	if strings.Contains(body, "Restore...") || !strings.Contains(body, reason) {
 		t.Errorf("list: Restore action present or reason missing")
@@ -250,7 +250,7 @@ func TestBackupsListRestoreStatus(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			g := newRestoreRig(t, &fakeRestore{status: &c.st})
+			g := newBackupRestoreRig(t, &fakeRestore{status: &c.st})
 			body := g.get(t)
 			if has := strings.Contains(body, `id="restore-status"`); has == c.none {
 				t.Errorf("status callout present = %v, want %v", has, !c.none)

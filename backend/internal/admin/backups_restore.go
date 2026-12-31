@@ -128,15 +128,15 @@ func (a *Admin) restoreDanger(r *http.Request, id string) ui.DangerConfirm {
 	}
 }
 
-// restorePageData is the restore page: the typed confirm, or the reason there is none.
-type restorePageData struct {
+// backupRestorePageData is the restore page: the typed confirm, or the reason there is none.
+type backupRestorePageData struct {
 	Danger  *ui.DangerConfirm
 	Reason  string // why the backup cannot be restored
 	SudoURL string // set when the password must be confirmed first
 	Back    string
 }
 
-func (a *Admin) renderRestore(w http.ResponseWriter, r *http.Request, status int, d restorePageData) {
+func (a *Admin) renderBackupRestore(w http.ResponseWriter, r *http.Request, status int, d backupRestorePageData) {
 	v := a.NewView(w, r, "Restore backup")
 	v.Section, v.Tab = "backups-recovery", "backups"
 	v.Width = "compact"
@@ -145,9 +145,9 @@ func (a *Admin) renderRestore(w http.ResponseWriter, r *http.Request, status int
 	a.Render(w, r, status, "settings/backups-restore", v)
 }
 
-// restoreGate answers the request itself when the id is bad or the backup
+// backupRestoreGate answers the request itself when the id is bad or the backup
 // cannot be restored now (409 with the reason). It reports whether to go on.
-func (a *Admin) restoreGate(w http.ResponseWriter, r *http.Request) (string, bool) {
+func (a *Admin) backupRestoreGate(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := r.PathValue("id")
 	if a.deps.BackupRestore == nil {
 		a.unavailable(w, r, "Backups")
@@ -158,32 +158,32 @@ func (a *Admin) restoreGate(w http.ResponseWriter, r *http.Request) (string, boo
 		return "", false
 	}
 	if ok, reason := a.deps.BackupRestore.Check(r.Context(), id); !ok {
-		a.renderRestore(w, r, http.StatusConflict, restorePageData{Reason: reason})
+		a.renderBackupRestore(w, r, http.StatusConflict, backupRestorePageData{Reason: reason})
 		return "", false
 	}
 	return id, true
 }
 
 func (a *Admin) handleBackupRestorePage(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.restoreGate(w, r)
+	id, ok := a.backupRestoreGate(w, r)
 	if !ok {
 		return
 	}
 	if sess := sessionFrom(r.Context()); sess == nil || !a.sudo.store.Active(sess.ID) {
-		a.renderRestore(w, r, http.StatusOK, restorePageData{SudoURL: a.sudoURL(a.adminPath+backupsRel+"/"+id+"/restore", false)})
+		a.renderBackupRestore(w, r, http.StatusOK, backupRestorePageData{SudoURL: a.sudoURL(a.adminPath+backupsRel+"/"+id+"/restore", false)})
 		return
 	}
 	dc := a.restoreDanger(r, id)
-	a.renderRestore(w, r, http.StatusOK, restorePageData{Danger: &dc})
+	a.renderBackupRestore(w, r, http.StatusOK, backupRestorePageData{Danger: &dc})
 }
 
 func (a *Admin) handleBackupRestore(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.restoreGate(w, r)
+	id, ok := a.backupRestoreGate(w, r)
 	if !ok {
 		return
 	}
 	if dc, ok := CheckDangerPhrase(r, a.restoreDanger(r, id)); !ok {
-		a.renderRestore(w, r, http.StatusUnprocessableEntity, restorePageData{Danger: &dc})
+		a.renderBackupRestore(w, r, http.StatusUnprocessableEntity, backupRestorePageData{Danger: &dc})
 		return
 	}
 	actor := ""
