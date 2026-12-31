@@ -18052,6 +18052,10 @@
       "text": "Another term of this kind already uses that slug"
     },
     {
+      "id": "admin.taxonomies.kind_category",
+      "text": "Categories"
+    },
+    {
       "id": "admin.taxonomies.kind_prefix",
       "text": "Kind:"
     },
