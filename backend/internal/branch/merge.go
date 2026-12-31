@@ -15,7 +15,7 @@ import (
 // mergeEngine is what merge, undo, review and discard need from the changeset engine.
 type mergeEngine interface {
 	BranchConflicts(ctx context.Context, csID int64) ([]changeset.BranchConflict, error)
-	PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string) (changeset.Result, error)
+	PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string, afterPublish changeset.BranchPublishHook) (changeset.Result, error)
 	Revert(ctx context.Context, csID int64) (changeset.Result, error)
 	RevertPreview(ctx context.Context, csID int64) (int, int, error)
 	Discard(ctx context.Context, csID int64) error
@@ -132,9 +132,12 @@ func (s *Store) Merge(ctx context.Context, id uuid.UUID, by Actor, check changes
 	return s.mergeCore(ctx, b, items, by, "", check)
 }
 
-// mergeCore runs PublishWhole(csID, check) and finishMerge; Approve reuses it (requester "" for a direct merge).
+// mergeCore runs PublishWhole(csID, check) and marks the branch merged inside the same transaction; Approve reuses it (requester "" for a direct merge).
 func (s *Store) mergeCore(ctx context.Context, b *Branch, items []changeset.BranchItem, by Actor, requester string, check changeset.BranchItemCheck) (MergeResult, error) {
-	res, err := s.eng().PublishWhole(ctx, b.ChangesetID, check, string(b.Status))
+	kinds := kindCounts(items)
+	res, err := s.eng().PublishWhole(ctx, b.ChangesetID, check, string(b.Status), func(ctx context.Context, tx pgx.Tx, res changeset.Result) error {
+		return s.finishMergeTx(ctx, tx, b, by, kinds, res.Applied, requester)
+	})
 	if errors.Is(err, changeset.ErrBranchStatus) || errors.Is(err, changeset.ErrNotStaged) {
 		return s.afterLostRace(ctx, b, items, by, requester, err)
 	}
@@ -144,7 +147,11 @@ func (s *Store) mergeCore(ctx context.Context, b *Branch, items []changeset.Bran
 	if err != nil {
 		return MergeResult{}, err
 	}
-	return s.finishRepair(ctx, b, by, kindCounts(items), res.Applied, requester)
+	merged, err := s.Get(ctx, b.ID)
+	if err != nil {
+		return MergeResult{}, err
+	}
+	return MergeResult{Branch: merged, Kinds: kinds, Applied: res.Applied}, nil
 }
 
 // afterLostRace answers a PublishWhole that found the branch changed or the changeset already published, as when a
@@ -185,6 +192,12 @@ func (s *Store) finishRepair(ctx context.Context, b *Branch, by Actor, kinds map
 // finishMerge marks b merged and writes branch.merge, in one transaction, only while b is active.
 // It returns errMergeRaced when the branch is no longer active.
 func (s *Store) finishMerge(ctx context.Context, b *Branch, by Actor, kinds map[changeset.Kind]int, applied int, requester string) error {
+	return s.DB.WithTx(ctx, func(tx pgx.Tx) error {
+		return s.finishMergeTx(ctx, tx, b, by, kinds, applied, requester)
+	})
+}
+
+func (s *Store) finishMergeTx(ctx context.Context, tx pgx.Tx, b *Branch, by Actor, kinds map[changeset.Kind]int, applied int, requester string) error {
 	byKind := make(map[string]int, len(kinds))
 	for k, n := range kinds {
 		byKind[string(k)] = n
@@ -196,18 +209,16 @@ func (s *Store) finishMerge(ctx context.Context, b *Branch, by Actor, kinds map[
 	if requester != "" {
 		detail["requested_by"] = requester
 	}
-	return s.DB.WithTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE hatamoto_branches SET status = 'merged', merged_at = $2, merged_by = $3 WHERE id = $1 AND status IN ('open', 'in_review')`,
-			b.ID, s.now(), by.ID)
-		if err != nil {
-			return fmt.Errorf("failed to mark the branch merged: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			return errMergeRaced
-		}
-		return audit.Record(ctx, tx, audit.Event{
-			ActorID: by.ID.String(), Actor: by.Email, ActorKind: audit.KindUser,
-			Action: "branch.merge", Target: b.ID.String(), Detail: detail,
-		})
+	tag, err := tx.Exec(ctx, `UPDATE hatamoto_branches SET status = 'merged', merged_at = $2, merged_by = $3 WHERE id = $1 AND status IN ('open', 'in_review')`,
+		b.ID, s.now(), by.ID)
+	if err != nil {
+		return fmt.Errorf("failed to mark the branch merged: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errMergeRaced
+	}
+	return audit.Record(ctx, tx, audit.Event{
+		ActorID: by.ID.String(), Actor: by.Email, ActorKind: audit.KindUser,
+		Action: "branch.merge", Target: b.ID.String(), Detail: detail,
 	})
 }

@@ -42,7 +42,7 @@ func TestPublishWholeCheckRefuses(t *testing.T) {
 	_, err := f.eng.PublishWhole(f.ctx, cs, func(_ context.Context, items []BranchItem) error {
 		seen = len(items)
 		return errNo
-	}, "")
+	}, "", nil)
 	if !errors.Is(err, errNo) {
 		t.Fatalf("err = %v, want the check's error", err)
 	}
@@ -64,7 +64,7 @@ func TestPublishWholeRollsBackOnConflict(t *testing.T) {
 	if _, err := f.db.Pool().Exec(f.ctx, `UPDATE hatamoto_entities SET version = version + 1, updated_at = now() WHERE id = $1`, b); err != nil {
 		t.Fatal(err)
 	}
-	_, err := f.eng.PublishWhole(f.ctx, cs, nil, "")
+	_, err := f.eng.PublishWhole(f.ctx, cs, nil, "", nil)
 	if !errors.Is(err, ErrConflictsOpen) {
 		t.Fatalf("err = %v, want ErrConflictsOpen", err)
 	}
@@ -86,7 +86,7 @@ func TestPublishWholeRollsBackOnConflict(t *testing.T) {
 func TestPublishWholeAppliesAll(t *testing.T) {
 	f := newFixture(t)
 	cs, a, b := f.wholeBranch()
-	res, err := f.eng.PublishWhole(f.ctx, cs, func(context.Context, []BranchItem) error { return nil }, "")
+	res, err := f.eng.PublishWhole(f.ctx, cs, func(context.Context, []BranchItem) error { return nil }, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

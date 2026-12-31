@@ -65,7 +65,13 @@ func (s *Store) Discard(ctx context.Context, id uuid.UUID, by Actor) error {
 			return ErrNotOpen
 		}
 	}
-	if err := s.eng().Discard(ctx, b.ChangesetID); err != nil && !errors.Is(err, changeset.ErrNotStaged) {
+	if err := s.eng().Discard(ctx, b.ChangesetID); err != nil {
+		if errors.Is(err, changeset.ErrNotStaged) {
+			if h, herr := s.eng().Header(ctx, b.ChangesetID); herr == nil && h.State == changeset.StatePublished {
+				return ErrNotOpen
+			}
+			return nil
+		}
 		return err
 	}
 	return nil
