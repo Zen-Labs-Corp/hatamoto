@@ -294,6 +294,7 @@ func submissionsTabRow(f *form.Form, s *form.FormSubmission, now time.Time, loc 
 // Data map or empty metadata yields fewer rows, never a panic.
 func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form.FormSubmission, now time.Time, csrf string) *submissionDrawer {
 	loc := a.siteLocation(ctx)
+	l := a.ctxLocalizer(ctx)
 	d := &submissionDrawer{
 		ID: s.ID.String(), Title: submissionFrom(f, s), Subtitle: relTime(now, s.CreatedAt),
 		Status: s.Status, CSRF: csrf,
@@ -317,7 +318,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		// A blank answer still shows (as "Not answered"); only a submission
 		// without any data (the store is off) has nothing to list.
 		if v, ok := s.Data[ff.Name]; ok || len(s.Data) > 0 {
-			ans := drawerAnswer{Label: ff.Label, Value: formatAnswer(v)}
+			ans := drawerAnswer{Label: ff.Label, Value: formatAnswerIn(l, v)}
 			if _, isFile := form.StoredFileRef(v); isFile {
 				ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(ff.Name))
 				ans.LinkNote = fileLinkNote(linkCounts[ff.Name])
@@ -333,7 +334,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		ans := drawerAnswer{Label: k, Value: formatAnswer(s.Data[k])}
+		ans := drawerAnswer{Label: k, Value: formatAnswerIn(l, s.Data[k])}
 		if _, isFile := form.StoredFileRef(s.Data[k]); isFile {
 			ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(k))
 			ans.LinkNote = fileLinkNote(linkCounts[k])
@@ -354,7 +355,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		d.Details = append(d.Details, drawerDetail{Label: "Consent", Value: consentText(c)})
 	}
 	if s.Attribution != nil {
-		for _, t := range cameFrom(s.Attribution) {
+		for _, t := range cameFrom(l, s.Attribution) {
 			d.Details = append(d.Details, drawerDetail{Label: t.Label, Value: t.Value})
 		}
 	}

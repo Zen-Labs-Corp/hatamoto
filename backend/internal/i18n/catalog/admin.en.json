@@ -4060,8 +4060,20 @@
       "text": "Add a field"
     },
     {
+      "id": "admin.forms.answer_no",
+      "text": "No"
+    },
+    {
+      "id": "admin.forms.answer_yes",
+      "text": "Yes"
+    },
+    {
       "id": "admin.forms.back_forms",
       "text": "Back to forms"
+    },
+    {
+      "id": "admin.forms.back_submissions",
+      "text": "Back to submissions"
     },
     {
       "id": "admin.forms.col_fields",
@@ -4196,6 +4208,10 @@
       "text": "Field settings"
     },
     {
+      "id": "admin.forms.first_touch",
+      "text": "First touch"
+    },
+    {
       "id": "admin.forms.form",
       "text": "Form"
     },
@@ -4206,6 +4222,10 @@
     {
       "id": "admin.forms.last_14",
       "text": "Last 14 days"
+    },
+    {
+      "id": "admin.forms.last_touch",
+      "text": "Last touch"
     },
     {
       "id": "admin.forms.latest",
@@ -4277,6 +4297,18 @@
     {
       "id": "admin.forms.of_total",
       "text": "of {n}"
+    },
+    {
+      "id": "admin.forms.ov_last_7",
+      "text": "Last 7 days"
+    },
+    {
+      "id": "admin.forms.ov_new",
+      "text": "New"
+    },
+    {
+      "id": "admin.forms.ov_total",
+      "text": "Total"
     },
     {
       "id": "admin.forms.phone",
@@ -4486,6 +4518,18 @@
       "text": "Paused"
     },
     {
+      "id": "admin.forms.sub_load_fail",
+      "text": "The submission could not be loaded."
+    },
+    {
+      "id": "admin.forms.sub_not_found",
+      "text": "Submission not found"
+    },
+    {
+      "id": "admin.forms.sub_not_found_body",
+      "text": "That submission does not exist."
+    },
+    {
       "id": "admin.forms.submissions",
       "text": "Submissions"
     },
@@ -4556,6 +4600,32 @@
     {
       "id": "admin.forms.tpl_rsvp_blurb",
       "text": "Attendance, guests and dietary needs."
+    },
+    {
+      "id": "admin.forms.tracker_day",
+      "text": "{date}: {n} submissions",
+      "plural": {
+        "one": "{date}: {n} submission"
+      }
+    },
+    {
+      "id": "admin.forms.tracker_day_busiest",
+      "text": "{date}: {n} submissions, busiest",
+      "plural": {
+        "one": "{date}: {n} submission, busiest"
+      }
+    },
+    {
+      "id": "admin.forms.tracker_label",
+      "text": "Submissions per day, last 30 days"
+    },
+    {
+      "id": "admin.forms.tracker_label_capped",
+      "text": "Submissions per day, last 30 days (counted from the newest {n}+)"
+    },
+    {
+      "id": "admin.forms.tracker_none",
+      "text": "{date}: no submissions"
     },
     {
       "id": "admin.forms.try_it",

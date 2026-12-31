@@ -86,6 +86,26 @@ var (
 	msgFormsTplJobBlurb       = i18n.AM("admin.forms.tpl_job_blurb", "Applicant details and a short pitch.")
 )
 
+// Admin text of the submission tracker, loader and answers.
+var (
+	msgFormsOvTotal            = i18n.AM("admin.forms.ov_total", "Total")
+	msgFormsOvNew              = i18n.AM("admin.forms.ov_new", "New")
+	msgFormsOvLast7            = i18n.AM("admin.forms.ov_last_7", "Last 7 days")
+	msgFormsTrackerLabel       = i18n.AM("admin.forms.tracker_label", "Submissions per day, last 30 days")
+	msgFormsTrackerLabelCapped = i18n.AM("admin.forms.tracker_label_capped", "Submissions per day, last 30 days (counted from the newest {n}+)")
+	msgFormsTrackerNone        = i18n.AM("admin.forms.tracker_none", "{date}: no submissions")
+	msgFormsTrackerDay         = i18n.AP("admin.forms.tracker_day", "{date}: {n} submissions", "one", "{date}: {n} submission")
+	msgFormsTrackerDayBusiest  = i18n.AP("admin.forms.tracker_day_busiest", "{date}: {n} submissions, busiest", "one", "{date}: {n} submission, busiest")
+	msgFormsSubLoadFail        = i18n.AM("admin.forms.sub_load_fail", "The submission could not be loaded.")
+	msgFormsSubNotFound        = i18n.AM("admin.forms.sub_not_found", "Submission not found")
+	msgFormsSubNotFoundBody    = i18n.AM("admin.forms.sub_not_found_body", "That submission does not exist.")
+	msgFormsBackSubmissions    = i18n.AM("admin.forms.back_submissions", "Back to submissions")
+	msgFormsFirstTouch         = i18n.AM("admin.forms.first_touch", "First touch")
+	msgFormsLastTouch          = i18n.AM("admin.forms.last_touch", "Last touch")
+	msgFormsAnswerYes          = i18n.AM("admin.forms.answer_yes", "Yes")
+	msgFormsAnswerNo           = i18n.AM("admin.forms.answer_no", "No")
+)
+
 // formTemplateText maps a form template key to the ids of its card title and
 // blurb. The English equals internal/form's Name and Blurb (pinned by a test);
 // a key without ids shows the service text.
@@ -458,8 +478,12 @@ func validEmailList(s string) bool {
 
 // ---- submissions ----
 
-// formatAnswer renders a stored answer as text.
-func formatAnswer(v any) string {
+// formatAnswer is formatAnswerIn in English: the CSV export, search and
+// sender names keep stored-data English.
+func formatAnswer(v any) string { return formatAnswerIn(adminEnglish(), v) }
+
+// formatAnswerIn renders a stored answer as text, a yes/no answer in l's language.
+func formatAnswerIn(l i18n.Localizer, v any) string {
 	if ref, ok := form.FileRefFromAny(v); ok {
 		return ref.String()
 	}
@@ -470,9 +494,9 @@ func formatAnswer(v any) string {
 		return x
 	case bool:
 		if x {
-			return "Yes"
+			return l.T(msgFormsAnswerYes)
 		}
-		return "No"
+		return l.T(msgFormsAnswerNo)
 	case []any:
 		parts := make([]string, len(x))
 		for i, it := range x {
@@ -575,6 +599,7 @@ func scanRecentSubmissions(ctx context.Context, fs FormStore, formID uuid.UUID, 
 
 // submissionOverview builds the stat cards and the 30-day tracker of one form.
 func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Form) ([]ui.Stat, ui.Tracker, error) {
+	l := a.ctxLocalizer(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow().In(loc)
 	since := now.AddDate(0, 0, -(submissionDaysShown - 1))
@@ -598,16 +623,16 @@ func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Fo
 		}
 	}
 	stats := []ui.Stat{
-		{Label: "Total", Value: fmtNum(int64(all))},
-		{Label: "New", Value: fmtNum(int64(fresh))},
-		{Label: "Last 7 days", Value: fmtNum(last7), Change: ui.StatChangeOf(last7, prev7, fmtNum)},
+		{Label: l.T(msgFormsOvTotal), Value: fmtNum(int64(all))},
+		{Label: l.T(msgFormsOvNew), Value: fmtNum(int64(fresh))},
+		{Label: l.T(msgFormsOvLast7), Value: fmtNum(last7), Change: ui.StatChangeOf(last7, prev7, fmtNum)},
 	}
 	if capped {
 		stats[2].Change = nil // the older week is cut off, so a comparison would overstate the rise
 	}
-	label := "Submissions per day, last 30 days"
+	label := l.T(msgFormsTrackerLabel)
 	if capped {
-		label += " (counted from the newest " + fmtNum(submissionTrackerCap) + "+)"
+		label = l.T(msgFormsTrackerLabelCapped, i18n.A("n", fmtNum(submissionTrackerCap)))
 	}
 	busiest := 0
 	for _, n := range days {
@@ -616,13 +641,14 @@ func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Fo
 	t := ui.Tracker{Label: label}
 	for i, n := range days {
 		d := now.AddDate(0, 0, -(submissionDaysShown - 1 - i))
-		blk := ui.TrackerBlock{Kind: "neutral", Tip: d.Format("2 Jan") + ": no submissions"}
+		day := d.Format("2 Jan")
+		blk := ui.TrackerBlock{Kind: "neutral", Tip: l.T(msgFormsTrackerNone, i18n.A("date", day))}
 		if n > 0 {
-			kind, tip := "success", d.Format("2 Jan")+": "+fmtNum(int64(n))+" "+plural(n, "submission", "submissions")
+			kind, id := "success", msgFormsTrackerDay
 			if n*5 >= busiest*4 { // the busiest days (within a fifth of the peak) stand out in the accent, and say so
-				kind, tip = "info", tip+", busiest"
+				kind, id = "info", msgFormsTrackerDayBusiest
 			}
-			blk = ui.TrackerBlock{Kind: kind, Tip: tip}
+			blk = ui.TrackerBlock{Kind: kind, Tip: l.Plural(id, n, i18n.A("date", day), i18n.A("n", fmtNum(int64(n))))}
 		}
 		t.Blocks = append(t.Blocks, blk)
 	}
@@ -640,7 +666,7 @@ func (a *Admin) handleSubmissions(w http.ResponseWriter, r *http.Request) {
 	forms, err := fs.ListForms(r.Context(), "")
 	if err != nil {
 		a.logger().Error("list forms failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The forms could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsListLoadFail)
 		return
 	}
 	f, ok := a.submissionsForm(w, r, forms)
@@ -760,11 +786,11 @@ func (a *Admin) loadSubmission(w http.ResponseWriter, r *http.Request) (*form.Fo
 		}
 		if err != nil && !errors.Is(err, form.ErrSubmissionNotFound) && !errors.Is(err, form.ErrFormNotFound) {
 			a.logger().Error("load submission failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubLoadFail)
 			return nil, nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Submission not found", "That submission does not exist.", a.adminPath+"/forms/submissions", "Back to submissions")
+	a.errorBackT(w, r, http.StatusNotFound, msgFormsSubNotFound, msgFormsSubNotFoundBody, a.adminPath+"/forms/submissions", msgFormsBackSubmissions)
 	return nil, nil, false
 }
 
@@ -787,7 +813,7 @@ func touchParts(t *form.Touch) (channel, source, landing string) {
 }
 
 // cameFrom is the Came from card: one row per touch, "channel / source / campaign / landing".
-func cameFrom(at *form.Attribution) []answerRow {
+func cameFrom(l i18n.Localizer, at *form.Attribution) []answerRow {
 	if at == nil {
 		at = &form.Attribution{}
 	}
@@ -805,7 +831,7 @@ func cameFrom(at *form.Attribution) []answerRow {
 		}
 		return answerRow{label, strings.Join(parts, " / ")}
 	}
-	return []answerRow{row("First touch", at.First), row("Last touch", at.Last)}
+	return []answerRow{row(l.T(msgFormsFirstTouch), at.First), row(l.T(msgFormsLastTouch), at.Last)}
 }
 
 // handleSubmission is the address of one submission, which the notification
