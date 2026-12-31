@@ -4041,8 +4041,51 @@
       "text": "{label} results"
     },
     {
+      "id": "admin.forms.across_forms",
+      "text": "across {n} forms",
+      "plural": {
+        "one": "across {n} form"
+      }
+    },
+    {
+      "id": "admin.forms.active_forms",
+      "text": "Active forms"
+    },
+    {
       "id": "admin.forms.back_forms",
       "text": "Back to forms"
+    },
+    {
+      "id": "admin.forms.col_fields",
+      "text": "Fields"
+    },
+    {
+      "id": "admin.forms.col_from",
+      "text": "From"
+    },
+    {
+      "id": "admin.forms.col_last",
+      "text": "Last one"
+    },
+    {
+      "id": "admin.forms.col_message",
+      "text": "Message"
+    },
+    {
+      "id": "admin.forms.col_received",
+      "text": "Received"
+    },
+    {
+      "id": "admin.forms.col_status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.forms.col_used",
+      "text": "Used on"
+    },
+    {
+      "id": "admin.forms.counted_from",
+      "text": "Counted from the newest {n} per form"
     },
     {
       "id": "admin.forms.create_fail",
@@ -4065,6 +4108,10 @@
       "text": "Delete form"
     },
     {
+      "id": "admin.forms.delete_row_confirm",
+      "text": "The form {name} and all of its submissions are deleted. Pages that embed it stop showing it."
+    },
+    {
       "id": "admin.forms.delete_title",
       "text": "Delete the form {name}?"
     },
@@ -4077,6 +4124,38 @@
       "text": "Use at most 500 characters"
     },
     {
+      "id": "admin.forms.design_title",
+      "text": "Design form: {name}"
+    },
+    {
+      "id": "admin.forms.dup_fail",
+      "text": "The form could not be duplicated."
+    },
+    {
+      "id": "admin.forms.dup_no_slug",
+      "text": "No free identifier was found for the copy. Rename a form and try again."
+    },
+    {
+      "id": "admin.forms.dup_pause_fail",
+      "text": "The copy was made but could not be paused."
+    },
+    {
+      "id": "admin.forms.dup_slug_invalid",
+      "text": "The identifier can use lower-case letters, digits and dashes, up to 90 characters. Nothing was duplicated."
+    },
+    {
+      "id": "admin.forms.dup_slug_taken",
+      "text": "Another form already uses the identifier {slug}. Nothing was duplicated."
+    },
+    {
+      "id": "admin.forms.dup_title",
+      "text": "Could not duplicate"
+    },
+    {
+      "id": "admin.forms.duplicated",
+      "text": "Form duplicated. The copy is paused."
+    },
+    {
       "id": "admin.forms.empty_body",
       "text": "A form collects enquiries from your pages."
     },
@@ -4085,8 +4164,20 @@
       "text": "No forms yet"
     },
     {
+      "id": "admin.forms.form",
+      "text": "Form"
+    },
+    {
       "id": "admin.forms.identifier",
       "text": "Identifier"
+    },
+    {
+      "id": "admin.forms.last_14",
+      "text": "Last 14 days"
+    },
+    {
+      "id": "admin.forms.latest",
+      "text": "Latest submissions, all forms"
     },
     {
       "id": "admin.forms.list_load_fail",
@@ -4097,12 +4188,31 @@
       "text": "The form could not be loaded."
     },
     {
+      "id": "admin.forms.n_places",
+      "text": "{n} places",
+      "plural": {
+        "one": "{n} place"
+      }
+    },
+    {
+      "id": "admin.forms.n_unread",
+      "text": "{n} unread"
+    },
+    {
       "id": "admin.forms.name_empty",
       "text": "Enter a name"
     },
     {
       "id": "admin.forms.name_too_long",
       "text": "Use at most 120 characters"
+    },
+    {
+      "id": "admin.forms.never",
+      "text": "Never"
+    },
+    {
+      "id": "admin.forms.new_badge",
+      "text": "New"
     },
     {
       "id": "admin.forms.new_form",
@@ -4117,6 +4227,26 @@
       "text": "That form does not exist."
     },
     {
+      "id": "admin.forms.not_placed",
+      "text": "Not placed"
+    },
+    {
+      "id": "admin.forms.of_total",
+      "text": "of {n}"
+    },
+    {
+      "id": "admin.forms.recent",
+      "text": "Submissions, 30 days"
+    },
+    {
+      "id": "admin.forms.row_from",
+      "text": "submission from {name}"
+    },
+    {
+      "id": "admin.forms.share_embed",
+      "text": "Share and embed"
+    },
+    {
       "id": "admin.forms.slug_invalid",
       "text": "Use lowercase letters, numbers and dashes"
     },
@@ -4127,6 +4257,14 @@
     {
       "id": "admin.forms.spam",
       "text": "Spam"
+    },
+    {
+      "id": "admin.forms.spam_caught",
+      "text": "Spam caught"
+    },
+    {
+      "id": "admin.forms.spam_note",
+      "text": "never reached your inbox"
     },
     {
       "id": "admin.forms.spam_protection",
@@ -4147,6 +4285,14 @@
     {
       "id": "admin.forms.submissions",
       "text": "Submissions"
+    },
+    {
+      "id": "admin.forms.tab_build",
+      "text": "Build"
+    },
+    {
+      "id": "admin.forms.tab_settings",
+      "text": "Settings"
     },
     {
       "id": "admin.forms.template",
@@ -4211,6 +4357,10 @@
     {
       "id": "admin.forms.unavailable",
       "text": "Forms is not available on this server."
+    },
+    {
+      "id": "admin.forms.unread",
+      "text": "Unread"
     },
     {
       "id": "admin.garden.comments",
