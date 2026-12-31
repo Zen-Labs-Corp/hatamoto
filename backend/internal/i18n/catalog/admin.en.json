@@ -15201,6 +15201,10 @@
       "text": "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself"
     },
     {
+      "id": "admin.redirects.explain",
+      "text": "Explain"
+    },
+    {
       "id": "admin.redirects.export_csv",
       "text": "Export CSV"
     },
@@ -15242,6 +15246,138 @@
     {
       "id": "admin.redirects.load_one_fail",
       "text": "The redirect could not be loaded."
+    },
+    {
+      "id": "admin.redirects.log_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.redirects.log_all",
+      "text": "All"
+    },
+    {
+      "id": "admin.redirects.log_back",
+      "text": "Back to the 404 log"
+    },
+    {
+      "id": "admin.redirects.log_bot",
+      "text": "Bot"
+    },
+    {
+      "id": "admin.redirects.log_bots",
+      "text": "Bots"
+    },
+    {
+      "id": "admin.redirects.log_came_from",
+      "text": "Came from"
+    },
+    {
+      "id": "admin.redirects.log_caption",
+      "text": "Addresses that returned 404"
+    },
+    {
+      "id": "admin.redirects.log_delete_confirm",
+      "text": "The entry for {path} is deleted from the log. It returns if the address is requested again."
+    },
+    {
+      "id": "admin.redirects.log_delete_entry",
+      "text": "Delete entry"
+    },
+    {
+      "id": "admin.redirects.log_delete_fail",
+      "text": "The entry could not be deleted."
+    },
+    {
+      "id": "admin.redirects.log_delete_message",
+      "text": "It returns if the address is requested again."
+    },
+    {
+      "id": "admin.redirects.log_delete_title",
+      "text": "Delete this entry from the 404 log?"
+    },
+    {
+      "id": "admin.redirects.log_empty",
+      "text": "No missing pages logged"
+    },
+    {
+      "id": "admin.redirects.log_empty_body",
+      "text": "Addresses visitors asked for that did not exist show up here."
+    },
+    {
+      "id": "admin.redirects.log_entry_deleted",
+      "text": "Entry deleted."
+    },
+    {
+      "id": "admin.redirects.log_entry_ignored",
+      "text": "Entry ignored."
+    },
+    {
+      "id": "admin.redirects.log_entry_missing",
+      "text": "That entry does not exist."
+    },
+    {
+      "id": "admin.redirects.log_has_redirect",
+      "text": "Has a redirect"
+    },
+    {
+      "id": "admin.redirects.log_ignore",
+      "text": "Ignore"
+    },
+    {
+      "id": "admin.redirects.log_ignore_fail",
+      "text": "The entry could not be ignored."
+    },
+    {
+      "id": "admin.redirects.log_ignored",
+      "text": "Ignored"
+    },
+    {
+      "id": "admin.redirects.log_last_seen",
+      "text": "Last seen"
+    },
+    {
+      "id": "admin.redirects.log_last_visitor",
+      "text": "Last visitor"
+    },
+    {
+      "id": "admin.redirects.log_load_fail",
+      "text": "The 404 log could not be loaded."
+    },
+    {
+      "id": "admin.redirects.log_open",
+      "text": "Open"
+    },
+    {
+      "id": "admin.redirects.log_people",
+      "text": "People"
+    },
+    {
+      "id": "admin.redirects.log_person",
+      "text": "Person"
+    },
+    {
+      "id": "admin.redirects.log_search",
+      "text": "Search the 404 log"
+    },
+    {
+      "id": "admin.redirects.log_show",
+      "text": "Show"
+    },
+    {
+      "id": "admin.redirects.log_top_desc",
+      "text": "Select an address to create a redirect for it."
+    },
+    {
+      "id": "admin.redirects.log_top_label",
+      "text": "Most requested missing pages. Select an address to create a redirect for it"
+    },
+    {
+      "id": "admin.redirects.log_top_name",
+      "text": "Address (select to create a redirect)"
+    },
+    {
+      "id": "admin.redirects.log_top_title",
+      "text": "Most requested missing pages"
     },
     {
       "id": "admin.redirects.new_redirect",
