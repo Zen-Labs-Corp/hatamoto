@@ -19,6 +19,7 @@ type fakeEnts struct {
 	purged     []uuid.UUID
 	restored   []uuid.UUID
 	lastBefore *time.Time
+	failing    map[uuid.UUID]bool
 }
 
 func (f *fakeEnts) ListTrashed(_ context.Context, before *time.Time, _ int) ([]entity.TrashedEntity, error) {
@@ -41,7 +42,10 @@ func (f *fakeEnts) RestoreEntity(_ context.Context, id uuid.UUID) (*entity.Entit
 	return &entity.Entity{ID: id}, nil
 }
 
-func (f *fakeEnts) PurgeEntity(_ context.Context, id uuid.UUID) error {
+func (f *fakeEnts) PurgeTrashedEntity(_ context.Context, id uuid.UUID) error {
+	if f.failing[id] {
+		return errors.New("boom")
+	}
 	f.purged = append(f.purged, id)
 	return nil
 }
@@ -202,5 +206,20 @@ func TestSetRetentionOwnerOnly(t *testing.T) {
 	}
 	if err := s.SetRetentionDays(asRole("owner"), 7); err != nil || r.days != 7 {
 		t.Fatalf("owner: %v, days %d", err, r.days)
+	}
+}
+
+func TestPurgeExpiredSkipsEntryThatFails(t *testing.T) {
+	s, e, _, _ := newRig(30)
+	bad := uuid.New()
+	e.rows = []entity.TrashedEntity{{ID: bad, TrashedAt: ago(40)}, {ID: uuid.New(), TrashedAt: ago(35)}}
+	e.failing = map[uuid.UUID]bool{bad: true}
+
+	n, err := s.PurgeExpired(asRole("editor"))
+	if err != nil || n != 1 {
+		t.Fatalf("PurgeExpired = %d, %v; want 1, nil", n, err)
+	}
+	if len(e.purged) != 1 || e.purged[0] != e.rows[1].ID {
+		t.Fatalf("purged %v, want only the second entry", e.purged)
 	}
 }

@@ -68,8 +68,8 @@ type Entities interface {
 	ListTrashed(ctx context.Context, before *time.Time, limit int) ([]entity.TrashedEntity, error)
 	// RestoreEntity brings an entry back from Trash.
 	RestoreEntity(ctx context.Context, id uuid.UUID) (*entity.Entity, error)
-	// PurgeEntity deletes an entry in Trash for good.
-	PurgeEntity(ctx context.Context, id uuid.UUID) error
+	// PurgeTrashedEntity deletes an entry for good only while it is in Trash, else entity.ErrEntityNotFound.
+	PurgeTrashedEntity(ctx context.Context, id uuid.UUID) error
 }
 
 // Media is the media service seen by the Trash.
@@ -203,7 +203,7 @@ func (s *Service) purge(ctx context.Context, k Kind, id uuid.UUID) error {
 		if s.ents == nil {
 			return ErrUnknownKind
 		}
-		return s.ents.PurgeEntity(ctx, id)
+		return s.ents.PurgeTrashedEntity(ctx, id)
 	case KindMedia:
 		if s.med == nil {
 			return ErrUnknownKind
@@ -236,20 +236,34 @@ func (s *Service) PurgeExpired(ctx context.Context) (int, error) {
 func (s *Service) purgeBefore(ctx context.Context, before *time.Time) (int, error) {
 	total := 0
 	if s.ents != nil {
+		// Entries that failed stay listed, so each batch reaches past them.
+		failed := map[uuid.UUID]bool{}
 		for {
-			rows, err := s.ents.ListTrashed(ctx, before, batchSize)
+			rows, err := s.ents.ListTrashed(ctx, before, batchSize+len(failed))
 			if err != nil {
 				return total, fmt.Errorf("list trashed entries: %w", err)
 			}
-			if len(rows) == 0 {
-				break
-			}
+			progress := false
 			for _, r := range rows {
-				// An entry purged with its parent is already gone, which is what we wanted.
-				if err := s.ents.PurgeEntity(ctx, r.ID); err != nil && !errors.Is(err, entity.ErrEntityNotFound) {
-					return total, fmt.Errorf("purge entry %s: %w", r.ID, err)
+				if failed[r.ID] {
+					continue
+				}
+				progress = true
+				// An entry purged with its parent, or restored meanwhile, is not ours to delete.
+				err := s.ents.PurgeTrashedEntity(ctx, r.ID)
+				if errors.Is(err, entity.ErrEntityNotFound) {
+					continue
+				}
+				if err != nil {
+					// One stuck entry must not stop the rest; it stays in Trash for the next run.
+					slog.Error("trash purge: entry skipped", slog.String("id", r.ID.String()), slog.String("error", err.Error()))
+					failed[r.ID] = true
+					continue
 				}
 				total++
+			}
+			if !progress {
+				break
 			}
 		}
 	}

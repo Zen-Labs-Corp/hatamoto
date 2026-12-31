@@ -197,3 +197,40 @@ func TestEntityTrashService_Integration(t *testing.T) {
 		t.Errorf("purge of a trashed row emitted %v", got)
 	}
 }
+
+// TestPurgeTrashedEntityKeepsLiveRow: the Trash purge path must never delete a row that is not in Trash.
+func TestPurgeTrashedEntityKeepsLiveRow_Integration(t *testing.T) {
+	ctx := context.Background()
+	r := newPluginWriteRig(t)
+	schemaID, _ := r.schema(t, "trashguard", "")
+	slug := "live-" + uuid.NewString()[:8]
+	e, err := r.svc.CreateEntity(ctx, nil, &CreateEntityInput{SchemaID: schemaID, Name: slug, Slug: slug, Attributes: jsontext.Value(`{"text":"a"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := func() (n int) {
+		if err := r.db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_entities WHERE id = $1`, e.ID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if err := r.svc.PurgeTrashedEntity(ctx, e.ID); !errors.Is(err, ErrEntityNotFound) {
+		t.Fatalf("service purge of a live row = %v, want ErrEntityNotFound", err)
+	}
+	repo := NewPostgresEntityRepository(r.db)
+	if err := repo.PurgeTrashed(ctx, e.ID); !errors.Is(err, ErrEntityNotFound) {
+		t.Fatalf("repo purge of a live row = %v, want ErrEntityNotFound", err)
+	}
+	if count() != 1 {
+		t.Fatal("live row was deleted by a Trash purge")
+	}
+	if err := r.svc.DeleteEntity(ctx, e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.svc.PurgeTrashedEntity(ctx, e.ID); err != nil {
+		t.Fatalf("purge of a trashed row: %v", err)
+	}
+	if count() != 0 {
+		t.Fatal("trashed row left after purge")
+	}
+}

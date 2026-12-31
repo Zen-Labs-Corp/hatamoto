@@ -102,7 +102,7 @@ func (s *Service) PurgeEntity(ctx context.Context, id uuid.UUID) error {
 	ts, _ := s.entityRepo.(TrashStore)
 	if ts != nil {
 		if trashed, err := ts.GetTrashed(ctx, id); err == nil {
-			return s.purgeTrashed(ctx, ts, trashed)
+			return s.purgeTrashed(ctx, ts, trashed, false)
 		}
 	}
 	// Asked first: a caller who may not delete must not learn whether the entity has children.
@@ -172,8 +172,22 @@ func (s *Service) PurgeEntity(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// PurgeTrashedEntity deletes an entity for good only while it is in Trash; a live or missing row
+// gives ErrEntityNotFound and stays as it is. The Trash screen and its jobs purge through it.
+func (s *Service) PurgeTrashedEntity(ctx context.Context, id uuid.UUID) error {
+	ts, ok := s.entityRepo.(TrashStore)
+	if !ok {
+		return ErrEntityNotFound
+	}
+	trashed, err := ts.GetTrashed(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.purgeTrashed(ctx, ts, trashed, true)
+}
+
 // purgeTrashed deletes an entity that is in Trash. It left the site when it moved, so no event follows.
-func (s *Service) purgeTrashed(ctx context.Context, ts TrashStore, trashed *Entity) error {
+func (s *Service) purgeTrashed(ctx context.Context, ts TrashStore, trashed *Entity, guarded bool) error {
 	prev, err := ts.TrashedPreviousStatus(ctx, trashed.ID)
 	if err != nil {
 		return err
@@ -186,7 +200,11 @@ func (s *Service) purgeTrashed(ctx context.Context, ts TrashStore, trashed *Enti
 	if err != nil {
 		return err
 	}
-	if err := ts.Purge(ctx, trashed.ID); err != nil {
+	purge := ts.Purge
+	if guarded {
+		purge = ts.PurgeTrashed
+	}
+	if err := purge(ctx, trashed.ID); err != nil {
 		if !errors.Is(err, ErrEntityNotFound) {
 			s.logger.Error("failed to purge entity",
 				slog.String("entity_id", trashed.ID.String()),

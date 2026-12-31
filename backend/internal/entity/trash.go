@@ -49,6 +49,8 @@ type TrashStore interface {
 	Restore(ctx context.Context, id uuid.UUID) (*Entity, error)
 	// Purge deletes an entity and its trashed descendants for good.
 	Purge(ctx context.Context, id uuid.UUID) error
+	// PurgeTrashed is Purge that deletes only while the row is still in Trash; otherwise ErrEntityNotFound.
+	PurgeTrashed(ctx context.Context, id uuid.UUID) error
 	// GetTrashed reads an entity that is in Trash.
 	GetTrashed(ctx context.Context, id uuid.UUID) (*Entity, error)
 	// TrashedPreviousStatus reads the status a trashed entity had before it moved to Trash.
@@ -219,17 +221,26 @@ func (r *PostgresEntityRepository) Restore(ctx context.Context, id uuid.UUID) (*
 
 // Purge implements TrashStore: the entity and its trashed descendants go in one statement.
 func (r *PostgresEntityRepository) Purge(ctx context.Context, id uuid.UUID) error {
+	return r.purge(ctx, id, false)
+}
+
+// PurgeTrashed implements TrashStore: like Purge, but a row that is not in Trash is left alone.
+func (r *PostgresEntityRepository) PurgeTrashed(ctx context.Context, id uuid.UUID) error {
+	return r.purge(ctx, id, true)
+}
+
+func (r *PostgresEntityRepository) purge(ctx context.Context, id uuid.UUID, trashedOnly bool) error {
 	return r.writeTx(ctx, auditPurge, id, func(tx pgx.Tx) (map[string]any, error) {
 		var name, slug string
 		err := tx.QueryRow(ctx, `
 			WITH RECURSIVE d(id) AS (
-				SELECT $1::uuid
+				SELECT id FROM hatamoto_entities WHERE id = $1 AND (NOT $2 OR status = 'trashed')
 				UNION
 				SELECT e.id FROM hatamoto_entities e JOIN d ON e.parent_id = d.id WHERE e.status = 'trashed'
 			), gone AS (
 				DELETE FROM hatamoto_entities WHERE id IN (SELECT id FROM d) RETURNING id, name, slug
 			)
-			SELECT name, slug FROM gone WHERE id = $1`, id).Scan(&name, &slug)
+			SELECT name, slug FROM gone WHERE id = $1`, id, trashedOnly).Scan(&name, &slug)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrEntityNotFound
 		}
