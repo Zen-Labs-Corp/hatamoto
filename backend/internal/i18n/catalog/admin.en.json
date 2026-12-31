@@ -15109,6 +15109,10 @@
       "text": "308: permanent, keeps the request method"
     },
     {
+      "id": "admin.redirects.code_help",
+      "text": "301 and 308 are permanent: search engines move to the new address. 302 and 307 are temporary."
+    },
+    {
       "id": "admin.redirects.code_permanent",
       "text": "{code} Permanent"
     },
@@ -15119,6 +15123,10 @@
     {
       "id": "admin.redirects.create_fail",
       "text": "The redirect could not be created."
+    },
+    {
+      "id": "admin.redirects.create_redirect",
+      "text": "Create redirect"
     },
     {
       "id": "admin.redirects.created",
@@ -15205,6 +15213,10 @@
       "text": "From"
     },
     {
+      "id": "admin.redirects.from_help",
+      "text": "The address visitors ask for. Use * for one segment or a trailing ** for the rest, for example /blog/**. Exact rules win over wildcard rules."
+    },
+    {
       "id": "admin.redirects.hits",
       "text": "Hits"
     },
@@ -15218,6 +15230,10 @@
     {
       "id": "admin.redirects.import",
       "text": "Import"
+    },
+    {
+      "id": "admin.redirects.is_on",
+      "text": "Redirect is on"
     },
     {
       "id": "admin.redirects.load_fail",
@@ -15248,6 +15264,10 @@
       "text": "On"
     },
     {
+      "id": "admin.redirects.redirect",
+      "text": "Redirect"
+    },
+    {
       "id": "admin.redirects.row_label",
       "text": "redirect from {source}"
     },
@@ -15262,6 +15282,10 @@
     {
       "id": "admin.redirects.save_fail",
       "text": "The redirect could not be saved."
+    },
+    {
+      "id": "admin.redirects.save_redirect",
+      "text": "Save redirect"
     },
     {
       "id": "admin.redirects.saved",
@@ -15288,6 +15312,22 @@
       "text": "Explain a URL"
     },
     {
+      "id": "admin.redirects.test",
+      "text": "Test"
+    },
+    {
+      "id": "admin.redirects.test_help",
+      "text": "Shows which rule matches and where the visitor ends up."
+    },
+    {
+      "id": "admin.redirects.test_url",
+      "text": "Test a URL"
+    },
+    {
+      "id": "admin.redirects.testing",
+      "text": "Testing"
+    },
+    {
       "id": "admin.redirects.tick_first",
       "text": "Tick at least one redirect first."
     },
@@ -15300,8 +15340,16 @@
       "text": "To"
     },
     {
+      "id": "admin.redirects.to_help",
+      "text": "A path or a full address. A wildcard rule can use $1, $2 for what the wildcards matched."
+    },
+    {
       "id": "admin.redirects.toggle_fail",
       "text": "The redirect could not be changed."
+    },
+    {
+      "id": "admin.redirects.tools",
+      "text": "Redirect tools"
     },
     {
       "id": "admin.redirects.turn_off",
