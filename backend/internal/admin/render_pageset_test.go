@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"html/template"
 	"sort"
 	"strings"
 	"sync"
@@ -18,7 +19,7 @@ func built(pages map[string]*pageSet) int {
 	defer lru.mu.Unlock()
 	n := 0
 	for _, ps := range pages {
-		if ps.t != nil {
+		if ps.t != nil && !ps.pinned {
 			n++
 		}
 	}
@@ -116,5 +117,60 @@ func TestPageSetsConcurrent(t *testing.T) {
 	wg.Wait()
 	if n := built(pages); n > maxExecSets {
 		t.Errorf("%d executable sets, want at most %d", n, maxExecSets)
+	}
+}
+
+func TestPageSetCycleOfThreeHits(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	_, pages := g.a.state()
+	cycle := []string{"dashboard/index", "entities/list", "entities/edit"}
+	built := make([]*template.Template, len(cycle))
+	for round := 0; round < 3; round++ {
+		for i, k := range cycle {
+			ps, ok := pages[k]
+			if !ok {
+				t.Fatalf("no page %q", k)
+			}
+			tm, err := ps.tmpl()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if round == 0 {
+				built[i] = tm
+			} else if tm != built[i] {
+				t.Errorf("round %d: %s was rebuilt, want a cache hit", round, k)
+			}
+		}
+	}
+}
+
+func TestPinnedSetsStayOutOfLRU(t *testing.T) {
+	t.Parallel()
+
+	g := newRig(t)
+	_, pages := g.a.state()
+	if _, err := g.a.partials.tmpl(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pages["errors/error"].tmpl(); err != nil {
+		t.Fatal(err)
+	}
+	keys := sortedKeys(pages)
+	n := 0
+	for _, k := range keys {
+		if strings.HasPrefix(k, "errors/") {
+			continue
+		}
+		if _, err := pages[k].tmpl(); err != nil {
+			t.Fatal(err)
+		}
+		if n++; n == maxExecSets+2 {
+			break
+		}
+	}
+	if g.a.partials.t == nil || pages["errors/error"].t == nil {
+		t.Error("a pinned set was evicted")
 	}
 }
