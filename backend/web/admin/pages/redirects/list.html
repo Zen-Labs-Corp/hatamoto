@@ -14,7 +14,7 @@
 {{template "hm/form-redirect" dict "Codes" .Codes "V" $}}
 </form>
 {{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.redirects.create_redirect") "PrimaryAttrs" (attrmap "form" "new-redirect-form")}}
-{{template "hm/dialog-start" dict "ID" "import-redirects" "Title" "Import redirects" "Description" "Add many redirects from a CSV file or pasted text." "Static" true}}
-{{template "hm/form-redirect-import" dict "CSRF" $.CSRF}}
-{{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Preview" "PrimaryAttrs" (attrmap "form" "import-redirects-form")}}
+{{template "hm/dialog-start" dict "ID" "import-redirects" "Title" (tr $ "admin.redirects.import_title") "Description" (tr $ "admin.redirects.import_desc") "Static" true}}
+{{template "hm/form-redirect-import" dict "CSRF" $.CSRF "V" $}}
+{{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.cancel") "Primary" (tr $ "admin.common.preview") "PrimaryAttrs" (attrmap "form" "import-redirects-form")}}
 {{end}}{{end}}

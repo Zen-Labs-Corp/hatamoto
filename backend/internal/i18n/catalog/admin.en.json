@@ -15236,11 +15236,22 @@
       "text": "Import"
     },
     {
+      "id": "admin.redirects.import_add",
+      "text": "Add {n} redirects",
+      "plural": {
+        "one": "Add {n} redirect"
+      }
+    },
+    {
       "id": "admin.redirects.import_and_more",
       "text": "The first {listed} are listed. And {n} more are not.",
       "plural": {
         "one": "The first {listed} are listed. And {n} more are not."
       }
+    },
+    {
+      "id": "admin.redirects.import_back_rules",
+      "text": "Back to redirect rules"
     },
     {
       "id": "admin.redirects.import_check_fail",
@@ -15255,8 +15266,28 @@
       "text": "Row"
     },
     {
+      "id": "admin.redirects.import_columns_help",
+      "text": "Columns: from, to, code (code is optional, 301). Up to 1 MiB and 5000 rules."
+    },
+    {
+      "id": "admin.redirects.import_csv_file",
+      "text": "CSV file"
+    },
+    {
+      "id": "admin.redirects.import_desc",
+      "text": "Add many redirects from a CSV file or pasted text."
+    },
+    {
       "id": "admin.redirects.import_empty",
       "text": "Choose a CSV file or paste at least one row."
+    },
+    {
+      "id": "admin.redirects.import_exists_help",
+      "text": "Rules that already exist are skipped, not replaced."
+    },
+    {
+      "id": "admin.redirects.import_file_used",
+      "text": "You gave a file and pasted rows. The file was used."
     },
     {
       "id": "admin.redirects.import_line",
@@ -15269,6 +15300,10 @@
     {
       "id": "admin.redirects.import_one_file",
       "text": "Choose one file."
+    },
+    {
+      "id": "admin.redirects.import_paste_rows",
+      "text": "Or paste rows"
     },
     {
       "id": "admin.redirects.import_preview_caption",

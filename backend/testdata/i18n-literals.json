@@ -321,11 +321,10 @@
       }
     },
     "web/admin/pages/redirects": {
-      "total": 31,
+      "total": 20,
       "files": {
         "explain.html": 18,
-        "import.html": 7,
-        "list.html": 6
+        "list.html": 2
       }
     },
     "web/admin/pages/schemas": {
@@ -466,7 +465,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 360,
+      "total": 354,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -480,7 +479,6 @@
         "form-invite.html": 7,
         "form-locale.html": 12,
         "form-person.html": 2,
-        "form-redirect-import.html": 6,
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,
