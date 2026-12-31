@@ -11039,12 +11039,36 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.media.access_help",
+      "text": "Visitors without access get the sign-in page of the access provider."
+    },
+    {
+      "id": "admin.media.access_note",
+      "text": "The access provider did not answer; this file stays {level}."
+    },
+    {
+      "id": "admin.media.access_title",
+      "text": "Who can open this file"
+    },
+    {
+      "id": "admin.media.address",
+      "text": "Address"
+    },
+    {
       "id": "admin.media.all_files",
       "text": "All files"
     },
     {
       "id": "admin.media.all_folders",
       "text": "All folders"
+    },
+    {
+      "id": "admin.media.alt_help",
+      "text": "Describes the image for people who cannot see it. Leave empty for a purely decorative image."
+    },
+    {
+      "id": "admin.media.asks_sign_in",
+      "text": "(asks for sign-in when opened)"
     },
     {
       "id": "admin.media.avif",
@@ -11055,6 +11079,32 @@
       "text": "Smallest files, slowest to make."
     },
     {
+      "id": "admin.media.back_folder",
+      "text": "Back to the folder"
+    },
+    {
+      "id": "admin.media.back_library",
+      "text": "Back to the library"
+    },
+    {
+      "id": "admin.media.bulk_delete_body",
+      "text": "They are deleted from the library and from the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.bulk_delete_title",
+      "text": "Delete {n} files?",
+      "plural": {
+        "one": "Delete {n} file?"
+      }
+    },
+    {
+      "id": "admin.media.bulk_delete_used",
+      "text": "Warning: {n} of these files are used on your site and will show a broken image.",
+      "plural": {
+        "one": "Warning: {n} of these files is used on your site and will show a broken image."
+      }
+    },
+    {
       "id": "admin.media.bulk_hint",
       "text": "Tick files, then choose:"
     },
@@ -11063,8 +11113,16 @@
       "text": "Media files"
     },
     {
+      "id": "admin.media.choose_action",
+      "text": "Choose an action for the selected files."
+    },
+    {
       "id": "admin.media.choose_folder",
       "text": "Choose a folder"
+    },
+    {
+      "id": "admin.media.choose_folder_or_new",
+      "text": "Choose a folder, or type a new folder name."
     },
     {
       "id": "admin.media.cleaned",
@@ -11095,16 +11153,80 @@
       "text": "Uploaded"
     },
     {
+      "id": "admin.media.copy_address",
+      "text": "Copy address"
+    },
+    {
+      "id": "admin.media.delete_body",
+      "text": "The file is deleted from the library and from the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.delete_failed",
+      "text": "{n} could not be deleted.",
+      "plural": {
+        "one": "{n} could not be deleted."
+      }
+    },
+    {
       "id": "admin.media.delete_file",
       "text": "Delete file"
+    },
+    {
+      "id": "admin.media.delete_files",
+      "text": "Delete files"
     },
     {
       "id": "admin.media.delete_row_confirm",
       "text": "“{name}” is deleted from the library. Check where it is used first."
     },
     {
+      "id": "admin.media.delete_title",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.media.delete_used",
+      "text": "Warning: this file is used in {n} places ({names}). They will show a broken image.",
+      "plural": {
+        "one": "Warning: this file is used in {n} place ({names}). They will show a broken image."
+      }
+    },
+    {
+      "id": "admin.media.deleted",
+      "text": "Deleted {n} files.",
+      "plural": {
+        "one": "Deleted {n} file."
+      }
+    },
+    {
       "id": "admin.media.description",
       "text": "Upload, browse and describe the files on your site."
+    },
+    {
+      "id": "admin.media.detail_delete_body",
+      "text": "It is deleted from the library and the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.detail_delete_used",
+      "text": "This file is used in {n} places: deleting it leaves broken images.",
+      "plural": {
+        "one": "This file is used in {n} place: deleting it leaves broken images."
+      }
+    },
+    {
+      "id": "admin.media.details",
+      "text": "Details"
+    },
+    {
+      "id": "admin.media.dimensions",
+      "text": "Dimensions"
+    },
+    {
+      "id": "admin.media.dims",
+      "text": "{width} × {height} px"
+    },
+    {
+      "id": "admin.media.download",
+      "text": "Download"
     },
     {
       "id": "admin.media.err_damaged",
@@ -11147,6 +11269,42 @@
       "text": "{name}: this file type is not allowed, or the extension does not match the content."
     },
     {
+      "id": "admin.media.field_caption",
+      "text": "Caption"
+    },
+    {
+      "id": "admin.media.field_credit",
+      "text": "Credit"
+    },
+    {
+      "id": "admin.media.file_delete_fail",
+      "text": "The file could not be deleted."
+    },
+    {
+      "id": "admin.media.file_deleted",
+      "text": "File deleted."
+    },
+    {
+      "id": "admin.media.file_load_fail",
+      "text": "The file could not be loaded."
+    },
+    {
+      "id": "admin.media.file_not_found",
+      "text": "File not found"
+    },
+    {
+      "id": "admin.media.file_not_found_body",
+      "text": "That file does not exist or was deleted."
+    },
+    {
+      "id": "admin.media.file_open_fail",
+      "text": "The file could not be opened."
+    },
+    {
+      "id": "admin.media.file_save_fail",
+      "text": "The file could not be saved."
+    },
+    {
       "id": "admin.media.file_type",
       "text": "File type"
     },
@@ -11159,20 +11317,88 @@
       "text": "Folder"
     },
     {
+      "id": "admin.media.folder_confirm_private",
+      "text": "{n} files move to private storage. Their current addresses stop working (404).",
+      "plural": {
+        "one": "{n} file moves to private storage. Its current address stops working (404)."
+      }
+    },
+    {
+      "id": "admin.media.folder_confirm_public",
+      "text": "{n} files get public addresses.",
+      "plural": {
+        "one": "{n} file gets a public address."
+      }
+    },
+    {
+      "id": "admin.media.folder_help",
+      "text": "Folders have one level. A name is up to 60 letters, digits, spaces, hyphens or underscores. Leave empty to use the folder above."
+    },
+    {
       "id": "admin.media.folder_invalid",
       "text": "a folder name is 1 to 60 letters, digits, spaces, hyphens or underscores; folders cannot be nested"
+    },
+    {
+      "id": "admin.media.folder_no_usage",
+      "text": "No page, author, site setting, menu or plugin setting uses these files."
+    },
+    {
+      "id": "admin.media.folder_not_found",
+      "text": "Folder not found"
+    },
+    {
+      "id": "admin.media.folder_not_found_body",
+      "text": "That folder does not exist or was deleted."
+    },
+    {
+      "id": "admin.media.folder_now_private",
+      "text": "Folder is now private. Moved {n} files.",
+      "plural": {
+        "one": "Folder is now private. Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.folder_now_public",
+      "text": "Folder is now public. Moved {n} files.",
+      "plural": {
+        "one": "Folder is now public. Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.folder_private_title",
+      "text": "Make this folder private?"
+    },
+    {
+      "id": "admin.media.folder_public_title",
+      "text": "Make this folder public?"
     },
     {
       "id": "admin.media.folder_settings",
       "text": "Folder settings"
     },
     {
+      "id": "admin.media.folder_title",
+      "text": "Folder: {name}"
+    },
+    {
       "id": "admin.media.folder_to_upload",
       "text": "Folder to upload"
     },
     {
+      "id": "admin.media.folder_usage_fail",
+      "text": "The pages that use these files could not be checked right now."
+    },
+    {
+      "id": "admin.media.folder_usage_list",
+      "text": "Pages that use these files:"
+    },
+    {
       "id": "admin.media.folders",
       "text": "Folders"
+    },
+    {
+      "id": "admin.media.folders_load_fail",
+      "text": "The folders could not be loaded."
     },
     {
       "id": "admin.media.formats_help",
@@ -11257,12 +11483,49 @@
       "text": "Loading files"
     },
     {
+      "id": "admin.media.make_private",
+      "text": "Make private"
+    },
+    {
+      "id": "admin.media.make_public",
+      "text": "Make public"
+    },
+    {
+      "id": "admin.media.make_public_body",
+      "text": "{n} private files would move to {folder} and become public: they get a public address anyone can open. Cancel keeps them private where they are.",
+      "plural": {
+        "one": "{n} private file would move to {folder} and become public: it gets a public address anyone can open. Cancel keeps it private where it is."
+      }
+    },
+    {
+      "id": "admin.media.make_public_move",
+      "text": "Make public and move"
+    },
+    {
+      "id": "admin.media.make_public_title",
+      "text": "Make {n} files public?",
+      "plural": {
+        "one": "Make {n} file public?"
+      }
+    },
+    {
       "id": "admin.media.missing",
       "text": "Missing"
     },
     {
       "id": "admin.media.move",
       "text": "Move"
+    },
+    {
+      "id": "admin.media.move_failed",
+      "text": "{n} could not be moved.",
+      "plural": {
+        "one": "{n} could not be moved."
+      }
+    },
+    {
+      "id": "admin.media.move_remaining",
+      "text": "Move the remaining files"
     },
     {
       "id": "admin.media.move_to",
@@ -11273,12 +11536,34 @@
       "text": "Move to folder"
     },
     {
+      "id": "admin.media.moved_count",
+      "text": "Moved {n} files.",
+      "plural": {
+        "one": "Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.moved_to",
+      "text": "Moved {n} files to {folder}.",
+      "plural": {
+        "one": "Moved {n} file to {folder}."
+      }
+    },
+    {
       "id": "admin.media.new_badge",
       "text": "New"
     },
     {
+      "id": "admin.media.new_file",
+      "text": "New file"
+    },
+    {
       "id": "admin.media.new_folder",
       "text": "New folder name"
+    },
+    {
+      "id": "admin.media.new_folder_or",
+      "text": "Or a new folder"
     },
     {
       "id": "admin.media.no_audio",
@@ -11299,6 +11584,45 @@
     {
       "id": "admin.media.no_match_body",
       "text": "Upload a file, or try another search."
+    },
+    {
+      "id": "admin.media.not_moved",
+      "text": "{n} files could not be moved. Move the remaining files.",
+      "plural": {
+        "one": "{n} file could not be moved. Move the remaining files."
+      }
+    },
+    {
+      "id": "admin.media.not_moved_title",
+      "text": "Some files were not moved"
+    },
+    {
+      "id": "admin.media.not_used",
+      "text": "Not used by any entity, author, site setting, menu or plugin setting. Places that embed the file by another address are not detected."
+    },
+    {
+      "id": "admin.media.nothing_changed",
+      "text": "Nothing changed."
+    },
+    {
+      "id": "admin.media.off_site_note",
+      "text": "Files on this site are served from another address, so they cannot be restricted here."
+    },
+    {
+      "id": "admin.media.open_file",
+      "text": "Open the file"
+    },
+    {
+      "id": "admin.media.open_link",
+      "text": "open"
+    },
+    {
+      "id": "admin.media.option_current",
+      "text": "{label} (current)"
+    },
+    {
+      "id": "admin.media.original_name",
+      "text": "Original name"
     },
     {
       "id": "admin.media.page_of",
@@ -11325,6 +11649,14 @@
       "text": "Private"
     },
     {
+      "id": "admin.media.private_help",
+      "text": "Files in this folder are never public: no /media/ address, not in pickers, sitemaps or exports. Only plugins allowed to share private files can send links to them."
+    },
+    {
+      "id": "admin.media.private_no_address",
+      "text": "Private. No public address."
+    },
+    {
       "id": "admin.media.read_fail",
       "text": "{name}: the file could not be read."
     },
@@ -11343,6 +11675,30 @@
     {
       "id": "admin.media.rebuild_started",
       "text": "Rebuild started."
+    },
+    {
+      "id": "admin.media.replace_choose_one",
+      "text": "Choose one file to replace it with."
+    },
+    {
+      "id": "admin.media.replace_file",
+      "text": "Replace file"
+    },
+    {
+      "id": "admin.media.replace_help",
+      "text": "The address stays the same, so pages and links keep working. Use the same kind of file. Browsers and a CDN in front of the site may show the old file for up to a day."
+    },
+    {
+      "id": "admin.media.replace_help_private",
+      "text": "The file stays private. Use the same kind of file."
+    },
+    {
+      "id": "admin.media.replace_too_large",
+      "text": "That upload is too large or was cut off. Try a smaller file."
+    },
+    {
+      "id": "admin.media.replaced",
+      "text": "Replaced. The address stays the same."
     },
     {
       "id": "admin.media.retry_failed",
@@ -11369,6 +11725,21 @@
       "text": "Search images"
     },
     {
+      "id": "admin.media.select_max",
+      "text": "Select at most {n} files at a time.",
+      "plural": {
+        "one": "Select at most {n} file at a time."
+      }
+    },
+    {
+      "id": "admin.media.select_one",
+      "text": "Select at least one file first."
+    },
+    {
+      "id": "admin.media.settings",
+      "text": "Settings"
+    },
+    {
       "id": "admin.media.skipped",
       "text": "Skipped images"
     },
@@ -11377,6 +11748,13 @@
       "text": "And {n} more.",
       "plural": {
         "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.media.skipped_note",
+      "text": "{n} items were skipped: you can change only media you uploaded.",
+      "plural": {
+        "one": "{n} item was skipped: you can change only media you uploaded."
       }
     },
     {
@@ -11400,8 +11778,20 @@
       "text": "Video"
     },
     {
+      "id": "admin.media.stored_as",
+      "text": "Stored as"
+    },
+    {
+      "id": "admin.media.technical_details",
+      "text": "Technical details"
+    },
+    {
       "id": "admin.media.title",
       "text": "Media"
+    },
+    {
+      "id": "admin.media.too_long",
+      "text": "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500."
     },
     {
       "id": "admin.media.type_audio",
@@ -11485,6 +11875,29 @@
       "text": "Uploads in progress"
     },
     {
+      "id": "admin.media.usage_fail",
+      "text": "Usage could not be checked right now."
+    },
+    {
+      "id": "admin.media.usage_kind_plugin",
+      "text": "Plugin settings"
+    },
+    {
+      "id": "admin.media.usage_kind_site",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.media.usage_more",
+      "text": "And {n} more.",
+      "plural": {
+        "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.media.variant",
+      "text": "{size} version"
+    },
+    {
       "id": "admin.media.view_file",
       "text": "View {name}"
     },
@@ -11499,6 +11912,10 @@
     {
       "id": "admin.media.webp",
       "text": "WebP copies"
+    },
+    {
+      "id": "admin.media.where_used",
+      "text": "Where it is used"
     },
     {
       "id": "admin.nav.analytics",

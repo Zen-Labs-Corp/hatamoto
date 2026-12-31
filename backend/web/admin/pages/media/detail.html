@@ -1,52 +1,52 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/content{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF "V" $}}
 <div class="hm-media-detail">
 <div class="hm-stack">
-<div class="hm-card hm-media-detail__preview">{{if .IsImage}}<img src="{{.PreviewURL}}" alt="{{.Alt}}">{{else}}<div class="hm-stack hm-media-detail__file">{{icon "file-text"}}<p class="hm-muted">{{.Mime}}</p><p><a href="{{.OpenURL}}">Open the file</a></p></div>{{end}}</div>
-{{$br := false}}{{if and $.Branch $.Branch.Name}}{{$br = true}}{{end}}{{$confirm := "It is deleted from the library and the server. This cannot be undone."}}{{if .Usage}}{{$confirm = printf "This file is used in %d %s: deleting it leaves broken images. %s" (len .Usage) (cond (eq (len .Usage) 1) "place" "places") $confirm}}{{end}}
+<div class="hm-card hm-media-detail__preview">{{if .IsImage}}<img src="{{.PreviewURL}}" alt="{{.Alt}}">{{else}}<div class="hm-stack hm-media-detail__file">{{icon "file-text"}}<p class="hm-muted">{{.Mime}}</p><p><a href="{{.OpenURL}}">{{tr $ "admin.media.open_file"}}</a></p></div>{{end}}</div>
+{{$br := false}}{{if and $.Branch $.Branch.Name}}{{$br = true}}{{end}}
 <form method="post" action="{{adminPath}}/media/{{.ID}}" class="hm-cardform">
-{{template "hm/card-start" dict "ID" "details" "Title" "Details"}}
+{{template "hm/card-start" dict "ID" "details" "Title" (tr $ "admin.media.details")}}
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "media" .ID)}}{{end}}
-{{template "hm/field" dict "ID" "alt_text" "Name" "alt_text" "Label" "Alt text" "Value" .Alt "Help" "Describes the image for people who cannot see it. Leave empty for a purely decorative image." "Error" .Error "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "caption" "Name" "caption" "Label" "Caption" "Control" "textarea" "Rows" 3 "Value" .Caption "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "readonly" "") (attrmap))}}
-{{template "hm/field" dict "ID" "credit" "Name" "credit" "Label" "Credit" "Value" .Credit "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "readonly" "") (attrmap))}}
+{{template "hm/field" dict "ID" "alt_text" "Name" "alt_text" "Label" (tr $ "admin.media.col_alt") "Value" .Alt "Help" (tr $ "admin.media.alt_help") "Error" .Error "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "caption" "Name" "caption" "Label" (tr $ "admin.media.field_caption") "Control" "textarea" "Rows" 3 "Value" .Caption "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "readonly" "") (attrmap))}}
+{{template "hm/field" dict "ID" "credit" "Name" "credit" "Label" (tr $ "admin.media.field_credit") "Value" .Credit "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "readonly" "") (attrmap))}}
 {{with .Access}}{{if .Note}}<p class="hm-muted" id="access-note">{{.Note}}</p>{{end}}
 {{if .Levels}}{{if not .Disabled}}{{if not .Unavailable}}<input type="hidden" name="_access" value="1">{{end}}{{end}}
-{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" "Who can open this file" "Control" "select" "Options" .Levels "Error" .Error "Help" "Visitors without access get the sign-in page of the access provider." "Attrs" (cond .Disabled (attrmap "disabled" "") (attrmap))}}
-{{if .Tiers}}{{$off := .Disabled}}<fieldset class="hm-field__group"><legend class="hm-field__label">Tiers</legend>
+{{template "hm/field" dict "ID" "access" "Name" "access_level" "Label" (tr $ "admin.media.access_title") "Control" "select" "Options" .Levels "Error" .Error "Help" (tr $ "admin.media.access_help") "Attrs" (cond .Disabled (attrmap "disabled" "") (attrmap))}}
+{{if .Tiers}}{{$off := .Disabled}}<fieldset class="hm-field__group"><legend class="hm-field__label">{{tr $ "admin.blog.tiers"}}</legend>
 <div class="hm-field__chips">{{range $i, $t := .Tiers}}{{template "hm/field" dict "ID" (printf "access-tier-%d" $i) "Name" "access_tiers" "Control" "chip" "Label" $t.Label "Value" $t.Slug "Checked" $t.Checked "Attrs" (cond $off (attrmap "disabled" "") (attrmap))}}
 {{end}}</div></fieldset>{{end}}{{end}}{{end -}}
-{{template "hm/field" dict "ID" "folder" "Name" "folder" "Label" "Folder" "Control" "select" "Options" .FolderOptions "Error" .FolderError "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "disabled" "") (attrmap))}}
-{{if not $br}}{{template "hm/field" dict "ID" "new_folder" "Name" "new_folder" "Label" "Or a new folder" "Help" "Folders have one level. A name is up to 60 letters, digits, spaces, hyphens or underscores. Leave empty to use the folder above." "Attrs" (attrmap "maxlength" "60" "autocomplete" "off")}}{{end}}
+{{template "hm/field" dict "ID" "folder" "Name" "folder" "Label" (tr $ "admin.media.folder") "Control" "select" "Options" .FolderOptions "Error" .FolderError "Help" (cond $br (tr $ "admin.branch.live_only") "") "Attrs" (cond $br (attrmap "disabled" "") (attrmap))}}
+{{if not $br}}{{template "hm/field" dict "ID" "new_folder" "Name" "new_folder" "Label" (tr $ "admin.media.new_folder_or") "Help" (tr $ "admin.media.folder_help") "Attrs" (attrmap "maxlength" "60" "autocomplete" "off")}}{{end}}
 {{template "hm/card-foot"}}
-<span class="hm-card__foot-note">{{template "hm/button" dict "Label" "Delete" "Variant" "danger-text" "Href" (printf "%s/media/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" $confirm "data-hm-confirm-label" "Delete file" "data-hm-post" (printf "%s/media/%s/delete" adminPath .ID) "data-hm-danger" "")}}</span>
-{{template "hm/button" (dict "Label" "Download" "Href" .DownloadURL "Attrs" (attrmap "download" ""))}}
-{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save") "Variant" "primary" "Type" "submit"}}
+<span class="hm-card__foot-note">{{template "hm/button" dict "Label" (tr $ "admin.common.delete") "Variant" "danger-text" "Href" (printf "%s/media/%s/delete" adminPath .ID) "Attrs" (attrmap "data-hm-confirm" .DeleteConfirm "data-hm-confirm-label" (tr $ "admin.media.delete_file") "data-hm-post" (printf "%s/media/%s/delete" adminPath .ID) "data-hm-danger" "")}}</span>
+{{template "hm/button" (dict "Label" (tr $ "admin.media.download") "Href" .DownloadURL "Attrs" (attrmap "download" ""))}}
+{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.common.save")) "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 {{if not $br}}<form method="post" action="{{.Replace}}" enctype="multipart/form-data" class="hm-cardform">
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "ID" "replace" "Title" "Replace file"}}
-{{template "hm/field" dict "ID" "replace-file" "Name" "file" "Label" "New file" "Type" "file" "Required" true "Help" (cond .Private "The file stays private. Use the same kind of file." "The address stays the same, so pages and links keep working. Use the same kind of file. Browsers and a CDN in front of the site may show the old file for up to a day.") "Attrs" (attrmap "accept" .ReplaceAccept) "V" $}}
+{{template "hm/card-start" dict "ID" "replace" "Title" (tr $ "admin.media.replace_file")}}
+{{template "hm/field" dict "ID" "replace-file" "Name" "file" "Label" (tr $ "admin.media.new_file") "Type" "file" "Required" true "Help" (cond .Private (tr $ "admin.media.replace_help_private") (tr $ "admin.media.replace_help")) "Attrs" (attrmap "accept" .ReplaceAccept) "V" $}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Replace file" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.media.replace_file") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>{{end}}
 </div>
 <div class="hm-stack">
-{{template "hm/card-start" dict "ID" "info" "Title" "File"}}
-{{if .Private}}{{template "hm/callout" dict "Kind" "info" "IconName" "lock" "Compact" true "Body" "Private. No public address."}}
-{{else}}{{$gated := false}}{{with .Access}}{{$gated = .Gated}}{{end}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" "Address" "Value" .URL "Help" (cond $gated "(asks for sign-in when opened)" "") "Attrs" (attrmap "readonly" "")}}
-{{template "hm/button" (dict "Size" "sm" "Label" "Copy address" "Attrs" (attrmap "data-hm-copy-url" .URL "hidden" ""))}}{{end}}
-<dl class="hm-dl"><dt>Type</dt><dd><code>{{.Mime}}</code></dd><dt>Size</dt><dd>{{.Size}}</dd>{{if .Dims}}<dt>Dimensions</dt><dd>{{.Dims}}</dd>{{end}}<dt>Folder</dt><dd>{{.Folder}}</dd><dt>Uploaded</dt><dd>{{.Uploaded}}</dd></dl>
-<details class="hm-disclosure"><summary>Technical details</summary><div class="hm-disclosure__body"><dl class="hm-dl"><dt>Original name</dt><dd>{{.Name}}</dd><dt>Stored as</dt><dd>{{.Filename}}</dd>{{range .Variants}}<dt>{{.Size}} version</dt><dd>{{.Width}} × {{.Height}} px · <a href="{{.URL}}">open</a></dd>{{end}}</dl></div></details>
+{{template "hm/card-start" dict "ID" "info" "Title" (tr $ "admin.media.col_file")}}
+{{if .Private}}{{template "hm/callout" dict "Kind" "info" "IconName" "lock" "Compact" true "Body" (tr $ "admin.media.private_no_address")}}
+{{else}}{{$gated := false}}{{with .Access}}{{$gated = .Gated}}{{end}}{{template "hm/field" dict "ID" "file-address" "Name" "address" "Label" (tr $ "admin.media.address") "Value" .URL "Help" (cond $gated (tr $ "admin.media.asks_sign_in") "") "Attrs" (attrmap "readonly" "")}}
+{{template "hm/button" (dict "Size" "sm" "Label" (tr $ "admin.media.copy_address") "Attrs" (attrmap "data-hm-copy-url" .URL "hidden" ""))}}{{end}}
+<dl class="hm-dl"><dt>{{tr $ "admin.media.col_type"}}</dt><dd><code>{{.Mime}}</code></dd><dt>{{tr $ "admin.media.col_size"}}</dt><dd>{{.Size}}</dd>{{if .Dims}}<dt>{{tr $ "admin.media.dimensions"}}</dt><dd>{{.Dims}}</dd>{{end}}<dt>{{tr $ "admin.media.folder"}}</dt><dd>{{.Folder}}</dd><dt>{{tr $ "admin.media.col_uploaded"}}</dt><dd>{{.Uploaded}}</dd></dl>
+<details class="hm-disclosure"><summary>{{tr $ "admin.media.technical_details"}}</summary><div class="hm-disclosure__body"><dl class="hm-dl"><dt>{{tr $ "admin.media.original_name"}}</dt><dd>{{.Name}}</dd><dt>{{tr $ "admin.media.stored_as"}}</dt><dd>{{.Filename}}</dd>{{range .Variants}}<dt>{{tr $ "admin.media.variant" "size" .Size}}</dt><dd>{{tr $ "admin.media.dims" "width" .Width "height" .Height}} · <a href="{{.URL}}">{{tr $ "admin.media.open_link"}}</a></dd>{{end}}</dl></div></details>
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "ID" "usage" "Title" "Where it is used"}}
-{{if .UsageErr}}<p class="hm-field__error">Usage could not be checked right now.</p>
+{{template "hm/card-start" dict "ID" "usage" "Title" (tr $ "admin.media.where_used")}}
+{{if .UsageErr}}<p class="hm-field__error">{{tr $ "admin.media.usage_fail"}}</p>
 {{else if .Usage}}<ul class="hm-usage" role="list">{{range .Usage}}<li>{{if .Href}}<a href="{{.Href}}">{{.Name}}</a>{{else}}<span>{{.Name}}</span>{{end}} <code class="hm-usage__type">{{.Type}}</code>{{if .Href}}<span class="hm-usage__go" aria-hidden="true">{{icon "chevron-right"}}</span>{{end}}</li>
 {{end}}</ul>
-{{else}}<p class="hm-muted">Not used by any entity, author, site setting, menu or plugin setting. Places that embed the file by another address are not detected.</p>{{end}}
+{{else}}<p class="hm-muted">{{tr $ "admin.media.not_used"}}</p>{{end}}
 {{template "hm/card-end"}}
 </div></div>
 {{end}}{{end}}

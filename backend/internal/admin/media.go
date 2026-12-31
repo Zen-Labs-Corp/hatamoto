@@ -826,6 +826,52 @@ func (a *Admin) fail(w http.ResponseWriter, r *http.Request, status int, msg str
 	Redirect(w, r, a.adminPath+"/media")
 }
 
+// Admin text of the media detail page, replace, delete and bulk actions.
+var (
+	msgMediaFileNotFound     = i18n.AM("admin.media.file_not_found", "File not found")
+	msgMediaFileNotFoundBody = i18n.AM("admin.media.file_not_found_body", "That file does not exist or was deleted.")
+	msgMediaBackLibrary      = i18n.AM("admin.media.back_library", "Back to the library")
+	msgMediaFileLoadFail     = i18n.AM("admin.media.file_load_fail", "The file could not be loaded.")
+	msgMediaDims             = i18n.AM("admin.media.dims", "{width} × {height} px")
+	msgMediaUsageKindSite    = i18n.AM("admin.media.usage_kind_site", "Site settings")
+	msgMediaUsageKindPlugin  = i18n.AM("admin.media.usage_kind_plugin", "Plugin settings")
+	msgMediaTooLong          = i18n.AM("admin.media.too_long", "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500.")
+	msgMediaFileSaveFail     = i18n.AM("admin.media.file_save_fail", "The file could not be saved.")
+	msgMediaDetailDeleteBody = i18n.AM("admin.media.detail_delete_body", "It is deleted from the library and the server. This cannot be undone.")
+	msgMediaDetailDeleteUsed = i18n.AP("admin.media.detail_delete_used", "This file is used in {n} places: deleting it leaves broken images.",
+		"one", "This file is used in {n} place: deleting it leaves broken images.")
+	msgMediaReplaceTooLarge  = i18n.AM("admin.media.replace_too_large", "That upload is too large or was cut off. Try a smaller file.")
+	msgMediaReplaceChooseOne = i18n.AM("admin.media.replace_choose_one", "Choose one file to replace it with.")
+	msgMediaReplaced         = i18n.AM("admin.media.replaced", "Replaced. The address stays the same.")
+	msgMediaDeleteBody       = i18n.AM("admin.media.delete_body", "The file is deleted from the library and from the server. This cannot be undone.")
+	msgMediaDeleteUsed       = i18n.AP("admin.media.delete_used", "Warning: this file is used in {n} places ({names}). They will show a broken image.",
+		"one", "Warning: this file is used in {n} place ({names}). They will show a broken image.")
+	msgMediaDeleteTitle    = i18n.AM("admin.media.delete_title", "Delete “{name}”?")
+	msgMediaFileDeleted    = i18n.AM("admin.media.file_deleted", "File deleted.")
+	msgMediaFileDeleteFail = i18n.AM("admin.media.file_delete_fail", "The file could not be deleted.")
+	msgMediaSkippedNote    = i18n.AP("admin.media.skipped_note", "{n} items were skipped: you can change only media you uploaded.",
+		"one", "{n} item was skipped: you can change only media you uploaded.")
+	msgMediaChooseFolderOrNew = i18n.AM("admin.media.choose_folder_or_new", "Choose a folder, or type a new folder name.")
+	msgMediaMovedTo           = i18n.AP("admin.media.moved_to", "Moved {n} files to {folder}.", "one", "Moved {n} file to {folder}.")
+	msgMediaMoveFailed        = i18n.AP("admin.media.move_failed", "{n} could not be moved.", "one", "{n} could not be moved.")
+	msgMediaMakePublicBody    = i18n.AP("admin.media.make_public_body",
+		"{n} private files would move to {folder} and become public: they get a public address anyone can open. Cancel keeps them private where they are.",
+		"one", "{n} private file would move to {folder} and become public: it gets a public address anyone can open. Cancel keeps it private where it is.")
+	msgMediaMovedCount      = i18n.AP("admin.media.moved_count", "Moved {n} files.", "one", "Moved {n} file.")
+	msgMediaMakePublicTitle = i18n.AP("admin.media.make_public_title", "Make {n} files public?", "one", "Make {n} file public?")
+	msgMediaMakePublicMove  = i18n.AM("admin.media.make_public_move", "Make public and move")
+	msgMediaSelectOne       = i18n.AM("admin.media.select_one", "Select at least one file first.")
+	msgMediaSelectMax       = i18n.AP("admin.media.select_max", "Select at most {n} files at a time.", "one", "Select at most {n} file at a time.")
+	msgMediaChooseAction    = i18n.AM("admin.media.choose_action", "Choose an action for the selected files.")
+	msgMediaBulkDeleteBody  = i18n.AM("admin.media.bulk_delete_body", "They are deleted from the library and from the server. This cannot be undone.")
+	msgMediaBulkDeleteUsed  = i18n.AP("admin.media.bulk_delete_used", "Warning: {n} of these files are used on your site and will show a broken image.",
+		"one", "Warning: {n} of these files is used on your site and will show a broken image.")
+	msgMediaBulkDeleteTitle = i18n.AP("admin.media.bulk_delete_title", "Delete {n} files?", "one", "Delete {n} file?")
+	msgMediaDeleteFiles     = i18n.AM("admin.media.delete_files", "Delete files")
+	msgMediaDeleted         = i18n.AP("admin.media.deleted", "Deleted {n} files.", "one", "Deleted {n} file.")
+	msgMediaDeleteFailed    = i18n.AP("admin.media.delete_failed", "{n} could not be deleted.", "one", "{n} could not be deleted.")
+)
+
 type mediaDetailData struct {
 	ID, Name, URL, Filename, Mime, Size, Dims, Uploaded string
 	IsImage                                             bool
@@ -847,16 +893,18 @@ type mediaDetailData struct {
 	Private                          bool
 	PreviewURL, OpenURL, DownloadURL string
 	Access                           *mediaAccessPanel // "Who can open this file"; nil hides it
+	// DeleteConfirm is the sentence the Delete button's dialog shows.
+	DeleteConfirm string
 }
 
 type usageView struct{ Kind, Name, Href, Type string }
 
-func (a *Admin) usageView(u media.Usage) usageView {
+func (a *Admin) usageView(l i18n.Localizer, u media.Usage) usageView {
 	v := usageView{Kind: u.Kind, Name: u.Name, Type: u.SchemaSlug}
 	if u.Kind == "entity" {
 		v.Href = a.adminPath + "/entities/" + u.ID.String()
 	} else {
-		v.Type = map[string]string{"site": "Site settings", "menu": "Menu", "plugin": "Plugin settings"}[u.Kind]
+		v.Type = map[string]string{"site": l.T(msgMediaUsageKindSite), "menu": l.T(msgEntitiesUsageKindMenu), "plugin": l.T(msgMediaUsageKindPlugin)}[u.Kind]
 	}
 	return v
 }
@@ -867,9 +915,10 @@ func (a *Admin) usageViews(r *http.Request, m *media.Media) ([]usageView, bool) 
 		a.logger().Error("media usage failed", "err", err)
 		return nil, true
 	}
+	l := a.requestLocalizer(r)
 	var out []usageView
 	for _, u := range us {
-		out = append(out, a.usageView(u))
+		out = append(out, a.usageView(l, u))
 	}
 	return out, false
 }
@@ -878,15 +927,15 @@ func (a *Admin) loadMedia(w http.ResponseWriter, r *http.Request) (*media.Media,
 	ms := a.deps.Content.Media
 	id, ok := uuidParam(r, "id")
 	if !ok || ms == nil {
-		a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+		a.errorBackT(w, r, http.StatusNotFound, msgMediaFileNotFound, msgMediaFileNotFoundBody, a.adminPath+"/media", msgMediaBackLibrary)
 		return nil, false
 	}
 	m, err := ms.Get(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, media.ErrMediaNotFound) {
-			a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+			a.errorBackT(w, r, http.StatusNotFound, msgMediaFileNotFound, msgMediaFileNotFoundBody, a.adminPath+"/media", msgMediaBackLibrary)
 		} else {
-			a.serverError(w, r, "The file could not be loaded", err)
+			a.serverErrorT(w, r, msgMediaFileLoadFail, err)
 		}
 		return nil, false
 	}
@@ -901,7 +950,7 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 	l := a.requestLocalizer(r)
 	d := mediaDetailData{ID: m.ID.String(), Name: name, URL: mediaURL(m), Filename: m.Filename, Mime: m.MimeType, Size: humanSize(m.FileSize),
 		IsImage: m.IsImage(), Alt: alt, Caption: caption, Credit: credit, Variants: m.Variants, Error: errMsg,
-		Uploaded: fmtDateTime(m.CreatedAt.In(a.siteLocation(r.Context()))), Crumbs: []Crumb{{Label: "Media", Href: a.adminPath + "/media"}, {Label: name}},
+		Uploaded: fmtDateTime(m.CreatedAt.In(a.siteLocation(r.Context()))), Crumbs: []Crumb{{Label: l.T(msgMediaTitle), Href: a.adminPath + "/media"}, {Label: name}},
 		Folder: folderLabel(l, m.Folder), FolderError: folderErr, Replace: a.adminPath + "/media/" + m.ID.String() + "/replace",
 		ReplaceAccept: replaceAccept(m)}
 	if ms := a.deps.Content.Media; ms != nil {
@@ -921,10 +970,14 @@ func (a *Admin) renderMediaDetail(w http.ResponseWriter, r *http.Request, status
 		}
 	}
 	if m.Width != nil && m.Height != nil {
-		d.Dims = fmt.Sprintf("%d × %d px", *m.Width, *m.Height)
+		d.Dims = l.T(msgMediaDims, i18n.A("width", strconv.Itoa(*m.Width)), i18n.A("height", strconv.Itoa(*m.Height)))
 	}
 	d.Access = a.mediaAccessPanel(r, m)
 	d.Usage, d.UsageErr = a.usageViews(r, m)
+	d.DeleteConfirm = l.T(msgMediaDetailDeleteBody)
+	if len(d.Usage) > 0 {
+		d.DeleteConfirm = l.Plural(msgMediaDetailDeleteUsed, len(d.Usage)) + " " + d.DeleteConfirm
+	}
 	v := a.NewView(w, r, name)
 	v.Data = d
 	v.Crumbs = d.Crumbs
@@ -984,9 +1037,10 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 		a.forbidden(w, r)
 		return
 	}
+	l := a.requestLocalizer(r)
 	alt, caption, credit := strings.TrimSpace(r.PostFormValue("alt_text")), strings.TrimSpace(r.PostFormValue("caption")), strings.TrimSpace(r.PostFormValue("credit"))
 	if len([]rune(alt)) > 500 || len([]rune(caption)) > 2000 || len([]rune(credit)) > 500 {
-		a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500.", "")
+		a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, l.T(msgMediaTooLong), "")
 		return
 	}
 	in := &media.UpdateMediaInput{AltText: &alt, Caption: &caption, Credit: &credit, MakePublic: r.PostFormValue("make_public") == "1"}
@@ -1005,7 +1059,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if store := a.deps.Content.MediaAccess; store != nil {
 		cur, err := store.Get(r.Context(), m.ID)
 		if err != nil {
-			a.serverError(w, r, "The file could not be saved", err)
+			a.serverErrorT(w, r, msgMediaFileSaveFail, err)
 			return
 		}
 		oldAccess = cur
@@ -1025,7 +1079,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 					a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", "")
 					return
 				}
-				a.serverError(w, r, "The file could not be saved", err)
+				a.serverErrorT(w, r, msgMediaFileSaveFail, err)
 				return
 			}
 		}
@@ -1045,7 +1099,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if errors.Is(err, media.ErrInvalidFolder) {
-			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", err.Error())
+			a.renderMediaDetail(w, r, http.StatusUnprocessableEntity, m, alt, caption, credit, "", l.T(msgMediaFolderInvalid))
 			return
 		}
 		if errors.Is(err, media.ErrMakePublicRequired) {
@@ -1053,7 +1107,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 				[]string{"alt_text", "caption", "credit", "_access", "access_level", "access_tiers"}, 0, 0, 0)
 			return
 		}
-		a.serverError(w, r, "The file could not be saved", err)
+		a.serverErrorT(w, r, msgMediaFileSaveFail, err)
 		return
 	}
 	if in.Folder != nil && updated != nil && !sameFolder(updated.Folder, m.Folder) {
@@ -1062,7 +1116,7 @@ func (a *Admin) handleMediaUpdate(w http.ResponseWriter, r *http.Request) {
 	if changed := mediaChangedFields(m, in, accessChanged); len(changed) > 0 {
 		a.audit(r, AuditMediaUpdated, m.ID.String(), map[string]any{"changed": changed})
 	}
-	a.SetFlash(w, r, "success", "Saved.")
+	a.SetFlash(w, r, "success", l.T(msgEntitiesSaved))
 	Redirect(w, r, a.adminPath+"/media/"+m.ID.String())
 }
 
@@ -1084,27 +1138,29 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 		a.forbidden(w, r)
 		return
 	}
+	l := a.requestLocalizer(r)
 	ms := a.deps.Content.Media
 	maxBytes := int64(ms.Config().LargestMB()) << 20
 	back := a.adminPath + "/media/" + m.ID.String()
 	extendUploadDeadlines(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+(1<<20))
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		a.SetFlash(w, r, "error", "That upload is too large or was cut off. Try a smaller file.")
+		a.SetFlash(w, r, "error", l.T(msgMediaReplaceTooLarge))
 		Redirect(w, r, back)
 		return
 	}
 	defer r.MultipartForm.RemoveAll() //nolint:errcheck
 	files := r.MultipartForm.File["file"]
 	if len(files) != 1 {
-		a.SetFlash(w, r, "error", "Choose one file to replace it with.")
+		a.SetFlash(w, r, "error", l.T(msgMediaReplaceChooseOne))
 		Redirect(w, r, back)
 		return
 	}
 	h := files[0]
 	f, err := h.Open()
 	if err != nil {
-		a.SetFlash(w, r, "error", h.Filename+": the file could not be read.")
+		msg := l.T(msgMediaReadFail, i18n.A("name", h.Filename))
+		a.SetFlash(w, r, "error", msg)
 		Redirect(w, r, back)
 		return
 	}
@@ -1114,14 +1170,14 @@ func (a *Admin) handleMediaReplace(w http.ResponseWriter, r *http.Request) {
 		if !expectedUploadError(err) {
 			a.logger().Error("media replace failed", "err", err)
 		}
-		a.SetFlash(w, r, "error", uploadErrorText(a.requestLocalizer(r), h.Filename, err, ms.Limits(r.Context()).MaxSizeMB))
+		a.SetFlash(w, r, "error", uploadErrorText(l, h.Filename, err, ms.Limits(r.Context()).MaxSizeMB))
 		Redirect(w, r, back)
 		return
 	}
 	a.audit(r, "media.replace", m.ID.String(), map[string]any{"id": m.ID.String(), "from": m.FileSize, "to": nm.FileSize})
-	msg := "Replaced. The address stays the same."
+	msg := l.T(msgMediaReplaced)
 	if len(nm.Cleaned) > 0 {
-		msg += fmt.Sprintf(" %s was cleaned: removed %s.", h.Filename, strings.Join(nm.Cleaned, ", "))
+		msg += " " + l.T(msgMediaCleaned, i18n.A("name", h.Filename), i18n.A("list", strings.Join(nm.Cleaned, ", ")))
 		a.audit(r, "media.svg.upload", m.ID.String(), map[string]any{"name": h.Filename, "removed": nm.Cleaned})
 	}
 	a.SetFlash(w, r, "success", msg)
@@ -1133,8 +1189,9 @@ func (a *Admin) handleMediaDeleteConfirm(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	usage, _ := a.usageViews(r, m)
-	msg := "The file is deleted from the library and from the server. This cannot be undone."
+	msg := l.T(msgMediaDeleteBody)
 	if len(usage) > 0 {
 		var names []string
 		for i, u := range usage {
@@ -1144,13 +1201,13 @@ func (a *Admin) handleMediaDeleteConfirm(w http.ResponseWriter, r *http.Request)
 			}
 			names = append(names, u.Name)
 		}
-		msg = fmt.Sprintf("Warning: this file is used in %d %s (%s). They will show a broken image. ", len(usage), plural(len(usage), "place", "places"), strings.Join(names, ", ")) + msg
+		msg = l.Plural(msgMediaDeleteUsed, len(usage), i18n.A("names", strings.Join(names, ", "))) + " " + msg
 	}
 	name := m.OriginalFilename
 	if name == "" {
 		name = m.Filename
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete “" + name + "”?", Message: msg, Post: a.adminPath + "/media/" + m.ID.String() + "/delete", Label: "Delete file", Back: a.adminPath + "/media/" + m.ID.String(), Danger: true})
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgMediaDeleteTitle, i18n.A("name", name)), Message: msg, Post: a.adminPath + "/media/" + m.ID.String() + "/delete", Label: l.T(msgMediaDeleteFile), Back: a.adminPath + "/media/" + m.ID.String(), Danger: true})
 }
 
 // mediaAuditName is the file's original name (empty for a nil file).
@@ -1171,11 +1228,11 @@ func (a *Admin) handleMediaDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.deps.Content.Media.Delete(r.Context(), m.ID); err != nil {
-		a.serverError(w, r, "The file could not be deleted", err)
+		a.serverErrorT(w, r, msgMediaFileDeleteFail, err)
 		return
 	}
 	a.audit(r, AuditMediaDeleted, m.ID.String(), map[string]any{"name": mediaAuditName(m)})
-	a.SetFlash(w, r, "success", "File deleted.")
+	a.SetFlash(w, r, "success", a.T(r, msgMediaFileDeleted))
 	Redirect(w, r, a.adminPath+"/media")
 }
 
@@ -1207,18 +1264,19 @@ func (a *Admin) mediaAllowed(r *http.Request, ms MediaStore, id uuid.UUID, act a
 }
 
 // skippedMediaNote is the sentence appended to a bulk result when files were left alone.
-func skippedMediaNote(n int) string {
+func skippedMediaNote(l i18n.Localizer, n int) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf(" %d %s skipped: you can change only media you uploaded.", n, plural(n, "item was", "items were"))
+	return " " + l.Plural(msgMediaSkippedNote, n)
 }
 
 // bulkMove puts the ticked files in one folder: the typed new name, else the chosen one.
 func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, ids []string, back string) {
+	l := a.requestLocalizer(r)
 	want, ok := chosenFolder(r)
 	if !ok {
-		a.SetFlash(w, r, "error", "Choose a folder, or type a new folder name.")
+		a.SetFlash(w, r, "error", l.T(msgMediaChooseFolderOrNew))
 		Redirect(w, r, back)
 		return
 	}
@@ -1244,7 +1302,7 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 			continue
 		}
 		if errors.Is(err, media.ErrInvalidFolder) {
-			a.SetFlash(w, r, "error", err.Error())
+			a.SetFlash(w, r, "error", l.T(msgMediaFolderInvalid))
 			Redirect(w, r, back)
 			return
 		}
@@ -1261,10 +1319,11 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 		a.renderMakePublicConfirm(w, r, len(needConfirm), want, back, needConfirm, nil, done, skipped, failed)
 		return
 	}
-	msg := fmt.Sprintf("Moved %d %s to %s.", done, plural(done, "file", "files"), folderLabel(adminEnglish, folder))
-	msg += skippedMediaNote(skipped)
+	msg := l.Plural(msgMediaMovedTo, done, i18n.A("folder", folderLabel(l, folder)))
+	msg += skippedMediaNote(l, skipped)
 	if failed > 0 {
-		a.SetFlash(w, r, "error", fmt.Sprintf("%s %d could not be moved.", msg, failed))
+		msg += " " + l.Plural(msgMediaMoveFailed, failed)
+		a.SetFlash(w, r, "error", msg)
 	} else if skipped > 0 && done == 0 {
 		a.SetFlash(w, r, "error", msg)
 	} else {
@@ -1279,6 +1338,7 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 // fields (besides the folder) the confirmed request needs; the page posts to
 // the bulk route for several files, to the file's own page for one.
 func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, n int, folder, back string, ids, keep []string, moved, skipped, failed int) {
+	l := a.requestLocalizer(r)
 	post, hidden := a.adminPath+"/media/bulk", []hiddenField{{"action", "move"}, {"back", back}}
 	for _, id := range ids {
 		hidden = append(hidden, hiddenField{"id", id})
@@ -1293,19 +1353,17 @@ func (a *Admin) renderMakePublicConfirm(w http.ResponseWriter, r *http.Request, 
 			hidden = append(hidden, hiddenField{f, v})
 		}
 	}
-	files := plural(n, "private file", "private files")
-	msg := fmt.Sprintf("%d %s would move to %s and become public: %s a public address anyone can open. Cancel keeps %s private where %s.",
-		n, files, folderLabel(adminEnglish, folder), plural(n, "it gets", "they get"), plural(n, "it", "them"), plural(n, "it is", "they are"))
+	msg := l.Plural(msgMediaMakePublicBody, n, i18n.A("folder", folderLabel(l, folder)))
 	if moved > 0 {
-		msg = fmt.Sprintf("Moved %d %s. ", moved, plural(moved, "file", "files")) + msg
+		msg = l.Plural(msgMediaMovedCount, moved) + " " + msg
 	}
-	msg += skippedMediaNote(skipped)
+	msg += skippedMediaNote(l, skipped)
 	if failed > 0 {
-		msg += fmt.Sprintf(" %d could not be moved.", failed)
+		msg += " " + l.Plural(msgMediaMoveFailed, failed)
 	}
 	a.renderConfirm(w, r, confirmData{
-		Title: fmt.Sprintf("Make %d %s public?", n, plural(n, "file", "files")), Message: msg,
-		Post: post, Danger: true, Label: "Make public and move", Back: back, Hidden: hidden,
+		Title: l.Plural(msgMediaMakePublicTitle, n), Message: msg,
+		Post: post, Danger: true, Label: l.T(msgMediaMakePublicMove), Back: back, Hidden: hidden,
 	})
 }
 
@@ -1317,23 +1375,24 @@ func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 		a.unavailableT(w, r, msgMediaUnavailable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	_ = r.ParseForm()
 	back := backTo(r, a.adminPath+"/media", a.adminPath+"/media")
 	ids := r.PostForm["id"]
 	switch {
 	case len(ids) == 0:
-		a.SetFlash(w, r, "error", "Select at least one file first.")
+		a.SetFlash(w, r, "error", l.T(msgMediaSelectOne))
 		Redirect(w, r, back)
 		return
 	case len(ids) > 100:
-		a.SetFlash(w, r, "error", "Select at most 100 files at a time.")
+		a.SetFlash(w, r, "error", l.Plural(msgMediaSelectMax, 100))
 		Redirect(w, r, back)
 		return
 	case r.PostFormValue("action") == "move":
 		a.bulkMove(w, r, ms, ids, back)
 		return
 	case r.PostFormValue("action") != "delete":
-		a.SetFlash(w, r, "error", "Choose an action for the selected files.")
+		a.SetFlash(w, r, "error", l.T(msgMediaChooseAction))
 		Redirect(w, r, back)
 		return
 	}
@@ -1342,13 +1401,13 @@ func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 		for _, id := range ids {
 			hidden = append(hidden, hiddenField{"id", id})
 		}
-		msg := "They are deleted from the library and from the server. This cannot be undone."
+		msg := l.T(msgMediaBulkDeleteBody)
 		if used := a.mediaInUse(r, ms, ids); used > 0 {
-			msg = fmt.Sprintf("Warning: %d of these files %s used on your site and will show a broken image. ", used, plural(used, "is", "are")) + msg
+			msg = l.Plural(msgMediaBulkDeleteUsed, used) + " " + msg
 		}
 		a.renderConfirm(w, r, confirmData{
-			Title: fmt.Sprintf("Delete %d %s?", len(ids), plural(len(ids), "file", "files")), Message: msg,
-			Post: a.adminPath + "/media/bulk", Label: "Delete files", Back: back, Danger: true, Hidden: hidden,
+			Title: l.Plural(msgMediaBulkDeleteTitle, len(ids)), Message: msg,
+			Post: a.adminPath + "/media/bulk", Label: l.T(msgMediaDeleteFiles), Back: back, Danger: true, Hidden: hidden,
 		})
 		return
 	}
@@ -1372,10 +1431,11 @@ func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 		a.audit(r, AuditMediaDeleted, id.String(), map[string]any{"name": mediaAuditName(m)})
 		done++
 	}
-	msg := fmt.Sprintf("Deleted %d %s.", done, plural(done, "file", "files"))
-	msg += skippedMediaNote(skipped)
+	msg := l.Plural(msgMediaDeleted, done)
+	msg += skippedMediaNote(l, skipped)
 	if failed > 0 {
-		a.SetFlash(w, r, "error", fmt.Sprintf("%s %d could not be deleted.", msg, failed))
+		msg += " " + l.Plural(msgMediaDeleteFailed, failed)
+		a.SetFlash(w, r, "error", msg)
 	} else if skipped > 0 {
 		a.SetFlash(w, r, "error", msg)
 	} else {
