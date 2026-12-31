@@ -120,3 +120,24 @@ func TestWatchNeverBlocksOnTheManagerLock(t *testing.T) {
 	r.m.mu.Unlock()
 	r.expectFired(t)
 }
+
+func TestWatchSuccessResetsTheFailureCount(t *testing.T) {
+	r := newWatchRig(t)
+	r.m.arm("forms", "new", "old", r.at)
+	for range 3 {
+		r.fail(AutoRollbackFailures - 1)
+		r.m.PluginCallSucceeded("forms")
+	}
+	r.expectQuiet(t)
+	r.fail(AutoRollbackFailures)
+	r.expectFired(t)
+}
+
+func TestWatchSuccessOfAnotherPluginDoesNotReset(t *testing.T) {
+	r := newWatchRig(t)
+	r.m.arm("forms", "new", "old", r.at)
+	r.fail(AutoRollbackFailures - 1)
+	r.m.PluginCallSucceeded("other")
+	r.fail(1)
+	r.expectFired(t)
+}

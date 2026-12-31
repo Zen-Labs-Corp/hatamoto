@@ -66,7 +66,7 @@ Hatamoto rolls an update back on its own when the new version:
 
 - fails to load,
 - fails its database migration, or
-- fails 5 calls within 10 minutes after the update.
+- fails its first calls: 5 failed calls in a row within 10 minutes after the update, with no successful call of the plugin in between. A successful call starts the count again, so a few failing requests among working ones do not roll an update back.
 
 The plugin returns to the version it ran before, with its data from before the update when a copy exists. The **Plugins** page shows a notice on the row for 7 days, naming the plugin, the version that failed and the version it went back to. If the earlier version cannot be used, for example because it was revoked, the notice says that instead and the plugin stays as it is.
 

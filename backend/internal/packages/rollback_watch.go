@@ -5,15 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"hatamoto.dev/core/internal/pluginhost"
 )
 
-// AutoRollbackFailures failed plugin calls within AutoRollbackWindow of an
-// update roll the update back. The runtime reports failures only, so this is
-// the reading of "fails its first calls": five failed calls, however many
-// succeeded in between.
+// AutoRollbackFailures failed plugin calls in a row, with no successful call
+// since the update, within AutoRollbackWindow of it roll the update back:
+// "fails its first calls". A successful call resets the count, so a few
+// failing requests among working ones never roll an update back.
 const AutoRollbackFailures = 5
 
 // AutoRollbackWindow is how long after an update its failures are watched.
@@ -36,6 +37,9 @@ type watchEntry struct {
 type updateWatch struct {
 	mu sync.Mutex
 	m  map[string]*watchEntry
+	// n is len(m), readable without the lock so successful calls of plugins
+	// that are not watched cost one atomic load.
+	n atomic.Int32
 }
 
 // AutoRollback says an update was rolled back on its own, or why it could not be.
@@ -65,6 +69,7 @@ func (m *Manager) arm(name, sha, prevSHA string, since time.Time) {
 		m.watch.m = map[string]*watchEntry{}
 	}
 	m.watch.m[name] = &watchEntry{sha: sha, prevSHA: prevSHA, until: since.Add(AutoRollbackWindow)}
+	m.watch.n.Store(int32(len(m.watch.m)))
 }
 
 // disarm stops watching plugin name.
@@ -72,6 +77,30 @@ func (m *Manager) disarm(name string) {
 	m.watch.mu.Lock()
 	defer m.watch.mu.Unlock()
 	delete(m.watch.m, name)
+	m.watch.n.Store(int32(len(m.watch.m)))
+}
+
+// PluginCallSucceeded tells the watch of plugin that a call worked: the
+// failures so far were not "failing from the start", so the count starts again.
+// An entry past its window is dropped. It never waits for the manager lock.
+func (m *Manager) PluginCallSucceeded(plugin string) {
+	if m.watch.n.Load() == 0 {
+		return
+	}
+	m.watch.mu.Lock()
+	defer m.watch.mu.Unlock()
+	e, ok := m.watch.m[plugin]
+	if !ok {
+		return
+	}
+	if m.clock().After(e.until) {
+		delete(m.watch.m, plugin)
+		m.watch.n.Store(int32(len(m.watch.m)))
+		return
+	}
+	if !e.fired {
+		e.fails = 0
+	}
 }
 
 // watched returns a copy of the entry of name.

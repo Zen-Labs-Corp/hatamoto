@@ -106,7 +106,12 @@ func (s *Server) setupPackages() {
 	s.packages = packages.NewManager(opts)
 	// Added next to the installstats observer, which stays: failed calls of a
 	// freshly updated plugin feed its automatic rollback.
-	s.stopRollbackWatch = wasmhost.AddErrorObserver(s.packages.PluginCallFailed)
+	removeFailed := wasmhost.AddErrorObserver(s.packages.PluginCallFailed)
+	wasmhost.SetSuccessObserver(s.packages.PluginCallSucceeded)
+	s.stopRollbackWatch = func() {
+		removeFailed()
+		wasmhost.SetSuccessObserver(nil)
+	}
 	s.servePacks()
 	if s.plugins != nil {
 		s.plugins.SetGrantPolicy(s.packages.CheckGrant)

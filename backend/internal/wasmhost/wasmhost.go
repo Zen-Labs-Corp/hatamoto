@@ -770,6 +770,20 @@ func SetErrorObserver(f func(plugin string)) {
 	errorObserver.Store(&f)
 }
 
+// successObserver is the process-wide callback set by SetSuccessObserver.
+var successObserver atomic.Pointer[func(plugin string)]
+
+// SetSuccessObserver installs a process-wide callback invoked once per plugin
+// call that ran to the end without error, with the plugin name only. f must be
+// cheap and must not block. nil clears it.
+func SetSuccessObserver(f func(plugin string)) {
+	if f == nil {
+		successObserver.Store(nil)
+		return
+	}
+	successObserver.Store(&f)
+}
+
 var (
 	// addedMu serialises writers of addedObservers.
 	addedMu sync.Mutex
@@ -1023,6 +1037,9 @@ func (h *Host) Call(ctx context.Context, name, export string, in []byte) ([]byte
 		return nil, fmt.Errorf("%s.%s after %s: %w", name, export, ran.Round(time.Millisecond), err)
 	}
 	p.succeeded(export)
+	if f := successObserver.Load(); f != nil {
+		(*f)(name)
+	}
 	p.releaseUnlessDone(ctx, inst, fresh)
 	return out, nil
 }
