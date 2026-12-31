@@ -4427,6 +4427,10 @@
       "text": "Form"
     },
     {
+      "id": "admin.forms.form_name",
+      "text": "Form name"
+    },
+    {
       "id": "admin.forms.honeypot_help",
       "text": "Invisible to people. Bots fill it in and are caught. No friction."
     },
@@ -4626,6 +4630,14 @@
       "text": "A path on this site or a full address starting with https://."
     },
     {
+      "id": "admin.forms.redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.forms.redo_title",
+      "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
       "id": "admin.forms.reply_site",
       "text": "The site address"
     },
@@ -4665,6 +4677,10 @@
     {
       "id": "admin.forms.row_from",
       "text": "submission from {name}"
+    },
+    {
+      "id": "admin.forms.saved",
+      "text": "Saved"
     },
     {
       "id": "admin.forms.screen_size",
@@ -4874,6 +4890,10 @@
       "text": "That is not a submission status."
     },
     {
+      "id": "admin.forms.status_label",
+      "text": "Status"
+    },
+    {
       "id": "admin.forms.status_paused",
       "text": "Paused"
     },
@@ -5060,12 +5080,24 @@
       "text": "Forms is not available on this server."
     },
     {
+      "id": "admin.forms.undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.forms.undo_title",
+      "text": "Undo (Ctrl/Cmd + Z)"
+    },
+    {
       "id": "admin.forms.unread",
       "text": "Unread"
     },
     {
       "id": "admin.forms.view_mode",
       "text": "View"
+    },
+    {
+      "id": "admin.forms.view_on_site",
+      "text": "View on site"
     },
     {
       "id": "admin.forms.words_help",
@@ -16919,6 +16951,10 @@
     {
       "id": "admin.tabs.no_match",
       "text": "No match"
+    },
+    {
+      "id": "admin.taginput.remove",
+      "text": "Remove"
     },
     {
       "id": "admin.theme.versions.activate",

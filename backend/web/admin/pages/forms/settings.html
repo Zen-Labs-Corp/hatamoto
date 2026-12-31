@@ -1,7 +1,7 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/formsdesigner{{end}}
 {{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">{{tr $ "admin.forms.settings_h1" "name" .Name}}</h1>
-{{template "hm/formseditorbar" .}}
+{{template "hm/formseditorbar" (dict "Name" .Name "Status" .Status "Statuses" .Statuses "ViewURL" .ViewURL "V" $)}}
 {{template "hm/tabs" (dict "Label" (tr $ "admin.forms.sections") "Items" .Tabs "V" $)}}
 <noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}{{tr $ "admin.forms.settings_needs_js"}}{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
 <div class="hm-fs" data-hm-fs-root data-hm-fd hidden>

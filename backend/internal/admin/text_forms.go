@@ -108,4 +108,16 @@ var (
 	_ = i18n.AM("admin.forms.dup_slug_help", "Optional. Themes and the [form] shortcode find the copy by it. Left empty, one is made from the name.")
 	_ = i18n.AM("admin.forms.duplicate_form", "Duplicate form")
 	_ = i18n.AM("admin.forms.archive", "Archive")
+
+	// The designer bar (partials/formseditorbar.html) and the tag input chip
+	// (partials/taginput.html, used only by the Settings tab).
+	_ = i18n.AM("admin.forms.form_name", "Form name")
+	_ = i18n.AM("admin.forms.status_label", "Status")
+	_ = i18n.AM("admin.forms.view_on_site", "View on site")
+	_ = i18n.AM("admin.forms.saved", "Saved")
+	_ = i18n.AM("admin.forms.undo", "Undo")
+	_ = i18n.AM("admin.forms.redo", "Redo")
+	_ = i18n.AM("admin.forms.undo_title", "Undo (Ctrl/Cmd + Z)")
+	_ = i18n.AM("admin.forms.redo_title", "Redo (Ctrl/Cmd + Shift + Z)")
+	_ = i18n.AM("admin.taginput.remove", "Remove")
 )
