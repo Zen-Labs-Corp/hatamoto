@@ -12294,6 +12294,118 @@
       "text": "Reorder with the buttons or by dragging. Indent an item to make it a sub-item of the one above. Nothing changes on your site until you save the menu."
     },
     {
+      "id": "admin.menus.key_alt",
+      "text": "Alt"
+    },
+    {
+      "id": "admin.menus.key_click",
+      "text": "click"
+    },
+    {
+      "id": "admin.menus.key_cmd",
+      "text": "Cmd"
+    },
+    {
+      "id": "admin.menus.key_ctrl",
+      "text": "Ctrl"
+    },
+    {
+      "id": "admin.menus.key_delete",
+      "text": "Delete"
+    },
+    {
+      "id": "admin.menus.key_down",
+      "text": "Down"
+    },
+    {
+      "id": "admin.menus.key_duplicate",
+      "text": "Duplicate the item"
+    },
+    {
+      "id": "admin.menus.key_enter",
+      "text": "Enter"
+    },
+    {
+      "id": "admin.menus.key_help",
+      "text": "Show this list"
+    },
+    {
+      "id": "admin.menus.key_indent",
+      "text": "Indent or outdent the item"
+    },
+    {
+      "id": "admin.menus.key_left",
+      "text": "Left"
+    },
+    {
+      "id": "admin.menus.key_move",
+      "text": "Move the item up or down, with its"
+    },
+    {
+      "id": "admin.menus.key_nav",
+      "text": "Move to the previous or next item"
+    },
+    {
+      "id": "admin.menus.key_or",
+      "text": "or"
+    },
+    {
+      "id": "admin.menus.key_remove",
+      "text": "Remove the item and its"
+    },
+    {
+      "id": "admin.menus.key_rename",
+      "text": "Rename the item"
+    },
+    {
+      "id": "admin.menus.key_right",
+      "text": "Right"
+    },
+    {
+      "id": "admin.menus.key_save",
+      "text": "Save the menu"
+    },
+    {
+      "id": "admin.menus.key_select",
+      "text": "Select several items"
+    },
+    {
+      "id": "admin.menus.key_shift",
+      "text": "Shift"
+    },
+    {
+      "id": "admin.menus.key_sub_items",
+      "text": "sub-items"
+    },
+    {
+      "id": "admin.menus.key_to_redo",
+      "text": "to redo"
+    },
+    {
+      "id": "admin.menus.key_toggle",
+      "text": "Hide or show the"
+    },
+    {
+      "id": "admin.menus.key_toggle_end",
+      "text": "of the item"
+    },
+    {
+      "id": "admin.menus.key_undo",
+      "text": "Undo or redo"
+    },
+    {
+      "id": "admin.menus.key_up",
+      "text": "Up"
+    },
+    {
+      "id": "admin.menus.key_with",
+      "text": "with"
+    },
+    {
+      "id": "admin.menus.keys_intro",
+      "text": "Click an item or press Tab to reach the list, then use these keys. They do nothing while you type in a field."
+    },
+    {
       "id": "admin.menus.kind_archive",
       "text": "Archive"
     },

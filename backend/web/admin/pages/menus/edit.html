@@ -127,21 +127,21 @@
 {{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.common.save")) "Variant" "primary" "Type" "submit" "Attrs" (attrmap "name" "_op" "value" "save")}}
 </div>
 </form>
-{{template "hm/dialog-start" dict "ID" "menu-shortcuts" "Title" "Keyboard shortcuts"}}
-<p>Click an item or press Tab to reach the list, then use these keys. They do nothing while you type in a field.</p>
+{{template "hm/dialog-start" dict "ID" "menu-shortcuts" "Title" (tr $ "admin.menus.shortcuts")}}
+<p>{{tr $ "admin.menus.keys_intro"}}</p>
 <dl class="hm-dl">
-<dt><kbd>Up</kbd> <kbd>Down</kbd></dt><dd>Move to the previous or next item</dd>
-<dt><kbd>Alt</kbd> + <kbd>Up</kbd> <kbd>Down</kbd></dt><dd>Move the item up or down, with its <span class="hm-menueditor__word">sub-items</span></dd>
-<dt><kbd>Alt</kbd> + <kbd>Right</kbd> <kbd>Left</kbd></dt><dd>Indent or outdent the item</dd>
-<dt><kbd>Enter</kbd> or <kbd>F2</kbd></dt><dd>Rename the item</dd>
-<dt><kbd>Left</kbd> <kbd>Right</kbd></dt><dd>Hide or show the <span class="hm-menueditor__word">sub-items</span> of the item</dd>
-<dt><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>D</kbd></dt><dd>Duplicate the item</dd>
-<dt><kbd>Delete</kbd></dt><dd>Remove the item and its <span class="hm-menueditor__word">sub-items</span></dd>
-<dt><kbd>Alt</kbd> + <kbd>N</kbd></dt><dd>Add an item</dd>
-<dt><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + click, <kbd>Shift</kbd> + click</dt><dd>Select several items</dd>
-<dt><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>Z</kbd>, with <kbd>Shift</kbd> to redo</dt><dd>Undo or redo</dd>
-<dt><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>S</kbd></dt><dd>Save the menu</dd>
-<dt><kbd>?</kbd></dt><dd>Show this list</dd>
+<dt><kbd>{{tr $ "admin.menus.key_up"}}</kbd> <kbd>{{tr $ "admin.menus.key_down"}}</kbd></dt><dd>{{tr $ "admin.menus.key_nav"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_alt"}}</kbd> + <kbd>{{tr $ "admin.menus.key_up"}}</kbd> <kbd>{{tr $ "admin.menus.key_down"}}</kbd></dt><dd>{{tr $ "admin.menus.key_move"}} <span class="hm-menueditor__word">{{tr $ "admin.menus.key_sub_items"}}</span></dd>
+<dt><kbd>{{tr $ "admin.menus.key_alt"}}</kbd> + <kbd>{{tr $ "admin.menus.key_right"}}</kbd> <kbd>{{tr $ "admin.menus.key_left"}}</kbd></dt><dd>{{tr $ "admin.menus.key_indent"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_enter"}}</kbd> {{tr $ "admin.menus.key_or"}} <kbd>F2</kbd></dt><dd>{{tr $ "admin.menus.key_rename"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_left"}}</kbd> <kbd>{{tr $ "admin.menus.key_right"}}</kbd></dt><dd>{{tr $ "admin.menus.key_toggle"}} <span class="hm-menueditor__word">{{tr $ "admin.menus.key_sub_items"}}</span> {{tr $ "admin.menus.key_toggle_end"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_ctrl"}}</kbd> {{tr $ "admin.menus.key_or"}} <kbd>{{tr $ "admin.menus.key_cmd"}}</kbd> + <kbd>D</kbd></dt><dd>{{tr $ "admin.menus.key_duplicate"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_delete"}}</kbd></dt><dd>{{tr $ "admin.menus.key_remove"}} <span class="hm-menueditor__word">{{tr $ "admin.menus.key_sub_items"}}</span></dd>
+<dt><kbd>{{tr $ "admin.menus.key_alt"}}</kbd> + <kbd>N</kbd></dt><dd>{{tr $ "admin.menus.add_an_item"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_ctrl"}}</kbd> {{tr $ "admin.menus.key_or"}} <kbd>{{tr $ "admin.menus.key_cmd"}}</kbd> + {{tr $ "admin.menus.key_click"}}, <kbd>{{tr $ "admin.menus.key_shift"}}</kbd> + {{tr $ "admin.menus.key_click"}}</dt><dd>{{tr $ "admin.menus.key_select"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_ctrl"}}</kbd> {{tr $ "admin.menus.key_or"}} <kbd>{{tr $ "admin.menus.key_cmd"}}</kbd> + <kbd>Z</kbd>, {{tr $ "admin.menus.key_with"}} <kbd>{{tr $ "admin.menus.key_shift"}}</kbd> {{tr $ "admin.menus.key_to_redo"}}</dt><dd>{{tr $ "admin.menus.key_undo"}}</dd>
+<dt><kbd>{{tr $ "admin.menus.key_ctrl"}}</kbd> {{tr $ "admin.menus.key_or"}} <kbd>{{tr $ "admin.menus.key_cmd"}}</kbd> + <kbd>S</kbd></dt><dd>{{tr $ "admin.menus.key_save"}}</dd>
+<dt><kbd>?</kbd></dt><dd>{{tr $ "admin.menus.key_help"}}</dd>
 </dl>
 {{template "hm/dialog-end" dict "ID" "menu-shortcuts" "V" $}}
 {{end}}{{end}}
