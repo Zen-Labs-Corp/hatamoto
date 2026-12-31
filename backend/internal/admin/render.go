@@ -43,9 +43,9 @@ type pageSet struct {
 	t    *template.Template // guarded by lru.mu
 }
 
-// maxExecSets bounds the executable page sets kept alive: each is about 1.5 MiB
+// maxExecSets bounds the executable page sets kept alive: each is about 2 MiB
 // once escaped, and admin pages are visited rarely.
-const maxExecSets = 4
+const maxExecSets = 2
 
 // execLRU tracks the page sets of one Admin that hold an executable copy, most
 // recently used last. Its mutex guards the list and every pageSet.t, so a set
