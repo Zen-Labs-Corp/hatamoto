@@ -7,6 +7,10 @@ import (
 	"io/fs"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"hatamoto.dev/core/internal/database"
 )
 
 // Errors a theme rollback reports to the owner.
@@ -199,4 +203,98 @@ func (m *Manager) rollbackTarget(ctx context.Context, live Row, sha string) (*Pa
 		return nil, vr, err
 	}
 	return p, vr, nil
+}
+
+// RollbackOptions chooses what a theme rollback does besides installing the kept version.
+type RollbackOptions struct {
+	// RestoreSettings stores the settings that version had (ErrNoSettingsRecord when none).
+	RestoreSettings bool
+	// Force activates even when content uses section types the version lacks.
+	Force bool
+}
+
+// Rollback installs a kept version of an installed theme again and makes it the
+// site's theme. The package row, the restored settings and the active theme
+// are written in one transaction; the history trigger records the new
+// theme_active state.
+func (m *Manager) Rollback(ctx context.Context, name, sha string, o RollbackOptions) error {
+	live, err := m.store.Get(ctx, KindTheme, name)
+	if err != nil {
+		return err
+	}
+	if live.State == StateUninstalling {
+		return ErrUninstalling
+	}
+	if sha == live.SHA256 {
+		return ErrVersionCurrent
+	}
+	p, vr, err := m.rollbackTarget(ctx, live, sha)
+	if err != nil {
+		return err
+	}
+	if m.Engine != nil {
+		if !o.Force {
+			missing, err := m.missingFor(ctx, []fs.FS{p.FS()})
+			if err != nil {
+				return err
+			}
+			if len(missing) > 0 {
+				return &MissingSectionsError{Missing: missing}
+			}
+		}
+		if err := m.Engine.CheckTheme(p.FS()); err != nil {
+			return &ParseError{Msg: "the theme does not render: " + err.Error()}
+		}
+	}
+	var settings jsontext.Value
+	if o.RestoreSettings {
+		var ok bool
+		if settings, _, ok, err = m.settingsAtLastActive(ctx, name, sha); err != nil {
+			return err
+		} else if !ok {
+			return ErrNoSettingsRecord
+		}
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	cur, err := m.store.Get(ctx, KindTheme, name)
+	if err != nil {
+		return err
+	}
+	if cur.SHA256 == sha {
+		return ErrVersionCurrent
+	}
+	cfg, err := m.store.Config(ctx)
+	if err != nil {
+		return err
+	}
+	activate := cfg.ActiveTheme != name
+	if err := database.InTx(ctx, m.Pool, func(tx pgx.Tx) error {
+		if err := m.store.put(ctx, tx, p, vr.Source, true, vr.DeveloperKey); err != nil {
+			return err
+		}
+		if settings != nil {
+			if err := PutThemeSettingsTx(ctx, tx, name, settings); err != nil {
+				return err
+			}
+		}
+		if activate {
+			return setActiveThemeTx(ctx, tx, name)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	m.reconcile(ctx)
+	kept := "kept"
+	if o.RestoreSettings {
+		kept = "restored"
+	}
+	m.Audit(ctx, "package.rollback", "theme:"+name, map[string]any{
+		"version": p.Version, "sha256": sha, "signer": signerOf(p),
+		"from_version": cur.Version, "from_sha256": cur.SHA256, "from_signer": cur.SignerKeyID,
+		"settings": kept, "activated": activate, "forced": o.Force,
+	})
+	return m.theme.err
 }
