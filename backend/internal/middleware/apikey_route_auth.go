@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,11 +29,27 @@ type APIKeyAllower interface {
 
 type keyRoute struct {
 	method string
-	re     *regexp.Regexp
+	re     *lazyRegexp
 	action authz.Action
 }
 
-func keyRoutePattern(p string) *regexp.Regexp { return regexp.MustCompile(p) }
+// lazyRegexp compiles its pattern on first use. The allow-list has over a
+// hundred patterns and only a request carrying an API key reads it, so
+// compiling them all at start-up held a few hundred KiB in every process.
+type lazyRegexp struct {
+	src  string
+	once sync.Once
+	re   *regexp.Regexp
+}
+
+func (l *lazyRegexp) String() string { return l.src }
+
+func (l *lazyRegexp) MatchString(s string) bool {
+	l.once.Do(func() { l.re = regexp.MustCompile(l.src) })
+	return l.re.MatchString(s)
+}
+
+func keyRoutePattern(p string) *lazyRegexp { return &lazyRegexp{src: p} }
 
 var (
 	entityPath = keyRoutePattern(`^/api/v1/entities/[^/]+/?$`)
