@@ -269,6 +269,9 @@ screens.push(
   // Owner-only, read-only timeline of published changes (no create action, so no UI-D10 primary).
   { name: "history", path: "/admin/history", mock: null, roles: O, expect: ".hm-table" },
   { name: "history-filtered", path: "/admin/history?kind=menus", mock: null, roles: O, expect: ".hm-table" },
+  // One object's history (the History button on its edit page) and the confirm page of a restore; the restore link is read from the first Restore this state action of the menus list, so both need a menu with history.
+  { name: "history-object", path: "/admin/history?kind=menus&object={menu}", mock: null, roles: O, expect: ".hm-table" },
+  { name: "history-restore", path: "/admin/history/restore?{restore}", mock: null, roles: O, expect: ".hm-diff, .hm-callout" },
 );
 
 import { role } from "./lib.mjs";
