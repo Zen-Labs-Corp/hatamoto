@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -172,6 +174,8 @@ func TestSubmissionDrawerWordsFollowUserLanguage(t *testing.T) {
 		wantRaw(t, body, `<dt>`, P("Webhooks"), `</dt><dd>`, P("None"), `</dd>`)
 		wantRaw(t, body, `class="hm-ss__answer-value">`, P("Yes"), `</p>`)
 		wantRaw(t, body, `<span class="hm-ss__empty">`, P("Not answered"), `</span>`)
+		// the Required marker of hm/field follows the drawer's language (adminLocalizerOf, map "V")
+		wantRaw(t, body, `<span class="hm-field__req"><span class="hm-visually-hidden">(</span>`, P("Required"), `<span class="hm-visually-hidden">)</span></span>`)
 	}
 	// the consent with a link and the dialog chrome (the page only)
 	wantRaw(t, partial, `<dd>`, pl.T(msgFormsConsentLinkVersion, i18n.A("label", "Privacy"), i18n.A("link", "https://site.example/privacy"), i18n.A("version", "v2")), `</dd>`)
@@ -260,6 +264,23 @@ func TestSubmissionsTabErrorsFollowUserLanguage(t *testing.T) {
 		t.Fatalf("file: %d", rec.Code)
 	}
 	wantErrorPage(t, rec.Body.String(), "Not found", "That file does not exist.")
+
+	// a store that cannot open the file (the form's directory is unreadable)
+	dir := t.TempDir()
+	og, ofm, _, _, opath := fileRigAt(t, dir)
+	pseudoDefault(t, og)
+	formDir := filepath.Join(dir, ofm.ID.String())
+	if err := os.Chmod(formDir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(formDir, 0o700) })
+	rec = og.do("GET", opath, "owner-token", nil, nil)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("file open fail: %d", rec.Code)
+	}
+	wantErrorPage(t, rec.Body.String(), "Something went wrong", "The file could not be opened.")
+	// the drawer partial 500 (forms_tabs.go) needs a render failure that cannot be forced
+	// cleanly; the literal ratchet covers it (a counted http.Error literal fails there).
 
 	// the body cap runs before the guard: the site's admin language answers
 	req := httptest.NewRequest(http.MethodPost, "/admin/forms/new", strings.NewReader("x=1"))
