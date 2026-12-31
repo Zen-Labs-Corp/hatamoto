@@ -225,7 +225,9 @@ export const screens = [
 //  - the kit review screen (/admin/settings/kits/{name}) and the wizard kit screens (/admin/setup/kit,
 //    /admin/setup/kit/{name}) need a registry that lists a kit (the server refuses a registry on a
 //    local address) and the wizard a fresh database; kits-admin.mjs walks the registry-off list, and
-//    these screens stay with their Go tests and goldens.
+//    these screens stay with their Go tests and goldens;
+//  - the plugin rollback confirm (/admin/plugins/{name}/versions/{sha}/rollback) needs an installed
+//    plugin with two kept versions; its markup is pinned by Go goldens and tests.
 
 // Mockup screens with no counterpart in a signed-in admin (setup wizard, kit page)
 // stay out of the pairing on purpose: onboarding, components.
@@ -303,5 +305,6 @@ export const crawlIgnore = [
   { re: /^\/admin\/changesets\/\d+\/frame\/\d+\/[^/?]+$/, reason: "the changeset preview frame URL is one-time: a crawl would spend its ticket and a reload is a 404 by design" },
   { re: /^\/admin\/settings\/kits\/[^/?]+$/, reason: "the kit review needs a registry that lists the kit; the harness has none (see Not inventoried above)" },
   { re: /^\/admin\/review\/\d+(\/preview)?$/, reason: "a change's page and preview need a waiting change; the seeded instance has none (review-edit-flow.mjs walks them)" },
+  { re: /^\/admin\/plugins\/[^/?]+\/versions\/[0-9a-f]{64}\/rollback$/, reason: "the plugin rollback page needs an installed plugin with two kept versions; the seeded instance has none (see Not inventoried above)" },
   { re: /^\/admin\/plugins\/[^/?]+\/about$/, reason: "the plugin detail page needs a registry entry; the harness has no registry" },
 ];
