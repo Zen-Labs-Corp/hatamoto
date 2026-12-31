@@ -251,3 +251,93 @@ func TestThemeRollbackSettingsA4(t *testing.T) {
 	step(sha1, false, "v=1.0.0 accent=two")
 	step(sha2, false, "v=2.0.0 accent=two")
 }
+
+// installDevThemeVersions lists and installs the developer theme sunrise at each
+// version in turn and returns the archive hashes, oldest first.
+func (d *devRig) installDevThemeVersions(versions ...string) []string {
+	d.t.Helper()
+	ctx := context.Background()
+	if err := d.mgr.SetAllowDeveloper(ctx, true); err != nil {
+		d.t.Fatal(err)
+	}
+	var entries []Entry
+	var shas []string
+	for _, v := range versions {
+		raw, err := PackFiles(d.versionedTheme(v), &d.dev)
+		if err != nil {
+			d.t.Fatal(err)
+		}
+		p, err := Parse(raw, DefaultLimits)
+		if err != nil {
+			d.t.Fatal(err)
+		}
+		sum := p.SHA256()
+		sha := hex.EncodeToString(sum[:])
+		entries = append(entries, Entry{Kind: KindTheme, Name: "sunrise", Version: v, URL: "/sunrise-" + v + Extension,
+			SHA256: sha, Size: int64(len(raw)), Author: "Acme", SignerKey: d.dev.Public})
+		shas = append(shas, sha)
+		d.mu.Lock()
+		d.served["/sunrise-"+v+Extension] = raw
+		d.idx.Packages = entries
+		d.mu.Unlock()
+		if _, err := d.mgr.DeveloperIndex(ctx, true); err != nil {
+			d.t.Fatal(err)
+		}
+		if _, err := d.mgr.Install(ctx, raw, InstallRequest{Source: SourceUpload}); err != nil {
+			d.t.Fatalf("install %s: %v", v, err)
+		}
+	}
+	return shas
+}
+
+// A revoked developer theme stays refused when the developer index cannot be read.
+func TestThemeRollbackFailsClosedWithoutIndex(t *testing.T) {
+	ctx := context.Background()
+	d := newDevRig(t)
+	shas := d.installDevThemeVersions("1.0.0", "2.0.0")
+	if err := d.mgr.Activate(ctx, "sunrise", true); err != nil {
+		t.Fatal(err)
+	}
+	d.revoke(Revocation{Name: "sunrise", Reason: "malicious release"})
+	d.mgr.DeveloperRegistry.URL = "off"
+
+	var refused *RollbackRefusedError
+	if err := d.mgr.Rollback(ctx, "sunrise", shas[0], RollbackOptions{}); !errors.As(err, &refused) {
+		t.Fatalf("Rollback = %v, want a refusal", err)
+	}
+	live, err := d.mgr.Store().Get(ctx, KindTheme, "sunrise")
+	if err != nil || live.SHA256 != shas[1] || live.DisabledReason == "" {
+		t.Errorf("live row = %+v, %v; want v2 still revoked", live, err)
+	}
+	if got := d.activeTheme(); got != "" {
+		t.Errorf("active theme = %q, want none", got)
+	}
+	vs, err := d.mgr.ThemeVersions(ctx, "sunrise")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		if v.SHA256 == shas[0] && v.Refused == "" {
+			t.Errorf("v1 listed as activatable with the index unreadable")
+		}
+	}
+	c, err := d.mgr.CheckRollback(ctx, "sunrise", shas[0])
+	if err != nil || c.Refused == "" {
+		t.Errorf("CheckRollback = %+v, %v; want a refusal", c, err)
+	}
+}
+
+// A developer version is refused when the developer index is unreadable, even without a revocation.
+func TestThemeRollbackDeveloperNeedsIndex(t *testing.T) {
+	ctx := context.Background()
+	d := newDevRig(t)
+	shas := d.installDevThemeVersions("1.0.0", "2.0.0")
+	d.mgr.DeveloperRegistry.URL = "off"
+	var refused *RollbackRefusedError
+	if err := d.mgr.Rollback(ctx, "sunrise", shas[0], RollbackOptions{}); !errors.As(err, &refused) {
+		t.Fatalf("Rollback = %v, want a refusal", err)
+	}
+	if got := d.liveSHA(); got != shas[1] {
+		t.Errorf("live sha = %s, want %s", got, shas[1])
+	}
+}

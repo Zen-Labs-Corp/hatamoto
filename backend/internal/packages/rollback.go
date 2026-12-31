@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strings"
 	"time"
@@ -82,12 +83,42 @@ func (m *Manager) themeVersion(ctx context.Context, vr VersionRow, live Row, idx
 	if tv.Current {
 		return tv
 	}
-	if rv, ok := revocationFor(vr.Row(), idx); ok {
+	if needsDeveloperIndex(live, vr) && idx == nil {
+		tv.Refused = refusalText(FallbackUntrusted, errNoDeveloperIndex)
+	} else if rv, ok := revocationFor(vr.Row(), idx); ok {
 		tv.Refused = refusalText(FallbackRevoked, errors.New(rv.Reason))
 	} else if err := m.usable(ctx, vr.Row()); err != nil {
 		tv.Refused = refusalText(FallbackUntrusted, err)
 	}
 	return tv
+}
+
+// errNoDeveloperIndex is why a developer version cannot be activated while the index is unreadable.
+var errNoDeveloperIndex = errors.New("the developer index could not be read")
+
+// needsDeveloperIndex reports whether activating vr must be checked against a
+// readable developer index: it is a developer version, or the live row was
+// revoked and activating would clear that.
+func needsDeveloperIndex(live Row, vr VersionRow) bool {
+	return vr.Developer || (live.Developer && live.DisabledReason != "")
+}
+
+// rollbackIndexGate fails closed for a rollback that needs the developer index:
+// an unreadable or switched off index refuses, and so does a revocation of the
+// target by key or name. The live row's own revocation counts through the same
+// index read, so a revoked developer cannot be put back live by hiding the index.
+func (m *Manager) rollbackIndexGate(ctx context.Context, live Row, vr VersionRow) (string, error) {
+	if !needsDeveloperIndex(live, vr) {
+		return "", nil
+	}
+	idx, err := m.DeveloperIndex(ctx, false)
+	if err != nil {
+		return FallbackUntrusted, fmt.Errorf("%w: %v", errNoDeveloperIndex, err)
+	}
+	if rv, ok := revocationFor(Row{Developer: true, Name: vr.Name, Version: vr.Version, SignerKeyID: vr.SignerKeyID}, idx); ok {
+		return FallbackRevoked, errors.New(rv.Reason)
+	}
+	return "", nil
 }
 
 // developerIndexOrNil reads the cached developer index; an unreadable one revokes nothing.
@@ -199,6 +230,9 @@ func (m *Manager) rollbackTarget(ctx context.Context, live Row, sha string) (*Pa
 	if fallback, err := m.versionTrust(ctx, p, vr); fallback != "" {
 		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
+	if fallback, err := m.rollbackIndexGate(ctx, live, vr); fallback != "" {
+		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
+	}
 	if err := CheckDeveloperPin(live, p, vr.DeveloperKey); err != nil {
 		return nil, vr, err
 	}
@@ -264,6 +298,10 @@ func (m *Manager) Rollback(ctx context.Context, name, sha string, o RollbackOpti
 	}
 	if cur.SHA256 == sha {
 		return ErrVersionCurrent
+	}
+	// The live row may have been revoked since the check above.
+	if fallback, err := m.rollbackIndexGate(ctx, cur, vr); fallback != "" {
+		return &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
 	cfg, err := m.store.Config(ctx)
 	if err != nil {
