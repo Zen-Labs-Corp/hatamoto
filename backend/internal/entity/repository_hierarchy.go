@@ -118,7 +118,7 @@ func (r *PostgresEntityRepository) HasChildren(ctx context.Context, id uuid.UUID
 	}
 	defer conn.Release()
 	var has bool
-	err = conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_entities WHERE parent_id = $1)`, id).Scan(&has)
+	err = conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_entities WHERE parent_id = $1 AND status <> 'trashed')`, id).Scan(&has)
 	return has, err
 }
 

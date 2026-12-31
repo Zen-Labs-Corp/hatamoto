@@ -130,7 +130,7 @@ func (r *PostgresEntityRepository) SetPosition(ctx context.Context, id uuid.UUID
 	var parent *uuid.UUID
 	var locale string
 	err = tx.QueryRow(ctx, `SELECT schema_id, parent_id, locale FROM hatamoto_entities
-		WHERE id = $1 AND variant_key IS NULL AND status <> 'redirected'`, id).Scan(&schemaID, &parent, &locale)
+		WHERE id = $1 AND variant_key IS NULL AND status NOT IN ('redirected', 'trashed')`, id).Scan(&schemaID, &parent, &locale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, 0, ErrEntityNotFound
 	}
@@ -142,13 +142,13 @@ func (r *PostgresEntityRepository) SetPosition(ctx context.Context, id uuid.UUID
 	// deadlocking, then read it in the manual order.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM hatamoto_entities
 		WHERE schema_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid AND locale = $3
-		  AND variant_key IS NULL AND status <> 'redirected'
+		  AND variant_key IS NULL AND status NOT IN ('redirected', 'trashed')
 		ORDER BY id FOR UPDATE`, schemaID, parent, locale); err != nil {
 		return 0, 0, fmt.Errorf("lock siblings: %w", err)
 	}
 	rows, err := tx.Query(ctx, `SELECT id FROM hatamoto_entities
 		WHERE schema_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid AND locale = $3
-		  AND variant_key IS NULL AND status <> 'redirected'
+		  AND variant_key IS NULL AND status NOT IN ('redirected', 'trashed')
 		ORDER BY sort_order, created_at, id`, schemaID, parent, locale)
 	if err != nil {
 		return 0, 0, fmt.Errorf("read siblings: %w", err)
@@ -207,7 +207,7 @@ func (r *PostgresEntityRepository) OrderRows(ctx context.Context, schemaID uuid.
 	defer conn.Release()
 	rows, err := conn.Query(ctx, `SELECT id, schema_id, name, slug, locale, status, parent_id, sort_order, created_at
 		FROM hatamoto_entities
-		WHERE schema_id = $1 AND locale = $2 AND variant_key IS NULL AND status <> 'redirected'
+		WHERE schema_id = $1 AND locale = $2 AND variant_key IS NULL AND status NOT IN ('redirected', 'trashed')
 		ORDER BY parent_id NULLS FIRST, sort_order, created_at, id`, schemaID, locale)
 	if err != nil {
 		return nil, fmt.Errorf("list rows to order: %w", err)

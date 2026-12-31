@@ -22,6 +22,8 @@ const (
 	auditArchive   = "entity.archive"
 	auditSchedule  = "entity.schedule"
 	auditDelete    = "entity.delete"
+	auditRestore   = "entity.restore"
+	auditPurge     = "entity.purge"
 )
 
 // TxAudit records ev inside tx. Only an error that must fail the write
