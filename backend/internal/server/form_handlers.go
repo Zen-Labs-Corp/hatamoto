@@ -557,6 +557,20 @@ func writeSubmitError(w http.ResponseWriter, err error) {
 
 // activeFormBySlug loads the form a public submission targets; inactive forms
 // look like missing ones.
+// quietNoIPFormLog keeps the visitor out of the request log of a no_ip form on
+// every answer, including the ones given before the form is read for the
+// submit: a past, preview or branch view (409), a foreign origin (403) and an
+// inactive form (404). A missing form or a failed lookup logs as usual.
+func (s *Server) quietNoIPFormLog(r *http.Request) {
+	slug := r.PathValue("slug")
+	if slug == "" {
+		return
+	}
+	if f, err := s.formService.GetFormBySlug(r.Context(), slug); err == nil && f != nil && f.Settings.NoIP {
+		middleware.AnonymiseRequestLog(r.Context())
+	}
+}
+
 func (s *Server) activeFormBySlug(ctx context.Context, slug string) (*form.Form, error) {
 	formObj, err := s.formService.GetFormBySlug(ctx, slug)
 	if err != nil {
@@ -826,6 +840,7 @@ func honeypotFilled(v interface{}) bool {
 
 // handlePublicFormSubmit handles public form submissions (no auth required).
 func (s *Server) handlePublicFormSubmit(w http.ResponseWriter, r *http.Request) {
+	s.quietNoIPFormLog(r)
 	if s.refuseAsOf(w, r) {
 		return
 	}
