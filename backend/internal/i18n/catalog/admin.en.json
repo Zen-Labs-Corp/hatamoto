@@ -13144,6 +13144,10 @@
       }
     },
     {
+      "id": "admin.linking.bulk_title",
+      "text": "Delete rules"
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },

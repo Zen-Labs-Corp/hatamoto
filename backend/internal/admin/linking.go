@@ -27,6 +27,7 @@ const (
 
 // Admin text of the linking pages.
 var (
+	msgLinkingBulkTitle        = i18n.AM("admin.linking.bulk_title", "Delete rules")
 	msgLinkingBulkDeleteTitle  = i18n.AP("admin.linking.bulk_delete_title", "Delete {n} rules?", "one", "Delete {n} rule?")
 	msgLinkingBulkDeleteBody   = i18n.AP("admin.linking.bulk_delete_body", "These rules are deleted for good.", "one", "This rule is deleted for good.")
 	msgLinkingBulkDeleteButton = i18n.AP("admin.linking.bulk_delete_button", "Delete {n} rules", "one", "Delete {n} rule")
@@ -472,7 +473,7 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 		for i, id := range ids {
 			hidden[i] = id.String()
 		}
-		v := a.NewView(w, r, "Delete rules")
+		v := a.NewView(w, r, a.T(r, msgLinkingBulkTitle))
 		v.Data = bulkDelete{Count: len(ids), Post: a.adminPath + "/settings/linking/rules/bulk", Back: a.adminPath + "/settings/linking", IDs: hidden, Text: bulkDeleteText{msgLinkingBulkDeleteTitle, msgLinkingBulkDeleteBody, msgLinkingBulkDeleteButton}, Action: "delete"}
 		v.Width = "narrow"
 		a.Render(w, r, http.StatusOK, "bulkdelete", v)
