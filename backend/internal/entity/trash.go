@@ -143,6 +143,19 @@ func restoreTrashedTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 			return ErrParentTrashed
 		}
 	}
+	var clash string
+	err = tx.QueryRow(ctx, `
+		SELECT o.locale FROM hatamoto_entities o, hatamoto_entities e
+		WHERE e.id = $1 AND e.translation_group IS NOT NULL AND o.translation_group = e.translation_group
+		  AND o.id <> e.id AND o.locale = e.locale AND o.variant_key IS NOT DISTINCT FROM e.variant_key
+		  AND o.status <> 'trashed' AND e.locale <> $2
+		LIMIT 1`, id, LocaleShared).Scan(&clash)
+	if err == nil {
+		return fmt.Errorf("%w: %s", ErrLocaleTaken, clash)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("failed to check group locales: %w", err)
+	}
 	_, err = tx.Exec(ctx, `
 		UPDATE hatamoto_entities e
 		SET status = $2, slug = $3, trashed_at = NULL, trashed_by = NULL, trash_state = NULL,

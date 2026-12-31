@@ -202,7 +202,7 @@ func TestEntityTrashRepoFreedValues_Integration(t *testing.T) {
 	}
 	// A new original takes the group: the restore must not take the flag back.
 	b := r.mk("b-" + uuid.NewString()[:8])
-	r.sql(`UPDATE hatamoto_entities SET translation_group = $2, translation_original = true WHERE id = $1`, b.ID, grp)
+	r.sql(`UPDATE hatamoto_entities SET translation_group = $2, translation_original = true, locale = 'fr' WHERE id = $1`, b.ID, grp)
 	if _, err := r.repo.Restore(ctx, a.ID); err != nil {
 		t.Fatal(err)
 	}

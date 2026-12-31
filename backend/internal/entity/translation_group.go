@@ -191,7 +191,7 @@ func linkTx(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) (uuid.UUID, error) 
 		var clash string
 		err := tx.QueryRow(ctx, `
 			SELECT locale FROM hatamoto_entities
-			WHERE translation_group = $1 AND id <> ALL($2) AND locale = ANY($3) LIMIT 1`,
+			WHERE translation_group = $1 AND id <> ALL($2) AND locale = ANY($3) AND status <> 'trashed' LIMIT 1`,
 			*group, ids, localeKeys(locales)).Scan(&clash)
 		if err == nil {
 			return uuid.Nil, fmt.Errorf("%w: %s", ErrLocaleTaken, clash)

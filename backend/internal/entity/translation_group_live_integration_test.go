@@ -5,6 +5,7 @@ package entity
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -52,5 +53,45 @@ func TestLiveTranslations(t *testing.T) {
 	}
 	if empty, err := gs.LiveTranslations(ctx, nil, []string{"en"}); err != nil || len(empty) != 0 {
 		t.Errorf("empty ids = %+v, %v", empty, err)
+	}
+}
+
+// TestTrashedTranslationLeavesGroup checks a trashed copy no longer counts in its
+// group (members, locale uniqueness, link candidates) and that restoring it
+// refuses when its locale was taken meanwhile.
+func TestTrashedTranslationLeavesGroup(t *testing.T) {
+	ctx := context.Background()
+	svc, schemaID, _ := localeFixture(t, `{}`)
+	db := newIntegrationDB(t)
+	gs := NewGroupStore(db.Pool())
+	repo := NewPostgresEntityRepository(db)
+	mk := func(slug, locale string) uuid.UUID {
+		t.Helper()
+		e, err := svc.CreateEntity(ctx, nil, &CreateEntityInput{SchemaID: schemaID, Name: slug, Slug: slug, Locale: locale, Attributes: jsontext.Value(`{}`)})
+		if err != nil {
+			t.Fatalf("create %s/%s: %v", slug, locale, err)
+		}
+		return e.ID
+	}
+	en, fr := mk("g", "en"), mk("g", "fr")
+	if _, err := gs.Link(ctx, en, fr); err != nil {
+		t.Fatalf("link: %v", err)
+	}
+	if err := repo.Trash(ctx, fr, nil); err != nil {
+		t.Fatal(err)
+	}
+	ms, err := gs.Members(ctx, en)
+	if err != nil || len(ms) != 1 || ms[0].ID != en {
+		t.Fatalf("members after trash = %+v, %v; want only en", ms, err)
+	}
+	if got, err := gs.MembersFor(ctx, []uuid.UUID{ms[0].Group}); err != nil || len(got[ms[0].Group]) != 1 {
+		t.Fatalf("MembersFor after trash = %+v, %v", got, err)
+	}
+	fr2 := mk("g2", "fr")
+	if _, err := gs.Link(ctx, en, fr2); err != nil {
+		t.Fatalf("a new fr copy must link while the old one is trashed: %v", err)
+	}
+	if _, err := repo.Restore(ctx, fr); !errors.Is(err, ErrLocaleTaken) {
+		t.Fatalf("restore with the locale taken = %v, want ErrLocaleTaken", err)
 	}
 }
