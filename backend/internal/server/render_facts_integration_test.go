@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -12,10 +13,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/refindex"
 )
 
 // oldContent is a content source that shows hatamoto_entities as a snapshot table.
@@ -85,6 +88,18 @@ func TestRenderFacts_Integration(t *testing.T) {
 	draftEn := insert("draft", "en", "draft", `{"price":"1"}`)
 	if _, err := entity.NewGroupStore(db.Pool()).Link(ctx, hoursEn, hoursFr); err != nil {
 		t.Fatal(err)
+	}
+	pageFr := insert("pagefr", "fr", "published", fmt.Sprintf(`{"content":"<p><span data-fact-entry=\"%s\" data-fact-field=\"hours.friday\"></span></p>"}`, hoursEn))
+	if err := db.WithTx(ctx, func(tx pgx.Tx) error { return refindex.SyncEntitiesTx(ctx, tx, pageFr) }); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { exec(`DELETE FROM hatamoto_entry_refs WHERE user_entity_id=$1`, pageFr) })
+	// The real index stores hoursEn, but an update of hoursFr must queue pageFr.
+	n := &fakeNotifier{}
+	sink := purgeSink{r: n, users: refindex.NewStore(db).UsersOf, logger: slog.Default()}
+	sink.Emit(ctx, entity.Event{Kind: entity.EventUpdated, ID: hoursFr, Status: "published", PrevStatus: "published"})
+	if len(n.items) != 2 || len(n.items[1].IDs) != 1 || n.items[1].IDs[0] != pageFr {
+		t.Fatalf("French fact update purge = %+v; want embedding page %s", n.items, pageFr)
 	}
 	snap := "zz_facts_old_" + sfx
 	exec(`CREATE TABLE ` + snap + ` AS SELECT * FROM hatamoto_entities`)

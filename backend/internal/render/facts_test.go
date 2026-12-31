@@ -218,3 +218,25 @@ func TestFormatFact(t *testing.T) {
 		}
 	}
 }
+
+func TestFactsUnclosedSpanPreservesFollowingContent(t *testing.T) {
+	open := strings.TrimSuffix(factSpanHTML(factEntryA, "price"), "</span>")
+	for _, tc := range []struct {
+		name, body, want string
+	}{
+		{"paragraph", "<p>Price " + open + "stale</p><p>Keep me</p>", `<p>Price <span class="hm-fact">12</span></p><p>Keep me</p>`},
+		{"enclosing inline", "<p><em>Price " + open + "stale</em> Keep me</p>", `<p><em>Price <span class="hm-fact">12</span></em> Keep me</p>`},
+		{"nested markup", "<p>Price " + open + "<em>stale</em></span> Keep me</p>", `<p>Price <span class="hm-fact">12</span> Keep me</p>`},
+		{"nested span", "<p>Price " + open + "<span>stale</span></span> Keep me</p>", `<p>Price <span class="hm-fact">12</span> Keep me</p>`},
+		{"end of input", "Price " + open + "stale", `Price <span class="hm-fact">12</span>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := &factData{attrs: map[string]map[string]any{factEntryA: {"price": "12"}}}
+			v := factView(tc.body, "")
+			v.factSrc = d
+			if got := expandFacts(tc.body, v); got != tc.want {
+				t.Fatalf("expanded = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

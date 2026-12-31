@@ -229,7 +229,7 @@ func expandFacts(s string, v *PageView) string {
 					b.WriteString(`</span>`)
 				}
 				if tt == nethtml.StartTagToken {
-					skipSpan(z)
+					b.Write(skipSpan(z))
 				}
 				continue
 			}
@@ -263,20 +263,30 @@ func factSpanOf(z *nethtml.Tokenizer) (entity.FactRef, bool) {
 	return entity.FactRef{Entry: strings.ToLower(entry), Field: field}, true
 }
 
-// skipSpan consumes tokens up to and including the end tag of the span just opened.
-func skipSpan(z *nethtml.Tokenizer) {
-	for depth := 1; depth > 0; {
+// skipSpan consumes the span just opened. An unmatched end tag belongs to an
+// enclosing element: return it to the caller so an unclosed fact cannot eat
+// the rest of the field. Track nested markup so its end tags stay inside.
+func skipSpan(z *nethtml.Tokenizer) []byte {
+	stack := []string{"span"}
+	for len(stack) > 0 {
 		switch z.Next() {
 		case nethtml.ErrorToken:
-			return
+			return nil
 		case nethtml.StartTagToken:
-			if name, _ := z.TagName(); string(name) == "span" {
-				depth++
+			if name, _ := z.TagName(); !voidElements[string(name)] {
+				stack = append(stack, string(name))
 			}
 		case nethtml.EndTagToken:
-			if name, _ := z.TagName(); string(name) == "span" {
-				depth--
+			name, _ := z.TagName()
+			i := len(stack) - 1
+			for i >= 0 && stack[i] != string(name) {
+				i--
 			}
+			if i < 0 {
+				return z.Raw()
+			}
+			stack = stack[:i]
 		}
 	}
+	return nil
 }
