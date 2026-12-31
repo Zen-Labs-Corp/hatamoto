@@ -88,10 +88,10 @@ for (const width of [1440, 390]) {
   check((await p.locator("h1").first().innerText()).includes("Undo import"), `${width}: the preview opens`);
   check(text.includes("To delete") && text.includes("To restore") && text.includes("Edited since"), `${width}: counts are shown`);
   check(text.includes("Imported page I edited"), `${width}: the page edited since is listed`);
-  check((await p.locator('input[name="undo"][value=""]:checked').count()) === 1, `${width}: Keep my edit is the default`);
-  check((await p.locator(`input[name="undo"][value="entity:${edited}"]`).count()) === 1, `${width}: the Undo it choice names the row`);
-  await p.locator('input[name="undo"][value=""]').first().focus();
-  check((await p.evaluate(() => document.activeElement?.name)) === "undo", `${width}: the choice takes keyboard focus`);
+  check((await p.locator('input[name^="undo-"][value=""]:checked').count()) === 1, `${width}: Keep my edit is the default`);
+  check((await p.locator(`input[name^="undo-"][value="entity:${edited}"]`).count()) === 1, `${width}: the Undo it choice names the row`);
+  await p.locator('input[name^="undo-"][value=""]').first().focus();
+  check((await p.evaluate(() => document.activeElement?.name)).startsWith("undo-"), `${width}: the choice takes keyboard focus`);
   check((await p.locator('button[type="submit"]:has-text("Undo")').count()) === 1 && (await p.locator('a:has-text("Cancel")').count()) === 1, `${width}: Cancel and Undo in the footer`);
   await shot(p, `import-undo-preview-${width}.png`);
 

@@ -11,7 +11,7 @@
 <p>These were edited after the import. They are kept unless you choose to undo them.</p>
 <div class="hm-table__scroll" role="region" aria-label="Items edited since the import" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items edited since the import</caption>
 <thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Edited since the import</th><th scope="col">What to do</th></tr></thead>
-<tbody>{{range .Ask}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="Edited since the import">{{.Reason}}</td><td data-label="What to do">{{template "hm/field" dict "ID" .ID "Name" "undo" "Control" "radio" "Label" (printf "What to do with %s" .Label) "Options" .Options}}</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range .Ask}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="Edited since the import">{{.Reason}}</td><td data-label="What to do">{{template "hm/field" dict "ID" .ID "Name" .ID "Control" "radio" "Label" (printf "What to do with %s" .Label) "Options" .Options}}</td></tr>{{end}}</tbody></table></div>
 {{template "hm/card-end"}}{{end}}
 {{if .Blocked}}{{template "hm/card-start" dict "Title" "Cannot be undone" "ID" "undo-blocked" "Heading" "h2"}}
 <div class="hm-table__scroll" role="region" aria-label="Items that cannot be undone" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that cannot be undone</caption>

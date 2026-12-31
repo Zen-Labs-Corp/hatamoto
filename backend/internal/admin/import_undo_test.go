@@ -179,7 +179,7 @@ func TestImportUndoPreviewPage(t *testing.T) {
 func TestImportUndoPost(t *testing.T) {
 	t.Parallel()
 	g, fu, base, events := undoRig(t, "ready")
-	form := url.Values{"undo": {"", undoAskKey}}
+	form := url.Values{"undo-2": {undoAskKey}}
 	rec := g.do("POST", base+"/undo", "owner-token", form, nil)
 	if rec.Code != 303 || !strings.HasPrefix(rec.Header().Get("Location"), g.a.sudoPath()) || len(fu.applied) != 0 {
 		t.Fatalf("no sudo: %d %s applied %d", rec.Code, rec.Header().Get("Location"), len(fu.applied))
@@ -203,11 +203,28 @@ func TestImportUndoPost(t *testing.T) {
 	}
 }
 
+// Every edited row has its own radio group: two rows can both be set to "Undo it".
+func TestImportUndoRowsHaveOwnRadioNames(t *testing.T) {
+	t.Parallel()
+	g, fu, base, _ := undoRig(t, "ready")
+	const second = "entity:00000000-0000-4000-8000-0000000000f2"
+	fu.plan.Rows = append(fu.plan.Rows, importundo.Row{Kind: "entity", Target: "00000000-0000-4000-8000-0000000000f2", Action: "created", Label: "Contact", Do: importundo.Ask, Reason: "edited after the import"})
+	body := g.do("GET", base+"/undo", "owner-token", nil, nil).Body.String()
+	if !strings.Contains(body, `name="undo-2"`) || !strings.Contains(body, `name="undo-5"`) || strings.Contains(body, `name="undo"`) {
+		t.Errorf("radio names are not one per row: %s", body)
+	}
+	grantSudo(g)
+	rec := g.do("POST", base+"/undo", "owner-token", url.Values{"undo-2": {undoAskKey}, "undo-5": {second}}, nil)
+	if rec.Code != 303 || len(fu.applied) != 1 || len(fu.applied[0].Undo) != 2 {
+		t.Fatalf("POST = %d, applied %+v", rec.Code, fu.applied)
+	}
+}
+
 func TestImportUndoPostUnknownKey(t *testing.T) {
 	t.Parallel()
 	g, fu, base, _ := undoRig(t, "ready")
 	grantSudo(g)
-	rec := g.do("POST", base+"/undo", "owner-token", url.Values{"undo": {"entity:not-in-the-plan"}}, nil)
+	rec := g.do("POST", base+"/undo", "owner-token", url.Values{"undo-2": {"entity:not-in-the-plan"}}, nil)
 	if rec.Code != 422 || len(fu.applied) != 0 {
 		t.Errorf("POST = %d, applied %d; want 422 and none", rec.Code, len(fu.applied))
 	}
