@@ -86,6 +86,55 @@ var (
 	msgFormsTplJobBlurb       = i18n.AM("admin.forms.tpl_job_blurb", "Applicant details and a short pitch.")
 )
 
+// Admin text of the submission tracker, loader and answers.
+var (
+	msgFormsOvTotal            = i18n.AM("admin.forms.ov_total", "Total")
+	msgFormsOvNew              = i18n.AM("admin.forms.ov_new", "New")
+	msgFormsOvLast7            = i18n.AM("admin.forms.ov_last_7", "Last 7 days")
+	msgFormsTrackerLabel       = i18n.AM("admin.forms.tracker_label", "Submissions per day, last 30 days")
+	msgFormsTrackerLabelCapped = i18n.AM("admin.forms.tracker_label_capped", "Submissions per day, last 30 days (counted from the newest {n}+)")
+	msgFormsTrackerNone        = i18n.AM("admin.forms.tracker_none", "{date}: no submissions")
+	msgFormsTrackerDay         = i18n.AP("admin.forms.tracker_day", "{date}: {n} submissions", "one", "{date}: {n} submission")
+	msgFormsTrackerDayBusiest  = i18n.AP("admin.forms.tracker_day_busiest", "{date}: {n} submissions, busiest", "one", "{date}: {n} submission, busiest")
+	msgFormsSubLoadFail        = i18n.AM("admin.forms.sub_load_fail", "The submission could not be loaded.")
+	msgFormsSubNotFound        = i18n.AM("admin.forms.sub_not_found", "Submission not found")
+	msgFormsSubNotFoundBody    = i18n.AM("admin.forms.sub_not_found_body", "That submission does not exist.")
+	msgFormsBackSubmissions    = i18n.AM("admin.forms.back_submissions", "Back to submissions")
+	msgFormsFirstTouch         = i18n.AM("admin.forms.first_touch", "First touch")
+	msgFormsLastTouch          = i18n.AM("admin.forms.last_touch", "Last touch")
+	msgFormsAnswerYes          = i18n.AM("admin.forms.answer_yes", "Yes")
+	msgFormsAnswerNo           = i18n.AM("admin.forms.answer_no", "No")
+)
+
+// Admin text of the submission actions.
+var (
+	msgFormsBadRequest     = i18n.AM("admin.forms.bad_request", "Bad request")
+	msgFormsStatusInvalid  = i18n.AM("admin.forms.status_invalid", "That is not a submission status.")
+	msgFormsSubUpdateFail  = i18n.AM("admin.forms.sub_update_fail", "The submission could not be updated.")
+	msgFormsMarkedNew      = i18n.AM("admin.forms.marked_new", "Marked as new.")
+	msgFormsMarkedRead     = i18n.AM("admin.forms.marked_read", "Marked as read.")
+	msgFormsMarkedArchived = i18n.AM("admin.forms.marked_archived", "Marked as archived.")
+	msgFormsMarkedSpam     = i18n.AM("admin.forms.marked_spam", "Marked as spam.")
+	msgFormsMarkedAs       = i18n.AM("admin.forms.marked_as", "Marked as {status}.")
+	msgFormsEmailOff       = i18n.AM("admin.forms.email_off", "Email is not set up on this server, so nothing was sent.")
+	msgFormsEmailBadTo     = i18n.AM("admin.forms.email_bad_to", "Enter up to 10 email addresses separated by commas.")
+	msgFormsEmailFail      = i18n.AM("admin.forms.email_fail", "The email could not be sent. Check the SMTP settings of the server.")
+	msgFormsEmailed        = i18n.AM("admin.forms.emailed", "Submission emailed to {to}.")
+	msgFormsSubDeleteTitle = i18n.AM("admin.forms.sub_delete_title", "Delete this submission?")
+	msgFormsSubDeleteBody  = i18n.AM("admin.forms.sub_delete_body", "The submission of {date} is deleted for good.")
+	msgFormsSubDeleteLabel = i18n.AM("admin.forms.sub_delete_label", "Delete submission")
+	msgFormsSubDeleteFail  = i18n.AM("admin.forms.sub_delete_fail", "The submission could not be deleted.")
+	msgFormsSubDeleted     = i18n.AM("admin.forms.sub_deleted", "Submission deleted.")
+	msgFormsBulkNone       = i18n.AM("admin.forms.bulk_none", "Tick at least one submission first.")
+	msgFormsBulkInvalid    = i18n.AM("admin.forms.bulk_invalid", "That is not a bulk action.")
+	msgFormsBulkRead       = i18n.AP("admin.forms.bulk_read", "{n} submissions marked as read.", "one", "{n} submission marked as read.")
+	msgFormsBulkArchive    = i18n.AP("admin.forms.bulk_archive", "{n} submissions archived.", "one", "{n} submission archived.")
+	msgFormsBulkSpam       = i18n.AP("admin.forms.bulk_spam", "{n} submissions marked as spam.", "one", "{n} submission marked as spam.")
+	msgFormsBulkNew        = i18n.AP("admin.forms.bulk_new", "{n} submissions marked as new.", "one", "{n} submission marked as new.")
+	msgFormsBulkDelete     = i18n.AP("admin.forms.bulk_delete", "{n} submissions deleted.", "one", "{n} submission deleted.")
+	msgFormsBulkTitle      = i18n.AM("admin.forms.bulk_title", "Delete submissions")
+)
+
 // formTemplateText maps a form template key to the ids of its card title and
 // blurb. The English equals internal/form's Name and Blurb (pinned by a test);
 // a key without ids shows the service text.
@@ -458,8 +507,12 @@ func validEmailList(s string) bool {
 
 // ---- submissions ----
 
-// formatAnswer renders a stored answer as text.
-func formatAnswer(v any) string {
+// formatAnswer is formatAnswerIn in English: the CSV export, search and
+// sender names keep stored-data English.
+func formatAnswer(v any) string { return formatAnswerIn(adminEnglish(), v) }
+
+// formatAnswerIn renders a stored answer as text, a yes/no answer in l's language.
+func formatAnswerIn(l i18n.Localizer, v any) string {
 	if ref, ok := form.FileRefFromAny(v); ok {
 		return ref.String()
 	}
@@ -470,9 +523,9 @@ func formatAnswer(v any) string {
 		return x
 	case bool:
 		if x {
-			return "Yes"
+			return l.T(msgFormsAnswerYes)
 		}
-		return "No"
+		return l.T(msgFormsAnswerNo)
 	case []any:
 		parts := make([]string, len(x))
 		for i, it := range x {
@@ -575,6 +628,7 @@ func scanRecentSubmissions(ctx context.Context, fs FormStore, formID uuid.UUID, 
 
 // submissionOverview builds the stat cards and the 30-day tracker of one form.
 func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Form) ([]ui.Stat, ui.Tracker, error) {
+	l := a.ctxLocalizer(ctx)
 	loc := a.siteLocation(ctx)
 	now := analyticsNow().In(loc)
 	since := now.AddDate(0, 0, -(submissionDaysShown - 1))
@@ -598,16 +652,16 @@ func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Fo
 		}
 	}
 	stats := []ui.Stat{
-		{Label: "Total", Value: fmtNum(int64(all))},
-		{Label: "New", Value: fmtNum(int64(fresh))},
-		{Label: "Last 7 days", Value: fmtNum(last7), Change: ui.StatChangeOf(last7, prev7, fmtNum)},
+		{Label: l.T(msgFormsOvTotal), Value: fmtNum(int64(all))},
+		{Label: l.T(msgFormsOvNew), Value: fmtNum(int64(fresh))},
+		{Label: l.T(msgFormsOvLast7), Value: fmtNum(last7), Change: ui.StatChangeOf(last7, prev7, fmtNum)},
 	}
 	if capped {
 		stats[2].Change = nil // the older week is cut off, so a comparison would overstate the rise
 	}
-	label := "Submissions per day, last 30 days"
+	label := l.T(msgFormsTrackerLabel)
 	if capped {
-		label += " (counted from the newest " + fmtNum(submissionTrackerCap) + "+)"
+		label = l.T(msgFormsTrackerLabelCapped, i18n.A("n", fmtNum(submissionTrackerCap)))
 	}
 	busiest := 0
 	for _, n := range days {
@@ -616,13 +670,14 @@ func (a *Admin) submissionOverview(ctx context.Context, fs FormStore, f *form.Fo
 	t := ui.Tracker{Label: label}
 	for i, n := range days {
 		d := now.AddDate(0, 0, -(submissionDaysShown - 1 - i))
-		blk := ui.TrackerBlock{Kind: "neutral", Tip: d.Format("2 Jan") + ": no submissions"}
+		day := d.Format("2 Jan")
+		blk := ui.TrackerBlock{Kind: "neutral", Tip: l.T(msgFormsTrackerNone, i18n.A("date", day))}
 		if n > 0 {
-			kind, tip := "success", d.Format("2 Jan")+": "+fmtNum(int64(n))+" "+plural(n, "submission", "submissions")
+			kind, id := "success", msgFormsTrackerDay
 			if n*5 >= busiest*4 { // the busiest days (within a fifth of the peak) stand out in the accent, and say so
-				kind, tip = "info", tip+", busiest"
+				kind, id = "info", msgFormsTrackerDayBusiest
 			}
-			blk = ui.TrackerBlock{Kind: kind, Tip: tip}
+			blk = ui.TrackerBlock{Kind: kind, Tip: l.Plural(id, n, i18n.A("date", day), i18n.A("n", fmtNum(int64(n))))}
 		}
 		t.Blocks = append(t.Blocks, blk)
 	}
@@ -640,7 +695,7 @@ func (a *Admin) handleSubmissions(w http.ResponseWriter, r *http.Request) {
 	forms, err := fs.ListForms(r.Context(), "")
 	if err != nil {
 		a.logger().Error("list forms failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The forms could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsListLoadFail)
 		return
 	}
 	f, ok := a.submissionsForm(w, r, forms)
@@ -760,11 +815,11 @@ func (a *Admin) loadSubmission(w http.ResponseWriter, r *http.Request) (*form.Fo
 		}
 		if err != nil && !errors.Is(err, form.ErrSubmissionNotFound) && !errors.Is(err, form.ErrFormNotFound) {
 			a.logger().Error("load submission failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubLoadFail)
 			return nil, nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Submission not found", "That submission does not exist.", a.adminPath+"/forms/submissions", "Back to submissions")
+	a.errorBackT(w, r, http.StatusNotFound, msgFormsSubNotFound, msgFormsSubNotFoundBody, a.adminPath+"/forms/submissions", msgFormsBackSubmissions)
 	return nil, nil, false
 }
 
@@ -787,7 +842,7 @@ func touchParts(t *form.Touch) (channel, source, landing string) {
 }
 
 // cameFrom is the Came from card: one row per touch, "channel / source / campaign / landing".
-func cameFrom(at *form.Attribution) []answerRow {
+func cameFrom(l i18n.Localizer, at *form.Attribution) []answerRow {
 	if at == nil {
 		at = &form.Attribution{}
 	}
@@ -805,7 +860,7 @@ func cameFrom(at *form.Attribution) []answerRow {
 		}
 		return answerRow{label, strings.Join(parts, " / ")}
 	}
-	return []answerRow{row("First touch", at.First), row("Last touch", at.Last)}
+	return []answerRow{row(l.T(msgFormsFirstTouch), at.First), row(l.T(msgFormsLastTouch), at.Last)}
 }
 
 // handleSubmission is the address of one submission, which the notification
@@ -826,16 +881,29 @@ func (a *Admin) handleSubmissionStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	st := r.PostFormValue("status")
 	if !form.ValidSubmissionStatus(st) {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a submission status.")
+		a.errorT(w, r, http.StatusBadRequest, msgFormsBadRequest, msgFormsStatusInvalid)
 		return
 	}
 	if _, err := a.deps.Growth.Forms.UpdateSubmission(r.Context(), s.ID, &form.UpdateSubmissionInput{Status: &st}); err != nil {
 		a.logger().Error("update submission failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be updated.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubUpdateFail)
 		return
 	}
-	a.SetFlash(w, r, "success", "Marked as "+st+".")
+	a.SetFlash(w, r, "success", markedText(a.requestLocalizer(r), st))
 	Redirect(w, r, a.backToTab(f, r.PostFormValue("back")))
+}
+
+// markedText is the flash after a status change; each known status has its own
+// sentence so a language can phrase it whole.
+func markedText(l i18n.Localizer, status string) string {
+	id, ok := map[string]string{
+		form.SubmissionStatusNew: msgFormsMarkedNew, form.SubmissionStatusRead: msgFormsMarkedRead,
+		form.SubmissionStatusArchived: msgFormsMarkedArchived, form.SubmissionStatusSpam: msgFormsMarkedSpam,
+	}[status]
+	if !ok {
+		return l.T(msgFormsMarkedAs, i18n.A("status", status))
+	}
+	return l.T(id)
 }
 
 // handleSubmissionEmail forwards one submission by email; the result is a flash
@@ -845,6 +913,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	back := a.backToTab(f, r.PostFormValue("back"))
 	if strings.Contains(back, "?") {
 		back += "&s=" + s.ID.String()
@@ -853,7 +922,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	m := a.deps.Growth.FormMail
 	if m == nil || !m.Configured() {
-		a.SetFlash(w, r, "error", "Email is not set up on this server, so nothing was sent.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailOff))
 		Redirect(w, r, back)
 		return
 	}
@@ -865,7 +934,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(rcpt) == 0 || len(rcpt) > 10 || !validEmailList(to) {
-		a.SetFlash(w, r, "error", "Enter up to 10 email addresses separated by commas.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailBadTo))
 		Redirect(w, r, back)
 		return
 	}
@@ -875,11 +944,12 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := m.Forward(r.Context(), f, s, rcpt, by); err != nil {
 		a.logger().Error("forward submission failed", "err", err)
-		a.SetFlash(w, r, "error", "The email could not be sent. Check the SMTP settings of the server.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailFail))
 		Redirect(w, r, back)
 		return
 	}
-	a.SetFlash(w, r, "success", "Submission emailed to "+strings.Join(rcpt, ", ")+".")
+	sent := l.T(msgFormsEmailed, i18n.A("to", strings.Join(rcpt, ", ")))
+	a.SetFlash(w, r, "success", sent)
 	Redirect(w, r, back)
 }
 
@@ -888,10 +958,11 @@ func (a *Admin) handleSubmissionDeleteForm(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	back := a.backToTab(f, r.URL.Query().Get("back"))
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete this submission?", Message: "The submission of " + fmtDateTime(s.CreatedAt) + " is deleted for good.",
-		Post: a.adminPath + "/forms/submissions/" + s.ID.String() + "/delete?back=" + url.QueryEscape(back), Label: "Delete submission",
+		Title: l.T(msgFormsSubDeleteTitle), Message: l.T(msgFormsSubDeleteBody, i18n.A("date", fmtDateTime(s.CreatedAt))),
+		Post: a.adminPath + "/forms/submissions/" + s.ID.String() + "/delete?back=" + url.QueryEscape(back), Label: l.T(msgFormsSubDeleteLabel),
 		Back: back, Danger: true,
 	})
 }
@@ -903,10 +974,10 @@ func (a *Admin) handleSubmissionDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := a.deps.Growth.Forms.DeleteSubmission(r.Context(), s.ID); err != nil && !errors.Is(err, form.ErrSubmissionNotFound) {
 		a.logger().Error("delete submission failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubDeleteFail)
 		return
 	}
-	a.SetFlash(w, r, "success", "Submission deleted.")
+	a.SetFlash(w, r, "success", a.T(r, msgFormsSubDeleted))
 	Redirect(w, r, a.backToTab(f, r.FormValue("back")))
 }
 
@@ -927,7 +998,7 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Tick at least one submission first.")
+		a.SetFlash(w, r, "error", a.T(r, msgFormsBulkNone))
 		http.Redirect(w, r, back, http.StatusSeeOther)
 		return
 	}
@@ -940,7 +1011,7 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		a.renderBulkDeleteConfirm(w, r, f, ids, back)
 		return
 	case action != "delete" && status == "":
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a bulk action.")
+		a.errorT(w, r, http.StatusBadRequest, msgFormsBadRequest, msgFormsBulkInvalid)
 		return
 	}
 	done := 0
@@ -964,8 +1035,8 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		done++
 	}
 	removals.Flush(ctx)
-	verb := map[string]string{"read": "marked as read", "archive": "archived", "spam": "marked as spam", "new": "marked as new", "delete": "deleted"}[action]
-	a.SetFlash(w, r, "success", fmt.Sprintf("%d %s %s.", done, plural(done, "submission", "submissions"), verb))
+	id := map[string]string{"read": msgFormsBulkRead, "archive": msgFormsBulkArchive, "spam": msgFormsBulkSpam, "new": msgFormsBulkNew, "delete": msgFormsBulkDelete}[action]
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(id, done))
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
@@ -1004,7 +1075,7 @@ func (a *Admin) renderBulkDeleteConfirm(w http.ResponseWriter, r *http.Request, 
 	for _, id := range ids {
 		hidden = append(hidden, id.String())
 	}
-	v := a.NewView(w, r, "Delete submissions")
+	v := a.newViewT(w, r, msgFormsBulkTitle)
 	v.Data = bulkDelete{len(ids), a.adminPath + "/forms/submissions/bulk?form=" + f.ID.String() + "&back=" + url.QueryEscape(back), back, hidden, "submission", "delete"}
 	v.Width = "narrow"
 	a.Render(w, r, http.StatusOK, "bulkdelete", v)
