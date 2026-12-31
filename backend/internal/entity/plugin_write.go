@@ -219,8 +219,7 @@ func pluginMayUpdate(cur *entitySnapshot, want EntityStatus) error {
 	return nil
 }
 
-// PluginDelete removes an entry the plugin created (hard delete; its comments
-// go with it) and returns the pre-image. It refuses an entry that has children
+// PluginDelete moves an entry the plugin created to Trash (its comments stay) and returns the pre-image. It refuses an entry that has children
 // and, like an update, one that is neither published nor draft (the owner's).
 func (s *Service) PluginDelete(ctx context.Context, plugin, schema string, id uuid.UUID) (*Entity, error) {
 	var sc *EntitySchema
@@ -302,6 +301,10 @@ func lockOwnedTx(ctx context.Context, tx pgx.Tx, plugin string, schemaID, id uui
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to read entity: %w", err)
+	}
+	// An entry in Trash reads as gone, as after a hard delete.
+	if cur.Status == string(StatusTrashed) {
+		return nil, ErrEntityNotFound
 	}
 	if cur.SchemaID != schemaID || cur.Origin != PluginOrigin(plugin) {
 		return nil, ErrNotPluginOwned

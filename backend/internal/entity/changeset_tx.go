@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"hatamoto.dev/core/internal/database"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/refindex"
 	"hatamoto.dev/core/internal/urlpattern"
@@ -145,6 +146,9 @@ func (s *Service) ApplyChangesetTx(ctx context.Context, tx pgx.Tx, op TxOp) (res
 		}
 		return TxResult{}, fmt.Errorf("failed to read entity: %w", err)
 	}
+	if cur.Status == string(StatusTrashed) {
+		return TxResult{}, ErrEntityNotFound
+	}
 	if (op.BaseVersion != nil && *op.BaseVersion != cur.Version) ||
 		(op.BaseUpdatedAt != nil && !op.BaseUpdatedAt.Truncate(time.Microsecond).Equal(cur.UpdatedAt.Truncate(time.Microsecond))) {
 		return TxResult{ID: cur.ID, Slug: cur.Slug, Conflict: true}, ErrConflict
@@ -176,13 +180,6 @@ func (s *Service) deleteTx(ctx context.Context, tx pgx.Tx, cur *entitySnapshot) 
 // deleteEntityTx is deleteTx without holding the announcement: it returns it,
 // for a caller that fires it after its own commit.
 func (s *Service) deleteEntityTx(ctx context.Context, tx pgx.Tx, cur *entitySnapshot) (TxResult, func(context.Context), error) {
-	var kids bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_entities WHERE parent_id = $1)`, cur.ID).Scan(&kids); err != nil {
-		return TxResult{}, nil, fmt.Errorf("failed to check children: %w", err)
-	}
-	if kids {
-		return TxResult{}, nil, ErrHasChildren
-	}
 	rows, err := tx.Query(ctx, `SELECT term_id FROM hatamoto_entity_terms WHERE entity_id = $1 ORDER BY term_id`, cur.ID)
 	if err != nil {
 		return TxResult{}, nil, fmt.Errorf("failed to read term links: %w", err)
@@ -195,14 +192,15 @@ func (s *Service) deleteEntityTx(ctx context.Context, tx pgx.Tx, cur *entitySnap
 	if err != nil {
 		return TxResult{}, nil, err
 	}
-	announce, err := s.collectCascade(ctx, tx, cur.ID)
-	if err != nil {
+	var by *uuid.UUID
+	if u, ok := database.GetUserID(ctx); ok {
+		by = &u
+	}
+	// The move keeps comments and links, so nothing cascades and nothing is announced.
+	if _, _, err := trashTx(ctx, tx, cur.ID, by); err != nil {
 		return TxResult{}, nil, err
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_entities WHERE id = $1`, cur.ID); err != nil {
-		return TxResult{}, nil, fmt.Errorf("failed to delete entity: %w", err)
-	}
-	return TxResult{ID: cur.ID, Slug: cur.Slug, Before: before, Deleted: true}, announce, nil
+	return TxResult{ID: cur.ID, Slug: cur.Slug, Before: before, Deleted: true}, nil, nil
 }
 
 func (s *Service) createTx(ctx context.Context, tx pgx.Tx, op TxOp) (TxResult, error) {
@@ -437,6 +435,15 @@ func (s *Service) RestoreChangesetTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	case err != nil:
 		return fmt.Errorf("failed to read entity: %w", err)
 	default:
+		if curStatus == string(StatusTrashed) {
+			if err := restoreTrashedTx(ctx, sp, id); err != nil {
+				return restoreErr(err)
+			}
+			// The row is live again: the version snapshot below is stamped with its real status.
+			if err := sp.QueryRow(ctx, `SELECT status FROM hatamoto_entities WHERE id = $1`, id).Scan(&curStatus); err != nil {
+				return fmt.Errorf("failed to read entity: %w", err)
+			}
+		}
 		changed := !jsonRawEqual(curAttrs, snap.Attributes)
 		if changed {
 			if _, err := sp.Exec(ctx, `INSERT INTO hatamoto_entity_versions (entity_id, version, attributes, live_at) VALUES ($1, $2, $3, `+liveAtExprFor("$4")+`)`,

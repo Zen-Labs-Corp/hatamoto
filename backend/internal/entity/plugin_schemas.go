@@ -2,6 +2,7 @@ package entity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -66,7 +67,8 @@ func (s *Service) RemovePluginSchemas(ctx context.Context, plugin string) ([]str
 		var blocked []uuid.UUID
 		var last error
 		for _, id := range ids {
-			if err := s.DeleteEntity(ctx, id); err != nil {
+			// A trashed child may already have gone with its parent.
+			if err := s.PurgeEntity(ctx, id); err != nil && !errors.Is(err, ErrEntityNotFound) {
 				blocked, last = append(blocked, id), err
 			}
 		}

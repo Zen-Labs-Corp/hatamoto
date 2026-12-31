@@ -167,7 +167,7 @@ func (c *CopyService) copyOne(ctx context.Context, userID uuid.UUID, link, conte
 		return nil, err
 	}
 	if _, err := c.groups.Link(ctx, link.ID, cp.ID); err != nil {
-		if delErr := c.svc.DeleteEntity(ctx, cp.ID); delErr != nil {
+		if delErr := c.svc.PurgeEntity(ctx, cp.ID); delErr != nil {
 			c.svc.logger.Warn("delete copy after failed link", slog.String("entity_id", cp.ID.String()), slog.String("error", delErr.Error()))
 		}
 		return nil, err
@@ -304,7 +304,7 @@ func (c *CopyService) resolveParent(ctx context.Context, userID uuid.UUID, src *
 // deleteAll removes the given entities, newest first, logging failures.
 func (c *CopyService) deleteAll(ctx context.Context, ids []uuid.UUID) {
 	for i := len(ids) - 1; i >= 0; i-- {
-		if err := c.svc.DeleteEntity(ctx, ids[i]); err != nil {
+		if err := c.svc.PurgeEntity(ctx, ids[i]); err != nil {
 			c.svc.logger.Warn("delete parent copy after failed copy", slog.String("entity_id", ids[i].String()), slog.String("error", err.Error()))
 		}
 	}

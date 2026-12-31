@@ -170,7 +170,7 @@ func (w *fakeWorld) UpdateEntityStatus(_ context.Context, id uuid.UUID, _ *uuid.
 	return w.ents[id], nil
 }
 
-func (w *fakeWorld) DeleteEntity(_ context.Context, id uuid.UUID) error {
+func (w *fakeWorld) PurgeEntity(_ context.Context, id uuid.UUID) error {
 	delete(w.ents, id)
 	return nil
 }
