@@ -19,6 +19,10 @@ const MaxSnapshotBytes = 256 << 20
 // such schema as a plugin.
 const SnapshotSchemaPrefix = "hm_psnap_"
 
+// NoSchemaNote is the note SnapshotSchema returns for a plugin that has no
+// database schema: nothing to copy, so its snapshot is complete without one.
+const NoSchemaNote = "no database schema"
+
 // snapshotByteCap is the size limit SnapshotSchema applies (a variable so tests can lower it).
 var snapshotByteCap int64 = MaxSnapshotBytes
 
@@ -121,7 +125,7 @@ func (d *PluginDB) SnapshotSchema(ctx context.Context, plugin, into string) (not
 		}
 	}
 	if !exists {
-		return "no database schema", nil
+		return NoSchemaNote, nil
 	}
 	if size > snapshotByteCap {
 		return "too large", nil

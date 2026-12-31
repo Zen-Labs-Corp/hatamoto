@@ -63,7 +63,10 @@ type pluginRollback struct {
 }
 
 // usableSnapshot returns the newest snapshot of plugin that holds the data of
-// version sha. A snapshot whose schema copy is gone counts as none.
+// version sha. A snapshot whose schema copy is gone counts as none, and so
+// does one that has no schema copy for a reason other than the plugin having
+// no database schema (too large, a failed copy, no database access): its
+// tables would stay at the newer version.
 func (m *Manager) usableSnapshot(ctx context.Context, plugin, sha string) (SnapshotRow, bool, error) {
 	snap, err := m.store.NewestSnapshot(ctx, plugin, sha)
 	if errors.Is(err, ErrNotFound) {
@@ -71,6 +74,9 @@ func (m *Manager) usableSnapshot(ctx context.Context, plugin, sha string) (Snaps
 	}
 	if err != nil {
 		return snap, false, err
+	}
+	if snap.SchemaName == "" && snap.SchemaNote != pluginhost.NoSchemaNote {
+		return snap, false, nil
 	}
 	if snap.SchemaName != "" {
 		if m.Snapshots == nil {
@@ -167,8 +173,8 @@ func (m *Manager) CheckPluginRollback(ctx context.Context, name, sha string) (*P
 		return nil, err
 	}
 	c.HasSnapshot = ok
+	c.SchemaNote = snap.SchemaNote
 	if ok {
-		c.SchemaNote = snap.SchemaNote
 		if snap.HasGrants {
 			c.GrantsThen = snap.Grants
 		}

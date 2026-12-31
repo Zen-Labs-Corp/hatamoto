@@ -13069,6 +13069,10 @@
       "text": "I understand the data is not restored"
     },
     {
+      "id": "admin.plugin.versions.no_snapshot_note",
+      "text": "The copy of the plugin's tables was not made: {note}."
+    },
+    {
       "id": "admin.plugin.versions.no_snapshot_required",
       "text": "Tick the box to roll back without a data snapshot."
     },

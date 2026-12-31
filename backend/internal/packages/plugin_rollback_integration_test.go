@@ -387,3 +387,37 @@ func TestPluginUninstallDropsSnapshots(t *testing.T) {
 		t.Fatalf("after uninstall: %d snapshot rows, %d snapshot schemas, %d roles", rows, schemas, roles)
 	}
 }
+
+// tooLargeSnapshots reports every plugin schema as over the snapshot cap, as
+// pluginhost.PluginDB does (TestSnapshotNotes covers the cap itself).
+type tooLargeSnapshots struct{ DataSnapshotter }
+
+func (tooLargeSnapshots) SnapshotSchema(context.Context, string, string) (string, error) {
+	return "too large", nil
+}
+
+func TestPluginRollbackSnapshotWithoutSchemaCopyIsNoSnapshot(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	r.mgr.Snapshots = tooLargeSnapshots{r.mgr.Snapshots}
+	u := r.updateCapa()
+	vs, err := r.mgr.PluginVersions(ctx, "capa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		if v.SHA256 == u.sha1 && !v.SnapshotAt.IsZero() {
+			t.Fatalf("a snapshot without a schema copy shows a data date: %+v", v)
+		}
+	}
+	c, err := r.mgr.CheckPluginRollback(ctx, "capa", u.sha1)
+	if err != nil || c.HasSnapshot || c.SchemaNote != "too large" {
+		t.Fatalf("check = %+v, %v", c, err)
+	}
+	if err := r.mgr.RollbackPlugin(ctx, "capa", u.sha1, PluginRollbackOptions{}); !errors.Is(err, ErrNoSnapshot) {
+		t.Fatalf("rollback = %v, want ErrNoSnapshot", err)
+	}
+	if r.capaSHA() != u.sha2 {
+		t.Fatal("the rollback changed the live version")
+	}
+}

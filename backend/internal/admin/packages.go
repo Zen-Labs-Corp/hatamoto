@@ -346,6 +346,8 @@ type PluginRollbackCheck struct {
 	PluginVersion
 	// HasSnapshot says the plugin's data can be restored with the version.
 	HasSnapshot bool
+	// SchemaNote says why the snapshot holds no copy of the plugin's tables ("" when it does or there is none).
+	SchemaNote string
 	// GrantsChange lists the permissions the plugin holds after the rollback (empty: unchanged).
 	GrantsChange []string
 }

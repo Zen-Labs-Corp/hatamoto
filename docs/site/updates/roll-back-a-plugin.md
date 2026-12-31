@@ -56,9 +56,11 @@ Some versions have no copy of the plugin's data, shown as **None** in the data c
 
 - the version was kept before plugin rollback existed,
 - the plugin's data was larger than 256 MiB, so no copy was made,
-- the plugin has no database.
+- copying the plugin's database tables failed or timed out during the update.
 
-Rolling back to such a version replaces the package and leaves the plugin's current data as it is. The confirmation page asks you to confirm this separately, because an older version may not understand data a newer one wrote.
+A plugin with no database tables of its own is not in this list: its saved copy holds everything the plugin stores, so it shows a date like any other.
+
+Rolling back to a version without saved data replaces the package and leaves the plugin's current data, its stored keys, settings and permissions as they are. The confirmation page asks you to confirm this separately and, when a copy failed, says why. An older version may not understand data a newer one wrote.
 
 ## Automatic rollback
 

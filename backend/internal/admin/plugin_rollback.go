@@ -26,6 +26,7 @@ type pluginVersionRow struct {
 type pluginRollbackData struct {
 	Plugin, Version, Age, Action, Back, Label string
 	HasSnapshot                               bool
+	SchemaNote                                string
 	Grants                                    string
 	// Confirm is the hm/field data of the no-snapshot checkbox.
 	Confirm map[string]any
@@ -121,11 +122,14 @@ func (a *Admin) handlePluginRollbackForm(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	d := pluginRollbackData{
-		Plugin: name, Version: c.Version, Back: back, HasSnapshot: c.HasSnapshot,
+		Plugin: name, Version: c.Version, Back: back, HasSnapshot: c.HasSnapshot, SchemaNote: c.SchemaNote,
 		Action: a.pluginRollbackPath(name, sha), Label: a.T(r, msgPluginVersionsSubmit, i18n.A("version", c.Version)),
 		Age: fmtDate(c.SnapshotAt), Grants: strings.Join(c.GrantsChange, ", "),
 	}
 	if !c.HasSnapshot {
+		if c.SchemaNote != "" {
+			d.SchemaNote = a.T(r, msgPluginVersionsNoSnapNote, i18n.A("note", c.SchemaNote))
+		}
 		d.Confirm = map[string]any{"ID": "no-snapshot", "Name": "no_snapshot", "Value": "1", "Control": "checkbox",
 			"Label": a.T(r, msgPluginVersionsNoSnapConfirm), "Required": true}
 	}

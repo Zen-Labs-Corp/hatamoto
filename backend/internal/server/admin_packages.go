@@ -689,7 +689,7 @@ func (p *packageAdmin) PluginRollbackCheck(ctx context.Context, name, sha string
 	if err != nil {
 		return admin.PluginRollbackCheck{}, refusal(err)
 	}
-	out := admin.PluginRollbackCheck{PluginVersion: adminPluginVersion(c.PluginVersion), HasSnapshot: c.HasSnapshot}
+	out := admin.PluginRollbackCheck{PluginVersion: adminPluginVersion(c.PluginVersion), HasSnapshot: c.HasSnapshot, SchemaNote: c.SchemaNote}
 	if c.GrantsThen != nil && !slices.Equal(sortedCopy(c.GrantsNow), sortedCopy(c.GrantsThen)) {
 		out.GrantsChange = c.GrantsThen
 	}

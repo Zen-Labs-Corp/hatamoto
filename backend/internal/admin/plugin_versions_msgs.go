@@ -27,6 +27,7 @@ var (
 
 	msgPluginVersionsNoSnapTitle   = i18n.AM("admin.plugin.versions.no_snapshot_title", "No data snapshot for this version")
 	msgPluginVersionsNoSnapBody    = i18n.AM("admin.plugin.versions.no_snapshot_body", "The plugin's data stays on the newer version's schema. The older version may not read it.")
+	msgPluginVersionsNoSnapNote    = i18n.AM("admin.plugin.versions.no_snapshot_note", "The copy of the plugin's tables was not made: {note}.")
 	msgPluginVersionsNoSnapConfirm = i18n.AM("admin.plugin.versions.no_snapshot_confirm", "I understand the data is not restored")
 	msgPluginVersionsNoSnapNeeded  = i18n.AM("admin.plugin.versions.no_snapshot_required", "Tick the box to roll back without a data snapshot.")
 

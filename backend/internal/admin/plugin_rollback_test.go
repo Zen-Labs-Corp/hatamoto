@@ -62,6 +62,18 @@ func TestPluginRollbackFormWithoutSnapshotAsksForTick(t *testing.T) {
 	a11yOK(t, body)
 }
 
+func TestPluginRollbackFormShowsWhyThereIsNoSchemaCopy(t *testing.T) {
+	t.Parallel()
+
+	g, _ := pluginRollbackRig(t, PluginRollbackCheck{SchemaNote: "too large"})
+	body := g.do("GET", pluginRollbackURL(rollbackSHA), "owner-token", nil, nil).Body.String()
+	for _, want := range []string{"The copy of the plugin&#39;s tables was not made: too large.", `name="no_snapshot"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
 func TestPluginRollbackFormRefused(t *testing.T) {
 	t.Parallel()
 
