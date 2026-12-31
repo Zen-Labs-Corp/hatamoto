@@ -17,10 +17,10 @@ import (
 func (m *Manager) RecordLook(ctx context.Context, id uuid.UUID, entries []wpimport.LedgerEntry) error {
 	var state string
 	var now time.Time
-	if err := m.cfg.Pool.QueryRow(ctx, `SELECT undo_state, now() FROM hatamoto_import_runs WHERE id = $1`, id).Scan(&state, &now); err != nil {
+	if err := m.cfg.Pool.QueryRow(ctx, `SELECT COALESCE(undo_state, ''), now() FROM hatamoto_import_runs WHERE id = $1`, id).Scan(&state, &now); err != nil {
 		return fmt.Errorf("failed to read the undo state: %w", err)
 	}
-	if state != "ready" {
+	if wpimport.NormalizeUndoState(state) != wpimport.UndoReady {
 		return nil
 	}
 	st := wpimport.NewStore(m.cfg.Pool, "")

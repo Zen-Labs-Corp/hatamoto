@@ -36,7 +36,7 @@ type record struct {
 func (m *Manager) record(ctx context.Context, id uuid.UUID, source string) (*record, error) {
 	r := &record{id: id}
 	var opts jsontext.Value
-	err := m.cfg.Pool.QueryRow(ctx, `SELECT source, source_ref, status, phase, options, report, error, started_at, finished_at, undo_state, undo_since, undone_at, undone_by FROM hatamoto_import_runs WHERE id = $1 AND ($2 = '' OR source = $2)`, id, source).
+	err := m.cfg.Pool.QueryRow(ctx, `SELECT source, source_ref, status, phase, options, report, error, started_at, finished_at, COALESCE(undo_state, ''), undo_since, undone_at, undone_by FROM hatamoto_import_runs WHERE id = $1 AND ($2 = '' OR source = $2)`, id, source).
 		Scan(&r.source, &r.sourceRef, &r.status, &r.phase, &opts, &r.report, &r.errText, &r.started, &r.finished,
 			&r.undo.State, &r.undo.Since, &r.undo.At, &r.undo.By)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -45,6 +45,7 @@ func (m *Manager) record(ctx context.Context, id uuid.UUID, source string) (*rec
 	if err != nil {
 		return nil, err
 	}
+	r.undo.State = wpimport.NormalizeUndoState(r.undo.State)
 	_ = jsonx.Unmarshal(opts, &r.st, jsonx.StoredLoose)
 	if r.st.Kind == "" && r.source == wpimport.SourceName { // a run of the CLI
 		r.st.Kind = KindREST

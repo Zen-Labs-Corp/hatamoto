@@ -50,9 +50,8 @@ func TestImportUndoLedgerMigration(t *testing.T) {
 	if err := exec(ins, runID, "nonsense", "e2", "created"); err == nil {
 		t.Error("kind 'nonsense' accepted, want CHECK violation")
 	}
-	if err := exec(`UPDATE hatamoto_import_runs SET undo_state = 'bogus' WHERE id = $1`, runID); err == nil {
-		t.Error("undo_state 'bogus' accepted, want CHECK violation")
-	}
+	// undo_state carries no constraint (the migration stays expand-only); Go validates it.
+	must(`UPDATE hatamoto_import_runs SET undo_state = 'bogus' WHERE id = $1`, runID)
 
 	must(`DELETE FROM hatamoto_import_runs WHERE id = $1`, runID)
 	var n int

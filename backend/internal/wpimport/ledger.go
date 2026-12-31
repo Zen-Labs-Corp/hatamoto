@@ -179,3 +179,30 @@ func (r *Runner) ledgerRewrite(ctx context.Context, ent *entity.Entity, key stri
 func (r *Runner) ledgerMedia(ctx context.Context, m *media.Media, action, label string) {
 	r.ledger(ctx, LedgerEntry{Kind: LedgerMedia, Target: m.ID.String(), Action: action, Label: label})
 }
+
+// The undo states of an import run (hatamoto_import_runs.undo_state). The column has
+// no CHECK constraint, so the allowed set is enforced here.
+const (
+	// UndoNone is a run without a ledger: it predates undo or never had it.
+	UndoNone = "none"
+	// UndoReady is a run whose writes are ledgered and can be undone.
+	UndoReady = "ready"
+	// UndoBroken is a run whose ledger may be incomplete.
+	UndoBroken = "broken"
+	// UndoUndoing is a run an undo is working on.
+	UndoUndoing = "undoing"
+	// UndoPartial is a run an undo left half done.
+	UndoPartial = "partial"
+	// UndoUndone is a run that was undone.
+	UndoUndone = "undone"
+)
+
+// NormalizeUndoState returns s when it is a known undo state and UndoNone for
+// anything else, an empty value included.
+func NormalizeUndoState(s string) string {
+	switch s {
+	case UndoReady, UndoBroken, UndoUndoing, UndoPartial, UndoUndone:
+		return s
+	}
+	return UndoNone
+}

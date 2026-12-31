@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"hatamoto.dev/core/internal/wpimport"
 )
 
 // Store reads and writes the runs and the ledger.
@@ -42,7 +44,7 @@ type pgStore struct{ pool *pgxpool.Pool }
 // Run loads a run, or ErrNoLedger when there is none.
 func (p pgStore) Run(ctx context.Context, id uuid.UUID) (*runInfo, error) {
 	r := &runInfo{id: id}
-	err := p.pool.QueryRow(ctx, `SELECT source, source_ref, status, undo_state, undo_claimed_at, report FROM hatamoto_import_runs WHERE id = $1`, id).
+	err := p.pool.QueryRow(ctx, `SELECT source, source_ref, status, COALESCE(undo_state, ''), undo_claimed_at, report FROM hatamoto_import_runs WHERE id = $1`, id).
 		Scan(&r.source, &r.ref, &r.status, &r.state, &r.claimed, &r.report)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoLedger
@@ -50,6 +52,7 @@ func (p pgStore) Run(ctx context.Context, id uuid.UUID) (*runInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the import run: %w", err)
 	}
+	r.state = wpimport.NormalizeUndoState(r.state)
 	return r, nil
 }
 
@@ -96,6 +99,9 @@ func (p pgStore) Claim(ctx context.Context, run uuid.UUID) (string, bool, error)
 
 // Release puts the run back in state.
 func (p pgStore) Release(ctx context.Context, run uuid.UUID, state string) error {
+	if state != wpimport.NormalizeUndoState(state) {
+		return fmt.Errorf("unknown undo state %q", state)
+	}
 	_, err := p.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET undo_state = $2, undo_claimed_at = NULL WHERE id = $1`, run, state)
 	return err
 }
@@ -108,6 +114,9 @@ func (p pgStore) SetOutcome(ctx context.Context, run uuid.UUID, kind, target, ou
 
 // Finish ends the undo; an undone run records when and by whom.
 func (p pgStore) Finish(ctx context.Context, run uuid.UUID, state string, user uuid.UUID) error {
+	if state != wpimport.NormalizeUndoState(state) {
+		return fmt.Errorf("unknown undo state %q", state)
+	}
 	_, err := p.pool.Exec(ctx, `UPDATE hatamoto_import_runs SET undo_state = $2::text, undo_claimed_at = NULL,
 		undone_at = CASE WHEN $2::text = 'undone' THEN now() ELSE undone_at END,
 		undone_by = CASE WHEN $2::text = 'undone' THEN $3::uuid ELSE undone_by END WHERE id = $1`, run, state, user)

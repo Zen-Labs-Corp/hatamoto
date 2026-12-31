@@ -1,11 +1,11 @@
 -- +goose Up
 -- Undo for WordPress imports: an append-only per-run ledger of what a run created or
 -- changed (hatamoto_import_map is overwritten on a re-sync, so it cannot serve), and the
--- run-level undo state. Runs that started before this migration stay at 'none'.
+-- run-level undo state (none, ready, broken, undoing, partial, undone; validated in
+-- Go, importundo.State, so the existing table gains no constraint). Runs that started before this migration stay at 'none'.
 
 ALTER TABLE hatamoto_import_runs
-    ADD COLUMN undo_state text NOT NULL DEFAULT 'none'
-        CHECK (undo_state IN ('none', 'ready', 'broken', 'undoing', 'partial', 'undone')),
+    ADD COLUMN undo_state text NOT NULL DEFAULT 'none',
     -- Instant before the first ledgered write: the history time to restore to.
     ADD COLUMN undo_since timestamptz,
     -- Set while an undo runs; a claim older than 15 minutes counts as stale.
