@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -419,5 +420,40 @@ func TestPluginRollbackSnapshotWithoutSchemaCopyIsNoSnapshot(t *testing.T) {
 	}
 	if r.capaSHA() != u.sha2 {
 		t.Fatal("the rollback changed the live version")
+	}
+}
+
+// TestPluginVersionsMigrationDownDropsSnapshotSchemas runs the Down section of
+// the migration inside a transaction it rolls back: the previous binary cannot
+// back up or uninstall plugins while an hm_psnap_* schema exists.
+func TestPluginVersionsMigrationDownDropsSnapshotSchemas(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	r.updateCapa()
+	count := `SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'hm\_psnap\_%'`
+	var before int
+	if err := r.pool.QueryRow(ctx, count).Scan(&before); err != nil || before == 0 {
+		t.Fatalf("no snapshot schema to drop: %d, %v", before, err)
+	}
+	file, err := os.ReadFile("../../migrations/202612311200_plugin_versions.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, down, ok := strings.Cut(string(file), "-- +goose Down")
+	if !ok {
+		t.Fatal("no Down section")
+	}
+	down = strings.NewReplacer("-- +goose StatementBegin", "", "-- +goose StatementEnd", "").Replace(down)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, down); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	var after int
+	if err := tx.QueryRow(ctx, count).Scan(&after); err != nil || after != 0 {
+		t.Fatalf("snapshot schemas left after Down: %d, %v", after, err)
 	}
 }

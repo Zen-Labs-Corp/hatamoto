@@ -82,3 +82,4 @@ Every rollback is written to the audit log as `package.rollback`, with the plugi
 
 - Hatamoto keeps the last 3 versions of each plugin. Older versions are removed when a newer one is installed.
 - The saved copies of plugin data are not part of [backups](../operate/backups.md). They stay on the server. Take your own database backup before an update, as you would for any other.
+- The saved copies are the reason this release is a rollback floor for the program itself. A program version older than this release fails its backups while a copy exists. Before you go back to such a version, drop the copies as described in [Back up and roll back an update](backups-and-rollback.md#roll-back-past-the-plugin-data-snapshots).

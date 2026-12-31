@@ -87,6 +87,26 @@ Deleted entries and media files wait in Trash for the retention period, 30 days 
 
 2. If that fails too, reinstall the program file or the image of the version you had before. A program file or image that changed since the last start always runs first, and your data is untouched.
 
+### Roll back past the plugin data snapshots
+
+The release that added [plugin rollback](roll-back-a-plugin.md) is a **rollback floor** for plugins. Once a plugin has been updated, Hatamoto keeps a copy of its data in a schema named `hm_psnap_<number>`, owned by that plugin's database role. A program version older than this release does not know those schemas: its backups fail with `permission denied for schema hm_psnap_...`, so it also refuses to install updates, and "delete its data too" on a plugin cannot finish.
+
+Before you run `bin/hatamoto update rollback` to a release older than the one that introduced plugin rollback, drop the snapshot schemas. This also removes the saved copies, so you can no longer roll those plugins back to a kept version with data.
+
+1. List them as the database owner:
+
+   ```bash
+   psql "$DATABASE_URL" -Atc "SELECT nspname, pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname LIKE 'hm\_psnap\_%'"
+   ```
+
+2. For each line, drop the schema as the role that owns it:
+
+   ```bash
+   psql "$DATABASE_URL" -c 'SET ROLE "<owner>"; DROP SCHEMA hm_psnap_<number> CASCADE;'
+   ```
+
+If you reverse the database migration `202612311200_plugin_versions` instead, its Down section drops every `hm_psnap_*` schema it finds the same way.
+
 ## Undo a settings change
 
 A rollback and a backup are for the whole site. For a smaller mistake pick a smaller tool:
