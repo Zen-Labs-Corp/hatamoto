@@ -124,3 +124,17 @@ type Engine interface {
 
 // unmarshal decodes a recorded snapshot.
 func unmarshal(raw jsontext.Value, v any) error { return jsonx.Unmarshal(raw, v, jsonx.StoredLoose) }
+
+// ThemeInfo is what the theme settings planner needs from the package manager.
+type ThemeInfo interface {
+	// Active is the name of the active theme, "" when there is none.
+	Active(ctx context.Context) (string, error)
+	// Validate checks a whole settings object against the theme's current schema and returns one
+	// message per problem.
+	Validate(ctx context.Context, theme string, settings jsontext.Value) ([]string, error)
+}
+
+// EntityExists tells whether an entry is still there.
+type EntityExists interface {
+	Exists(ctx context.Context, id uuid.UUID) (bool, error)
+}

@@ -22,17 +22,28 @@ type planner interface {
 
 // Service previews and applies restores. The admin handler writes the audit row.
 type Service struct {
-	History HistoryStore
-	Engine  Engine
-	DB      *database.DB
+	History  HistoryStore
+	Engine   Engine
+	DB       *database.DB
+	Theme    ThemeInfo
+	Entities EntityExists
 }
 
 // plannerFor returns the planner of a kind, nil when the kind has none.
 func (s *Service) plannerFor(k history.Kind) planner {
 	switch k {
-	default:
-		return nil
+	case history.KindMenu:
+		return menuPlanner{}
+	case history.KindTerm:
+		return termPlanner{}
+	case history.KindRedirect:
+		return redirectPlanner{}
+	case history.KindSiteConfig:
+		return sitePlanner{}
+	case history.KindThemeSettings:
+		return themePlanner{}
 	}
+	return nil
 }
 
 // liveInstant is an instant after every recorded state, so AsOf answers with the open row. The
