@@ -106,6 +106,35 @@ var (
 	msgFormsAnswerNo           = i18n.AM("admin.forms.answer_no", "No")
 )
 
+// Admin text of the submission actions.
+var (
+	msgFormsBadRequest     = i18n.AM("admin.forms.bad_request", "Bad request")
+	msgFormsStatusInvalid  = i18n.AM("admin.forms.status_invalid", "That is not a submission status.")
+	msgFormsSubUpdateFail  = i18n.AM("admin.forms.sub_update_fail", "The submission could not be updated.")
+	msgFormsMarkedNew      = i18n.AM("admin.forms.marked_new", "Marked as new.")
+	msgFormsMarkedRead     = i18n.AM("admin.forms.marked_read", "Marked as read.")
+	msgFormsMarkedArchived = i18n.AM("admin.forms.marked_archived", "Marked as archived.")
+	msgFormsMarkedSpam     = i18n.AM("admin.forms.marked_spam", "Marked as spam.")
+	msgFormsMarkedAs       = i18n.AM("admin.forms.marked_as", "Marked as {status}.")
+	msgFormsEmailOff       = i18n.AM("admin.forms.email_off", "Email is not set up on this server, so nothing was sent.")
+	msgFormsEmailBadTo     = i18n.AM("admin.forms.email_bad_to", "Enter up to 10 email addresses separated by commas.")
+	msgFormsEmailFail      = i18n.AM("admin.forms.email_fail", "The email could not be sent. Check the SMTP settings of the server.")
+	msgFormsEmailed        = i18n.AM("admin.forms.emailed", "Submission emailed to {to}.")
+	msgFormsSubDeleteTitle = i18n.AM("admin.forms.sub_delete_title", "Delete this submission?")
+	msgFormsSubDeleteBody  = i18n.AM("admin.forms.sub_delete_body", "The submission of {date} is deleted for good.")
+	msgFormsSubDeleteLabel = i18n.AM("admin.forms.sub_delete_label", "Delete submission")
+	msgFormsSubDeleteFail  = i18n.AM("admin.forms.sub_delete_fail", "The submission could not be deleted.")
+	msgFormsSubDeleted     = i18n.AM("admin.forms.sub_deleted", "Submission deleted.")
+	msgFormsBulkNone       = i18n.AM("admin.forms.bulk_none", "Tick at least one submission first.")
+	msgFormsBulkInvalid    = i18n.AM("admin.forms.bulk_invalid", "That is not a bulk action.")
+	msgFormsBulkRead       = i18n.AP("admin.forms.bulk_read", "{n} submissions marked as read.", "one", "{n} submission marked as read.")
+	msgFormsBulkArchive    = i18n.AP("admin.forms.bulk_archive", "{n} submissions archived.", "one", "{n} submission archived.")
+	msgFormsBulkSpam       = i18n.AP("admin.forms.bulk_spam", "{n} submissions marked as spam.", "one", "{n} submission marked as spam.")
+	msgFormsBulkNew        = i18n.AP("admin.forms.bulk_new", "{n} submissions marked as new.", "one", "{n} submission marked as new.")
+	msgFormsBulkDelete     = i18n.AP("admin.forms.bulk_delete", "{n} submissions deleted.", "one", "{n} submission deleted.")
+	msgFormsBulkTitle      = i18n.AM("admin.forms.bulk_title", "Delete submissions")
+)
+
 // formTemplateText maps a form template key to the ids of its card title and
 // blurb. The English equals internal/form's Name and Blurb (pinned by a test);
 // a key without ids shows the service text.
@@ -852,16 +881,29 @@ func (a *Admin) handleSubmissionStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	st := r.PostFormValue("status")
 	if !form.ValidSubmissionStatus(st) {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a submission status.")
+		a.errorT(w, r, http.StatusBadRequest, msgFormsBadRequest, msgFormsStatusInvalid)
 		return
 	}
 	if _, err := a.deps.Growth.Forms.UpdateSubmission(r.Context(), s.ID, &form.UpdateSubmissionInput{Status: &st}); err != nil {
 		a.logger().Error("update submission failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be updated.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubUpdateFail)
 		return
 	}
-	a.SetFlash(w, r, "success", "Marked as "+st+".")
+	a.SetFlash(w, r, "success", markedText(a.requestLocalizer(r), st))
 	Redirect(w, r, a.backToTab(f, r.PostFormValue("back")))
+}
+
+// markedText is the flash after a status change; each known status has its own
+// sentence so a language can phrase it whole.
+func markedText(l i18n.Localizer, status string) string {
+	id, ok := map[string]string{
+		form.SubmissionStatusNew: msgFormsMarkedNew, form.SubmissionStatusRead: msgFormsMarkedRead,
+		form.SubmissionStatusArchived: msgFormsMarkedArchived, form.SubmissionStatusSpam: msgFormsMarkedSpam,
+	}[status]
+	if !ok {
+		return l.T(msgFormsMarkedAs, i18n.A("status", status))
+	}
+	return l.T(id)
 }
 
 // handleSubmissionEmail forwards one submission by email; the result is a flash
@@ -871,6 +913,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	back := a.backToTab(f, r.PostFormValue("back"))
 	if strings.Contains(back, "?") {
 		back += "&s=" + s.ID.String()
@@ -879,7 +922,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	m := a.deps.Growth.FormMail
 	if m == nil || !m.Configured() {
-		a.SetFlash(w, r, "error", "Email is not set up on this server, so nothing was sent.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailOff))
 		Redirect(w, r, back)
 		return
 	}
@@ -891,7 +934,7 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(rcpt) == 0 || len(rcpt) > 10 || !validEmailList(to) {
-		a.SetFlash(w, r, "error", "Enter up to 10 email addresses separated by commas.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailBadTo))
 		Redirect(w, r, back)
 		return
 	}
@@ -901,11 +944,12 @@ func (a *Admin) handleSubmissionEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := m.Forward(r.Context(), f, s, rcpt, by); err != nil {
 		a.logger().Error("forward submission failed", "err", err)
-		a.SetFlash(w, r, "error", "The email could not be sent. Check the SMTP settings of the server.")
+		a.SetFlash(w, r, "error", l.T(msgFormsEmailFail))
 		Redirect(w, r, back)
 		return
 	}
-	a.SetFlash(w, r, "success", "Submission emailed to "+strings.Join(rcpt, ", ")+".")
+	sent := l.T(msgFormsEmailed, i18n.A("to", strings.Join(rcpt, ", ")))
+	a.SetFlash(w, r, "success", sent)
 	Redirect(w, r, back)
 }
 
@@ -914,10 +958,11 @@ func (a *Admin) handleSubmissionDeleteForm(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	back := a.backToTab(f, r.URL.Query().Get("back"))
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete this submission?", Message: "The submission of " + fmtDateTime(s.CreatedAt) + " is deleted for good.",
-		Post: a.adminPath + "/forms/submissions/" + s.ID.String() + "/delete?back=" + url.QueryEscape(back), Label: "Delete submission",
+		Title: l.T(msgFormsSubDeleteTitle), Message: l.T(msgFormsSubDeleteBody, i18n.A("date", fmtDateTime(s.CreatedAt))),
+		Post: a.adminPath + "/forms/submissions/" + s.ID.String() + "/delete?back=" + url.QueryEscape(back), Label: l.T(msgFormsSubDeleteLabel),
 		Back: back, Danger: true,
 	})
 }
@@ -929,10 +974,10 @@ func (a *Admin) handleSubmissionDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := a.deps.Growth.Forms.DeleteSubmission(r.Context(), s.ID); err != nil && !errors.Is(err, form.ErrSubmissionNotFound) {
 		a.logger().Error("delete submission failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The submission could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsSubDeleteFail)
 		return
 	}
-	a.SetFlash(w, r, "success", "Submission deleted.")
+	a.SetFlash(w, r, "success", a.T(r, msgFormsSubDeleted))
 	Redirect(w, r, a.backToTab(f, r.FormValue("back")))
 }
 
@@ -953,7 +998,7 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Tick at least one submission first.")
+		a.SetFlash(w, r, "error", a.T(r, msgFormsBulkNone))
 		http.Redirect(w, r, back, http.StatusSeeOther)
 		return
 	}
@@ -966,7 +1011,7 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		a.renderBulkDeleteConfirm(w, r, f, ids, back)
 		return
 	case action != "delete" && status == "":
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a bulk action.")
+		a.errorT(w, r, http.StatusBadRequest, msgFormsBadRequest, msgFormsBulkInvalid)
 		return
 	}
 	done := 0
@@ -990,8 +1035,8 @@ func (a *Admin) handleSubmissionsBulk(w http.ResponseWriter, r *http.Request) {
 		done++
 	}
 	removals.Flush(ctx)
-	verb := map[string]string{"read": "marked as read", "archive": "archived", "spam": "marked as spam", "new": "marked as new", "delete": "deleted"}[action]
-	a.SetFlash(w, r, "success", fmt.Sprintf("%d %s %s.", done, plural(done, "submission", "submissions"), verb))
+	id := map[string]string{"read": msgFormsBulkRead, "archive": msgFormsBulkArchive, "spam": msgFormsBulkSpam, "new": msgFormsBulkNew, "delete": msgFormsBulkDelete}[action]
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(id, done))
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
@@ -1030,7 +1075,7 @@ func (a *Admin) renderBulkDeleteConfirm(w http.ResponseWriter, r *http.Request, 
 	for _, id := range ids {
 		hidden = append(hidden, id.String())
 	}
-	v := a.NewView(w, r, "Delete submissions")
+	v := a.newViewT(w, r, msgFormsBulkTitle)
 	v.Data = bulkDelete{len(ids), a.adminPath + "/forms/submissions/bulk?form=" + f.ID.String() + "&back=" + url.QueryEscape(back), back, hidden, "submission", "delete"}
 	v.Width = "narrow"
 	a.Render(w, r, http.StatusOK, "bulkdelete", v)

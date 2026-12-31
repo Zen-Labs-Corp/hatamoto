@@ -4076,6 +4076,57 @@
       "text": "Back to submissions"
     },
     {
+      "id": "admin.forms.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.forms.bulk_archive",
+      "text": "{n} submissions archived.",
+      "plural": {
+        "one": "{n} submission archived."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete",
+      "text": "{n} submissions deleted.",
+      "plural": {
+        "one": "{n} submission deleted."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_invalid",
+      "text": "That is not a bulk action."
+    },
+    {
+      "id": "admin.forms.bulk_new",
+      "text": "{n} submissions marked as new.",
+      "plural": {
+        "one": "{n} submission marked as new."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_none",
+      "text": "Tick at least one submission first."
+    },
+    {
+      "id": "admin.forms.bulk_read",
+      "text": "{n} submissions marked as read.",
+      "plural": {
+        "one": "{n} submission marked as read."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_spam",
+      "text": "{n} submissions marked as spam.",
+      "plural": {
+        "one": "{n} submission marked as spam."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_title",
+      "text": "Delete submissions"
+    },
+    {
       "id": "admin.forms.col_fields",
       "text": "Fields"
     },
@@ -4196,6 +4247,22 @@
       "text": "Form duplicated. The copy is paused."
     },
     {
+      "id": "admin.forms.email_bad_to",
+      "text": "Enter up to 10 email addresses separated by commas."
+    },
+    {
+      "id": "admin.forms.email_fail",
+      "text": "The email could not be sent. Check the SMTP settings of the server."
+    },
+    {
+      "id": "admin.forms.email_off",
+      "text": "Email is not set up on this server, so nothing was sent."
+    },
+    {
+      "id": "admin.forms.emailed",
+      "text": "Submission emailed to {to}."
+    },
+    {
       "id": "admin.forms.empty_body",
       "text": "A form collects enquiries from your pages."
     },
@@ -4242,6 +4309,26 @@
     {
       "id": "admin.forms.load_fail",
       "text": "The form could not be loaded."
+    },
+    {
+      "id": "admin.forms.marked_archived",
+      "text": "Marked as archived."
+    },
+    {
+      "id": "admin.forms.marked_as",
+      "text": "Marked as {status}."
+    },
+    {
+      "id": "admin.forms.marked_new",
+      "text": "Marked as new."
+    },
+    {
+      "id": "admin.forms.marked_read",
+      "text": "Marked as read."
+    },
+    {
+      "id": "admin.forms.marked_spam",
+      "text": "Marked as spam."
     },
     {
       "id": "admin.forms.n_places",
@@ -4514,8 +4601,32 @@
       "text": "Archived"
     },
     {
+      "id": "admin.forms.status_invalid",
+      "text": "That is not a submission status."
+    },
+    {
       "id": "admin.forms.status_paused",
       "text": "Paused"
+    },
+    {
+      "id": "admin.forms.sub_delete_body",
+      "text": "The submission of {date} is deleted for good."
+    },
+    {
+      "id": "admin.forms.sub_delete_fail",
+      "text": "The submission could not be deleted."
+    },
+    {
+      "id": "admin.forms.sub_delete_label",
+      "text": "Delete submission"
+    },
+    {
+      "id": "admin.forms.sub_delete_title",
+      "text": "Delete this submission?"
+    },
+    {
+      "id": "admin.forms.sub_deleted",
+      "text": "Submission deleted."
     },
     {
       "id": "admin.forms.sub_load_fail",
@@ -4528,6 +4639,10 @@
     {
       "id": "admin.forms.sub_not_found_body",
       "text": "That submission does not exist."
+    },
+    {
+      "id": "admin.forms.sub_update_fail",
+      "text": "The submission could not be updated."
     },
     {
       "id": "admin.forms.submissions",
