@@ -236,11 +236,11 @@
       }
     },
     "web/admin/pages/forms": {
-      "total": 9,
+      "total": 3,
       "files": {
         "design.html": 1,
         "settings.html": 1,
-        "submissionstab.html": 7
+        "submissionstab.html": 1
       }
     },
     "web/admin/pages/import": {
@@ -484,7 +484,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 411,
+      "total": 393,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -506,7 +506,6 @@
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,
-        "formssubdrawer.html": 18,
         "kit-review.html": 33,
         "offsitefields.html": 24,
         "pkgconfirm.html": 82,

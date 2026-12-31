@@ -1,13 +1,13 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/content @hm/formssubmissions{{end}}
 {{define "main"}}{{with .Data}}<div class="hm-ss"{{if .Drawer}} data-hm-ss-autoopen{{end}}>
-{{template "hm/pageheader" dict "Title" "Submissions" "Description" .Name "CSRF" $.CSRF "Actions" .Actions}}
-{{template "hm/tabs" dict "Label" "Form sections" "Items" .Tabs}}
+{{template "hm/pageheader" dict "Title" (tr $ "admin.forms.submissions") "Description" .Name "CSRF" $.CSRF "Actions" .Actions "V" $}}
+{{template "hm/tabs" dict "Label" (tr $ "admin.forms.sections") "Items" .Tabs "V" $}}
 {{template "hm/stats" dict "Variant" "strip" "Items" .Stats}}
-{{template "hm/card-start" dict "ID" "ss-activity" "Title" "Submissions, last 30 days"}}<div class="hm-ss__tracker">{{template "hm/tracker" .Tracker}}</div>{{template "hm/card-end"}}
-{{template "hm/filterbar" (dict "ID" "ss" "BaseURL" (printf "%s/forms/design/%s/submissions" adminPath .ID) "Target" "ss-results" "Live" true "ListBar" true "ChipsOutside" true "Segmented" .Filter "SearchLabel" "Search answers" "Query" .Q "OOB" "#ss-export")}}
+{{template "hm/card-start" dict "ID" "ss-activity" "Title" (tr $ "admin.forms.subs_activity")}}<div class="hm-ss__tracker">{{template "hm/tracker" .Tracker}}</div>{{template "hm/card-end"}}
+{{template "hm/filterbar" (dict "ID" "ss" "BaseURL" (printf "%s/forms/design/%s/submissions" adminPath .ID) "Target" "ss-results" "Live" true "ListBar" true "ChipsOutside" true "Segmented" .Filter "SearchLabel" (tr $ "admin.forms.search_answers") "Query" .Q "OOB" "#ss-export" "V" $)}}
 <p id="ss-status" class="hm-visually-hidden" role="status">{{.Summary}}</p>
-<div id="ss-results">{{template "hm/table" .Table}}</div>
-{{template "hm/dialog-start" dict "ID" "hm-ss-drawer-dialog" "Title" "Submission" "Side" "end" "Width" "wide"}}<div id="hm-ss-drawer" data-hm-ss-drawer-body>{{with .Drawer}}{{template "hm/formssubdrawer" .}}{{end}}</div>{{template "hm/dialog-end" dict "CloseLabel" "Close"}}
+<div id="ss-results">{{template "hm/table" (localized $ .Table)}}</div>
+{{template "hm/dialog-start" dict "ID" "hm-ss-drawer-dialog" "Title" (tr $ "admin.forms.drawer_title") "Side" "end" "Width" "wide"}}<div id="hm-ss-drawer" data-hm-ss-drawer-body>{{with .Drawer}}{{template "hm/formssubdrawer" .}}{{end}}</div>{{template "hm/dialog-end" dict "CloseLabel" (tr $ "admin.common.close")}}
 </div>
 {{end}}{{end}}

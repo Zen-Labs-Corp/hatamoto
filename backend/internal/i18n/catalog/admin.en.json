@@ -4403,6 +4403,10 @@
       "text": "Referrer"
     },
     {
+      "id": "admin.forms.detail_webhooks",
+      "text": "Webhooks"
+    },
+    {
       "id": "admin.forms.device_desktop",
       "text": "desktop"
     },
@@ -4421,6 +4425,14 @@
     {
       "id": "admin.forms.dialog_desc",
       "text": "Pick a template to start from. The form starts paused, so nothing goes live until you set it to Active."
+    },
+    {
+      "id": "admin.forms.download",
+      "text": "Download"
+    },
+    {
+      "id": "admin.forms.drawer_title",
+      "text": "Submission"
     },
     {
       "id": "admin.forms.dup_fail",
@@ -4527,6 +4539,18 @@
       "text": "Form name"
     },
     {
+      "id": "admin.forms.forward",
+      "text": "Forward"
+    },
+    {
+      "id": "admin.forms.forward_label",
+      "text": "Forward by email"
+    },
+    {
+      "id": "admin.forms.forward_placeholder",
+      "text": "name@example.com, ..."
+    },
+    {
       "id": "admin.forms.honeypot_help",
       "text": "Invisible to people. Bots fill it in and are caught. No friction."
     },
@@ -4595,6 +4619,10 @@
       "text": "Mark as spam"
     },
     {
+      "id": "admin.forms.mark_unread",
+      "text": "Mark unread"
+    },
+    {
       "id": "admin.forms.marked_archived",
       "text": "Marked as archived."
     },
@@ -4658,12 +4686,24 @@
       "text": "New form"
     },
     {
+      "id": "admin.forms.next_sub",
+      "text": "Next submission"
+    },
+    {
+      "id": "admin.forms.next_sub_key",
+      "text": "Next (j)"
+    },
+    {
       "id": "admin.forms.noip_help",
       "text": "Leaves the visitor's address, browser and referrer out of stored submissions and notification emails."
     },
     {
       "id": "admin.forms.noip_label",
       "text": "Do not record IP addresses"
+    },
+    {
+      "id": "admin.forms.not_answered",
+      "text": "Not answered"
     },
     {
       "id": "admin.forms.not_available",
@@ -4684,6 +4724,10 @@
     {
       "id": "admin.forms.not_recorded",
       "text": "Not recorded"
+    },
+    {
+      "id": "admin.forms.not_spam",
+      "text": "Not spam"
     },
     {
       "id": "admin.forms.notify_add",
@@ -4733,6 +4777,14 @@
       "text": "Phone"
     },
     {
+      "id": "admin.forms.prev_sub",
+      "text": "Previous submission"
+    },
+    {
+      "id": "admin.forms.prev_sub_key",
+      "text": "Previous (k)"
+    },
+    {
       "id": "admin.forms.preview_label",
       "text": "Preview, with the latest real submission"
     },
@@ -4767,6 +4819,10 @@
     {
       "id": "admin.forms.redo_title",
       "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
+      "id": "admin.forms.reply",
+      "text": "Reply"
     },
     {
       "id": "admin.forms.reply_site",
@@ -4816,6 +4872,10 @@
     {
       "id": "admin.forms.screen_size",
       "text": "Screen size"
+    },
+    {
+      "id": "admin.forms.search_answers",
+      "text": "Search answers"
     },
     {
       "id": "admin.forms.sections",
@@ -5045,6 +5105,10 @@
       "text": "Keep submissions in the admin"
     },
     {
+      "id": "admin.forms.sub_archive",
+      "text": "Archive"
+    },
+    {
       "id": "admin.forms.sub_delete_body",
       "text": "The submission of {date} is deleted for good."
     },
@@ -5103,6 +5167,10 @@
     {
       "id": "admin.forms.submissions",
       "text": "Submissions"
+    },
+    {
+      "id": "admin.forms.subs_activity",
+      "text": "Submissions, last 30 days"
     },
     {
       "id": "admin.forms.subs_caption",
@@ -5279,6 +5347,10 @@
     {
       "id": "admin.forms.view_on_site",
       "text": "View on site"
+    },
+    {
+      "id": "admin.forms.webhooks_none",
+      "text": "None"
     },
     {
       "id": "admin.forms.words_help",

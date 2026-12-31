@@ -54,7 +54,12 @@ func checkChromeCalls(src string) []string {
 			hits = append(hits, "line "+strconv.Itoa(line)+" hm/"+name+": "+why)
 		}
 		switch name {
-		case "table", "filterbar", "filterchips", "pagination", "datatable", "danger-confirm":
+		case "filterbar":
+			a := strings.TrimSpace(args)
+			if !strings.HasPrefix(a, "(localized ") && !(strings.HasPrefix(a, "(dict ") && strings.Contains(a, `"V" `)) {
+				report(`wrap the data in (localized $ ...) or pass "V" $ in the dict`)
+			}
+		case "table", "filterchips", "pagination", "datatable", "danger-confirm":
 			if !strings.HasPrefix(strings.TrimSpace(args), "(localized ") {
 				report("wrap the data in (localized $ ...)")
 			}
@@ -128,6 +133,9 @@ func TestChromeCallsCarryLocalizerSelf(t *testing.T) {
 	}{
 		{"table bare", `{{template "hm/table" .Table}}`, 1},
 		{"table localized", `{{template "hm/table" (localized $ .Table)}}`, 0},
+		{"filterbar dict bare", `{{template "hm/filterbar" (dict "ID" "x")}}`, 1},
+		{"filterbar dict V", `{{template "hm/filterbar" (dict "ID" "x" "V" $)}}`, 0},
+		{"filterbar localized", `{{template "hm/filterbar" (localized $ .Table)}}`, 0},
 		{"pagination bare", `{{template "hm/pagination" .Page}}`, 1},
 		{"datatable localized", `{{template "hm/datatable" (localized $ .D)}}`, 0},
 		{"field required no V", `{{template "hm/field" dict "ID" "a" "Required" true}}`, 1},
