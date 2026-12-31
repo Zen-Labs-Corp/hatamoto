@@ -110,6 +110,8 @@ var doctorRegistry = map[string]colCheck{
 	"hatamoto_plugin_events.payload_public":        opaque,
 	"hatamoto_plugin_kv.value":                     opaque,
 	"hatamoto_plugin_settings.settings":            opaque,
+	"hatamoto_plugin_snapshots.kv":                 opaque, // copy of hatamoto_plugin_kv rows kept for rollback
+	"hatamoto_plugin_snapshots.settings":           opaque, // copy of hatamoto_plugin_settings kept for rollback
 	"hatamoto_privacy_settings.settings":           {decode: decodeAs[consent.Settings]()},
 	"hatamoto_run_proposals.before":                opaque,
 	"hatamoto_run_proposals.payload":               opaque,
