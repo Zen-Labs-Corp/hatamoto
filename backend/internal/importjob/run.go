@@ -29,14 +29,16 @@ type record struct {
 	errText   string
 	started   time.Time
 	finished  *time.Time
+	undo      RunUndo
 }
 
 // record loads a run. A source filters on that source family; "" matches any.
 func (m *Manager) record(ctx context.Context, id uuid.UUID, source string) (*record, error) {
 	r := &record{id: id}
 	var opts jsontext.Value
-	err := m.cfg.Pool.QueryRow(ctx, `SELECT source, source_ref, status, phase, options, report, error, started_at, finished_at FROM hatamoto_import_runs WHERE id = $1 AND ($2 = '' OR source = $2)`, id, source).
-		Scan(&r.source, &r.sourceRef, &r.status, &r.phase, &opts, &r.report, &r.errText, &r.started, &r.finished)
+	err := m.cfg.Pool.QueryRow(ctx, `SELECT source, source_ref, status, phase, options, report, error, started_at, finished_at, undo_state, undo_since, undone_at, undone_by FROM hatamoto_import_runs WHERE id = $1 AND ($2 = '' OR source = $2)`, id, source).
+		Scan(&r.source, &r.sourceRef, &r.status, &r.phase, &opts, &r.report, &r.errText, &r.started, &r.finished,
+			&r.undo.State, &r.undo.Since, &r.undo.At, &r.undo.By)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -87,8 +89,10 @@ type Run struct {
 	User    string
 	File    string
 	Options Options
-	Report  *wpimport.Report // the scan: set once the source was read
-	Result  *wpimport.Result // set once an import ran (also a failed one)
+	// Undo is the undo state of the run (see the wpimport ledger).
+	Undo   RunUndo
+	Report *wpimport.Report // the scan: set once the source was read
+	Result *wpimport.Result // set once an import ran (also a failed one)
 	// Platform and PlatformResult are Report and Result of a run of another
 	// platform's importer.
 	Platform       *platformimport.Report
@@ -110,6 +114,16 @@ type Run struct {
 	Redirects []RedirectRow
 	// StartedBy is the address of the person who started it.
 	StartedBy string
+}
+
+// RunUndo says whether and how a run can be undone.
+type RunUndo struct {
+	// State is none, ready, broken, undoing, partial or undone.
+	State string
+	// Since is the instant before the run's first ledgered write; At and By say
+	// when and by whom the run was undone.
+	Since, At *time.Time
+	By        *uuid.UUID
 }
 
 // RedirectRow is one redirect of a finished run.
@@ -171,7 +185,7 @@ func (m *Manager) view(rec *record, j *job) *Run {
 	run := &Run{
 		ID: rec.id, Source: rec.source, Status: rec.effective(j != nil), Phase: rec.phase, Kind: rec.st.Kind, URL: rec.st.URL, User: rec.st.User,
 		File: rec.st.File, Error: rec.errText, Started: rec.started, Finished: rec.finished, StartedBy: rec.st.StartedBy,
-		Options: DefaultOptions(),
+		Options: DefaultOptions(), Undo: rec.undo,
 	}
 	if rec.st.Options != nil {
 		run.Options = *rec.st.Options

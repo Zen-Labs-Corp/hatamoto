@@ -44,6 +44,10 @@ type ImportService interface {
 	Cancel(ctx context.Context, id uuid.UUID, actor importjob.Actor) error
 	// RetryMedia fetches again the media files a completed run recorded as failed.
 	RetryMedia(ctx context.Context, id uuid.UUID, actor importjob.Actor) (int, error)
+	// RecordLook records, before Pick your look changes the theme, what Undo has to
+	// put back. It does nothing for a run that cannot be undone and fails when the
+	// record could not be written.
+	RecordLook(ctx context.Context, id uuid.UUID, entries []wpimport.LedgerEntry) error
 }
 
 const (

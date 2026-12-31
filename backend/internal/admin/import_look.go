@@ -7,10 +7,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/designprofile"
 	"hatamoto.dev/core/internal/importjob"
+	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -107,7 +110,7 @@ func (a *Admin) handleImportLookApply(w http.ResponseWriter, r *http.Request) {
 		a.renderImportLook(w, r, http.StatusUnprocessableEntity, run, chosen, "Choose one of the listed themes.", false)
 		return
 	}
-	if msg := a.applyLook(r.Context(), pk, card, run.Result.Design.Profile); msg != "" {
+	if msg := a.applyLook(r.Context(), pk, run.ID, card, run.Result.Design.Profile); msg != "" {
 		a.renderImportLook(w, r, http.StatusUnprocessableEntity, run, chosen, msg, true)
 		return
 	}
@@ -124,8 +127,13 @@ func (a *Admin) handleImportLookApply(w http.ResponseWriter, r *http.Request) {
 // calls as the Themes page: install when missing, save the settings the theme
 // declares, then activate. Activate comes last, so a failure before it leaves
 // the live theme alone. It returns "" on success, else a sentence for the owner.
-func (a *Admin) applyLook(ctx context.Context, pk PackageAdmin, c lookCard, p designprofile.Profile) string {
+func (a *Admin) applyLook(ctx context.Context, pk PackageAdmin, runID uuid.UUID, c lookCard, p designprofile.Profile) string {
 	const unchanged = " Your site keeps its current theme."
+	// The undo record comes first: a design change never lands without it.
+	if err := a.recordLook(ctx, pk, runID, c, p); err != nil {
+		a.logger().Error("import look: undo record failed", "run", runID, "err", err)
+		return "Undo could not be prepared." + unchanged
+	}
 	if !c.Installed {
 		data, err := pk.Fetch(ctx, "theme", c.Name)
 		if err != nil {
@@ -154,6 +162,30 @@ func (a *Admin) applyLook(ctx context.Context, pk PackageAdmin, c lookCard, p de
 		return a.lookFailure(err, c.Title+" could not be switched on."+unchanged)
 	}
 	return ""
+}
+
+// recordLook ledgers what applying c changes: the theme that is live now (theme_active)
+// and, when the matched look is saved into the theme's settings, the theme settings.
+func (a *Admin) recordLook(ctx context.Context, pk PackageAdmin, runID uuid.UUID, c lookCard, p designprofile.Profile) error {
+	themes, err := pk.Themes(ctx)
+	if err != nil {
+		return err
+	}
+	prev := ""
+	for _, t := range themes {
+		if t.Active {
+			prev = t.Name
+		}
+	}
+	before, err := jsonx.Marshal(map[string]string{"theme": prev})
+	if err != nil {
+		return err
+	}
+	entries := []wpimport.LedgerEntry{{Kind: wpimport.LedgerThemeActive, Target: c.Name, Action: wpimport.ActionChanged, Label: c.Title, Before: before}}
+	if designprofile.Supports(pk.ThemeSettingsSchema(ctx, c.Name)) {
+		entries = append(entries, wpimport.LedgerEntry{Kind: wpimport.LedgerThemeSettings, Target: c.Name, Action: wpimport.ActionChanged, Label: c.Title})
+	}
+	return a.deps.Import.RecordLook(ctx, runID, entries)
 }
 
 func (a *Admin) saveLookSettings(ctx context.Context, pk PackageAdmin, name string, p designprofile.Profile) string {
