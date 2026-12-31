@@ -12,6 +12,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/render"
 )
@@ -62,9 +63,22 @@ func (a *Admin) decodeComponent(ctx context.Context, def ThemeSection, form url.
 	return content, errs, false
 }
 
+// Admin text of the builder's section form replies.
+var (
+	msgBuilderFormTooLarge       = i18n.AM("admin.builder.form_too_large", "The form is too large.")
+	msgBuilderUnknownSectionType = i18n.AM("admin.builder.unknown_section_type", "This section type is not in the theme.")
+	msgBuilderInvalidNodeID      = i18n.AM("admin.builder.invalid_node_id", "Invalid node id.")
+	msgBuilderContentNotObject   = i18n.AM("admin.builder.content_not_object", "The current content is not a JSON object.")
+	msgBuilderSectionFormFail    = i18n.AM("admin.builder.section_form_fail", "The section form could not be built.")
+	msgBuilderBadTextIndex       = i18n.AM("admin.builder.bad_text_index", "Invalid text index.")
+	msgBuilderStaleText          = i18n.AM("admin.builder.stale_text", "This text changed or cannot be edited here.")
+	msgBuilderUnknownMode        = i18n.AM("admin.builder.unknown_mode", "Unknown mode.")
+)
+
 // renderComponentForm renders the fields of a component's content under prefix.
 func (a *Admin) renderComponentForm(ctx context.Context, def ThemeSection, content map[string]any, prefix string, errs schemaform.Errors) (template.HTML, error) {
-	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs, Choices: a.componentChoices(ctx, def, content), UI: componentUI(def), Localizer: a.ctxLocalizer(ctx)})
+	l := a.ctxLocalizer(ctx)
+	return schemaform.Render(def.Schema, content, schemaform.Options{Prefix: prefix, Errors: errs, Choices: a.componentChoices(ctx, def, content), UI: componentUI(l, def), Localizer: l})
 }
 
 // componentReply is what the component endpoint answers.
@@ -92,27 +106,27 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			jsonx.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "The form is too large."})
+			jsonx.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": a.T(r, msgBuilderFormTooLarge)})
 			return
 		}
-		jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body."})
+		jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": a.T(r, msgBuilderBadBody)})
 		return
 	}
 	byType, _ := a.themeTypes()
 	def, known := byType[r.PostFormValue("type")]
 	if !known {
-		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "This section type is not in the theme.", "code": "unknown_type"})
+		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": a.T(r, msgBuilderUnknownSectionType), "code": "unknown_type"})
 		return
 	}
 	node := r.PostFormValue("node")
 	if !builder.ValidID(node) {
-		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Invalid node id.", "code": "invalid_node"})
+		jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": a.T(r, msgBuilderInvalidNodeID), "code": "invalid_node"})
 		return
 	}
 	prev := map[string]any{}
 	if raw := r.PostFormValue("prev"); raw != "" {
 		if jsonx.Unmarshal([]byte(raw), &prev, jsonx.Stored) != nil || prev == nil {
-			jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "The current content is not a JSON object.", "code": "invalid_content"})
+			jsonx.WriteJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": a.T(r, msgBuilderContentNotObject), "code": "invalid_content"})
 			return
 		}
 	}
@@ -123,7 +137,7 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 	case "form":
 		html, err := a.renderComponentForm(r.Context(), def, prev, prefix, nil)
 		if err != nil {
-			a.serverError(w, r, "The section form could not be built", err)
+			a.serverErrorT(w, r, msgBuilderSectionFormFail, err)
 			return
 		}
 		reply.HTML = string(html)
@@ -138,7 +152,7 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 		if len(errs) > 0 || reply.Structural {
 			html, err := a.renderComponentForm(r.Context(), def, content, prefix, errs)
 			if err != nil {
-				a.serverError(w, r, "The section form could not be built", err)
+				a.serverErrorT(w, r, msgBuilderSectionFormFail, err)
 				return
 			}
 			reply.HTML = string(html)
@@ -147,17 +161,17 @@ func (a *Admin) handleBuilderComponent(w http.ResponseWriter, r *http.Request) {
 		// One text node of an html field typed on the canvas (hm:edit-text): the field's markup with that node replaced.
 		index, err := strconv.Atoi(r.PostFormValue("index"))
 		if err != nil {
-			jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid text index."})
+			jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": a.T(r, msgBuilderBadTextIndex)})
 			return
 		}
 		content, ok := replaceComponentText(prev, r.PostFormValue("path"), index, r.PostFormValue("expect"), r.PostFormValue("value"))
 		if !ok {
-			jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "This text changed or cannot be edited here.", "code": "stale_text"})
+			jsonx.WriteJSON(w, http.StatusConflict, map[string]string{"error": a.T(r, msgBuilderStaleText), "code": "stale_text"})
 			return
 		}
 		reply.Content = &content
 	default:
-		jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Unknown mode."})
+		jsonx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": a.T(r, msgBuilderUnknownMode)})
 		return
 	}
 	jsonx.WriteJSON(w, http.StatusOK, reply)

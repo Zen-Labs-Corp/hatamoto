@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"html/template"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -486,5 +487,146 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 		v := r.ents.ents[r.page.ID].Version
 		check("autosave on published", saveBody(v, saveDoc, "autosave", ""), r.page, 409, P("Only drafts autosave. Use Update."))
 		check("publish on published", saveBody(v, saveDoc, "publish", ""), r.page, 409, P("Only drafts can be published. Use Update."))
+	})
+}
+
+// The builder's JSON replies (section form, entry list, blocks, templates,
+// paste, node versions) and the translations 404 read the user's language.
+func TestBuilderRepliesFollowUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+	errorOf := func(t *testing.T, body []byte) (string, string) {
+		t.Helper()
+		var m map[string]string
+		if err := jsonx.Unmarshal(body, &m); err != nil {
+			t.Fatalf("%v: %q", err, body)
+		}
+		return m["error"], m["code"]
+	}
+
+	t.Run("section form", func(t *testing.T) {
+		t.Parallel()
+		r := newBuilderRenderRig(t)
+		pseudoDefault(t, r.rig)
+		for _, c := range []struct {
+			name string
+			form url.Values
+			want string
+			code string
+		}{
+			{"unknown type", url.Values{"type": {"nosuch"}, "node": {"n1"}, "mode": {"decode"}, "prev": {"{}"}}, "This section type is not in the theme.", "unknown_type"},
+			{"unknown mode", url.Values{"type": {"hero"}, "node": {"n1"}, "mode": {"nope"}, "prev": {"{}"}}, "Unknown mode.", ""},
+		} {
+			rec := r.do("POST", r.url(r.page, "/builder/component"), "owner-token", c.form, nil)
+			if msg, code := errorOf(t, rec.Body.Bytes()); msg != P(c.want) || code != c.code {
+				t.Errorf("%s: %d %q %q, want %q %q", c.name, rec.Code, msg, code, P(c.want), c.code)
+			}
+		}
+	})
+
+	t.Run("entry list", func(t *testing.T) {
+		t.Parallel()
+		r := newEntryListRig(t)
+		pseudoDefault(t, r.rig)
+		out := r.entryListForm(t, entryListType, nil)
+		for _, en := range []string{"Select a content type", "Any attribute"} {
+			if !strings.Contains(out.HTML, escaped(en)) {
+				t.Errorf("missing placeholder %q in the form", en)
+			}
+		}
+		code, got := r.component(t, url.Values{"type": {entryListType}, "node": {"e1"}, "mode": {"decode"}, "prev": {"{}"}, "n.e1.c.order": {"menu_order"}})
+		want := P("Menu order needs a content type that can be reordered. Choose a content type or another order.")
+		if code != 200 || len(got.Errors["order"]) != 1 || got.Errors["order"][0] != want {
+			t.Errorf("order: %d %+v, want %q", code, got.Errors, want)
+		}
+	})
+
+	t.Run("blocks templates paste versions", func(t *testing.T) {
+		t.Parallel()
+		r := newReuseRig(t)
+		pseudoDefault(t, r.rig)
+		reply := func(rec *httptest.ResponseRecorder, status int, want string) {
+			t.Helper()
+			if msg, _ := errorOf(t, rec.Body.Bytes()); rec.Code != status || msg != P(want) {
+				t.Errorf("%d %q, want %d %q", rec.Code, msg, status, P(want))
+			}
+		}
+		const doc = `{"v":2,"nodes":[{"id":"c1","t":"container"}]}`
+		block := r.url(r.page, "/builder/block")
+		reply(r.postJSON(block, "owner-token", `{"name":" ","nodeId":"c1","doc":`+doc+`}`, nil), 422, "Name the block, using at most 255 characters.")
+		reply(r.postJSON(block, "owner-token", `{"name":"B","nodeId":"nope","doc":`+doc+`}`, nil), 422, "That element is not in the page.")
+		reply(r.do("GET", "/admin/builder/blocks/"+fid(999).String(), "owner-token", nil, nil), 404, "No such block.")
+		reply(r.do("GET", "/admin/builder/blocks/nope", "owner-token", nil, nil), 404, "No such block.")
+
+		tpl := r.url(r.page, "/builder/template")
+		reply(r.postJSON(tpl, "owner-token", `{"name":" ","page":true,"doc":`+doc+`}`, nil), 422, "Name the template, using at most 255 characters.")
+		reply(r.postJSON(tpl, "owner-token", `{"name":"T","nodeId":"nope","doc":`+doc+`}`, nil), 422, "That element is not in the page.")
+		reply(r.do("GET", "/admin/builder/templates/"+fid(999).String(), "owner-token", nil, nil), 404, "No such template.")
+
+		reply(r.postJSON(r.url(r.page, "/builder/paste"), "owner-token", `{"hm":"doc"}`, nil), 422, "The clipboard does not hold copied elements.")
+		reply(r.postJSON(r.url(r.page, "/builder/paste"), "owner-token", `{`, nil), 400, "Invalid request body.")
+
+		v := newVersionsRig(t)
+		pseudoDefault(t, v.rig)
+		reply(v.do("GET", v.url(v.page, "/builder/node-versions"), "owner-token", nil, nil), 400, "Say which element.")
+	})
+
+	t.Run("translations 404", func(t *testing.T) {
+		t.Parallel()
+		r := builderTranslationsRig(t)
+		pseudoDefault(t, r.rig)
+		url := r.path()[:strings.LastIndex(r.path(), "/")] + "/builder/translations"
+		rec := r.do("GET", url, "owner-token", nil, nil)
+		body := rec.Body.String()
+		if rec.Code != http.StatusNotFound || !strings.Contains(body, escaped("No translations")) || !strings.Contains(body, escaped("This page has no translations.")) {
+			t.Errorf("%d\n%s", rec.Code, firstLines(body, 12))
+		}
+	})
+
+	// Replies the rigs do not reach: the id reads the pack, English is today's text.
+	t.Run("ids", func(t *testing.T) {
+		t.Parallel()
+		for _, c := range []struct{ id, en string }{
+			{msgBuilderFormTooLarge, "The form is too large."},
+			{msgBuilderInvalidNodeID, "Invalid node id."},
+			{msgBuilderContentNotObject, "The current content is not a JSON object."},
+			{msgBuilderSectionFormFail, "The section form could not be built."},
+			{msgBuilderBadTextIndex, "Invalid text index."},
+			{msgBuilderStaleText, "This text changed or cannot be edited here."},
+			{msgBuilderBlocksUnavailable, "Blocks are not available on this site."},
+			{msgBuilderNotInSelection, "That element is not in the selection."},
+			{msgBuilderBlockEmpty, "There is nothing to put in a block yet."},
+			{msgBuilderBlockBuildFail, "The block could not be built."},
+			{msgBuilderBlockPartSlot, "A block cannot hold the Content slot of a layout part."},
+			{msgBuilderBlockCreateFail, "The block could not be created."},
+			{msgBuilderBlockUnreadable, "This block has no readable content."},
+			{msgBuilderUsageLoadFail, "The usage list could not be loaded."},
+			{msgBuilderTemplatesUnavailable, "Templates are not available on this site."},
+			{msgBuilderTemplateDescLong, "Use at most 1000 characters for the description."},
+			{msgBuilderTemplateEmpty, "There is nothing to save as a template yet."},
+			{msgBuilderTemplateBuildFail, "The template could not be built."},
+			{msgBuilderTemplatePartSlot, "A template cannot hold the Content slot of a layout part."},
+			{msgBuilderTemplateTooLarge, "This is too large to save as a template."},
+			{msgBuilderTemplateSaveFail, "The template could not be saved."},
+			{msgBuilderTemplateLoadFail, "The template could not be loaded."},
+			{msgBuilderTemplateNothing, "This template has nothing this version can insert."},
+			{msgBuilderPasteTooLarge, "This is too large to paste."},
+			{msgBuilderPastePartSlot, "The Content slot of a layout part cannot be pasted."},
+		} {
+			if got := adminEnglish.T(c.id); got != c.en {
+				t.Errorf("%s in English = %q", c.id, got)
+			}
+			if got := pl.T(c.id); got != P(c.en) {
+				t.Errorf("%s in the pack = %q", c.id, got)
+			}
+		}
+		const typ = "The section type “{type}” is not in this theme."
+		if got := adminEnglish.T(msgBuilderTemplateSectionType, i18n.A("type", "hero")); got != "The section type “hero” is not in this theme." {
+			t.Errorf("section type in English = %q", got)
+		}
+		if got, want := pl.T(msgBuilderTemplateSectionType, i18n.A("type", "hero")), i18n.Format(P(typ), i18n.A("type", "hero")); got != want {
+			t.Errorf("section type in the pack = %q", got)
+		}
 	})
 }

@@ -5,6 +5,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // entryListType is the built-in section that lists entries of a content type
@@ -58,16 +59,23 @@ func (a *Admin) componentChoices(ctx context.Context, def ThemeSection, content 
 	return choices
 }
 
+// Admin text of the builder's entry list replies.
+var (
+	msgBuilderMenuOrderType   = i18n.AM("admin.builder.menu_order_type", "Menu order needs a content type that can be reordered. Choose a content type or another order.")
+	msgBuilderPickContentType = i18n.AM("admin.builder.pick_content_type", "Select a content type")
+	msgBuilderAnyAttribute    = i18n.AM("admin.builder.any_attribute", "Any attribute")
+)
+
 // componentUI are the placeholders of the entry_list selects: the empty option
 // of "filterAttr" is how the filter is cleared, so it says so. nil for every
 // other type.
-func componentUI(def ThemeSection) map[string]schemaform.UIHint {
+func componentUI(l i18n.Localizer, def ThemeSection) map[string]schemaform.UIHint {
 	if def.Type != entryListType {
 		return nil
 	}
 	return map[string]schemaform.UIHint{
-		"schema":     {Placeholder: "Select a content type"},
-		"filterAttr": {Placeholder: "Any attribute"},
+		"schema":     {Placeholder: l.T(msgBuilderPickContentType)},
+		"filterAttr": {Placeholder: l.T(msgBuilderAnyAttribute)},
 	}
 }
 
@@ -92,7 +100,7 @@ func (a *Admin) entryListOrderErr(ctx context.Context, content map[string]any) s
 			return ""
 		}
 	}
-	return "Menu order needs a content type that can be reordered. Choose a content type or another order."
+	return a.ctxLocalizer(ctx).T(msgBuilderMenuOrderType)
 }
 
 // entryListTypeChanged reports whether an entry_list's content type differs
