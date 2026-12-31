@@ -1,3 +1,5 @@
+//lint:file-ignore U1000 some messages are only used by templates through tr; the vars let `i18n extract` find their ids
+
 package admin
 
 import "hatamoto.dev/core/internal/i18n"
