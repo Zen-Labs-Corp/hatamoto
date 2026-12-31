@@ -20,7 +20,7 @@ In this guide you open an earlier state of a menu, term, redirect, content type,
 | Term | The term's saved values, including its parent if that parent still exists. |
 | Redirect | The addresses and the type of redirect. |
 | Content type | The field definitions. |
-| Media file | The details saved with the file, such as alt text and caption. |
+| Media file | The alt text, caption and credit saved with the file. |
 | Site settings | The settings a branch can hold: site title, tagline, logo, favicon and the like. |
 | Theme settings | The settings of the active theme. |
 
@@ -61,7 +61,7 @@ The confirm page lists these under **Left out** and **Not restored**:
 
 - The on or off state of a redirect.
 - The order of terms.
-- The file of a media file, such as its name, address and sizes. Only its details come back.
+- The file of a media file, such as its name, address and sizes, and the folder it is in. Only its alt text, caption and credit come back.
 - Site settings outside the list in the table above, such as email, sign-in and locales.
 - A part that points at something that is gone, such as a term whose parent was deleted.
 

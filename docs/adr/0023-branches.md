@@ -58,5 +58,5 @@ The items in "When to revisit" stay open, except that merging is no longer one o
 An owner can put an object back to an earlier state from History. The decisions:
 
 1. Menus, terms, redirects, site settings and theme settings restore through an edit changeset. The restore is visible as a changeset and can be reverted like any other.
-2. Content types restore their field definitions directly, and media files restore their details directly. Each runs in one locked transaction that is stamped with the acting user. They do not use a changeset, because section 5 keeps content types live-only and the media changeset kind covers alt text only.
+2. Content types restore their field definitions directly, and media files restore their alt text, caption and credit directly (never the folder, which moves the file between the private and public stores). Each runs in one locked transaction that is stamped with the acting user. They do not use a changeset, because section 5 keeps content types live-only and the media changeset kind covers alt text only.
 3. Menus changed by search and replace can now be restored from History.

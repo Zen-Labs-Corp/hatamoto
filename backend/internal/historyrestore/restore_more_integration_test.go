@@ -69,7 +69,7 @@ func TestRestoreA1_Media(t *testing.T) {
 	if by := f.newestBy(history.KindMediaMeta, id.String()); by == nil || *by != f.userA {
 		t.Errorf("changed_by = %v, want %s", by, f.userA)
 	}
-	if got := query[string](f, `SELECT alt_text || '|' || caption || '|' || credit || '|' || folder FROM hatamoto_media WHERE id = $1`, id); got != "old alt|old caption|old credit|/old" {
+	if got := query[string](f, `SELECT alt_text || '|' || caption || '|' || credit || '|' || folder FROM hatamoto_media WHERE id = $1`, id); got != "old alt|old caption|old credit|/new" {
 		t.Errorf("details = %q", got)
 	}
 	if got := query[string](f, `SELECT public_url || '|' || width || '|' || file_size FROM hatamoto_media WHERE id = $1`, id); got != "/media/g.png|800|99" {

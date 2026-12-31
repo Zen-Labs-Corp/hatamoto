@@ -40,7 +40,8 @@ type directWrite struct {
 // schemaPlanner restores the field definitions of a content type, never its entries (N2, A4).
 type schemaPlanner struct{}
 
-// mediaPlanner restores alt text, caption, credit and folder, never a file column.
+// mediaPlanner restores alt text, caption, credit, never a file column or the folder: moving
+// a file between the private and public stores is the media service's job.
 type mediaPlanner struct{}
 
 const schemaKey = "fields"
@@ -109,7 +110,7 @@ func (schemaPlanner) apply(ctx context.Context, s *Service, p *Preview, _ Reques
 }
 
 // mediaColumns are the details a media restore writes, in display order.
-var mediaColumns = []string{"alt_text", "caption", "credit", "folder"}
+var mediaColumns = []string{"alt_text", "caption", "credit"}
 
 func (mediaPlanner) plan(ctx context.Context, s *Service, t Target) (*Preview, error) {
 	target, _, blocked, err := s.states(ctx, t)
@@ -132,15 +133,12 @@ func (mediaPlanner) plan(ctx context.Context, s *Service, t Target) (*Preview, e
 	if err := unmarshal(target.Snapshot, &snap); err != nil {
 		return nil, fmt.Errorf("failed to decode the media details: %w", err)
 	}
-	was := media.Meta{AltText: deref(snap.AltText), Caption: deref(snap.Caption), Credit: deref(snap.Credit), Folder: deref(snap.Folder)}
-	if was.Folder == "" {
-		was.Folder = "/"
-	}
+	was := media.Meta{AltText: deref(snap.AltText), Caption: deref(snap.Caption), Credit: deref(snap.Credit)}
 	cur, err := s.Media.Get(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the media: %w", err)
 	}
-	now := media.Meta{AltText: deref(cur.AltText), Caption: deref(cur.Caption), Credit: deref(cur.Credit), Folder: cur.Folder}
+	now := media.Meta{AltText: deref(cur.AltText), Caption: deref(cur.Caption), Credit: deref(cur.Credit)}
 	p := &Preview{scope: conflictScope{kind: history.KindMediaMeta, object: t.Object, base: target.Snapshot,
 		touches: func(key string, prev, cur jsontext.Value) bool {
 			var a, b map[string]any
@@ -149,8 +147,15 @@ func (mediaPlanner) plan(ctx context.Context, s *Service, t Target) (*Preview, e
 			return fmt.Sprint(a[key]) != fmt.Sprint(b[key])
 		}},
 		direct: directWrite{id: id, base: cur.UpdatedAt, meta: was}}
+	folder := deref(snap.Folder)
+	if folder == "" {
+		folder = "/"
+	}
+	if folder != cur.Folder {
+		p.NotRestored = append(p.NotRestored, "folder")
+	}
 	token := cur.UpdatedAt.Format(time.RFC3339Nano)
-	pairs := [][2]string{{was.AltText, now.AltText}, {was.Caption, now.Caption}, {was.Credit, now.Credit}, {was.Folder, now.Folder}}
+	pairs := [][2]string{{was.AltText, now.AltText}, {was.Caption, now.Caption}, {was.Credit, now.Credit}}
 	for i, col := range mediaColumns {
 		if pairs[i][0] == pairs[i][1] {
 			continue

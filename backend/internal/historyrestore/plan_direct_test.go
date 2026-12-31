@@ -103,11 +103,14 @@ func TestPlanMedia(t *testing.T) {
 			t.Errorf("%s has a changeset item", it.Key)
 		}
 	}
-	if !slices.Equal(keys, []string{"alt_text", "credit", "folder"}) {
+	if !slices.Equal(keys, []string{"alt_text", "credit"}) {
 		t.Errorf("keys = %v, want only the differing details (no file column)", keys)
 	}
-	if want := (media.Meta{AltText: "a cat", Caption: "same", Credit: "", Folder: "/pets"}); p.direct.meta != want {
+	if want := (media.Meta{AltText: "a cat", Caption: "same", Credit: ""}); p.direct.meta != want {
 		t.Errorf("meta = %+v, want %+v", p.direct.meta, want)
+	}
+	if !slices.Equal(p.NotRestored, []string{"folder"}) {
+		t.Errorf("NotRestored = %v, want the folder listed, never written", p.NotRestored)
 	}
 	if !p.direct.base.Equal(t2) {
 		t.Errorf("base = %v", p.direct.base)

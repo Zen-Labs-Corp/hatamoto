@@ -43,7 +43,7 @@ func TestRestoreMetaTx(t *testing.T) {
 	}
 
 	// A stale base writes nothing.
-	want := Meta{AltText: "new alt", Caption: "new caption", Credit: "new credit", Folder: "/new"}
+	want := Meta{AltText: "new alt", Caption: "new caption", Credit: "new credit"}
 	if err := restore(want, base.Add(-time.Second)); !errors.Is(err, ErrMetaMoved) {
 		t.Fatalf("stale base: %v, want ErrMetaMoved", err)
 	}
@@ -56,8 +56,12 @@ func TestRestoreMetaTx(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got Meta
-	if err := pool.QueryRow(ctx, `SELECT alt_text, caption, credit, folder FROM hatamoto_media WHERE id = $1`, id).Scan(&got.AltText, &got.Caption, &got.Credit, &got.Folder); err != nil || got != want {
+	if err := pool.QueryRow(ctx, `SELECT alt_text, caption, credit FROM hatamoto_media WHERE id = $1`, id).Scan(&got.AltText, &got.Caption, &got.Credit); err != nil || got != want {
 		t.Fatalf("meta = %+v, %v; want %+v", got, err, want)
+	}
+	var folder string
+	if err := pool.QueryRow(ctx, `SELECT folder FROM hatamoto_media WHERE id = $1`, id).Scan(&folder); err != nil || folder != "/old" {
+		t.Fatalf("folder = %q, %v; a restore must not write it", folder, err)
 	}
 	if after := files(); after != filesBefore {
 		t.Fatalf("file columns changed: %q -> %q", filesBefore, after)
