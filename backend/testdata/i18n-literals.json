@@ -282,13 +282,12 @@
       }
     },
     "web/admin/pages/media": {
-      "total": 109,
+      "total": 59,
       "files": {
         "detail.html": 42,
         "folder.html": 15,
-        "list.html": 27,
-        "new.html": 2,
-        "picker.html": 23
+        "list.html": 1,
+        "new.html": 1
       }
     },
     "web/admin/pages/menus": {
@@ -494,7 +493,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 455,
+      "total": 427,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -504,7 +503,6 @@
         "barlist.html": 1,
         "comments-card.html": 3,
         "daterange.html": 8,
-        "dropzone.html": 4,
         "emailfields.html": 20,
         "form-apikey.html": 5,
         "form-invite.html": 7,
@@ -516,13 +514,11 @@
         "form-term-copy.html": 13,
         "form-term.html": 10,
         "form-tracking-tag.html": 17,
-        "form-upload-media.html": 10,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,
         "formseditorbar.html": 12,
         "formssubdrawer.html": 18,
         "kit-review.html": 33,
-        "mediatile.html": 14,
         "offsitefields.html": 24,
         "pkgconfirm.html": 82,
         "plugincamera.html": 4,

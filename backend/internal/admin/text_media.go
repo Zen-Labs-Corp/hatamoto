@@ -1,0 +1,60 @@
+package admin
+
+import "hatamoto.dev/core/internal/i18n"
+
+// Admin text used only by the media library templates (list, new, picker,
+// tiles, upload form) and the shared dropzone: no Go carrier, so these blank
+// declarations keep the catalog extractor seeing the ids.
+var (
+	_ = i18n.AM("admin.media.description", "Upload, browse and describe the files on your site.")
+	_ = i18n.AM("admin.media.search_files", "Search files")
+	_ = i18n.AM("admin.media.file_type", "File type")
+	_ = i18n.AM("admin.media.filter", "Filter")
+	_ = i18n.AM("admin.media.loading_files", "Loading files")
+	_ = i18n.AM("admin.media.view_switch", "View")
+	_ = i18n.AM("admin.media.folders", "Folders")
+	_ = i18n.AM("admin.media.storage", "Storage")
+	_ = i18n.AM("admin.media.formats_title", "Image formats")
+	_ = i18n.AM("admin.media.formats_help", "Resized copies of JPEG, PNG and WebP images are also made as WebP and AVIF. Pages send them to browsers that support them and keep the original format for the rest. A copy is kept only when it is smaller.")
+	_ = i18n.AM("admin.media.webp", "WebP copies")
+	_ = i18n.AM("admin.media.avif", "AVIF copies")
+	_ = i18n.AM("admin.media.avif_help", "Smallest files, slowest to make.")
+	_ = i18n.AM("admin.media.skipped", "Skipped images")
+	_ = i18n.AP("admin.media.skipped_more", "And {n} more.", "one", "And {n} more.")
+	_ = i18n.AM("admin.media.rebuild", "Rebuild copies")
+	_ = i18n.AM("admin.media.help_pdf", "PDF, up to {mb} MB each.")
+	_ = i18n.AM("admin.media.help_audio", "MP3, M4A, OGG or WAV, up to {mb} MB each.")
+	_ = i18n.AM("admin.media.help_images", "JPEG, PNG, GIF, WebP, AVIF or SVG, up to {mb} MB each.")
+	_ = i18n.AM("admin.media.search", "Search")
+	_ = i18n.AM("admin.media.search_documents", "Search documents")
+	_ = i18n.AM("admin.media.search_audio", "Search audio")
+	_ = i18n.AM("admin.media.search_images", "Search images")
+	_ = i18n.AM("admin.media.folder", "Folder")
+	_ = i18n.AM("admin.media.upload_one", "Upload one above.")
+	_ = i18n.AM("admin.media.no_documents", "No documents match")
+	_ = i18n.AM("admin.media.no_audio", "No audio files match")
+	_ = i18n.AM("admin.media.no_images", "No images match")
+	_ = i18n.AM("admin.media.picker_pages", "Picker pages")
+	_ = i18n.AM("admin.media.page_of", "Page {page} of {pages}")
+	_ = i18n.AM("admin.media.view_file", "View {name}")
+	_ = i18n.AM("admin.media.new_badge", "New")
+	_ = i18n.AM("admin.media.move", "Move")
+	_ = i18n.AM("admin.media.bulk_hint", "Tick files, then choose:")
+	_ = i18n.AM("admin.media.move_to_folder", "Move to folder")
+	_ = i18n.AM("admin.media.new_folder", "New folder name")
+	_ = i18n.AM("admin.media.clear", "Clear")
+	_ = i18n.AM("admin.media.upload_into", "Upload into")
+	_ = i18n.AM("admin.media.help_upload", "Images and documents (JPEG, PNG, GIF, WebP, AVIF, HEIC, SVG, PDF) up to {mb} MB each. Audio and video (MP4, WebM, MP3, M4A, OGG, WAV) up to {av_mb} MB each.")
+	_ = i18n.AM("admin.media.upload_progress", "Upload progress")
+	_ = i18n.AM("admin.media.uploads_in_progress", "Uploads in progress")
+	_ = i18n.AM("admin.media.choose_folder", "Choose a folder")
+	_ = i18n.AM("admin.media.folder_to_upload", "Folder to upload")
+	_ = i18n.AM("admin.media.retry_failed", "Retry failed")
+	_ = i18n.AM("admin.media.view_in_media", "View in media")
+)
+
+// The shared file drop target (partials/dropzone.html).
+var (
+	_ = i18n.AM("admin.dropzone.drop_or", "Drop files here, or")
+	_ = i18n.AM("admin.dropzone.browse", "browse")
+)

@@ -39,7 +39,8 @@ func TestBareLayoutFollowsSiteDefault(t *testing.T) {
 	}
 }
 
-// A core section page whose title is still English shows one section crumb in a pack.
+// A core section page shows one section crumb in a pack: its title, translated
+// like the nav label, and not the nav label as well.
 func TestBreadcrumbSingleSectionCrumbInPack(t *testing.T) {
 	g := newContentRigWith(t, func(d *Deps) { d.AdminLanguages = shippedLanguages(t) })
 	g.owner.Language = ptr(i18ntest.PseudoTag)
@@ -49,7 +50,7 @@ func TestBreadcrumbSingleSectionCrumbInPack(t *testing.T) {
 		t.Fatal("no breadcrumb")
 	}
 	crumbs := body[i : i+strings.Index(body[i:], "</nav>")]
-	if strings.Contains(crumbs, i18ntest.Pseudo("Media")) || strings.Count(crumbs, "Media") != 1 {
-		t.Errorf("want only the page title as the Media crumb:\n%s", crumbs)
+	if n := strings.Count(crumbs, i18ntest.Pseudo("Media")); n != 1 || !strings.Contains(crumbs, `<li aria-current="page">`+i18ntest.Pseudo("Media")+`</li>`) {
+		t.Errorf("want the title as the only Media crumb (%d):\n%s", n, crumbs)
 	}
 }

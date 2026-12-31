@@ -2548,6 +2548,14 @@
       }
     },
     {
+      "id": "admin.dropzone.browse",
+      "text": "browse"
+    },
+    {
+      "id": "admin.dropzone.drop_or",
+      "text": "Drop files here, or"
+    },
+    {
       "id": "admin.entities.all_authors",
       "text": "All authors"
     },
@@ -11039,12 +11047,32 @@
       "text": "All folders"
     },
     {
+      "id": "admin.media.avif",
+      "text": "AVIF copies"
+    },
+    {
+      "id": "admin.media.avif_help",
+      "text": "Smallest files, slowest to make."
+    },
+    {
+      "id": "admin.media.bulk_hint",
+      "text": "Tick files, then choose:"
+    },
+    {
       "id": "admin.media.caption",
       "text": "Media files"
     },
     {
+      "id": "admin.media.choose_folder",
+      "text": "Choose a folder"
+    },
+    {
       "id": "admin.media.cleaned",
       "text": "{name} was cleaned: removed {list}."
+    },
+    {
+      "id": "admin.media.clear",
+      "text": "Clear"
     },
     {
       "id": "admin.media.col_alt",
@@ -11073,6 +11101,10 @@
     {
       "id": "admin.media.delete_row_confirm",
       "text": "“{name}” is deleted from the library. Check where it is used first."
+    },
+    {
+      "id": "admin.media.description",
+      "text": "Upload, browse and describe the files on your site."
     },
     {
       "id": "admin.media.err_damaged",
@@ -11115,12 +11147,36 @@
       "text": "{name}: this file type is not allowed, or the extension does not match the content."
     },
     {
+      "id": "admin.media.file_type",
+      "text": "File type"
+    },
+    {
+      "id": "admin.media.filter",
+      "text": "Filter"
+    },
+    {
+      "id": "admin.media.folder",
+      "text": "Folder"
+    },
+    {
       "id": "admin.media.folder_invalid",
       "text": "a folder name is 1 to 60 letters, digits, spaces, hyphens or underscores; folders cannot be nested"
     },
     {
       "id": "admin.media.folder_settings",
       "text": "Folder settings"
+    },
+    {
+      "id": "admin.media.folder_to_upload",
+      "text": "Folder to upload"
+    },
+    {
+      "id": "admin.media.folders",
+      "text": "Folders"
+    },
+    {
+      "id": "admin.media.formats_help",
+      "text": "Resized copies of JPEG, PNG and WebP images are also made as WebP and AVIF. Pages send them to browsers that support them and keep the original format for the rest. A copy is kept only when it is smaller."
     },
     {
       "id": "admin.media.formats_keeps_going",
@@ -11161,12 +11217,32 @@
       "text": "Image format settings saved. New uploads follow them; rebuild to apply them to existing images."
     },
     {
+      "id": "admin.media.formats_title",
+      "text": "Image formats"
+    },
+    {
       "id": "admin.media.formats_unavailable",
       "text": "Image formats is not available on this server."
     },
     {
       "id": "admin.media.grid",
       "text": "Grid"
+    },
+    {
+      "id": "admin.media.help_audio",
+      "text": "MP3, M4A, OGG or WAV, up to {mb} MB each."
+    },
+    {
+      "id": "admin.media.help_images",
+      "text": "JPEG, PNG, GIF, WebP, AVIF or SVG, up to {mb} MB each."
+    },
+    {
+      "id": "admin.media.help_pdf",
+      "text": "PDF, up to {mb} MB each."
+    },
+    {
+      "id": "admin.media.help_upload",
+      "text": "Images and documents (JPEG, PNG, GIF, WebP, AVIF, HEIC, SVG, PDF) up to {mb} MB each. Audio and video (MP4, WebM, MP3, M4A, OGG, WAV) up to {av_mb} MB each."
     },
     {
       "id": "admin.media.list",
@@ -11177,12 +11253,44 @@
       "text": "The media library could not be loaded."
     },
     {
+      "id": "admin.media.loading_files",
+      "text": "Loading files"
+    },
+    {
       "id": "admin.media.missing",
       "text": "Missing"
     },
     {
+      "id": "admin.media.move",
+      "text": "Move"
+    },
+    {
       "id": "admin.media.move_to",
       "text": "Move to"
+    },
+    {
+      "id": "admin.media.move_to_folder",
+      "text": "Move to folder"
+    },
+    {
+      "id": "admin.media.new_badge",
+      "text": "New"
+    },
+    {
+      "id": "admin.media.new_folder",
+      "text": "New folder name"
+    },
+    {
+      "id": "admin.media.no_audio",
+      "text": "No audio files match"
+    },
+    {
+      "id": "admin.media.no_documents",
+      "text": "No documents match"
+    },
+    {
+      "id": "admin.media.no_images",
+      "text": "No images match"
     },
     {
       "id": "admin.media.no_match",
@@ -11191,6 +11299,10 @@
     {
       "id": "admin.media.no_match_body",
       "text": "Upload a file, or try another search."
+    },
+    {
+      "id": "admin.media.page_of",
+      "text": "Page {page} of {pages}"
     },
     {
       "id": "admin.media.picker_audio",
@@ -11205,12 +11317,20 @@
       "text": "Choose an image"
     },
     {
+      "id": "admin.media.picker_pages",
+      "text": "Picker pages"
+    },
+    {
       "id": "admin.media.private",
       "text": "Private"
     },
     {
       "id": "admin.media.read_fail",
       "text": "{name}: the file could not be read."
+    },
+    {
+      "id": "admin.media.rebuild",
+      "text": "Rebuild copies"
     },
     {
       "id": "admin.media.rebuild_fail",
@@ -11223,6 +11343,45 @@
     {
       "id": "admin.media.rebuild_started",
       "text": "Rebuild started."
+    },
+    {
+      "id": "admin.media.retry_failed",
+      "text": "Retry failed"
+    },
+    {
+      "id": "admin.media.search",
+      "text": "Search"
+    },
+    {
+      "id": "admin.media.search_audio",
+      "text": "Search audio"
+    },
+    {
+      "id": "admin.media.search_documents",
+      "text": "Search documents"
+    },
+    {
+      "id": "admin.media.search_files",
+      "text": "Search files"
+    },
+    {
+      "id": "admin.media.search_images",
+      "text": "Search images"
+    },
+    {
+      "id": "admin.media.skipped",
+      "text": "Skipped images"
+    },
+    {
+      "id": "admin.media.skipped_more",
+      "text": "And {n} more.",
+      "plural": {
+        "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.media.storage",
+      "text": "Storage"
     },
     {
       "id": "admin.media.storage_label",
@@ -11281,6 +11440,10 @@
       "text": "Upload files"
     },
     {
+      "id": "admin.media.upload_into",
+      "text": "Upload into"
+    },
+    {
       "id": "admin.media.upload_max",
       "text": "Upload at most {n} files at a time.",
       "plural": {
@@ -11290,6 +11453,14 @@
     {
       "id": "admin.media.upload_none",
       "text": "Choose at least one file to upload."
+    },
+    {
+      "id": "admin.media.upload_one",
+      "text": "Upload one above."
+    },
+    {
+      "id": "admin.media.upload_progress",
+      "text": "Upload progress"
     },
     {
       "id": "admin.media.upload_too_large",
@@ -11308,6 +11479,26 @@
       "plural": {
         "one": "Uploaded {n}."
       }
+    },
+    {
+      "id": "admin.media.uploads_in_progress",
+      "text": "Uploads in progress"
+    },
+    {
+      "id": "admin.media.view_file",
+      "text": "View {name}"
+    },
+    {
+      "id": "admin.media.view_in_media",
+      "text": "View in media"
+    },
+    {
+      "id": "admin.media.view_switch",
+      "text": "View"
+    },
+    {
+      "id": "admin.media.webp",
+      "text": "WebP copies"
     },
     {
       "id": "admin.nav.analytics",
