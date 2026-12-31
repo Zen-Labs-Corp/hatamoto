@@ -29,89 +29,89 @@
 </div>{{end}}
 {{template "hm/card-end"}}
 <div class="hm-menueditor__aux" hidden data-hm-editor-only>
-<div class="hm-menueditor__side">{{template "hm/card-start" dict "ID" "menu-inspector" "Title" "Item settings"}}<div data-hm-inspector></div>{{template "hm/card-end"}}</div>
-{{template "hm/card-start" dict "ID" "menu-preview" "Class" "hm-menueditor__wide" "Title" "Preview" "Description" "How your theme shows this menu, with the changes you have not saved yet. Select a link in the preview to select its item."}}<div class="hm-stack" data-hm-preview data-action="{{adminPath "theme" "menus" "preview"}}">
+<div class="hm-menueditor__side">{{template "hm/card-start" dict "ID" "menu-inspector" "Title" (tr $ "admin.menus.item_settings")}}<div data-hm-inspector></div>{{template "hm/card-end"}}</div>
+{{template "hm/card-start" dict "ID" "menu-preview" "Class" "hm-menueditor__wide" "Title" (tr $ "admin.common.preview") "Description" (tr $ "admin.menus.preview_help")}}<div class="hm-stack" data-hm-preview data-action="{{adminPath "theme" "menus" "preview"}}">
 <div class="hm-row">
-{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Preview width" "Items" (list (dict "Label" "Desktop" "Pressed" true "Attrs" (attrmap "data-hm-preview-width" "desktop")) (dict "Label" "Mobile" "Attrs" (attrmap "data-hm-preview-width" "mobile"))))}}
-{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Preview colours" "Items" (list (dict "Label" "Light" "Pressed" true "Attrs" (attrmap "data-hm-preview-scheme" "light")) (dict "Label" "Dark" "Attrs" (attrmap "data-hm-preview-scheme" "dark"))))}}
+{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.menus.preview_width") "Items" (list (dict "Label" (tr $ "admin.menus.desktop") "Pressed" true "Attrs" (attrmap "data-hm-preview-width" "desktop")) (dict "Label" (tr $ "admin.menus.mobile") "Attrs" (attrmap "data-hm-preview-width" "mobile"))))}}
+{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.menus.preview_colours") "Items" (list (dict "Label" (tr $ "admin.menus.scheme_light") "Pressed" true "Attrs" (attrmap "data-hm-preview-scheme" "light")) (dict "Label" (tr $ "admin.menus.scheme_dark") "Attrs" (attrmap "data-hm-preview-scheme" "dark"))))}}
 </div>
-<div class="hm-menupreview__scroll" role="region" aria-label="Menu preview" tabindex="0"><iframe class="hm-menupreview__frame" name="menu-preview" title="Preview of the menu" sandbox="allow-same-origin" data-hm-preview-frame></iframe></div>
+<div class="hm-menupreview__scroll" role="region" aria-label="{{tr $ "admin.menus.preview_region"}}" tabindex="0"><iframe class="hm-menupreview__frame" name="menu-preview" title="{{tr $ "admin.menus.preview_frame"}}" sandbox="allow-same-origin" data-hm-preview-frame></iframe></div>
 </div>{{template "hm/card-end"}}
 </div>
 <template data-hm-tpl="inspector"><div class="hm-stack hm-menuinspector">
-<p class="hm-muted" data-hm-ins-empty>Select an item in the list to change its settings. Hold Shift or Ctrl and click to select several.</p>
+<p class="hm-muted" data-hm-ins-empty>{{tr $ "admin.menus.ins_empty"}}</p>
 <p class="hm-muted" role="status" data-hm-ins-summary hidden></p>
 <div class="hm-stack" data-hm-ins-single hidden>
-{{template "hm/field" dict "ID" "ins-label" "Name" "ins-label" "Label" "Label" "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "label")}}
-<div class="hm-field"><span class="hm-field__label" aria-hidden="true">Links to</span>{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Links to" "Items" (list
-  (dict "Label" "Page" "Attrs" (attrmap "data-hm-ins-type" "entity"))
-  (dict "Label" "Address" "Attrs" (attrmap "data-hm-ins-type" "custom"))
-  (dict "Label" "Archive" "Attrs" (attrmap "data-hm-ins-type" "archive"))
-  (dict "Label" "No link" "Attrs" (attrmap "data-hm-ins-type" "none"))))}}</div>
-<div data-hm-ins-target="entity">{{template "hm/searchselect" dict "ID" "ins-entity" "V" $ "Name" "ins-entity" "Label" "Page or post" "Src" (adminPath "pick" "entities") "Help" "Used when the item links to a page or post."}}
-<p class="hm-muted" data-hm-ins-page hidden><span data-hm-ins-page-name></span> <a href="{{adminPath "entities"}}/" data-hm-ins-page-link>Open it</a></p></div>
-<div data-hm-ins-target="custom">{{template "hm/field" dict "ID" "ins-url" "Name" "ins-url" "Label" "Custom address" "Help" "A path like /about or a full address." "Attrs" (attrmap "maxlength" "500" "autocomplete" "off" "data-hm-ins" "url")}}</div>
-<div data-hm-ins-target="archive">{{template "hm/searchselect" dict "ID" "ins-term" "V" $ "Name" "ins-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "Used when the item links to a category or tag archive."}}</div>
-<p class="hm-field__help" data-hm-ins-target="none">Shown as plain text, for example a heading above a group of links.</p>
+{{template "hm/field" dict "ID" "ins-label" "Name" "ins-label" "Label" (tr $ "admin.menus.label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "label")}}
+<div class="hm-field"><span class="hm-field__label" aria-hidden="true">{{tr $ "admin.menus.links_to"}}</span>{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.menus.links_to") "Items" (list
+  (dict "Label" (tr $ "admin.menus.page") "Attrs" (attrmap "data-hm-ins-type" "entity"))
+  (dict "Label" (tr $ "admin.menus.address") "Attrs" (attrmap "data-hm-ins-type" "custom"))
+  (dict "Label" (tr $ "admin.menus.kind_archive") "Attrs" (attrmap "data-hm-ins-type" "archive"))
+  (dict "Label" (tr $ "admin.menus.no_link") "Attrs" (attrmap "data-hm-ins-type" "none"))))}}</div>
+<div data-hm-ins-target="entity">{{template "hm/searchselect" dict "ID" "ins-entity" "V" $ "Name" "ins-entity" "Label" (tr $ "admin.menus.kind_entity") "Src" (adminPath "pick" "entities") "Help" (tr $ "admin.menus.entity_help")}}
+<p class="hm-muted" data-hm-ins-page hidden><span data-hm-ins-page-name></span> <a href="{{adminPath "entities"}}/" data-hm-ins-page-link>{{tr $ "admin.menus.open_it"}}</a></p></div>
+<div data-hm-ins-target="custom">{{template "hm/field" dict "ID" "ins-url" "Name" "ins-url" "Label" (tr $ "admin.menus.custom_address") "Help" (tr $ "admin.menus.address_help") "Attrs" (attrmap "maxlength" "500" "autocomplete" "off" "data-hm-ins" "url")}}</div>
+<div data-hm-ins-target="archive">{{template "hm/searchselect" dict "ID" "ins-term" "V" $ "Name" "ins-term" "Label" (tr $ "admin.menus.category_or_tag") "Src" (adminPath "pick" "terms") "Help" (tr $ "admin.menus.term_help")}}</div>
+<p class="hm-field__help" data-hm-ins-target="none">{{tr $ "admin.menus.none_help"}}</p>
 </div>
 <div class="hm-stack" data-hm-ins-appearance hidden>
-{{template "hm/field" dict "ID" "ins-newtab" "Name" "ins-newtab" "Label" "Open in a new tab" "Control" "switch" "Value" "1" "Attrs" (attrmap "data-hm-ins" "newtab")}}
-{{with .StyleItems}}<div class="hm-field" data-hm-ins-wrap="style"><span class="hm-field__label" aria-hidden="true">Style</span>{{template "hm/segmented" (dict "Mode" "radio" "Label" "Style" "Name" "ins-style" "Attrs" (attrmap "data-hm-ins-group" "style") "Items" .)}}</div>{{end}}
-{{with .ColorItems}}<div class="hm-field" data-hm-ins-wrap="color"><span class="hm-field__label" aria-hidden="true">Colour</span><div data-hm-ins-group="color">{{template "hm/swatches" (dict "Label" "Colour" "Variant" "compact" "Items" .)}}</div></div>{{end}}
-{{range list (list "badge" "Badge") (list "icon" "Icon") (list "show" "Show on")}}{{$k := index . 0}}<div class="hm-field" data-hm-ins-wrap="{{$k}}"><label class="hm-field__label" for="ins-{{$k}}">{{index . 1}}</label><div class="hm-select" data-hm-select><select class="hm-field__control" id="ins-{{$k}}" name="ins-{{$k}}" data-hm-ins="{{$k}}"></select></div></div>{{end}}
-<div class="hm-stack">{{template "hm/field" dict "ID" "ins-class" "Name" "ins-class" "Label" "CSS classes" "Help" "Separate classes with spaces." "Attrs" (attrmap "maxlength" "200" "autocomplete" "off" "data-hm-ins" "class")}}
+{{template "hm/field" dict "ID" "ins-newtab" "Name" "ins-newtab" "Label" (tr $ "admin.menus.new_tab") "Control" "switch" "Value" "1" "Attrs" (attrmap "data-hm-ins" "newtab")}}
+{{with .StyleItems}}<div class="hm-field" data-hm-ins-wrap="style"><span class="hm-field__label" aria-hidden="true">{{tr $ "admin.menus.style"}}</span>{{template "hm/segmented" (dict "Mode" "radio" "Label" (tr $ "admin.menus.style") "Name" "ins-style" "Attrs" (attrmap "data-hm-ins-group" "style") "Items" .)}}</div>{{end}}
+{{with .ColorItems}}<div class="hm-field" data-hm-ins-wrap="color"><span class="hm-field__label" aria-hidden="true">{{tr $ "admin.menus.colour"}}</span><div data-hm-ins-group="color">{{template "hm/swatches" (dict "Label" (tr $ "admin.menus.colour") "Variant" "compact" "Items" .)}}</div></div>{{end}}
+{{range list (list "badge" (tr $ "admin.menus.badge")) (list "icon" (tr $ "admin.menus.icon")) (list "show" (tr $ "admin.menus.show_on"))}}{{$k := index . 0}}<div class="hm-field" data-hm-ins-wrap="{{$k}}"><label class="hm-field__label" for="ins-{{$k}}">{{index . 1}}</label><div class="hm-select" data-hm-select><select class="hm-field__control" id="ins-{{$k}}" name="ins-{{$k}}" data-hm-ins="{{$k}}"></select></div></div>{{end}}
+<div class="hm-stack">{{template "hm/field" dict "ID" "ins-class" "Name" "ins-class" "Label" (tr $ "admin.menus.css_classes") "Help" (tr $ "admin.menus.classes_help") "Attrs" (attrmap "maxlength" "200" "autocomplete" "off" "data-hm-ins" "class")}}
 <p class="hm-field__error" id="ins-class-problem" role="alert" hidden data-hm-ins-problem></p>
-{{if $decl.Classes}}<div class="hm-segmented" role="group" aria-label="Classes from your theme">{{range $decl.Classes}}<button type="button" class="hm-segmented__btn" aria-pressed="false" data-hm-ins-class="{{.}}">{{.}}</button>{{end}}</div>{{end}}</div>
+{{if $decl.Classes}}<div class="hm-segmented" role="group" aria-label="{{tr $ "admin.menus.theme_classes"}}">{{range $decl.Classes}}<button type="button" class="hm-segmented__btn" aria-pressed="false" data-hm-ins-class="{{.}}">{{.}}</button>{{end}}</div>{{end}}</div>
 </div>
-<details class="hm-menutree__more" data-hm-ins-advanced hidden><summary>Advanced</summary>
+<details class="hm-menutree__more" data-hm-ins-advanced hidden><summary>{{tr $ "admin.menus.advanced"}}</summary>
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "ins-id" "Name" "ins-id" "Label" "HTML id" "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "id")}}
-{{template "hm/field" dict "ID" "ins-title" "Name" "ins-title" "Label" "Title attribute" "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "title")}}
-{{template "hm/field" dict "ID" "ins-aria" "Name" "ins-aria" "Label" "Accessible name" "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "aria")}}
-{{template "hm/field" dict "ID" "ins-rel" "Name" "ins-rel" "Label" "Link relations" "Help" "Any of nofollow, sponsored, ugc and me, separated by commas." "Attrs" (attrmap "autocomplete" "off" "data-hm-ins" "rel")}}
+{{template "hm/field" dict "ID" "ins-id" "Name" "ins-id" "Label" (tr $ "admin.menus.html_id") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "id")}}
+{{template "hm/field" dict "ID" "ins-title" "Name" "ins-title" "Label" (tr $ "admin.menus.title_attr") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "title")}}
+{{template "hm/field" dict "ID" "ins-aria" "Name" "ins-aria" "Label" (tr $ "admin.menus.aria_name") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-ins" "aria")}}
+{{template "hm/field" dict "ID" "ins-rel" "Name" "ins-rel" "Label" (tr $ "admin.menus.rel") "Help" (tr $ "admin.menus.rel_help") "Attrs" (attrmap "autocomplete" "off" "data-hm-ins" "rel")}}
 </div></details>
 <div class="hm-row" data-hm-ins-bulk hidden>
-{{template "hm/button" dict "Label" "Indent" "Size" "sm" "Attrs" (attrmap "data-hm-ins-op" "indent")}}
-{{template "hm/button" dict "Label" "Outdent" "Size" "sm" "Attrs" (attrmap "data-hm-ins-op" "outdent")}}
-{{template "hm/button" dict "Label" "Remove" "Size" "sm" "Variant" "danger-text" "Attrs" (attrmap "data-hm-ins-op" "remove")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.indent") "Size" "sm" "Attrs" (attrmap "data-hm-ins-op" "indent")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.outdent") "Size" "sm" "Attrs" (attrmap "data-hm-ins-op" "outdent")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.remove") "Size" "sm" "Variant" "danger-text" "Attrs" (attrmap "data-hm-ins-op" "remove")}}
 </div>
 <p class="hm-field__error" role="alert" hidden data-hm-ins-server></p>
-<div data-hm-ins-output-wrap hidden><span class="hm-field__label">Output</span><code class="hm-menuinspector__output" data-hm-ins-output></code></div>
+<div data-hm-ins-output-wrap hidden><span class="hm-field__label">{{tr $ "admin.menus.output"}}</span><code class="hm-menuinspector__output" data-hm-ins-output></code></div>
 </div></template>
 <template data-hm-tpl="kinds"><span data-hm-kind="entity">{{icon "file-text"}}</span><span data-hm-kind="custom">{{icon "link"}}</span><span data-hm-kind="archive">{{icon "tag"}}</span><span data-hm-kind="none">{{icon "heading"}}</span></template>
-<template data-hm-tpl="chiptext"><span data-key="nolink">No link</span><span data-key="nopage">No page</span><span data-key="badaddress">Bad address</span></template>
+<template data-hm-tpl="chiptext"><span data-key="nolink">{{tr $ "admin.menus.no_link"}}</span><span data-key="nopage">{{tr $ "admin.menus.chip_no_page"}}</span><span data-key="badaddress">{{tr $ "admin.menus.chip_bad_address"}}</span></template>
 <template data-hm-tpl="chip">{{template "hm/badge" dict "Label" "" "Plain" true}}</template>
 <template data-hm-tpl="problem"><button type="button" class="hm-menueditor__issue" data-hm-issue="warn">{{template "hm/badge" dict "Label" "without a link" "Kind" "warning" "Icon" "alert"}}</button></template>
 <template data-hm-tpl="problem-error"><button type="button" class="hm-menueditor__issue" data-hm-issue="err">{{template "hm/badge" dict "Label" "to fix" "Kind" "danger" "Icon" "alert"}}</button></template>
 <template data-hm-tpl="notice">{{template "hm/callout-start" dict "Kind" "warning"}}{{template "hm/callout-end"}}</template>
 <template data-hm-tpl="dropline"><div class="hm-menutree__dropline" hidden aria-hidden="true"><span class="hm-menutree__droplabel" data-hm-droplabel></span></div></template>
 <template data-hm-tpl="treetools"><div class="hm-menutree__tools hm-row"><span class="hm-menutree__count" role="status" data-hm-count data-one="item" data-other="items"></span>
-<input class="hm-field__control" type="search" id="menu-filter" name="filter" placeholder="Filter" aria-label="Filter items" autocomplete="off" data-hm-filter>
-{{template "hm/button" dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-right" "AriaLabel" "Collapse all" "Attrs" (attrmap "data-hm-collapse-all" "")}}
-{{template "hm/button" dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-down" "AriaLabel" "Expand all" "Attrs" (attrmap "data-hm-expand-all" "")}}
-{{template "hm/button" dict "Variant" "primary" "Size" "sm" "Icon" "plus" "Label" "Add" "Attrs" (attrmap "data-hm-add-open" "" "popovertarget" "menu-add")}}</div></template>
-<template data-hm-tpl="treefoot"><p class="hm-menutree__foot hm-muted">Drag the grip to reorder, or hold Alt and use the arrow keys.</p></template>
-<template data-hm-tpl="add"><div class="hm-popover-panel hm-menuadd" popover id="menu-add" role="dialog" aria-label="Add an item"><div class="hm-popover-panel__body hm-menuadd__body">
-{{template "hm/tabs" dict "Variant" "tablist" "Label" "Add an item" "Items" (list (dict "ID" "add-tab-pages" "Controls" "add-panel-pages" "Label" "Pages" "Active" true) (dict "ID" "add-tab-address" "Controls" "add-panel-address" "Label" "Address") (dict "ID" "add-tab-heading" "Controls" "add-panel-heading" "Label" "Heading") (dict "ID" "add-tab-archive" "Controls" "add-panel-archive" "Label" "Archive"))}}
+<input class="hm-field__control" type="search" id="menu-filter" name="filter" placeholder="{{tr $ "admin.menus.filter"}}" aria-label="{{tr $ "admin.menus.filter_items"}}" autocomplete="off" data-hm-filter>
+{{template "hm/button" dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-right" "AriaLabel" (tr $ "admin.menus.collapse_all") "Attrs" (attrmap "data-hm-collapse-all" "")}}
+{{template "hm/button" dict "Variant" "ghost" "Size" "sm" "IconOnly" true "Icon" "chevron-down" "AriaLabel" (tr $ "admin.menus.expand_all") "Attrs" (attrmap "data-hm-expand-all" "")}}
+{{template "hm/button" dict "Variant" "primary" "Size" "sm" "Icon" "plus" "Label" (tr $ "admin.menus.add") "Attrs" (attrmap "data-hm-add-open" "" "popovertarget" "menu-add")}}</div></template>
+<template data-hm-tpl="treefoot"><p class="hm-menutree__foot hm-muted">{{tr $ "admin.menus.tree_foot"}}</p></template>
+<template data-hm-tpl="add"><div class="hm-popover-panel hm-menuadd" popover id="menu-add" role="dialog" aria-label="{{tr $ "admin.menus.add_an_item"}}"><div class="hm-popover-panel__body hm-menuadd__body">
+{{template "hm/tabs" dict "Variant" "tablist" "Label" (tr $ "admin.menus.add_an_item") "Items" (list (dict "ID" "add-tab-pages" "Controls" "add-panel-pages" "Label" (tr $ "admin.menus.pages") "Active" true) (dict "ID" "add-tab-address" "Controls" "add-panel-address" "Label" (tr $ "admin.menus.address")) (dict "ID" "add-tab-heading" "Controls" "add-panel-heading" "Label" (tr $ "admin.menus.heading")) (dict "ID" "add-tab-archive" "Controls" "add-panel-archive" "Label" (tr $ "admin.menus.kind_archive")))}}
 <div id="add-panel-pages" role="tabpanel" aria-labelledby="add-tab-pages" class="hm-stack">
-<input class="hm-field__control" type="search" id="add-search" name="add_search" aria-label="Search pages" placeholder="Search pages" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="add-pages-list" aria-autocomplete="list" data-hm-add-search data-src="{{adminPath "pick" "entities"}}">
-<ul class="hm-menuadd__list" id="add-pages-list" role="listbox" aria-multiselectable="true" aria-label="Pages" data-hm-add-list></ul>
+<input class="hm-field__control" type="search" id="add-search" name="add_search" aria-label="{{tr $ "admin.menus.search_pages"}}" placeholder="{{tr $ "admin.menus.search_pages"}}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="add-pages-list" aria-autocomplete="list" data-hm-add-search data-src="{{adminPath "pick" "entities"}}">
+<ul class="hm-menuadd__list" id="add-pages-list" role="listbox" aria-multiselectable="true" aria-label="{{tr $ "admin.menus.pages"}}" data-hm-add-list></ul>
 <div class="hm-menuadd__picked" data-hm-add-picked></div>
 <p class="hm-muted" role="status" data-hm-add-status></p>
-{{template "hm/button" dict "Label" "Add selected pages" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "pages" "disabled" "")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.add_selected_pages") "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "pages" "disabled" "")}}
 </div>
 <div id="add-panel-address" role="tabpanel" aria-labelledby="add-tab-address" class="hm-stack" hidden>
-{{template "hm/field" dict "ID" "add-address-label" "Name" "add-address-label" "Label" "Label" "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-add-label" "address")}}
-{{template "hm/field" dict "ID" "add-address-url" "Name" "add-address-url" "Label" "Address" "Help" "A path like /about or a full address." "Attrs" (attrmap "maxlength" "500" "autocomplete" "off" "data-hm-add-url" "")}}
-{{template "hm/button" dict "Label" "Add address" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "address")}}
+{{template "hm/field" dict "ID" "add-address-label" "Name" "add-address-label" "Label" (tr $ "admin.menus.label") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-add-label" "address")}}
+{{template "hm/field" dict "ID" "add-address-url" "Name" "add-address-url" "Label" (tr $ "admin.menus.address") "Help" (tr $ "admin.menus.address_help") "Attrs" (attrmap "maxlength" "500" "autocomplete" "off" "data-hm-add-url" "")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.add_address") "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "address")}}
 </div>
 <div id="add-panel-heading" role="tabpanel" aria-labelledby="add-tab-heading" class="hm-stack" hidden>
-{{template "hm/field" dict "ID" "add-heading-label" "Name" "add-heading-label" "Label" "Label" "Help" "Shown as plain text above a group of links." "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-add-label" "heading")}}
-{{template "hm/button" dict "Label" "Add heading" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "heading")}}
+{{template "hm/field" dict "ID" "add-heading-label" "Name" "add-heading-label" "Label" (tr $ "admin.menus.label") "Help" (tr $ "admin.menus.heading_help") "Attrs" (attrmap "maxlength" "100" "autocomplete" "off" "data-hm-add-label" "heading")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.add_heading") "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "heading")}}
 </div>
 <div id="add-panel-archive" role="tabpanel" aria-labelledby="add-tab-archive" class="hm-stack" hidden>
-{{template "hm/searchselect" dict "ID" "add-archive-term" "V" $ "Name" "add-archive-term" "Label" "Category or tag" "Src" (adminPath "pick" "terms") "Help" "The item links to the archive of this category or tag."}}
-{{template "hm/button" dict "Label" "Add archive" "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "archive")}}
+{{template "hm/searchselect" dict "ID" "add-archive-term" "V" $ "Name" "add-archive-term" "Label" (tr $ "admin.menus.category_or_tag") "Src" (adminPath "pick" "terms") "Help" (tr $ "admin.menus.archive_help")}}
+{{template "hm/button" dict "Label" (tr $ "admin.menus.add_archive") "Variant" "primary" "Attrs" (attrmap "data-hm-add-confirm" "archive")}}
 </div>
 </div></div></template>
 <template data-hm-tpl="add-option"><li class="hm-menuadd__opt" role="option" aria-selected="false"><span class="hm-menuadd__check" aria-hidden="true">{{icon "check"}}</span><span data-hm-add-name></span><span class="hm-menuadd__hint" data-hm-add-hint></span></li></template>
