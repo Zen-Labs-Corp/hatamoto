@@ -67,12 +67,17 @@ func TestBudgetBuilderScreenJS(t *testing.T) {
 				t.Errorf("module %s is imported but not served", spec)
 				return
 			}
+			body, err := f.bytes()
+			if err != nil {
+				t.Errorf("read %s: %v", spec, err)
+				return
+			}
 			var buf bytes.Buffer
 			zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
-			_, _ = zw.Write(f.body)
+			_, _ = zw.Write(body)
 			_ = zw.Close()
 			seen[name] = buf.Len()
-			for _, m := range rx.FindAllSubmatch(f.body, -1) {
+			for _, m := range rx.FindAllSubmatch(body, -1) {
 				visit(string(m[1]))
 			}
 		}

@@ -41,11 +41,17 @@ type pageSet struct {
 	fm   template.FuncMap
 	lru  *execLRU
 	t    *template.Template // guarded by lru.mu
+	// pinned sets stay built once used and are not counted against maxExecSets.
+	pinned bool
 }
 
-// maxExecSets bounds the executable page sets kept alive: each is about 1.5 MiB
-// once escaped, and admin pages are visited rarely.
-const maxExecSets = 4
+// maxExecSets bounds the executable page sets kept alive in the LRU: each is
+// about 2 MiB once escaped, and admin pages are visited rarely. Three keeps a
+// dashboard -> list -> edit cycle hitting; with two, strict LRU misses on every
+// request of such a cycle. The partials and the error pages are pinned instead
+// (pageSet.pinned): they are used from every page, so they would evict the
+// page being worked on, and they stay built once used.
+const maxExecSets = 3
 
 // execLRU tracks the page sets of one Admin that hold an executable copy, most
 // recently used last. Its mutex guards the list and every pageSet.t, so a set
@@ -74,7 +80,9 @@ func (ps *pageSet) tmpl() (*template.Template, error) {
 	ps.lru.mu.Lock()
 	defer ps.lru.mu.Unlock()
 	if ps.t != nil {
-		ps.touch()
+		if !ps.pinned {
+			ps.touch()
+		}
 		return ps.t, nil
 	}
 	t, err := ps.base.Clone()
@@ -92,6 +100,9 @@ func (ps *pageSet) tmpl() (*template.Template, error) {
 		}
 	}
 	ps.t = t.Funcs(ps.fm)
+	if ps.pinned {
+		return ps.t, nil
+	}
 	ps.touch()
 	for len(ps.lru.used) > maxExecSets {
 		ps.lru.used[0].t = nil
@@ -456,12 +467,12 @@ func (a *Admin) build() error {
 	lru := &execLRU{}
 	pages := make(map[string]*pageSet, len(srcs.files))
 	for key, file := range srcs.files {
-		pages[key] = &pageSet{fsys: srcs.fsys, file: file, base: srcs.base, fm: fm, lru: lru}
+		pages[key] = &pageSet{fsys: srcs.fsys, file: file, base: srcs.base, fm: fm, lru: lru, pinned: strings.HasPrefix(key, "errors/")}
 	}
 	a.modulePageSets(pages, srcs, fm, lru)
 	a.mu.Lock()
 	a.assets, a.pages, a.loaded = as, pages, true
-	a.partials = &pageSet{base: srcs.base, fm: fm, lru: lru}
+	a.partials = &pageSet{base: srcs.base, fm: fm, lru: lru, pinned: true}
 	a.mu.Unlock()
 	return nil
 }

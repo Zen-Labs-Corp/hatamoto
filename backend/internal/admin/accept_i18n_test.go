@@ -59,7 +59,7 @@ func TestResetShortPasswordFollowsSiteDefault(t *testing.T) {
 func TestPasswordShortMatchesAuth(t *testing.T) {
 	t.Parallel()
 
-	if got, want := adminEnglish.T(msgAuthPasswordShort, i18n.A("n", "12")), sentence(auth.ErrPasswordShort.Error()); got != want {
+	if got, want := adminEnglish().T(msgAuthPasswordShort, i18n.A("n", "12")), sentence(auth.ErrPasswordShort.Error()); got != want {
 		t.Fatalf("%q != %q", got, want)
 	}
 }

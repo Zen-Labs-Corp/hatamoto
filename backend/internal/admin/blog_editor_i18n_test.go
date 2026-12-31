@@ -390,7 +390,7 @@ func TestBlogEditorJSONFollowsUserLanguage(t *testing.T) {
 			if got := linkSkipText(pl, code); got != P(en) {
 				t.Errorf("linkSkipText(%q) = %q, want %q", code, got, P(en))
 			}
-			if got := linkSkipText(adminEnglish, code); got != en {
+			if got := linkSkipText(adminEnglish(), code); got != en {
 				t.Errorf("English linkSkipText(%q) = %q", code, got)
 			}
 		}

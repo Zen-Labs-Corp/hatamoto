@@ -77,7 +77,7 @@ func TestTwoFactorGateFlashFollowsUserLanguage(t *testing.T) {
 func TestPasskeyAddedTextKeepsQuoting(t *testing.T) {
 	t.Parallel()
 
-	got := adminEnglish.T(msgSecPasskeyAdded, i18n.A("name", strconv.Quote("My key")))
+	got := adminEnglish().T(msgSecPasskeyAdded, i18n.A("name", strconv.Quote("My key")))
 	if want := fmt.Sprintf("Passkey %q added.", "My key"); got != want {
 		t.Fatalf("%q != %q", got, want)
 	}

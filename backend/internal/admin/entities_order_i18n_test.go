@@ -155,10 +155,10 @@ func TestOrderStatusFollowsUserLanguage(t *testing.T) {
 		row = row[:strings.Index(row, "</tr>")]
 		wantAt(t, row, `<td data-label="`+i18ntest.Pseudo("Status")+`">`, st, `</td>`)
 	}
-	if got := orderStatusText(adminEnglish, "published"); got != "published" {
+	if got := orderStatusText(adminEnglish(), "published"); got != "published" {
 		t.Errorf("English status = %q, want it lower case as before", got)
 	}
-	if got := orderStatusText(adminEnglish, "unlisted"); got != "unlisted" {
+	if got := orderStatusText(adminEnglish(), "unlisted"); got != "unlisted" {
 		t.Errorf("unknown status = %q, want it passed through", got)
 	}
 }

@@ -37,7 +37,7 @@ func wantScriptStrings(t *testing.T, got map[string]string, ids ...string) {
 	t.Helper()
 	want := make(map[string]string, len(ids))
 	for _, id := range ids {
-		want[id] = i18ntest.Pseudo(adminEnglish.T(id))
+		want[id] = i18ntest.Pseudo(adminEnglish().T(id))
 		if e, ok := i18n.Admin().Lookup(id); ok && e.Plural["one"] != "" {
 			want[i18n.Key(id, "one")] = i18ntest.Pseudo(e.Plural["one"])
 		}

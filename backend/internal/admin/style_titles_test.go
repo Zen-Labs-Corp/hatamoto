@@ -32,13 +32,13 @@ func TestDiffLabelsNameEveryStyleKey(t *testing.T) {
 	t.Parallel()
 
 	for _, e := range builder.StyleSpecTable() {
-		got := fieldDetails(adminEnglish, builder.NodeChange{Styles: []builder.FieldChange{{Key: e.Key, BP: "sm", Kind: builder.DiffAdded, New: "x"}}})
+		got := fieldDetails(adminEnglish(), builder.NodeChange{Styles: []builder.FieldChange{{Key: e.Key, BP: "sm", Kind: builder.DiffAdded, New: "x"}}})
 		want := "style " + styleKeyTitles[e.Key] + " (Phone): set to “x”"
 		if len(got) != 1 || got[0] != want {
 			t.Errorf("%s: %q, want %q", e.Key, got, want)
 		}
 	}
-	got := fieldDetails(adminEnglish, builder.NodeChange{
+	got := fieldDetails(adminEnglish(), builder.NodeChange{
 		Styles: []builder.FieldChange{{Key: "ml", BP: "sm", Kind: builder.DiffAdded, New: "auto"}, {Key: "pt", BP: "base", Kind: builder.DiffChanged, Old: "space-1", New: "space-2"}, {Key: "gone", BP: "md", Kind: builder.DiffRemoved, Old: "1"}},
 		Props:  []builder.FieldChange{{Key: "text", Kind: builder.DiffChanged, Old: "a", New: "b"}},
 	})
@@ -151,7 +151,7 @@ func TestBreakpointTitleNamesStates(t *testing.T) {
 			t.Errorf("breakpointTitle(%q) = %q, want %q", k, got, want)
 		}
 	}
-	got := fieldDetails(adminEnglish, builder.NodeChange{Styles: []builder.FieldChange{{Key: "shadow", BP: "md:hover", Kind: builder.DiffAdded, New: "lg"}}})
+	got := fieldDetails(adminEnglish(), builder.NodeChange{Styles: []builder.FieldChange{{Key: "shadow", BP: "md:hover", Kind: builder.DiffAdded, New: "lg"}}})
 	if len(got) != 1 || got[0] != "style Shadow (Hover, Tablet): set to “lg”" {
 		t.Errorf("details = %q", got)
 	}

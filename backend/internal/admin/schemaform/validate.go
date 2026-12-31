@@ -5,12 +5,14 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 )
 
-var validator = entity.NewValidator()
+// validator is built on first use: compiling its schema compiler is not free.
+var validator = sync.OnceValue(entity.NewValidator)
 
 var quoted = regexp.MustCompile(`'([^']+)'|"([^"]+)"`)
 
@@ -19,7 +21,7 @@ var quoted = regexp.MustCompile(`'([^']+)'|"([^"]+)"`)
 // English). A schema or document
 // failure that cannot be tied to a field lands under the "" key.
 func Validate(l i18n.Localizer, schema, attrs jsontext.Value) Errors {
-	res := validator.ValidateWithDetails(schema, attrs)
+	res := validator().ValidateWithDetails(schema, attrs)
 	if res.Valid {
 		return nil
 	}

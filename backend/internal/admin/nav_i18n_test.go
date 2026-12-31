@@ -9,10 +9,10 @@ import (
 
 func TestDefaultNavEnglishMatchesCatalog(t *testing.T) {
 	for _, it := range defaultNav("/admin").all() {
-		if it.LabelID != "" && adminEnglish.T(it.LabelID) != it.Label {
+		if it.LabelID != "" && adminEnglish().T(it.LabelID) != it.Label {
 			t.Errorf("%s: label %q != catalog", it.ID, it.Label)
 		}
-		if it.GroupID != "" && adminEnglish.T(it.GroupID) != it.Group {
+		if it.GroupID != "" && adminEnglish().T(it.GroupID) != it.Group {
 			t.Errorf("%s: group %q != catalog", it.ID, it.Group)
 		}
 	}

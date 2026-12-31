@@ -23,7 +23,7 @@ func TestOpIDCoversEveryOp(t *testing.T) {
 		builder.DiffChanged: "Changed", "": "Changed", "unknown": "Changed",
 	} {
 		id := opID(op)
-		if got := adminEnglish.T(id); got == id || got != want {
+		if got := adminEnglish().T(id); got == id || got != want {
 			t.Errorf("opID(%q) = %q reads %q, want %q", op, id, got, want)
 		}
 	}

@@ -86,7 +86,7 @@ func TestStorageBarSplitsBytesByType(t *testing.T) {
 		{MimeType: "application/pdf", FileSize: 2 << 20}, {MimeType: "video/mp4", FileSize: 4 << 20}, {MimeType: "text/plain", FileSize: 100},
 	}
 	got := map[string]float64{}
-	for _, s := range storageBar(adminEnglish, items).Segments {
+	for _, s := range storageBar(adminEnglish(), items).Segments {
 		got[s.Label] = s.N
 	}
 	want := map[string]float64{"Images": 4 << 20, "Documents": 2 << 20, "Video": 4 << 20, "Other": 100}

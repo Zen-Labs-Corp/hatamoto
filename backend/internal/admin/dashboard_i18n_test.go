@@ -137,7 +137,7 @@ func TestGardenMarkStoresEnglishTitle(t *testing.T) {
 		}
 		return out
 	}
-	en, ps := identity(adminEnglish), identity(pseudo)
+	en, ps := identity(adminEnglish()), identity(pseudo)
 	if len(en) == 0 || !maps.Equal(en, ps) {
 		t.Errorf("keys and fingerprints moved with the language:\nen %v\npseudo %v", en, ps)
 	}
@@ -157,7 +157,7 @@ func TestDashboardKoanFollowsUserLanguage(t *testing.T) {
 	body := g.do("GET", "/admin", "owner-token", nil, nil).Body.String()
 	wantAll(t, body, "Nothing to tend")
 	if !slices.ContainsFunc(gardenKoans, func(id string) bool {
-		return strings.Contains(body, template.HTMLEscapeString(i18ntest.Pseudo(adminEnglish.T(id))))
+		return strings.Contains(body, template.HTMLEscapeString(i18ntest.Pseudo(adminEnglish().T(id))))
 	}) {
 		t.Errorf("no pseudo koan in:\n%s", firstLines(body, 14))
 	}

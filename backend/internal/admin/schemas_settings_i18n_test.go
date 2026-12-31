@@ -130,7 +130,7 @@ func TestSettingsAndPatternMessagesKeepEnglish(t *testing.T) {
 	}
 	for _, in := range []string{"x", "/", "/a//{slug}", "/a{b}/{slug}", "/{year}/{year}/{slug}", "/{slug}/a", "/{slug}/{path}", "/{parent}/{path}", "/x/{year}"} {
 		_, err := urlpattern.Parse(in)
-		if got, want := patternMessage(adminEnglish, err), today(err); got != want {
+		if got, want := patternMessage(adminEnglish(), err), today(err); got != want {
 			t.Errorf("pattern %q: %q, want %q", in, got, want)
 		}
 	}
@@ -147,7 +147,7 @@ func TestSettingsAndPatternMessagesKeepEnglish(t *testing.T) {
 			t.Errorf("%s: no error", raw)
 			continue
 		}
-		if got, want := settingsMessage(adminEnglish, err), today(err); got != want {
+		if got, want := settingsMessage(adminEnglish(), err), today(err); got != want {
 			t.Errorf("%s: %q, want %q", raw, got, want)
 		}
 	}
@@ -156,7 +156,7 @@ func TestSettingsAndPatternMessagesKeepEnglish(t *testing.T) {
 		entity.ValidateEditorSetting(entity.PersonSchemaSlug, withContent, jsontext.Value(`{"editor":"post"}`)),
 		entity.ValidateEditorSetting("guide", jsontext.Value(`{}`), jsontext.Value(`{"editor":"post"}`)),
 	} {
-		if got, want := settingsMessage(adminEnglish, err), today(err); got != want {
+		if got, want := settingsMessage(adminEnglish(), err), today(err); got != want {
 			t.Errorf("editor: %q, want %q", got, want)
 		}
 	}
@@ -165,7 +165,7 @@ func TestSettingsAndPatternMessagesKeepEnglish(t *testing.T) {
 		`{"feed":true}`:                      "Set an archive address before turning on the feed.",
 		`{"archive_path":"/i","feed":"yes"}`: "Turn the feed on or off.",
 	} {
-		if got := settingsMessage(adminEnglish, entity.ValidateSchemaSettingsForWrite(jsontext.Value(raw))); got != want {
+		if got := settingsMessage(adminEnglish(), entity.ValidateSchemaSettingsForWrite(jsontext.Value(raw))); got != want {
 			t.Errorf("%s: %q, want %q", raw, got, want)
 		}
 	}

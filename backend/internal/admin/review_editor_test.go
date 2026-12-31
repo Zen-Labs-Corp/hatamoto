@@ -245,10 +245,10 @@ func TestEntityErrorText(t *testing.T) {
 		&entity.NotAllowedError{Action: authz.ActionEntityReviewRequest}:  "you cannot send this entry for review.",
 		&entity.NotAllowedError{Action: authz.Action("other")}:            "you cannot make this change.",
 	} {
-		if got := entityErrorText(adminEnglish, err); got != want {
+		if got := entityErrorText(adminEnglish(), err); got != want {
 			t.Errorf("entityErrorText(%v) = %q, want %q", err, got, want)
 		}
-		if got := notAllowedSentence(adminEnglish, err); errors.Is(err, entity.ErrNotAllowed) && got != sentence(err.Error()) {
+		if got := notAllowedSentence(adminEnglish(), err); errors.Is(err, entity.ErrNotAllowed) && got != sentence(err.Error()) {
 			t.Errorf("notAllowedSentence(%v) = %q, want %q", err, got, sentence(err.Error()))
 		}
 	}

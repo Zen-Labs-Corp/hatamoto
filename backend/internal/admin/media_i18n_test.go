@@ -356,7 +356,7 @@ func TestUploadErrorTextPack(t *testing.T) {
 		if want := pl.T(tc.id, tc.args...); got != want {
 			t.Errorf("%s: %q, want %q", tc.what, got, want)
 		}
-		if en := uploadErrorText(adminEnglish, "a.png", tc.err, 10); got == en {
+		if en := uploadErrorText(adminEnglish(), "a.png", tc.err, 10); got == en {
 			t.Errorf("%s: the pack text equals English %q", tc.what, en)
 		}
 	}

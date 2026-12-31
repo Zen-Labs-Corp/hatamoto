@@ -65,7 +65,7 @@ type impactView struct {
 
 func (v *impactView) loc() i18n.Localizer {
 	if v.l.IsZero() {
-		return adminEnglish
+		return adminEnglish()
 	}
 	return v.l
 }

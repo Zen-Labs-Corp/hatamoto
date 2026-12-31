@@ -225,11 +225,15 @@ func newRichTextPolicy(iframeSrc *regexp.Regexp) *bluemonday.Policy {
 	return p
 }
 
-// anchorIDRE is built on first use: the bounded repeat of a Unicode class
-// compiles to a program of several MiB, which every process would otherwise
-// hold from start-up even though most never sanitise an anchor.
+// anchorIDRE is built on first use. The bounded repeat of a Unicode class is
+// what makes it big: Go keeps a second, "one-pass" copy of the program for a
+// pattern that has a single way to match, and for this class that copy was
+// about 3 MiB. The last character is therefore a separate optional class: the
+// two repeats can both take the same character, so the pattern is not one-pass
+// and only the small program is kept. It accepts the same strings as
+// ^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,127}$ (TestAnchorIDPattern).
 var anchorIDRE = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,127}$`)
+	return regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:-]{0,126}[\p{L}\p{M}\p{N}_.:-]?$`)
 })
 
 // richColourRE matches the colour values rich text keeps in a style attribute

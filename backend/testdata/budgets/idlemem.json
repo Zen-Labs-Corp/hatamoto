@@ -1,10 +1,10 @@
 {
   "metrics": {
     "idle_pss_bytes": {
-      "value": 128974848,
+      "value": 116830208,
       "unit": "bytes",
       "tol_pct": 30,
-      "cap": 143654912
+      "cap": 125829120
     }
   },
   "history": [
@@ -22,6 +22,10 @@
     },
     {
       "reason": "idle memory: the admin catalog grew to about 10k strings (parsed at start, +1 MiB of heap), the WordPress importer and other merged features add code and tables; the anchor id regexp is now built on first use (-4 MiB). Measured 120-126 MiB against 111-118 MiB on v1.5.11",
+      "date": "2026-12-31"
+    },
+    {
+      "reason": "idle memory: the anchor id pattern is no longer one-pass (-3 MiB), the admin assets are read from the binary when served instead of copied to the heap, the admin keeps three executable page sets instead of four (the partials and error pages are pinned outside that count), and the API key route patterns (59), the admin catalog and the form validator are built on first use; the server process still builds the catalog and the English localizer at boot, so those two save nothing there. Measured 98-111 MiB over repeated runs, median 111.4 MiB (two sets: 108.7 MiB; three keep a dashboard, list, edit cycle hitting), the cap is back at 120 MiB",
       "date": "2026-12-31"
     }
   ]

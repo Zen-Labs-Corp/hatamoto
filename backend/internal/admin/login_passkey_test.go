@@ -103,7 +103,7 @@ func TestPasskeyRefusedAssertionIsGeneric401(t *testing.T) {
 	if rec.Code != 401 || cookieNamed(rec, "hatamoto_session") != nil {
 		t.Fatalf("refused assertion: %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
+	if !strings.Contains(rec.Body.String(), adminEnglish().T(msgSudoFailed)) {
 		t.Errorf("body: %s", rec.Body)
 	}
 }
@@ -192,7 +192,7 @@ func TestPasskeyRefusedSessionIsGeneric401(t *testing.T) {
 	for _, err := range []error{auth.ErrInvalidCredentials, auth.ErrAccountLocked} {
 		g.auth.verifiedErr = err
 		rec := g.passkeySignIn("", `{"id":"ok"}`)
-		if rec.Code != 401 || cookieNamed(rec, "hatamoto_session") != nil || !strings.Contains(rec.Body.String(), adminEnglish.T(msgSudoFailed)) {
+		if rec.Code != 401 || cookieNamed(rec, "hatamoto_session") != nil || !strings.Contains(rec.Body.String(), adminEnglish().T(msgSudoFailed)) {
 			t.Fatalf("%v: %d %s", err, rec.Code, rec.Body)
 		}
 	}

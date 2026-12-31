@@ -44,7 +44,7 @@ func healthOf(t *testing.T, g *rig) (map[string]healthItem, string) {
 	if len(checks) == 0 {
 		return items, ""
 	}
-	groups, ok := healthGroupsOf(adminEnglish, checks)
+	groups, ok := healthGroupsOf(adminEnglish(), checks)
 	for _, grp := range groups {
 		for _, it := range grp.Items {
 			items[it.Label] = it

@@ -95,7 +95,7 @@ type healthCheck struct {
 
 // set grades the check and words its value: English into Value, say kept for display.
 func (c *healthCheck) set(level string, say func(l i18n.Localizer) string) {
-	c.Level, c.say, c.Value = level, say, say(adminEnglish)
+	c.Level, c.say, c.Value = level, say, say(adminEnglish())
 }
 
 // shown is the value in l's language.

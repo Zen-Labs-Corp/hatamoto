@@ -13,7 +13,7 @@ func TestSchemaSettingsFormKeepsTheCrumbLabel(t *testing.T) {
 	t.Parallel()
 
 	f := schemaSettingsForm{URLPattern: "/team/{slug}", ArchivePath: "/team", ArchiveCrumbLabel: "Team"}
-	raw, errs := f.settingsJSON(adminEnglish, nil)
+	raw, errs := f.settingsJSON(adminEnglish(), nil)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -26,7 +26,7 @@ func TestSchemaSettingsFormKeepsTheCrumbLabel(t *testing.T) {
 	}
 	// Emptying the field removes the key.
 	f.ArchiveCrumbLabel = ""
-	raw, _ = f.settingsJSON(adminEnglish, raw)
+	raw, _ = f.settingsJSON(adminEnglish(), raw)
 	m = nil
 	_ = jsonx.Unmarshal(raw, &m)
 	if _, has := m["archive_crumb_label"]; has {
@@ -38,7 +38,7 @@ func TestSchemaSettingsFormEditorRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	base := jsontext.Value(`{"overrides":[{"attribute":"format","equals":"report","url_pattern":"/r/{slug}"}]}`)
-	raw, errs := schemaSettingsForm{Editor: "post"}.settingsJSON(adminEnglish, base)
+	raw, errs := schemaSettingsForm{Editor: "post"}.settingsJSON(adminEnglish(), base)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -50,7 +50,7 @@ func TestSchemaSettingsFormEditorRoundTrip(t *testing.T) {
 		t.Errorf("form reads %q back", got)
 	}
 	// Choosing Form removes the key and keeps the rest.
-	raw, errs = schemaSettingsForm{}.settingsJSON(adminEnglish, raw)
+	raw, errs = schemaSettingsForm{}.settingsJSON(adminEnglish(), raw)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -59,7 +59,7 @@ func TestSchemaSettingsFormEditorRoundTrip(t *testing.T) {
 	if _, has := m["editor"]; has || m["overrides"] == nil {
 		t.Errorf("settings after Form = %s", raw)
 	}
-	if _, errs = (schemaSettingsForm{Editor: "tiptap"}).settingsJSON(adminEnglish, nil); errs["editor"] == "" {
+	if _, errs = (schemaSettingsForm{Editor: "tiptap"}).settingsJSON(adminEnglish(), nil); errs["editor"] == "" {
 		t.Errorf("a bad editor value is accepted: %v", errs)
 	}
 }
@@ -78,7 +78,7 @@ func TestSchemaSettingsFormLocaleNeutralRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	base := jsontext.Value(`{"x_custom":1}`)
-	raw, errs := schemaSettingsForm{LocaleNeutral: true}.settingsJSON(adminEnglish, base)
+	raw, errs := schemaSettingsForm{LocaleNeutral: true}.settingsJSON(adminEnglish(), base)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -89,7 +89,7 @@ func TestSchemaSettingsFormLocaleNeutralRoundTrip(t *testing.T) {
 	if !settingsFormFrom(raw).LocaleNeutral {
 		t.Errorf("form does not read the switch back")
 	}
-	raw, errs = schemaSettingsForm{}.settingsJSON(adminEnglish, raw)
+	raw, errs = schemaSettingsForm{}.settingsJSON(adminEnglish(), raw)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -122,7 +122,7 @@ func TestSchemaSettingsFormFeedRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	base := jsontext.Value(`{"x_custom":1}`)
-	raw, errs := schemaSettingsForm{ArchivePath: "/changelog", Feed: true}.settingsJSON(adminEnglish, base)
+	raw, errs := schemaSettingsForm{ArchivePath: "/changelog", Feed: true}.settingsJSON(adminEnglish(), base)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -133,7 +133,7 @@ func TestSchemaSettingsFormFeedRoundTrip(t *testing.T) {
 	if !settingsFormFrom(raw).Feed {
 		t.Errorf("form does not read the checkbox back")
 	}
-	raw, errs = schemaSettingsForm{ArchivePath: "/changelog"}.settingsJSON(adminEnglish, raw)
+	raw, errs = schemaSettingsForm{ArchivePath: "/changelog"}.settingsJSON(adminEnglish(), raw)
 	if len(errs) != 0 {
 		t.Fatalf("errors: %v", errs)
 	}
@@ -147,7 +147,7 @@ func TestSchemaSettingsFormFeedRoundTrip(t *testing.T) {
 func TestSchemaSettingsFormFeedNeedsArchive(t *testing.T) {
 	t.Parallel()
 
-	_, errs := schemaSettingsForm{Feed: true}.settingsJSON(adminEnglish, jsontext.Value(`{}`))
+	_, errs := schemaSettingsForm{Feed: true}.settingsJSON(adminEnglish(), jsontext.Value(`{}`))
 	if errs["feed"] == "" || errs["url_pattern"] != "" {
 		t.Fatalf("errors = %v", errs)
 	}
@@ -169,12 +169,12 @@ func TestSchemaSettingsFormFeedHelp(t *testing.T) {
 		"/changelog/":  "Served at /changelog/feed.xml and /changelog/atom.xml.",
 		" /changelog ": "Served at /changelog/feed.xml and /changelog/atom.xml.",
 	} {
-		if got := (schemaSettingsForm{ArchivePath: archive}).feedHelp(adminEnglish); got != want {
+		if got := (schemaSettingsForm{ArchivePath: archive}).feedHelp(adminEnglish()); got != want {
 			t.Errorf("FeedHelp(%q) = %q, want %q", archive, got, want)
 		}
 	}
 	for _, archive := range []string{"", "/", "  "} {
-		got := schemaSettingsForm{ArchivePath: archive}.feedHelp(adminEnglish)
+		got := schemaSettingsForm{ArchivePath: archive}.feedHelp(adminEnglish())
 		if !strings.HasPrefix(got, "Set an archive address first.") || strings.ContainsAny(got, "<>") {
 			t.Errorf("FeedHelp(%q) = %q, want a plain sentence without a placeholder", archive, got)
 		}
@@ -234,7 +234,7 @@ func TestSettingsMessageFeed(t *testing.T) {
 		{entity.SettingsError{Field: "feed", Code: entity.SettingsFeedClashArchive, Msg: "settings.feed: the Blog archive already answers at /blog/feed.xml",
 			Args: map[string]string{"name": "Blog", "path": "/blog/feed.xml"}}, "The Blog archive already answers at /blog/feed.xml."},
 	} {
-		if got := settingsMessage(adminEnglish, &c.err); got != c.want {
+		if got := settingsMessage(adminEnglish(), &c.err); got != c.want {
 			t.Errorf("settingsMessage(%q) = %q, want %q", c.err.Msg, got, c.want)
 		}
 	}

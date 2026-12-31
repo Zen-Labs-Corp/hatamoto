@@ -62,11 +62,11 @@ func TestAdminUploadAVByKind(t *testing.T) {
 
 func TestAdminUploadErrorTextUsesKindLimit(t *testing.T) {
 	t.Parallel()
-	got := uploadErrorText(adminEnglish, "a.mp3", &media.FileTooLargeError{LimitMB: 300}, 10)
+	got := uploadErrorText(adminEnglish(), "a.mp3", &media.FileTooLargeError{LimitMB: 300}, 10)
 	if !strings.Contains(got, "the limit is 300 MB") {
 		t.Errorf("text = %q", got)
 	}
-	if got := uploadErrorText(adminEnglish, "a.jpg", media.ErrFileTooLarge, 10); !strings.Contains(got, "the limit is 10 MB") {
+	if got := uploadErrorText(adminEnglish(), "a.jpg", media.ErrFileTooLarge, 10); !strings.Contains(got, "the limit is 10 MB") {
 		t.Errorf("fallback text = %q", got)
 	}
 }

@@ -52,7 +52,11 @@ func TestImportmapIntegrityCoversEveryModule(t *testing.T) {
 			t.Errorf("no integrity for %s", u)
 			continue
 		}
-		body := as.files[strings.TrimPrefix(u, "/admin/_/")].body
+		body, err := as.files[strings.TrimPrefix(u, "/admin/_/")].bytes()
+		if err != nil {
+			t.Errorf("read %s: %v", u, err)
+			continue
+		}
 		if sri != sriOf(body) {
 			t.Errorf("integrity of %s does not match its bytes", u)
 		}

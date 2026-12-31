@@ -63,7 +63,7 @@ type gardenText struct{ Title, Detail, Source, Action, PostLabel string }
 
 // worded fills the English fields from say and keeps say for localize.
 func (it gardenItem) worded(say func(l i18n.Localizer) gardenText) gardenItem {
-	t := say(adminEnglish)
+	t := say(adminEnglish())
 	it.Title, it.Detail, it.Source, it.Action, it.PostLabel = t.Title, t.Detail, t.Source, t.Action, t.PostLabel
 	it.say = say
 	return it

@@ -313,7 +313,7 @@ func TestTwoStepWhileSignedInChecksTheCode(t *testing.T) {
 	}
 
 	p := g.password(t)
-	if rec := submit(p, "000000", true); rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthCodeFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
+	if rec := submit(p, "000000", true); rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthCodeFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
 		t.Fatalf("wrong code while signed in: %d", rec.Code)
 	}
 	// The pre-session token is worth nothing without its cookie.
@@ -373,7 +373,7 @@ func TestTwoStepWrongCodesLockAndStayNeutral(t *testing.T) {
 	var wrong string
 	for i := 0; i < 3; i++ {
 		rec := g.second(p, "000000", nil)
-		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthCodeFailed)) {
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthCodeFailed)) {
 			t.Fatalf("wrong code %d: %d", i, rec.Code)
 		}
 		wrong = rec.Body.String()

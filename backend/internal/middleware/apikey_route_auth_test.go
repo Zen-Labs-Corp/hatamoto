@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1010,5 +1011,15 @@ func TestEditorCreatedAllKeyIsRefused(t *testing.T) {
 	}
 	if rec := do(h.handler, "GET", "/api/v1/entities", "all"); rec.Code != http.StatusOK {
 		t.Errorf("editor-created * key on entities: got %d want 200", rec.Code)
+	}
+}
+
+// TestKeyRoutePatternsCompile checks every allow-list pattern is valid: they
+// compile on first use, so a typo would otherwise surface in a request.
+func TestKeyRoutePatternsCompile(t *testing.T) {
+	for _, kr := range keyRoutes {
+		if _, err := regexp.Compile(kr.re.String()); err != nil {
+			t.Errorf("%s %s: %v", kr.method, kr.re, err)
+		}
 	}
 }

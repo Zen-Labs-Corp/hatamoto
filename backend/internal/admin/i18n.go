@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
@@ -15,8 +16,10 @@ import (
 )
 
 // adminEnglish serves built-in English admin text: views that never resolved a
-// language (no AdminLanguages dep, tests) fall back to it.
-var adminEnglish = i18n.NewResolver(i18n.Admin(), nil).For("en")
+// language (no AdminLanguages dep, tests) fall back to it. It is built on
+// first use, which saves nothing in the server process (building the admin
+// calls it for the default nav); only processes that never build one skip it.
+var adminEnglish = sync.OnceValue(func() i18n.Localizer { return i18n.NewResolver(i18n.Admin(), nil).For("en") })
 
 // adminLocalizer resolves the admin language of a request: the signed-in
 // user's own choice, then the site's admin default, then English. Sign-in
@@ -33,7 +36,7 @@ func (a *Admin) adminLocalizer(ctx context.Context, cfg *siteconfig.Config, u *C
 // site default).
 func (a *Admin) adminLocalizerFor(ctx context.Context, cfg *siteconfig.Config, pref string) i18n.Localizer {
 	if a.deps.AdminLanguages == nil {
-		return adminEnglish
+		return adminEnglish()
 	}
 	var def string
 	if cfg != nil {
@@ -42,13 +45,13 @@ func (a *Admin) adminLocalizerFor(ctx context.Context, cfg *siteconfig.Config, p
 	if l := a.deps.AdminLanguages.AdminLocalizer(ctx, pref, def); !l.IsZero() {
 		return l
 	}
-	return adminEnglish
+	return adminEnglish()
 }
 
 // localizerWith resolves pref, then the site default, then English, for r.
 func (a *Admin) localizerWith(r *http.Request, pref string) i18n.Localizer {
 	if a.deps.AdminLanguages == nil {
-		return adminEnglish
+		return adminEnglish()
 	}
 	var cfg *siteconfig.Config
 	if a.deps.Site != nil {
@@ -72,7 +75,7 @@ func (a *Admin) requestLocalizer(r *http.Request) i18n.Localizer {
 // ctxLocalizer is requestLocalizer for code that holds only the request context.
 func (a *Admin) ctxLocalizer(ctx context.Context) i18n.Localizer {
 	if a.deps.AdminLanguages == nil {
-		return adminEnglish
+		return adminEnglish()
 	}
 	var cfg *siteconfig.Config
 	if a.deps.Site != nil {
@@ -126,7 +129,7 @@ func (a *Admin) contentDir(r *http.Request, locale string) string {
 
 func (v *View) localizer() i18n.Localizer {
 	if v == nil || v.loc.IsZero() {
-		return adminEnglish
+		return adminEnglish()
 	}
 	return v.loc
 }
@@ -150,7 +153,7 @@ func adminTr(v any, id string, args ...any) string {
 // included, is a string that html/template escapes. It takes no arguments.
 func adminTrText(v any, id string) any {
 	s := adminLocalizerOf(v).T(id)
-	return trustedEnglish(s, adminEnglish.T(id))
+	return trustedEnglish(s, adminEnglish().T(id))
 }
 
 // trustedEnglish returns s as template.HTML when it is exactly the built-in
@@ -201,13 +204,13 @@ func adminLocalizerOf(v any) i18n.Localizer {
 			return l
 		}
 	}
-	return adminEnglish
+	return adminEnglish()
 }
 
 // orEnglish is l, or English when l is zero.
 func orEnglish(l i18n.Localizer) i18n.Localizer {
 	if l.IsZero() {
-		return adminEnglish
+		return adminEnglish()
 	}
 	return l
 }
