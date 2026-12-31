@@ -287,9 +287,15 @@ type Manager struct {
 	// filterKeep tracks the one-time keep of entity filters (see grandfather.go).
 	filterKeep entityFilterKeep
 	loaded     map[string]loadedPlugin
-	theme      appliedTheme
-	preview    map[string]previewEntry
-	asOf       asOfCache // as-of engines (asof_cache.go)
+	// watch holds the plugins updated recently, for automatic rollback.
+	watch updateWatch
+	// autoRolled is the outcome of the automatic rollbacks Install may report; guarded by mu.
+	autoRolled map[string]*AutoRollback
+	// fireHookRollback replaces hookFailureRollback in tests.
+	fireHookRollback func(plugin string, e watchEntry)
+	theme            appliedTheme
+	preview          map[string]previewEntry
+	asOf             asOfCache // as-of engines (asof_cache.go)
 	// blocked maps kind/name to why an installed package is not loaded (dev
 	// package in production, signer no longer trusted); rebuilt on reconcile.
 	blocked map[string]string
@@ -382,6 +388,9 @@ type Installed struct {
 	Version string
 	Updated bool               // an older version was replaced
 	Status  *pluginhost.Status // plugins, when a runtime is attached
+	// RolledBack is set when the update did not come up (or failed its
+	// migration) and was rolled back on its own: Version is not live.
+	RolledBack *AutoRollback
 }
 
 // Install parses, verifies and stores a package and, with a runtime or engine
@@ -585,6 +594,10 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 	}); err != nil {
 		return nil, err
 	}
+	delete(m.autoRolled, p.Name)
+	if updating && p.Kind == KindPlugin && prev.SHA256 != newSHA {
+		m.arm(p.Name, newSHA, prev.SHA256, m.clock())
+	}
 	if grants != nil && m.Grants != nil {
 		if err := m.Grants.Set(ctx, p.Name, grants); err != nil { // refreshes the in-memory copy
 			m.Logger.Error("packages: grants saved but not applied; they apply at the next restart", "plugin", p.Name, "error", err)
@@ -606,6 +619,10 @@ func (m *Manager) Install(ctx context.Context, raw []byte, req InstallRequest) (
 		}
 	}
 	out := &Installed{Kind: p.Kind, Name: p.Name, Version: p.Version, Updated: updating}
+	if p.Kind == KindPlugin {
+		out.RolledBack = m.autoRolled[p.Name]
+		delete(m.autoRolled, p.Name)
+	}
 	if p.Kind == KindPlugin && m.Plugins != nil {
 		for _, st := range m.Plugins.Statuses() {
 			if st.Name == p.Name {
@@ -1162,6 +1179,7 @@ func (m *Manager) Uninstall(ctx context.Context, kind Kind, name string, opts Un
 		m.Audit(ctx, "package.uninstall", string(KindLanguagePack)+":"+name, detail)
 		return nil
 	}
+	m.disarm(name)
 	nwidgets, ntags := m.widgetCount(name), tagPackCount(name)
 	if err := m.store.SetState(ctx, kind, name, StateUninstalling); err != nil {
 		return err
@@ -1917,8 +1935,18 @@ func (m *Manager) reconcile(ctx context.Context) {
 	m.markBlocked(ctx, rows)
 	m.refreshOrigins(rows)
 	changed := false
+	var newly []string
 	if m.Plugins != nil {
+		before := make(map[string]string, len(m.loaded))
+		for name, l := range m.loaded {
+			before[name] = l.sha
+		}
 		changed = m.reconcilePlugins(ctx, rows)
+		for name, l := range m.loaded {
+			if sha, ok := before[name]; (!ok || sha != l.sha) && !l.pinned {
+				newly = append(newly, name)
+			}
+		}
 	}
 	changed = m.reconcileWidgets(ctx, rows) || changed
 	changed = m.reconcileTagPacks(ctx, rows) || changed
@@ -1934,6 +1962,12 @@ func (m *Manager) reconcile(ctx context.Context) {
 	if changed {
 		m.refreshTemplates()
 		m.changed(ctx)
+	}
+	// Last, because a rollback reconciles again.
+	if len(newly) > 0 {
+		slices.Sort(newly)
+		m.armPending(ctx, newly)
+		m.checkLoadFailures(ctx, newly)
 	}
 }
 

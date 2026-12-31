@@ -202,6 +202,7 @@ func (m *Manager) RollbackPlugin(ctx context.Context, name, sha string, o Plugin
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.disarm(name)
 	// The index gate ran before the lock and must not run again here (see Rollback).
 	return m.rollbackPluginLocked(ctx, live, p, vr, pluginRollback{allowNoSnapshot: o.AllowNoSnapshot})
 }
