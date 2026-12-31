@@ -637,8 +637,8 @@ func TestOutlineKindNamesMirrorJS(t *testing.T) {
 		t.Fatalf("kindnames.js has %v, Go has %v", got, builderKindNames)
 	}
 	for k, v := range builderKindNames {
-		if got[k] != v {
-			t.Errorf("%s: js %q, go %q", k, got[k], v)
+		if en := adminEnglish.T(v); got[k] != en {
+			t.Errorf("%s: js %q, go %q", k, got[k], en)
 		}
 	}
 }
@@ -648,7 +648,7 @@ func TestOutlineSaysPlainKindNames(t *testing.T) {
 
 	info := map[string]builder.KindInfo{"tabs": {Kind: "tabs", Label: "Tabs"}}
 	for kind, want := range map[string]string{"richtext": "Rich text", "accorditem": "Accordion item", "tabpanel": "Tab panel", "loopempty": "Empty state", "tabs": "Tabs", "container": "Container"} {
-		if got := nodeLabel(&builder.Node{T: kind}, nil, info); got != want {
+		if got := nodeLabel(adminEnglish, &builder.Node{T: kind}, nil, info); got != want {
 			t.Errorf("%s: %q, want %q", kind, got, want)
 		}
 	}
@@ -657,7 +657,7 @@ func TestOutlineSaysPlainKindNames(t *testing.T) {
 func TestOutlineContactButtonProps(t *testing.T) {
 	n := &builder.Node{ID: "b1", T: "contactbutton", P: map[string]any{"channel": "whatsapp"}}
 	st := &outlineState{raw: map[string]string{}, nodeErrs: map[string][]string{}}
-	ch := outlineProperty(n, builder.PropInfo{Key: "channel", Type: "string", Enum: []any{"whatsapp", "call", "sms", "email"}}, "Contact button", st)
+	ch := outlineProperty(adminEnglish, n, builder.PropInfo{Key: "channel", Type: "string", Enum: []any{"whatsapp", "call", "sms", "email"}}, "Contact button", st)
 	var got []string
 	for _, o := range ch.Options {
 		got = append(got, o.Label)
@@ -665,11 +665,11 @@ func TestOutlineContactButtonProps(t *testing.T) {
 	if strings.Join(got, ",") != "Default,WhatsApp,Phone,SMS,Email" {
 		t.Fatalf("channel options = %v", got)
 	}
-	to := outlineProperty(n, builder.PropInfo{Key: "to", Type: "string"}, "Contact button", st)
+	to := outlineProperty(adminEnglish, n, builder.PropInfo{Key: "to", Type: "string"}, "Contact button", st)
 	if to.Label != "Number / address" || !strings.Contains(to.Help, "business profile") {
 		t.Fatalf("to = %q / %q", to.Label, to.Help)
 	}
-	if msg := outlineProperty(n, builder.PropInfo{Key: "message", Type: "string"}, "Contact button", st); msg.Label != "Prefilled message" {
+	if msg := outlineProperty(adminEnglish, n, builder.PropInfo{Key: "message", Type: "string"}, "Contact button", st); msg.Label != "Prefilled message" {
 		t.Fatalf("message label = %q", msg.Label)
 	}
 }

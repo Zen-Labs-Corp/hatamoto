@@ -1513,6 +1513,18 @@
       "text": "Invalid request body."
     },
     {
+      "id": "admin.builder.bind_literal",
+      "text": "Literal value"
+    },
+    {
+      "id": "admin.builder.bind_source",
+      "text": "{prop} source"
+    },
+    {
+      "id": "admin.builder.bind_typed",
+      "text": "{source} (type the path)"
+    },
+    {
       "id": "admin.builder.broken_body",
       "text": "Its stored layout is damaged, so the builder cannot open it. Restore an earlier version from the versions list, or edit the page's other fields under Details."
     },
@@ -1523,6 +1535,30 @@
     {
       "id": "admin.builder.canvas",
       "text": "Page canvas"
+    },
+    {
+      "id": "admin.builder.channel_call",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.builder.channel_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.builder.channel_sms",
+      "text": "SMS"
+    },
+    {
+      "id": "admin.builder.channel_whatsapp",
+      "text": "WhatsApp"
+    },
+    {
+      "id": "admin.builder.choose_kind",
+      "text": "Choose the kind of element to add."
+    },
+    {
+      "id": "admin.builder.choose_where",
+      "text": "Choose where to add."
     },
     {
       "id": "admin.builder.close_seo",
@@ -1539,6 +1575,18 @@
     {
       "id": "admin.builder.component_unused",
       "text": "No page uses this component yet"
+    },
+    {
+      "id": "admin.builder.contact_message",
+      "text": "Prefilled message"
+    },
+    {
+      "id": "admin.builder.contact_to",
+      "text": "Number / address"
+    },
+    {
+      "id": "admin.builder.contact_to_help",
+      "text": "Leave blank to use the business profile."
     },
     {
       "id": "admin.builder.delete_component",
@@ -1569,6 +1617,10 @@
       "text": "Edit {name}"
     },
     {
+      "id": "admin.builder.field_page",
+      "text": "Page"
+    },
+    {
       "id": "admin.builder.find_layer",
       "text": "Find a layer"
     },
@@ -1577,12 +1629,20 @@
       "text": "Find a layer…"
     },
     {
+      "id": "admin.builder.form_unreadable",
+      "text": "The form could not be read."
+    },
+    {
       "id": "admin.builder.hide_panel",
       "text": "Hide panel"
     },
     {
       "id": "admin.builder.history_title",
       "text": "History (Ctrl/Cmd + H)"
+    },
+    {
+      "id": "admin.builder.html_help",
+      "text": "Inline markup (bold, italic, links). Overrides Text when set."
     },
     {
       "id": "admin.builder.insert_title",
@@ -1595,6 +1655,38 @@
     {
       "id": "admin.builder.inspector",
       "text": "Inspector"
+    },
+    {
+      "id": "admin.builder.kind_accorditem",
+      "text": "Accordion item"
+    },
+    {
+      "id": "admin.builder.kind_component",
+      "text": "Theme section"
+    },
+    {
+      "id": "admin.builder.kind_loopempty",
+      "text": "Empty state"
+    },
+    {
+      "id": "admin.builder.kind_ref",
+      "text": "Component"
+    },
+    {
+      "id": "admin.builder.kind_richtext",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.builder.kind_section",
+      "text": "Section"
+    },
+    {
+      "id": "admin.builder.kind_section_named",
+      "text": "Section: {name}"
+    },
+    {
+      "id": "admin.builder.kind_tabpanel",
+      "text": "Tab panel"
     },
     {
       "id": "admin.builder.layers",
@@ -1649,6 +1741,10 @@
       "text": "No render"
     },
     {
+      "id": "admin.builder.node_label",
+      "text": "{kind} “{text}”"
+    },
+    {
       "id": "admin.builder.not_builder",
       "text": "This entity is not edited in the builder."
     },
@@ -1690,6 +1786,10 @@
     {
       "id": "admin.builder.outline_fail",
       "text": "The page outline could not be built."
+    },
+    {
+      "id": "admin.builder.outline_too_large",
+      "text": "This page is too large to save from the outline form."
     },
     {
       "id": "admin.builder.page_gone",
@@ -1742,6 +1842,10 @@
     {
       "id": "admin.builder.redo_title",
       "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
+      "id": "admin.builder.removed_notice",
+      "text": "Removed from the draft. Save to keep the change."
     },
     {
       "id": "admin.builder.render_build_fail",
@@ -1842,6 +1946,10 @@
     {
       "id": "admin.builder.untitled",
       "text": "Give the page a title before publishing it."
+    },
+    {
+      "id": "admin.builder.untitled_field",
+      "text": "Give the page a title before publishing it"
     },
     {
       "id": "admin.builder.used_on",
