@@ -802,9 +802,13 @@ func (r *Runner) importMenu(ctx context.Context, m Menu, loc string) (removed []
 	if err != nil {
 		return nil, 0, "", err
 	}
+	// The items are written after a new menu is ledgered, so the row is recorded again to move
+	// its write time past them: its own items are not an edit made since.
+	action := ActionCreated
 	if ok {
-		r.ledger(ctx, LedgerEntry{Kind: LedgerMenu, Target: id.String(), Action: ActionChanged, Label: name})
+		action = ActionChanged
 	}
+	r.ledger(ctx, LedgerEntry{Kind: LedgerMenu, Target: id.String(), Action: action, Label: name})
 	if loc == "" && mm != nil && mm.Location != nil {
 		held = *mm.Location
 	}
