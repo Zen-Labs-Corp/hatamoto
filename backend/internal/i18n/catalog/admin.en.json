@@ -1501,6 +1501,38 @@
       "text": "Action"
     },
     {
+      "id": "admin.builder.actions_for",
+      "text": "Actions for {name}"
+    },
+    {
+      "id": "admin.builder.add_after",
+      "text": "Add after"
+    },
+    {
+      "id": "admin.builder.add_after_named",
+      "text": "Add after {name}"
+    },
+    {
+      "id": "admin.builder.add_end",
+      "text": "Add to the end"
+    },
+    {
+      "id": "admin.builder.add_end_legend",
+      "text": "Add to the end of the page"
+    },
+    {
+      "id": "admin.builder.add_inside",
+      "text": "Add inside"
+    },
+    {
+      "id": "admin.builder.add_inside_named",
+      "text": "Add inside {name}"
+    },
+    {
+      "id": "admin.builder.attribute_path",
+      "text": "Attribute path"
+    },
+    {
       "id": "admin.builder.autosave_not_draft",
       "text": "Only drafts autosave. Use Update."
     },
@@ -1551,6 +1583,10 @@
     {
       "id": "admin.builder.channel_whatsapp",
       "text": "WhatsApp"
+    },
+    {
+      "id": "admin.builder.choose_a_kind",
+      "text": "Choose a kind"
     },
     {
       "id": "admin.builder.choose_kind",
@@ -1669,6 +1705,10 @@
       "text": "Empty state"
     },
     {
+      "id": "admin.builder.kind_of_element",
+      "text": "Kind of element"
+    },
+    {
       "id": "admin.builder.kind_ref",
       "text": "Component"
     },
@@ -1687,6 +1727,10 @@
     {
       "id": "admin.builder.kind_tabpanel",
       "text": "Tab panel"
+    },
+    {
+      "id": "admin.builder.kind_to_add_next",
+      "text": "Kind of element to add next to {name}"
     },
     {
       "id": "admin.builder.layers",
@@ -1725,12 +1769,24 @@
       "text": "{usage}. Changes apply everywhere it is used."
     },
     {
+      "id": "admin.builder.move_down_named",
+      "text": "Move down {name}"
+    },
+    {
+      "id": "admin.builder.move_up_named",
+      "text": "Move up {name}"
+    },
+    {
       "id": "admin.builder.nav_toggle_title",
       "text": "Show or hide the navigator pane (Ctrl/Cmd+Alt+[)"
     },
     {
       "id": "admin.builder.no_builder",
       "text": "No builder"
+    },
+    {
+      "id": "admin.builder.no_elements",
+      "text": "This page has no elements yet. Add one below."
     },
     {
       "id": "admin.builder.no_layout",
@@ -1788,8 +1844,16 @@
       "text": "The page outline could not be built."
     },
     {
+      "id": "admin.builder.outline_heading",
+      "text": "Page outline"
+    },
+    {
       "id": "admin.builder.outline_too_large",
       "text": "This page is too large to save from the outline form."
+    },
+    {
+      "id": "admin.builder.page_details",
+      "text": "Page details"
     },
     {
       "id": "admin.builder.page_gone",
@@ -1842,6 +1906,10 @@
     {
       "id": "admin.builder.redo_title",
       "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
+      "id": "admin.builder.remove_named",
+      "text": "Remove {name}"
     },
     {
       "id": "admin.builder.removed_notice",
@@ -1924,6 +1992,10 @@
       "text": "Pages"
     },
     {
+      "id": "admin.builder.theme_lacks_section",
+      "text": "The active theme has no section of this type, so its content is kept as it is."
+    },
+    {
       "id": "admin.builder.too_large_render",
       "text": "This page is too large to render."
     },
@@ -1961,6 +2033,10 @@
     {
       "id": "admin.builder.used_on_capped",
       "text": "Used on {n}+ pages"
+    },
+    {
+      "id": "admin.builder.widget_missing",
+      "text": "Widget “{kind}” is not installed. Its content is kept as it is; you can still move or delete it."
     },
     {
       "id": "admin.builder.zoom",

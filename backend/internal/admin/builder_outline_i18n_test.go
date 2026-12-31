@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"hatamoto.dev/core/internal/builder"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 )
@@ -116,5 +117,70 @@ func TestOutlineFollowsUserLanguage(t *testing.T) {
 		if rec = r.post(f, "publish"); rec.Code != 303 || flashText(t, rec) != P("Saved and published.") {
 			t.Errorf("publish: %d %s", rec.Code, firstLines(rec.Body.String(), 8))
 		}
+	})
+
+	t.Run("template", func(t *testing.T) {
+		t.Parallel()
+		r := newOutlineRig(t)
+		pseudoDefault(t, r.rig)
+		r.setDoc(`{"v":2,"nodes":[{"id":"c1","t":"container","p":{"tag":"div"},"c":[{"id":"h1","t":"heading","p":{"text":"Hi","level":2}}]},` +
+			`{"id":"b1","t":"heading","p":{"level":2},"b":{"text":"entity.attributes.title"}},{"id":"o1","t":"zz_gone"},{"id":"u1","t":"component","p":{"type":"nosuch","content":{}}}]}`)
+		code, body := r.get(t, "?outline=1")
+		if code != http.StatusOK {
+			t.Fatalf("status %d", code)
+		}
+		wantAt(t, body, `<h2 class="hm-bo__h" id="bo-title">`, "Page outline", "<")
+		wantAt(t, body, ">", "Add to the end of the page", "<")
+		wantAt(t, body, ">", "Kind of element", "</label>")
+		wantAt(t, body, `<option value="">`, "Choose a kind", "</option>")
+		wantAll(t, body, "Add to the end", "Page details")
+		wantAt(t, body, ">", "Attribute path", "</label>")
+		wantAt(t, body, ">", "Save draft", "<")
+		wantAt(t, body, ">", "Move up", "<")
+		wantAt(t, body, ">", "Move down", "<")
+		wantAt(t, body, ">", "Remove", "<")
+		wantAt(t, body, ">", "Add after", "<")
+		wantAt(t, body, ">", "Add inside", "<")
+		wantAt(t, body, ">", "The active theme has no section of this type, so its content is kept as it is.", "<")
+		if !strings.Contains(body, ">"+escaped("Widget “{kind}” is not installed. Its content is kept as it is; you can still move or delete it.", i18n.A("kind", "zz_gone"))+"<") {
+			t.Error("missing the orphan note")
+		}
+		// The child proves the nested define reads the view's language.
+		legend := i18n.Format(P("{kind} “{text}”"), i18n.A("kind", "Heading"), i18n.A("text", "Hi"))
+		for _, c := range []struct{ en, aria string }{
+			{"Actions for {name}", `aria-label="`}, {"Move up {name}", `aria-label="`}, {"Move down {name}", `aria-label="`},
+			{"Remove {name}", `aria-label="`}, {"Add after {name}", `aria-label="`}, {"Add inside {name}", `aria-label="`},
+		} {
+			for _, name := range []string{legend, "Container"} {
+				if c.en == "Add inside {name}" && name == legend {
+					continue // a heading holds nothing
+				}
+				if !strings.Contains(body, c.aria+escaped(c.en, i18n.A("name", name))+`"`) {
+					t.Errorf("missing %s for %q", c.en, name)
+				}
+			}
+		}
+		if want := ">" + escaped("Kind of element to add next to {name}", i18n.A("name", legend)) + "<"; !strings.Contains(body, want) {
+			t.Errorf("missing the kind label of the child")
+		}
+		for _, en := range []string{"Page outline", "Save draft", "Choose a kind", "Attribute path", "Add inside"} {
+			if strings.Contains(body, ">"+en+"<") || strings.Contains(body, `">`+en+"<") {
+				t.Errorf("English %q left in the outline", en)
+			}
+		}
+
+		// empty page
+		r.setDoc(`{"v":2,"nodes":[]}`)
+		_, body = r.get(t, "?outline=1")
+		wantAt(t, body, ">", "This page has no elements yet. Add one below.", "<")
+
+		// published: Update; 422 summary heading in the pack
+		r.entity().Status = entity.StatusPublished
+		_, body = r.get(t, "?outline=1")
+		wantAt(t, body, ">", "Update", "<")
+		f := outlineForm(t, body)
+		f.Set("name", strings.Repeat("x", 256))
+		rec := r.post(f, "save")
+		wantAt(t, rec.Body.String(), `class="hm-formerrors__title">`, "There is a problem with this form", "<")
 	})
 }

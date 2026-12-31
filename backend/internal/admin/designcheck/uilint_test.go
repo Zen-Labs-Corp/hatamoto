@@ -93,7 +93,7 @@ var uiAllow = []uiAllowEntry{
 	{Rule: "UI-01", File: "pages/setup/done.html", Needle: `"Send me a test email"`, Reason: "one inline row: the email note and its test button, not a form footer"},
 	{Rule: "UI-01", File: "partials/segmented.html", Needle: `class="hm-segmented__btn"`, Reason: "segmented control: each button posts its own value, the control is the footer-less form"},
 	{Rule: "UI-01", File: "pages/linking/suggestions.html", Needle: `suggestions/insert`, Reason: "one-button POST form in a table row (was exempt by hm-inline)"},
-	{Rule: "UI-01", File: "partials/builderoutline.html", Needle: `"Add to the end"`, Reason: "inline add row in the builder outline, next to its select"},
+	{Rule: "UI-01", File: "partials/builderoutline.html", Needle: `"admin.builder.add_end"`, Reason: "inline add row in the builder outline, next to its select"},
 	{Rule: "UI-01", File: "partials/branchswitch.html", Needle: `name="branch" value="live"`, Reason: "one-button POST form per option in the branch switcher popover"},
 	{Rule: "UI-01", File: "partials/branchswitch.html", Needle: `name="branch" value="{{.ID}}"`, Reason: "one-button POST form per option in the branch switcher popover"},
 	{Rule: "UI-01", File: "partials/branchstrip.html", Needle: `data-hm-branch-strip`, Reason: "one-button POST form in the branch strip, which is a notice and has no footer"},

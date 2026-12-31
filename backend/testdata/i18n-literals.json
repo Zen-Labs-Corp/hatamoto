@@ -495,7 +495,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 491,
+      "total": 455,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -503,7 +503,6 @@
         "aia-tracker.html": 1,
         "backupkeyfields.html": 18,
         "barlist.html": 1,
-        "builderoutline.html": 36,
         "comments-card.html": 3,
         "daterange.html": 8,
         "dropzone.html": 4,
