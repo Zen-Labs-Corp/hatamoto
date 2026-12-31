@@ -447,6 +447,9 @@ type Deps struct {
 	// Backups is the backup service behind Settings > Backups & recovery > Backups; nil answers
 	// that page with 503. Set it only when non-nil.
 	Backups BackupsService
+	// BackupRestore restores a backup in place from Settings > Backups & recovery > Backups; nil
+	// hides the Restore action. Set it only when non-nil and only with Backups.
+	BackupRestore BackupRestoreService
 	// Offsite is the off-site backup target on Settings > Backups & recovery > Backups; nil hides
 	// the card. Set it only when non-nil and only with Backups.
 	Offsite OffsiteService

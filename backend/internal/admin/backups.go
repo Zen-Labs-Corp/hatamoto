@@ -27,6 +27,8 @@ const (
 	BackupManual    = "manual"
 	BackupPreUpdate = "pre_update"
 	BackupScheduled = "scheduled"
+	// BackupPreRestore is the backup taken just before a restore.
+	BackupPreRestore = "pre_restore"
 )
 
 var (
@@ -120,11 +122,15 @@ type backupsData struct {
 	// Overflow is the header's more menu: the Backups to keep link, only when
 	// the engine can change the counts.
 	Overflow []ui.Action
+	// RestoreNote is why this site cannot restore from the admin; empty when it can.
+	RestoreNote string
+	// Restore is the active restore or one that finished in the last day.
+	Restore *restoreStatusData
 }
 
 // validBackupID is the shape of a backup id (a UTC time and the kind). Every
 // id from a URL passes it before the service sees it.
-var validBackupID = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z-(manual|pre_update|scheduled)$`).MatchString
+var validBackupID = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z-(manual|pre_update|scheduled|pre_restore)$`).MatchString
 
 // SetBackups hands the admin the backup service once the engine is known: the
 // server mounts the admin before it exists. Call it before serving starts.
@@ -136,6 +142,8 @@ func (a *Admin) mountBackupsSettings(owner *httpx.Group) {
 	owner.HandleFunc("GET /settings/backups/{id}/download", a.handleBackupDownload)
 	owner.HandleFunc("GET /settings/backups/{id}/delete", a.handleBackupDeleteConfirm)
 	owner.HandleFunc("POST /settings/backups/{id}/delete", a.handleBackupDelete)
+	owner.HandleFunc("GET /settings/backups/{id}/restore", a.handleBackupRestorePage)
+	owner.Group("", a.RequireSudo).HandleFunc("POST /settings/backups/{id}/restore", a.handleBackupRestore)
 	owner.HandleFunc("GET /settings/backups/retention", a.handleRetentionPage)
 	owner.HandleFunc("POST /settings/backups/retention", a.handleRetentionSave)
 	a.mountOffsite(owner)
@@ -366,12 +374,15 @@ func (a *Admin) renderBackups(w http.ResponseWriter, r *http.Request, status int
 // for the re-render of a refused key form.
 func (a *Admin) renderBackupsKey(w http.ResponseWriter, r *http.Request, status int, st BackupsState, of *offsiteData, key *backupKeyData) {
 	loc := a.siteLocation(r.Context())
+	restoreOK, restoreNote := a.restoreAvailable(r.Context())
 	d := backupsData{
-		Zone:    loc.String(),
-		Keeping: keepingLine(st),
-		Table:   a.backupsTable(st.Rows, loc, key != nil && key.Mode != BackupKeyOff),
-		Offsite: of,
-		Key:     key,
+		RestoreNote: restoreNote,
+		Restore:     a.restoreStatus(r.Context(), loc),
+		Zone:        loc.String(),
+		Keeping:     keepingLine(st),
+		Table:       a.backupsTable(st.Rows, loc, key != nil && key.Mode != BackupKeyOff, restoreOK),
+		Offsite:     of,
+		Key:         key,
 	}
 	if a.retentionService() != nil {
 		d.Overflow = []ui.Action{{Label: "Backups to keep", Hint: "How many of each kind stay", Href: a.adminPath + backupsRel + "/retention"}}
@@ -417,6 +428,9 @@ func backupSize(n int64) string {
 func backupKind(b BackupInfo) string {
 	if b.Kind == BackupScheduled {
 		return "Scheduled"
+	}
+	if b.Kind == BackupPreRestore {
+		return "Before a restore"
 	}
 	if b.Kind == BackupPreUpdate {
 		if b.Target != "" {
@@ -486,8 +500,9 @@ func backupBadge(b BackupInfo) ui.Badge {
 	return ui.Badge{Label: "Failed", Kind: "danger"}
 }
 
-// backupsTable is the list; encrypted says downloads come as .tar.age.
-func (a *Admin) backupsTable(rows []BackupInfo, loc *time.Location, encrypted bool) ui.Table {
+// backupsTable is the list; encrypted says downloads come as .tar.age and
+// restore says finished backups get a Restore action.
+func (a *Admin) backupsTable(rows []BackupInfo, loc *time.Location, encrypted, restore bool) ui.Table {
 	t := ui.Table{
 		ID: "backups", Caption: "Backups", BaseURL: a.adminPath + backupsRel,
 		Columns: []ui.Col{
@@ -517,6 +532,9 @@ func (a *Admin) backupsTable(rows []BackupInfo, loc *time.Location, encrypted bo
 				label = "Download .tar.age"
 			}
 			row.Actions = append(row.Actions, ui.Action{Label: label, Href: a.adminPath + backupsRel + "/" + b.ID + "/download"})
+		}
+		if b.State == BackupOK && restore {
+			row.Actions = append(row.Actions, ui.Action{Label: "Restore...", Href: a.adminPath + backupsRel + "/" + b.ID + "/restore"})
 		}
 		if b.State != BackupRunning {
 			row.Actions = append(row.Actions, ui.Action{Label: "Delete", Href: a.adminPath + backupsRel + "/" + b.ID + "/delete", Post: a.adminPath + backupsRel + "/" + b.ID + "/delete",
