@@ -15236,6 +15236,87 @@
       "text": "Import"
     },
     {
+      "id": "admin.redirects.import_and_more",
+      "text": "The first {listed} are listed. And {n} more are not.",
+      "plural": {
+        "one": "The first {listed} are listed. And {n} more are not."
+      }
+    },
+    {
+      "id": "admin.redirects.import_check_fail",
+      "text": "The existing redirects could not be checked."
+    },
+    {
+      "id": "admin.redirects.import_col_result",
+      "text": "Result"
+    },
+    {
+      "id": "admin.redirects.import_col_row",
+      "text": "Row"
+    },
+    {
+      "id": "admin.redirects.import_empty",
+      "text": "Choose a CSV file or paste at least one row."
+    },
+    {
+      "id": "admin.redirects.import_line",
+      "text": "line {line}"
+    },
+    {
+      "id": "admin.redirects.import_not_saved",
+      "text": "Not saved: the request stopped"
+    },
+    {
+      "id": "admin.redirects.import_one_file",
+      "text": "Choose one file."
+    },
+    {
+      "id": "admin.redirects.import_preview_caption",
+      "text": "Import preview. Row is the line in the file; a header is line 1."
+    },
+    {
+      "id": "admin.redirects.import_preview_summary",
+      "text": "{n} will be added, {skipped} will be skipped",
+      "plural": {
+        "one": "{n} will be added, {skipped} will be skipped"
+      }
+    },
+    {
+      "id": "admin.redirects.import_refused",
+      "text": "That is not a CSV of redirects. Use the columns from, to, code (or source, target, code), up to 1 MiB."
+    },
+    {
+      "id": "admin.redirects.import_result_caption",
+      "text": "Skipped rows. Row is the line in the file; a header is line 1."
+    },
+    {
+      "id": "admin.redirects.import_result_summary",
+      "text": "{n} redirects added, {skipped} skipped.",
+      "plural": {
+        "one": "{n} redirects added, {skipped} skipped."
+      }
+    },
+    {
+      "id": "admin.redirects.import_save_failed",
+      "text": "Could not be saved"
+    },
+    {
+      "id": "admin.redirects.import_skipped",
+      "text": "Skipped: {problem}"
+    },
+    {
+      "id": "admin.redirects.import_title",
+      "text": "Import redirects"
+    },
+    {
+      "id": "admin.redirects.import_too_many",
+      "text": "That has more than 5000 rules. Split it and import each part."
+    },
+    {
+      "id": "admin.redirects.import_will_add",
+      "text": "Will add"
+    },
+    {
       "id": "admin.redirects.is_on",
       "text": "Redirect is on"
     },
@@ -15430,6 +15511,38 @@
     {
       "id": "admin.redirects.search",
       "text": "Search redirects"
+    },
+    {
+      "id": "admin.redirects.skip_action",
+      "text": "Not a redirect type. Use 301, 302, 307 or 308"
+    },
+    {
+      "id": "admin.redirects.skip_duplicate",
+      "text": "Duplicate source in this file"
+    },
+    {
+      "id": "admin.redirects.skip_match",
+      "text": "Only rules for every visitor can be imported"
+    },
+    {
+      "id": "admin.redirects.skip_other",
+      "text": "Cannot be imported"
+    },
+    {
+      "id": "admin.redirects.skip_query",
+      "text": "Leave out ? and what follows in From"
+    },
+    {
+      "id": "admin.redirects.skip_regex",
+      "text": "Regular expression rules cannot be imported"
+    },
+    {
+      "id": "admin.redirects.skip_self",
+      "text": "Points to itself"
+    },
+    {
+      "id": "admin.redirects.skip_shape",
+      "text": "Could not read this line. Use from,to,code"
     },
     {
       "id": "admin.redirects.source_exists",
