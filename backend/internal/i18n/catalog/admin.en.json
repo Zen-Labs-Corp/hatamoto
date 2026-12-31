@@ -1501,12 +1501,100 @@
       "text": "Action"
     },
     {
+      "id": "admin.builder.actions_for",
+      "text": "Actions for {name}"
+    },
+    {
+      "id": "admin.builder.add_after",
+      "text": "Add after"
+    },
+    {
+      "id": "admin.builder.add_after_named",
+      "text": "Add after {name}"
+    },
+    {
+      "id": "admin.builder.add_end",
+      "text": "Add to the end"
+    },
+    {
+      "id": "admin.builder.add_end_legend",
+      "text": "Add to the end of the page"
+    },
+    {
+      "id": "admin.builder.add_inside",
+      "text": "Add inside"
+    },
+    {
+      "id": "admin.builder.add_inside_named",
+      "text": "Add inside {name}"
+    },
+    {
+      "id": "admin.builder.any_attribute",
+      "text": "Any attribute"
+    },
+    {
+      "id": "admin.builder.attribute_path",
+      "text": "Attribute path"
+    },
+    {
+      "id": "admin.builder.autosave_not_draft",
+      "text": "Only drafts autosave. Use Update."
+    },
+    {
       "id": "admin.builder.back_pages",
       "text": "Back to pages"
     },
     {
       "id": "admin.builder.bad_body",
       "text": "Invalid request body."
+    },
+    {
+      "id": "admin.builder.bad_text_index",
+      "text": "Invalid text index."
+    },
+    {
+      "id": "admin.builder.bind_literal",
+      "text": "Literal value"
+    },
+    {
+      "id": "admin.builder.bind_source",
+      "text": "{prop} source"
+    },
+    {
+      "id": "admin.builder.bind_typed",
+      "text": "{source} (type the path)"
+    },
+    {
+      "id": "admin.builder.block_build_fail",
+      "text": "The block could not be built."
+    },
+    {
+      "id": "admin.builder.block_create_fail",
+      "text": "The block could not be created."
+    },
+    {
+      "id": "admin.builder.block_empty",
+      "text": "There is nothing to put in a block yet."
+    },
+    {
+      "id": "admin.builder.block_missing",
+      "text": "No such block."
+    },
+    {
+      "id": "admin.builder.block_name_invalid",
+      "text": "Name the block, using at most 255 characters."
+    },
+    {
+      "id": "admin.builder.block_part_slot",
+      "text": "A block cannot hold the Content slot of a layout part."
+    },
+    {
+      "id": "admin.builder.block_unreadable",
+      "text": "This block has no readable content."
+    },
+    {
+      "id": "admin.builder.blocks_unavailable",
+      "text": "Blocks are not available on this site."
     },
     {
       "id": "admin.builder.broken_body",
@@ -1519,6 +1607,34 @@
     {
       "id": "admin.builder.canvas",
       "text": "Page canvas"
+    },
+    {
+      "id": "admin.builder.channel_call",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.builder.channel_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.builder.channel_sms",
+      "text": "SMS"
+    },
+    {
+      "id": "admin.builder.channel_whatsapp",
+      "text": "WhatsApp"
+    },
+    {
+      "id": "admin.builder.choose_a_kind",
+      "text": "Choose a kind"
+    },
+    {
+      "id": "admin.builder.choose_kind",
+      "text": "Choose the kind of element to add."
+    },
+    {
+      "id": "admin.builder.choose_where",
+      "text": "Choose where to add."
     },
     {
       "id": "admin.builder.close_seo",
@@ -1535,6 +1651,22 @@
     {
       "id": "admin.builder.component_unused",
       "text": "No page uses this component yet"
+    },
+    {
+      "id": "admin.builder.contact_message",
+      "text": "Prefilled message"
+    },
+    {
+      "id": "admin.builder.contact_to",
+      "text": "Number / address"
+    },
+    {
+      "id": "admin.builder.contact_to_help",
+      "text": "Leave blank to use the business profile."
+    },
+    {
+      "id": "admin.builder.content_not_object",
+      "text": "The current content is not a JSON object."
     },
     {
       "id": "admin.builder.delete_component",
@@ -1565,6 +1697,10 @@
       "text": "Edit {name}"
     },
     {
+      "id": "admin.builder.field_page",
+      "text": "Page"
+    },
+    {
       "id": "admin.builder.find_layer",
       "text": "Find a layer"
     },
@@ -1573,12 +1709,24 @@
       "text": "Find a layer…"
     },
     {
+      "id": "admin.builder.form_too_large",
+      "text": "The form is too large."
+    },
+    {
+      "id": "admin.builder.form_unreadable",
+      "text": "The form could not be read."
+    },
+    {
       "id": "admin.builder.hide_panel",
       "text": "Hide panel"
     },
     {
       "id": "admin.builder.history_title",
       "text": "History (Ctrl/Cmd + H)"
+    },
+    {
+      "id": "admin.builder.html_help",
+      "text": "Inline markup (bold, italic, links). Overrides Text when set."
     },
     {
       "id": "admin.builder.insert_title",
@@ -1591,6 +1739,50 @@
     {
       "id": "admin.builder.inspector",
       "text": "Inspector"
+    },
+    {
+      "id": "admin.builder.invalid_node_id",
+      "text": "Invalid node id."
+    },
+    {
+      "id": "admin.builder.kind_accorditem",
+      "text": "Accordion item"
+    },
+    {
+      "id": "admin.builder.kind_component",
+      "text": "Theme section"
+    },
+    {
+      "id": "admin.builder.kind_loopempty",
+      "text": "Empty state"
+    },
+    {
+      "id": "admin.builder.kind_of_element",
+      "text": "Kind of element"
+    },
+    {
+      "id": "admin.builder.kind_ref",
+      "text": "Component"
+    },
+    {
+      "id": "admin.builder.kind_richtext",
+      "text": "Rich text"
+    },
+    {
+      "id": "admin.builder.kind_section",
+      "text": "Section"
+    },
+    {
+      "id": "admin.builder.kind_section_named",
+      "text": "Section: {name}"
+    },
+    {
+      "id": "admin.builder.kind_tabpanel",
+      "text": "Tab panel"
+    },
+    {
+      "id": "admin.builder.kind_to_add_next",
+      "text": "Kind of element to add next to {name}"
     },
     {
       "id": "admin.builder.layers",
@@ -1629,12 +1821,28 @@
       "text": "{usage}. Changes apply everywhere it is used."
     },
     {
+      "id": "admin.builder.menu_order_type",
+      "text": "Menu order needs a content type that can be reordered. Choose a content type or another order."
+    },
+    {
+      "id": "admin.builder.move_down_named",
+      "text": "Move down {name}"
+    },
+    {
+      "id": "admin.builder.move_up_named",
+      "text": "Move up {name}"
+    },
+    {
       "id": "admin.builder.nav_toggle_title",
       "text": "Show or hide the navigator pane (Ctrl/Cmd+Alt+[)"
     },
     {
       "id": "admin.builder.no_builder",
       "text": "No builder"
+    },
+    {
+      "id": "admin.builder.no_elements",
+      "text": "This page has no elements yet. Add one below."
     },
     {
       "id": "admin.builder.no_layout",
@@ -1645,8 +1853,55 @@
       "text": "No render"
     },
     {
+      "id": "admin.builder.no_translations",
+      "text": "No translations"
+    },
+    {
+      "id": "admin.builder.no_translations_body",
+      "text": "This page has no translations."
+    },
+    {
+      "id": "admin.builder.node_label",
+      "text": "{kind} “{text}”"
+    },
+    {
       "id": "admin.builder.not_builder",
       "text": "This entity is not edited in the builder."
+    },
+    {
+      "id": "admin.builder.not_in_page",
+      "text": "That element is not in the page."
+    },
+    {
+      "id": "admin.builder.not_in_selection",
+      "text": "That element is not in the selection."
+    },
+    {
+      "id": "admin.builder.not_savable_block",
+      "text": "A block is saved explicitly with Save block; it is never published."
+    },
+    {
+      "id": "admin.builder.not_savable_part",
+      "text": "A part is saved explicitly with Save part; it is never published."
+    },
+    {
+      "id": "admin.builder.note_generated",
+      "text": "Saved, but not published. The page still has its generated address. Change it under Details to publish."
+    },
+    {
+      "id": "admin.builder.note_lightbox",
+      "text": "Saved, but {n} images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each.",
+      "plural": {
+        "one": "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."
+      }
+    },
+    {
+      "id": "admin.builder.note_publish_fail",
+      "text": "Saved, but the page could not be published: {reason}"
+    },
+    {
+      "id": "admin.builder.note_slug_taken",
+      "text": "The address /{taken} is in use; the page keeps /{slug}. Change it under Details."
     },
     {
       "id": "admin.builder.open_fail",
@@ -1659,6 +1914,22 @@
     {
       "id": "admin.builder.outline_fail",
       "text": "The page outline could not be built."
+    },
+    {
+      "id": "admin.builder.outline_heading",
+      "text": "Page outline"
+    },
+    {
+      "id": "admin.builder.outline_too_large",
+      "text": "This page is too large to save from the outline form."
+    },
+    {
+      "id": "admin.builder.page_details",
+      "text": "Page details"
+    },
+    {
+      "id": "admin.builder.page_gone",
+      "text": "This page does not exist."
     },
     {
       "id": "admin.builder.page_settings",
@@ -1681,6 +1952,22 @@
       "text": "Part name"
     },
     {
+      "id": "admin.builder.paste_not_nodes",
+      "text": "The clipboard does not hold copied elements."
+    },
+    {
+      "id": "admin.builder.paste_part_slot",
+      "text": "The Content slot of a layout part cannot be pasted."
+    },
+    {
+      "id": "admin.builder.paste_too_large",
+      "text": "This is too large to paste."
+    },
+    {
+      "id": "admin.builder.pick_content_type",
+      "text": "Select a content type"
+    },
+    {
       "id": "admin.builder.preview_draft",
       "text": "Save and preview this draft in a new tab"
     },
@@ -1697,12 +1984,24 @@
       "text": "Preview width and zoom"
     },
     {
+      "id": "admin.builder.publish_not_draft",
+      "text": "Only drafts can be published. Use Update."
+    },
+    {
       "id": "admin.builder.publish_to_view",
       "text": "Publish to view"
     },
     {
       "id": "admin.builder.redo_title",
       "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
+      "id": "admin.builder.remove_named",
+      "text": "Remove {name}"
+    },
+    {
+      "id": "admin.builder.removed_notice",
+      "text": "Removed from the draft. Save to keep the change."
     },
     {
       "id": "admin.builder.render_build_fail",
@@ -1729,16 +2028,56 @@
       "text": "Save component"
     },
     {
+      "id": "admin.builder.save_fail",
+      "text": "The page could not be saved."
+    },
+    {
       "id": "admin.builder.save_part",
       "text": "Save part"
+    },
+    {
+      "id": "admin.builder.saved_as_draft",
+      "text": "Saved as a draft."
+    },
+    {
+      "id": "admin.builder.section_form_fail",
+      "text": "The section form could not be built."
     },
     {
       "id": "admin.builder.select_hint",
       "text": "Select an element on the page to edit it."
     },
     {
+      "id": "admin.builder.seo_canonical",
+      "text": "The canonical address must be a full http(s) address or start with /."
+    },
+    {
+      "id": "admin.builder.seo_desc_long",
+      "text": "Use at most 500 characters for the meta description."
+    },
+    {
+      "id": "admin.builder.seo_og_desc_long",
+      "text": "Use at most 500 characters for the social description."
+    },
+    {
+      "id": "admin.builder.seo_og_title_long",
+      "text": "Use at most 255 characters for the social title."
+    },
+    {
       "id": "admin.builder.seo_title",
       "text": "Search appearance and checks"
+    },
+    {
+      "id": "admin.builder.seo_title_long",
+      "text": "Use at most 255 characters for the SEO title."
+    },
+    {
+      "id": "admin.builder.seo_url_long",
+      "text": "Use at most 2048 characters for an address."
+    },
+    {
+      "id": "admin.builder.stale_text",
+      "text": "This text changed or cannot be edited here."
     },
     {
       "id": "admin.builder.tab_insert",
@@ -1749,8 +2088,64 @@
       "text": "Pages"
     },
     {
+      "id": "admin.builder.template_build_fail",
+      "text": "The template could not be built."
+    },
+    {
+      "id": "admin.builder.template_desc_long",
+      "text": "Use at most 1000 characters for the description."
+    },
+    {
+      "id": "admin.builder.template_empty",
+      "text": "There is nothing to save as a template yet."
+    },
+    {
+      "id": "admin.builder.template_load_fail",
+      "text": "The template could not be loaded."
+    },
+    {
+      "id": "admin.builder.template_missing",
+      "text": "No such template."
+    },
+    {
+      "id": "admin.builder.template_name_invalid",
+      "text": "Name the template, using at most 255 characters."
+    },
+    {
+      "id": "admin.builder.template_nothing",
+      "text": "This template has nothing this version can insert."
+    },
+    {
+      "id": "admin.builder.template_part_slot",
+      "text": "A template cannot hold the Content slot of a layout part."
+    },
+    {
+      "id": "admin.builder.template_save_fail",
+      "text": "The template could not be saved."
+    },
+    {
+      "id": "admin.builder.template_section_type",
+      "text": "The section type “{type}” is not in this theme."
+    },
+    {
+      "id": "admin.builder.template_too_large",
+      "text": "This is too large to save as a template."
+    },
+    {
+      "id": "admin.builder.templates_unavailable",
+      "text": "Templates are not available on this site."
+    },
+    {
+      "id": "admin.builder.theme_lacks_section",
+      "text": "The active theme has no section of this type, so its content is kept as it is."
+    },
+    {
       "id": "admin.builder.too_large_render",
       "text": "This page is too large to render."
+    },
+    {
+      "id": "admin.builder.too_large_save",
+      "text": "This page is too large to save."
     },
     {
       "id": "admin.builder.translations_title",
@@ -1759,6 +2154,30 @@
     {
       "id": "admin.builder.undo_title",
       "text": "Undo (Ctrl/Cmd + Z)"
+    },
+    {
+      "id": "admin.builder.unknown_mode",
+      "text": "Unknown mode."
+    },
+    {
+      "id": "admin.builder.unknown_op",
+      "text": "Unknown save operation."
+    },
+    {
+      "id": "admin.builder.unknown_section_type",
+      "text": "This section type is not in the theme."
+    },
+    {
+      "id": "admin.builder.untitled",
+      "text": "Give the page a title before publishing it."
+    },
+    {
+      "id": "admin.builder.untitled_field",
+      "text": "Give the page a title before publishing it"
+    },
+    {
+      "id": "admin.builder.usage_load_fail",
+      "text": "The usage list could not be loaded."
     },
     {
       "id": "admin.builder.used_on",
@@ -1770,6 +2189,14 @@
     {
       "id": "admin.builder.used_on_capped",
       "text": "Used on {n}+ pages"
+    },
+    {
+      "id": "admin.builder.which_element",
+      "text": "Say which element."
+    },
+    {
+      "id": "admin.builder.widget_missing",
+      "text": "Widget “{kind}” is not installed. Its content is kept as it is; you can still move or delete it."
     },
     {
       "id": "admin.builder.zoom",

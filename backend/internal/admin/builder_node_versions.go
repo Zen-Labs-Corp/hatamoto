@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // nodeVersionScan is how many of the newest saved versions one answer looks through (the most the version list
@@ -35,6 +36,9 @@ type nodeVersionContent struct {
 	B map[string]string            `json:"b,omitempty"`
 }
 
+// Admin text of the builder's node version replies.
+var msgBuilderWhichElement = i18n.AM("admin.builder.which_element", "Say which element.")
+
 // handleBuilderNodeVersions lists, newest first, the earlier saved versions of
 // a page that hold the element ?node=<id>, with the element as it was and where
 // it sat. It only reads: the client turns the choice into ordinary edits.
@@ -45,12 +49,12 @@ func (a *Admin) handleBuilderNodeVersions(w http.ResponseWriter, r *http.Request
 	}
 	nodeID := r.URL.Query().Get("node")
 	if nodeID == "" {
-		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Say which element."})
+		a.writeJSON(w, http.StatusBadRequest, map[string]string{"error": a.T(r, msgBuilderWhichElement)})
 		return
 	}
 	vs, err := a.deps.Content.Entities.ListVersions(r.Context(), e.ID, nodeVersionScan)
 	if err != nil {
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "The versions could not be loaded."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": a.T(r, msgVersionsLoadFail)})
 		return
 	}
 	names := map[uuid.UUID]string{}
@@ -61,7 +65,7 @@ func (a *Admin) handleBuilderNodeVersions(w http.ResponseWriter, r *http.Request
 		if n, ok := names[*u]; ok {
 			return n
 		}
-		n := "Unknown user"
+		n := a.T(r, msgHistoryUnknownUsr)
 		if a.deps.Users != nil {
 			if usr, err := a.deps.Users.GetByID(r.Context(), *u); err == nil {
 				n = displayName(usr)

@@ -97,35 +97,66 @@ func newNodeID() string {
 
 // outlineKinds are the kinds the outline can add: native kinds, then one
 // "component:<type>" per theme section type.
-func (a *Admin) outlineKinds() []outlineOption {
+func (a *Admin) outlineKinds(l i18n.Localizer) []outlineOption {
 	var out []outlineOption
 	for _, k := range builder.Kinds() {
 		if k.Kind != "component" && !k.Hidden {
 			label := k.Label
 			if label == "" {
-				label = kindTitle(k.Kind, nil)
+				label = kindTitle(l, k.Kind, nil)
 			}
 			out = append(out, outlineOption{Value: k.Kind, Label: label})
 		}
 	}
 	_, list := a.themeTypes()
 	for _, t := range list {
-		out = append(out, outlineOption{Value: "component:" + t.Type, Label: "Section: " + t.Title})
+		out = append(out, outlineOption{Value: "component:" + t.Type, Label: l.T(msgBuilderKindSectionNamed, i18n.A("name", t.Title))})
 	}
 	return out
 }
 
-// builderKindNames are the plain names of the kinds Humanize would run together
-// ("Accorditem"); js/builder/kindnames.js (FIX) says the same.
-var builderKindNames = map[string]string{"ref": "Component", "component": "Theme section", "accorditem": "Accordion item", "tabpanel": "Tab panel", "loopempty": "Empty state", "richtext": "Rich text"}
+// Admin text of the no-JS page outline.
+var (
+	msgBuilderKindRef          = i18n.AM("admin.builder.kind_ref", "Component")
+	msgBuilderKindComponent    = i18n.AM("admin.builder.kind_component", "Theme section")
+	msgBuilderKindAccordItem   = i18n.AM("admin.builder.kind_accorditem", "Accordion item")
+	msgBuilderKindTabPanel     = i18n.AM("admin.builder.kind_tabpanel", "Tab panel")
+	msgBuilderKindLoopEmpty    = i18n.AM("admin.builder.kind_loopempty", "Empty state")
+	msgBuilderKindRichText     = i18n.AM("admin.builder.kind_richtext", "Rich text")
+	msgBuilderKindSection      = i18n.AM("admin.builder.kind_section", "Section")
+	msgBuilderKindSectionNamed = i18n.AM("admin.builder.kind_section_named", "Section: {name}")
+	msgBuilderNodeLabel        = i18n.AM("admin.builder.node_label", "{kind} “{text}”")
+	msgBuilderBindSource       = i18n.AM("admin.builder.bind_source", "{prop} source")
+	msgBuilderBindLiteral      = i18n.AM("admin.builder.bind_literal", "Literal value")
+	msgBuilderBindTyped        = i18n.AM("admin.builder.bind_typed", "{source} (type the path)")
+	msgBuilderHTMLHelp         = i18n.AM("admin.builder.html_help", "Inline markup (bold, italic, links). Overrides Text when set.")
+	msgBuilderContactTo        = i18n.AM("admin.builder.contact_to", "Number / address")
+	msgBuilderContactToHelp    = i18n.AM("admin.builder.contact_to_help", "Leave blank to use the business profile.")
+	msgBuilderContactMessage   = i18n.AM("admin.builder.contact_message", "Prefilled message")
+	msgBuilderChannelWhatsApp  = i18n.AM("admin.builder.channel_whatsapp", "WhatsApp")
+	msgBuilderChannelCall      = i18n.AM("admin.builder.channel_call", "Phone")
+	msgBuilderChannelSMS       = i18n.AM("admin.builder.channel_sms", "SMS")
+	msgBuilderChannelEmail     = i18n.AM("admin.builder.channel_email", "Email")
+	msgBuilderOutlineTooLarge  = i18n.AM("admin.builder.outline_too_large", "This page is too large to save from the outline form.")
+	msgBuilderFormUnreadable   = i18n.AM("admin.builder.form_unreadable", "The form could not be read.")
+	msgBuilderFieldPage        = i18n.AM("admin.builder.field_page", "Page")
+	msgBuilderUntitledField    = i18n.AM("admin.builder.untitled_field", "Give the page a title before publishing it")
+	msgBuilderRemovedNotice    = i18n.AM("admin.builder.removed_notice", "Removed from the draft. Save to keep the change.")
+	msgBuilderChooseWhere      = i18n.AM("admin.builder.choose_where", "Choose where to add.")
+	msgBuilderChooseKind       = i18n.AM("admin.builder.choose_kind", "Choose the kind of element to add.")
+)
+
+// builderKindNames are the message ids of the plain names of the kinds Humanize
+// would run together ("Accorditem"); js/builder/kindnames.js (FIX) says the same.
+var builderKindNames = map[string]string{"ref": msgBuilderKindRef, "component": msgBuilderKindComponent, "accorditem": msgBuilderKindAccordItem, "tabpanel": msgBuilderKindTabPanel, "loopempty": msgBuilderKindLoopEmpty, "richtext": msgBuilderKindRichText}
 
 // kindTitle is how the outline calls a kind: the widget's own label, else the plain name, else its title-cased id.
-func kindTitle(k string, info map[string]builder.KindInfo) string {
-	if l := info[k].Label; l != "" {
-		return l
+func kindTitle(l i18n.Localizer, k string, info map[string]builder.KindInfo) string {
+	if lb := info[k].Label; lb != "" {
+		return lb // the widget's own label: data (internal/builder)
 	}
-	if n, ok := builderKindNames[k]; ok {
-		return n
+	if id, ok := builderKindNames[k]; ok {
+		return l.T(id)
 	}
 	return schemaform.Humanize(k)
 }
@@ -220,6 +251,7 @@ func sameValue(a, b any) bool {
 // of doc are read: a posted name for any other id is ignored.
 func (a *Admin) applyOutlineValues(ctx context.Context, doc *builder.Doc, form url.Values) *outlineState {
 	st := newOutlineState()
+	l := a.ctxLocalizer(ctx)
 	byType, _ := a.themeTypes()
 	info := map[string]builder.KindInfo{}
 	for _, k := range builder.Kinds() {
@@ -228,12 +260,12 @@ func (a *Admin) applyOutlineValues(ctx context.Context, doc *builder.Doc, form u
 	var nodes []*builder.Node
 	walk(doc.Nodes, func(n, _ *builder.Node) { nodes = append(nodes, n) })
 	for _, n := range nodes {
-		label := nodeLabel(n, byType, info)
+		label := nodeLabel(l, n, byType, info)
 		for _, p := range info[n.T].Props {
 			if outlineSkipProp[p.Key] || p.Type == "object" {
 				continue
 			}
-			if p.Bind != "" && a.applyOutlineBind(doc, n, p, form, st, label) {
+			if p.Bind != "" && a.applyOutlineBind(l, doc, n, p, form, st, label) {
 				continue // bound: the literal is unset and its input is ignored
 			}
 			raw, posted := lastValue(form, "n."+n.ID+".p."+p.Key)
@@ -287,7 +319,7 @@ func (a *Admin) applyOutlineValues(ctx context.Context, doc *builder.Doc, form u
 // applyOutlineBind applies the posted source of a bindable prop as setBind
 // (and unsets the literal). It reports whether the prop is bound afterwards or
 // the bind was refused, so the caller leaves the literal input alone.
-func (a *Admin) applyOutlineBind(doc *builder.Doc, n *builder.Node, p builder.PropInfo, form url.Values, st *outlineState, label string) (handled bool) {
+func (a *Admin) applyOutlineBind(l i18n.Localizer, doc *builder.Doc, n *builder.Node, p builder.PropInfo, form url.Values, st *outlineState, label string) (handled bool) {
 	sel, posted := lastValue(form, bindFieldName(n.ID, p.Key))
 	if !posted {
 		return n.B[p.Key] != ""
@@ -307,7 +339,7 @@ func (a *Admin) applyOutlineBind(doc *builder.Doc, n *builder.Node, p builder.Pr
 	if _, err := doc.Apply(builder.Op{Op: "setBind", ID: n.ID, Key: p.Key, Value: val}); err != nil {
 		st.raw[n.ID+"\x00b."+p.Key] = sel
 		st.raw[n.ID+"\x00bp."+p.Key] = path
-		st.fail(n.ID, bindFieldID(n.ID, p.Key), label+": "+schemaform.Humanize(p.Key)+" source", sentence(strings.TrimPrefix(err.Error(), "builder: ")))
+		st.fail(n.ID, bindFieldID(n.ID, p.Key), label+": "+l.T(msgBuilderBindSource, i18n.A("prop", schemaform.Humanize(p.Key))), sentence(strings.TrimPrefix(err.Error(), "builder: ")))
 		return true
 	}
 	if src == "" {
@@ -324,17 +356,17 @@ func (a *Admin) applyOutlineBind(doc *builder.Doc, n *builder.Node, p builder.Pr
 func bindFieldID(id, key string) string { return "bo-" + id + "-b-" + key }
 
 // nodeLabel is a short name for a node: its kind and the text it shows.
-func nodeLabel(n *builder.Node, byType map[string]ThemeSection, info map[string]builder.KindInfo) string {
-	title := kindTitle(n.T, info)
+func nodeLabel(l i18n.Localizer, n *builder.Node, byType map[string]ThemeSection, info map[string]builder.KindInfo) string {
+	title := kindTitle(l, n.T, info)
 	short := ""
 	switch n.T {
 	case "component":
 		typ, _ := n.P["type"].(string)
-		title = "Section"
+		title = l.T(msgBuilderKindSection)
 		if def, ok := byType[typ]; ok && def.Title != "" {
 			title = def.Title
 		} else if typ != "" {
-			title = kindTitle(typ, info)
+			title = kindTitle(l, typ, info)
 		}
 		short, _ = n.P["title"].(string)
 	default:
@@ -347,13 +379,14 @@ func nodeLabel(n *builder.Node, byType map[string]ThemeSection, info map[string]
 		short = string(r[:40]) + "…"
 	}
 	if short != "" {
-		return title + " “" + short + "”"
+		return l.T(msgBuilderNodeLabel, i18n.A("kind", title), i18n.A("text", short))
 	}
 	return title
 }
 
 // buildOutline turns doc into the form's node tree.
 func (a *Admin) buildOutline(ctx context.Context, doc *builder.Doc, st *outlineState) []*outlineNode {
+	l := a.ctxLocalizer(ctx)
 	byType, _ := a.themeTypes()
 	info := map[string]builder.KindInfo{}
 	for _, k := range builder.Kinds() {
@@ -363,15 +396,15 @@ func (a *Admin) buildOutline(ctx context.Context, doc *builder.Doc, st *outlineS
 	rec = func(ns []*builder.Node, inLoop bool) []*outlineNode {
 		out := make([]*outlineNode, 0, len(ns))
 		for i, n := range ns {
-			on := &outlineNode{ID: n.ID, Kind: n.T, Legend: nodeLabel(n, byType, info), Orphan: isOrphan(info, n.T), CanNest: info[n.T].Children, First: i == 0, Last: i == len(ns)-1, Errors: st.nodeErrs[n.ID]}
+			on := &outlineNode{ID: n.ID, Kind: n.T, Legend: nodeLabel(l, n, byType, info), Orphan: isOrphan(info, n.T), CanNest: info[n.T].Children, First: i == 0, Last: i == len(ns)-1, Errors: st.nodeErrs[n.ID]}
 			label := on.Legend
 			for _, p := range info[n.T].Props {
 				if outlineSkipProp[p.Key] || p.Type == "object" {
 					continue
 				}
-				op := outlineProperty(n, p, label, st)
+				op := outlineProperty(l, n, p, label, st)
 				if p.Bind != "" {
-					op.Bind = outlineBindControl(n, p, inLoop, st)
+					op.Bind = outlineBindControl(l, n, p, inLoop, st)
 				}
 				on.Props = append(on.Props, op)
 			}
@@ -405,23 +438,23 @@ func isOrphan(info map[string]builder.KindInfo, kind string) bool {
 // choice first, then the sources that fit the prop (loop item sources only
 // inside a loop). The current source stays selectable even when it no longer
 // fits, so a stored binding is never silently dropped by a save.
-func outlineBindControl(n *builder.Node, p builder.PropInfo, inLoop bool, st *outlineState) *outlineBind {
+func outlineBindControl(l i18n.Localizer, n *builder.Node, p builder.PropInfo, inLoop bool, st *outlineState) *outlineBind {
 	cur := n.B[p.Key]
 	opt, path := bindValue(cur)
 	if raw, bad := st.raw[n.ID+"\x00b."+p.Key]; bad {
 		opt, path = raw, st.raw[n.ID+"\x00bp."+p.Key]
 	}
 	b := &outlineBind{
-		ID: bindFieldID(n.ID, p.Key), Name: bindFieldName(n.ID, p.Key), Label: schemaform.Humanize(p.Key) + " source",
+		ID: bindFieldID(n.ID, p.Key), Name: bindFieldName(n.ID, p.Key), Label: l.T(msgBuilderBindSource, i18n.A("prop", schemaform.Humanize(p.Key))),
 		PathID: bindFieldID(n.ID, p.Key) + "-path", PathName: bindPathName(n.ID, p.Key),
-		Options: []outlineOption{{Value: "", Label: "Literal value", Selected: opt == ""}},
+		Options: []outlineOption{{Value: "", Label: l.T(msgBuilderBindLiteral), Selected: opt == ""}},
 	}
 	found := opt == ""
 	for _, s := range builder.SourcesFor(p.Bind, inLoop) {
 		v := strings.TrimSuffix(strings.TrimSuffix(s.Source, "<path>"), "<key>")
 		label := s.Group + ": " + s.Label
 		if v != s.Source {
-			label += " (type the path)"
+			label = l.T(msgBuilderBindTyped, i18n.A("source", label))
 		}
 		b.Options = append(b.Options, outlineOption{Value: v, Label: label, Selected: v == opt})
 		found = found || v == opt
@@ -434,10 +467,10 @@ func outlineBindControl(n *builder.Node, p builder.PropInfo, inLoop bool, st *ou
 	return b
 }
 
-// contactChannelLabels are the Contact button's channels as the client reads them.
-var contactChannelLabels = map[string]string{"whatsapp": "WhatsApp", "call": "Phone", "sms": "SMS", "email": "Email"}
+// contactChannelLabels are the message ids of the Contact button's channels as the client reads them.
+var contactChannelLabels = map[string]string{"whatsapp": msgBuilderChannelWhatsApp, "call": msgBuilderChannelCall, "sms": msgBuilderChannelSMS, "email": msgBuilderChannelEmail}
 
-func outlineProperty(n *builder.Node, p builder.PropInfo, nodeLabel string, st *outlineState) outlineProp {
+func outlineProperty(l i18n.Localizer, n *builder.Node, p builder.PropInfo, nodeLabel string, st *outlineState) outlineProp {
 	op := outlineProp{ID: propFieldID(n.ID, p.Key), Name: "n." + n.ID + ".p." + p.Key, Label: schemaform.Humanize(p.Key), Control: "input", Type: "text"}
 	cur, has := n.P[p.Key]
 	raw, bad := st.raw[n.ID+"\x00"+p.Key]
@@ -445,13 +478,16 @@ func outlineProperty(n *builder.Node, p builder.PropInfo, nodeLabel string, st *
 	case len(p.Enum) > 0:
 		op.Control = "select"
 		if !p.Required {
-			op.Options = append(op.Options, outlineOption{Value: "", Label: "Default", Selected: !has})
+			op.Options = append(op.Options, outlineOption{Value: "", Label: l.T(msgCommonDefault), Selected: !has})
 		}
 		for _, e := range p.Enum {
 			s := fmt.Sprint(e)
 			label := s
 			if n.T == "contactbutton" && p.Key == "channel" {
-				label = contactChannelLabels[s]
+				label = ""
+				if id, ok := contactChannelLabels[s]; ok {
+					label = l.T(id)
+				}
 			}
 			op.Options = append(op.Options, outlineOption{Value: s, Label: label, Selected: has && fmt.Sprint(cur) == s})
 		}
@@ -480,17 +516,17 @@ func outlineProperty(n *builder.Node, p builder.PropInfo, nodeLabel string, st *
 			}
 			if (n.T == "text" || n.T == "heading") && p.Key == "html" {
 				op.Control = "textarea"
-				op.Help = "Inline markup (bold, italic, links). Overrides Text when set."
+				op.Help = l.T(msgBuilderHTMLHelp)
 			}
 		}
 	}
 	if n.T == "contactbutton" {
 		switch p.Key {
 		case "to":
-			op.Label = "Number / address"
-			op.Help = "Leave blank to use the business profile."
+			op.Label = l.T(msgBuilderContactTo)
+			op.Help = l.T(msgBuilderContactToHelp)
 		case "message":
-			op.Label = "Prefilled message"
+			op.Label = l.T(msgBuilderContactMessage)
 		}
 	}
 	if op.Control != "select" && op.Control != "checkbox" {
@@ -518,7 +554,7 @@ func (a *Admin) outlineData(ctx context.Context, e *entity.Entity, doc *builder.
 	}
 	d := &outlineData{
 		ID: e.ID.String(), Name: name, Status: string(e.Status), Version: strconv.Itoa(e.Version), Doc: string(raw),
-		Nodes: a.buildOutline(ctx, doc, st), Kinds: a.outlineKinds(), Plain: plain,
+		Nodes: a.buildOutline(ctx, doc, st), Kinds: a.outlineKinds(a.ctxLocalizer(ctx)), Plain: plain,
 		Published: e.Status == entity.StatusPublished, CanPublish: e.Status == entity.StatusDraft && !(e.Schema != nil && entity.IsReuseSchema(e.Schema)),
 		DetailsHref: a.adminPath + "/entities/" + e.ID.String(),
 		Summary:     st.summary,
@@ -545,14 +581,15 @@ func (a *Admin) renderOutline(w http.ResponseWriter, r *http.Request, status int
 
 // handleBuilderPost is the no-JS outline form handler.
 func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *entity.Entity, _ *entity.EntitySchema, stored *builder.Doc) {
+	l := a.requestLocalizer(r)
 	r.Body = http.MaxBytesReader(w, r.Body, previewMaxBody)
 	if err := r.ParseForm(); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			a.Error(w, r, http.StatusRequestEntityTooLarge, "Too large", "This page is too large to save from the outline form.")
+			a.errorT(w, r, http.StatusRequestEntityTooLarge, msgSEOBuilderTooLarge, msgBuilderOutlineTooLarge)
 			return
 		}
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgSEOBuilderBadRequest, msgBuilderFormUnreadable)
 		return
 	}
 	// The working doc is the one the form carries (earlier structural steps are
@@ -581,7 +618,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	opFailed := false
 	fail := func(msg string) {
 		opFailed = true
-		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: "Page", Message: msg})
+		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: l.T(msgBuilderFieldPage), Message: msg})
 	}
 	switch verb {
 	case "up", "down":
@@ -615,7 +652,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 			if _, err := doc.Apply(builder.Op{Op: "remove", ID: arg}); err != nil {
 				fail(sentence(strings.TrimPrefix(err.Error(), "builder: ")))
 			} else {
-				notice = "Removed from the draft. Save to keep the change."
+				notice = l.T(msgBuilderRemovedNotice)
 			}
 		}
 	case "after", "into", "add":
@@ -623,7 +660,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		if verb == "add" {
 			kind = r.PostFormValue("add_kind")
 		}
-		node, problem := newOutlineNode(kind, byType)
+		node, problem := newOutlineNode(l, kind, byType)
 		if problem != "" {
 			notice = problem
 			break
@@ -633,7 +670,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		case "after":
 			n, parent := doc.Find(arg)
 			if n == nil {
-				notice = "Choose where to add."
+				notice = l.T(msgBuilderChooseWhere)
 				break
 			}
 			sibs := doc.Nodes
@@ -648,7 +685,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		case "into":
 			n, _ := doc.Find(arg)
 			if n == nil || !outlineKindNests(n.T) {
-				notice = "Choose where to add."
+				notice = l.T(msgBuilderChooseWhere)
 				break
 			}
 			ins.Parent, ins.Index = arg, len(n.C)
@@ -664,7 +701,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	rerender := func(status int, conflict bool) {
 		d, err := a.outlineData(r.Context(), e, doc, st, plain, title)
 		if err != nil {
-			a.serverError(w, r, "The page outline could not be built", err)
+			a.serverErrorT(w, r, msgBuilderOutlineFail, err)
 			return
 		}
 		// Every re-render keeps the version the draft is based on, so a later
@@ -692,10 +729,10 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		return
 	}
 	if len([]rune(strings.TrimSpace(title))) > 255 {
-		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: "Title", Message: "Use at most 255 characters"})
+		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: l.T(msgEntitiesTitle), Message: l.T(msgEntitiesNameLong)})
 	}
 	if verb == "publish" && untitledForPublish(strings.TrimSpace(title), e) {
-		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: "Title", Message: "Give the page a title before publishing it"})
+		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: l.T(msgEntitiesTitle), Message: l.T(msgBuilderUntitledField)})
 	}
 	if len(st.summary) > 0 {
 		rerender(http.StatusUnprocessableEntity, false)
@@ -707,7 +744,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	}
 	raw, err := jsonx.Marshal(doc)
 	if err != nil {
-		a.serverError(w, r, "The page could not be saved", err)
+		a.serverErrorT(w, r, msgBuilderSaveFail, err)
 		return
 	}
 	saveOp := opSave
@@ -719,25 +756,25 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		var p *saveProblem
 		if errors.As(err, &p) {
 			if p.Status == http.StatusNotFound {
-				a.notFound(w, r, "Entity", a.adminPath+"/entities", "Back to entities")
+				a.errorBackT(w, r, http.StatusNotFound, msgEntitiesNotFound, msgEntitiesNotFoundBody, a.adminPath+"/entities", msgEntitiesBack)
 				return
 			}
-			st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: "Page", Message: p.Msg})
+			st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: l.T(msgBuilderFieldPage), Message: p.Msg})
 			rerender(p.Status, false)
 			return
 		}
 		if a.branchRefused(w, r, err) {
 			return
 		}
-		a.serverError(w, r, "The page could not be saved", err)
+		a.serverErrorT(w, r, msgBuilderSaveFail, err)
 		return
 	}
 	if saved.PublishRefused != nil {
 		// The draft is saved; only the publish was refused. Show the page as stored, with the reason.
-		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: "Page", Message: "Saved as a draft. " + sentence(saved.PublishRefused.Error())})
+		st.summary = append(st.summary, ui.FieldError{ID: "bo-name", Label: l.T(msgBuilderFieldPage), Message: l.T(msgBuilderSavedAsDraft) + " " + notAllowedSentence(l, saved.PublishRefused)})
 		d, err := a.outlineData(r.Context(), saved.Entity, doc, st, plain, title)
 		if err != nil {
-			a.serverError(w, r, "The page outline could not be built", err)
+			a.serverErrorT(w, r, msgBuilderOutlineFail, err)
 			return
 		}
 		d.Outline = r.PostFormValue("outline") == "1"
@@ -747,7 +784,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	if saved.Sent {
 		msg := a.T(r, msgEntitiesReviewSentFlash)
 		if verb == "publish" {
-			msg = "Saved. " + msg
+			msg = l.T(msgEntitiesSaved) + " " + msg
 		}
 		a.SetFlash(w, r, "success", msg)
 		target := a.adminPath + "/entities/" + e.ID.String() + "/edit"
@@ -757,14 +794,14 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 		Redirect(w, r, target)
 		return
 	}
-	msg, kind := "Saved.", "success"
+	msg, kind := l.T(msgEntitiesSaved), "success"
 	if verb == "publish" && saved.Entity.Status == entity.StatusPublished {
-		msg = "Saved and published."
+		msg = l.T(msgEntitiesSavedPublished)
 	}
 	if saved.Note != "" {
 		msg, kind = strings.TrimSpace(msg+" "+saved.Note), "error"
-		if verb == "publish" && saved.Entity.Status != entity.StatusPublished && !strings.HasPrefix(saved.Note, "Saved") {
-			msg = "Saved. " + saved.Note
+		if verb == "publish" && saved.Entity.Status != entity.StatusPublished && !saved.NoteSaved {
+			msg = l.T(msgEntitiesSaved) + " " + saved.Note
 		}
 	}
 	a.SetFlash(w, r, kind, msg)
@@ -787,15 +824,15 @@ func outlineKindNests(kind string) bool {
 
 // newOutlineNode makes the node an "add" names; the string is the problem to
 // show when the choice is unusable.
-func newOutlineNode(kind string, byType map[string]ThemeSection) (*builder.Node, string) {
+func newOutlineNode(l i18n.Localizer, kind string, byType map[string]ThemeSection) (*builder.Node, string) {
 	if kind == "" {
-		return nil, "Choose the kind of element to add."
+		return nil, l.T(msgBuilderChooseKind)
 	}
 	var n *builder.Node
 	var err error
 	if typ, ok := strings.CutPrefix(kind, "component:"); ok {
 		if _, known := byType[typ]; !known {
-			return nil, "Choose the kind of element to add."
+			return nil, l.T(msgBuilderChooseKind)
 		}
 		n, err = builder.NewComponent(typ, newNodeID())
 	} else {
@@ -805,7 +842,7 @@ func newOutlineNode(kind string, byType map[string]ThemeSection) (*builder.Node,
 		}
 	}
 	if err != nil {
-		return nil, "Choose the kind of element to add."
+		return nil, l.T(msgBuilderChooseKind)
 	}
 	return n, ""
 }

@@ -113,16 +113,31 @@ func propItems(d *builder.Doc) []propItem {
 	return out
 }
 
+// Admin text of the builder's block replies.
+var (
+	msgBuilderBlocksUnavailable = i18n.AM("admin.builder.blocks_unavailable", "Blocks are not available on this site.")
+	msgBuilderBlockNameInvalid  = i18n.AM("admin.builder.block_name_invalid", "Name the block, using at most 255 characters.")
+	msgBuilderNotInPage         = i18n.AM("admin.builder.not_in_page", "That element is not in the page.")
+	msgBuilderNotInSelection    = i18n.AM("admin.builder.not_in_selection", "That element is not in the selection.")
+	msgBuilderBlockEmpty        = i18n.AM("admin.builder.block_empty", "There is nothing to put in a block yet.")
+	msgBuilderBlockBuildFail    = i18n.AM("admin.builder.block_build_fail", "The block could not be built.")
+	msgBuilderBlockPartSlot     = i18n.AM("admin.builder.block_part_slot", "A block cannot hold the Content slot of a layout part.")
+	msgBuilderBlockCreateFail   = i18n.AM("admin.builder.block_create_fail", "The block could not be created.")
+	msgBuilderBlockMissing      = i18n.AM("admin.builder.block_missing", "No such block.")
+	msgBuilderBlockUnreadable   = i18n.AM("admin.builder.block_unreadable", "This block has no readable content.")
+	msgBuilderUsageLoadFail     = i18n.AM("admin.builder.usage_load_fail", "The usage list could not be loaded.")
+)
+
 // bindMakeProps declares the props of req on work (a copy the caller owns, with
 // the posted ids) and writes their prop.<key> bindings. It returns the
-// definitions, or a message for the first prop that does not fit.
+// definitions, or the id of the message for the first prop that does not fit.
 func bindMakeProps(work []*builder.Node, props []makeProp) ([]builder.PropDef, string) {
 	probe := &builder.Doc{Nodes: work}
 	defs := make([]builder.PropDef, 0, len(props))
 	for _, p := range props {
 		n, _ := probe.Find(p.Node)
 		if n == nil || p.Field == "" {
-			return nil, "That element is not in the selection."
+			return nil, msgBuilderNotInSelection
 		}
 		if p.Field == "text" {
 			if txt, _ := n.P["text"].(string); txt == "" {
@@ -155,17 +170,17 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 	problem := func(status int, code, msg string) { reply(status, map[string]string{"code": code, "error": msg}) }
 	bs := a.schemaBySlug(r, entity.BlockSchemaSlug)
 	if bs == nil || !bs.IsBuiltin {
-		problem(http.StatusNotFound, "unavailable", "Blocks are not available on this site.")
+		problem(http.StatusNotFound, "unavailable", a.T(r, msgBuilderBlocksUnavailable))
 		return
 	}
 	var req makeBlockRequest
 	if status, _ := jsonx.DecodeRequest(w, r, &req, builderSaveMaxBody); status != 0 {
-		problem(status, "bad_request", "Invalid request body.")
+		problem(status, "bad_request", a.T(r, msgBuilderBadBody))
 		return
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" || len([]rune(name)) > 255 {
-		problem(http.StatusUnprocessableEntity, "invalid_name", "Name the block, using at most 255 characters.")
+		problem(http.StatusUnprocessableEntity, "invalid_name", a.T(r, msgBuilderBlockNameInvalid))
 		return
 	}
 	var doc *builder.Doc
@@ -182,13 +197,13 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 	if req.NodeID != "" {
 		n, _ := doc.Find(req.NodeID)
 		if n == nil {
-			problem(http.StatusUnprocessableEntity, "unknown_node", "That element is not in the page.")
+			problem(http.StatusUnprocessableEntity, "unknown_node", a.T(r, msgBuilderNotInPage))
 			return
 		}
 		src = []*builder.Node{n}
 	}
 	if len(src) == 0 {
-		problem(http.StatusUnprocessableEntity, "empty", "There is nothing to put in a block yet.")
+		problem(http.StatusUnprocessableEntity, "empty", a.T(r, msgBuilderBlockEmpty))
 		return
 	}
 	// A deep copy that keeps the posted ids (props name nodes by them). Copying
@@ -197,13 +212,13 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 	work := builder.CopyWithProps(src, nil, nil)
 	defs, why := bindMakeProps(work, req.Props)
 	if why != "" {
-		problem(http.StatusUnprocessableEntity, "unknown_node", why)
+		problem(http.StatusUnprocessableEntity, "unknown_node", a.T(r, why))
 		return
 	}
 	copyDoc := &builder.Doc{V: 2, Props: defs, Nodes: builder.FreshIDs(work, newNodeID)}
 	raw, err := jsonx.Marshal(copyDoc)
 	if err != nil {
-		a.serverError(w, r, "The block could not be built", err)
+		a.serverErrorT(w, r, msgBuilderBlockBuildFail, err)
 		return
 	}
 	if _, err := builder.Parse(raw); err != nil {
@@ -211,7 +226,7 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if builder.SlotCount(copyDoc) > 0 {
-		problem(http.StatusUnprocessableEntity, "part_slot", "A block cannot hold the Content slot of a layout part.")
+		problem(http.StatusUnprocessableEntity, "part_slot", a.T(r, msgBuilderBlockPartSlot))
 		return
 	}
 	if err := builder.CheckRefs(uuid.Nil.String(), copyDoc, func(id string) (*builder.Doc, bool) {
@@ -229,7 +244,7 @@ func (a *Admin) handleMakeBlock(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Error("admin: make block failed", "err", err)
-		problem(http.StatusInternalServerError, "server_error", "The block could not be created.")
+		problem(http.StatusInternalServerError, "server_error", a.T(r, msgBuilderBlockCreateFail))
 		return
 	}
 	reply(http.StatusCreated, map[string]any{"id": created.ID.String(), "name": created.Name, "props": propItems(copyDoc)})
@@ -284,7 +299,7 @@ func (a *Admin) handleBlocksList(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) block(w http.ResponseWriter, r *http.Request) (*entity.Entity, bool) {
 	id, ok := uuidParam(r, "id")
 	if !ok {
-		a.writeJSON(w, http.StatusNotFound, map[string]string{"code": "not_found", "error": "No such block."})
+		a.writeJSON(w, http.StatusNotFound, map[string]string{"code": "not_found", "error": a.T(r, msgBuilderBlockMissing)})
 		return nil, false
 	}
 	e, err := a.deps.Content.Entities.GetEntity(r.Context(), id)
@@ -297,7 +312,7 @@ func (a *Admin) block(w http.ResponseWriter, r *http.Request) (*entity.Entity, b
 			return e, true
 		}
 	}
-	a.writeJSON(w, http.StatusNotFound, map[string]string{"code": "not_found", "error": "No such block."})
+	a.writeJSON(w, http.StatusNotFound, map[string]string{"code": "not_found", "error": a.T(r, msgBuilderBlockMissing)})
 	return nil, false
 }
 
@@ -311,7 +326,7 @@ func (a *Admin) handleBlockNodes(w http.ResponseWriter, r *http.Request) {
 	}
 	d, state := builderDoc(e)
 	if state != docOK {
-		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": "This block has no readable content."})
+		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": a.T(r, msgBuilderBlockUnreadable)})
 		return
 	}
 	nodes := builder.FreshIDs(d.Nodes, newNodeID)
@@ -332,12 +347,12 @@ func (a *Admin) handleBlockDetach(w http.ResponseWriter, r *http.Request) {
 		Props map[string]any `json:"props"`
 	}
 	if status, _ := jsonx.DecodeRequest(w, r, &req, builderSaveMaxBody); status != 0 {
-		a.writeJSON(w, status, map[string]string{"code": "bad_request", "error": "Invalid request body."})
+		a.writeJSON(w, status, map[string]string{"code": "bad_request", "error": a.T(r, msgBuilderBadBody)})
 		return
 	}
 	d, state := builderDoc(e)
 	if state != docOK {
-		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": "This block has no readable content."})
+		a.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"code": "invalid_page_doc", "error": a.T(r, msgBuilderBlockUnreadable)})
 		return
 	}
 	nodes := builder.FreshIDs(d.Nodes, newNodeID)
@@ -373,7 +388,7 @@ func (a *Admin) handleBlockUsage(w http.ResponseWriter, r *http.Request) {
 	users, capped, err := a.blockUsage(r.Context(), e.ID)
 	if err != nil {
 		a.logger().Error("admin: block usage failed", "err", err)
-		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"code": "server_error", "error": "The usage list could not be loaded."})
+		a.writeJSON(w, http.StatusInternalServerError, map[string]string{"code": "server_error", "error": a.T(r, msgBuilderUsageLoadFail)})
 		return
 	}
 	a.writeJSON(w, http.StatusOK, map[string]any{"users": users, "capped": capped})

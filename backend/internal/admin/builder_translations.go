@@ -4,6 +4,13 @@ import (
 	"net/http"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Admin text of the builder's translations 404.
+var (
+	msgBuilderNoTranslations     = i18n.AM("admin.builder.no_translations", "No translations")
+	msgBuilderNoTranslationsBody = i18n.AM("admin.builder.no_translations_body", "This page has no translations.")
 )
 
 // translationsGate is builderGate for pages of a multi-locale site with copies
@@ -16,7 +23,7 @@ func (a *Admin) translationsGate(w http.ResponseWriter, r *http.Request) (*entit
 	}
 	_, multi := a.multiLocale(r.Context())
 	if a.entityRole(r.Context(), e) != rolePage || !multi || e.Locale == entity.LocaleShared || a.deps.Content.Copier == nil {
-		a.Error(w, r, http.StatusNotFound, "No translations", "This page has no translations.")
+		a.errorT(w, r, http.StatusNotFound, msgBuilderNoTranslations, msgBuilderNoTranslationsBody)
 		return nil, false
 	}
 	return e, true
