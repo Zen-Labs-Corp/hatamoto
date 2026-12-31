@@ -17,6 +17,8 @@ const (
 	KindPreUpdate Kind = "pre_update"
 	// KindScheduled is a backup the off-site schedule started.
 	KindScheduled Kind = "scheduled"
+	// KindPreRestore is a backup the admin restore takes before it replaces the site.
+	KindPreRestore Kind = "pre_restore"
 )
 
 // State is where a backup is in its life.
@@ -60,7 +62,7 @@ type Info struct {
 	OffsiteEncrypted bool `json:"offsite_encrypted,omitzero"`
 }
 
-var idPattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z-(manual|pre_update|scheduled)$`)
+var idPattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z-(manual|pre_update|scheduled|pre_restore)$`)
 
 // ValidID reports whether id has the shape NewID produces. Anything that
 // reaches the file system goes through it first.

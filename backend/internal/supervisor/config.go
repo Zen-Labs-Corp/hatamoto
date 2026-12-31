@@ -48,6 +48,8 @@ type Config struct {
 	notify func(pid int) error        // CLI side: tell the supervisor (default SIGHUP)
 	launch func(path string, env []string) (proc, error)
 	gate   func(ctx context.Context, g GateConfig, crashed <-chan struct{}) (SmokeResult, error)
+	// restoreExec runs one restore helper mode of the given binary with env (which carries the admin URL).
+	restoreExec func(ctx context.Context, binary string, env []string, mode, job string) error
 }
 
 const (
@@ -75,6 +77,9 @@ func (c *Config) setDefaults() {
 	}
 	if c.gate == nil {
 		c.gate = RunGate
+	}
+	if c.restoreExec == nil {
+		c.restoreExec = defaultRestoreExec(c.Log)
 	}
 }
 

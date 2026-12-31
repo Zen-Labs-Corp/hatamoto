@@ -72,6 +72,7 @@ hatamoto backup delete <id>
 hatamoto media migrate --to s3|local [--dry-run]                    # copy the media library between local disk and object storage (HATAMOTO_MEDIA_S3_*): verified by sha256, resumable, the source is kept; needs DATABASE_URL
 hatamoto media strip-location [--dry-run]                          # remove GPS and other location tags from the stored originals of public JPEG, PNG and WebP images; needs DATABASE_URL
 hatamoto backup restore <id|path.tar> [--dry-run] [--force] --admin-url DSN [--config-out P]   # --force restores a backup made under a different server secret and drops the commenter emails, and 2FA, the SMTP password, the off-site key and the spam secret stay unreadable (`user reset-2fa` clears 2FA); rebuild a clean machine from a backup; --dry-run checks and writes nothing; --from-offsite <id> replaces <id|path.tar> and downloads from the off-site bucket
+hatamoto backup restore-in-place <id>                              # run by the supervisor for the restore in Settings > Backups; not for manual use
 hatamoto registry index <dir> --key F [--meta F] [--out F] [--url-prefix P] [--valid-days N]   # N is 1 to 180, default 90
 hatamoto registry page <registry.json> [--out F] [--title T] [--intro T] [--write-url U] [--submit-url U] [--install-hint T] [--trusted-key K]   # static plugin directory page from a signed index, for operators without a CMS page
 ```

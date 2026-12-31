@@ -1,0 +1,10 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Restore backup" "Description" "Replace this site with the content of a backup."}}
+<section class="hm-stack">
+{{if .Reason}}{{template "hm/callout" (dict "Kind" "warning" "ID" "restore-refused" "Body" .Reason)}}
+{{template "hm/button" dict "Label" "Back to backups" "Href" .Back}}
+{{else if .SudoURL}}{{template "hm/callout" (dict "Kind" "info" "ID" "restore-sudo" "Body" "Confirm your password to continue. A restore replaces everything on this site.")}}
+{{template "hm/button" dict "Label" "Confirm your password to continue" "Variant" "primary" "Href" .SudoURL}}
+{{else}}{{template "hm/danger-confirm" .Danger}}{{end}}
+</section>
+{{end}}{{end}}

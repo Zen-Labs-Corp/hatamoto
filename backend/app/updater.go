@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/backup"
 	"hatamoto.dev/core/internal/config"
 	"hatamoto.dev/core/internal/installstats"
+	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/server"
 	"hatamoto.dev/core/internal/updater"
@@ -104,6 +105,7 @@ func startUpdater(srv *server.Server, pool *pgxpool.Pool, sessions wpimport.Sess
 	version, _ := buildInfo()
 	eng := newBackupEngine(pool, mediaDir, version, logger)
 	srv.SetBackups(eng)
+	srv.SetBackupRestore(eng, version, objectMediaFromEnv(os.Getenv))
 	srv.SetStats(installStats(pool, version, baseURL, worker, demo, csp, logger))
 	if demo {
 		// Public demo: no update check, no apply. The Updates page says so.
@@ -118,4 +120,11 @@ func startUpdater(srv *server.Server, pool *pgxpool.Pool, sessions wpimport.Sess
 		srv.NoUpdater(err)
 		logger.Warn("automatic updates are unavailable", "error", err)
 	}
+}
+
+// objectMediaFromEnv reports whether media is in object storage. An invalid
+// media setting counts as object storage, so the restore action stays hidden.
+func objectMediaFromEnv(getenv func(string) string) bool {
+	kind, err := media.StorageFromEnv(getenv)
+	return err != nil || kind == "s3"
 }

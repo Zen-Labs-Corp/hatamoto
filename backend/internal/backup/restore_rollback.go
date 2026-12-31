@@ -234,9 +234,11 @@ func (x *restorer) rollbackDatabase(ctx context.Context, f *RestoreFailure) (emp
 			ok = sql(appEnv, "plugin "+x.led.plugins[i]+" schema", dropOwnedSchemaSQL(schema))
 		}
 		// A role exists only if this run created it (the cluster check refuses
-		// a run when one is already there); provisioning may have failed before.
+		// a run when one is already there), except a role of AdoptRoles: the site
+		// being replaced owns it, so it is never revoked or dropped. Provisioning
+		// may have failed before.
 		role := x.pluginRole(name)
-		if role == "" || !roleExists(appEnv, role) {
+		if role == "" || slices.Contains(x.o.AdoptRoles, role) || !roleExists(appEnv, role) {
 			continue
 		}
 		// Provisioning granted CONNECT on the database; the role cannot be dropped while it holds it.
@@ -254,7 +256,7 @@ func (x *restorer) rollbackDatabase(ctx context.Context, f *RestoreFailure) (emp
 		if !slices.Contains(x.led.schemasBefore, "hatamoto_admin") {
 			ok = sql(env, "schema hatamoto_admin", dropAdminSchemaSQL)
 		}
-		if admin != "" {
+		if admin != "" && !slices.Contains(x.o.AdoptRoles, admin) {
 			sql(env, "temp_file_limit grant of "+admin, revokeTempFileLimitSQL(admin))
 			if sql(env, "role "+admin, "DROP ROLE IF EXISTS "+quoteRole(admin)) && ok {
 				roles = append(roles, admin)

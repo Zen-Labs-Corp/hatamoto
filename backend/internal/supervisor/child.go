@@ -91,12 +91,13 @@ func (c *Child) Stop(grace time.Duration) (killed bool) {
 }
 
 // ChildEnv is base with HATAMOTO_DATA and the smoke settings replaced by the
-// given values; any inherited HATAMOTO_SMOKE_* is dropped. The token travels
+// given values; any inherited HATAMOTO_SMOKE_* and restore variables are dropped. The token travels
 // only through the environment, never argv.
 func ChildEnv(base []string, data, smokeAddr, token string) []string {
 	out := make([]string, 0, len(base)+3)
 	for _, kv := range base {
-		if strings.HasPrefix(kv, "HATAMOTO_SMOKE_") || strings.HasPrefix(kv, "HATAMOTO_DATA=") {
+		if strings.HasPrefix(kv, "HATAMOTO_SMOKE_") || strings.HasPrefix(kv, "HATAMOTO_DATA=") ||
+			strings.HasPrefix(kv, EnvRestoreAdminURL+"=") || strings.HasPrefix(kv, EnvRestoreReady+"=") {
 			continue
 		}
 		out = append(out, kv)

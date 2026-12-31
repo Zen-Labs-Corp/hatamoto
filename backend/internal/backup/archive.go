@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -150,4 +151,35 @@ func addFile(tw *tar.Writer, path, name string, mod time.Time) error {
 	}
 	_, err = io.Copy(tw, in)
 	return err
+}
+
+// ArchiveVersion returns the hatamoto version a backup archive records in its manifest.
+func ArchiveVersion(path string) (string, error) {
+	f, err := os.Open(path) // #nosec G304 -- operator supplied path
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	tr := tar.NewReader(f)
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			return "", fmt.Errorf("%s has no manifest.json; it is not a hatamoto backup", path)
+		}
+		if err != nil {
+			return "", fmt.Errorf("%s is not a readable backup: %w", path, err)
+		}
+		if h.Typeflag != tar.TypeReg || h.Name != manifestName {
+			continue
+		}
+		body, err := io.ReadAll(io.LimitReader(tr, maxSmall))
+		if err != nil {
+			return "", fmt.Errorf("read %s: %w", manifestName, err)
+		}
+		var mf manifest
+		if err := jsonx.Unmarshal(body, &mf, jsonx.StoredLoose); err != nil {
+			return "", fmt.Errorf("manifest.json is not valid: %w", err)
+		}
+		return mf.HatamotoVersion, nil
+	}
 }

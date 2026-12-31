@@ -43,7 +43,7 @@ func (r Retention) For(kind Kind) int {
 	switch kind {
 	case KindManual:
 		return r.Manual
-	case KindPreUpdate:
+	case KindPreUpdate, KindPreRestore:
 		return r.PreUpdate
 	case KindScheduled:
 		return r.Scheduled
@@ -248,6 +248,12 @@ func (s *Store) pruneKinds(r Retention) (map[Kind]int, error) {
 		}
 		n, err := s.Prune(k.kind, keep)
 		deleted[k.kind] = n
+		errs = append(errs, err)
+	}
+	// Pre-restore backups share the pre-update count and have no setting of their own.
+	if keep := r.For(KindPreRestore); keep >= MinKeep {
+		n, err := s.Prune(KindPreRestore, keep)
+		deleted[KindPreRestore] = n
 		errs = append(errs, err)
 	}
 	return deleted, errors.Join(errs...)

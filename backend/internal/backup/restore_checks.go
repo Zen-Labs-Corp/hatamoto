@@ -15,6 +15,7 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -289,12 +290,15 @@ func (x *restorer) check(ctx context.Context) (*RestorePlan, error) {
 	// The backup's cluster roles are free: the target database is empty, so a
 	// role that exists already was left by another database or an
 	// earlier failed restore.
-	if reasons, err := x.checkClusterRoles(ctx, q); err != nil {
+	if reasons, adopted, err := x.checkClusterRoles(ctx, q); err != nil {
 		return nil, fmt.Errorf("cannot check cluster roles: %w", err)
 	} else if len(reasons) > 0 {
 		refuse = append(refuse, reasons...)
 	} else if len(x.mf.Roles) > 0 {
 		plan.Checks = append(plan.Checks, "cluster roles ok")
+		if adopted > 0 {
+			plan.Checks = append(plan.Checks, fmt.Sprintf("cluster roles adopted (%d)", adopted))
+		}
 	}
 
 	// The target database holds nothing yet.
@@ -766,29 +770,33 @@ func (x *restorer) ambientLibpqProblems() []string {
 }
 
 // checkClusterRoles refuses a cluster that already has a role the backup
-// recorded. Archives made before roles were recorded are not checked.
-func (x *restorer) checkClusterRoles(ctx context.Context, q Querier) ([]string, error) {
+// recorded, except the ones the restore adopts; it also counts those. Archives made before roles were recorded are not checked.
+func (x *restorer) checkClusterRoles(ctx context.Context, q Querier) (reasons []string, adopted int, err error) {
 	if len(x.mf.Roles) == 0 {
-		return nil, nil
+		return nil, 0, nil
 	}
 	rows, err := q.Query(ctx, `SELECT rolname FROM pg_roles WHERE rolname = ANY($1) ORDER BY 1`, x.mf.Roles)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 	var names []string
 	for rows.Next() {
 		var n string
 		if err := rows.Scan(&n); err != nil {
-			return nil, err
+			return nil, 0, err
+		}
+		if slices.Contains(x.o.AdoptRoles, n) {
+			adopted++
+			continue
 		}
 		names = append(names, n)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if len(names) == 0 {
-		return nil, nil
+		return nil, adopted, nil
 	}
-	return []string{"cluster roles " + strings.Join(names, ", ") + " already exist; drop them if a failed restore left them, or restore into a cluster without them"}, nil
+	return []string{"cluster roles " + strings.Join(names, ", ") + " already exist; drop them if a failed restore left them, or restore into a cluster without them"}, adopted, nil
 }

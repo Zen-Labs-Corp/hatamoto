@@ -50,6 +50,10 @@ type RestoreOptions struct {
 	// for the pre-flight checks; nil connects with pgx.
 	OpenAdmin func(ctx context.Context, url string) (Querier, func(), error)
 	Log       *slog.Logger
+	// AdoptRoles are cluster roles the restore may find already there because the site being replaced owns
+	// them (an in-place restore of the same site). They are reused, registered in the restored database and
+	// never dropped, even when the restore fails.
+	AdoptRoles []string
 	// Getenv reads the ambient environment for the libpq overrides check; nil
 	// means os.Getenv.
 	Getenv func(string) string

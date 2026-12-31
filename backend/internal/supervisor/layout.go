@@ -29,6 +29,12 @@ func (l Layout) LockPath() string   { return filepath.Join(l.Releases, "state.lo
 func (l Layout) EventsPath() string { return filepath.Join(l.Releases, "events.jsonl") }
 func (l Layout) PIDPath() string    { return filepath.Join(l.Releases, "supervisor.pid") }
 
+// RestorePath is the file holding the in-place restore job.
+func (l Layout) RestorePath() string { return filepath.Join(l.Releases, "restore.json") }
+
+// RestoreDir is the directory the restore archive is staged in.
+func (l Layout) RestoreDir() string { return filepath.Join(l.Releases, "restore") }
+
 // Binary is the path of a version's executable.
 func (l Layout) Binary(version string) string {
 	return filepath.Join(l.Releases, version, "hatamoto")

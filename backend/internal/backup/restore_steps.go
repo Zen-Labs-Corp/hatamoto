@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -67,6 +68,9 @@ func (x *dbRestorer) steps(ctx context.Context) error {
 	}
 	if err := x.runBootstrap(ctx, work); err != nil {
 		return fmt.Errorf("restore stopped at role bootstrap: %w", err)
+	}
+	if err := x.adoptPluginRoles(ctx); err != nil {
+		return fmt.Errorf("restore stopped at role adoption: %w", err)
 	}
 	if err := x.pauseOffsiteSync(ctx); err != nil {
 		return fmt.Errorf("restore stopped at off-site backup pause: %w", err)
@@ -417,6 +421,40 @@ func (x *dbRestorer) runBootstrap(ctx context.Context, work string) error {
 		"-f", guard, "-f", file)
 	if err != nil {
 		return errors.New(restoreError(out, err))
+	}
+	return nil
+}
+
+// adoptPluginRoles registers, in the restored database, the plugin roles the
+// site being replaced already owns, so that provisioning reuses them instead of
+// refusing a role it did not create. It runs as the admin URL role, the same
+// one that ran the bootstrap, and does nothing without AdoptRoles.
+func (x *dbRestorer) adoptPluginRoles(ctx context.Context) error {
+	var stmts []string
+	for _, name := range x.mf.Plugins {
+		role := x.pluginRole(name)
+		if role == "" || !slices.Contains(x.o.AdoptRoles, role) {
+			continue
+		}
+		if !rolePattern.MatchString(role) || !strings.HasPrefix(role, "hm_p_") || !strings.HasSuffix(role, "_"+name) {
+			return fmt.Errorf("role %q is not a plugin role of %q", role, name)
+		}
+		stmts = append(stmts, "INSERT INTO hatamoto_admin.plugin_roles (role, db_id, plugin) VALUES ("+
+			sqlLiteral(role)+", hatamoto_admin.db_id(), "+sqlLiteral(name)+") ON CONFLICT DO NOTHING")
+	}
+	if len(stmts) == 0 {
+		return nil
+	}
+	env, err := pgEnv("--admin-url", x.req.AdminURL, true)
+	if err != nil {
+		return err
+	}
+	env = append(withoutVar(env, "PGDATABASE"), "PGDATABASE="+x.dbName)
+	for _, stmt := range stmts {
+		out, err := x.run(ctx, env, "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", stmt)
+		if err != nil {
+			return errors.New(restoreError(out, err))
+		}
 	}
 	return nil
 }
