@@ -414,8 +414,9 @@ func (f *fakeCascade) CollectForEntity(context.Context, Querier, uuid.UUID) (fun
 	return func(context.Context) { f.fired++ }, nil
 }
 
-// A plugin delete announces what it cascades once, after its commit, and
-// nothing when the audit write rolls it back.
+// A plugin delete moves the entry to Trash, so nothing cascades yet: the
+// announcement fires once, when the purge commits, and never for a rolled-back
+// delete.
 func TestPluginDeleteCascadeAnnouncedAfterCommit_Integration(t *testing.T) {
 	r := newPluginWriteRig(t)
 	ctx := context.Background()
@@ -447,8 +448,14 @@ func TestPluginDeleteCascadeAnnouncedAfterCommit_Integration(t *testing.T) {
 	if _, err := r.svc.PluginDelete(ctx, "fixture", slug, gone.ID); err != nil {
 		t.Fatal(err)
 	}
+	if fc.fired != 0 {
+		t.Fatalf("%d announcements after a move to Trash, want 0", fc.fired)
+	}
+	if err := r.svc.PurgeEntity(ctx, gone.ID); err != nil {
+		t.Fatal(err)
+	}
 	if fc.fired != 1 {
-		t.Fatalf("%d announcements after a committed delete, want 1", fc.fired)
+		t.Fatalf("%d announcements after the purge, want 1", fc.fired)
 	}
 }
 
