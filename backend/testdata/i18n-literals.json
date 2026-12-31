@@ -280,10 +280,9 @@
       }
     },
     "web/admin/pages/media": {
-      "total": 59,
+      "total": 3,
       "files": {
-        "detail.html": 42,
-        "folder.html": 15,
+        "detail.html": 1,
         "list.html": 1,
         "new.html": 1
       }

@@ -11039,8 +11039,20 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.media.access_help",
+      "text": "Visitors without access get the sign-in page of the access provider."
+    },
+    {
       "id": "admin.media.access_note",
       "text": "The access provider did not answer; this file stays {level}."
+    },
+    {
+      "id": "admin.media.access_title",
+      "text": "Who can open this file"
+    },
+    {
+      "id": "admin.media.address",
+      "text": "Address"
     },
     {
       "id": "admin.media.all_files",
@@ -11051,12 +11063,24 @@
       "text": "All folders"
     },
     {
+      "id": "admin.media.alt_help",
+      "text": "Describes the image for people who cannot see it. Leave empty for a purely decorative image."
+    },
+    {
+      "id": "admin.media.asks_sign_in",
+      "text": "(asks for sign-in when opened)"
+    },
+    {
       "id": "admin.media.avif",
       "text": "AVIF copies"
     },
     {
       "id": "admin.media.avif_help",
       "text": "Smallest files, slowest to make."
+    },
+    {
+      "id": "admin.media.back_folder",
+      "text": "Back to the folder"
     },
     {
       "id": "admin.media.back_library",
@@ -11129,6 +11153,10 @@
       "text": "Uploaded"
     },
     {
+      "id": "admin.media.copy_address",
+      "text": "Copy address"
+    },
+    {
       "id": "admin.media.delete_body",
       "text": "The file is deleted from the library and from the server. This cannot be undone."
     },
@@ -11185,8 +11213,20 @@
       }
     },
     {
+      "id": "admin.media.details",
+      "text": "Details"
+    },
+    {
+      "id": "admin.media.dimensions",
+      "text": "Dimensions"
+    },
+    {
       "id": "admin.media.dims",
       "text": "{width} × {height} px"
+    },
+    {
+      "id": "admin.media.download",
+      "text": "Download"
     },
     {
       "id": "admin.media.err_damaged",
@@ -11227,6 +11267,14 @@
     {
       "id": "admin.media.err_type",
       "text": "{name}: this file type is not allowed, or the extension does not match the content."
+    },
+    {
+      "id": "admin.media.field_caption",
+      "text": "Caption"
+    },
+    {
+      "id": "admin.media.field_credit",
+      "text": "Credit"
     },
     {
       "id": "admin.media.file_delete_fail",
@@ -11283,8 +11331,16 @@
       }
     },
     {
+      "id": "admin.media.folder_help",
+      "text": "Folders have one level. A name is up to 60 letters, digits, spaces, hyphens or underscores. Leave empty to use the folder above."
+    },
+    {
       "id": "admin.media.folder_invalid",
       "text": "a folder name is 1 to 60 letters, digits, spaces, hyphens or underscores; folders cannot be nested"
+    },
+    {
+      "id": "admin.media.folder_no_usage",
+      "text": "No page, author, site setting, menu or plugin setting uses these files."
     },
     {
       "id": "admin.media.folder_not_found",
@@ -11327,6 +11383,14 @@
     {
       "id": "admin.media.folder_to_upload",
       "text": "Folder to upload"
+    },
+    {
+      "id": "admin.media.folder_usage_fail",
+      "text": "The pages that use these files could not be checked right now."
+    },
+    {
+      "id": "admin.media.folder_usage_list",
+      "text": "Pages that use these files:"
     },
     {
       "id": "admin.media.folders",
@@ -11419,6 +11483,14 @@
       "text": "Loading files"
     },
     {
+      "id": "admin.media.make_private",
+      "text": "Make private"
+    },
+    {
+      "id": "admin.media.make_public",
+      "text": "Make public"
+    },
+    {
       "id": "admin.media.make_public_body",
       "text": "{n} private files would move to {folder} and become public: they get a public address anyone can open. Cancel keeps them private where they are.",
       "plural": {
@@ -11452,6 +11524,10 @@
       }
     },
     {
+      "id": "admin.media.move_remaining",
+      "text": "Move the remaining files"
+    },
+    {
       "id": "admin.media.move_to",
       "text": "Move to"
     },
@@ -11478,8 +11554,16 @@
       "text": "New"
     },
     {
+      "id": "admin.media.new_file",
+      "text": "New file"
+    },
+    {
       "id": "admin.media.new_folder",
       "text": "New folder name"
+    },
+    {
+      "id": "admin.media.new_folder_or",
+      "text": "Or a new folder"
     },
     {
       "id": "admin.media.no_audio",
@@ -11502,6 +11586,21 @@
       "text": "Upload a file, or try another search."
     },
     {
+      "id": "admin.media.not_moved",
+      "text": "{n} files could not be moved. Move the remaining files.",
+      "plural": {
+        "one": "{n} file could not be moved. Move the remaining files."
+      }
+    },
+    {
+      "id": "admin.media.not_moved_title",
+      "text": "Some files were not moved"
+    },
+    {
+      "id": "admin.media.not_used",
+      "text": "Not used by any entity, author, site setting, menu or plugin setting. Places that embed the file by another address are not detected."
+    },
+    {
       "id": "admin.media.nothing_changed",
       "text": "Nothing changed."
     },
@@ -11510,8 +11609,20 @@
       "text": "Files on this site are served from another address, so they cannot be restricted here."
     },
     {
+      "id": "admin.media.open_file",
+      "text": "Open the file"
+    },
+    {
+      "id": "admin.media.open_link",
+      "text": "open"
+    },
+    {
       "id": "admin.media.option_current",
       "text": "{label} (current)"
+    },
+    {
+      "id": "admin.media.original_name",
+      "text": "Original name"
     },
     {
       "id": "admin.media.page_of",
@@ -11542,6 +11653,10 @@
       "text": "Files in this folder are never public: no /media/ address, not in pickers, sitemaps or exports. Only plugins allowed to share private files can send links to them."
     },
     {
+      "id": "admin.media.private_no_address",
+      "text": "Private. No public address."
+    },
+    {
       "id": "admin.media.read_fail",
       "text": "{name}: the file could not be read."
     },
@@ -11564,6 +11679,18 @@
     {
       "id": "admin.media.replace_choose_one",
       "text": "Choose one file to replace it with."
+    },
+    {
+      "id": "admin.media.replace_file",
+      "text": "Replace file"
+    },
+    {
+      "id": "admin.media.replace_help",
+      "text": "The address stays the same, so pages and links keep working. Use the same kind of file. Browsers and a CDN in front of the site may show the old file for up to a day."
+    },
+    {
+      "id": "admin.media.replace_help_private",
+      "text": "The file stays private. Use the same kind of file."
     },
     {
       "id": "admin.media.replace_too_large",
@@ -11649,6 +11776,14 @@
     {
       "id": "admin.media.storage_video",
       "text": "Video"
+    },
+    {
+      "id": "admin.media.stored_as",
+      "text": "Stored as"
+    },
+    {
+      "id": "admin.media.technical_details",
+      "text": "Technical details"
     },
     {
       "id": "admin.media.title",
@@ -11740,12 +11875,27 @@
       "text": "Uploads in progress"
     },
     {
+      "id": "admin.media.usage_fail",
+      "text": "Usage could not be checked right now."
+    },
+    {
       "id": "admin.media.usage_kind_plugin",
       "text": "Plugin settings"
     },
     {
       "id": "admin.media.usage_kind_site",
       "text": "Site settings"
+    },
+    {
+      "id": "admin.media.usage_more",
+      "text": "And {n} more.",
+      "plural": {
+        "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.media.variant",
+      "text": "{size} version"
     },
     {
       "id": "admin.media.view_file",
@@ -11762,6 +11912,10 @@
     {
       "id": "admin.media.webp",
       "text": "WebP copies"
+    },
+    {
+      "id": "admin.media.where_used",
+      "text": "Where it is used"
     },
     {
       "id": "admin.nav.analytics",
