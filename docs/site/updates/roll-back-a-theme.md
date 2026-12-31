@@ -22,7 +22,7 @@ A theme rollback changes the theme package, and optionally its settings. It neve
 
    - **Current** marks the version the site runs now. It has no button.
    - **Activate…** opens a confirmation page for that version.
-   - **Refused** with a reason means the version cannot be activated, for example because the developer revoked it or its signer is no longer trusted. Nothing changes when a version is refused, and the reason stays on the row.
+   - **Refused** with a reason means the version cannot be activated, for example because the developer revoked it, its signer is no longer trusted, or the install rules would refuse it today (unsigned packages switched off, a signer restriction, or developer packages switched off). Nothing changes when a version is refused, and the reason stays on the row.
 
 3. Choose **Activate…** on the version you want. The confirmation page names the theme and the version and offers two choices for the theme settings:
 
@@ -43,4 +43,4 @@ Every rollback is written to the audit log as `package.rollback`, with the theme
 
 History pruning removes old data after the retention period, but it always leaves the 3 newest versions of every theme. So you can always go back at least two versions from the current one, however old they are.
 
-If a version shows a refusal reason, it was revoked or its signer is no longer trusted: pick another version, or install a fixed release of the theme.
+If a version shows a refusal reason, it was revoked, its signer is no longer trusted, or the install rules refuse it now. A developer version is also refused while the developer registry cannot be read. Pick another version, or install a fixed release of the theme.
