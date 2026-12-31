@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"errors"
 	"net/url"
 	"strings"
 	"testing"
@@ -99,6 +100,17 @@ func TestThemeRollbackPostRefusal(t *testing.T) {
 	rec := g.do("POST", rollbackURL(rollbackSHA), "owner-token", url.Values{}, nil)
 	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "revoked: test") {
 		t.Errorf("status %d:\n%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestThemeRollbackPostFailureSaysActivate(t *testing.T) {
+	t.Parallel()
+
+	g, pk := rollbackRig(t, ThemeRollbackCheck{})
+	pk.rollbackErr = errors.New("engine apply failed")
+	body := g.do("POST", rollbackURL(rollbackSHA), "owner-token", url.Values{}, nil).Body.String()
+	if !strings.Contains(body, "could not be activated") || strings.Contains(body, "could not be listed") {
+		t.Errorf("body:\n%s", body)
 	}
 }
 

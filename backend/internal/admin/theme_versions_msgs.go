@@ -36,4 +36,5 @@ var (
 	msgThemeVersionsDone           = i18n.AM("admin.theme.versions.done", "{theme} {version} is now live.")
 	msgThemeVersionsBack           = i18n.AM("admin.theme.versions.back", "Back to themes")
 	msgThemeVersionsErrorList      = i18n.AM("admin.theme.versions.error_list", "The versions could not be listed.")
+	msgThemeVersionsErrorActivate  = i18n.AM("admin.theme.versions.error_activate", "The version could not be activated. Check the Themes page to see which version is live.")
 )

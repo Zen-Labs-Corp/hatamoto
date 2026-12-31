@@ -155,7 +155,7 @@ func (a *Admin) handleThemeVersionActivate(w http.ResponseWriter, r *http.Reques
 		return
 	case err != nil:
 		a.logger().Error("theme rollback", "theme", name, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, a.T(r, msgThemeVersionsRefusedTitle), a.T(r, msgThemeVersionsErrorList))
+		a.Error(w, r, http.StatusInternalServerError, a.T(r, msgThemeVersionsRefusedTitle), a.T(r, msgThemeVersionsErrorActivate))
 		return
 	}
 	a.invalidate(r.Context())

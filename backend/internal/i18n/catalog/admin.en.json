@@ -14874,6 +14874,10 @@
       "text": "{theme} {version} is now live."
     },
     {
+      "id": "admin.theme.versions.error_activate",
+      "text": "The version could not be activated. Check the Themes page to see which version is live."
+    },
+    {
       "id": "admin.theme.versions.error_list",
       "text": "The versions could not be listed."
     },
