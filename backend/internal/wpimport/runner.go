@@ -313,7 +313,11 @@ type Runner struct {
 	settingPrints map[string]string
 	// ledgerBroken is set once a ledger write failed and the run was marked not undoable.
 	ledgerBroken bool
-	firstImport  bool
+	// preVersion is the entity version per import key before this run first wrote it.
+	preVersion map[string]int
+	// adoptedHomeVersion is the version of the starter home page before the import took it over.
+	adoptedHomeVersion int
+	firstImport        bool
 }
 
 // NewRunner prepares a run over dump.

@@ -61,6 +61,7 @@ func (r *Runner) adoptStarterHome(ctx context.Context) {
 	if cfg, err := r.d.Site.Get(ctx); err != nil || (cfg.HomepageEntityID != uuid.Nil && cfg.HomepageEntityID != home.ID) {
 		return // the owner chose another home page
 	}
+	homeVersion := home.Version
 	tag, err := r.d.DB.Pool().Exec(ctx, `
 		UPDATE hatamoto_entities
 		   SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('import_key', $2::text),
@@ -72,7 +73,7 @@ func (r *Runner) adoptStarterHome(ctx context.Context) {
 		return
 	}
 	if tag.RowsAffected() == 1 {
-		r.adoptedHome = frontID
+		r.adoptedHome, r.adoptedHomeVersion = frontID, homeVersion
 		r.say("content", "the WordPress front page %q replaces the starter home page", front.Title)
 	}
 }

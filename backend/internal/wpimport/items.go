@@ -589,6 +589,11 @@ func (r *Runner) runBatch(ctx context.Context, batch []entity.ImportItem, src []
 		base[i] = batch[i].Slug
 	}
 	for try := 1; len(pending) > 0; try++ {
+		keys := make([]string, len(pending))
+		for i := range pending {
+			keys[i] = pending[i].Key
+		}
+		r.noteEntityVersions(ctx, keys)
 		res, err := r.d.Entities.Import(ctx, r.opts.Actor, entity.ImportBatch{Source: SourceName, Items: pending})
 		if err != nil {
 			return err
@@ -640,7 +645,9 @@ func renamedWarning(renamed []string) string {
 }
 
 func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResult, ii entity.ImportItem) {
-	if it.ID == r.adoptedHome && r.adoptedHome != "" {
+	adopted := it.ID == r.adoptedHome && r.adoptedHome != ""
+	unchanged := ir.Unchanged
+	if adopted {
 		ir.Created = true // it took over the starter home page: new to the owner
 	}
 	if ir.Created {
@@ -659,6 +666,14 @@ func (r *Runner) record(ctx context.Context, it *Item, ir entity.ImportItemResul
 	r.byID[ent.ID] = ent
 	if info, ok := r.infos[it.ID]; ok {
 		info.ent, info.body, info.created = ent, ii, ir.Created
+	}
+	switch {
+	case adopted:
+		// The raw takeover UPDATE changed an existing row: undo restores it, never deletes it.
+		r.ledger(ctx, LedgerEntry{Kind: LedgerEntity, Target: ent.ID.String(), Action: ActionChanged, Label: ent.Name,
+			BeforeVersion: &r.adoptedHomeVersion, AfterVersion: &ent.Version})
+	case !unchanged:
+		r.ledgerEntity(ctx, ent, ii.Key, ir.Created)
 	}
 	if err := r.st.Put(ctx, r.run.ID, KindEntity, it.ID, ent.ID, stamp(ent.UpdatedAt)); err != nil {
 		r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
@@ -776,6 +791,9 @@ func (r *Runner) rewriteLinks(ctx context.Context) error {
 			}
 			// The rewrite is an import write too: stamp it, so it does not look like an owner edit.
 			if ent, err := r.d.Entities.GetEntity(ctx, ir.ID); err == nil {
+				if !ir.Unchanged {
+					r.ledgerRewrite(ctx, ent, r.key(src[i].ID))
+				}
 				if err := r.st.Put(ctx, r.run.ID, KindEntity, src[i].ID, ent.ID, stamp(ent.UpdatedAt)); err != nil {
 					r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 				}

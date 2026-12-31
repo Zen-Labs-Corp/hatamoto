@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"hatamoto.dev/core/internal/entity"
 )
 
 // LedgerKind names what a ledger row points at.
@@ -96,13 +98,76 @@ func (r *Runner) ledger(ctx context.Context, e LedgerEntry) {
 	if r.st == nil || r.run == nil {
 		return
 	}
-	err := r.st.Ledger(ctx, r.run.ID, e)
-	if err == nil {
+	if err := r.st.Ledger(ctx, r.run.ID, e); err != nil {
+		r.breakLedger(ctx, err)
+	}
+}
+
+// breakLedger marks the run as not undoable because err stopped the ledger from
+// being complete, and warns about it once.
+func (r *Runner) breakLedger(ctx context.Context, err error) {
+	if r.st == nil || r.run == nil || r.ledgerBroken {
 		return
 	}
-	if !r.ledgerBroken {
-		r.ledgerBroken = true
-		_ = r.st.BreakLedger(ctx, r.run.ID)
-		r.warn(fmt.Sprintf("undo record: %v; this import cannot be undone", err))
+	r.ledgerBroken = true
+	_ = r.st.BreakLedger(ctx, r.run.ID)
+	r.warn(fmt.Sprintf("undo record: %v; this import cannot be undone", err))
+}
+
+// noteEntityVersions remembers the current version of the entities holding the
+// given import keys, before a batch writes them: an update does not always add
+// a version, so the version before the write cannot be derived afterwards. The
+// first version seen for a key stays.
+func (r *Runner) noteEntityVersions(ctx context.Context, keys []string) {
+	if r.st == nil || r.run == nil || r.d.DB == nil || len(keys) == 0 {
+		return
 	}
+	rows, err := r.d.DB.Pool().Query(ctx, `SELECT metadata->>'import_key', version FROM hatamoto_entities WHERE metadata->>'import_key' = ANY($1)`, keys)
+	if err != nil {
+		r.breakLedger(ctx, err)
+		return
+	}
+	defer rows.Close()
+	if r.preVersion == nil {
+		r.preVersion = map[string]int{}
+	}
+	for rows.Next() {
+		var key string
+		var v int
+		if err := rows.Scan(&key, &v); err != nil {
+			r.breakLedger(ctx, err)
+			return
+		}
+		if _, ok := r.preVersion[key]; !ok {
+			r.preVersion[key] = v
+		}
+	}
+	if err := rows.Err(); err != nil {
+		r.breakLedger(ctx, err)
+	}
+}
+
+// ledgerEntity records an entity write of this run. A created row is recorded
+// as created; any other as changed, with the version noted before the batch
+// (key is its import key). A changed row whose earlier version is unknown
+// breaks the ledger rather than guessing.
+func (r *Runner) ledgerEntity(ctx context.Context, ent *entity.Entity, key string, created bool) {
+	e := LedgerEntry{Kind: LedgerEntity, Target: ent.ID.String(), Label: ent.Name, AfterVersion: &ent.Version, Action: ActionCreated}
+	if !created {
+		before, ok := r.preVersion[key]
+		if !ok {
+			r.breakLedger(ctx, fmt.Errorf("version of %q before the import is unknown", ent.Name))
+			return
+		}
+		e.Action, e.BeforeVersion = ActionChanged, &before
+	}
+	r.ledger(ctx, e)
+}
+
+// ledgerRewrite records a later write of this run to an entity that the content
+// step already handled (relations, link rewrites): the row is created when it
+// did not exist before the run, changed otherwise.
+func (r *Runner) ledgerRewrite(ctx context.Context, ent *entity.Entity, key string) {
+	_, existed := r.preVersion[key]
+	r.ledgerEntity(ctx, ent, key, !existed)
 }

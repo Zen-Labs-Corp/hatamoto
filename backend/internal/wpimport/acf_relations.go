@@ -58,6 +58,7 @@ func (r *Runner) acfRelations(ctx context.Context) error {
 				}
 				// The write is an import write: stamp it, so it does not look like an owner edit.
 				if ent, err := r.d.Entities.GetEntity(ctx, ir.ID); err == nil {
+					r.ledgerRewrite(ctx, ent, r.key(src[i].ID))
 					if err := r.st.Put(ctx, r.run.ID, KindEntity, src[i].ID, ent.ID, stamp(ent.UpdatedAt)); err != nil {
 						r.res.Warnings = append(r.res.Warnings, "id map: "+err.Error())
 					}
