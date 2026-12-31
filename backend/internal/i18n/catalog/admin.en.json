@@ -2335,11 +2335,27 @@
       "text": "Approve + vouch"
     },
     {
+      "id": "admin.comments.approved",
+      "text": "Comment approved."
+    },
+    {
+      "id": "admin.comments.approved_blocked",
+      "text": "Comment approved. The commenter is blocked, so they were not vouched for."
+    },
+    {
       "id": "admin.comments.approved_count",
       "text": "{n} approved",
       "plural": {
         "one": "{n} approved"
       }
+    },
+    {
+      "id": "admin.comments.approved_vouched",
+      "text": "Comment approved. {name} is now {trust}."
+    },
+    {
+      "id": "admin.comments.back",
+      "text": "Back to comments"
     },
     {
       "id": "admin.comments.badge_author",
@@ -2366,12 +2382,20 @@
       "text": "Written"
     },
     {
+      "id": "admin.comments.comment",
+      "text": "Comment"
+    },
+    {
       "id": "admin.comments.dead_by",
       "text": "Marked dead by plugin {plugin}."
     },
     {
       "id": "admin.comments.desc",
       "text": "Review what visitors wrote."
+    },
+    {
+      "id": "admin.comments.edit_title",
+      "text": "Edit comment"
     },
     {
       "id": "admin.comments.empty_body",
@@ -2388,6 +2412,26 @@
     {
       "id": "admin.comments.entity_selected",
       "text": "Selected entity"
+    },
+    {
+      "id": "admin.comments.fail_approved",
+      "text": "The comment could not be approved."
+    },
+    {
+      "id": "admin.comments.fail_posted",
+      "text": "The comment could not be posted."
+    },
+    {
+      "id": "admin.comments.fail_saved",
+      "text": "The comment could not be saved."
+    },
+    {
+      "id": "admin.comments.fail_spam",
+      "text": "The comment could not be marked as spam."
+    },
+    {
+      "id": "admin.comments.fail_trashed",
+      "text": "The comment could not be moved to trash."
     },
     {
       "id": "admin.comments.filter_entity",
@@ -2420,6 +2464,22 @@
     {
       "id": "admin.comments.list_load_fail",
       "text": "The comments could not be loaded."
+    },
+    {
+      "id": "admin.comments.load_fail",
+      "text": "Comment load failed."
+    },
+    {
+      "id": "admin.comments.mark_spam",
+      "text": "Mark as spam"
+    },
+    {
+      "id": "admin.comments.not_found",
+      "text": "Comment not found"
+    },
+    {
+      "id": "admin.comments.not_found_body",
+      "text": "That comment does not exist or was deleted."
     },
     {
       "id": "admin.comments.not_spam",
@@ -2469,6 +2529,10 @@
       "text": "Reply"
     },
     {
+      "id": "admin.comments.reply_posted",
+      "text": "Reply posted."
+    },
+    {
       "id": "admin.comments.restore",
       "text": "Restore"
     },
@@ -2477,8 +2541,16 @@
       "text": "comment by {name}"
     },
     {
+      "id": "admin.comments.saved",
+      "text": "Comment saved."
+    },
+    {
       "id": "admin.comments.search",
       "text": "Search comments"
+    },
+    {
+      "id": "admin.comments.spammed",
+      "text": "Comment marked as spam."
     },
     {
       "id": "admin.comments.status_approved",
@@ -2501,8 +2573,20 @@
       "text": "Trash"
     },
     {
+      "id": "admin.comments.the_commenter",
+      "text": "The commenter"
+    },
+    {
       "id": "admin.comments.title",
       "text": "Comments"
+    },
+    {
+      "id": "admin.comments.too_long",
+      "text": "This text is too long."
+    },
+    {
+      "id": "admin.comments.trashed",
+      "text": "Comment moved to trash."
     },
     {
       "id": "admin.comments.trust_all",
@@ -2549,11 +2633,23 @@
       "text": "Unnamed"
     },
     {
+      "id": "admin.comments.vouch_fail",
+      "text": "Comment approved, but the commenter could not be vouched for."
+    },
+    {
       "id": "admin.comments.waiting",
       "text": "{n} waiting for review.",
       "plural": {
         "one": "{n} waiting for review."
       }
+    },
+    {
+      "id": "admin.comments.write_comment",
+      "text": "Write a comment."
+    },
+    {
+      "id": "admin.comments.write_reply",
+      "text": "Write a reply."
     },
     {
       "id": "admin.common.all_kinds",

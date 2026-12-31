@@ -80,6 +80,30 @@ var (
 	msgCommentsRowLabel          = i18n.AM("admin.comments.row_label", "comment by {name}")
 	msgCommentsApproveSelected   = i18n.AM("admin.comments.approve_selected", "Approve selected")
 	msgCommentsBulkDeleteConfirm = i18n.AM("admin.comments.bulk_delete_confirm", "Delete the selected comments and their replies for good?")
+	msgCommentsNotFound          = i18n.AM("admin.comments.not_found", "Comment not found")
+	msgCommentsNotFoundBody      = i18n.AM("admin.comments.not_found_body", "That comment does not exist or was deleted.")
+	msgCommentsBack              = i18n.AM("admin.comments.back", "Back to comments")
+	msgCommentsLoadFail          = i18n.AM("admin.comments.load_fail", "Comment load failed.")
+	msgCommentsFailApproved      = i18n.AM("admin.comments.fail_approved", "The comment could not be approved.")
+	msgCommentsFailTrashed       = i18n.AM("admin.comments.fail_trashed", "The comment could not be moved to trash.")
+	msgCommentsFailSpam          = i18n.AM("admin.comments.fail_spam", "The comment could not be marked as spam.")
+	msgCommentsFailPosted        = i18n.AM("admin.comments.fail_posted", "The comment could not be posted.")
+	msgCommentsFailSaved         = i18n.AM("admin.comments.fail_saved", "The comment could not be saved.")
+	msgCommentsApproved          = i18n.AM("admin.comments.approved", "Comment approved.")
+	msgCommentsApprovedBlocked   = i18n.AM("admin.comments.approved_blocked", "Comment approved. The commenter is blocked, so they were not vouched for.")
+	msgCommentsVouchFail         = i18n.AM("admin.comments.vouch_fail", "Comment approved, but the commenter could not be vouched for.")
+	msgCommentsApprovedVouched   = i18n.AM("admin.comments.approved_vouched", "Comment approved. {name} is now {trust}.")
+	msgCommentsTheCommenter      = i18n.AM("admin.comments.the_commenter", "The commenter")
+	msgCommentsTrashed           = i18n.AM("admin.comments.trashed", "Comment moved to trash.")
+	msgCommentsSpammed           = i18n.AM("admin.comments.spammed", "Comment marked as spam.")
+	msgCommentsMarkSpam          = i18n.AM("admin.comments.mark_spam", "Mark as spam")
+	msgCommentsTooLong           = i18n.AM("admin.comments.too_long", "This text is too long.")
+	msgCommentsWriteReply        = i18n.AM("admin.comments.write_reply", "Write a reply.")
+	msgCommentsWriteComment      = i18n.AM("admin.comments.write_comment", "Write a comment.")
+	msgCommentsEditTitle         = i18n.AM("admin.comments.edit_title", "Edit comment")
+	msgCommentsComment           = i18n.AM("admin.comments.comment", "Comment")
+	msgCommentsReplyPosted       = i18n.AM("admin.comments.reply_posted", "Reply posted.")
+	msgCommentsSaved             = i18n.AM("admin.comments.saved", "Comment saved.")
 )
 
 var modStatusTabs = []struct{ Value, LabelID string }{
@@ -390,7 +414,7 @@ func modExcerpt(body string) string {
 func (a *Admin) modLoad(w http.ResponseWriter, r *http.Request) (CommentsService, CommentRow, bool) {
 	svc := a.deps.Comments
 	if svc == nil {
-		a.unavailable(w, r, "Comments")
+		a.unavailableT(w, r, msgCommentsUnavailable)
 		return nil, CommentRow{}, false
 	}
 	id, ok := uuidParam(r, "id")
@@ -404,14 +428,15 @@ func (a *Admin) modLoad(w http.ResponseWriter, r *http.Request) (CommentsService
 		return nil, CommentRow{}, false
 	}
 	if err != nil {
-		a.serverError(w, r, "comment load failed", err)
+		a.logger().Error("comment load failed", "err", err)
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgCommentsLoadFail)
 		return nil, CommentRow{}, false
 	}
 	return svc, row, true
 }
 
 func (a *Admin) modNotFound(w http.ResponseWriter, r *http.Request) {
-	a.notFound(w, r, "Comment", a.adminPath+"/comments", "Back to comments")
+	a.errorBackT(w, r, http.StatusNotFound, msgCommentsNotFound, msgCommentsNotFoundBody, a.adminPath+"/comments", msgCommentsBack)
 }
 
 // modActor is the signed-in user's id, as the service records it.
@@ -427,10 +452,11 @@ func (a *Admin) modBack(r *http.Request) string {
 	return backTo(r, a.adminPath+"/comments", a.adminPath+"/comments")
 }
 
-// modFail logs err, tells the user the action failed without detail and goes back.
-func (a *Admin) modFail(w http.ResponseWriter, r *http.Request, what string, err error) {
+// modFail logs err, tells the user the action failed without detail (failID,
+// in the user's language) and goes back. what names the action in the log only.
+func (a *Admin) modFail(w http.ResponseWriter, r *http.Request, what, failID string, err error) {
 	a.logger().Error("comment "+what+" failed", "err", err)
-	a.SetFlash(w, r, "error", "The comment could not be "+what+".")
+	a.flashT(w, r, "error", failID)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -439,28 +465,29 @@ func (a *Admin) handleCommentApprove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	ctx, actor := r.Context(), modActor(r)
 	if _, err := svc.Approve(ctx, []string{row.ID}, actor); err != nil {
-		a.modFail(w, r, "approved", err)
+		a.modFail(w, r, "approved", msgCommentsFailApproved, err)
 		return
 	}
 	a.audit(r, "comments.approve", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1})
-	msg := "Comment approved."
+	msg := l.T(msgCommentsApproved)
 	if r.PostFormValue("vouch") == "1" && row.CommenterID != "" {
 		trust, err := svc.Vouch(ctx, row.CommenterID, actor)
 		if errors.Is(err, ErrCommentBlocked) {
-			a.SetFlash(w, r, "success", "Comment approved. The commenter is blocked, so they were not vouched for.")
+			a.flashT(w, r, "success", msgCommentsApprovedBlocked)
 			Redirect(w, r, a.modBack(r))
 			return
 		}
 		if err != nil {
 			a.logger().Error("comment vouch failed", "err", err)
-			a.SetFlash(w, r, "error", "Comment approved, but the commenter could not be vouched for.")
+			a.flashT(w, r, "error", msgCommentsVouchFail)
 			Redirect(w, r, a.modBack(r))
 			return
 		}
 		a.audit(r, "comments.commenter.vouch", row.CommenterID, map[string]any{"comment": row.ID, "trust": trust})
-		msg += " " + cmp.Or(row.AuthorName, "The commenter") + " is now " + trust + "."
+		msg = l.T(msgCommentsApprovedVouched, i18n.A("name", cmp.Or(row.AuthorName, l.T(msgCommentsTheCommenter))), i18n.A("trust", trustWord(l, trust)))
 	}
 	a.SetFlash(w, r, "success", msg)
 	Redirect(w, r, a.modBack(r))
@@ -472,11 +499,11 @@ func (a *Admin) handleCommentTrash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := svc.Trash(r.Context(), []string{row.ID}, modActor(r)); err != nil {
-		a.modFail(w, r, "moved to trash", err)
+		a.modFail(w, r, "moved to trash", msgCommentsFailTrashed, err)
 		return
 	}
 	a.audit(r, "comments.trash", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1})
-	a.SetFlash(w, r, "success", "Comment moved to trash.")
+	a.flashT(w, r, "success", msgCommentsTrashed)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -491,9 +518,9 @@ func (a *Admin) handleCommentSpamPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v := a.NewView(w, r, "Mark as spam")
+	v := a.newViewT(w, r, msgCommentsMarkSpam)
 	v.Width = "narrow"
-	v.Crumbs = crumbList("Comments", a.adminPath+"/comments", "Mark as spam")
+	v.Crumbs = crumbList(v.T(msgCommentsTitle), a.adminPath+"/comments", v.T(msgCommentsMarkSpam))
 	v.Data = modSpamData{ID: row.ID, Excerpt: modExcerpt(row.BodyRaw), Back: a.modBack(r), HasLinks: row.HasLinks}
 	a.Render(w, r, http.StatusOK, "comments/spam", v)
 }
@@ -506,11 +533,11 @@ func (a *Admin) handleCommentSpam(w http.ResponseWriter, r *http.Request) {
 	on := func(name string) bool { v := r.PostFormValue(name); return v == "1" || v == "true" }
 	teach := SpamTeach{LinkDomains: on("link_domains"), EmailDomain: on("email_domain")}
 	if _, err := svc.MarkSpam(r.Context(), []string{row.ID}, teach, modActor(r)); err != nil {
-		a.modFail(w, r, "marked as spam", err)
+		a.modFail(w, r, "marked as spam", msgCommentsFailSpam, err)
 		return
 	}
 	a.audit(r, "comments.spam", row.ID, map[string]any{"ids": []string{row.ID}, "done": 1, "link_domains": teach.LinkDomains, "email_domain": teach.EmailDomain})
-	a.SetFlash(w, r, "success", "Comment marked as spam.")
+	a.flashT(w, r, "success", msgCommentsSpammed)
 	Redirect(w, r, a.modBack(r))
 }
 
@@ -521,28 +548,30 @@ type modFormData struct {
 	Summary                []ui.FieldError
 }
 
-// modCheckBody trims the text and says what is wrong with it ("" when fine).
-// The formatter has the last word; this only refuses early with its limit.
-func modCheckBody(body, empty string) (string, string) {
+// modCheckBody trims the text and returns the catalog id of what is wrong with
+// it ("" when fine). The formatter has the last word; this only refuses early
+// with its limit.
+func modCheckBody(body, emptyID string) (string, string) {
 	body = strings.TrimSpace(body)
 	switch {
 	case body == "":
-		return body, empty
+		return body, emptyID
 	case len(body) > maxCommentBodyBytes:
-		return body, "This text is too long."
+		return body, msgCommentsTooLong
 	}
 	return body, ""
 }
 
-func (a *Admin) renderModForm(w http.ResponseWriter, r *http.Request, status int, page, title, label string, d modFormData, msg string) {
+func (a *Admin) renderModForm(w http.ResponseWriter, r *http.Request, status int, page, titleID, labelID string, d modFormData, msgID string) {
+	v := a.newViewT(w, r, titleID)
 	d.Errs = map[string]string{}
-	if msg != "" {
+	if msgID != "" {
+		msg := v.T(msgID)
 		d.Errs["body"] = msg
-		d.Summary = []ui.FieldError{{ID: "body", Label: label, Message: msg}}
+		d.Summary = []ui.FieldError{{ID: "body", Label: v.T(labelID), Message: msg}}
 	}
-	v := a.NewView(w, r, title)
 	v.Width = "narrow"
-	v.Crumbs = crumbList("Comments", a.adminPath+"/comments", title)
+	v.Crumbs = crumbList(v.T(msgCommentsTitle), a.adminPath+"/comments", v.T(titleID))
 	v.Data = d
 	a.Render(w, r, status, page, v)
 }
@@ -562,7 +591,7 @@ func (a *Admin) handleCommentReplyPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderModForm(w, r, http.StatusOK, "comments/reply", "Reply", "Reply", modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Back: a.modBack(r)}, "")
+	a.renderModForm(w, r, http.StatusOK, "comments/reply", msgCommentsReply, msgCommentsReply, modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Back: a.modBack(r)}, "")
 }
 
 func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
@@ -570,7 +599,7 @@ func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	body, msg := modCheckBody(r.PostFormValue("body"), "Write a reply.")
+	body, msg := modCheckBody(r.PostFormValue("body"), msgCommentsWriteReply)
 	d := modFormData{ID: row.ID, Parent: modExcerpt(row.BodyRaw), Body: body, Back: a.modBack(r)}
 	if msg == "" {
 		u := userFrom(r.Context())
@@ -578,19 +607,19 @@ func (a *Admin) handleCommentReply(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case err == nil:
 			a.audit(r, "comments.reply", row.ID, map[string]any{"reply": replyID})
-			a.SetFlash(w, r, "success", "Reply posted.")
+			a.flashT(w, r, "success", msgCommentsReplyPosted)
 			Redirect(w, r, a.adminPath+"/comments?status=approved")
 			return
 		case errors.Is(err, ErrCommentEmpty):
-			msg = "Write a reply."
+			msg = msgCommentsWriteReply
 		case errors.Is(err, ErrCommentTooLong):
-			msg = "This text is too long."
+			msg = msgCommentsTooLong
 		default:
-			a.modFail(w, r, "posted", err)
+			a.modFail(w, r, "posted", msgCommentsFailPosted, err)
 			return
 		}
 	}
-	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/reply", "Reply", "Reply", d, msg)
+	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/reply", msgCommentsReply, msgCommentsReply, d, msg)
 }
 
 func (a *Admin) handleCommentEditPage(w http.ResponseWriter, r *http.Request) {
@@ -598,7 +627,7 @@ func (a *Admin) handleCommentEditPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderModForm(w, r, http.StatusOK, "comments/edit", "Edit comment", "Comment", modFormData{ID: row.ID, Body: row.BodyRaw, Back: a.modBack(r)}, "")
+	a.renderModForm(w, r, http.StatusOK, "comments/edit", msgCommentsEditTitle, msgCommentsComment, modFormData{ID: row.ID, Body: row.BodyRaw, Back: a.modBack(r)}, "")
 }
 
 func (a *Admin) handleCommentEdit(w http.ResponseWriter, r *http.Request) {
@@ -606,26 +635,26 @@ func (a *Admin) handleCommentEdit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	body, msg := modCheckBody(r.PostFormValue("body"), "Write a comment.")
+	body, msg := modCheckBody(r.PostFormValue("body"), msgCommentsWriteComment)
 	d := modFormData{ID: row.ID, Body: body, Back: a.modBack(r)}
 	if msg == "" {
 		err := svc.Edit(r.Context(), row.ID, body, modActor(r))
 		switch {
 		case err == nil:
 			a.audit(r, "comments.edit", row.ID, map[string]any{})
-			a.SetFlash(w, r, "success", "Comment saved.")
+			a.flashT(w, r, "success", msgCommentsSaved)
 			Redirect(w, r, d.Back)
 			return
 		case errors.Is(err, ErrCommentEmpty):
-			msg = "Write a comment."
+			msg = msgCommentsWriteComment
 		case errors.Is(err, ErrCommentTooLong):
-			msg = "This text is too long."
+			msg = msgCommentsTooLong
 		default:
-			a.modFail(w, r, "saved", err)
+			a.modFail(w, r, "saved", msgCommentsFailSaved, err)
 			return
 		}
 	}
-	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/edit", "Edit comment", "Comment", d, msg)
+	a.renderModForm(w, r, http.StatusUnprocessableEntity, "comments/edit", msgCommentsEditTitle, msgCommentsComment, d, msg)
 }
 
 // modMaxBulk caps one bulk request.
