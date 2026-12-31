@@ -64,6 +64,8 @@ func (a *Admin) mountThemes(authed *httpx.Group) {
 type themeCard struct {
 	ThemeInfo
 	Palette []themeSwatch
+	// Versions is the Versions disclosure (nil: fewer than two kept versions).
+	Versions *themeVersionsView
 }
 
 type themeSwatch struct {
@@ -146,6 +148,9 @@ func (a *Admin) handleThemes(w http.ResponseWriter, r *http.Request) {
 	cards := make([]themeCard, len(themes))
 	for i, t := range themes {
 		cards[i] = themeCard{ThemeInfo: t, Palette: themePalette(t, cfg)}
+		if !t.Builtin {
+			cards[i].Versions = a.themeVersions(r, pk, t.Name)
+		}
 	}
 	d := themesPage{Themes: cards, AllowUnsigned: pk.AllowUnsigned(r.Context()), Developer: pk.AllowDeveloper(r.Context()),
 		Actions: []ui.Button{
