@@ -19,6 +19,12 @@ import (
 func editorMenu(t *testing.T) (body, control string) {
 	t.Helper()
 	g, fm := pseudoMenuRig(t)
+	return editorPage(g, fm)
+}
+
+// editorPage adds the themed menu to the rig and renders its editor page,
+// with the profile page as the control.
+func editorPage(g *rig, fm *fakeMenus) (body, control string) {
 	g.a.deps.Content.MenuTheme = func() render.MenuDecl {
 		return render.MenuDecl{
 			Styles:  []render.MenuPreset{{ID: "button", Label: "Button"}},
@@ -96,11 +102,13 @@ func TestMenuEditorFollowsUserLanguage(t *testing.T) {
 	wantRaw(t, body, `aria-label="`+P("Expand all")+`"`)
 	wantRaw(t, body, `hm-menutree__foot hm-muted">`+P("Drag the grip to reorder, or hold Alt and use the arrow keys.")+`</p>`)
 	wantRaw(t, body, `role="dialog" aria-label="`+P("Add an item")+`"`)
-	for _, tab := range [][2]string{{"pages", "Pages"}, {"address", "Address"}, {"heading", "Heading"}, {"archive", "Archive"}} {
-		if !strings.Contains(body, `aria-controls="add-panel-`+tab[0]+`"`) || !strings.Contains(body, `>`+P(tab[1])+`</button>`) {
-			t.Errorf("add tab %s is not in the pack", tab[1])
-		}
+	for _, tab := range []struct{ id, label, selected, tabindex string }{
+		{"pages", "Pages", "true", "0"}, {"address", "Address", "false", "-1"},
+		{"heading", "Heading", "false", "-1"}, {"archive", "Archive", "false", "-1"},
+	} {
+		wantAt(t, body, `role="tab" id="add-tab-`+tab.id+`" aria-controls="add-panel-`+tab.id+`" aria-selected="`+tab.selected+`" tabindex="`+tab.tabindex+`">`, tab.label, "</button>")
 	}
+	wantRaw(t, body, `</svg><span>`+P("Add")+`</span></button></div></template>`)
 	wantRaw(t, body, `aria-label="`+P("Search pages")+`" placeholder="`+P("Search pages")+`"`)
 	wantRaw(t, body, `role="listbox" aria-multiselectable="true" aria-label="`+P("Pages")+`"`)
 	wantAt(t, body, `data-hm-add-confirm="pages" disabled=""><span>`, "Add selected pages", "</span>")
@@ -157,8 +165,23 @@ func TestMenuEditorFollowsUserLanguage(t *testing.T) {
 	wantRaw(t, body, `<summary>`+P("Advanced")+`</summary>`)
 	wantRaw(t, body, P("Read out instead of the label by screen readers."))
 	wantRaw(t, body, P("Used for a custom address: a path like /about or a full address."))
-	wantRaw(t, body, P("Used when the item links to a page or post."))
-	wantRaw(t, body, P("Used when the item links to a category or tag archive."))
+	for _, id := range []string{"ins", "i-0"} {
+		wantAt(t, body, `<label class="hm-field__label" for="`+id+`-entity">`, "Page or post", "</label>")
+		wantAt(t, body, `<p class="hm-field__help" id="`+id+`-entity-help">`, "Used when the item links to a page or post.", "</p>")
+	}
+	for _, id := range []string{"ins-term", "i-2-term", "add-archive-term"} {
+		wantAt(t, body, `<label class="hm-field__label" for="`+id+`">`, "Category or tag", "</label>")
+	}
+	for _, id := range []string{"ins-term", "i-2-term"} {
+		wantAt(t, body, `<p class="hm-field__help" id="`+id+`-help">`, "Used when the item links to a category or tag archive.", "</p>")
+	}
+	wantAt(t, body, `<p class="hm-field__help" id="ins-url-help">`, "A path like /about or a full address.", "</p>")
+	wantAt(t, body, `<p class="hm-field__help" id="add-address-url-help">`, "A path like /about or a full address.", "</p>")
+	wantAt(t, body, `<p class="hm-field__help" id="add-heading-label-help">`, "Shown as plain text above a group of links.", "</p>")
+	wantAt(t, body, `<p class="hm-field__help" id="add-archive-term-help">`, "The item links to the archive of this category or tag.", "</p>")
+	wantAt(t, body, `<span class="hm-field__label" aria-hidden="true">`, "Colour", `</span><div data-hm-ins-group="color"><div class="hm-swatches hm-swatches--compact" role="radiogroup" aria-label="`+P("Colour")+`"`)
+	wantAt(t, body, `<label class="hm-field__label" for="i-4-color">`, "Colour", "</label>")
+	wantAt(t, body, `<button type="button" class="hm-btn hm-btn--ghost hm-btn--sm hm-btn--icon" aria-label="`, "Hide sub-items", `" aria-expanded="true" data-hm-collapse=""`)
 
 	wantOwn(t, body, control, "Click an item or press Tab to reach the list, then use these keys. They do nothing while you type in a field.",
 		"Drag the grip to reorder, or hold Alt and use the arrow keys.",
@@ -205,6 +228,22 @@ func TestMenuEditorKeepsScriptOwnedWords(t *testing.T) {
 	for _, s := range []string{`>without a link<`, `>to fix<`} {
 		if !strings.Contains(body, s) {
 			t.Errorf("the count-glued word %q must stay English", s)
+		}
+	}
+}
+
+// Without a pack the theme-preset words keep their English text.
+func TestMenuEditorThemePresetsInEnglish(t *testing.T) {
+	t.Parallel()
+
+	g, fm := newThemeMenuRig(t)
+	body, _ := editorPage(g, fm)
+	for _, s := range []string{
+		`<option value="gone" selected>gone (not in this theme)</option>`,
+		`id="i-4-class-help">Separate classes with spaces. From your theme: footer-cta, wide.</p>`,
+	} {
+		if !strings.Contains(body, s) {
+			t.Errorf("missing %q", s)
 		}
 	}
 }
