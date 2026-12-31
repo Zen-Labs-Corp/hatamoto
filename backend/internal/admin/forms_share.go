@@ -12,6 +12,24 @@ import (
 	"hatamoto.dev/core/internal/analytics"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Admin text of the form Share tab.
+var (
+	msgFormsShareWhereUsed    = i18n.AM("admin.forms.share_where_used", "Where this form is used")
+	msgFormsShareColPage      = i18n.AM("admin.forms.share_col_page", "Page")
+	msgFormsShareColTitle     = i18n.AM("admin.forms.share_col_title", "Title")
+	msgFormsShareColViews     = i18n.AM("admin.forms.share_col_views", "Views, 30 days")
+	msgFormsShareColConv      = i18n.AM("admin.forms.share_col_conversion", "Conversion")
+	msgFormsShareEmptyTitle   = i18n.AM("admin.forms.share_empty_title", "Not on any page yet")
+	msgFormsShareEmptyBody    = i18n.AM("admin.forms.share_empty_body", "Add a Form block to a page, or use one of the options below.")
+	msgFormsShareOpenPage     = i18n.AM("admin.forms.share_open_page", "Open page")
+	msgFormsShareOpenPageAria = i18n.AM("admin.forms.share_open_page_aria", "Open page {path} (opens in a new tab)")
+	msgFormsShareAreaNote     = i18n.AM("admin.forms.share_area_note", "Shown on every page that uses it")
+	msgFormsShareNotPublished = i18n.AM("admin.forms.share_not_published", "Not published")
+	msgFormsShareHostedPage   = i18n.AM("admin.forms.share_hosted_page", "Hosted form page")
+	msgFormsShareTitle        = i18n.AM("admin.forms.share_title", "Share and embed: {name}")
 )
 
 // shareWindowDays is the span of the per-page figures on the Share tab.
@@ -98,14 +116,15 @@ func (a *Admin) landingVisits(ctx context.Context, from, to time.Time) (map[stri
 // visits than submissions: its conversion then reads as a dash. Areas (a
 // footer, a block) and unpublished pages are listed without figures.
 func (a *Admin) shareUsageTable(ctx context.Context, fs FormStore, f *form.Form, origin string) ui.Table {
+	l := a.ctxLocalizer(ctx)
 	t := ui.Table{
-		ID: "form-usage-table", Caption: "Where this form is used",
+		ID: "form-usage-table", Caption: l.T(msgFormsShareWhereUsed),
 		Columns: []ui.Col{
-			{Key: "page", Label: "Page"}, {Key: "title", Label: "Title"},
-			{Key: "views", Label: "Views, 30 days", Align: "right"}, {Key: "subs", Label: "Submissions", Align: "right"},
-			{Key: "conv", Label: "Conversion", Align: "right"},
+			{Key: "page", Label: l.T(msgFormsShareColPage)}, {Key: "title", Label: l.T(msgFormsShareColTitle)},
+			{Key: "views", Label: l.T(msgFormsShareColViews), Align: "right"}, {Key: "subs", Label: l.T(msgFormsSubmissions), Align: "right"},
+			{Key: "conv", Label: l.T(msgFormsShareColConv), Align: "right"},
 		},
-		Empty: ui.Empty{Icon: "globe", Title: "Not on any page yet", Body: "Add a Form block to a page, or use one of the options below."},
+		Empty: ui.Empty{Icon: "globe", Title: l.T(msgFormsShareEmptyTitle), Body: l.T(msgFormsShareEmptyBody)},
 	}
 	loc := a.siteLocation(ctx)
 	now := analyticsNow().In(loc)
@@ -135,7 +154,7 @@ func (a *Admin) shareUsageTable(ctx context.Context, fs FormStore, f *form.Form,
 		}
 		return ui.Row{ID: path, Label: title, Cells: []ui.Cell{
 			{Text: path, Mono: true}, {Text: title}, {Text: views}, {Text: subs}, {Text: conv},
-		}, Actions: []ui.Action{{Label: "Open page", Href: origin + path, NewTab: true, Button: true, AriaLabel: "Open page " + path + " (opens in a new tab)"}}}
+		}, Actions: []ui.Action{{Label: l.T(msgFormsShareOpenPage), Href: origin + path, NewTab: true, Button: true, AriaLabel: l.T(msgFormsShareOpenPageAria, i18n.A("path", path))}}}
 	}
 	other := func(name, note string) ui.Row {
 		return ui.Row{ID: name, Label: name, Cells: []ui.Cell{
@@ -147,12 +166,12 @@ func (a *Admin) shareUsageTable(ctx context.Context, fs FormStore, f *form.Form,
 	var pages, rest []ui.Row
 	for _, p := range a.formPlacements(ctx, f) {
 		if p.Kind == entity.PlacementArea {
-			rest = append(rest, other(p.Area, "Shown on every page that uses it"))
+			rest = append(rest, other(p.Area, l.T(msgFormsShareAreaNote)))
 			continue
 		}
 		path := a.placementPath(ctx, p)
 		if path == "" {
-			rest = append(rest, other(p.Name, "Not published"))
+			rest = append(rest, other(p.Name, l.T(msgFormsShareNotPublished)))
 			continue
 		}
 		if !seen[path] {
@@ -161,7 +180,7 @@ func (a *Admin) shareUsageTable(ctx context.Context, fs FormStore, f *form.Form,
 		}
 	}
 	if hosted := formHostedPath(f); f.Status == form.StatusActive && !seen[hosted] {
-		pages = append(pages, row(hosted, "Hosted form page"))
+		pages = append(pages, row(hosted, l.T(msgFormsShareHostedPage)))
 	}
 	t.Rows = append(pages, rest...)
 	return t
@@ -200,8 +219,8 @@ func (a *Admin) renderFormShare(w http.ResponseWriter, r *http.Request, f *form.
 		Status: formStatusBadge(a.requestLocalizer(r), f.Status), Fields: fields,
 		Paused: f.Status != form.StatusActive, Captcha: f.Settings.EnableCaptcha,
 	}
-	v := a.NewView(w, r, "Share and embed: "+f.Name)
-	v.Crumbs = []Crumb{{Label: "Forms", Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + f.ID.String()}, {Label: "Share and embed"}}
+	v := a.newViewT(w, r, msgFormsShareTitle, i18n.A("name", f.Name))
+	v.Crumbs = []Crumb{{Label: v.T(msgFormsTitle), Href: a.adminPath + "/forms"}, {Label: f.Name, Href: a.adminPath + "/forms/design/" + f.ID.String()}, {Label: v.T(msgFormsShareEmbed)}}
 	v.Data = d
 	v.Width = "wide"
 	a.Render(w, r, http.StatusOK, "forms/share", v)

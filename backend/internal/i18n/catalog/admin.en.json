@@ -4299,8 +4299,60 @@
       "text": "Form sections"
     },
     {
+      "id": "admin.forms.share_area_note",
+      "text": "Shown on every page that uses it"
+    },
+    {
+      "id": "admin.forms.share_col_conversion",
+      "text": "Conversion"
+    },
+    {
+      "id": "admin.forms.share_col_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.forms.share_col_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.forms.share_col_views",
+      "text": "Views, 30 days"
+    },
+    {
       "id": "admin.forms.share_embed",
       "text": "Share and embed"
+    },
+    {
+      "id": "admin.forms.share_empty_body",
+      "text": "Add a Form block to a page, or use one of the options below."
+    },
+    {
+      "id": "admin.forms.share_empty_title",
+      "text": "Not on any page yet"
+    },
+    {
+      "id": "admin.forms.share_hosted_page",
+      "text": "Hosted form page"
+    },
+    {
+      "id": "admin.forms.share_not_published",
+      "text": "Not published"
+    },
+    {
+      "id": "admin.forms.share_open_page",
+      "text": "Open page"
+    },
+    {
+      "id": "admin.forms.share_open_page_aria",
+      "text": "Open page {path} (opens in a new tab)"
+    },
+    {
+      "id": "admin.forms.share_title",
+      "text": "Share and embed: {name}"
+    },
+    {
+      "id": "admin.forms.share_where_used",
+      "text": "Where this form is used"
     },
     {
       "id": "admin.forms.slug_help",
