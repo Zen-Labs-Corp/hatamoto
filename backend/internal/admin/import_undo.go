@@ -127,7 +127,7 @@ func (a *Admin) undoRefusal(w http.ResponseWriter, r *http.Request, id uuid.UUID
 // undoPlan loads the run and its undo plan; it answers the error page itself.
 func (a *Admin) undoPlan(w http.ResponseWriter, r *http.Request) (*importjob.Run, *importundo.Plan, bool) {
 	if a.deps.ImportUndo == nil {
-		a.unavailable(w, r, "Undo")
+		a.Error(w, r, http.StatusNotFound, "Not found", "Undo is not available on this site.")
 		return nil, nil, false
 	}
 	_, run, ok := a.loadRun(w, r)
