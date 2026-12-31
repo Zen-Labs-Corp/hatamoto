@@ -159,7 +159,7 @@ func (a *Admin) renderFolderConfirm(w http.ResponseWriter, r *http.Request, d fo
 				d.UsageMore = len(us) - folderUsageShown
 				break
 			}
-			d.Usage = append(d.Usage, a.usageView(u))
+			d.Usage = append(d.Usage, a.usageView(a.requestLocalizer(r), u))
 		}
 	} else {
 		d.Title = "Make this folder public?"

@@ -5,8 +5,11 @@ import (
 	"net/url"
 
 	"hatamoto.dev/core/authz"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/media"
 )
+
+var msgMediaFileOpenFail = i18n.AM("admin.media.file_open_fail", "The file could not be opened.")
 
 // privateFileURL is where the admin opens or downloads a private file: the file
 // route, which answers a navigation with a short-lived link. There is no second
@@ -57,16 +60,16 @@ func (a *Admin) handleMediaFile(w http.ResponseWriter, r *http.Request) {
 	if m.Private {
 		link := a.deps.Content.PrivateMediaLink
 		if link == nil {
-			a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+			a.errorBackT(w, r, http.StatusNotFound, msgMediaFileNotFound, msgMediaFileNotFoundBody, a.adminPath+"/media", msgMediaBackLibrary)
 			return
 		}
 		var err error
 		if to, err = link(m.ID, size, download); err != nil {
-			a.serverError(w, r, "The file could not be opened", err)
+			a.serverErrorT(w, r, msgMediaFileOpenFail, err)
 			return
 		}
 	} else if to = publicFileURL(m, size); to == "" {
-		a.notFound(w, r, "File", a.adminPath+"/media", "Back to the library")
+		a.errorBackT(w, r, http.StatusNotFound, msgMediaFileNotFound, msgMediaFileNotFoundBody, a.adminPath+"/media", msgMediaBackLibrary)
 		return
 	}
 	http.Redirect(w, r, to, http.StatusFound)

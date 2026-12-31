@@ -11055,6 +11055,28 @@
       "text": "Smallest files, slowest to make."
     },
     {
+      "id": "admin.media.back_library",
+      "text": "Back to the library"
+    },
+    {
+      "id": "admin.media.bulk_delete_body",
+      "text": "They are deleted from the library and from the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.bulk_delete_title",
+      "text": "Delete {n} files?",
+      "plural": {
+        "one": "Delete {n} file?"
+      }
+    },
+    {
+      "id": "admin.media.bulk_delete_used",
+      "text": "Warning: {n} of these files are used on your site and will show a broken image.",
+      "plural": {
+        "one": "Warning: {n} of these files is used on your site and will show a broken image."
+      }
+    },
+    {
       "id": "admin.media.bulk_hint",
       "text": "Tick files, then choose:"
     },
@@ -11063,8 +11085,16 @@
       "text": "Media files"
     },
     {
+      "id": "admin.media.choose_action",
+      "text": "Choose an action for the selected files."
+    },
+    {
       "id": "admin.media.choose_folder",
       "text": "Choose a folder"
+    },
+    {
+      "id": "admin.media.choose_folder_or_new",
+      "text": "Choose a folder, or type a new folder name."
     },
     {
       "id": "admin.media.cleaned",
@@ -11095,16 +11125,64 @@
       "text": "Uploaded"
     },
     {
+      "id": "admin.media.delete_body",
+      "text": "The file is deleted from the library and from the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.delete_failed",
+      "text": "{n} could not be deleted.",
+      "plural": {
+        "one": "{n} could not be deleted."
+      }
+    },
+    {
       "id": "admin.media.delete_file",
       "text": "Delete file"
+    },
+    {
+      "id": "admin.media.delete_files",
+      "text": "Delete files"
     },
     {
       "id": "admin.media.delete_row_confirm",
       "text": "“{name}” is deleted from the library. Check where it is used first."
     },
     {
+      "id": "admin.media.delete_title",
+      "text": "Delete “{name}”?"
+    },
+    {
+      "id": "admin.media.delete_used",
+      "text": "Warning: this file is used in {n} places ({names}). They will show a broken image.",
+      "plural": {
+        "one": "Warning: this file is used in {n} place ({names}). They will show a broken image."
+      }
+    },
+    {
+      "id": "admin.media.deleted",
+      "text": "Deleted {n} files.",
+      "plural": {
+        "one": "Deleted {n} file."
+      }
+    },
+    {
       "id": "admin.media.description",
       "text": "Upload, browse and describe the files on your site."
+    },
+    {
+      "id": "admin.media.detail_delete_body",
+      "text": "It is deleted from the library and the server. This cannot be undone."
+    },
+    {
+      "id": "admin.media.detail_delete_used",
+      "text": "This file is used in {n} places: deleting it leaves broken images.",
+      "plural": {
+        "one": "This file is used in {n} place: deleting it leaves broken images."
+      }
+    },
+    {
+      "id": "admin.media.dims",
+      "text": "{width} × {height} px"
     },
     {
       "id": "admin.media.err_damaged",
@@ -11145,6 +11223,34 @@
     {
       "id": "admin.media.err_type",
       "text": "{name}: this file type is not allowed, or the extension does not match the content."
+    },
+    {
+      "id": "admin.media.file_delete_fail",
+      "text": "The file could not be deleted."
+    },
+    {
+      "id": "admin.media.file_deleted",
+      "text": "File deleted."
+    },
+    {
+      "id": "admin.media.file_load_fail",
+      "text": "The file could not be loaded."
+    },
+    {
+      "id": "admin.media.file_not_found",
+      "text": "File not found"
+    },
+    {
+      "id": "admin.media.file_not_found_body",
+      "text": "That file does not exist or was deleted."
+    },
+    {
+      "id": "admin.media.file_open_fail",
+      "text": "The file could not be opened."
+    },
+    {
+      "id": "admin.media.file_save_fail",
+      "text": "The file could not be saved."
     },
     {
       "id": "admin.media.file_type",
@@ -11257,6 +11363,24 @@
       "text": "Loading files"
     },
     {
+      "id": "admin.media.make_public_body",
+      "text": "{n} private files would move to {folder} and become public: they get a public address anyone can open. Cancel keeps them private where they are.",
+      "plural": {
+        "one": "{n} private file would move to {folder} and become public: it gets a public address anyone can open. Cancel keeps it private where it is."
+      }
+    },
+    {
+      "id": "admin.media.make_public_move",
+      "text": "Make public and move"
+    },
+    {
+      "id": "admin.media.make_public_title",
+      "text": "Make {n} files public?",
+      "plural": {
+        "one": "Make {n} file public?"
+      }
+    },
+    {
       "id": "admin.media.missing",
       "text": "Missing"
     },
@@ -11265,12 +11389,33 @@
       "text": "Move"
     },
     {
+      "id": "admin.media.move_failed",
+      "text": "{n} could not be moved.",
+      "plural": {
+        "one": "{n} could not be moved."
+      }
+    },
+    {
       "id": "admin.media.move_to",
       "text": "Move to"
     },
     {
       "id": "admin.media.move_to_folder",
       "text": "Move to folder"
+    },
+    {
+      "id": "admin.media.moved_count",
+      "text": "Moved {n} files.",
+      "plural": {
+        "one": "Moved {n} file."
+      }
+    },
+    {
+      "id": "admin.media.moved_to",
+      "text": "Moved {n} files to {folder}.",
+      "plural": {
+        "one": "Moved {n} file to {folder}."
+      }
     },
     {
       "id": "admin.media.new_badge",
@@ -11345,6 +11490,18 @@
       "text": "Rebuild started."
     },
     {
+      "id": "admin.media.replace_choose_one",
+      "text": "Choose one file to replace it with."
+    },
+    {
+      "id": "admin.media.replace_too_large",
+      "text": "That upload is too large or was cut off. Try a smaller file."
+    },
+    {
+      "id": "admin.media.replaced",
+      "text": "Replaced. The address stays the same."
+    },
+    {
       "id": "admin.media.retry_failed",
       "text": "Retry failed"
     },
@@ -11369,6 +11526,17 @@
       "text": "Search images"
     },
     {
+      "id": "admin.media.select_max",
+      "text": "Select at most {n} files at a time.",
+      "plural": {
+        "one": "Select at most {n} file at a time."
+      }
+    },
+    {
+      "id": "admin.media.select_one",
+      "text": "Select at least one file first."
+    },
+    {
       "id": "admin.media.skipped",
       "text": "Skipped images"
     },
@@ -11377,6 +11545,13 @@
       "text": "And {n} more.",
       "plural": {
         "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.media.skipped_note",
+      "text": "{n} items were skipped: you can change only media you uploaded.",
+      "plural": {
+        "one": "{n} item was skipped: you can change only media you uploaded."
       }
     },
     {
@@ -11402,6 +11577,10 @@
     {
       "id": "admin.media.title",
       "text": "Media"
+    },
+    {
+      "id": "admin.media.too_long",
+      "text": "Alt text can be up to 500 characters, the caption up to 2000 and the credit up to 500."
     },
     {
       "id": "admin.media.type_audio",
@@ -11483,6 +11662,14 @@
     {
       "id": "admin.media.uploads_in_progress",
       "text": "Uploads in progress"
+    },
+    {
+      "id": "admin.media.usage_kind_plugin",
+      "text": "Plugin settings"
+    },
+    {
+      "id": "admin.media.usage_kind_site",
+      "text": "Site settings"
     },
     {
       "id": "admin.media.view_file",
