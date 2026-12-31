@@ -17813,8 +17813,16 @@
       "text": "Added “{name}”."
     },
     {
+      "id": "admin.taxonomies.all_locales",
+      "text": "All locales"
+    },
+    {
       "id": "admin.taxonomies.back",
       "text": "Back to taxonomies"
+    },
+    {
+      "id": "admin.taxonomies.back_term",
+      "text": "Back to the term"
     },
     {
       "id": "admin.taxonomies.cannot_undo",
@@ -17839,6 +17847,46 @@
     {
       "id": "admin.taxonomies.col_entities",
       "text": "Entities"
+    },
+    {
+      "id": "admin.taxonomies.col_language",
+      "text": "Language"
+    },
+    {
+      "id": "admin.taxonomies.col_term",
+      "text": "Term"
+    },
+    {
+      "id": "admin.taxonomies.copies_caption",
+      "text": "Copies of {name} by language"
+    },
+    {
+      "id": "admin.taxonomies.copy_created",
+      "text": "Created the {tag} copy."
+    },
+    {
+      "id": "admin.taxonomies.copy_fail",
+      "text": "The copy could not be created."
+    },
+    {
+      "id": "admin.taxonomies.copy_taken",
+      "text": "This term already has a {tag} copy."
+    },
+    {
+      "id": "admin.taxonomies.copy_title",
+      "text": "Create a copy in {tag}"
+    },
+    {
+      "id": "admin.taxonomies.create",
+      "text": "Create"
+    },
+    {
+      "id": "admin.taxonomies.create_aria",
+      "text": "Create {language} {tag} copy"
+    },
+    {
+      "id": "admin.taxonomies.create_copy",
+      "text": "Create copy"
     },
     {
       "id": "admin.taxonomies.create_fail",
@@ -17932,8 +17980,44 @@
       "text": "Kinds"
     },
     {
+      "id": "admin.taxonomies.link_option",
+      "text": "{name} ({tag})"
+    },
+    {
+      "id": "admin.taxonomies.link_refused",
+      "text": "That term cannot be linked: it needs the same kind and a locale this term does not have yet."
+    },
+    {
+      "id": "admin.taxonomies.linked",
+      "text": "Linked the term."
+    },
+    {
       "id": "admin.taxonomies.load_fail",
       "text": "The term could not be loaded."
+    },
+    {
+      "id": "admin.taxonomies.locale_fail",
+      "text": "The locale could not be saved."
+    },
+    {
+      "id": "admin.taxonomies.locale_grouped",
+      "text": "A term linked to copies needs a locale. Unlink its copies first."
+    },
+    {
+      "id": "admin.taxonomies.locale_not_found",
+      "text": "Locale not found"
+    },
+    {
+      "id": "admin.taxonomies.locale_not_found_body",
+      "text": "That locale does not exist or was deleted."
+    },
+    {
+      "id": "admin.taxonomies.locale_saved",
+      "text": "Locale saved."
+    },
+    {
+      "id": "admin.taxonomies.locale_taken",
+      "text": "A copy of this term already has that locale."
     },
     {
       "id": "admin.taxonomies.merge",
@@ -18015,6 +18099,10 @@
       "text": "New term"
     },
     {
+      "id": "admin.taxonomies.no_copy",
+      "text": "no copy"
+    },
+    {
       "id": "admin.taxonomies.no_parent",
       "text": "No parent (top level)"
     },
@@ -18027,12 +18115,40 @@
       "text": "That term does not exist or was deleted."
     },
     {
+      "id": "admin.taxonomies.not_linked",
+      "text": "That term is not linked to this one."
+    },
+    {
+      "id": "admin.taxonomies.open_aria",
+      "text": "Open {language} {tag} copy"
+    },
+    {
       "id": "admin.taxonomies.parent",
       "text": "Parent"
     },
     {
       "id": "admin.taxonomies.parent_help",
       "text": "Only for the kind chosen here."
+    },
+    {
+      "id": "admin.taxonomies.pick_link",
+      "text": "Pick the term to link first."
+    },
+    {
+      "id": "admin.taxonomies.pick_locale",
+      "text": "Pick one of the site's languages."
+    },
+    {
+      "id": "admin.taxonomies.pick_term",
+      "text": "Pick a term"
+    },
+    {
+      "id": "admin.taxonomies.pick_unlink",
+      "text": "Pick the term to unlink."
+    },
+    {
+      "id": "admin.taxonomies.row_copy",
+      "text": "{language} copy"
     },
     {
       "id": "admin.taxonomies.row_level",
@@ -18051,6 +18167,10 @@
       "text": "Search appearance"
     },
     {
+      "id": "admin.taxonomies.set_locale_first",
+      "text": "Set a locale first."
+    },
+    {
       "id": "admin.taxonomies.slug",
       "text": "Slug"
     },
@@ -18067,12 +18187,44 @@
       "text": "The terms could not be loaded."
     },
     {
+      "id": "admin.taxonomies.this_term",
+      "text": "This term"
+    },
+    {
       "id": "admin.taxonomies.title",
       "text": "Taxonomies"
     },
     {
       "id": "admin.taxonomies.unavailable",
       "text": "Taxonomies is not available on this server."
+    },
+    {
+      "id": "admin.taxonomies.unlink",
+      "text": "Unlink"
+    },
+    {
+      "id": "admin.taxonomies.unlink_aria",
+      "text": "Unlink {language} {tag} copy"
+    },
+    {
+      "id": "admin.taxonomies.unlink_confirm",
+      "text": "The term stays as it is, but it is no longer listed as a copy of this one."
+    },
+    {
+      "id": "admin.taxonomies.unlink_fail",
+      "text": "The term could not be unlinked."
+    },
+    {
+      "id": "admin.taxonomies.unlink_gone",
+      "text": "That term no longer exists."
+    },
+    {
+      "id": "admin.taxonomies.unlink_title",
+      "text": "Unlink this copy of “{name}”?"
+    },
+    {
+      "id": "admin.taxonomies.unlinked",
+      "text": "Unlinked the term."
     },
     {
       "id": "admin.taxonomies.view_seo",
