@@ -38,7 +38,8 @@ func NewPoolStore(pool *pgxpool.Pool) *Store { return &Store{db: pool} }
 const selectPerson = `
 	SELECT e.id, e.slug, e.name, e.attributes, e.published_at IS NOT NULL
 	FROM hatamoto_entities e
-	JOIN hatamoto_entity_schemas s ON s.id = e.schema_id AND s.slug = 'person'`
+	JOIN hatamoto_entity_schemas s ON s.id = e.schema_id AND s.slug = 'person'
+	WHERE e.status <> 'trashed'`
 
 func scan(row pgx.Row) (*Person, error) {
 	var (
@@ -87,12 +88,12 @@ func (s *Store) SchemaID(ctx context.Context) (uuid.UUID, error) {
 
 // Get returns a person by entity id.
 func (s *Store) Get(ctx context.Context, id uuid.UUID) (*Person, error) {
-	return scan(s.db.QueryRow(ctx, selectPerson+` WHERE e.id = $1`, id))
+	return scan(s.db.QueryRow(ctx, selectPerson+` AND e.id = $1`, id))
 }
 
 // GetBySlug returns a person by slug.
 func (s *Store) GetBySlug(ctx context.Context, slug string) (*Person, error) {
-	return scan(s.db.QueryRow(ctx, selectPerson+` WHERE e.slug = $1`, slug))
+	return scan(s.db.QueryRow(ctx, selectPerson+` AND e.slug = $1`, slug))
 }
 
 // ByIDs returns the given people in one query, keyed by id. Unknown ids are
@@ -102,7 +103,7 @@ func (s *Store) ByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*Pers
 	if len(ids) == 0 {
 		return out, nil
 	}
-	list, err := s.query(ctx, ` WHERE e.id = ANY($1)`, ids)
+	list, err := s.query(ctx, ` AND e.id = ANY($1)`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +174,7 @@ func (s *Store) LinkedUser(ctx context.Context, personID uuid.UUID) (uuid.UUID, 
 // ForUser returns the person a user owns, or ErrNotFound when the user has none yet.
 func (s *Store) ForUser(ctx context.Context, userID uuid.UUID) (*Person, error) {
 	return scan(s.db.QueryRow(ctx, selectPerson+`
-		JOIN hatamoto_user_people up ON up.entity_id = e.id WHERE up.user_id = $1`, userID))
+		AND e.id = (SELECT entity_id FROM hatamoto_user_people WHERE user_id = $1)`, userID))
 }
 
 // Link makes personID the person of userID. It returns ErrAlreadyLinked when
@@ -184,7 +185,7 @@ func (s *Store) Link(ctx context.Context, userID, personID uuid.UUID) error {
 		INSERT INTO hatamoto_user_people (user_id, entity_id)
 		SELECT $1, e.id FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON s.id = e.schema_id AND s.slug = 'person'
-		WHERE e.id = $2`, userID, personID)
+		WHERE e.id = $2 AND e.status <> 'trashed'`, userID, personID)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return ErrAlreadyLinked

@@ -101,6 +101,10 @@ func trashTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, by *uuid.UUID) (name,
 		if _, err := tx.Exec(ctx, `UPDATE hatamoto_entities SET byline_person_id = NULL WHERE byline_person_id = $1`, id); err != nil {
 			return "", "", fmt.Errorf("failed to clear bylines: %w", err)
 		}
+		// The login moves to a fresh profile; a restore brings the person back without it.
+		if _, err := tx.Exec(ctx, `DELETE FROM hatamoto_user_people WHERE entity_id = $1`, id); err != nil {
+			return "", "", fmt.Errorf("failed to unlink the person's login: %w", err)
+		}
 	}
 
 	raw, err := jsonx.Marshal(st)

@@ -253,14 +253,15 @@ func (a *Admin) handlePeopleDuplicates(w http.ResponseWriter, r *http.Request) {
 	a.Render(w, r, http.StatusOK, "people/duplicates", v)
 }
 
-// deletePersonConfirm is the text of the Delete confirmation. A person with a
-// login loses it: that user is asked to complete a new, empty profile.
+// deletePersonConfirm is the text of the Delete confirmation. The person goes to
+// Trash. One with a login loses it: that user is asked to complete a new, empty
+// profile, and a restore does not give the login back.
 func deletePersonConfirm(name string, hasLogin bool) string {
-	msg := "“" + name + "” will be deleted. Their posts keep the name as plain text."
+	msg := "“" + name + "” will be moved to Trash. Their posts keep the name as plain text until it is restored."
 	if hasLogin {
-		msg += " This person has a login: that account loses its profile and will be asked to fill in a new one."
+		msg += " This person has a login: that account loses its profile and will be asked to fill in a new one, and restoring this person does not give the login back."
 	}
-	return msg + " This cannot be undone."
+	return msg + " You can restore it from Trash."
 }
 
 func sortPeople(rows []*person.Person, p peopleParams, posts map[uuid.UUID]int) {
