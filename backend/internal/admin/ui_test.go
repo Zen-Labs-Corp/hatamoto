@@ -453,7 +453,24 @@ func TestRowButton(t *testing.T) {
 	if err != nil || !strings.Contains(confirm, `data-hm-confirm="Sure?"`) || !strings.Contains(confirm, "hm-btn--secondary") || strings.Contains(confirm, "data-hm-danger") || strings.Contains(confirm, "hm-btn--danger") {
 		t.Errorf("confirm row button = %q, %v", confirm, err)
 	}
-	if _, err := render(ui.Action{Button: true, Label: "Open"}); err == nil || !strings.Contains(err.Error(), "hm/rowbutton Href") {
+	withFields, err := render(ui.Action{
+		Button: true, Label: "Unpublish", Confirm: "Sure?", Href: "/x/confirm", Post: "/x/status",
+		Fields: map[string]string{"status": "draft"},
+	})
+	if err != nil || !strings.Contains(withFields, `data-hm-confirm-fields="`) || !strings.Contains(withFields, "status") || !strings.Contains(withFields, "draft") {
+		t.Errorf("confirm row button with fields = %q, %v", withFields, err)
+	}
+	dangerWithFields, err := render(ui.Action{
+		Button: true, Label: "Unpublish", Danger: true, Confirm: "Sure?", Href: "/x/confirm", Post: "/x/status",
+		Fields: map[string]string{"status": "draft"},
+	})
+	if err != nil || !strings.Contains(dangerWithFields, `data-hm-confirm-fields="`) || !strings.Contains(dangerWithFields, "data-hm-danger") {
+		t.Errorf("danger confirm row button with fields = %q, %v", dangerWithFields, err)
+	}
+	if strings.Contains(confirm, "data-hm-confirm-fields") {
+		t.Errorf("confirm row button without fields should omit data-hm-confirm-fields: %q", confirm)
+	}
+		if _, err := render(ui.Action{Button: true, Label: "Open"}); err == nil || !strings.Contains(err.Error(), "hm/rowbutton Href") {
 		t.Errorf("row button without Href: err = %v, want hm/rowbutton Href", err)
 	}
 }
