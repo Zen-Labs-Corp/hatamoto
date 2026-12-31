@@ -216,6 +216,37 @@ func TestRecoverInterruptedRestore(t *testing.T) {
 	}
 }
 
+// A crash while the set-aside copy is being deleted must complete the delete: a put-back would pair the
+// restored database with the old media.
+func TestRecoverFinishingRestoreFinishes(t *testing.T) {
+	b := newRestoreBox(t, RestoreFinishing)
+	b.run()
+	b.await(RestoreDone)
+	b.wantModes("finish")
+	eventually(t, "child", func() bool { return b.lastStart() == "v1.0.0" })
+	if j := b.job(); j.Error != "" {
+		t.Errorf("job %+v", j)
+	}
+}
+
+func TestRestoreCommitsBeforeFinish(t *testing.T) {
+	b := newRestoreBox(t, "")
+	var phase string
+	b.s.cfg.restoreExec = func(ctx context.Context, bin string, env []string, mode, job string) error {
+		if mode == "finish" {
+			phase = b.job().Phase
+		}
+		return b.ex.run(ctx, bin, env, mode, job)
+	}
+	b.run()
+	eventually(t, "first child", func() bool { return b.lastStart() == "v1.0.0" })
+	b.request()
+	b.await(RestoreDone)
+	if phase != RestoreFinishing {
+		t.Errorf("phase during finish = %q, want %q", phase, RestoreFinishing)
+	}
+}
+
 func TestHupWithIdleJobDoesNothing(t *testing.T) {
 	b := newRestoreBox(t, RestoreDone)
 	b.run()

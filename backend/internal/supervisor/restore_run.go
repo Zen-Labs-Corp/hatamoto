@@ -192,8 +192,7 @@ func (s *sup) runRestore(ctx context.Context) error {
 		s.log.Info("restore interrupted by stop, will be undone at next start", "event", "restore")
 		return errStopped
 	case reason == nil:
-		s.finishRestoreOK(ctx, bin)
-		return nil
+		return s.finishRestoreOK(ctx, bin)
 	}
 	s.stopChild()
 	msg := reason.Error()
@@ -208,9 +207,14 @@ func (s *sup) runRestore(ctx context.Context) error {
 }
 
 // finishRestoreOK drops the set-aside copy and records the restored site as the healthy baseline.
-func (s *sup) finishRestoreOK(ctx context.Context, bin string) {
+func (s *sup) finishRestoreOK(ctx context.Context, bin string) error {
+	// Commit before deleting anything: a stop or crash from here on is finished at the next start.
+	s.setRestorePhase(RestoreFinishing, nil)
 	var note string
 	if err := s.execRestore(ctx, bin, restoreModeFinish); err != nil {
+		if ctx.Err() != nil {
+			return errStopped
+		}
 		s.log.Warn("set-aside copy not removed", "event", "restore", "err", err)
 		note = "set-aside copy not removed: " + err.Error()
 	}
@@ -225,23 +229,36 @@ func (s *sup) finishRestoreOK(ctx context.Context, bin string) {
 	s.armProven()
 	s.crashes.reset()
 	s.finishRestore(RestoreDone, note)
+	return nil
 }
 
-// recoverRestore settles a job a stopped supervisor left behind: a restore cut short is undone, a job that
-// never started is failed.
+// recoverChoice is the binary a recovery helper runs from.
+func (s *sup) recoverChoice() Choice {
+	c, err := s.choose()
+	if err != nil {
+		return Choice{Bootstrap: true, Name: RunBootstrap}
+	}
+	return c
+}
+
+// recoverRestore settles a job a stopped supervisor left behind: a restore cut short is undone, one past the
+// commit point is finished, a job that never started is failed.
 func (s *sup) recoverRestore() {
 	job, err := LoadRestoreJob(s.layout.RestorePath())
 	if err != nil || job == nil || !job.Active() {
 		return
 	}
 	switch job.Phase {
-	case RestoreRestoring, RestoreGating:
-		c, err := s.choose()
-		if err != nil {
-			c = Choice{Bootstrap: true, Name: RunBootstrap}
+	case RestoreFinishing:
+		msg := ""
+		if err := s.execRestore(context.Background(), s.binaryPath(s.recoverChoice()), restoreModeFinish); err != nil {
+			s.log.Warn("set-aside copy not removed", "event", "restore", "err", err)
+			msg = "set-aside copy not removed: " + err.Error()
 		}
+		s.finishRestore(RestoreDone, msg)
+	case RestoreRestoring, RestoreGating:
 		msg := "interrupted: the supervisor stopped during the restore"
-		if perr := s.execRestore(context.Background(), s.binaryPath(c), restoreModePutBack); perr != nil {
+		if perr := s.execRestore(context.Background(), s.binaryPath(s.recoverChoice()), restoreModePutBack); perr != nil {
 			s.log.Error("put back failed", "event", "restore", "err", perr)
 			msg += "; put back failed: " + perr.Error()
 		}

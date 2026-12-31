@@ -28,6 +28,9 @@ const (
 	RestoreRestoring = "restoring"
 	// RestoreGating is the phase while the restored site runs under the health gate.
 	RestoreGating = "gating"
+	// RestoreFinishing is the phase once the gate passed and the set-aside copy is being deleted. It is the
+	// commit point: from here a stopped restore is finished, never put back.
+	RestoreFinishing = "finishing"
 	// RestoreDone is the final phase of a restore that passed the gate.
 	RestoreDone = "done"
 	// RestoreRolledBack is the final phase of a restore undone after a failed gate.
@@ -58,7 +61,7 @@ type RestoreJob struct {
 // Active reports whether the job is still in progress.
 func (j *RestoreJob) Active() bool {
 	switch j.Phase {
-	case RestoreBackup, RestoreRequested, RestoreRestoring, RestoreGating:
+	case RestoreBackup, RestoreRequested, RestoreRestoring, RestoreGating, RestoreFinishing:
 		return true
 	}
 	return false
