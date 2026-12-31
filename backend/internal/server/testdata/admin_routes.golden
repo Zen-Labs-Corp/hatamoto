@@ -306,6 +306,7 @@ GET /admin/theme/themes/{name}/about -> admin.(*Admin).handleThemeAbout-fm
 GET /admin/theme/themes/{name}/activate -> admin.(*Admin).handleThemeActivateForm-fm
 GET /admin/theme/themes/{name}/settings -> admin.(*Admin).handleThemeSettings-fm
 GET /admin/theme/themes/{name}/uninstall -> admin.(*Admin).handleThemeUninstallForm-fm
+GET /admin/theme/themes/{name}/versions/{sha}/activate -> admin.(*Admin).handleThemeVersionForm-fm
 GET /admin/{$} -> admin.(*Admin).handleHome-fm
 GET /admin/{rest...} -> admin.secureHeaders.func1
 PATCH /admin/{rest...} -> admin.secureHeaders.func1
@@ -652,6 +653,7 @@ POST /admin/theme/themes/install -> admin.(*Admin).handleThemeInstallConfirmed-f
 POST /admin/theme/themes/{name}/activate -> admin.(*Admin).handleThemeActivate-fm
 POST /admin/theme/themes/{name}/settings -> admin.(*Admin).handleThemeSettingsSave-fm
 POST /admin/theme/themes/{name}/uninstall -> admin.(*Admin).handleThemeUninstall-fm
+POST /admin/theme/themes/{name}/versions/{sha}/activate -> admin.(*Admin).handleThemeVersionActivate-fm
 POST /admin/{rest...} -> admin.secureHeaders.func1
 PUT /admin/forms/{id}/definition -> admin.(*Admin).handleFormDefinition-fm
 PUT /admin/{rest...} -> admin.secureHeaders.func1
