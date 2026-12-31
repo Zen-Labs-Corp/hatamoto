@@ -34,7 +34,7 @@ func TestSEOCheckNames(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, in := range inputs {
-		want := buildPanel(adminEnglish, in, "post")
+		want := buildPanel(adminEnglish(), in, "post")
 		pseudo := buildPanel(pl, in, "post")
 		raw := seopanel.Build(in)
 		for _, set := range []struct{ raw, en, ps []seoCheck }{{raw.SEO, want.SEO, pseudo.SEO}, {raw.Answer, want.Answer, pseudo.Answer}} {
@@ -258,7 +258,7 @@ func TestSEOCheckMessages(t *testing.T) {
 	}
 	for _, in := range inputs {
 		raw := seopanel.Build(in)
-		for _, l := range []i18n.Localizer{adminEnglish, pl} {
+		for _, l := range []i18n.Localizer{adminEnglish(), pl} {
 			p := buildPanel(l, in, "post")
 			lines := []line{
 				{raw.SERP.TitleCode, serpArgs(raw.SERP.TitleCode, raw.SERP.TitleLen), raw.SERP.TitleMsg, nil},
@@ -273,7 +273,7 @@ func TestSEOCheckMessages(t *testing.T) {
 				}
 			}
 			for i, ln := range lines {
-				if l.Locale() == adminEnglish.Locale() {
+				if l.Locale() == adminEnglish().Locale() {
 					if got[i] != ln.en {
 						t.Errorf("%s: English %q, seopanel %q", ln.code, got[i], ln.en)
 					}
@@ -372,7 +372,7 @@ func TestBuilderSEOErrorsFollowUserLanguage(t *testing.T) {
 	if got, want := l.T(msgSEOBuilderAnalyseFailed), P("The page could not be analysed."); got != want {
 		t.Errorf("analyse failed: %q, want %q", got, want)
 	}
-	if got := strings.TrimSuffix(adminEnglish.T(msgSEOBuilderAnalyseFailed), "."); got != "The page could not be analysed" {
+	if got := strings.TrimSuffix(adminEnglish().T(msgSEOBuilderAnalyseFailed), "."); got != "The page could not be analysed" {
 		t.Errorf("log text %q", got)
 	}
 }

@@ -84,7 +84,7 @@ func TestPasskeyRefusalFollowsSiteDefault(t *testing.T) {
 	pseudoDefault(t, g.rig)
 	g.auth.verifiedErr = auth.ErrInvalidCredentials
 	rec := g.passkeySignIn("", `{"id":"ok"}`)
-	if rec.Code != 401 || !strings.Contains(rec.Body.String(), i18ntest.Pseudo(adminEnglish.T(msgSudoFailed))) {
+	if rec.Code != 401 || !strings.Contains(rec.Body.String(), i18ntest.Pseudo(adminEnglish().T(msgSudoFailed))) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 }

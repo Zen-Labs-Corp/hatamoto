@@ -79,7 +79,7 @@ func TestVersionsRule(t *testing.T) {
 		{ptr(1), "Versions that were live are kept for 1 year."},
 		{ptr(7), "Versions that were live are kept for 7 years."},
 	} {
-		if got := versionsRule(adminEnglish, 50, c.years); !strings.HasSuffix(got, c.want) || !strings.Contains(got, "last 50 draft versions") {
+		if got := versionsRule(adminEnglish(), 50, c.years); !strings.HasSuffix(got, c.want) || !strings.Contains(got, "last 50 draft versions") {
 			t.Errorf("versionsRule(50, %v) = %q", c.years, got)
 		}
 	}

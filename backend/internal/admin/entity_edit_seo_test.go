@@ -493,7 +493,7 @@ func TestTitleExactErrors(t *testing.T) {
 		{"off, blank title", seoForm{}, false},
 	} {
 		errs := map[string]string{}
-		tc.s.titleExactErrors(adminEnglish, errs)
+		tc.s.titleExactErrors(adminEnglish(), errs)
 		if got := errs["seo_title_exact"] != ""; got != tc.want {
 			t.Errorf("%s: error = %v, want %v", tc.name, got, tc.want)
 		}

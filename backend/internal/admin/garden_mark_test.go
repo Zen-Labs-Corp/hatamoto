@@ -102,7 +102,7 @@ func TestGardenMarkDismissAndOff(t *testing.T) { // not parallel: pins analytics
 	t.Cleanup(func() { analyticsNow = restore })
 	ctx, v, u := gardenAs(g.rig, "owner")
 	titles := map[string]string{}
-	for _, it := range gardenAll(g.a.buildGarden(ctx, adminEnglish, v, u, "inbox")) {
+	for _, it := range gardenAll(g.a.buildGarden(ctx, adminEnglish(), v, u, "inbox")) {
 		titles[it.Key] = it.Title
 	}
 	for _, key := range []string{updateCheckKey, "forms:new"} {

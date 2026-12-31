@@ -189,7 +189,7 @@ func TestProviderCallbackRefusalsAreNeutral(t *testing.T) {
 		} else {
 			rec = g.nav(tc.target)
 		}
-		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
 			t.Errorf("%s: %d", name, rec.Code)
 		}
 	}
@@ -253,7 +253,7 @@ func TestProviderCallbackRefusedSessionIsNeutral(t *testing.T) {
 		g.auth.verifiedErr = err
 		c, state := g.start(t, "/admin/login/provider/example/start")
 		rec := g.nav(cbPath+"?state="+url.QueryEscape(state), c)
-		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
 			t.Fatalf("%v: %d", err, rec.Code)
 		}
 	}
@@ -266,7 +266,7 @@ func TestProviderFinishErrorIsNeutral(t *testing.T) {
 	g.finErr = auth.ErrInvalidCredentials
 	c, state := g.start(t, "/admin/login/provider/example/start")
 	rec := g.nav(cbPath+"?state="+url.QueryEscape(state), c)
-	if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthProviderFailed)) || cookieNamed(rec, "hatamoto_session") != nil {
 		t.Fatalf("finish error: %d", rec.Code)
 	}
 }
@@ -337,7 +337,7 @@ func TestProviderStartWithoutSiteAddressFailsNeutrally(t *testing.T) {
 	g := newProviderRig(t)
 	g.a.deps.BaseURL = func(*http.Request) string { return "" }
 	rec := g.nav("/admin/login/provider/example/start")
-	if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthProviderFailed)) || cookieNamed(rec, "hm_prov") != nil {
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthProviderFailed)) || cookieNamed(rec, "hm_prov") != nil {
 		t.Fatalf("no site address: %d", rec.Code)
 	}
 }
@@ -405,7 +405,7 @@ func TestProviderCallbackRefusesBeforeSecondStep(t *testing.T) {
 		g.auth.verifiedErr = err
 		c, state := g.start(t, "/admin/login/provider/example/start")
 		rec := g.nav(cbPath+"?state="+url.QueryEscape(state), c)
-		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish.T(msgAuthProviderFailed)) || cookieNamed(rec, "hm_2fa") != nil || cookieNamed(rec, "hatamoto_session") != nil {
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), adminEnglish().T(msgAuthProviderFailed)) || cookieNamed(rec, "hm_2fa") != nil || cookieNamed(rec, "hatamoto_session") != nil {
 			t.Fatalf("%v: %d, pending %v", err, rec.Code, cookieNamed(rec, "hm_2fa"))
 		}
 	}

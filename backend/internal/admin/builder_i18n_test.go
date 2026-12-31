@@ -34,7 +34,7 @@ func TestBuilderComponentShellFollowsUserLanguage(t *testing.T) {
 			{"part", "Delete part", "This part and its version history will be deleted. This cannot be undone."},
 			{"other", "Delete page", "This page and its version history will be deleted. This cannot be undone."},
 		} {
-			if l, cf := builderDeleteText(adminEnglish, c.noun); l != c.label || cf != c.confirm {
+			if l, cf := builderDeleteText(adminEnglish(), c.noun); l != c.label || cf != c.confirm {
 				t.Errorf("%s in English = %q, %q", c.noun, l, cf)
 			}
 			if l, cf := builderDeleteText(pl, c.noun); l != P(c.label) || cf != P(c.confirm) {
@@ -50,7 +50,7 @@ func TestBuilderComponentShellFollowsUserLanguage(t *testing.T) {
 			capped bool
 			want   string
 		}{{1, false, "Used on 1 page"}, {3, false, "Used on 3 pages"}, {50, true, "Used on 50+ pages"}} {
-			if got := usageLabel(adminEnglish, c.n, c.capped); got != c.want {
+			if got := usageLabel(adminEnglish(), c.n, c.capped); got != c.want {
 				t.Errorf("usageLabel(%d, %v) = %q, want %q", c.n, c.capped, got, c.want)
 			}
 		}
@@ -198,7 +198,7 @@ func TestBuilderErrorsFollowUserLanguage(t *testing.T) {
 		r := newSaveRig(t)
 		pseudoDefault(t, r.rig)
 		code, out := r.save(t, r.page, saveBody(0, saveDoc, "save", ""))
-		if want := staleMessageT(pl, 0, 1); code != http.StatusConflict || out.Error != want || out.Error == staleMessageT(adminEnglish, 0, 1) {
+		if want := staleMessageT(pl, 0, 1); code != http.StatusConflict || out.Error != want || out.Error == staleMessageT(adminEnglish(), 0, 1) {
 			t.Errorf("save conflict: %d %q, want %q", code, out.Error, want)
 		}
 
@@ -246,8 +246,8 @@ func TestBuilderErrorsFollowUserLanguage(t *testing.T) {
 			"The page document is not valid.":           msgEntitiesRecoveryDocInvalid,
 			"Use at most 255 characters for the title.": msgEntitiesRecoveryTitleLong,
 		} {
-			if got := pl.T(id); got != P(en) || adminEnglish.T(id) != en {
-				t.Errorf("%s: pack %q, English %q", id, got, adminEnglish.T(id))
+			if got := pl.T(id); got != P(en) || adminEnglish().T(id) != en {
+				t.Errorf("%s: pack %q, English %q", id, got, adminEnglish().T(id))
 			}
 		}
 	})
@@ -257,14 +257,14 @@ func TestBuilderErrorsFollowUserLanguage(t *testing.T) {
 		withDetail := &entity.Entity{ID: fid(90), Attributes: jsontext.Value(duplicateIDs)}
 		plain := &entity.Entity{ID: fid(91), Attributes: jsontext.Value(`{"page_sections":[]}`)}
 		for _, e := range []*entity.Entity{withDetail, plain} {
-			if got, want := legacyLayoutMessageT(adminEnglish, e), oldLegacyLayoutMessage(e); got != want {
+			if got, want := legacyLayoutMessageT(adminEnglish(), e), oldLegacyLayoutMessage(e); got != want {
 				t.Errorf("legacy message for %s:\n got %q\nwant %q", e.ID, got, want)
 			}
 		}
 		if _, err := entity.LegacyPageDocErr(withDetail.Attributes); err == nil {
 			t.Error("the duplicate-id page has no legacy detail: the detail branch is untested")
 		}
-		if got, want := sentence(entityErrorText(adminEnglish, entity.ErrReviewUnsupported)), sentence(entity.ErrReviewUnsupported.Error()); got != want {
+		if got, want := sentence(entityErrorText(adminEnglish(), entity.ErrReviewUnsupported)), sentence(entity.ErrReviewUnsupported.Error()); got != want {
 			t.Errorf("review_unsupported in English = %q, want %q", got, want)
 		}
 		if got, want := sentence(entityErrorText(pl, entity.ErrReviewUnsupported)), sentence(pl.T(msgEntitiesReasonReviewUnsupported)); got != want {
@@ -392,7 +392,7 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 			{builderSEO{OGImage: long}, "Use at most 2048 characters for an address."},
 			{builderSEO{Canonical: "nope"}, "The canonical address must be a full http(s) address or start with /."},
 		} {
-			if p := c.s.check(adminEnglish, ""); p == nil || p.Msg != c.english {
+			if p := c.s.check(adminEnglish(), ""); p == nil || p.Msg != c.english {
 				t.Errorf("English %q = %+v", c.english, p)
 			}
 			if p := c.s.check(pl, ""); p == nil || p.Msg != P(c.english) {
@@ -407,7 +407,7 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 			"block": "A block is saved explicitly with Save block; it is never published.",
 			"part":  "A part is saved explicitly with Save part; it is never published.",
 		} {
-			if got := notSavableText(adminEnglish, role); got != en {
+			if got := notSavableText(adminEnglish(), role); got != en {
 				t.Errorf("%s in English = %q", role, got)
 			}
 			if got := notSavableText(pl, role); got != P(en) {
@@ -417,7 +417,7 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 		for _, act := range []authz.Action{authz.ActionEntityPublish, authz.ActionEntityUpdate, authz.ActionEntityCreate, authz.ActionEntityDelete,
 			authz.ActionEntityUnpublish, authz.ActionEntityVersionRestore, authz.ActionEntityReviewRequest, "other"} {
 			na := &entity.NotAllowedError{Action: act}
-			if got, want := notAllowedSentence(adminEnglish, na), sentence(na.Error()); got != want {
+			if got, want := notAllowedSentence(adminEnglish(), na), sentence(na.Error()); got != want {
 				t.Errorf("%s in English = %q, want %q", act, got, want)
 			}
 			if got := notAllowedSentence(pl, na); got == sentence(na.Error()) {
@@ -428,10 +428,10 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 
 	t.Run("lightbox plural", func(t *testing.T) {
 		t.Parallel()
-		if got, want := adminEnglish.Plural(msgBuilderNoteLightbox, 1), "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."; got != want {
+		if got, want := adminEnglish().Plural(msgBuilderNoteLightbox, 1), "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."; got != want {
 			t.Errorf("one = %q", got)
 		}
-		if got, want := adminEnglish.Plural(msgBuilderNoteLightbox, 2), "Saved, but 2 images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."; got != want {
+		if got, want := adminEnglish().Plural(msgBuilderNoteLightbox, 2), "Saved, but 2 images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."; got != want {
 			t.Errorf("other = %q", got)
 		}
 		other := "Saved, but {n} images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."
@@ -515,7 +515,7 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 
 		const lightbox = `{"v":2,"nodes":[{"id":"i1","t":"image","p":{"src":"/media/a.jpg","lightbox":true,"alt":""}}]}`
 		code, out := r.save(t, r.page, saveBody(1, lightbox, "save", ""))
-		if code != 200 || out.Note != pl.Plural(msgBuilderNoteLightbox, 1) || out.Note == adminEnglish.Plural(msgBuilderNoteLightbox, 1) {
+		if code != 200 || out.Note != pl.Plural(msgBuilderNoteLightbox, 1) || out.Note == adminEnglish().Plural(msgBuilderNoteLightbox, 1) {
 			t.Errorf("lightbox note: %d %q", code, out.Note)
 		}
 		r.ents.ents[r.page.ID].Status = entity.StatusPublished
@@ -649,7 +649,7 @@ func TestBuilderRepliesFollowUserLanguage(t *testing.T) {
 			{msgBuilderPasteTooLarge, "This is too large to paste."},
 			{msgBuilderPastePartSlot, "The Content slot of a layout part cannot be pasted."},
 		} {
-			if got := adminEnglish.T(c.id); got != c.en {
+			if got := adminEnglish().T(c.id); got != c.en {
 				t.Errorf("%s in English = %q", c.id, got)
 			}
 			if got := pl.T(c.id); got != P(c.en) {
@@ -657,7 +657,7 @@ func TestBuilderRepliesFollowUserLanguage(t *testing.T) {
 			}
 		}
 		const typ = "The section type “{type}” is not in this theme."
-		if got := adminEnglish.T(msgBuilderTemplateSectionType, i18n.A("type", "hero")); got != "The section type “hero” is not in this theme." {
+		if got := adminEnglish().T(msgBuilderTemplateSectionType, i18n.A("type", "hero")); got != "The section type “hero” is not in this theme." {
 			t.Errorf("section type in English = %q", got)
 		}
 		if got, want := pl.T(msgBuilderTemplateSectionType, i18n.A("type", "hero")), i18n.Format(P(typ), i18n.A("type", "hero")); got != want {

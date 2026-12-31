@@ -1055,7 +1055,7 @@ func detailsTitleT(l i18n.Localizer, sc *entity.EntitySchema) string {
 }
 
 // detailsTitle is detailsTitleT in English.
-func detailsTitle(sc *entity.EntitySchema) string { return detailsTitleT(adminEnglish, sc) }
+func detailsTitle(sc *entity.EntitySchema) string { return detailsTitleT(adminEnglish(), sc) }
 
 // topPropertyNames lists the top-level property names of schema.
 func topPropertyNames(schema jsontext.Value) []string {

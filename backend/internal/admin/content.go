@@ -53,7 +53,7 @@ func (a *Admin) serverError(w http.ResponseWriter, r *http.Request, what string,
 // serverErrorT is serverError with a catalog id: the log keeps the English text (no
 // full stop, as before), the page shows the id's text in r's admin language.
 func (a *Admin) serverErrorT(w http.ResponseWriter, r *http.Request, id string, err error) {
-	a.logger().Error(strings.TrimSuffix(adminEnglish.T(id), "."), "err", err)
+	a.logger().Error(strings.TrimSuffix(adminEnglish().T(id), "."), "err", err)
 	a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, id)
 }
 

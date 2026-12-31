@@ -40,7 +40,7 @@ func newImpactRig(t *testing.T) *impactRig {
 // proposed is the schema the editor would build from the rows.
 func (c *contentRig) proposed(t *testing.T, rows []schemaField) jsontext.Value {
 	t.Helper()
-	s, ok := buildSchema(adminEnglish, c.service.Schema, rows)
+	s, ok := buildSchema(adminEnglish(), c.service.Schema, rows)
 	if !ok {
 		t.Fatal("rows do not build")
 	}

@@ -128,7 +128,7 @@ func TestCompareUnreadableLayoutFallsBackWithNote(t *testing.T) {
 	r := newVersionsRig(t)
 	r.setDoc(t, `{"v":2,"nodes":[{"id":"bad id!","t":"container"}]}`)
 	body := r.compare(t, "2", "0")
-	has(t, body, adminEnglish.T(msgVersionsLayoutNote), "<code>page_doc")
+	has(t, body, adminEnglish().T(msgVersionsLayoutNote), "<code>page_doc")
 	lacks(t, body, "Restore this node")
 }
 
@@ -425,7 +425,7 @@ func TestNodeNameFallsBackToInlineHTML(t *testing.T) {
 }
 
 func TestFieldDetailsFormattingNote(t *testing.T) {
-	got := fieldDetails(adminEnglish, builder.NodeChange{Props: []builder.FieldChange{{Key: "html", Kind: builder.DiffChanged, Old: "a b", New: "a b", Note: "formatting changed"}}})
+	got := fieldDetails(adminEnglish(), builder.NodeChange{Props: []builder.FieldChange{{Key: "html", Kind: builder.DiffChanged, Old: "a b", New: "a b", Note: "formatting changed"}}})
 	if len(got) != 1 || got[0] != "html: “a b” → “a b” (formatting changed)" {
 		t.Errorf("details = %q", got)
 	}

@@ -16,7 +16,7 @@ func TestPartialSEOPanel(t *testing.T) {
 	t.Parallel()
 
 	a := newPartialAdmin(t)
-	panel := buildPanel(adminEnglish, seoInput{Title: "Go servers in production", Slug: "go-servers", Keyword: "Go servers", Content: "<p>Go servers are easy to ship.</p>", BaseURL: "https://example.test", Path: "/go-servers"}, "post")
+	panel := buildPanel(adminEnglish(), seoInput{Title: "Go servers in production", Slug: "go-servers", Keyword: "Go servers", Content: "<p>Go servers are easy to ship.</p>", BaseURL: "https://example.test", Path: "/go-servers"}, "post")
 	data := map[string]any{
 		"Panel": panel, "SEO": seoForm{Title: "Go servers", Canonical: "https://example.test/go", OGTitle: "Share title", OGDescription: "Share text"}, "Errors": map[string]string{},
 		"Noun": "post", "AnalyzeURL": "/admin/entities/x/edit/analyze", "Include": "#form",
@@ -83,13 +83,13 @@ func TestPartialSEOPanel(t *testing.T) {
 		}
 		return html.UnescapeString(string(out))
 	}
-	if s := help(buildPanel(adminEnglish, seoInput{SEO: &seo.Settings{Separator: "–"}, SiteName: "My Site"}, "post"), nil); !strings.Contains(s, `Don't add " – My Site"`) || strings.Contains(s, `Don't add " | `) {
+	if s := help(buildPanel(adminEnglish(), seoInput{SEO: &seo.Settings{Separator: "–"}, SiteName: "My Site"}, "post"), nil); !strings.Contains(s, `Don't add " – My Site"`) || strings.Contains(s, `Don't add " | `) {
 		t.Errorf("the help follows the configured separator and site name: %s", s)
 	}
-	if s := help(buildPanel(adminEnglish, seoInput{}, "post"), nil); !strings.Contains(s, `Don't add " | Site name"`) {
+	if s := help(buildPanel(adminEnglish(), seoInput{}, "post"), nil); !strings.Contains(s, `Don't add " | Site name"`) {
 		t.Errorf("the help falls back to the default separator and a generic site name: %s", s)
 	}
-	if s := help(buildPanel(adminEnglish, seoInput{}, "post"), map[string]string{"seo_title_exact": "x"}); !strings.Contains(s, `aria-invalid="true"`) || !strings.Contains(s, "seo_title_exact-error") {
+	if s := help(buildPanel(adminEnglish(), seoInput{}, "post"), map[string]string{"seo_title_exact": "x"}); !strings.Contains(s, `aria-invalid="true"`) || !strings.Contains(s, "seo_title_exact-error") {
 		t.Errorf("the switch shows its field error: %s", s)
 	}
 	frag := checkPartial(t, a, "hm/seopanel-fragment", "default", panel)
@@ -200,7 +200,7 @@ func TestSEOPanelCardPartial(t *testing.T) {
 	set.Social.Types = map[string]seo.SocialType{"doc": {Title: "%title% %sep% Docs"}}
 	base := seoInput{Title: "Guide", MetaDescription: "Meta words.", BaseURL: "https://example.test", Slug: "guide", Path: "/guide", Social: true, SEO: &set, SchemaSlug: "doc", SiteName: "Example"}
 	a := newPartialAdmin(t)
-	out, err := a.RenderPartial("hm/seopanel-card", map[string]any{"Panel": buildPanel(adminEnglish, base, "post")})
+	out, err := a.RenderPartial("hm/seopanel-card", map[string]any{"Panel": buildPanel(adminEnglish(), base, "post")})
 	if err != nil || !strings.Contains(string(out), "Guide | Docs") || !strings.Contains(string(out), `id="seo-card"`) {
 		t.Errorf("card partial: %v %s", err, out)
 	}

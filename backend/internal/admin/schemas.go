@@ -915,7 +915,7 @@ type schemaForm struct {
 
 func (f *schemaForm) loc() i18n.Localizer {
 	if f.l.IsZero() {
-		return adminEnglish
+		return adminEnglish()
 	}
 	return f.l
 }
