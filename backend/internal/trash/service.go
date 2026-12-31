@@ -107,8 +107,8 @@ func New(e Entities, m Media, r Retention, logger *slog.Logger) *Service {
 	return &Service{ents: e, med: m, ret: r, now: time.Now, logger: logger}
 }
 
-// requireOwner refuses anyone but an owner; a call with no subject is the system and passes.
-func requireOwner(ctx context.Context) error {
+// requirePurgeRight refuses anyone without the settings.manage capability (owners only); a call with no subject is the system and passes.
+func requirePurgeRight(ctx context.Context) error {
 	if entity.Authorize(ctx, authz.ActionSettingsManage, authz.Object{}) != nil {
 		return ErrOwnerOnly
 	}
@@ -190,7 +190,7 @@ func (s *Service) Restore(ctx context.Context, k Kind, id uuid.UUID) error {
 
 // Purge deletes one item for good; only an owner may.
 func (s *Service) Purge(ctx context.Context, k Kind, id uuid.UUID) error {
-	if err := requireOwner(ctx); err != nil {
+	if err := requirePurgeRight(ctx); err != nil {
 		return err
 	}
 	return s.purge(ctx, k, id)
@@ -215,7 +215,7 @@ func (s *Service) purge(ctx context.Context, k Kind, id uuid.UUID) error {
 
 // Empty deletes everything in Trash for good and returns how many items went; only an owner may.
 func (s *Service) Empty(ctx context.Context) (int, error) {
-	if err := requireOwner(ctx); err != nil {
+	if err := requirePurgeRight(ctx); err != nil {
 		return 0, err
 	}
 	return s.purgeBefore(ctx, nil)
@@ -294,7 +294,7 @@ func (s *Service) RetentionDays(ctx context.Context) (int, error) {
 
 // SetRetentionDays stores how many days an item stays in Trash; only an owner may. The store checks the bounds.
 func (s *Service) SetRetentionDays(ctx context.Context, days int) error {
-	if err := requireOwner(ctx); err != nil {
+	if err := requirePurgeRight(ctx); err != nil {
 		return err
 	}
 	return s.ret.SetTrashRetentionDays(ctx, days)
