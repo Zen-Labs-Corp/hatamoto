@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +14,7 @@ import (
 
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/seo"
 )
@@ -53,6 +53,32 @@ type builderSEO struct {
 	TitleExact *bool `json:"title_exact"`
 }
 
+// Admin text of the builder save path.
+var (
+	msgBuilderSEOTitleLong     = i18n.AM("admin.builder.seo_title_long", "Use at most 255 characters for the SEO title.")
+	msgBuilderSEODescLong      = i18n.AM("admin.builder.seo_desc_long", "Use at most 500 characters for the meta description.")
+	msgBuilderSEOOGTitleLong   = i18n.AM("admin.builder.seo_og_title_long", "Use at most 255 characters for the social title.")
+	msgBuilderSEOOGDescLong    = i18n.AM("admin.builder.seo_og_desc_long", "Use at most 500 characters for the social description.")
+	msgBuilderSEOURLLong       = i18n.AM("admin.builder.seo_url_long", "Use at most 2048 characters for an address.")
+	msgBuilderSEOCanonical     = i18n.AM("admin.builder.seo_canonical", "The canonical address must be a full http(s) address or start with /.")
+	msgBuilderUnknownOp        = i18n.AM("admin.builder.unknown_op", "Unknown save operation.")
+	msgBuilderAutosaveNotDraft = i18n.AM("admin.builder.autosave_not_draft", "Only drafts autosave. Use Update.")
+	msgBuilderPublishNotDraft  = i18n.AM("admin.builder.publish_not_draft", "Only drafts can be published. Use Update.")
+	msgBuilderNotSavableBlock  = i18n.AM("admin.builder.not_savable_block", "A block is saved explicitly with Save block; it is never published.")
+	msgBuilderNotSavablePart   = i18n.AM("admin.builder.not_savable_part", "A part is saved explicitly with Save part; it is never published.")
+	msgBuilderUntitled         = i18n.AM("admin.builder.untitled", "Give the page a title before publishing it.")
+	msgBuilderPageGone         = i18n.AM("admin.builder.page_gone", "This page does not exist.")
+	msgBuilderNoteSlugTaken    = i18n.AM("admin.builder.note_slug_taken", "The address /{taken} is in use; the page keeps /{slug}. Change it under Details.")
+	msgBuilderNoteGenerated    = i18n.AM("admin.builder.note_generated", "Saved, but not published. The page still has its generated address. Change it under Details to publish.")
+	msgBuilderNotePublishFail  = i18n.AM("admin.builder.note_publish_fail", "Saved, but the page could not be published: {reason}")
+	msgBuilderNoteLightbox     = i18n.AP("admin.builder.note_lightbox",
+		"Saved, but {n} images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each.",
+		"one", "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one.")
+	msgBuilderTooLargeSave = i18n.AM("admin.builder.too_large_save", "This page is too large to save.")
+	msgBuilderSaveFail     = i18n.AM("admin.builder.save_fail", "The page could not be saved.")
+	msgBuilderSavedAsDraft = i18n.AM("admin.builder.saved_as_draft", "Saved as a draft.")
+)
+
 // Caps of the SEO values, as the term SEO fields have them.
 const (
 	builderSEOTitleMax = 255
@@ -62,25 +88,25 @@ const (
 
 // check refuses values the public head could not use. A canonical equal to
 // stored (the page's current value) is not re-checked.
-func (s builderSEO) check(stored string) *entity.DocProblem {
+func (s builderSEO) check(l i18n.Localizer, stored string) *entity.DocProblem {
 	bad := func(msg string) *entity.DocProblem {
 		return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "invalid", Msg: msg}
 	}
 	t := func(v string) string { return strings.TrimSpace(v) }
 	switch {
 	case utf8.RuneCountInString(t(s.Title)) > builderSEOTitleMax:
-		return bad("Use at most 255 characters for the SEO title.")
+		return bad(l.T(msgBuilderSEOTitleLong))
 	case utf8.RuneCountInString(t(s.Description)) > builderSEODescMax:
-		return bad("Use at most 500 characters for the meta description.")
+		return bad(l.T(msgBuilderSEODescLong))
 	case utf8.RuneCountInString(t(s.OGTitle)) > builderSEOTitleMax:
-		return bad("Use at most 255 characters for the social title.")
+		return bad(l.T(msgBuilderSEOOGTitleLong))
 	case utf8.RuneCountInString(t(s.OGDescription)) > builderSEODescMax:
-		return bad("Use at most 500 characters for the social description.")
+		return bad(l.T(msgBuilderSEOOGDescLong))
 	case utf8.RuneCountInString(t(s.OGImage)) > builderSEOURLMax, utf8.RuneCountInString(t(s.Canonical)) > builderSEOURLMax:
-		return bad("Use at most 2048 characters for an address.")
+		return bad(l.T(msgBuilderSEOURLLong))
 	}
 	if !seo.CanonicalOK(s.Canonical, stored) {
-		return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "invalid_canonical", Msg: "The canonical address must be a full http(s) address or start with /."}
+		return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "invalid_canonical", Msg: l.T(msgBuilderSEOCanonical)}
 	}
 	return nil
 }
@@ -179,6 +205,9 @@ type savedPage struct {
 	// Note is something the person should know although the save worked: the
 	// address was taken, or the page was saved but not published.
 	Note string
+	// NoteSaved is true when Note opens with its own "Saved, but" sentence: the
+	// outline then shows it without a "Saved." of its own.
+	NoteSaved bool
 	// TookOwnership is true when the save took the page from its plugin.
 	TookOwnership bool
 	// PublishRefused is the authorizer's refusal when the draft was saved but the user may not publish it.
@@ -205,14 +234,15 @@ func (a *Admin) saveBuilderDocAs(ctx context.Context, actor *uuid.UUID, e *entit
 // values (page role only) in the same single update; nil leaves them alone.
 func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *entity.Entity, doc jsontext.Value, op string, name *string, changeSummary string, seo *builderSEO) (*savedPage, error) {
 	c := a.deps.Content
+	l := a.ctxLocalizer(ctx)
 	if op != opAutosave && op != opSave && op != opPublish {
-		return nil, &saveProblem{http.StatusBadRequest, "invalid_op", "Unknown save operation.", 0}
+		return nil, &saveProblem{http.StatusBadRequest, "invalid_op", l.T(msgBuilderUnknownOp), 0}
 	}
 	if op == opAutosave && e.Status != entity.StatusDraft {
-		return nil, &saveProblem{http.StatusConflict, "not_draft", "Only drafts autosave. Use Update.", 0}
+		return nil, &saveProblem{http.StatusConflict, "not_draft", l.T(msgBuilderAutosaveNotDraft), 0}
 	}
 	if op == opPublish && e.Status != entity.StatusDraft {
-		return nil, &saveProblem{http.StatusConflict, "not_draft", "Only drafts can be published. Use Update.", 0}
+		return nil, &saveProblem{http.StatusConflict, "not_draft", l.T(msgBuilderPublishNotDraft), 0}
 	}
 	title := e.Name
 	if name != nil {
@@ -231,21 +261,21 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		AfterParse: func(role string) *entity.DocProblem {
 			isPage = role == rolePage
 			if role != rolePage && op != opSave {
-				return &entity.DocProblem{Status: http.StatusConflict, Code: "not_savable_op", Msg: "A " + role + " is saved explicitly with Save " + role + "; it is never published."}
+				return &entity.DocProblem{Status: http.StatusConflict, Code: "not_savable_op", Msg: notSavableText(l, role)}
 			}
 			return nil
 		},
 		BeforeWrite: func() *entity.DocProblem {
 			if seo != nil && isPage {
-				if p := seo.check(seoFrom(attrsMap(e.Attributes)).Canonical); p != nil {
+				if p := seo.check(l, seoFrom(attrsMap(e.Attributes)).Canonical); p != nil {
 					return p
 				}
 			}
 			if len([]rune(title)) > 255 {
-				return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "invalid_name", Msg: "Use at most 255 characters for the title."}
+				return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "invalid_name", Msg: l.T(msgEntitiesRecoveryTitleLong)}
 			}
 			if op == opPublish && untitledForPublish(title, e) {
-				return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "untitled", Msg: "Give the page a title before publishing it."}
+				return &entity.DocProblem{Status: http.StatusUnprocessableEntity, Code: "untitled", Msg: l.T(msgBuilderUntitled)}
 			}
 			return nil
 		},
@@ -281,11 +311,11 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 		case errors.Is(err, entity.ErrReviewHold):
 			return nil, &saveProblem{http.StatusServiceUnavailable, "review_hold", sentence(err.Error()), 0}
 		case errors.Is(err, entity.ErrNotAllowed):
-			return nil, &saveProblem{http.StatusForbidden, "not_allowed", sentence(err.Error()), 0}
+			return nil, &saveProblem{http.StatusForbidden, "not_allowed", notAllowedSentence(l, err), 0}
 		case errors.As(err, &vc):
 			return nil, &saveProblem{http.StatusConflict, "conflict", staleMessageT(a.ctxLocalizer(ctx), e.Version, vc.Current), vc.Current}
 		case errors.Is(err, entity.ErrEntityNotFound):
-			return nil, &saveProblem{http.StatusNotFound, "not_found", "This page does not exist.", 0}
+			return nil, &saveProblem{http.StatusNotFound, "not_found", l.T(msgBuilderPageGone), 0}
 		}
 		return nil, err
 	}
@@ -298,22 +328,23 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 	out := &savedPage{Entity: res.Entity, TookOwnership: res.TookOwnership}
 	parsed := res.Parsed
 	if res.TakenSlug != "" {
-		out.Note = "The address /" + res.TakenSlug + " is in use; the page keeps /" + res.Entity.Slug + ". Change it under Details."
+		out.Note = l.T(msgBuilderNoteSlugTaken, i18n.A("taken", res.TakenSlug), i18n.A("slug", res.Entity.Slug))
 	}
 	switch {
 	case res.PublishSkipped != "":
-		out.Note = strings.TrimSpace("Saved, but not published. The page still has its generated address. Change it under Details to publish. " + out.Note)
+		out.Note, out.NoteSaved = strings.TrimSpace(l.T(msgBuilderNoteGenerated)+" "+out.Note), true
 	case errors.Is(res.PublishErr, entity.ErrSentForReview):
-		out.Sent, out.Note = true, a.ctxLocalizer(ctx).T(msgEntitiesReviewSentFlash)
+		out.Sent, out.Note = true, l.T(msgEntitiesReviewSentFlash)
 	case errors.Is(res.PublishErr, entity.ErrNotAllowed):
 		out.PublishRefused = res.PublishErr
-		out.Note = "Saved, but the page could not be published: " + entityErrorText(a.ctxLocalizer(ctx), res.PublishErr)
+		out.Note, out.NoteSaved = l.T(msgBuilderNotePublishFail, i18n.A("reason", entityErrorText(l, res.PublishErr))), true
 	case res.PublishErr != nil:
-		out.Note = "Saved, but the page could not be published: " + entityErrorText(a.ctxLocalizer(ctx), res.PublishErr)
+		out.Note, out.NoteSaved = l.T(msgBuilderNotePublishFail, i18n.A("reason", entityErrorText(l, res.PublishErr))), true
 	}
 	if op != opAutosave {
 		if n := len(parsed.LightboxUnnamed()); n > 0 {
-			out.Note = strings.TrimSpace(out.Note + " " + lightboxNote(n))
+			out.NoteSaved = out.NoteSaved || out.Note == ""
+			out.Note = strings.TrimSpace(out.Note + " " + l.Plural(msgBuilderNoteLightbox, n))
 		}
 	}
 	// What the browser holds next is what is stored, not what the service returned.
@@ -323,13 +354,12 @@ func (a *Admin) saveBuilderDocSEO(ctx context.Context, actor *uuid.UUID, e *enti
 	return out, nil
 }
 
-// lightboxNote is the saved-page note for images that open in a lightbox and
-// have no alt text, no caption and no accessible name.
-func lightboxNote(n int) string {
-	if n == 1 {
-		return "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."
+// notSavableText refuses an autosave or publish of a block or part (role).
+func notSavableText(l i18n.Localizer, role string) string {
+	if role == entity.RolePart {
+		return l.T(msgBuilderNotSavablePart)
 	}
-	return "Saved, but " + strconv.Itoa(n) + " images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."
+	return l.T(msgBuilderNotSavableBlock)
 }
 
 // storedDocDiffers reports whether the page_doc stored on e is not the posted
@@ -357,10 +387,10 @@ func (a *Admin) handleBuilderSave(w http.ResponseWriter, r *http.Request) {
 	reply := func(status int, v builderSaveReply) { a.writeJSON(w, status, v) }
 	var req builderSaveRequest
 	if status, _ := jsonx.DecodeRequest(w, r, &req, builderSaveMaxBody); status == http.StatusRequestEntityTooLarge {
-		reply(status, builderSaveReply{Code: "too_large", Error: "This page is too large to save."})
+		reply(status, builderSaveReply{Code: "too_large", Error: a.T(r, msgBuilderTooLargeSave)})
 		return
 	} else if status != 0 {
-		reply(status, builderSaveReply{Code: "bad_request", Error: "Invalid request body."})
+		reply(status, builderSaveReply{Code: "bad_request", Error: a.T(r, msgBuilderBadBody)})
 		return
 	}
 	// A missing version is stale: only the version the page was opened at
@@ -399,7 +429,7 @@ func (a *Admin) handleBuilderSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logger().Error("admin: builder save failed", "err", err)
-		reply(http.StatusInternalServerError, builderSaveReply{Code: "server_error", Error: "The page could not be saved."})
+		reply(http.StatusInternalServerError, builderSaveReply{Code: "server_error", Error: a.T(r, msgBuilderSaveFail)})
 		return
 	}
 	if saved.TookOwnership {
@@ -408,7 +438,7 @@ func (a *Admin) handleBuilderSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if saved.PublishRefused != nil {
 		reply(http.StatusForbidden, builderSaveReply{
-			Code: "not_allowed", Error: "Saved as a draft. " + sentence(saved.PublishRefused.Error()),
+			Code: "not_allowed", Error: a.T(r, msgBuilderSavedAsDraft) + " " + notAllowedSentence(a.requestLocalizer(r), saved.PublishRefused),
 			Version: saved.Entity.Version, SavedAt: saved.Entity.UpdatedAt.UTC().Format(time.RFC3339), Status: string(saved.Entity.Status),
 		})
 		return

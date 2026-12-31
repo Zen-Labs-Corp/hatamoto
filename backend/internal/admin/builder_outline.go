@@ -763,7 +763,7 @@ func (a *Admin) handleBuilderPost(w http.ResponseWriter, r *http.Request, e *ent
 	}
 	if saved.Note != "" {
 		msg, kind = strings.TrimSpace(msg+" "+saved.Note), "error"
-		if verb == "publish" && saved.Entity.Status != entity.StatusPublished && !strings.HasPrefix(saved.Note, "Saved") {
+		if verb == "publish" && saved.Entity.Status != entity.StatusPublished && !saved.NoteSaved {
 			msg = "Saved. " + saved.Note
 		}
 	}

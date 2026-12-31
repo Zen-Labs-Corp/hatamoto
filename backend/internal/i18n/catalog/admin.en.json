@@ -1501,6 +1501,10 @@
       "text": "Action"
     },
     {
+      "id": "admin.builder.autosave_not_draft",
+      "text": "Only drafts autosave. Use Update."
+    },
+    {
       "id": "admin.builder.back_pages",
       "text": "Back to pages"
     },
@@ -1649,6 +1653,33 @@
       "text": "This entity is not edited in the builder."
     },
     {
+      "id": "admin.builder.not_savable_block",
+      "text": "A block is saved explicitly with Save block; it is never published."
+    },
+    {
+      "id": "admin.builder.not_savable_part",
+      "text": "A part is saved explicitly with Save part; it is never published."
+    },
+    {
+      "id": "admin.builder.note_generated",
+      "text": "Saved, but not published. The page still has its generated address. Change it under Details to publish."
+    },
+    {
+      "id": "admin.builder.note_lightbox",
+      "text": "Saved, but {n} images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each.",
+      "plural": {
+        "one": "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."
+      }
+    },
+    {
+      "id": "admin.builder.note_publish_fail",
+      "text": "Saved, but the page could not be published: {reason}"
+    },
+    {
+      "id": "admin.builder.note_slug_taken",
+      "text": "The address /{taken} is in use; the page keeps /{slug}. Change it under Details."
+    },
+    {
       "id": "admin.builder.open_fail",
       "text": "The builder could not be opened."
     },
@@ -1659,6 +1690,10 @@
     {
       "id": "admin.builder.outline_fail",
       "text": "The page outline could not be built."
+    },
+    {
+      "id": "admin.builder.page_gone",
+      "text": "This page does not exist."
     },
     {
       "id": "admin.builder.page_settings",
@@ -1697,6 +1732,10 @@
       "text": "Preview width and zoom"
     },
     {
+      "id": "admin.builder.publish_not_draft",
+      "text": "Only drafts can be published. Use Update."
+    },
+    {
       "id": "admin.builder.publish_to_view",
       "text": "Publish to view"
     },
@@ -1729,16 +1768,48 @@
       "text": "Save component"
     },
     {
+      "id": "admin.builder.save_fail",
+      "text": "The page could not be saved."
+    },
+    {
       "id": "admin.builder.save_part",
       "text": "Save part"
+    },
+    {
+      "id": "admin.builder.saved_as_draft",
+      "text": "Saved as a draft."
     },
     {
       "id": "admin.builder.select_hint",
       "text": "Select an element on the page to edit it."
     },
     {
+      "id": "admin.builder.seo_canonical",
+      "text": "The canonical address must be a full http(s) address or start with /."
+    },
+    {
+      "id": "admin.builder.seo_desc_long",
+      "text": "Use at most 500 characters for the meta description."
+    },
+    {
+      "id": "admin.builder.seo_og_desc_long",
+      "text": "Use at most 500 characters for the social description."
+    },
+    {
+      "id": "admin.builder.seo_og_title_long",
+      "text": "Use at most 255 characters for the social title."
+    },
+    {
       "id": "admin.builder.seo_title",
       "text": "Search appearance and checks"
+    },
+    {
+      "id": "admin.builder.seo_title_long",
+      "text": "Use at most 255 characters for the SEO title."
+    },
+    {
+      "id": "admin.builder.seo_url_long",
+      "text": "Use at most 2048 characters for an address."
     },
     {
       "id": "admin.builder.tab_insert",
@@ -1753,12 +1824,24 @@
       "text": "This page is too large to render."
     },
     {
+      "id": "admin.builder.too_large_save",
+      "text": "This page is too large to save."
+    },
+    {
       "id": "admin.builder.translations_title",
       "text": "Copies in other languages"
     },
     {
       "id": "admin.builder.undo_title",
       "text": "Undo (Ctrl/Cmd + Z)"
+    },
+    {
+      "id": "admin.builder.unknown_op",
+      "text": "Unknown save operation."
+    },
+    {
+      "id": "admin.builder.untitled",
+      "text": "Give the page a title before publishing it."
     },
     {
       "id": "admin.builder.used_on",

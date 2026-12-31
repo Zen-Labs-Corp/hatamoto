@@ -9,9 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/jsonx"
 )
 
 // The component and part builders read the shell text in the user's language.
@@ -352,5 +354,137 @@ func TestBuilderPageFollowsUserLanguage(t *testing.T) {
 		body = r.get(t, "owner-token", r.url(part, "/edit"), "")
 		wantAt(t, body, `data-hm-danger>`, "Delete part", `</a>`)
 		wantAt(t, body, `data-hm-confirm="`, "This part and its version history will be deleted. This cannot be undone.", `"`)
+	})
+}
+
+// The builder's save path reads the user's language: the SEO caps, the refusals,
+// the notes and the replies.
+func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
+	t.Parallel()
+	P := i18ntest.Pseudo
+	pl := pseudoL(t)
+
+	t.Run("seo caps", func(t *testing.T) {
+		t.Parallel()
+		long := strings.Repeat("x", 2049)
+		for _, c := range []struct {
+			s       builderSEO
+			english string
+		}{
+			{builderSEO{Title: long}, "Use at most 255 characters for the SEO title."},
+			{builderSEO{Description: long}, "Use at most 500 characters for the meta description."},
+			{builderSEO{OGTitle: long}, "Use at most 255 characters for the social title."},
+			{builderSEO{OGDescription: long}, "Use at most 500 characters for the social description."},
+			{builderSEO{OGImage: long}, "Use at most 2048 characters for an address."},
+			{builderSEO{Canonical: "nope"}, "The canonical address must be a full http(s) address or start with /."},
+		} {
+			if p := c.s.check(adminEnglish, ""); p == nil || p.Msg != c.english {
+				t.Errorf("English %q = %+v", c.english, p)
+			}
+			if p := c.s.check(pl, ""); p == nil || p.Msg != P(c.english) {
+				t.Errorf("pack %q = %+v", c.english, p)
+			}
+		}
+	})
+
+	t.Run("not savable and not allowed", func(t *testing.T) {
+		t.Parallel()
+		for role, en := range map[string]string{
+			"block": "A block is saved explicitly with Save block; it is never published.",
+			"part":  "A part is saved explicitly with Save part; it is never published.",
+		} {
+			if got := notSavableText(adminEnglish, role); got != en {
+				t.Errorf("%s in English = %q", role, got)
+			}
+			if got := notSavableText(pl, role); got != P(en) {
+				t.Errorf("%s in the pack = %q", role, got)
+			}
+		}
+		for _, act := range []authz.Action{authz.ActionEntityPublish, authz.ActionEntityUpdate, authz.ActionEntityCreate, authz.ActionEntityDelete,
+			authz.ActionEntityUnpublish, authz.ActionEntityVersionRestore, authz.ActionEntityReviewRequest, "other"} {
+			na := &entity.NotAllowedError{Action: act}
+			if got, want := notAllowedSentence(adminEnglish, na), sentence(na.Error()); got != want {
+				t.Errorf("%s in English = %q, want %q", act, got, want)
+			}
+			if got := notAllowedSentence(pl, na); got == sentence(na.Error()) {
+				t.Errorf("%s in the pack is English: %q", act, got)
+			}
+		}
+	})
+
+	t.Run("lightbox plural", func(t *testing.T) {
+		t.Parallel()
+		if got, want := adminEnglish.Plural(msgBuilderNoteLightbox, 1), "Saved, but an image that opens in a lightbox has no alt text or caption, so screen readers cannot name its link. Add one."; got != want {
+			t.Errorf("one = %q", got)
+		}
+		if got, want := adminEnglish.Plural(msgBuilderNoteLightbox, 2), "Saved, but 2 images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."; got != want {
+			t.Errorf("other = %q", got)
+		}
+		other := "Saved, but {n} images that open in a lightbox have no alt text or caption, so screen readers cannot name their links. Add one to each."
+		if got, want := pl.Plural(msgBuilderNoteLightbox, 2), i18n.Format(P(other), i18n.A("n", "2")); got != want {
+			t.Errorf("pack other = %q, want %q", got, want)
+		}
+	})
+
+	// NoteSaved says what the English prefix test said.
+	t.Run("note saved", func(t *testing.T) {
+		t.Parallel()
+		const one = `{"v":2,"nodes":[{"id":"i1","t":"image","p":{"src":"/media/a.jpg","lightbox":true,"alt":""}}]}`
+		const plain = `{"v":2,"nodes":[{"id":"h1","t":"heading","p":{"text":"Hi","level":2}}]}`
+		for _, c := range []struct {
+			name, doc, op, slug string
+			want                bool
+		}{
+			{"no note", plain, opSave, "", false},
+			{"lightbox alone", one, opSave, "", true},
+			{"autosave skips the lightbox note", one, opAutosave, "", false},
+			{"generated address", plain, opPublish, "untitled-abc", true},
+			{"generated address and lightbox", one, opPublish, "untitled-abc", true},
+		} {
+			r := newSaveRig(t)
+			if c.slug != "" {
+				r.ents.ents[r.page.ID].Slug = c.slug
+			}
+			out, err := r.a.saveBuilderDocSEO(context.Background(), nil, r.ents.ents[r.page.ID], jsontext.Value(c.doc), c.op, nil, "", nil)
+			if err != nil {
+				t.Fatalf("%s: %v", c.name, err)
+			}
+			if out.NoteSaved != c.want || out.NoteSaved != strings.HasPrefix(out.Note, "Saved") {
+				t.Errorf("%s: NoteSaved = %v for %q, want %v", c.name, out.NoteSaved, out.Note, c.want)
+			}
+		}
+	})
+
+	t.Run("replies", func(t *testing.T) {
+		t.Parallel()
+		r := newSaveRig(t)
+		pseudoDefault(t, r.rig)
+		check := func(name, body string, e *entity.Entity, status int, wantErr string) {
+			t.Helper()
+			rec := r.postJSON(r.url(e, saveAction), "owner-token", body, nil)
+			var out saveOut
+			if err := jsonx.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+				t.Fatalf("%s: %d %q", name, rec.Code, rec.Body)
+			}
+			if rec.Code != status || out.Error != wantErr {
+				t.Errorf("%s: %d %q, want %d %q", name, rec.Code, out.Error, status, wantErr)
+			}
+		}
+		check("too large", `{"doc":"`+strings.Repeat("x", builderSaveMaxBody)+`"}`, r.page, 413, P("This page is too large to save."))
+		check("bad body", `{`, r.page, 400, P("Invalid request body."))
+		check("unknown op", saveBody(1, saveDoc, "nope", ""), r.page, 400, P("Unknown save operation."))
+		check("seo title", saveBody(1, saveDoc, "save", `,"seo":{"title":"`+strings.Repeat("x", 256)+`"}`), r.page, 422, sentence(P("Use at most 255 characters for the SEO title.")))
+		check("seo canonical", saveBody(1, saveDoc, "save", `,"seo":{"canonical":"nope"}`), r.page, 422, sentence(P("The canonical address must be a full http(s) address or start with /.")))
+		check("title too long", saveBody(1, saveDoc, "publish", `,"name":"`+strings.Repeat("x", 256)+`"`), r.page, 422, P("Use at most 255 characters for the title."))
+
+		const lightbox = `{"v":2,"nodes":[{"id":"i1","t":"image","p":{"src":"/media/a.jpg","lightbox":true,"alt":""}}]}`
+		code, out := r.save(t, r.page, saveBody(1, lightbox, "save", ""))
+		if code != 200 || out.Note != pl.Plural(msgBuilderNoteLightbox, 1) || out.Note == adminEnglish.Plural(msgBuilderNoteLightbox, 1) {
+			t.Errorf("lightbox note: %d %q", code, out.Note)
+		}
+		r.ents.ents[r.page.ID].Status = entity.StatusPublished
+		v := r.ents.ents[r.page.ID].Version
+		check("autosave on published", saveBody(v, saveDoc, "autosave", ""), r.page, 409, P("Only drafts autosave. Use Update."))
+		check("publish on published", saveBody(v, saveDoc, "publish", ""), r.page, 409, P("Only drafts can be published. Use Update."))
 	})
 }
