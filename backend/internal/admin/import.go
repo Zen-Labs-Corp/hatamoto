@@ -136,6 +136,9 @@ func (a *Admin) mountImport(authed *httpx.Group) {
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/cancel", a.handleImportCancel)
 	owner.HandleFunc("GET /settings/import/wordpress/{id}/look", a.handleImportLook)
 	owner.HandleFunc("POST /settings/import/wordpress/{id}/look", a.handleImportLookApply)
+	owner.HandleFunc("GET /settings/import/wordpress/{id}/undo", a.handleImportUndoForm)
+	// Undo deletes and rewrites content, so it asks for the password again.
+	owner.Group("", a.RequireSudo).HandleFunc("POST /settings/import/wordpress/{id}/undo", a.handleImportUndo)
 	a.mountImportCSV(owner)
 	a.mountImportPlatforms(owner)
 }
@@ -1408,8 +1411,10 @@ type importReportData struct {
 	Extra []extraSectionView
 	// Design is the card of the old site's look; LookURL opens the Pick your look step
 	// and is set only for a finished run that found a design.
-	Design    *extraSectionView
-	LookURL   string
+	Design  *extraSectionView
+	LookURL string
+	// Undo is the Undo card; its zero value hides the card.
+	Undo      importUndoCard
 	ResyncURL string
 	ResumeTo  string
 	CSRFHint  bool
@@ -1544,6 +1549,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 	d.Failed = run.Status != importjob.StatusCompleted
 	d.Resumable = d.Failed
 	d.Title = "Import report"
+	if run.Status != importjob.StatusRunning && run.Status != importjob.StatusScanning {
+		d.Undo = a.undoCard(run)
+	}
 	if res := run.Result; res != nil {
 		d.SiteMode = string(res.SiteMode)
 		switch {
