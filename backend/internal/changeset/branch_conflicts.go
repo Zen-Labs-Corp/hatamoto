@@ -487,32 +487,60 @@ func urlClashesWithExcluded(ctx context.Context, tx pgx.Tx, checked []BranchItem
 		parents = append(parents, c.parent)
 		nested = append(nested, c.parentKey != "")
 	}
+	uniqueSchemas := make([]string, 0, len(claims))
+	seenSchema := map[string]bool{}
+	for _, c := range claims {
+		if !seenSchema[c.schema] {
+			seenSchema[c.schema] = true
+			uniqueSchemas = append(uniqueSchemas, c.schema)
+		}
+	}
 	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT ON (c.ord) c.ord, e.id::text
-		FROM unnest($1::bigint[], $2::text[], $3::text[], $4::uuid[], $5::uuid[], $6::bool[], $7::text[])
-		     AS c(ord, schema, slug, self, parent, nested, locale)
-		JOIN public.hatamoto_entity_schemas s ON s.slug = c.schema
-		JOIN public.hatamoto_entities e ON e.schema_id = s.id AND e.slug = c.slug
-		WHERE e.variant_key IS NULL
-		  AND (c.self IS NULL OR e.id <> c.self)
-		  AND NOT (e.id = ANY(COALESCE($8::uuid[], '{}')))
-		  AND (NOT e.slug_nested OR (NOT c.nested AND COALESCE(e.parent_id, '00000000-0000-0000-0000-000000000000'::uuid)
-		                                              = COALESCE(c.parent, '00000000-0000-0000-0000-000000000000'::uuid)))
-		  AND (e.locale = COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language())
-		       OR (e.locale = 'und') <> (COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language()) = 'und'))
-		ORDER BY c.ord, e.id`,
-		ords, schemas, slugs, selves, parents, nested, locales, excluded)
+		WITH live_clashes AS (
+			SELECT DISTINCT ON (c.ord) c.ord, e.id::text AS clash
+			FROM unnest($1::bigint[], $2::text[], $3::text[], $4::uuid[], $5::uuid[], $6::bool[], $7::text[])
+			     AS c(ord, schema, slug, self, parent, nested, locale)
+			JOIN public.hatamoto_entity_schemas s ON s.slug = c.schema
+			JOIN public.hatamoto_entities e ON e.schema_id = s.id AND e.slug = c.slug
+			WHERE e.variant_key IS NULL
+			  AND (c.self IS NULL OR e.id <> c.self)
+			  AND NOT (e.id = ANY(COALESCE($8::uuid[], '{}')))
+			  AND (NOT e.slug_nested OR (NOT c.nested AND COALESCE(e.parent_id, '00000000-0000-0000-0000-000000000000'::uuid)
+			                                              = COALESCE(c.parent, '00000000-0000-0000-0000-000000000000'::uuid)))
+			  AND (e.locale = COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language())
+			       OR (e.locale = 'und') <> (COALESCE(NULLIF(c.locale, ''), public.hatamoto_site_language()) = 'und'))
+			ORDER BY c.ord, e.id
+		),
+		schema_rules AS (
+			SELECT s.slug, public.entity_schema_nested(s.settings) AS is_nested, public.hatamoto_site_language() AS site_lang
+			FROM public.hatamoto_entity_schemas s
+			WHERE s.slug = ANY($9::text[])
+		)
+		SELECT 0 AS kind, ord, clash, false AS is_nested, '' AS site_lang FROM live_clashes
+		UNION ALL
+		SELECT 1 AS kind, 0::bigint AS ord, slug, is_nested, site_lang FROM schema_rules`,
+		ords, schemas, slugs, selves, parents, nested, locales, excluded, uniqueSchemas)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check the URLs: %w", err)
 	}
 	defer rows.Close()
+	nestedBySchema := map[string]bool{}
+	var siteLang string
 	for rows.Next() {
+		var kind int
 		var ord int64
-		var clash string
-		if err := rows.Scan(&ord, &clash); err != nil {
+		var textVal string
+		var isNested bool
+		var lang string
+		if err := rows.Scan(&kind, &ord, &textVal, &isNested, &lang); err != nil {
 			return nil, fmt.Errorf("failed to check the URLs: %w", err)
 		}
-		out[ord] = clash
+		if kind == 0 {
+			out[ord] = textVal
+		} else {
+			nestedBySchema[textVal] = isNested
+			siteLang = lang
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to check the URLs: %w", err)
@@ -520,37 +548,6 @@ func urlClashesWithExcluded(ctx context.Context, tx pgx.Tx, checked []BranchItem
 
 	peers := extractURLClaims(allItems)
 	if len(peers) > 1 {
-		uniqueSchemas := make([]string, 0, len(claims))
-		seenSchema := map[string]bool{}
-		for _, c := range claims {
-			if !seenSchema[c.schema] {
-				seenSchema[c.schema] = true
-				uniqueSchemas = append(uniqueSchemas, c.schema)
-			}
-		}
-		nestedBySchema := map[string]bool{}
-		var siteLang string
-		srows, err := tx.Query(ctx, `
-			SELECT s.slug, public.entity_schema_nested(s.settings), public.hatamoto_site_language()
-			FROM public.hatamoto_entity_schemas s
-			WHERE s.slug = ANY($1)`, uniqueSchemas)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
-		}
-		defer srows.Close()
-		for srows.Next() {
-			var slug string
-			var isNested bool
-			var lang string
-			if err := srows.Scan(&slug, &isNested, &lang); err != nil {
-				return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
-			}
-			nestedBySchema[slug] = isNested
-			siteLang = lang
-		}
-		if err := srows.Err(); err != nil {
-			return nil, fmt.Errorf("failed to read schema URL rules: %w", err)
-		}
 		for id, clash := range branchPeerURLClashes(claims, peers, nestedBySchema, siteLang) {
 			if _, exists := out[id]; !exists {
 				out[id] = clash
