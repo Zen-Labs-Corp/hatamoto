@@ -358,6 +358,9 @@ type Deps struct {
 	// Versions and the rule on the versions panel; nil answers that page with
 	// 503 and the panel states the default.
 	VersionRetention VersionRetentionService
+	// Trash is the Trash of entries and media behind Site > Trash and the retention field on
+	// Settings > Publishing > Versions; nil answers that page with 503 and hides the field.
+	Trash TrashService
 	// MediaLimits is the owner's upload size limits behind Settings > Media;
 	// nil answers that page with 503.
 	MediaLimits MediaLimitsService

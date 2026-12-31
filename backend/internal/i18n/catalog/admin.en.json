@@ -12478,6 +12478,10 @@
       "text": "Theme"
     },
     {
+      "id": "admin.nav.trash",
+      "text": "Trash"
+    },
+    {
       "id": "admin.order.cannot_move",
       "text": "{name} cannot move that way."
     },
@@ -15780,6 +15784,122 @@
     {
       "id": "admin.translations.unlinked",
       "text": "Unlinked the page."
+    },
+    {
+      "id": "admin.trash.action_failed",
+      "text": "The Trash could not be changed."
+    },
+    {
+      "id": "admin.trash.col_by",
+      "text": "Deleted by"
+    },
+    {
+      "id": "admin.trash.col_left",
+      "text": "Left"
+    },
+    {
+      "id": "admin.trash.col_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.trash.col_type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.trash.days_left",
+      "text": "{n}d"
+    },
+    {
+      "id": "admin.trash.description",
+      "text": "Deleted entries and files wait here until they are restored or deleted for good."
+    },
+    {
+      "id": "admin.trash.emptied",
+      "text": "Trash emptied."
+    },
+    {
+      "id": "admin.trash.empty",
+      "text": "Trash is empty"
+    },
+    {
+      "id": "admin.trash.empty_action",
+      "text": "Empty trash"
+    },
+    {
+      "id": "admin.trash.empty_body",
+      "text": "Deleted items stay here for {days} days."
+    },
+    {
+      "id": "admin.trash.empty_message",
+      "text": "Everything in Trash is deleted for good. This cannot be undone."
+    },
+    {
+      "id": "admin.trash.empty_title",
+      "text": "Empty the Trash?"
+    },
+    {
+      "id": "admin.trash.gone",
+      "text": "That item is no longer in Trash."
+    },
+    {
+      "id": "admin.trash.kind_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.trash.load",
+      "text": "The Trash could not be loaded."
+    },
+    {
+      "id": "admin.trash.parent_trashed",
+      "text": "Restore its parent first."
+    },
+    {
+      "id": "admin.trash.purge",
+      "text": "Delete forever"
+    },
+    {
+      "id": "admin.trash.purge_message",
+      "text": "This cannot be undone."
+    },
+    {
+      "id": "admin.trash.purge_title",
+      "text": "Delete “{name}” forever?"
+    },
+    {
+      "id": "admin.trash.purged",
+      "text": "Deleted for good."
+    },
+    {
+      "id": "admin.trash.restore",
+      "text": "Restore"
+    },
+    {
+      "id": "admin.trash.restored",
+      "text": "Restored."
+    },
+    {
+      "id": "admin.trash.row_confirm",
+      "text": "“{name}” is deleted for good. This cannot be undone."
+    },
+    {
+      "id": "admin.trash.row_label",
+      "text": "{type}: {title}"
+    },
+    {
+      "id": "admin.trash.slug_taken",
+      "text": "A live item uses this address. Change its address, then restore."
+    },
+    {
+      "id": "admin.trash.title",
+      "text": "Trash"
+    },
+    {
+      "id": "admin.trash.unavailable",
+      "text": "Trash is not available on this server."
+    },
+    {
+      "id": "admin.trash.unknown_user",
+      "text": "Unknown user"
     },
     {
       "id": "admin.versions.back",

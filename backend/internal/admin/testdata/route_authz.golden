@@ -308,6 +308,9 @@ GET /admin/theme/themes/{name}/activate anon=303 editor=403 owner=503
 GET /admin/theme/themes/{name}/settings anon=303 editor=403 owner=503
 GET /admin/theme/themes/{name}/uninstall anon=303 editor=403 owner=503
 GET /admin/theme/themes/{name}/versions/{sha}/activate anon=303 editor=403 owner=503
+GET /admin/trash anon=303 editor=503 owner=503
+GET /admin/trash/empty anon=303 editor=403 owner=503
+GET /admin/trash/{kind}/{id}/purge anon=303 editor=403 owner=503
 GET /admin/{$} anon=303 editor=200 owner=200
 GET /admin/{rest...} anon=303 editor=404 owner=404
 GET /auth/{rest...} anon=302 editor=302 owner=302
@@ -658,6 +661,9 @@ POST /admin/theme/themes/{name}/activate anon=303 editor=403 owner=503
 POST /admin/theme/themes/{name}/settings anon=303 editor=403 owner=503
 POST /admin/theme/themes/{name}/uninstall anon=303 editor=403 owner=503
 POST /admin/theme/themes/{name}/versions/{sha}/activate anon=303 editor=403 owner=503
+POST /admin/trash/empty anon=303 editor=403 owner=503
+POST /admin/trash/{kind}/{id}/purge anon=303 editor=403 owner=503
+POST /admin/trash/{kind}/{id}/restore anon=303 editor=503 owner=503
 POST /admin/{rest...} anon=303 editor=404 owner=404
 PUT /admin/forms/{id}/definition anon=303 editor=503 owner=503
 PUT /admin/{rest...} anon=303 editor=404 owner=404
