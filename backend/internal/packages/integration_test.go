@@ -142,6 +142,7 @@ type rig struct {
 	pool   *pgxpool.Pool
 	mgr    *Manager
 	rt     *pluginhost.Runtime
+	pdb    *pluginhost.PluginDB
 	eng    *render.Engine
 	key    Key
 	reg    *httptest.Server
@@ -165,7 +166,7 @@ func newRig(t *testing.T) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &rig{t: t, pool: pool, rt: rt, eng: eng, served: map[string][]byte{}}
+	r := &rig{t: t, pool: pool, rt: rt, pdb: pdb, eng: eng, served: map[string][]byte{}}
 	r.key = newKey(t)
 	r.reg = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/registry.json" {
@@ -185,7 +186,7 @@ func newRig(t *testing.T) *rig {
 	}))
 	t.Cleanup(r.reg.Close)
 	r.mgr = NewManager(Options{
-		Pool: pool, Trust: trust(t, r.key), Plugins: rt, Grants: grants, Dropper: pdb, Engine: eng, AllowDev: true, Logger: log,
+		Pool: pool, Trust: trust(t, r.key), Plugins: rt, Grants: grants, Dropper: pdb, Snapshots: pdb, Engine: eng, AllowDev: true, Logger: log,
 		Registry: &Registry{URL: r.reg.URL + "/registry.json", Client: r.reg.Client(), Trust: trust(t, r.key), AllowInsecure: true},
 		NewPreview: func(layers []fs.FS, settings map[string]any) (*render.Engine, error) {
 			return render.New(render.Options{Layers: layers, Settings: settings, Logger: log})

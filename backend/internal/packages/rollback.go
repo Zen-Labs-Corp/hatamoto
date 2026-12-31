@@ -84,11 +84,16 @@ func (m *Manager) themeVersion(ctx context.Context, vr VersionRow, live Row, idx
 	if tv.Current {
 		return tv
 	}
+	// The list reads no archive: a plugin's licence is taken from the live row.
+	row := vr.Row()
+	if row.Manifest == nil {
+		row.Manifest = live.Manifest
+	}
 	if needsDeveloperIndex(live, vr) && idx == nil {
 		tv.Refused = refusalText(FallbackUntrusted, errNoDeveloperIndex)
-	} else if rv, ok := revocationFor(vr.Row(), idx); ok {
+	} else if rv, ok := revocationFor(row, idx); ok {
 		tv.Refused = refusalText(FallbackRevoked, errors.New(rv.Reason))
-	} else if err := m.usable(ctx, vr.Row()); err != nil {
+	} else if err := m.usable(ctx, row); err != nil {
 		tv.Refused = refusalText(FallbackUntrusted, err)
 	}
 	return tv

@@ -2,6 +2,7 @@ package packages
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -17,13 +18,16 @@ type VersionRow struct {
 	Source                             Source
 	Developer                          bool
 	CreatedAt                          time.Time
+	// Manifest is the archive's manifest; only Store.Version fills it (the
+	// list does not read archives). A plugin's usable check needs it.
+	Manifest jsontext.Value
 }
 
 // Row is the version as a package row, for the usable and trust checks. It has
 // no DisabledReason: a revocation of the live row is checked separately.
 func (v VersionRow) Row() Row {
 	return Row{Kind: v.Kind, Name: v.Name, Version: v.Version, SHA256: v.SHA256,
-		SignerKeyID: v.SignerKeyID, Source: v.Source, Developer: v.Developer, DeveloperKey: v.DeveloperKey}
+		SignerKeyID: v.SignerKeyID, Source: v.Source, Developer: v.Developer, DeveloperKey: v.DeveloperKey, Manifest: v.Manifest}
 }
 
 // Versions lists the kept versions of one package, newest first, without their bytes.
@@ -67,5 +71,8 @@ func (s *Store) Version(ctx context.Context, kind Kind, name, sha string) (*Pack
 	}
 	v.Kind, v.Source = Kind(k), Source(src)
 	p, err := Parse(data, DefaultLimits)
+	if p != nil {
+		v.Manifest = p.Manifest
+	}
 	return p, v, err
 }
