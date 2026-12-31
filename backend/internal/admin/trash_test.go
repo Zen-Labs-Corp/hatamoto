@@ -171,6 +171,7 @@ func TestTrashRestoreErrors(t *testing.T) {
 		{nil, 303, "Restored."},
 		{entity.ErrSlugAlreadyExists, 303, "A live item uses this address. Change its address, then restore."},
 		{entity.ErrParentTrashed, 303, "Restore its parent first."},
+		{entity.ErrLocaleTaken, 303, "Another copy already uses this language."},
 		{entity.ErrNotAllowed, 403, ""},
 	} {
 		g.svc.restoreErr = c.err

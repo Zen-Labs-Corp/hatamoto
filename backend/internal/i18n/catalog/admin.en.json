@@ -15854,6 +15854,10 @@
       "text": "The Trash could not be loaded."
     },
     {
+      "id": "admin.trash.locale_taken",
+      "text": "Another copy already uses this language."
+    },
+    {
       "id": "admin.trash.parent_trashed",
       "text": "Restore its parent first."
     },

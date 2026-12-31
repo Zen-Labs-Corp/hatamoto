@@ -98,6 +98,8 @@ func (s *Service) RestoreEntity(ctx context.Context, id uuid.UUID) (*Entity, err
 
 // PurgeEntity deletes an entity for good. A live row keeps the delete checks and the
 // deleted event; a row in Trash is authorized on its stored object and goes without an event.
+// The trashed branch is unguarded against a concurrent restore: only call this with ids the
+// caller created or owns, never with user-supplied ids (those go through PurgeTrashedEntity).
 func (s *Service) PurgeEntity(ctx context.Context, id uuid.UUID) error {
 	ts, _ := s.entityRepo.(TrashStore)
 	if ts != nil {

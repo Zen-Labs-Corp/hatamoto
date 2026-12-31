@@ -67,6 +67,7 @@ var (
 	msgTrashEmptied      = i18n.AM("admin.trash.emptied", "Trash emptied.")
 	msgTrashSlugTaken    = i18n.AM("admin.trash.slug_taken", "A live item uses this address. Change its address, then restore.")
 	msgTrashParent       = i18n.AM("admin.trash.parent_trashed", "Restore its parent first.")
+	msgTrashLocaleTaken  = i18n.AM("admin.trash.locale_taken", "Another copy already uses this language.")
 	msgTrashGone         = i18n.AM("admin.trash.gone", "That item is no longer in Trash.")
 	msgTrashPurgeTitle   = i18n.AM("admin.trash.purge_title", "Delete “{name}” forever?")
 	msgTrashEmptyTitle   = i18n.AM("admin.trash.empty_title", "Empty the Trash?")
@@ -239,6 +240,9 @@ func (a *Admin) handleTrashRestore(w http.ResponseWriter, r *http.Request) {
 			Redirect(w, r, a.adminPath+trashPath)
 		case errors.Is(err, entity.ErrParentTrashed):
 			a.flashT(w, r, "error", msgTrashParent)
+			Redirect(w, r, a.adminPath+trashPath)
+		case errors.Is(err, entity.ErrLocaleTaken):
+			a.flashT(w, r, "error", msgTrashLocaleTaken)
 			Redirect(w, r, a.adminPath+trashPath)
 		case errors.Is(err, entity.ErrEntityNotFound), errors.Is(err, media.ErrMediaNotFound):
 			a.flashT(w, r, "error", msgTrashGone)
