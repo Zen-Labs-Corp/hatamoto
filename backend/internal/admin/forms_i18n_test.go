@@ -111,6 +111,7 @@ func TestFormsListFollowsUserLanguage(t *testing.T) {
 	eb := empty.do("GET", "/admin/forms", "owner-token", nil, nil).Body.String()
 	wantAt(t, eb, `<p class="hm-empty__title">`, "No forms yet", `</p>`)
 	wantAt(t, eb, `<p class="hm-muted">`, "A form collects enquiries from your pages.", `</p>`)
+	wantRaw(t, eb[strings.Index(eb, `<div class="hm-empty">`):], `<a class="hm-btn hm-btn--primary" href="/admin/forms/new" data-hm-open="new-form"><span>`+P("New form")+`</span>`)
 	if ed := g.do("GET", "/admin/forms", "editor-token", nil, nil).Body.String(); strings.Contains(ed, P("Spam protection")) {
 		t.Error("an editor is offered the owner-only Spam protection page")
 	}
@@ -424,6 +425,16 @@ func TestFormDesignFollowsUserLanguage(t *testing.T) {
 	// the other designer tabs read the same helpers
 	share := g.do("GET", "/admin/forms/design/"+fm.ID.String()+"/share", "owner-token", nil, nil).Body.String()
 	wantAt(t, share, `</svg>`, "Build", `</a>`)
+	wantRaw(t, share, `<span class="hm-badge__dot" aria-hidden="true"></span>`+P("Active")+`</span>`)
+	settings := g.do("GET", "/admin/forms/design/"+fm.ID.String()+"/settings", "owner-token", nil, nil).Body.String()
+	wantRaw(t, settings, `<option value="active" selected>`+P("Active")+`</option><option value="inactive">`+P("Paused")+`</option><option value="archived">`+P("Archived")+`</option>`)
+
+	// the Forms tabs of the spam page come from formsTabsFor
+	g.a.deps.Spam = newFakeSpam()
+	spamPage := g.do("GET", "/admin/forms/spam", "owner-token", nil, nil).Body.String()
+	wantRaw(t, spamPage, `<li><a class="hm-tabs__tab" href="/admin/forms">`+P("Forms")+`</a></li>`)
+	wantRaw(t, spamPage, `<li><a class="hm-tabs__tab" href="/admin/forms/submissions">`+P("Submissions")+`</a></li>`)
+	wantRaw(t, spamPage, `<li><a class="hm-tabs__tab" href="/admin/forms/spam" aria-current="page">`+P("Spam")+`</a></li>`)
 
 	// English without a pack
 	en, een, _ := newFormRig(t)
