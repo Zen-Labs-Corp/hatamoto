@@ -51,6 +51,14 @@ func TestGrowthPageGoldens(t *testing.T) {
 	fl.names[target] = "Services"
 	fp := &fakePlugins{settings: map[string]map[string]any{}, list: []PluginInfo{{Name: "hello", Version: "1.0.0", Loaded: true, Hooks: []string{"on_entity_published"}, Permissions: []string{"kv"}, Granted: []string{"kv"}, RedirectPaths: []string{"/go", "/go/"}}}}
 	until := stamp.Add(24 * time.Hour)
+	// Three kept versions (current with a snapshot, one with, one without) and an automatic rollback.
+	day := func(m time.Month, d int) time.Time { return time.Date(2026, m, d, 0, 0, 0, 0, time.UTC) }
+	keptPluginVersions := []PluginVersion{
+		{Version: "1.0.0", SHA256: strings.Repeat("e", 64), Signer: "Example signer", KeptAt: day(12, 20), SnapshotAt: day(12, 20), Current: true},
+		{Version: "0.9.0", SHA256: strings.Repeat("f", 64), Signer: "Example signer", KeptAt: day(11, 5), SnapshotAt: day(11, 5)},
+		{Version: "0.8.0", SHA256: strings.Repeat("9", 64), KeptAt: day(10, 1)},
+	}
+	rolledBack := PluginRollbackNotice{Name: "hello", From: "1.1.0", To: "1.0.0", Reason: "the update failed to load", At: stamp.Add(-2 * time.Hour)}
 	pk := &fakePackages{unsigned: true, unsignedEnd: &until, signers: []SignerInfo{{Name: "Example signer", Algorithm: "ed25519", Fingerprint: "abc123", Source: "Built in"}}, registry: RegistryView{
 		Host: "registry.example", DeveloperAvail: true, FetchedAt: stamp.Add(-3 * time.Hour),
 		Entries: []RegistryEntry{
@@ -67,6 +75,8 @@ func TestGrowthPageGoldens(t *testing.T) {
 			{Kind: "theme", Name: "kiln", Title: "Kiln", Version: "2.1.0", Description: "A landing page theme.", Author: "Example Author", Tier: "community", SiteType: "landing", Flags: []string{"builder"}, Installed: true, InstalledVersion: "2.0.0", Update: true},
 			{Kind: "theme", Name: "plain", Version: "0.1.0", Description: "A theme with no screenshot or site type."},
 		}}, themes: []ThemeInfo{{Name: "hanshi", Version: "1.0.0", Active: true, Signed: true, Signer: "Example signer"}},
+		pluginVersions: map[string][]PluginVersion{"hello": keptPluginVersions},
+		pluginNotices:  map[string]PluginRollbackNotice{"hello": rolledBack},
 		versions: map[string][]ThemeVersion{"hanshi": {
 			{Version: "1.0.0", SHA256: strings.Repeat("a", 64), Signer: "Example signer", KeptAt: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), Current: true},
 			{Version: "0.9.0", SHA256: strings.Repeat("b", 64), Signer: "Example signer", KeptAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)},
@@ -107,15 +117,21 @@ func TestGrowthPageGoldens(t *testing.T) {
 		{"plugins", "/admin/plugins"},
 		{"plugins-browse", "/admin/plugins/browse"},
 		{"plugins-browse-detail", "/admin/plugins/gallery/about"},
+		{"plugins-browse-detail-installed", "/admin/plugins/hello/about"},
 		{"plugins-security", "/admin/plugins/security"},
 		{"plugin", "/admin/plugins/hello/settings"},
 		{"plugin-permissions", "/admin/plugins/hello/permissions"},
 	}
 	for _, p := range pages {
+		// Only the Plugins list shows the Versions panel and the notice, which need a packaged plugin.
+		if p.name == "plugins" {
+			fp.list[0].Package = &PackageMeta{Enabled: true}
+		}
 		rec := g.do("GET", p.path, "owner-token", nil, nil)
 		if rec.Code != 200 {
 			t.Fatalf("%s: %d", p.name, rec.Code)
 		}
+		fp.list[0].Package = nil
 		body := normalizePage(rec.Body.String())
 		compareGolden(t, "pages/growth-"+p.name+".html", body)
 		if p.name == "plugins" {
