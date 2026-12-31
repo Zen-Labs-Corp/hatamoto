@@ -202,7 +202,7 @@ export const screens = [
   { name: "login", path: "/admin/login", mock: null, roles: OE, auth: false },
   { name: "forgot", path: "/admin/forgot", mock: null, roles: OE, auth: false },
   // PR-E admin-media-forms: the media table view and the status-filtered submissions page.
-  { name: "trash", path: "/admin/trash", mock: null, roles: OE, list: true },
+  { name: "trash", path: "/admin/trash", mock: null, roles: OE }, // not a list screen (UI-D10): nothing is created here, the only header action is the danger Empty trash
   { name: "media-list", path: "/admin/media?view=list", legacy: "/admin/settings/media?view=list", mock: null, roles: OE },
   { name: "submissions-new", path: "/admin/forms/design/{form}/submissions?status=new", legacy: "/admin/settings/submissions?form={form}&status=new", mock: null, roles: OE },
 ];
