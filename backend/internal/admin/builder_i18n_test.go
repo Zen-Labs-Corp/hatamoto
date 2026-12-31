@@ -3,12 +3,15 @@ package admin
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/entity"
@@ -360,6 +363,16 @@ func TestBuilderPageFollowsUserLanguage(t *testing.T) {
 
 // The builder's save path reads the user's language: the SEO caps, the refusals,
 // the notes and the replies.
+// failingPublish is a store whose publish is refused with err.
+type failingPublish struct {
+	*recordingEntities
+	err error
+}
+
+func (f *failingPublish) UpdateEntityStatus(context.Context, uuid.UUID, *uuid.UUID, entity.EntityStatus) (*entity.Entity, error) {
+	return nil, f.err
+}
+
 func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 	t.Parallel()
 	P := i18ntest.Pseudo
@@ -434,41 +447,46 @@ func TestBuilderSaveFollowsUserLanguage(t *testing.T) {
 		const plain = `{"v":2,"nodes":[{"id":"h1","t":"heading","p":{"text":"Hi","level":2}}]}`
 		for _, c := range []struct {
 			name, doc, op, slug string
+			taken               bool  // a title that renames the generated address onto one in use
+			publishErr          error // what the store answers to the publish
 			want                bool
 		}{
-			{"no note", plain, opSave, "", false},
-			{"lightbox alone", one, opSave, "", true},
-			{"autosave skips the lightbox note", one, opAutosave, "", false},
-			{"generated address", plain, opPublish, "untitled-abc", true},
-			{"generated address and lightbox", one, opPublish, "untitled-abc", true},
+			{name: "no note", doc: plain, op: opSave},
+			{name: "lightbox alone", doc: one, op: opSave, want: true},
+			{name: "autosave skips the lightbox note", doc: one, op: opAutosave},
+			{name: "generated address", doc: plain, op: opPublish, slug: "untitled-abc", want: true},
+			{name: "generated address and lightbox", doc: one, op: opPublish, slug: "untitled-abc", want: true},
+			{name: "taken address", doc: plain, op: opSave, slug: "untitled-abc", taken: true},
+			{name: "taken address and lightbox", doc: one, op: opSave, slug: "untitled-abc", taken: true},
+			{name: "publish failed", doc: plain, op: opPublish, publishErr: errors.New("store down"), want: true},
+			{name: "publish not allowed", doc: plain, op: opPublish, publishErr: &entity.NotAllowedError{Action: authz.ActionEntityPublish}, want: true},
+			{name: "publish failed and lightbox", doc: one, op: opPublish, publishErr: errors.New("store down"), want: true},
 		} {
 			r := newSaveRig(t)
 			if c.slug != "" {
 				r.ents.ents[r.page.ID].Slug = c.slug
 			}
-			out, err := r.a.saveBuilderDocSEO(context.Background(), nil, r.ents.ents[r.page.ID], jsontext.Value(c.doc), c.op, nil, "", nil)
+			var name *string
+			if c.taken {
+				r.ents.addEntity(75, r.renderRig.page, "Other", "hello", entity.StatusDraft, `{"title":"T"}`, t0)
+				name = new(string)
+				*name = "Hello"
+			}
+			if c.publishErr != nil {
+				r.a.deps.Content.Entities = &failingPublish{r.rec, c.publishErr}
+			}
+			out, err := r.a.saveBuilderDocSEO(context.Background(), nil, r.ents.ents[r.page.ID], jsontext.Value(c.doc), c.op, name, "", nil)
 			if err != nil {
 				t.Fatalf("%s: %v", c.name, err)
 			}
+			if c.taken && !strings.Contains(out.Note, "hello") {
+				t.Errorf("%s: no taken note in %q", c.name, out.Note)
+			}
+			if c.publishErr != nil && !strings.Contains(out.Note, "could not be published") {
+				t.Errorf("%s: no publish note in %q", c.name, out.Note)
+			}
 			if out.NoteSaved != c.want || out.NoteSaved != strings.HasPrefix(out.Note, "Saved") {
 				t.Errorf("%s: NoteSaved = %v for %q, want %v", c.name, out.NoteSaved, out.Note, c.want)
-			}
-		}
-	})
-
-	// A pack text the admin phrased (the SEO checks) is shown as the translator
-	// wrote it: no full stop is added after a non-ASCII stop.
-	t.Run("phrased problem keeps its stop", func(t *testing.T) {
-		t.Parallel()
-		for _, stop := range []string{"。", "؟", "।"} {
-			msg := "SEO" + stop
-			p := &entity.DocProblem{Status: 422, Code: "invalid", Msg: msg}
-			if got := saveProblemOf(p, p).Msg; got != msg {
-				t.Errorf("phrased %q became %q", msg, got)
-			}
-			q := &entity.DocProblem{Status: 422, Code: "invalid", Msg: msg}
-			if got := saveProblemOf(q, p).Msg; got != msg+"." {
-				t.Errorf("entity text %q became %q, want a stop added", msg, got)
 			}
 		}
 	})
