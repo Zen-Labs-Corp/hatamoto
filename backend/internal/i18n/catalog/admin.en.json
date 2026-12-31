@@ -4048,8 +4048,16 @@
       }
     },
     {
+      "id": "admin.forms.action",
+      "text": "Action"
+    },
+    {
       "id": "admin.forms.active_forms",
       "text": "Active forms"
+    },
+    {
+      "id": "admin.forms.add_field",
+      "text": "Add a field"
     },
     {
       "id": "admin.forms.back_forms",
@@ -4092,6 +4100,10 @@
       "text": "The form could not be created."
     },
     {
+      "id": "admin.forms.create_form",
+      "text": "Create form"
+    },
+    {
       "id": "admin.forms.created",
       "text": "Form created. It goes live when you set it to Active."
     },
@@ -4120,12 +4132,28 @@
       "text": "Form deleted."
     },
     {
+      "id": "admin.forms.desc_help",
+      "text": "Only shown here, to you."
+    },
+    {
       "id": "admin.forms.description_too_long",
       "text": "Use at most 500 characters"
     },
     {
+      "id": "admin.forms.design_h1",
+      "text": "Design {name}"
+    },
+    {
       "id": "admin.forms.design_title",
       "text": "Design form: {name}"
+    },
+    {
+      "id": "admin.forms.desktop",
+      "text": "Desktop"
+    },
+    {
+      "id": "admin.forms.dialog_desc",
+      "text": "Pick a template to start from. The form starts paused, so nothing goes live until you set it to Active."
     },
     {
       "id": "admin.forms.dup_fail",
@@ -4164,6 +4192,10 @@
       "text": "No forms yet"
     },
     {
+      "id": "admin.forms.field_settings",
+      "text": "Field settings"
+    },
+    {
       "id": "admin.forms.form",
       "text": "Form"
     },
@@ -4178,6 +4210,10 @@
     {
       "id": "admin.forms.latest",
       "text": "Latest submissions, all forms"
+    },
+    {
+      "id": "admin.forms.list_desc",
+      "text": "Build forms, see what comes in, and decide where it goes."
     },
     {
       "id": "admin.forms.list_load_fail",
@@ -4203,8 +4239,16 @@
       "text": "Enter a name"
     },
     {
+      "id": "admin.forms.name_help",
+      "text": "Leave empty to use the template name."
+    },
+    {
       "id": "admin.forms.name_too_long",
       "text": "Use at most 120 characters"
+    },
+    {
+      "id": "admin.forms.needs_js",
+      "text": "The form designer needs JavaScript."
     },
     {
       "id": "admin.forms.never",
@@ -4235,6 +4279,10 @@
       "text": "of {n}"
     },
     {
+      "id": "admin.forms.phone",
+      "text": "Phone"
+    },
+    {
       "id": "admin.forms.recent",
       "text": "Submissions, 30 days"
     },
@@ -4243,8 +4291,20 @@
       "text": "submission from {name}"
     },
     {
+      "id": "admin.forms.screen_size",
+      "text": "Screen size"
+    },
+    {
+      "id": "admin.forms.sections",
+      "text": "Form sections"
+    },
+    {
       "id": "admin.forms.share_embed",
       "text": "Share and embed"
+    },
+    {
+      "id": "admin.forms.slug_help",
+      "text": "Used in the form's address. Leave empty to make it from the name."
     },
     {
       "id": "admin.forms.slug_invalid",
@@ -4355,12 +4415,20 @@
       "text": "Attendance, guests and dietary needs."
     },
     {
+      "id": "admin.forms.try_it",
+      "text": "Try it"
+    },
+    {
       "id": "admin.forms.unavailable",
       "text": "Forms is not available on this server."
     },
     {
       "id": "admin.forms.unread",
       "text": "Unread"
+    },
+    {
+      "id": "admin.forms.view_mode",
+      "text": "View"
     },
     {
       "id": "admin.garden.comments",

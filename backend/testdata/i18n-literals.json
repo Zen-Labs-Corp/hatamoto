@@ -238,11 +238,9 @@
       }
     },
     "web/admin/pages/forms": {
-      "total": 140,
+      "total": 104,
       "files": {
-        "design.html": 14,
-        "list.html": 14,
-        "new.html": 9,
+        "design.html": 1,
         "settings.html": 71,
         "share.html": 25,
         "submissionstab.html": 7
