@@ -2362,8 +2362,135 @@
       "text": "Author"
     },
     {
+      "id": "admin.comments.bulk_approved",
+      "text": "{n} comments approved.",
+      "plural": {
+        "one": "{n} comment approved."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_approved_none",
+      "text": "Nothing changed: the selected comments cannot be approved.",
+      "plural": {
+        "one": "Nothing changed: the selected comment cannot be approved."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_approved_stopped",
+      "text": "{n} of {total} comments approved, then it stopped. Try again.",
+      "plural": {
+        "one": "{n} of {total} comment approved, then it stopped. Try again."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_choose",
+      "text": "Choose an action for the selected comments."
+    },
+    {
       "id": "admin.comments.bulk_delete_confirm",
       "text": "Delete the selected comments and their replies for good?"
+    },
+    {
+      "id": "admin.comments.bulk_delete_label",
+      "text": "Delete {n} comments",
+      "plural": {
+        "one": "Delete {n} comment"
+      }
+    },
+    {
+      "id": "admin.comments.bulk_delete_msg",
+      "text": "Delete {n} comments and their replies for good? This cannot be undone.",
+      "plural": {
+        "one": "Delete {n} comment and their replies for good? This cannot be undone."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_delete_title",
+      "text": "Delete {n} comments?",
+      "plural": {
+        "one": "Delete {n} comment?"
+      }
+    },
+    {
+      "id": "admin.comments.bulk_deleted",
+      "text": "{n} comments deleted.",
+      "plural": {
+        "one": "{n} comment deleted."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_deleted_none",
+      "text": "Nothing changed: the selected comments cannot be deleted.",
+      "plural": {
+        "one": "Nothing changed: the selected comment cannot be deleted."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_deleted_stopped",
+      "text": "{n} of {total} comments deleted, then it stopped. Try again.",
+      "plural": {
+        "one": "{n} of {total} comment deleted, then it stopped. Try again."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_max",
+      "text": "Select at most {n} comments.",
+      "plural": {
+        "one": "Select at most {n} comment."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_none",
+      "text": "Select at least one comment."
+    },
+    {
+      "id": "admin.comments.bulk_skipped",
+      "text": "{n} skipped (already in that state or gone).",
+      "plural": {
+        "one": "{n} skipped (already in that state or gone)."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_spammed",
+      "text": "{n} comments marked as spam.",
+      "plural": {
+        "one": "{n} comment marked as spam."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_spammed_none",
+      "text": "Nothing changed: the selected comments cannot be marked as spam.",
+      "plural": {
+        "one": "Nothing changed: the selected comment cannot be marked as spam."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_spammed_stopped",
+      "text": "{n} of {total} comments marked as spam, then it stopped. Try again.",
+      "plural": {
+        "one": "{n} of {total} comment marked as spam, then it stopped. Try again."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_trashed",
+      "text": "{n} comments moved to trash.",
+      "plural": {
+        "one": "{n} comment moved to trash."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_trashed_none",
+      "text": "Nothing changed: the selected comments cannot be moved to trash.",
+      "plural": {
+        "one": "Nothing changed: the selected comment cannot be moved to trash."
+      }
+    },
+    {
+      "id": "admin.comments.bulk_trashed_stopped",
+      "text": "{n} of {total} comments moved to trash, then it stopped. Try again.",
+      "plural": {
+        "one": "{n} of {total} comment moved to trash, then it stopped. Try again."
+      }
     },
     {
       "id": "admin.comments.col_comment",
@@ -2679,6 +2806,10 @@
     {
       "id": "admin.comments.unavailable",
       "text": "Comments is not available on this server."
+    },
+    {
+      "id": "admin.comments.unknown_action",
+      "text": "Unknown action"
     },
     {
       "id": "admin.comments.unnamed",
