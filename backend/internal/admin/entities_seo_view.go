@@ -90,40 +90,40 @@ func (lc seoListContext) placeholders(e *entity.Entity, sc *entity.EntitySchema,
 	return strings.TrimSpace(r.Title), strings.TrimSpace(r.Description)
 }
 
-func entitiesSEOColumns() []ui.Col {
+func entitiesSEOColumns(l i18n.Localizer) []ui.Col {
 	return []ui.Col{
-		{Key: "name", Label: "Name", Sortable: true},
-		{Key: "seo_title", Label: "SEO title"},
-		{Key: "seo_description", Label: "Description"},
-		{Key: "seo_keyword", Label: "Keyword"},
-		{Key: "seo_noindex", Label: "Noindex"},
-		{Key: "seo_save", Label: "Save"},
+		{Key: "name", Label: l.T(msgCommonName), Sortable: true},
+		{Key: "seo_title", Label: l.T(msgSEOTitle)},
+		{Key: "seo_description", Label: l.T(msgCommonDescription)},
+		{Key: "seo_keyword", Label: l.T(msgSEOListKeyword)},
+		{Key: "seo_noindex", Label: l.T(msgSEOListNoindex)},
+		{Key: "seo_save", Label: l.T(msgCommonSave)},
 	}
 }
 
 // entitiesSEORow is one row of the SEO view: the name, an edit cell per field and
 // the row's own form with its save state. The controls belong to that form by the
 // form attribute, so the row saves without scripts.
-func (a *Admin) entitiesSEORow(e *entity.Entity, sc *entity.EntitySchema, lc seoListContext, edit, csrf, back string) ui.Row {
+func (a *Admin) entitiesSEORow(l i18n.Localizer, e *entity.Entity, sc *entity.EntitySchema, lc seoListContext, edit, csrf, back string) ui.Row {
 	attrs := attrsMap(e.Attributes)
 	f := seoFieldsOf(attrs)
 	id := e.ID.String()
 	form := "seo-" + id
 	phTitle, phDesc := lc.placeholders(e, sc, attrs)
-	text := func(name, value, label, ph, field string, max int) ui.Cell {
-		cell := &ui.EditCell{Name: name, Value: value, Orig: value, Placeholder: ph, Label: label + " for " + e.Name, Control: "text", Form: form}
+	text := func(name, value, labelID, ph, field string, max int) ui.Cell {
+		cell := &ui.EditCell{Name: name, Value: value, Orig: value, Placeholder: ph, Label: l.T(labelID, i18n.A("name", e.Name)), Control: "text", Form: form}
 		if max > 0 {
 			cell.Max = max
-			c := seoCounter(field, value)
+			c := seoCounter(l, field, value)
 			cell.Count = &ui.EditCount{Len: c.Len, Status: c.Status, Msg: c.Msg}
 		}
 		return ui.Cell{Edit: cell}
 	}
-	desc := text(seoFieldDescription, f.Description, "SEO description", phDesc, seoFieldDescription, 160)
+	desc := text(seoFieldDescription, f.Description, msgSEOListDescriptionFor, phDesc, seoFieldDescription, 160)
 	desc.Edit.Control = "textarea"
 	keyword := ui.Cell{Text: "-"}
 	if postEditorFor(sc) {
-		keyword = text(seoFieldKeyword, f.Keyword, "Focus keyword", "", "", 0)
+		keyword = text(seoFieldKeyword, f.Keyword, msgSEOListKeywordFor, "", "", 0)
 	}
 	noindex := ""
 	if f.NoIndex {
@@ -131,11 +131,11 @@ func (a *Admin) entitiesSEORow(e *entity.Entity, sc *entity.EntitySchema, lc seo
 	}
 	cells := []ui.Cell{
 		{Text: e.Name, Link: edit},
-		text(seoFieldTitle, f.Title, "SEO title", phTitle, seoFieldTitle, 60),
+		text(seoFieldTitle, f.Title, msgSEOListTitleFor, phTitle, seoFieldTitle, 60),
 		desc,
 		keyword,
-		{Edit: &ui.EditCell{Name: seoFieldNoIndex, Value: noindex, Orig: noindex, Label: "Noindex for " + e.Name, Control: "switch", Form: form}},
-		{Edit: &ui.EditCell{Control: "save", Form: form, Action: a.adminPath + "/entities/" + id + "/seo", CSRF: csrf, Hidden: map[string]string{"back": back}}},
+		{Edit: &ui.EditCell{Name: seoFieldNoIndex, Value: noindex, Orig: noindex, Label: l.T(msgSEOListNoindexFor, i18n.A("name", e.Name)), Control: "switch", Form: form}},
+		{Edit: &ui.EditCell{Control: "save", L: l, Form: form, Action: a.adminPath + "/entities/" + id + "/seo", CSRF: csrf, Hidden: map[string]string{"back": back}}},
 	}
 	return ui.Row{ID: id, Label: e.Name, Cells: cells}
 }
@@ -144,7 +144,8 @@ func (a *Admin) entitiesSEORow(e *entity.Entity, sc *entity.EntitySchema, lc seo
 // of the page, this adds the SEO columns and one row per listed entity.
 func (a *Admin) renderEntitiesSEO(w http.ResponseWriter, r *http.Request, p listParams, res *entity.OffsetPagedResult[*entity.Entity], byID map[uuid.UUID]*entity.EntitySchema, t ui.Table, types []typeTab, resolved *entity.EntitySchema) {
 	ctx := r.Context()
-	t.Columns = entitiesSEOColumns()
+	l := a.requestLocalizer(r)
+	t.Columns = entitiesSEOColumns(l)
 	lc := a.seoListContext(ctx, true)
 	back := r.URL.RequestURI()
 	if !strings.HasPrefix(back, a.adminPath+"/entities") {
@@ -153,7 +154,7 @@ func (a *Admin) renderEntitiesSEO(w http.ResponseWriter, r *http.Request, p list
 	for _, e := range res.Items {
 		sc := byID[e.SchemaID]
 		visual := usesVisualEditor(sc, e)
-		t.Rows = append(t.Rows, a.entitiesSEORow(e, sc, lc, a.entityEditHref(visual, e.ID.String()), t.CSRF, back))
+		t.Rows = append(t.Rows, a.entitiesSEORow(l, e, sc, lc, a.entityEditHref(visual, e.ID.String()), t.CSRF, back))
 	}
 	a.renderEntities(w, r, p, t, res.Total, types, resolved)
 }

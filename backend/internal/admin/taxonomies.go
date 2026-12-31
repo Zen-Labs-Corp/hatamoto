@@ -39,6 +39,7 @@ var (
 	msgTaxCannotUndo    = i18n.AM("admin.taxonomies.cannot_undo", "This cannot be undone.")
 	msgTaxNewKind       = i18n.AM("admin.taxonomies.new_kind", "New kind")
 	msgTaxParent        = i18n.AM("admin.taxonomies.parent", "Parent")
+	msgTaxKindCategory  = i18n.AM("admin.taxonomies.kind_category", "Categories")
 
 	msgTaxErrSlugTaken      = i18n.AM("admin.taxonomies.err_slug_taken", "Another term of this kind already uses that slug")
 	msgTaxErrParentLoop     = i18n.AM("admin.taxonomies.err_parent_loop", "That parent is not allowed: it would nest too deeply or loop back")
@@ -206,6 +207,18 @@ func kindLabel(kind string) string {
 	return title + "s"
 }
 
+// kindTabLabel is the Kinds tab name: the built-in kinds read the admin
+// language, a custom kind keeps its kindLabel (made from the slug, data).
+func kindTabLabel(l i18n.Localizer, kind string) string {
+	switch kind {
+	case taxonomy.KindCategory:
+		return l.T(msgTaxKindCategory)
+	case taxonomy.KindTag:
+		return l.T(msgCommonTags)
+	}
+	return kindLabel(kind)
+}
+
 func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind string) {
 	ctx := r.Context()
 	l := a.requestLocalizer(r)
@@ -226,7 +239,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	}
 	d := taxonomiesData{Kind: kind}
 	for _, k := range kinds {
-		d.Tabs = append(d.Tabs, ui.Tab{Label: kindLabel(k), Href: a.taxView(k, view), Count: counts[k], Active: k == kind})
+		d.Tabs = append(d.Tabs, ui.Tab{Label: kindTabLabel(l, k), Href: a.taxView(k, view), Count: counts[k], Active: k == kind})
 	}
 	marks := a.branchMarks(ctx, changeset.KindTerm)
 	t := ui.Table{
@@ -275,7 +288,7 @@ func (a *Admin) renderTaxonomies(w http.ResponseWriter, r *http.Request, kind st
 	t.Rows = pinFirst(t.Rows, t.CreatedID)
 	d.Table = t
 	if view == seoView {
-		d.Table = a.termsSEOTable(ctx, t, nodes, kind)
+		d.Table = a.termsSEOTable(ctx, l, t, nodes, kind)
 	}
 	a.markTable(r, &d.Table, marks)
 	d.Form = termFormOptions(l, nodes, kinds, kind, termForm{})

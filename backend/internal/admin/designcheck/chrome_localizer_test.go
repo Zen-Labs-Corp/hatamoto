@@ -76,7 +76,7 @@ func checkChromeCalls(src string) []string {
 			if !strings.Contains(args, `"CloseLabel"`) && !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the default Cancel text)`)
 			}
-		case "form-copy", "translations-dialogs", "form-menu", "comments-card", "form-term":
+		case "form-copy", "translations-dialogs", "form-menu", "comments-card", "form-term", "form-term-copy", "term-locales":
 			if !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the dialog words)`)
 			}

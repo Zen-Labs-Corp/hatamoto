@@ -1,19 +1,19 @@
-{{/* Fields of the Create term copy form. Shared by the dialog on the term page and the /new page so they cannot drift. Data: termCopyForm (IDPrefix, Locale, Name, Slug, Errs). The csrf field goes before this in the wrapping form. */}}
-{{define "hm/form-term-copy"}}<input type="hidden" name="locale" value="{{.Locale}}">
-{{template "hm/field" dict "ID" (print .IDPrefix "-name") "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errs "name") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" (print .IDPrefix "-slug") "Name" "slug" "Label" "Slug" "Value" .Slug "Required" true "Error" (index .Errs "slug") "Attrs" (attrmap "autocomplete" "off" "spellcheck" "false" "autocapitalize" "none")}}{{end}}
-{{/* The Locale field and the copies block of the term page. They hold their own forms, so the page places them outside #hm-termform. Data: dict "L" (termLocales) "CSRF". */}}
-{{define "hm/term-locales"}}{{$csrf := .CSRF}}{{with .L}}<section class="hm-stack" aria-labelledby="term-locales-h">
-<h2 id="term-locales-h">Languages</h2>
+{{/* Fields of the Create term copy form. Shared by the dialog on the term page and the /new page so they cannot drift. Data: dict "P" termCopyForm (IDPrefix, Locale, Name, Slug, Errs) "V" the page view. The csrf field goes before this in the wrapping form. */}}
+{{define "hm/form-term-copy"}}{{with .P}}<input type="hidden" name="locale" value="{{.Locale}}">
+{{template "hm/field" dict "ID" (print .IDPrefix "-name") "Name" "name" "Label" (tr $.V "admin.common.name") "Value" .Name "Required" true "Error" (index .Errs "name") "Attrs" (attrmap "autocomplete" "off") "V" $.V}}
+{{template "hm/field" dict "ID" (print .IDPrefix "-slug") "Name" "slug" "Label" (tr $.V "admin.taxonomies.slug") "Value" .Slug "Required" true "Error" (index .Errs "slug") "Attrs" (attrmap "autocomplete" "off" "spellcheck" "false" "autocapitalize" "none") "V" $.V}}{{end}}{{end}}
+{{/* The Locale field and the copies block of the term page. They hold their own forms, so the page places them outside #hm-termform. Data: dict "L" (termLocales) "CSRF" "V" (the page view). */}}
+{{define "hm/term-locales"}}{{$csrf := .CSRF}}{{$v := .V}}{{with .L}}<section class="hm-stack" aria-labelledby="term-locales-h">
+<h2 id="term-locales-h">{{tr $v "admin.taxonomies.languages"}}</h2>
 <form method="post" action="{{.Action}}" class="hm-row">{{template "hm/csrf" (dict "CSRF" $csrf)}}
-{{template "hm/field" dict "ID" "term-locale" "Name" "locale" "Label" "Locale" "Control" "select" "Options" .Options "Help" "The language this term is for."}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Save locale" "Type" "submit"}}{{template "hm/foot-end"}}</form>
-{{if .Current}}{{template "hm/table" .Copies}}
+{{template "hm/field" dict "ID" "term-locale" "Name" "locale" "Label" (tr $v "admin.taxonomies.locale") "Control" "select" "Options" .Options "Help" (tr $v "admin.taxonomies.locale_help")}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $v "admin.taxonomies.save_locale") "Type" "submit"}}{{template "hm/foot-end"}}</form>
+{{if .Current}}{{template "hm/table" (localized $v .Copies)}}
 {{if .LinkOptions}}<form method="post" action="{{.LinkAction}}" class="hm-row">{{template "hm/csrf" (dict "CSRF" $csrf)}}
-{{template "hm/field" dict "ID" "term-link" "Name" "term" "Label" "Link an existing term" "Control" "select" "Options" .LinkOptions}}{{template "hm/foot"}}{{template "hm/button" dict "Label" "Link term" "Type" "submit"}}{{template "hm/foot-end"}}</form>{{end}}
-<p class="hm-muted">Used when a page is copied to another locale: the copy gets the term's copy in that locale, else this term.</p>
-{{else}}<p class="hm-muted">Set a locale first to create copies in other languages.</p>{{end}}
+{{template "hm/field" dict "ID" "term-link" "Name" "term" "Label" (tr $v "admin.taxonomies.link_existing") "Control" "select" "Options" .LinkOptions}}{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $v "admin.taxonomies.link_term") "Type" "submit"}}{{template "hm/foot-end"}}</form>{{end}}
+<p class="hm-muted">{{trText $v "admin.taxonomies.copies_help"}}</p>
+{{else}}<p class="hm-muted">{{tr $v "admin.taxonomies.set_locale_hint"}}</p>{{end}}
 </section>
-{{range .Missing}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" .Title "Static" true "Description" "Creates a linked copy of this term."}}
-<form id="{{.IDPrefix}}-form" method="post" action="{{.Action}}">{{template "hm/csrf" (dict "CSRF" $csrf)}}{{template "hm/form-term-copy" .}}</form>
-{{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" "Create copy" "PrimaryAttrs" (attrmap "form" (print .IDPrefix "-form"))}}{{end}}{{end}}{{end}}
+{{range .Missing}}{{template "hm/dialog-start" dict "ID" .DialogID "Title" .Title "Static" true "Description" (tr $v "admin.taxonomies.copy_desc")}}
+<form id="{{.IDPrefix}}-form" method="post" action="{{.Action}}">{{template "hm/csrf" (dict "CSRF" $csrf)}}{{template "hm/form-term-copy" (dict "P" . "V" $v)}}</form>
+{{template "hm/dialog-end" dict "CloseLabel" (tr $v "admin.common.cancel") "Primary" (tr $v "admin.taxonomies.create_copy") "PrimaryAttrs" (attrmap "form" (print .IDPrefix "-form"))}}{{end}}{{end}}{{end}}

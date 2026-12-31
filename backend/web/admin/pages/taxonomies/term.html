@@ -15,5 +15,5 @@
 {{template "hm/card-end"}}
 <div class="hm-savebar">{{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Href" .Back}}{{template "hm/button" dict "Label" (tr $ "admin.taxonomies.merge_other") "Href" (printf "%s/settings/taxonomies/terms/%s/merge" adminPath .ID)}}{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.common.save")) "Variant" "primary" "Type" "submit"}}</div>
 </form>{{with .Locales}}
-{{template "hm/term-locales" dict "L" . "CSRF" $.CSRF}}{{end}}
+{{template "hm/term-locales" dict "L" . "CSRF" $.CSRF "V" $}}{{end}}
 {{end}}{{end}}
