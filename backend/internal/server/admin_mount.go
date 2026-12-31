@@ -26,11 +26,13 @@ import (
 	"hatamoto.dev/core/internal/history"
 	"hatamoto.dev/core/internal/historyrestore"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/importundo"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/mailsettings"
 	"hatamoto.dev/core/internal/media"
 	"hatamoto.dev/core/internal/oidcsignin"
 	"hatamoto.dev/core/internal/overview"
+	"hatamoto.dev/core/internal/packages"
 	"hatamoto.dev/core/internal/person"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/secretbox"
@@ -160,9 +162,15 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		store := history.NewStore(s.db).WithRetention(s.historyCap)
 		d.History = store
 		if s.changesets != nil {
-			d.HistoryRestore = &historyrestore.Service{
+			hrs := &historyrestore.Service{
 				History: store, Engine: s.changesets, DB: s.db, Schemas: s.entityService, Media: s.mediaService,
 				Theme: restoreTheme{s}, Entities: restoreEntities{s.db},
+			}
+			d.HistoryRestore = hrs
+			d.ImportUndo = &importundo.Service{
+				Pool: s.db.Pool(), Entities: s.entityService, Media: s.mediaService, Terms: s.taxonomyService,
+				Menus: s.menuService, Redirects: s.redirectService, History: store, Restore: hrs,
+				Themes: undoThemes{s},
 			}
 		}
 		d.FrameTickets = frameticket.NewStore(s.db)
@@ -641,4 +649,43 @@ func (e restoreEntities) Exists(ctx context.Context, id uuid.UUID) (bool, error)
 	var ok bool
 	err := e.db.Pool().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM hatamoto_entities WHERE id = $1)`, id).Scan(&ok)
 	return ok, err
+}
+
+// undoThemes answers the theme questions of an import undo from the package manager.
+type undoThemes struct{ s *Server }
+
+// Active names the active theme, or "" when packages are off.
+func (t undoThemes) Active(context.Context) (string, error) {
+	if t.s.packages == nil {
+		return "", nil
+	}
+	return t.s.packages.ActiveTheme(), nil
+}
+
+// Activate switches the site to an installed theme without forcing past missing sections.
+func (t undoThemes) Activate(ctx context.Context, name string) error {
+	if t.s.packages == nil {
+		return errors.New("packages are off")
+	}
+	return t.s.packages.Activate(ctx, name, false)
+}
+
+// Installed tells whether a theme is installed; with packages off no theme is, so theme rows are blocked.
+func (t undoThemes) Installed(ctx context.Context, name string) bool {
+	if t.s.packages == nil {
+		return false
+	}
+	if name == "" || name == packages.DefaultTheme {
+		return true
+	}
+	rows, err := t.s.packages.Rows(ctx)
+	if err != nil {
+		return false
+	}
+	for _, r := range rows {
+		if r.Kind == packages.KindTheme && r.Name == name {
+			return true
+		}
+	}
+	return false
 }
