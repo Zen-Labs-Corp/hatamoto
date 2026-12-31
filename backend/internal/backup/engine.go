@@ -214,7 +214,7 @@ func (e *Engine) Begin(ctx context.Context, req Request) (Info, func(ctx context
 		return Info{}, nil, err
 	}
 	var release func()
-	if req.Kind == KindPreUpdate {
+	if req.Kind == KindPreUpdate || req.Kind == KindPreRestore {
 		wait := req.Wait
 		if wait <= 0 {
 			wait = DefaultWait
