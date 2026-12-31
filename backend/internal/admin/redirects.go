@@ -2,7 +2,6 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -21,53 +20,56 @@ import (
 
 // Admin text of the redirect rules list, the rule form and their replies.
 var (
-	msgRedirUnavailable    = i18n.AM("admin.redirects.unavailable", "Redirects is not available on this server.")
-	msgRedirRules          = i18n.AM("admin.redirects.rules", "Redirect rules")
-	msgRedirTab404         = i18n.AM("admin.redirects.tab_404", "404 log")
-	msgRedirTabExplain     = i18n.AM("admin.redirects.tab_explain", "Explain a URL")
-	msgRedirLoadFail       = i18n.AM("admin.redirects.load_fail", "The redirects could not be loaded.")
-	msgRedirFrom           = i18n.AM("admin.redirects.from", "From")
-	msgRedirTo             = i18n.AM("admin.redirects.to", "To")
-	msgRedirType           = i18n.AM("admin.redirects.type", "Type")
-	msgRedirHits           = i18n.AM("admin.redirects.hits", "Hits")
-	msgRedirState          = i18n.AM("admin.redirects.state", "State")
-	msgRedirSearch         = i18n.AM("admin.redirects.search", "Search redirects")
-	msgRedirRowsPerPage    = i18n.AM("admin.redirects.rows_per_page", "Rows per page")
-	msgRedirTurnOn         = i18n.AM("admin.redirects.turn_on", "Turn on")
-	msgRedirTurnOff        = i18n.AM("admin.redirects.turn_off", "Turn off")
-	msgRedirEmpty          = i18n.AM("admin.redirects.empty", "No redirects")
-	msgRedirEmptyBody      = i18n.AM("admin.redirects.empty_body", "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log.")
-	msgRedirNew            = i18n.AM("admin.redirects.new_redirect", "New redirect")
-	msgRedirOn             = i18n.AM("admin.redirects.on", "On")
-	msgRedirOff            = i18n.AM("admin.redirects.off", "Off")
-	msgRedirWildcard       = i18n.AM("admin.redirects.wildcard", "{source} (wildcard)")
-	msgRedirRowLabel       = i18n.AM("admin.redirects.row_label", "redirect from {source}")
-	msgRedirDeleteRedirect = i18n.AM("admin.redirects.delete_redirect", "Delete redirect")
-	msgRedirDeleteConfirm  = i18n.AM("admin.redirects.delete_confirm", "Visitors to {source} are no longer sent anywhere.")
-	msgRedirExportCSV      = i18n.AM("admin.redirects.export_csv", "Export CSV")
-	msgRedirImport         = i18n.AM("admin.redirects.import", "Import")
-	msgRedirTitle          = i18n.AM("admin.redirects.title", "Redirects")
-	msgRedirCodePermanent  = i18n.AM("admin.redirects.code_permanent", "{code} Permanent")
-	msgRedirCodeTemporary  = i18n.AM("admin.redirects.code_temporary", "{code} Temporary")
-	msgRedirHitsN          = i18n.AP("admin.redirects.hits_n", "{n} hits", "one", "{n} hit")
-	msgRedirLoadOneFail    = i18n.AM("admin.redirects.load_one_fail", "The redirect could not be loaded.")
-	msgRedirNotFound       = i18n.AM("admin.redirects.not_found", "Redirect not found")
-	msgRedirNotFoundBody   = i18n.AM("admin.redirects.not_found_body", "That redirect does not exist.")
-	msgRedirBack           = i18n.AM("admin.redirects.back", "Back to redirects")
-	msgRedirToggleFail     = i18n.AM("admin.redirects.toggle_fail", "The redirect could not be changed.")
-	msgRedirTurnedOff      = i18n.AM("admin.redirects.turned_off", "Redirect turned off.")
-	msgRedirTurnedOn       = i18n.AM("admin.redirects.turned_on", "Redirect turned on.")
-	msgRedirDeleteTitle    = i18n.AM("admin.redirects.delete_title", "Delete the redirect from {source}?")
-	msgRedirDeleteFail     = i18n.AM("admin.redirects.delete_fail", "The redirect could not be deleted.")
-	msgRedirDeleted        = i18n.AM("admin.redirects.deleted", "Redirect deleted.")
-	msgRedirTickFirst      = i18n.AM("admin.redirects.tick_first", "Tick at least one redirect first.")
-	msgRedirBadRequest     = i18n.AM("admin.redirects.bad_request", "Bad request")
-	msgRedirBulkInvalid    = i18n.AM("admin.redirects.bulk_invalid", "That is not a bulk action.")
-	msgRedirBulkTitle      = i18n.AM("admin.redirects.bulk_title", "Delete redirects")
-	msgRedirBulkDeleted    = i18n.AP("admin.redirects.bulk_deleted", "{n} redirects deleted.", "one", "{n} redirect deleted.")
-	msgRedirBulkOn         = i18n.AP("admin.redirects.bulk_on", "{n} redirects turned on.", "one", "{n} redirect turned on.")
-	msgRedirBulkOff        = i18n.AP("admin.redirects.bulk_off", "{n} redirects turned off.", "one", "{n} redirect turned off.")
-	msgRedirExportFail     = i18n.AM("admin.redirects.export_fail", "The redirects could not be exported.")
+	msgRedirUnavailable      = i18n.AM("admin.redirects.unavailable", "Redirects is not available on this server.")
+	msgRedirRules            = i18n.AM("admin.redirects.rules", "Redirect rules")
+	msgRedirTab404           = i18n.AM("admin.redirects.tab_404", "404 log")
+	msgRedirTabExplain       = i18n.AM("admin.redirects.tab_explain", "Explain a URL")
+	msgRedirLoadFail         = i18n.AM("admin.redirects.load_fail", "The redirects could not be loaded.")
+	msgRedirFrom             = i18n.AM("admin.redirects.from", "From")
+	msgRedirTo               = i18n.AM("admin.redirects.to", "To")
+	msgRedirType             = i18n.AM("admin.redirects.type", "Type")
+	msgRedirHits             = i18n.AM("admin.redirects.hits", "Hits")
+	msgRedirState            = i18n.AM("admin.redirects.state", "State")
+	msgRedirSearch           = i18n.AM("admin.redirects.search", "Search redirects")
+	msgRedirRowsPerPage      = i18n.AM("admin.redirects.rows_per_page", "Rows per page")
+	msgRedirTurnOn           = i18n.AM("admin.redirects.turn_on", "Turn on")
+	msgRedirTurnOff          = i18n.AM("admin.redirects.turn_off", "Turn off")
+	msgRedirEmpty            = i18n.AM("admin.redirects.empty", "No redirects")
+	msgRedirEmptyBody        = i18n.AM("admin.redirects.empty_body", "A redirect sends visitors from an old address to a new one. Create one, or start from the 404 log.")
+	msgRedirNew              = i18n.AM("admin.redirects.new_redirect", "New redirect")
+	msgRedirOn               = i18n.AM("admin.redirects.on", "On")
+	msgRedirOff              = i18n.AM("admin.redirects.off", "Off")
+	msgRedirWildcard         = i18n.AM("admin.redirects.wildcard", "{source} (wildcard)")
+	msgRedirRowLabel         = i18n.AM("admin.redirects.row_label", "redirect from {source}")
+	msgRedirDeleteRedirect   = i18n.AM("admin.redirects.delete_redirect", "Delete redirect")
+	msgRedirDeleteConfirm    = i18n.AM("admin.redirects.delete_confirm", "Visitors to {source} are no longer sent anywhere.")
+	msgRedirExportCSV        = i18n.AM("admin.redirects.export_csv", "Export CSV")
+	msgRedirImport           = i18n.AM("admin.redirects.import", "Import")
+	msgRedirTitle            = i18n.AM("admin.redirects.title", "Redirects")
+	msgRedirCodePermanent    = i18n.AM("admin.redirects.code_permanent", "{code} Permanent")
+	msgRedirCodeTemporary    = i18n.AM("admin.redirects.code_temporary", "{code} Temporary")
+	msgRedirHitsN            = i18n.AP("admin.redirects.hits_n", "{n} hits", "one", "{n} hit")
+	msgRedirLoadOneFail      = i18n.AM("admin.redirects.load_one_fail", "The redirect could not be loaded.")
+	msgRedirNotFound         = i18n.AM("admin.redirects.not_found", "Redirect not found")
+	msgRedirNotFoundBody     = i18n.AM("admin.redirects.not_found_body", "That redirect does not exist.")
+	msgRedirBack             = i18n.AM("admin.redirects.back", "Back to redirects")
+	msgRedirToggleFail       = i18n.AM("admin.redirects.toggle_fail", "The redirect could not be changed.")
+	msgRedirTurnedOff        = i18n.AM("admin.redirects.turned_off", "Redirect turned off.")
+	msgRedirTurnedOn         = i18n.AM("admin.redirects.turned_on", "Redirect turned on.")
+	msgRedirDeleteTitle      = i18n.AM("admin.redirects.delete_title", "Delete the redirect from {source}?")
+	msgRedirDeleteFail       = i18n.AM("admin.redirects.delete_fail", "The redirect could not be deleted.")
+	msgRedirDeleted          = i18n.AM("admin.redirects.deleted", "Redirect deleted.")
+	msgRedirTickFirst        = i18n.AM("admin.redirects.tick_first", "Tick at least one redirect first.")
+	msgRedirBadRequest       = i18n.AM("admin.redirects.bad_request", "Bad request")
+	msgRedirBulkInvalid      = i18n.AM("admin.redirects.bulk_invalid", "That is not a bulk action.")
+	msgRedirBulkTitle        = i18n.AM("admin.redirects.bulk_title", "Delete redirects")
+	msgRedirBulkDeleteTitle  = i18n.AP("admin.redirects.bulk_delete_title", "Delete {n} redirects?", "one", "Delete {n} redirect?")
+	msgRedirBulkDeleteBody   = i18n.AP("admin.redirects.bulk_delete_body", "These redirects are deleted for good.", "one", "This redirect is deleted for good.")
+	msgRedirBulkDeleteButton = i18n.AP("admin.redirects.bulk_delete_button", "Delete {n} redirects", "one", "Delete {n} redirect")
+	msgRedirBulkDeleted      = i18n.AP("admin.redirects.bulk_deleted", "{n} redirects deleted.", "one", "{n} redirect deleted.")
+	msgRedirBulkOn           = i18n.AP("admin.redirects.bulk_on", "{n} redirects turned on.", "one", "{n} redirect turned on.")
+	msgRedirBulkOff          = i18n.AP("admin.redirects.bulk_off", "{n} redirects turned off.", "one", "{n} redirect turned off.")
+	msgRedirExportFail       = i18n.AM("admin.redirects.export_fail", "The redirects could not be exported.")
 
 	msgRedirSourceExists   = i18n.AM("admin.redirects.source_exists", "A redirect from this address already exists")
 	msgRedirCode301        = i18n.AM("admin.redirects.code_301", "301: moved permanently")
@@ -88,6 +90,41 @@ var (
 	msgRedirCreated        = i18n.AM("admin.redirects.created", "Redirect created.")
 	msgRedirSaveFail       = i18n.AM("admin.redirects.save_fail", "The redirect could not be saved.")
 	msgRedirSaved          = i18n.AM("admin.redirects.saved", "Redirect saved.")
+
+	// Admin text of the 404 log.
+	msgRedirCreateRedirect   = i18n.AM("admin.redirects.create_redirect", "Create redirect")
+	msgRedirLogLoadFail      = i18n.AM("admin.redirects.log_load_fail", "The 404 log could not be loaded.")
+	msgRedirLogCaption       = i18n.AM("admin.redirects.log_caption", "Addresses that returned 404")
+	msgRedirLogAddress       = i18n.AM("admin.redirects.log_address", "Address")
+	msgRedirLogLastSeen      = i18n.AM("admin.redirects.log_last_seen", "Last seen")
+	msgRedirLogCameFrom      = i18n.AM("admin.redirects.log_came_from", "Came from")
+	msgRedirLogLastVisitor   = i18n.AM("admin.redirects.log_last_visitor", "Last visitor")
+	msgRedirLogSearch        = i18n.AM("admin.redirects.log_search", "Search the 404 log")
+	msgRedirLogShow          = i18n.AM("admin.redirects.log_show", "Show")
+	msgRedirLogAll           = i18n.AM("admin.redirects.log_all", "All")
+	msgRedirLogPeople        = i18n.AM("admin.redirects.log_people", "People")
+	msgRedirLogBots          = i18n.AM("admin.redirects.log_bots", "Bots")
+	msgRedirLogEmpty         = i18n.AM("admin.redirects.log_empty", "No missing pages logged")
+	msgRedirLogEmptyBody     = i18n.AM("admin.redirects.log_empty_body", "Addresses visitors asked for that did not exist show up here.")
+	msgRedirLogOpen          = i18n.AM("admin.redirects.log_open", "Open")
+	msgRedirLogHasRedirect   = i18n.AM("admin.redirects.log_has_redirect", "Has a redirect")
+	msgRedirLogIgnored       = i18n.AM("admin.redirects.log_ignored", "Ignored")
+	msgRedirLogPerson        = i18n.AM("admin.redirects.log_person", "Person")
+	msgRedirLogBot           = i18n.AM("admin.redirects.log_bot", "Bot")
+	msgRedirExplain          = i18n.AM("admin.redirects.explain", "Explain")
+	msgRedirLogIgnore        = i18n.AM("admin.redirects.log_ignore", "Ignore")
+	msgRedirLogDeleteEntry   = i18n.AM("admin.redirects.log_delete_entry", "Delete entry")
+	msgRedirLogDeleteConfirm = i18n.AM("admin.redirects.log_delete_confirm", "The entry for {path} is deleted from the log. It returns if the address is requested again.")
+	msgRedirLogTopLabel      = i18n.AM("admin.redirects.log_top_label", "Most requested missing pages. Select an address to create a redirect for it")
+	msgRedirLogTopName       = i18n.AM("admin.redirects.log_top_name", "Address (select to create a redirect)")
+	msgRedirLogEntryMissing  = i18n.AM("admin.redirects.log_entry_missing", "That entry does not exist.")
+	msgRedirLogBack          = i18n.AM("admin.redirects.log_back", "Back to the 404 log")
+	msgRedirLogIgnoreFail    = i18n.AM("admin.redirects.log_ignore_fail", "The entry could not be ignored.")
+	msgRedirLogEntryIgnored  = i18n.AM("admin.redirects.log_entry_ignored", "Entry ignored.")
+	msgRedirLogDeleteTitle   = i18n.AM("admin.redirects.log_delete_title", "Delete this entry from the 404 log?")
+	msgRedirLogDeleteMessage = i18n.AM("admin.redirects.log_delete_message", "It returns if the address is requested again.")
+	msgRedirLogDeleteFail    = i18n.AM("admin.redirects.log_delete_fail", "The entry could not be deleted.")
+	msgRedirLogEntryDeleted  = i18n.AM("admin.redirects.log_entry_deleted", "Entry deleted.")
 )
 
 const redirectsPerPage = 25
@@ -287,10 +324,11 @@ func (a *Admin) handleNotFoundLog(w http.ResponseWriter, r *http.Request) {
 	if show != redirect.VisitorPeople && show != redirect.VisitorBots {
 		show = ""
 	}
+	l := a.requestLocalizer(r)
 	list, total, err := rs.List404Entries(r.Context(), redirect.NotFoundListParams{Search: q, Visitor: show, Page: page, PerPage: redirectsPerPage})
 	if err != nil {
 		a.logger().Error("list 404 log failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The 404 log could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirLogLoadFail)
 		return
 	}
 	query := url.Values{}
@@ -301,62 +339,62 @@ func (a *Admin) handleNotFoundLog(w http.ResponseWriter, r *http.Request) {
 		query.Set("show", show)
 	}
 	t := ui.Table{
-		ID: "notfound", Caption: "Addresses that returned 404", BaseURL: a.adminPath + "/settings/redirects/404", CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "path", Label: "Address"}, {Key: "hits", Label: "Hits", Align: "right"}, {Key: "last", Label: "Last seen"}, {Key: "referrer", Label: "Came from"}, {Key: "visitor", Label: "Last visitor"}, {Key: "state", Label: "State"}},
-		Query:   q, SearchLabel: "Search the 404 log",
-		Filters: []ui.Filter{{Name: "show", Label: "Show", Options: []ui.Option{
-			{Value: "", Label: "All", Selected: show == ""},
-			{Value: redirect.VisitorPeople, Label: "People", Selected: show == redirect.VisitorPeople},
-			{Value: redirect.VisitorBots, Label: "Bots", Selected: show == redirect.VisitorBots},
+		ID: "notfound", Caption: l.T(msgRedirLogCaption), BaseURL: a.adminPath + "/settings/redirects/404", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "path", Label: l.T(msgRedirLogAddress)}, {Key: "hits", Label: l.T(msgRedirHits), Align: "right"}, {Key: "last", Label: l.T(msgRedirLogLastSeen)}, {Key: "referrer", Label: l.T(msgRedirLogCameFrom)}, {Key: "visitor", Label: l.T(msgRedirLogLastVisitor)}, {Key: "state", Label: l.T(msgRedirState)}},
+		Query:   q, SearchLabel: l.T(msgRedirLogSearch),
+		Filters: []ui.Filter{{Name: "show", Label: l.T(msgRedirLogShow), Options: []ui.Option{
+			{Value: "", Label: l.T(msgRedirLogAll), Selected: show == ""},
+			{Value: redirect.VisitorPeople, Label: l.T(msgRedirLogPeople), Selected: show == redirect.VisitorPeople},
+			{Value: redirect.VisitorBots, Label: l.T(msgRedirLogBots), Selected: show == redirect.VisitorBots},
 		}}},
 		Page:  ui.Pagination{Page: page, PerPage: redirectsPerPage, Total: total, BaseURL: a.adminPath + "/settings/redirects/404", Query: query},
-		Empty: ui.Empty{Icon: "check", Title: "No missing pages logged", Body: "Addresses visitors asked for that did not exist show up here."},
+		Empty: ui.Empty{Icon: "check", Title: l.T(msgRedirLogEmpty), Body: l.T(msgRedirLogEmptyBody)},
 	}
 	for _, e := range list {
 		id := e.ID.String()
-		state := &ui.Badge{Label: "Open", Kind: "warning"}
+		state := &ui.Badge{Label: l.T(msgRedirLogOpen), Kind: "warning"}
 		switch {
 		case e.RedirectID != nil:
-			state = &ui.Badge{Label: "Has a redirect", Kind: "success"}
+			state = &ui.Badge{Label: l.T(msgRedirLogHasRedirect), Kind: "success"}
 		case e.Ignored:
-			state = &ui.Badge{Label: "Ignored", Kind: "neutral"}
+			state = &ui.Badge{Label: l.T(msgRedirLogIgnored), Kind: "neutral"}
 		}
 		ref := ""
 		if e.LastReferrer != nil {
 			ref = truncate(*e.LastReferrer, 60)
 		}
-		visitor := &ui.Badge{Label: "Person", Kind: "neutral"}
+		visitor := &ui.Badge{Label: l.T(msgRedirLogPerson), Kind: "neutral"}
 		if e.LastUserAgent != nil && agents.Default().LooksLikeBot(*e.LastUserAgent) {
-			visitor = &ui.Badge{Label: "Bot", Kind: "info"}
+			visitor = &ui.Badge{Label: l.T(msgRedirLogBot), Kind: "info"}
 		}
 		var acts []ui.Action
 		if e.RedirectID == nil {
-			acts = append(acts, ui.Action{Label: "Create redirect", Href: a.adminPath + "/settings/redirects/new?" + url.Values{"source": {e.Path}, "log": {id}}.Encode()})
+			acts = append(acts, ui.Action{Label: l.T(msgRedirCreateRedirect), Href: a.adminPath + "/settings/redirects/new?" + url.Values{"source": {e.Path}, "log": {id}}.Encode()})
 		}
-		acts = append(acts, ui.Action{Label: "Explain", Href: a.adminPath + "/settings/redirects/explain?" + url.Values{"path": {e.Path}}.Encode()})
+		acts = append(acts, ui.Action{Label: l.T(msgRedirExplain), Href: a.adminPath + "/settings/redirects/explain?" + url.Values{"path": {e.Path}}.Encode()})
 		if !e.Ignored && e.RedirectID == nil {
-			acts = append(acts, ui.Action{Label: "Ignore", Post: a.adminPath + "/settings/redirects/404/" + id + "/ignore"})
+			acts = append(acts, ui.Action{Label: l.T(msgRedirLogIgnore), Post: a.adminPath + "/settings/redirects/404/" + id + "/ignore"})
 		}
-		acts = append(acts, ui.Action{Label: "Delete", Href: a.adminPath + "/settings/redirects/404/" + id + "/delete", Post: a.adminPath + "/settings/redirects/404/" + id + "/delete", Danger: true, ConfirmLabel: "Delete entry",
-			Confirm: "The entry for " + e.Path + " is deleted from the log. It returns if the address is requested again."})
+		acts = append(acts, ui.Action{Label: l.T(msgCommonDelete), Href: a.adminPath + "/settings/redirects/404/" + id + "/delete", Post: a.adminPath + "/settings/redirects/404/" + id + "/delete", Danger: true, ConfirmLabel: l.T(msgRedirLogDeleteEntry),
+			Confirm: l.T(msgRedirLogDeleteConfirm, i18n.A("path", e.Path))})
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: e.Path, Cells: []ui.Cell{
 			{Text: e.Path}, {Text: strconv.Itoa(e.HitCount)}, {Text: fmtDateTime(e.LastSeenAt)}, {Text: ref}, {Badge: visitor}, {Badge: state},
 		}, Actions: acts})
 	}
-	d := redirectsPage{Tabs: a.redirectTabs(a.requestLocalizer(r), a.adminPath+"/settings/redirects/404"), Table: t}
+	d := redirectsPage{Tabs: a.redirectTabs(l, a.adminPath+"/settings/redirects/404"), Table: t}
 	// Page 1 is ordered by hits, so its open entries are the busiest; past it,
 	// or while searching or filtering, a "top" list would be wrong.
 	if page == 1 && q == "" && show == "" {
-		d.Top = ui.BarList{Label: "Most requested missing pages. Select an address to create a redirect for it", NameHeading: "Address (select to create a redirect)", ValueHeading: "Hits"}
+		d.Top = ui.BarList{Label: l.T(msgRedirLogTopLabel), NameHeading: l.T(msgRedirLogTopName), ValueHeading: l.T(msgRedirHits)}
 		for _, e := range list {
 			if e.RedirectID != nil || e.Ignored || len(d.Top.Items) == notFoundTop {
 				continue
 			}
-			d.Top.Items = append(d.Top.Items, ui.BarItem{Label: e.Path, N: float64(e.HitCount), Value: fmt.Sprintf("%d %s", e.HitCount, plural(e.HitCount, "hit", "hits")),
+			d.Top.Items = append(d.Top.Items, ui.BarItem{Label: e.Path, N: float64(e.HitCount), Value: l.Plural(msgRedirHitsN, e.HitCount),
 				Href: a.adminPath + "/settings/redirects/new?" + url.Values{"source": {e.Path}, "log": {e.ID.String()}}.Encode()})
 		}
 	}
-	v := a.NewView(w, r, "404 log")
+	v := a.NewView(w, r, l.T(msgRedirTab404))
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "redirects/notfound", v)
 }
@@ -364,7 +402,7 @@ func (a *Admin) handleNotFoundLog(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) entryID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Not found", "That entry does not exist.", a.adminPath+"/settings/redirects/404", "Back to the 404 log")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgRedirLogEntryMissing, a.adminPath+"/settings/redirects/404", msgRedirLogBack)
 		return uuid.Nil, false
 	}
 	return id, true
@@ -382,13 +420,13 @@ func (a *Admin) handle404Ignore(w http.ResponseWriter, r *http.Request) {
 	err := rs.Ignore404Entry(r.Context(), id)
 	if err != nil && !errors.Is(err, redirect.ErrNotFoundEntryNotFound) {
 		a.logger().Error("ignore 404 failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The entry could not be ignored.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirLogIgnoreFail)
 		return
 	}
 	if err == nil {
 		a.audit(r, AuditNotFoundIgnored, id.String(), nil)
 	}
-	a.SetFlash(w, r, "success", "Entry ignored.")
+	a.flashT(w, r, "success", msgRedirLogEntryIgnored)
 	Redirect(w, r, a.adminPath+"/settings/redirects/404")
 }
 
@@ -397,8 +435,9 @@ func (a *Admin) handle404DeleteForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete this entry from the 404 log?", Message: "It returns if the address is requested again.",
-		Post: a.adminPath + "/settings/redirects/404/" + id.String() + "/delete", Label: "Delete entry", Back: a.adminPath + "/settings/redirects/404", Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgRedirLogDeleteTitle), Message: l.T(msgRedirLogDeleteMessage),
+		Post: a.adminPath + "/settings/redirects/404/" + id.String() + "/delete", Label: l.T(msgRedirLogDeleteEntry), Back: a.adminPath + "/settings/redirects/404", Danger: true})
 }
 
 func (a *Admin) handle404Delete(w http.ResponseWriter, r *http.Request) {
@@ -413,13 +452,13 @@ func (a *Admin) handle404Delete(w http.ResponseWriter, r *http.Request) {
 	err := rs.Delete404Entry(r.Context(), id)
 	if err != nil && !errors.Is(err, redirect.ErrNotFoundEntryNotFound) {
 		a.logger().Error("delete 404 failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The entry could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgRedirLogDeleteFail)
 		return
 	}
 	if err == nil {
 		a.audit(r, AuditNotFoundDeleted, id.String(), nil)
 	}
-	a.SetFlash(w, r, "success", "Entry deleted.")
+	a.flashT(w, r, "success", msgRedirLogEntryDeleted)
 	Redirect(w, r, a.adminPath+"/settings/redirects/404")
 }
 
@@ -854,7 +893,7 @@ func (a *Admin) handleRedirectsBulk(w http.ResponseWriter, r *http.Request) {
 				hidden = append(hidden, id.String())
 			}
 			v := a.NewView(w, r, a.T(r, msgRedirBulkTitle))
-			v.Data = bulkDelete{len(ids), a.adminPath + "/settings/redirects/bulk", a.adminPath + "/settings/redirects", hidden, "redirect", "delete"}
+			v.Data = bulkDelete{Count: len(ids), Post: a.adminPath + "/settings/redirects/bulk", Back: a.adminPath + "/settings/redirects", IDs: hidden, Text: bulkDeleteText{msgRedirBulkDeleteTitle, msgRedirBulkDeleteBody, msgRedirBulkDeleteButton}, Action: "delete"}
 			v.Width = "narrow"
 			a.Render(w, r, http.StatusOK, "bulkdelete", v)
 			return

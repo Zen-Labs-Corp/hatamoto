@@ -2203,6 +2203,10 @@
       "text": "Zoom"
     },
     {
+      "id": "admin.bulkdelete.cannot_undo",
+      "text": "This cannot be undone"
+    },
+    {
       "id": "admin.callout.dismiss",
       "text": "Dismiss"
     },
@@ -4734,6 +4738,27 @@
       "text": "{n} submissions deleted.",
       "plural": {
         "one": "{n} submission deleted."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_body",
+      "text": "These submissions are deleted for good.",
+      "plural": {
+        "one": "This submission is deleted for good."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_button",
+      "text": "Delete {n} submissions",
+      "plural": {
+        "one": "Delete {n} submission"
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_title",
+      "text": "Delete {n} submissions?",
+      "plural": {
+        "one": "Delete {n} submission?"
       }
     },
     {
@@ -13098,6 +13123,31 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.linking.bulk_delete_body",
+      "text": "These rules are deleted for good.",
+      "plural": {
+        "one": "This rule is deleted for good."
+      }
+    },
+    {
+      "id": "admin.linking.bulk_delete_button",
+      "text": "Delete {n} rules",
+      "plural": {
+        "one": "Delete {n} rule"
+      }
+    },
+    {
+      "id": "admin.linking.bulk_delete_title",
+      "text": "Delete {n} rules?",
+      "plural": {
+        "one": "Delete {n} rule?"
+      }
+    },
+    {
+      "id": "admin.linking.bulk_title",
+      "text": "Delete rules"
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },
@@ -15064,6 +15114,27 @@
       "text": "Bad request"
     },
     {
+      "id": "admin.redirects.bulk_delete_body",
+      "text": "These redirects are deleted for good.",
+      "plural": {
+        "one": "This redirect is deleted for good."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_delete_button",
+      "text": "Delete {n} redirects",
+      "plural": {
+        "one": "Delete {n} redirect"
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_delete_title",
+      "text": "Delete {n} redirects?",
+      "plural": {
+        "one": "Delete {n} redirect?"
+      }
+    },
+    {
       "id": "admin.redirects.bulk_deleted",
       "text": "{n} redirects deleted.",
       "plural": {
@@ -15201,6 +15272,10 @@
       "text": "This wildcard rule is unsafe: start with a fixed segment (not * or **) and do not send visitors to an address the rule matches itself"
     },
     {
+      "id": "admin.redirects.explain",
+      "text": "Explain"
+    },
+    {
       "id": "admin.redirects.export_csv",
       "text": "Export CSV"
     },
@@ -15232,6 +15307,122 @@
       "text": "Import"
     },
     {
+      "id": "admin.redirects.import_add",
+      "text": "Add {n} redirects",
+      "plural": {
+        "one": "Add {n} redirect"
+      }
+    },
+    {
+      "id": "admin.redirects.import_and_more",
+      "text": "The first {listed} are listed. And {n} more are not.",
+      "plural": {
+        "one": "The first {listed} are listed. And {n} more are not."
+      }
+    },
+    {
+      "id": "admin.redirects.import_back_rules",
+      "text": "Back to redirect rules"
+    },
+    {
+      "id": "admin.redirects.import_check_fail",
+      "text": "The existing redirects could not be checked."
+    },
+    {
+      "id": "admin.redirects.import_col_result",
+      "text": "Result"
+    },
+    {
+      "id": "admin.redirects.import_col_row",
+      "text": "Row"
+    },
+    {
+      "id": "admin.redirects.import_columns_help",
+      "text": "Columns: from, to, code (code is optional, 301). Up to 1 MiB and 5000 rules."
+    },
+    {
+      "id": "admin.redirects.import_csv_file",
+      "text": "CSV file"
+    },
+    {
+      "id": "admin.redirects.import_desc",
+      "text": "Add many redirects from a CSV file or pasted text."
+    },
+    {
+      "id": "admin.redirects.import_empty",
+      "text": "Choose a CSV file or paste at least one row."
+    },
+    {
+      "id": "admin.redirects.import_exists_help",
+      "text": "Rules that already exist are skipped, not replaced."
+    },
+    {
+      "id": "admin.redirects.import_file_used",
+      "text": "You gave a file and pasted rows. The file was used."
+    },
+    {
+      "id": "admin.redirects.import_line",
+      "text": "line {line}"
+    },
+    {
+      "id": "admin.redirects.import_not_saved",
+      "text": "Not saved: the request stopped"
+    },
+    {
+      "id": "admin.redirects.import_one_file",
+      "text": "Choose one file."
+    },
+    {
+      "id": "admin.redirects.import_paste_rows",
+      "text": "Or paste rows"
+    },
+    {
+      "id": "admin.redirects.import_preview_caption",
+      "text": "Import preview. Row is the line in the file; a header is line 1."
+    },
+    {
+      "id": "admin.redirects.import_preview_summary",
+      "text": "{n} will be added, {skipped} will be skipped",
+      "plural": {
+        "one": "{n} will be added, {skipped} will be skipped"
+      }
+    },
+    {
+      "id": "admin.redirects.import_refused",
+      "text": "That is not a CSV of redirects. Use the columns from, to, code (or source, target, code), up to 1 MiB."
+    },
+    {
+      "id": "admin.redirects.import_result_caption",
+      "text": "Skipped rows. Row is the line in the file; a header is line 1."
+    },
+    {
+      "id": "admin.redirects.import_result_summary",
+      "text": "{n} redirects added, {skipped} skipped.",
+      "plural": {
+        "one": "{n} redirects added, {skipped} skipped."
+      }
+    },
+    {
+      "id": "admin.redirects.import_save_failed",
+      "text": "Could not be saved"
+    },
+    {
+      "id": "admin.redirects.import_skipped",
+      "text": "Skipped: {problem}"
+    },
+    {
+      "id": "admin.redirects.import_title",
+      "text": "Import redirects"
+    },
+    {
+      "id": "admin.redirects.import_too_many",
+      "text": "That has more than 5000 rules. Split it and import each part."
+    },
+    {
+      "id": "admin.redirects.import_will_add",
+      "text": "Will add"
+    },
+    {
       "id": "admin.redirects.is_on",
       "text": "Redirect is on"
     },
@@ -15242,6 +15433,138 @@
     {
       "id": "admin.redirects.load_one_fail",
       "text": "The redirect could not be loaded."
+    },
+    {
+      "id": "admin.redirects.log_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.redirects.log_all",
+      "text": "All"
+    },
+    {
+      "id": "admin.redirects.log_back",
+      "text": "Back to the 404 log"
+    },
+    {
+      "id": "admin.redirects.log_bot",
+      "text": "Bot"
+    },
+    {
+      "id": "admin.redirects.log_bots",
+      "text": "Bots"
+    },
+    {
+      "id": "admin.redirects.log_came_from",
+      "text": "Came from"
+    },
+    {
+      "id": "admin.redirects.log_caption",
+      "text": "Addresses that returned 404"
+    },
+    {
+      "id": "admin.redirects.log_delete_confirm",
+      "text": "The entry for {path} is deleted from the log. It returns if the address is requested again."
+    },
+    {
+      "id": "admin.redirects.log_delete_entry",
+      "text": "Delete entry"
+    },
+    {
+      "id": "admin.redirects.log_delete_fail",
+      "text": "The entry could not be deleted."
+    },
+    {
+      "id": "admin.redirects.log_delete_message",
+      "text": "It returns if the address is requested again."
+    },
+    {
+      "id": "admin.redirects.log_delete_title",
+      "text": "Delete this entry from the 404 log?"
+    },
+    {
+      "id": "admin.redirects.log_empty",
+      "text": "No missing pages logged"
+    },
+    {
+      "id": "admin.redirects.log_empty_body",
+      "text": "Addresses visitors asked for that did not exist show up here."
+    },
+    {
+      "id": "admin.redirects.log_entry_deleted",
+      "text": "Entry deleted."
+    },
+    {
+      "id": "admin.redirects.log_entry_ignored",
+      "text": "Entry ignored."
+    },
+    {
+      "id": "admin.redirects.log_entry_missing",
+      "text": "That entry does not exist."
+    },
+    {
+      "id": "admin.redirects.log_has_redirect",
+      "text": "Has a redirect"
+    },
+    {
+      "id": "admin.redirects.log_ignore",
+      "text": "Ignore"
+    },
+    {
+      "id": "admin.redirects.log_ignore_fail",
+      "text": "The entry could not be ignored."
+    },
+    {
+      "id": "admin.redirects.log_ignored",
+      "text": "Ignored"
+    },
+    {
+      "id": "admin.redirects.log_last_seen",
+      "text": "Last seen"
+    },
+    {
+      "id": "admin.redirects.log_last_visitor",
+      "text": "Last visitor"
+    },
+    {
+      "id": "admin.redirects.log_load_fail",
+      "text": "The 404 log could not be loaded."
+    },
+    {
+      "id": "admin.redirects.log_open",
+      "text": "Open"
+    },
+    {
+      "id": "admin.redirects.log_people",
+      "text": "People"
+    },
+    {
+      "id": "admin.redirects.log_person",
+      "text": "Person"
+    },
+    {
+      "id": "admin.redirects.log_search",
+      "text": "Search the 404 log"
+    },
+    {
+      "id": "admin.redirects.log_show",
+      "text": "Show"
+    },
+    {
+      "id": "admin.redirects.log_top_desc",
+      "text": "Select an address to create a redirect for it."
+    },
+    {
+      "id": "admin.redirects.log_top_label",
+      "text": "Most requested missing pages. Select an address to create a redirect for it"
+    },
+    {
+      "id": "admin.redirects.log_top_name",
+      "text": "Address (select to create a redirect)"
+    },
+    {
+      "id": "admin.redirects.log_top_title",
+      "text": "Most requested missing pages"
     },
     {
       "id": "admin.redirects.new_redirect",
@@ -15294,6 +15617,38 @@
     {
       "id": "admin.redirects.search",
       "text": "Search redirects"
+    },
+    {
+      "id": "admin.redirects.skip_action",
+      "text": "Not a redirect type. Use 301, 302, 307 or 308"
+    },
+    {
+      "id": "admin.redirects.skip_duplicate",
+      "text": "Duplicate source in this file"
+    },
+    {
+      "id": "admin.redirects.skip_match",
+      "text": "Only rules for every visitor can be imported"
+    },
+    {
+      "id": "admin.redirects.skip_other",
+      "text": "Cannot be imported"
+    },
+    {
+      "id": "admin.redirects.skip_query",
+      "text": "Leave out ? and what follows in From"
+    },
+    {
+      "id": "admin.redirects.skip_regex",
+      "text": "Regular expression rules cannot be imported"
+    },
+    {
+      "id": "admin.redirects.skip_self",
+      "text": "Points to itself"
+    },
+    {
+      "id": "admin.redirects.skip_shape",
+      "text": "Could not read this line. Use from,to,code"
     },
     {
       "id": "admin.redirects.source_exists",

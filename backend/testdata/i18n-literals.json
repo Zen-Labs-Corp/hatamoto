@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 368,
+      "total": 366,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -63,7 +63,6 @@
         "profile.go": 3,
         "profile_overview.go": 2,
         "public_api_settings.go": 2,
-        "redirects.go": 2,
         "review_actions.go": 3,
         "review_settings.go": 2,
         "run_progress.go": 2,
@@ -168,12 +167,6 @@
       "files": {
         "base.html": 1,
         "shell.html": 2
-      }
-    },
-    "web/admin/pages": {
-      "total": 7,
-      "files": {
-        "bulkdelete.html": 7
       }
     },
     "web/admin/pages/analytics": {
@@ -322,12 +315,10 @@
       }
     },
     "web/admin/pages/redirects": {
-      "total": 34,
+      "total": 20,
       "files": {
         "explain.html": 18,
-        "import.html": 7,
-        "list.html": 6,
-        "notfound.html": 3
+        "list.html": 2
       }
     },
     "web/admin/pages/schemas": {
@@ -468,7 +459,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 360,
+      "total": 354,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -482,7 +473,6 @@
         "form-invite.html": 7,
         "form-locale.html": 12,
         "form-person.html": 2,
-        "form-redirect-import.html": 6,
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,
         "form-webhook.html": 20,

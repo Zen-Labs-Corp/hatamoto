@@ -213,14 +213,14 @@ func TestRedirectImportRefusals(t *testing.T) {
 		rec  *httptest.ResponseRecorder
 		want string
 	}{
-		{"paste over 1 MiB", g.do("POST", preview, "owner-token", url.Values{"rows": {big}}, nil), redirectsImportRefused},
-		{"file over 1 MiB", postImport(g, preview, "owner-token", nil, importPart{"file", "secretname.csv", big}), redirectsImportRefused},
-		{"confirm over 1 MiB", g.do("POST", confirm, "owner-token", url.Values{"rows": {big}}, nil), redirectsImportRefused},
-		{"5001 rules", g.do("POST", preview, "owner-token", url.Values{"rows": {many.String()}}, nil), redirectsImportTooMany},
-		{"not a redirects csv", g.do("POST", preview, "owner-token", url.Values{"rows": {"foo,bar\n1,2\n"}}, nil), redirectsImportRefused},
-		{"two files", postImport(g, preview, "owner-token", nil, importPart{"file", "a.csv", "/a,/b"}, importPart{"file", "b.csv", "/c,/d"}), redirectsImportOneFile},
-		{"nothing given", g.do("POST", preview, "owner-token", url.Values{"rows": {"  "}}, nil), redirectsImportEmpty},
-		{"invalid UTF-8 file", postImport(g, preview, "owner-token", nil, importPart{"file", "x.csv", "/a,/b\xff\xfe"}), redirectsImportRefused},
+		{"paste over 1 MiB", g.do("POST", preview, "owner-token", url.Values{"rows": {big}}, nil), adminEnglish().T(msgRedirImportRefused)},
+		{"file over 1 MiB", postImport(g, preview, "owner-token", nil, importPart{"file", "secretname.csv", big}), adminEnglish().T(msgRedirImportRefused)},
+		{"confirm over 1 MiB", g.do("POST", confirm, "owner-token", url.Values{"rows": {big}}, nil), adminEnglish().T(msgRedirImportRefused)},
+		{"5001 rules", g.do("POST", preview, "owner-token", url.Values{"rows": {many.String()}}, nil), adminEnglish().T(msgRedirImportTooMany)},
+		{"not a redirects csv", g.do("POST", preview, "owner-token", url.Values{"rows": {"foo,bar\n1,2\n"}}, nil), adminEnglish().T(msgRedirImportRefused)},
+		{"two files", postImport(g, preview, "owner-token", nil, importPart{"file", "a.csv", "/a,/b"}, importPart{"file", "b.csv", "/c,/d"}), adminEnglish().T(msgRedirImportOneFile)},
+		{"nothing given", g.do("POST", preview, "owner-token", url.Values{"rows": {"  "}}, nil), adminEnglish().T(msgRedirImportEmpty)},
+		{"invalid UTF-8 file", postImport(g, preview, "owner-token", nil, importPart{"file", "x.csv", "/a,/b\xff\xfe"}), adminEnglish().T(msgRedirImportRefused)},
 	}
 	for _, tc := range cases {
 		body := tc.rec.Body.String()
@@ -270,14 +270,14 @@ func TestRedirectImportRefusals(t *testing.T) {
 }
 
 func TestPlanRedirectImportCapsSkippedRows(t *testing.T) {
-	rows, more, refusal := planRedirectImport("/a,/b\n"+strings.Repeat("junk\n", 20000), "example.test")
+	rows, more, refusal := planRedirectImport(adminEnglish(), "/a,/b\n"+strings.Repeat("junk\n", 20000), "example.test")
 	if refusal != "" {
 		t.Fatalf("refusal = %q", refusal)
 	}
 	if len(rows) != 1+wpimport.MaxRedirectFailures || more != 20000-wpimport.MaxRedirectFailures {
 		t.Errorf("rows %d, more %d", len(rows), more)
 	}
-	if got := andMore(more); !strings.Contains(got, "And 19500 more") {
+	if got := andMore(adminEnglish(), more); !strings.Contains(got, "And 19500 more") {
 		t.Errorf("andMore = %q", got)
 	}
 }
