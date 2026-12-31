@@ -1,5 +1,5 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title "Redirect") "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title "Redirect") "CSRF" $.CSRF "Actions" .Actions}}
 {{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{if .New}}{{adminPath}}/settings/redirects{{else}}{{adminPath}}/settings/redirects/{{.ID}}/edit{{end}}" class="hm-cardform">
 {{template "hm/csrf" $}}{{if $.Branch}}{{template "hm/branchitem" ($.Branch.Token "redirect" .ID)}}{{end}}

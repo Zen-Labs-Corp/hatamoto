@@ -486,6 +486,9 @@ func (a *Admin) renderMenuForm(w http.ResponseWriter, r *http.Request, status in
 	f.StyleItems = pickerItems(f.Decl.Styles)
 	f.ColorItems = pickerItems(f.Decl.Colors)
 	f.Actions = []ui.Button{{Label: "Keyboard shortcuts", Icon: "help", Attrs: map[string]string{"data-hm-open": "menu-shortcuts", "data-hm-editor-only": "", "hidden": ""}}}
+	if b := a.historyButton(r.Context(), "menus", f.ID); b != nil && !f.New {
+		f.Actions = append(f.Actions, *b)
+	}
 	f.Summary = nil
 	if m := f.Errors["name"]; m != "" {
 		f.Summary = append(f.Summary, ui.FieldError{ID: "name", Label: "Name", Message: m})
