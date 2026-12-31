@@ -11,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/analytics"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // submissionsTabData is the Submissions tab of the form designer: the stat
@@ -38,7 +39,8 @@ type submissionDrawer struct {
 	Webhooks                      string // names of the webhooks that fire, owner only
 	PrevURL, NextURL              string
 	ShowWebhooks                  bool
-	CanForward                    bool // the server can send mail: the menu offers Forward by email
+	CanForward                    bool           // the server can send mail: the menu offers Forward by email
+	L                             i18n.Localizer // the language of the drawer's words (zero: English); the partial reads it through tr
 }
 
 // drawerAnswer is one answer of the drawer; DownloadURL is set for an uploaded
@@ -47,17 +49,14 @@ type drawerAnswer struct{ Label, Value, DownloadURL, LinkNote string }
 
 // fileLinkNote words a file's plugin link counts: "" when both are 0, else
 // "Linked by a plugin 2 times, downloaded 1 time by link".
-func fileLinkNote(c FileLinkCounts) string {
+func fileLinkNote(l i18n.Localizer, c FileLinkCounts) string {
 	if c.Links <= 0 && c.Downloads <= 0 {
 		return ""
 	}
 	times := func(n int) string {
-		if n == 1 {
-			return "1 time"
-		}
-		return strconv.Itoa(n) + " times"
+		return l.Plural(msgFormsTimes, n, i18n.A("n", strconv.Itoa(n)))
 	}
-	return "Linked by a plugin " + times(c.Links) + ", downloaded " + times(c.Downloads) + " by link"
+	return l.T(msgFormsLinkNote, i18n.A("links", times(c.Links)), i18n.A("downloads", times(c.Downloads)))
 }
 
 // drawerDetail is one row of the drawer's Details card. Exact is the full
@@ -65,9 +64,35 @@ func fileLinkNote(c FileLinkCounts) string {
 // the same instant for the <time datetime> attribute.
 type drawerDetail struct{ Label, Value, Exact, Stamp string }
 
-const (
-	notRecorded  = "Not recorded"
-	notAvailable = "Not available"
+// Admin text of the Submissions tab's cards, table and drawer.
+var (
+	msgFormsLinkNote   = i18n.AM("admin.forms.link_note", "Linked by a plugin {links}, downloaded {downloads} by link")
+	msgFormsTimes      = i18n.AP("admin.forms.times", "{n} times", "one", "{n} time")
+	msgFormsPageVisits = i18n.AP("admin.forms.page_visits", "{n} page visits", "one", "{n} page visit")
+
+	msgFormsNotRecorded    = i18n.AM("admin.forms.not_recorded", "Not recorded")
+	msgFormsNotAvailable   = i18n.AM("admin.forms.not_available", "Not available")
+	msgFormsStatConversion = i18n.AM("admin.forms.stat_conversion", "Conversion")
+	msgFormsLast30Days     = i18n.AM("admin.forms.last_30_days", "Last 30 days")
+	msgFormsAnonymous      = i18n.AM("admin.forms.anonymous", "Anonymous")
+	msgFormsColEmail       = i18n.AM("admin.forms.col_email", "Email")
+
+	msgFormsDetailReceived = i18n.AM("admin.forms.detail_received", "Received")
+	msgFormsDetailPage     = i18n.AM("admin.forms.detail_page", "Page")
+	msgFormsDetailReferrer = i18n.AM("admin.forms.detail_referrer", "Referrer")
+	msgFormsDetailDevice   = i18n.AM("admin.forms.detail_device", "Device")
+	msgFormsDetailConsent  = i18n.AM("admin.forms.detail_consent", "Consent")
+	msgFormsDetailLocation = i18n.AM("admin.forms.detail_location", "Location")
+	msgFormsDetailNotify   = i18n.AM("admin.forms.detail_notify", "Notifications go to")
+	msgFormsNotifySite     = i18n.AM("admin.forms.notify_site", "the site address")
+
+	msgFormsConsentVersion     = i18n.AM("admin.forms.consent_version", "{label}, version {version}")
+	msgFormsConsentLinkVersion = i18n.AM("admin.forms.consent_link_version", "{label} ({link}), version {version}")
+
+	msgFormsDeviceTablet  = i18n.AM("admin.forms.device_tablet", "tablet")
+	msgFormsDeviceMobile  = i18n.AM("admin.forms.device_mobile", "mobile")
+	msgFormsDeviceDesktop = i18n.AM("admin.forms.device_desktop", "desktop")
+	msgFormsDeviceOther   = i18n.AM("admin.forms.device_other", "other")
 )
 
 // relTime words how long ago t was, relative to now: "just now", "7h ago",
@@ -122,7 +147,8 @@ func pagePath(raw string) string {
 // formConversion is the Conversion card: submissions from the form's pages
 // over the visits those pages had. Visits are page visits, not form views.
 func (a *Admin) formConversion(ctx context.Context, f *form.Form, subs []*form.FormSubmission, from, to time.Time) ui.Stat {
-	st := ui.Stat{Label: "Conversion", Value: notAvailable}
+	l := a.ctxLocalizer(ctx)
+	st := ui.Stat{Label: l.T(msgFormsStatConversion), Value: l.T(msgFormsNotAvailable)}
 	if a.deps.Growth.Traffic == nil {
 		return st
 	}
@@ -152,12 +178,13 @@ func (a *Admin) formConversion(ctx context.Context, f *form.Form, subs []*form.F
 		}
 	}
 	st.Value = strconv.FormatFloat(float64(n)/float64(visits)*100, 'f', 1, 64) + "%"
-	st.Note = fmtNum(visits) + " page " + plural(int(visits), "visit", "visits")
+	st.Note = l.Plural(msgFormsPageVisits, int(visits), i18n.A("n", fmtNum(visits)))
 	return st
 }
 
 // submissionsTabOverview builds the four stat cards and the 30-day tracker.
 func (a *Admin) submissionsTabOverview(ctx context.Context, fs FormStore, f *form.Form) ([]ui.Stat, ui.Tracker, error) {
+	l := a.ctxLocalizer(ctx)
 	_, tracker, err := a.submissionOverview(ctx, fs, f)
 	if err != nil {
 		return nil, ui.Tracker{}, err
@@ -187,21 +214,21 @@ func (a *Admin) submissionsTabOverview(ctx context.Context, fs FormStore, f *for
 	if err != nil {
 		return nil, ui.Tracker{}, err
 	}
-	subsStat := ui.Stat{Label: "Submissions", Value: fmtNum(int64(len(inCur))), Note: "Last 30 days"}
+	subsStat := ui.Stat{Label: l.T(msgFormsSubmissions), Value: fmtNum(int64(len(inCur))), Note: l.T(msgFormsLast30Days)}
 	if !capped {
 		subsStat.Change = ui.StatChangeOf(int64(len(inCur)), int64(len(inPrev)), fmtNum)
 	}
 	return []ui.Stat{
 		subsStat,
-		{Label: "Unread", Value: fmtNum(int64(unread))},
+		{Label: l.T(msgFormsUnread), Value: fmtNum(int64(unread))},
 		a.formConversion(ctx, f, inCur, cur, now),
-		{Label: "Spam", Value: fmtNum(int64(spamCur)), Note: "Last 30 days"},
+		{Label: l.T(msgFormsSpam), Value: fmtNum(int64(spamCur)), Note: l.T(msgFormsLast30Days)},
 	}, tracker, nil
 }
 
 // submissionFrom is who sent a submission: the first text answer, else the
 // email address, else "Anonymous".
-func submissionFrom(f *form.Form, s *form.FormSubmission) string {
+func submissionFrom(l i18n.Localizer, f *form.Form, s *form.FormSubmission) string {
 	for _, ff := range f.Fields {
 		if ff.Type == form.FieldTypeText {
 			if v := strings.TrimSpace(formatAnswer(s.Data[ff.Name])); v != "" {
@@ -212,7 +239,7 @@ func submissionFrom(f *form.Form, s *form.FormSubmission) string {
 	if e := submissionEmail(f, s); e != "" {
 		return e
 	}
-	return "Anonymous"
+	return l.T(msgFormsAnonymous)
 }
 
 // submissionCompany is the first filled answer of a text field named or
@@ -248,12 +275,12 @@ func submissionEmail(f *form.Form, s *form.FormSubmission) string {
 
 // submissionsTabColumns are the table columns: From, Email, up to two choice
 // fields, Page, Received.
-func submissionsTabColumns(f *form.Form) []ui.Col {
-	cols := []ui.Col{{Key: "from", Label: "From", Role: "title"}, {Key: "email", Label: "Email"}}
+func submissionsTabColumns(l i18n.Localizer, f *form.Form) []ui.Col {
+	cols := []ui.Col{{Key: "from", Label: l.T(msgFormsColFrom), Role: "title"}, {Key: "email", Label: l.T(msgFormsColEmail)}}
 	for _, ff := range choiceColumns(f) {
 		cols = append(cols, ui.Col{Key: "f_" + ff.Name, Label: ff.Label})
 	}
-	return append(cols, ui.Col{Key: "page", Label: "Page"}, ui.Col{Key: "received", Label: "Received"})
+	return append(cols, ui.Col{Key: "page", Label: l.T(msgFormsShareColPage)}, ui.Col{Key: "received", Label: l.T(msgFormsColReceived)})
 }
 
 // submissionDrawerID is the swap target of the row links: the id the submissions
@@ -263,8 +290,8 @@ const submissionDrawerID = "hm-ss-drawer"
 // submissionsTabRow is one table row; openURL opens the submission's drawer.
 // The Received cell shows the relative time and the exact one (in the site's
 // time zone) as its title.
-func submissionsTabRow(f *form.Form, s *form.FormSubmission, now time.Time, loc *time.Location, openURL string) ui.Row {
-	from := submissionFrom(f, s)
+func submissionsTabRow(l i18n.Localizer, f *form.Form, s *form.FormSubmission, now time.Time, loc *time.Location, openURL string) ui.Row {
+	from := submissionFrom(l, f, s)
 	cells := []ui.Cell{{Text: from, Link: openURL, LinkAttrs: map[string]string{
 		"data-hm-ss-open": "",
 		"hx-get":          openURL,
@@ -275,18 +302,18 @@ func submissionsTabRow(f *form.Form, s *form.FormSubmission, now time.Time, loc 
 	}, Sub: submissionCompany(f, s)}, {Text: submissionEmail(f, s), Clip: true}}
 	class := "hm-ss__row"
 	if s.Status == form.SubmissionStatusNew {
-		cells[0].Tag = &ui.Badge{Label: "New", Kind: "info"}
+		cells[0].Tag = &ui.Badge{Label: l.T(msgFormsNewBadge), Kind: "info"}
 		class += " hm-ss__row--unread"
 	}
 	if s.Status == form.SubmissionStatusSpam {
 		class += " hm-ss__row--spam"
 	}
 	for _, ff := range choiceColumns(f) {
-		cells = append(cells, ui.Cell{Text: formatAnswer(s.Data[ff.Name])})
+		cells = append(cells, ui.Cell{Text: formatAnswerIn(l, s.Data[ff.Name])})
 	}
 	cells = append(cells, ui.Cell{Text: pagePath(s.Metadata.PageURL), Mono: true, Clip: true}, ui.Cell{Text: relTime(now, s.CreatedAt), Title: fmtDateTime(s.CreatedAt.In(loc)), Nowrap: true})
 	id := s.ID.String()
-	return ui.Row{ID: id, Label: "submission from " + from, Cells: cells, Class: class, Attrs: map[string]string{"data-hm-ss-row": "", "data-hm-ss-id": id}}
+	return ui.Row{ID: id, Label: l.T(msgFormsRowFrom, i18n.A("name", from)), Cells: cells, Class: class, Attrs: map[string]string{"data-hm-ss-row": "", "data-hm-ss-id": id}}
 }
 
 // buildSubmissionDrawer lays one submission out for the drawer. Answers follow
@@ -296,8 +323,8 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 	loc := a.siteLocation(ctx)
 	l := a.ctxLocalizer(ctx)
 	d := &submissionDrawer{
-		ID: s.ID.String(), Title: submissionFrom(f, s), Subtitle: relTime(now, s.CreatedAt),
-		Status: s.Status, CSRF: csrf,
+		ID: s.ID.String(), Title: submissionFrom(l, f, s), Subtitle: relTime(now, s.CreatedAt),
+		Status: s.Status, CSRF: csrf, L: l,
 	}
 	if e := submissionEmail(f, s); e != "" {
 		d.ReplyURL = "mailto:" + e
@@ -321,7 +348,7 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 			ans := drawerAnswer{Label: ff.Label, Value: formatAnswerIn(l, v)}
 			if _, isFile := form.StoredFileRef(v); isFile {
 				ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(ff.Name))
-				ans.LinkNote = fileLinkNote(linkCounts[ff.Name])
+				ans.LinkNote = fileLinkNote(l, linkCounts[ff.Name])
 			}
 			d.Answers = append(d.Answers, ans)
 		}
@@ -337,22 +364,22 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		ans := drawerAnswer{Label: k, Value: formatAnswerIn(l, s.Data[k])}
 		if _, isFile := form.StoredFileRef(s.Data[k]); isFile {
 			ans.DownloadURL = a.submissionFileURL(d.ID, url.PathEscape(k))
-			ans.LinkNote = fileLinkNote(linkCounts[k])
+			ans.LinkNote = fileLinkNote(l, linkCounts[k])
 		}
 		d.Answers = append(d.Answers, ans)
 	}
-	d.Details = []drawerDetail{{Label: "Received", Value: relTime(now, s.CreatedAt), Exact: fmtDateTime(s.CreatedAt.In(loc)), Stamp: s.CreatedAt.UTC().Format(time.RFC3339)}}
+	d.Details = []drawerDetail{{Label: l.T(msgFormsDetailReceived), Value: relTime(now, s.CreatedAt), Exact: fmtDateTime(s.CreatedAt.In(loc)), Stamp: s.CreatedAt.UTC().Format(time.RFC3339)}}
 	if p := pagePath(s.Metadata.PageURL); p != "" {
-		d.Details = append(d.Details, drawerDetail{Label: "Page", Value: p})
+		d.Details = append(d.Details, drawerDetail{Label: l.T(msgFormsDetailPage), Value: p})
 	}
 	if s.Metadata.Referrer != "" {
-		d.Details = append(d.Details, drawerDetail{Label: "Referrer", Value: s.Metadata.Referrer})
+		d.Details = append(d.Details, drawerDetail{Label: l.T(msgFormsDetailReferrer), Value: s.Metadata.Referrer})
 	}
 	if s.Metadata.UserAgent != "" {
-		d.Details = append(d.Details, drawerDetail{Label: "Device", Value: analytics.DeviceClass(s.Metadata.UserAgent)})
+		d.Details = append(d.Details, drawerDetail{Label: l.T(msgFormsDetailDevice), Value: deviceWord(l, analytics.DeviceClass(s.Metadata.UserAgent))})
 	}
 	for _, c := range s.Metadata.Consent {
-		d.Details = append(d.Details, drawerDetail{Label: "Consent", Value: consentText(c)})
+		d.Details = append(d.Details, drawerDetail{Label: l.T(msgFormsDetailConsent), Value: consentText(l, c)})
 	}
 	if s.Attribution != nil {
 		for _, t := range cameFrom(l, s.Attribution) {
@@ -360,27 +387,41 @@ func (a *Admin) buildSubmissionDrawer(ctx context.Context, f *form.Form, s *form
 		}
 	}
 	d.Details = append(d.Details,
-		drawerDetail{Label: "Location", Value: notRecorded},
-		drawerDetail{Label: "Notifications go to", Value: notifyRecipients(f)})
+		drawerDetail{Label: l.T(msgFormsDetailLocation), Value: l.T(msgFormsNotRecorded)},
+		drawerDetail{Label: l.T(msgFormsDetailNotify), Value: notifyRecipients(l, f)})
 	return d
 }
 
 // consentText words one stored consent record: the label as the visitor saw
 // it, the link when there was one, and the wording's version.
-func consentText(c form.ConsentRecord) string {
-	out := c.Label
+func consentText(l i18n.Localizer, c form.ConsentRecord) string {
 	if c.Link != "" {
-		out += " (" + c.Link + ")"
+		return l.T(msgFormsConsentLinkVersion, i18n.A("label", c.Label), i18n.A("link", c.Link), i18n.A("version", c.Version))
 	}
-	return out + ", version " + c.Version
+	return l.T(msgFormsConsentVersion, i18n.A("label", c.Label), i18n.A("version", c.Version))
+}
+
+// deviceWord words a device class; a class it does not know prints as it is.
+func deviceWord(l i18n.Localizer, class string) string {
+	switch class {
+	case "tablet":
+		return l.T(msgFormsDeviceTablet)
+	case "mobile":
+		return l.T(msgFormsDeviceMobile)
+	case "desktop":
+		return l.T(msgFormsDeviceDesktop)
+	case "other":
+		return l.T(msgFormsDeviceOther)
+	}
+	return class
 }
 
 // notifyRecipients is where the form's notification email goes.
-func notifyRecipients(f *form.Form) string {
+func notifyRecipients(l i18n.Localizer, f *form.Form) string {
 	if f.Settings.NotifyEmail != nil {
 		if e := strings.TrimSpace(*f.Settings.NotifyEmail); e != "" {
 			return e
 		}
 	}
-	return "the site address"
+	return l.T(msgFormsNotifySite)
 }

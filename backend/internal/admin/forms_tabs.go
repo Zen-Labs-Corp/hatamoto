@@ -245,7 +245,7 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 	now := analyticsNow()
 	t := ui.Table{
 		ID: "submissions", Caption: l.T(msgFormsSubsCaption, i18n.A("name", f.Name)), BaseURL: base, CSRF: csrfToken(ctx),
-		Columns: submissionsTabColumns(f),
+		Columns: submissionsTabColumns(l, f),
 		Bulk: []ui.BulkAction{{Label: l.T(msgFormsMarkRead), Action: bulk, Value: "read"}, {Label: l.T(msgFormsMarkSpam), Action: bulk, Value: "spam"},
 			{Label: l.T(msgCommonDelete), Action: bulk, Value: "delete", Danger: true}},
 		BulkURL: bulk,
@@ -259,7 +259,7 @@ func (a *Admin) renderSubmissionsTab(w http.ResponseWriter, r *http.Request, f *
 	loc := a.siteLocation(ctx)
 	for i, s := range subs {
 		ids[i] = s.ID.String()
-		row := submissionsTabRow(f, s, now, loc, a.tabURL(f.ID, q, status, page, ids[i]))
+		row := submissionsTabRow(l, f, s, now, loc, a.tabURL(f.ID, q, status, page, ids[i]))
 		if open != nil && s.ID == open.ID {
 			row.Attrs["aria-selected"] = "true"
 		}

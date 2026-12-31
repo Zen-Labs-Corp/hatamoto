@@ -4084,6 +4084,10 @@
       "text": "After someone sends it"
     },
     {
+      "id": "admin.forms.anonymous",
+      "text": "Anonymous"
+    },
+    {
       "id": "admin.forms.answer_no",
       "text": "No"
     },
@@ -4203,6 +4207,10 @@
       "text": "Clear filters"
     },
     {
+      "id": "admin.forms.col_email",
+      "text": "Email"
+    },
+    {
       "id": "admin.forms.col_fields",
       "text": "Fields"
     },
@@ -4245,6 +4253,14 @@
     {
       "id": "admin.forms.confirm_title",
       "text": "Confirmation to the visitor"
+    },
+    {
+      "id": "admin.forms.consent_link_version",
+      "text": "{label} ({link}), version {version}"
+    },
+    {
+      "id": "admin.forms.consent_version",
+      "text": "{label}, version {version}"
     },
     {
       "id": "admin.forms.counted_from",
@@ -4357,6 +4373,50 @@
     {
       "id": "admin.forms.desktop",
       "text": "Desktop"
+    },
+    {
+      "id": "admin.forms.detail_consent",
+      "text": "Consent"
+    },
+    {
+      "id": "admin.forms.detail_device",
+      "text": "Device"
+    },
+    {
+      "id": "admin.forms.detail_location",
+      "text": "Location"
+    },
+    {
+      "id": "admin.forms.detail_notify",
+      "text": "Notifications go to"
+    },
+    {
+      "id": "admin.forms.detail_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.forms.detail_received",
+      "text": "Received"
+    },
+    {
+      "id": "admin.forms.detail_referrer",
+      "text": "Referrer"
+    },
+    {
+      "id": "admin.forms.device_desktop",
+      "text": "desktop"
+    },
+    {
+      "id": "admin.forms.device_mobile",
+      "text": "mobile"
+    },
+    {
+      "id": "admin.forms.device_other",
+      "text": "other"
+    },
+    {
+      "id": "admin.forms.device_tablet",
+      "text": "tablet"
     },
     {
       "id": "admin.forms.dialog_desc",
@@ -4499,12 +4559,20 @@
       "text": "Last 14 days"
     },
     {
+      "id": "admin.forms.last_30_days",
+      "text": "Last 30 days"
+    },
+    {
       "id": "admin.forms.last_touch",
       "text": "Last touch"
     },
     {
       "id": "admin.forms.latest",
       "text": "Latest submissions, all forms"
+    },
+    {
+      "id": "admin.forms.link_note",
+      "text": "Linked by a plugin {links}, downloaded {downloads} by link"
     },
     {
       "id": "admin.forms.list_desc",
@@ -4598,6 +4666,10 @@
       "text": "Do not record IP addresses"
     },
     {
+      "id": "admin.forms.not_available",
+      "text": "Not available"
+    },
+    {
       "id": "admin.forms.not_found",
       "text": "Form not found"
     },
@@ -4610,12 +4682,20 @@
       "text": "Not placed"
     },
     {
+      "id": "admin.forms.not_recorded",
+      "text": "Not recorded"
+    },
+    {
       "id": "admin.forms.notify_add",
       "text": "Add a recipient"
     },
     {
       "id": "admin.forms.notify_hint",
       "text": "Enter or comma after each address. Empty uses the address in Settings {sep} Email."
+    },
+    {
+      "id": "admin.forms.notify_site",
+      "text": "the site address"
     },
     {
       "id": "admin.forms.notify_to",
@@ -4640,6 +4720,13 @@
     {
       "id": "admin.forms.page",
       "text": "Page"
+    },
+    {
+      "id": "admin.forms.page_visits",
+      "text": "{n} page visits",
+      "plural": {
+        "one": "{n} page visit"
+      }
     },
     {
       "id": "admin.forms.phone",
@@ -4922,6 +5009,10 @@
       "text": "Spam protection"
     },
     {
+      "id": "admin.forms.stat_conversion",
+      "text": "Conversion"
+    },
+    {
       "id": "admin.forms.status_active",
       "text": "Active"
     },
@@ -5075,6 +5166,13 @@
     {
       "id": "admin.forms.template_required",
       "text": "Choose one of the templates"
+    },
+    {
+      "id": "admin.forms.times",
+      "text": "{n} times",
+      "plural": {
+        "one": "{n} time"
+      }
     },
     {
       "id": "admin.forms.title",

@@ -328,7 +328,7 @@ func (a *Admin) latestTable(l i18n.Localizer, rows []latestRow, now time.Time, l
 	}
 	for _, r := range rows {
 		id := r.sub.ID.String()
-		from := submissionFrom(r.form, r.sub)
+		from := submissionFrom(l, r.form, r.sub)
 		sub := submissionEmail(r.form, r.sub)
 		if sub == from {
 			sub = ""

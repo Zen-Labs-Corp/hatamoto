@@ -128,7 +128,7 @@ func TestFormsListFollowsUserLanguage(t *testing.T) {
 	if got, want := d.Stats[0].Note, pl.T(msgFormsCountedFrom, i18n.A("n", fmtNum(submissionTrackerCap))); got != want {
 		t.Errorf("capped note %q, want %q", got, want)
 	}
-	if got, want := d.Latest.Rows[0].Label, pl.T(msgFormsRowFrom, i18n.A("name", "Anonymous")); got != want {
+	if got, want := d.Latest.Rows[0].Label, pl.T(msgFormsRowFrom, i18n.A("name", pl.T(msgFormsAnonymous))); got != want {
 		t.Errorf("latest row label %q, want %q", got, want)
 	}
 	if got := d.Table.Columns[1].Label; got != P("Status") {
