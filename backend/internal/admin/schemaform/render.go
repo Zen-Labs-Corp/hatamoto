@@ -159,12 +159,13 @@ var (
 	tplErr  error
 )
 
-var english = i18n.NewResolver(i18n.Admin(), nil).For("en")
+// english is built on first use: building it reads the whole admin catalog.
+var english = sync.OnceValue(func() i18n.Localizer { return i18n.NewResolver(i18n.Admin(), nil).For("en") })
 
 // loc is l, or English when l is zero.
 func loc(l i18n.Localizer) i18n.Localizer {
 	if l.IsZero() {
-		return english
+		return english()
 	}
 	return l
 }
@@ -191,7 +192,7 @@ func templates() (*template.Template, error) {
 			"add1": func(i int) int { return i + 1 },
 			"tr":   func(l i18n.Localizer, id string, args ...any) string { return i18n.TemplateText(loc(l), id, args...) },
 			"trText": func(l i18n.Localizer, id string) any {
-				return trustedEnglish(loc(l).T(id), english.T(id))
+				return trustedEnglish(loc(l).T(id), english().T(id))
 			},
 		}).ParseFS(sub, "*.html")
 	})
