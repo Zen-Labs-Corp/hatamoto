@@ -11,6 +11,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
+	"hatamoto.dev/core/internal/user"
 )
 
 // The no-JS page outline reads its text in the user's language.
@@ -182,5 +183,35 @@ func TestOutlineFollowsUserLanguage(t *testing.T) {
 		f.Set("name", strings.Repeat("x", 256))
 		rec := r.post(f, "save")
 		wantAt(t, rec.Body.String(), `class="hm-formerrors__title">`, "There is a problem with this form", "<")
+	})
+	// The Publish and Send-for-review buttons and the hidden text of the review-off placeholder.
+	t.Run("publish and review buttons", func(t *testing.T) {
+		t.Parallel()
+		outline := func(c *contentRig, tok string, e *entity.Entity) string {
+			return c.do("GET", "/admin/entities/"+e.ID.String()+"/edit?outline=1", tok, nil, nil).Body.String()
+		}
+
+		c, users := newRolesRig(t)
+		pseudoDefault(t, c.rig)
+		owner := builderRulesPage(c, users[user.RoleAuthor], entity.StatusDraft)
+		body := outline(c, "owner-token", owner)
+		wantAt(t, body, ">", "Publish", "<")
+		if strings.Contains(body, ">Publish<") {
+			t.Error("English Publish left in the outline")
+		}
+
+		contrib := users[user.RoleContributor]
+		body = outline(c, c.freshToken(contrib.ID), builderRulesPage(c, contrib, entity.StatusDraft))
+		wantAt(t, body, ">", "Send for review", "<")
+		wantAt(t, body, `id="bo-review-why">`, "Review is off. An editor or reviewer publishes this draft.", "<")
+
+		rc, rusers, _ := newReviewEditorRig(t, &fakeReviewFlow{held: true})
+		pseudoDefault(t, rc.rig)
+		author := rusers[user.RoleAuthor]
+		body = outline(rc, rc.freshToken(author.ID), builderRulesPage(rc, author, entity.StatusDraft))
+		wantAt(t, body, ">", "Send for review", "<")
+		if strings.Contains(body, ">Send for review<") {
+			t.Error("English Send for review left in the outline")
+		}
 	})
 }
