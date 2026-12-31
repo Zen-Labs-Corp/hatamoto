@@ -124,12 +124,18 @@ func TestBlogRecoveryAgainstPostgres(t *testing.T) {
 		t.Error("a refused update deleted the copy")
 	}
 
-	// Deleting the entity cascades.
+	// Moving the entity to Trash keeps the copies, so a restore brings them back; a purge cascades.
 	if err := p.ents.DeleteEntity(ctx, id); err != nil {
 		t.Fatal(err)
 	}
+	if rows := p.recoveryRows(id); len(rows) != 2 {
+		t.Errorf("rows after the move to Trash = %v, want both copies kept", rows)
+	}
+	if err := p.ents.PurgeEntity(ctx, id); err != nil {
+		t.Fatal(err)
+	}
 	if rows := p.recoveryRows(id); len(rows) != 0 {
-		t.Errorf("rows after entity delete = %v", rows)
+		t.Errorf("rows after purge = %v", rows)
 	}
 }
 

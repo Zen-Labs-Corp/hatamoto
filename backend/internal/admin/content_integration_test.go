@@ -327,15 +327,15 @@ func TestContentScreensAgainstPostgres(t *testing.T) {
 		t.Error("published filter after bulk")
 	}
 	rec = p.post("/admin/entities/bulk", url.Values{"action": {"delete"}, "id": {mango.String()}})
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Delete 1 entity?") {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Move 1 entry to Trash?") {
 		t.Fatalf("delete asks first: %d", rec.Code)
 	}
 	if _, err := p.ents.GetEntity(ctx, mango); err != nil {
-		t.Fatal("deleted before confirming")
+		t.Fatal("trashed before confirming")
 	}
 	rec = p.post("/admin/entities/bulk", url.Values{"action": {"delete"}, "confirmed": {"1"}, "id": {mango.String()}})
 	if _, err := p.ents.GetEntity(ctx, mango); err == nil || rec.Code != 303 {
-		t.Errorf("confirmed bulk delete: %d %v", rec.Code, err)
+		t.Errorf("confirmed bulk move to Trash: %d %v", rec.Code, err)
 	}
 
 	// --- edit, versions, compare, restore ---------------------------------------------
@@ -433,8 +433,15 @@ func TestContentScreensAgainstPostgres(t *testing.T) {
 	if rec := p.post("/admin/media/"+m.ID.String()+"/delete", nil); rec.Code != 303 {
 		t.Errorf("delete media: %d", rec.Code)
 	}
+	// Delete moves the file to Trash: the bytes stay until the purge.
+	if _, err := os.Stat(filepath.Join(p.uploads, m.StoragePath)); err != nil {
+		t.Errorf("file gone after a move to Trash: %v", err)
+	}
+	if err := p.media.Purge(ctx, m.ID); err != nil {
+		t.Fatalf("purge media: %v", err)
+	}
 	if _, err := os.Stat(filepath.Join(p.uploads, m.StoragePath)); !os.IsNotExist(err) {
-		t.Errorf("file still on disk after delete: %v", err)
+		t.Errorf("file still on disk after purge: %v", err)
 	}
 }
 
