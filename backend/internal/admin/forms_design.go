@@ -12,8 +12,16 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/webhook"
+)
+
+// Admin text of the form designer frame.
+var (
+	msgFormsTabBuild    = i18n.AM("admin.forms.tab_build", "Build")
+	msgFormsTabSettings = i18n.AM("admin.forms.tab_settings", "Settings")
+	msgFormsDesignTitle = i18n.AM("admin.forms.design_title", "Design form: {name}")
 )
 
 // formDesignTypeGroup is the palette group of a field type, in the designer's order.
@@ -54,6 +62,7 @@ type formDesignData struct {
 // formDesignTabs is the tab strip across the designer. active is "build",
 // "settings", "submissions" or "share".
 func (a *Admin) formDesignTabs(ctx context.Context, id, active string) []ui.Tab {
+	l := a.ctxLocalizer(ctx)
 	base := a.adminPath + "/forms/design/" + id
 	var count int // unread submissions
 	if fid, err := uuid.Parse(id); err == nil && a.deps.Growth.Forms != nil {
@@ -63,20 +72,20 @@ func (a *Admin) formDesignTabs(ctx context.Context, id, active string) []ui.Tab 
 		}
 	}
 	return []ui.Tab{
-		{Label: "Build", Icon: "file-text", Href: base, Active: active == "build"},
-		{Label: "Settings", Icon: "settings", Href: base + "/settings", Active: active == "settings"},
-		{Label: "Submissions", Icon: "inbox", Count: count, Href: base + "/submissions", Active: active == "submissions"},
-		{Label: "Share and embed", Icon: "code", Href: base + "/share", Active: active == "share"},
+		{Label: l.T(msgFormsTabBuild), Icon: "file-text", Href: base, Active: active == "build"},
+		{Label: l.T(msgFormsTabSettings), Icon: "settings", Href: base + "/settings", Active: active == "settings"},
+		{Label: l.T(msgFormsSubmissions), Icon: "inbox", Count: count, Href: base + "/submissions", Active: active == "submissions"},
+		{Label: l.T(msgFormsShareEmbed), Icon: "code", Href: base + "/share", Active: active == "share"},
 	}
 }
 
 // formStatusPills are the status choices in the editor bar: short, since the
 // bar shows the chosen one as a pill. The values are the form statuses.
-func formStatusPills(selected string) []ui.Option {
+func formStatusPills(l i18n.Localizer, selected string) []ui.Option {
 	return []ui.Option{
-		{Value: form.StatusActive, Label: "Active", Selected: selected == form.StatusActive},
-		{Value: form.StatusInactive, Label: "Paused", Selected: selected == form.StatusInactive},
-		{Value: form.StatusArchived, Label: "Archived", Selected: selected == form.StatusArchived},
+		{Value: form.StatusActive, Label: l.T(msgFormsStatusActive), Selected: selected == form.StatusActive},
+		{Value: form.StatusInactive, Label: l.T(msgFormsStatusPaused), Selected: selected == form.StatusInactive},
+		{Value: form.StatusArchived, Label: l.T(msgFormsStatusArchived), Selected: selected == form.StatusArchived},
 	}
 }
 
@@ -97,15 +106,15 @@ func (a *Admin) handleFormDesign(w http.ResponseWriter, r *http.Request) {
 	boot, icons, err := a.formBoot(r.Context(), f, formModeBuild, a.can(r.Context(), authz.ActionFormSettingsManage), false)
 	if err != nil {
 		a.logger().Error("form designer boot failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsLoadFail)
 		return
 	}
 	id := f.ID.String()
-	v := a.NewView(w, r, "Design form: "+f.Name)
-	v.Crumbs = []Crumb{{Label: "Forms", Href: a.adminPath + "/forms"}, {Label: f.Name}}
+	v := a.newViewT(w, r, msgFormsDesignTitle, i18n.A("name", f.Name))
+	v.Crumbs = []Crumb{{Label: v.T(msgFormsTitle), Href: a.adminPath + "/forms"}, {Label: f.Name}}
 	v.Data = formDesignData{
 		ID: id, Name: f.Name, Slug: f.Slug, Status: f.Status,
-		Tabs: a.formDesignTabs(r.Context(), id, "build"), Statuses: formStatusPills(f.Status), Icons: icons, Boot: boot,
+		Tabs: a.formDesignTabs(r.Context(), id, "build"), Statuses: formStatusPills(v.localizer(), f.Status), Icons: icons, Boot: boot,
 	}
 	a.Render(w, r, http.StatusOK, "forms/design", v)
 }

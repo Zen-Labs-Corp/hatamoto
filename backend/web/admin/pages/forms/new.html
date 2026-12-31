@@ -1,18 +1,18 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "New form" "CSRF" $.CSRF}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.forms.new_form") "CSRF" $.CSRF "V" $}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{adminPath}}/forms" class="hm-cardform">
 {{template "hm/csrf" $}}
 {{template "hm/card-start" dict}}
 <div class="hm-stack">
-{{template "hm/radiocard" dict "Legend" "Template" "Name" "template" "ID" "template" "Cols" 2 "Items" .TemplateItems}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Name" "Value" .Name "Required" true "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "120" "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" "Identifier" "Value" .Slug "Help" "Used in the form's address. Leave empty to make it from the name." "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "description" "Name" "description" "Label" "Description" "Control" "textarea" "Rows" 3 "Value" .Description "Help" "Only shown here, to you." "Error" (index .Errors "description")}}
+{{template "hm/radiocard" dict "Legend" (tr $ "admin.forms.template") "Name" "template" "ID" "template" "Cols" 2 "Items" .TemplateItems}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.common.name") "Value" .Name "Required" true "V" $ "Error" (index .Errors "name") "Attrs" (attrmap "maxlength" "120" "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "slug" "Name" "slug" "Label" (tr $ "admin.forms.identifier") "Value" .Slug "Help" (tr $ "admin.forms.slug_help") "Error" (index .Errors "slug") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "description" "Name" "description" "Label" (tr $ "admin.common.description") "Control" "textarea" "Rows" 3 "Value" .Description "Help" (tr $ "admin.forms.desc_help") "Error" (index .Errors "description")}}
 </div>
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Cancel" "Href" (adminPath "forms")}}
-{{template "hm/button" dict "Label" "Create form" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Href" (adminPath "forms")}}
+{{template "hm/button" dict "Label" (tr $ "admin.forms.create_form") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 {{end}}{{end}}

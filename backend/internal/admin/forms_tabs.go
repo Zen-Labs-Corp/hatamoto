@@ -74,7 +74,7 @@ func (a *Admin) renderFormSettings(w http.ResponseWriter, r *http.Request, f *fo
 	d := formSettingsData{
 		formDesignData: formDesignData{
 			ID: id, Name: f.Name, Slug: f.Slug, Status: f.Status,
-			Tabs: a.formDesignTabs(r.Context(), id, "settings"), Statuses: formStatusPills(f.Status), Boot: boot,
+			Tabs: a.formDesignTabs(r.Context(), id, "settings"), Statuses: formStatusPills(a.requestLocalizer(r), f.Status), Boot: boot,
 		},
 		ReplyTo:      []ui.Option{{Value: "", Label: "The site address", Selected: f.Settings.NotifyReplyTo == ""}},
 		CaptchaAttrs: map[string]string{"data-hm-fs-when": "enable_captcha"}, CaptchaUnconfigured: a.captchaUnconfigured(r.Context()), SpamLink: owner, Owner: owner,

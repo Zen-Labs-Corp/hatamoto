@@ -1,25 +1,25 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/formsdesigner{{end}}
-{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Design {{.Name}}</h1>
+{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">{{tr $ "admin.forms.design_h1" "name" .Name}}</h1>
 {{template "hm/formseditorbar" .}}
-{{template "hm/tabs" (dict "Label" "Form sections" "Items" .Tabs)}}
-<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form designer needs JavaScript.{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
+{{template "hm/tabs" (dict "Label" (tr $ "admin.forms.sections") "Items" .Tabs "V" $)}}
+<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}{{tr $ "admin.forms.needs_js"}}{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
 <div class="hm-fd" data-hm-fd>
 <template data-hm-bs-badge>{{template "hm/badge" (dict "Label" "" "Mono" true)}}</template>
 <template data-hm-bs-chip>{{template "hm/badge" (dict "Label" "" "Plain" true)}}</template>
-<template data-hm-bs-act>{{template "hm/button" (dict "Label" "Action" "Size" "sm")}}</template>
-<template data-hm-bs-iconact>{{template "hm/button" (dict "AriaLabel" "Action" "IconOnly" true "Icon" "x" "Variant" "ghost" "Size" "sm")}}</template>
+<template data-hm-bs-act>{{template "hm/button" (dict "Label" (tr $ "admin.forms.action") "Size" "sm")}}</template>
+<template data-hm-bs-iconact>{{template "hm/button" (dict "AriaLabel" (tr $ "admin.forms.action") "IconOnly" true "Icon" "x" "Variant" "ghost" "Size" "sm")}}</template>
 <template data-hm-bs-warn>{{template "hm/callout-start" (dict "Kind" "warning" "Compact" true)}}{{template "hm/callout-end"}}</template>
 <template data-hm-bs-ico>{{range .Icons}}<span data-ico="{{.}}">{{icon .}}</span>{{end}}</template>
-<button type="button" class="hm-fd__add" aria-expanded="false" aria-controls="fd-add-sheet" data-hm-fd-addtoggle hidden data-hm-bs-js>{{icon "plus"}}<span>Add a field</span></button>
-<aside class="hm-fd__palette" id="fd-add-sheet" aria-label="Add a field" data-hm-fd-palette hidden data-hm-bs-js></aside>
-<section class="hm-fd__canvas" aria-label="Form" data-hm-fd-canvas data-device="desktop">
-<div class="hm-fd__bar" hidden data-hm-bs-js>{{template "hm/segmented" (dict "Mode" "buttons" "Label" "View" "Items" (list (dict "Label" "Edit" "Icon" "edit" "Pressed" true "Attrs" (attrmap "data-hm-fd-mode" "edit")) (dict "Label" "Try it" "Icon" "eye" "Attrs" (attrmap "data-hm-fd-mode" "try"))))}}
+<button type="button" class="hm-fd__add" aria-expanded="false" aria-controls="fd-add-sheet" data-hm-fd-addtoggle hidden data-hm-bs-js>{{icon "plus"}}<span>{{tr $ "admin.forms.add_field"}}</span></button>
+<aside class="hm-fd__palette" id="fd-add-sheet" aria-label="{{tr $ "admin.forms.add_field"}}" data-hm-fd-palette hidden data-hm-bs-js></aside>
+<section class="hm-fd__canvas" aria-label="{{tr $ "admin.forms.form"}}" data-hm-fd-canvas data-device="desktop">
+<div class="hm-fd__bar" hidden data-hm-bs-js>{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.forms.view_mode") "Items" (list (dict "Label" (tr $ "admin.common.edit") "Icon" "edit" "Pressed" true "Attrs" (attrmap "data-hm-fd-mode" "edit")) (dict "Label" (tr $ "admin.forms.try_it") "Icon" "eye" "Attrs" (attrmap "data-hm-fd-mode" "try"))))}}
 <span class="hm-fd__summary" data-hm-fd-summary></span>
-{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Screen size" "Items" (list (dict "Label" "" "Icon" "monitor" "Pressed" true "Attrs" (attrmap "data-hm-fd-device" "desktop" "aria-label" "Desktop" "title" "Desktop")) (dict "Label" "" "Icon" "smartphone" "Attrs" (attrmap "data-hm-fd-device" "phone" "aria-label" "Phone" "title" "Phone"))))}}</div>
+{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.forms.screen_size") "Items" (list (dict "Label" "" "Icon" "monitor" "Pressed" true "Attrs" (attrmap "data-hm-fd-device" "desktop" "aria-label" (tr $ "admin.forms.desktop") "title" (tr $ "admin.forms.desktop"))) (dict "Label" "" "Icon" "smartphone" "Attrs" (attrmap "data-hm-fd-device" "phone" "aria-label" (tr $ "admin.forms.phone") "title" (tr $ "admin.forms.phone")))))}}</div>
 <div class="hm-fd__card" data-hm-fd-card>
 <header class="hm-fd__formhead" data-hm-fd-formhead hidden><h2 class="hm-fd__formtitle"></h2><p class="hm-muted"></p></header>
 <div class="hm-fd__sheet" data-hm-fd-sheet></div></div></section>
-<aside class="hm-fd__inspector" aria-label="Field settings" data-hm-fd-inspector hidden data-hm-bs-js></aside>
+<aside class="hm-fd__inspector" aria-label="{{tr $ "admin.forms.field_settings"}}" data-hm-fd-inspector hidden data-hm-bs-js></aside>
 {{.Boot}}
 </div>{{end}}{{end}}

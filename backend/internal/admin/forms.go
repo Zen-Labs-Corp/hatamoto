@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/csvx"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const (
@@ -34,6 +35,67 @@ const (
 type FormMailer interface {
 	Configured() bool
 	Forward(ctx context.Context, f *form.Form, sub *form.FormSubmission, to []string, by string) error
+}
+
+// Admin text of the forms list, the new-form page and the form loader.
+var (
+	msgFormsTitle          = i18n.AM("admin.forms.title", "Forms")
+	msgFormsSubmissions    = i18n.AM("admin.forms.submissions", "Submissions")
+	msgFormsSpam           = i18n.AM("admin.forms.spam", "Spam")
+	msgFormsUnavailable    = i18n.AM("admin.forms.unavailable", "Forms is not available on this server.")
+	msgFormsLoadFail       = i18n.AM("admin.forms.load_fail", "The form could not be loaded.")
+	msgFormsNotFound       = i18n.AM("admin.forms.not_found", "Form not found")
+	msgFormsNotFoundBody   = i18n.AM("admin.forms.not_found_body", "That form does not exist.")
+	msgFormsBackForms      = i18n.AM("admin.forms.back_forms", "Back to forms")
+	msgFormsStatusActive   = i18n.AM("admin.forms.status_active", "Active")
+	msgFormsStatusPaused   = i18n.AM("admin.forms.status_paused", "Paused")
+	msgFormsStatusArchived = i18n.AM("admin.forms.status_archived", "Archived")
+	msgFormsListLoadFail   = i18n.AM("admin.forms.list_load_fail", "The forms could not be loaded.")
+	msgFormsEmptyTitle     = i18n.AM("admin.forms.empty_title", "No forms yet")
+	msgFormsEmptyBody      = i18n.AM("admin.forms.empty_body", "A form collects enquiries from your pages.")
+	msgFormsNewForm        = i18n.AM("admin.forms.new_form", "New form")
+	msgFormsSpamProtection = i18n.AM("admin.forms.spam_protection", "Spam protection")
+	msgFormsIdentifier     = i18n.AM("admin.forms.identifier", "Identifier")
+	msgFormsTemplate       = i18n.AM("admin.forms.template", "Template")
+
+	msgFormsTemplateRequired = i18n.AM("admin.forms.template_required", "Choose one of the templates")
+	msgFormsNameEmpty        = i18n.AM("admin.forms.name_empty", "Enter a name")
+	msgFormsNameTooLong      = i18n.AM("admin.forms.name_too_long", "Use at most 120 characters")
+	msgFormsSlugInvalid      = i18n.AM("admin.forms.slug_invalid", "Use lowercase letters, numbers and dashes")
+	msgFormsDescriptionLong  = i18n.AM("admin.forms.description_too_long", "Use at most 500 characters")
+	msgFormsSlugTaken        = i18n.AM("admin.forms.slug_taken", "A form with this identifier already exists")
+	msgFormsCreateFail       = i18n.AM("admin.forms.create_fail", "The form could not be created.")
+	msgFormsCreated          = i18n.AM("admin.forms.created", "Form created. It goes live when you set it to Active.")
+	msgFormsDeleteTitle      = i18n.AM("admin.forms.delete_title", "Delete the form {name}?")
+	msgFormsDeleteBody       = i18n.AM("admin.forms.delete_body", "The form and all of its submissions are deleted. Pages that embed it stop showing it.")
+	msgFormsDeleteForm       = i18n.AM("admin.forms.delete_form", "Delete form")
+	msgFormsDeleteFail       = i18n.AM("admin.forms.delete_fail", "The form could not be deleted.")
+	msgFormsDeleted          = i18n.AM("admin.forms.deleted", "Form deleted.")
+
+	msgFormsTplBlank          = i18n.AM("admin.forms.tpl_blank", "Blank")
+	msgFormsTplBlankBlurb     = i18n.AM("admin.forms.tpl_blank_blurb", "Start empty and add your own fields.")
+	msgFormsTplContact        = i18n.AM("admin.forms.tpl_contact", "Contact")
+	msgFormsTplContactBlurb   = i18n.AM("admin.forms.tpl_contact_blurb", "Name, email and a message.")
+	msgFormsTplQuote          = i18n.AM("admin.forms.tpl_quote", "Quote request")
+	msgFormsTplQuoteBlurb     = i18n.AM("admin.forms.tpl_quote_blurb", "Contact details and what the visitor needs.")
+	msgFormsTplNewsletter     = i18n.AM("admin.forms.tpl_newsletter", "Newsletter signup")
+	msgFormsTplNewsletterBlrb = i18n.AM("admin.forms.tpl_newsletter_blurb", "Email address and consent.")
+	msgFormsTplRSVP           = i18n.AM("admin.forms.tpl_rsvp", "Event RSVP")
+	msgFormsTplRSVPBlurb      = i18n.AM("admin.forms.tpl_rsvp_blurb", "Attendance, guests and dietary needs.")
+	msgFormsTplJob            = i18n.AM("admin.forms.tpl_job", "Job application")
+	msgFormsTplJobBlurb       = i18n.AM("admin.forms.tpl_job_blurb", "Applicant details and a short pitch.")
+)
+
+// formTemplateText maps a form template key to the ids of its card title and
+// blurb. The English equals internal/form's Name and Blurb (pinned by a test);
+// a key without ids shows the service text.
+var formTemplateText = map[string][2]string{
+	"blank":      {msgFormsTplBlank, msgFormsTplBlankBlurb},
+	"contact":    {msgFormsTplContact, msgFormsTplContactBlurb},
+	"quote":      {msgFormsTplQuote, msgFormsTplQuoteBlurb},
+	"newsletter": {msgFormsTplNewsletter, msgFormsTplNewsletterBlrb},
+	"rsvp":       {msgFormsTplRSVP, msgFormsTplRSVPBlurb},
+	"job":        {msgFormsTplJob, msgFormsTplJobBlurb},
 }
 
 func (a *Admin) mountForms(authed *httpx.Group) {
@@ -63,25 +125,25 @@ func (a *Admin) mountForms(authed *httpx.Group) {
 
 // formsTabs are the tabs across the top of the Forms pages. Spam is owner-only,
 // like its route. active is "forms", "submissions" or "spam".
-func (a *Admin) formsTabs(v viewer, active string) []ui.Tab {
+func (a *Admin) formsTabs(l i18n.Localizer, v viewer, active string) []ui.Tab {
 	tabs := []ui.Tab{
-		{Label: "Forms", Href: a.adminPath + "/forms", Active: active == "forms"},
-		{Label: "Submissions", Href: a.adminPath + "/forms/submissions", Active: active == "submissions"},
+		{Label: l.T(msgFormsTitle), Href: a.adminPath + "/forms", Active: active == "forms"},
+		{Label: l.T(msgFormsSubmissions), Href: a.adminPath + "/forms/submissions", Active: active == "submissions"},
 	}
 	if v.Can(authz.ActionFormSettingsManage) {
-		tabs = append(tabs, ui.Tab{Label: "Spam", Href: a.adminPath + "/forms/spam", Active: active == "spam"})
+		tabs = append(tabs, ui.Tab{Label: l.T(msgFormsSpam), Href: a.adminPath + "/forms/spam", Active: active == "spam"})
 	}
 	return tabs
 }
 
 // formsTabsFor is formsTabs for the signed-in user of v.
 func (a *Admin) formsTabsFor(v *View, active string) []ui.Tab {
-	return a.formsTabs(v.viewer(), active)
+	return a.formsTabs(v.localizer(), v.viewer(), active)
 }
 
 func (a *Admin) formStore(w http.ResponseWriter, r *http.Request) (FormStore, bool) {
 	if a.deps.Growth.Forms == nil {
-		a.unavailable(w, r, "Forms")
+		a.unavailableT(w, r, msgFormsUnavailable)
 		return nil, false
 	}
 	return a.deps.Growth.Forms, true
@@ -109,24 +171,24 @@ func (a *Admin) loadFormID(w http.ResponseWriter, r *http.Request, raw string) (
 		}
 		if !errors.Is(err, form.ErrFormNotFound) {
 			a.logger().Error("load form failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsLoadFail)
 			return nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Form not found", "That form does not exist.", a.adminPath+"/forms", "Back to forms")
+	a.errorBackT(w, r, http.StatusNotFound, msgFormsNotFound, msgFormsNotFoundBody, a.adminPath+"/forms", msgFormsBackForms)
 	return nil, false
 }
 
 // ---- list, create, delete ----
 
-func formStatusBadge(status string) *ui.Badge {
+func formStatusBadge(l i18n.Localizer, status string) *ui.Badge {
 	switch status {
 	case form.StatusActive:
-		return &ui.Badge{Label: "Active", Kind: "success"}
+		return &ui.Badge{Label: l.T(msgFormsStatusActive), Kind: "success"}
 	case form.StatusInactive:
-		return &ui.Badge{Label: "Paused", Kind: "warning"}
+		return &ui.Badge{Label: l.T(msgFormsStatusPaused), Kind: "warning"}
 	}
-	return &ui.Badge{Label: "Archived", Kind: "neutral"}
+	return &ui.Badge{Label: l.T(msgFormsStatusArchived), Kind: "neutral"}
 }
 
 const formSparkDays = 14 // days of the list's trend card
@@ -136,22 +198,23 @@ func (a *Admin) handleForms(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	forms, err := fs.ListForms(r.Context(), "")
 	if err != nil {
 		a.logger().Error("list forms failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The forms could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsListLoadFail)
 		return
 	}
 	canRead := a.can(r.Context(), authz.ActionFormSubmissionRead)
 	d := a.buildFormsList(r.Context(), fs, forms, canRead)
-	d.Table.Empty = ui.Empty{Icon: "inbox", Title: "No forms yet", Body: "A form collects enquiries from your pages.", Actions: []ui.Button{{Label: "New form", Href: a.adminPath + "/forms/new", Variant: "primary", Attrs: map[string]string{"data-hm-open": "new-form"}}}}
-	v := a.NewView(w, r, "Forms")
+	d.Table.Empty = ui.Empty{Icon: "inbox", Title: l.T(msgFormsEmptyTitle), Body: l.T(msgFormsEmptyBody), Actions: []ui.Button{{Label: l.T(msgFormsNewForm), Href: a.adminPath + "/forms/new", Variant: "primary", Attrs: map[string]string{"data-hm-open": "new-form"}}}}
+	v := a.newViewT(w, r, msgFormsTitle)
 	actions := []ui.Button{}
 	if v.viewer().Can(authz.ActionFormSettingsManage) {
-		actions = append(actions, ui.Button{Label: "Spam protection", Href: a.adminPath + "/forms/spam", Icon: "shield-check"})
+		actions = append(actions, ui.Button{Label: l.T(msgFormsSpamProtection), Href: a.adminPath + "/forms/spam", Icon: "shield-check"})
 	}
-	actions = append(actions, ui.Button{Label: "New form", Href: a.adminPath + "/forms/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-form"}})
-	choices := templateChoices("")
+	actions = append(actions, ui.Button{Label: l.T(msgFormsNewForm), Href: a.adminPath + "/forms/new", Variant: "primary", Icon: "plus", Attrs: map[string]string{"data-hm-open": "new-form"}})
+	choices := templateChoices(l, "")
 	v.Data = struct {
 		formsListData
 		Actions       []ui.Button
@@ -184,29 +247,43 @@ func radioItems(cs []tplChoice) []ui.RadioCardItem {
 	return out
 }
 
+// tplText is the card title (blurb false) or blurb of a template in the admin
+// language; a template without ids shows the service text.
+func tplText(l i18n.Localizer, key, fallback string, blurb bool) string {
+	ids, ok := formTemplateText[key]
+	if !ok {
+		return fallback
+	}
+	if blurb {
+		return l.T(ids[1])
+	}
+	return l.T(ids[0])
+}
+
 // templateChoices lists the form templates with the one named by selected checked
 // (blank when none is named).
-func templateChoices(selected string) []tplChoice {
+func templateChoices(l i18n.Localizer, selected string) []tplChoice {
 	if selected == "" {
 		selected = "blank"
 	}
 	var out []tplChoice
 	for _, t := range form.Templates() {
-		out = append(out, tplChoice{Key: t.Key, Name: t.Name, Blurb: t.Blurb, Checked: t.Key == selected})
+		out = append(out, tplChoice{Key: t.Key, Name: tplText(l, t.Key, t.Name, false), Blurb: tplText(l, t.Key, t.Blurb, true), Checked: t.Key == selected})
 	}
 	return out
 }
 
 func (a *Admin) renderNewForm(w http.ResponseWriter, r *http.Request, status int, d newFormData) {
-	for _, k := range []struct{ id, label string }{{"name", "Name"}, {"slug", "Identifier"}, {"template", "Template"}} {
+	l := a.requestLocalizer(r)
+	for _, k := range []struct{ id, label string }{{"name", msgCommonName}, {"slug", msgFormsIdentifier}, {"template", msgFormsTemplate}} {
 		if m := d.Errors[k.id]; m != "" {
-			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: l.T(k.label), Message: m})
 		}
 	}
-	d.Templates = templateChoices(d.Template)
+	d.Templates = templateChoices(l, d.Template)
 	d.TemplateItems = radioItems(d.Templates)
-	v := a.NewView(w, r, "New form")
-	v.Crumbs = []Crumb{{Label: "Forms", Href: a.adminPath + "/forms"}, {Label: "New form"}}
+	v := a.newViewT(w, r, msgFormsNewForm)
+	v.Crumbs = []Crumb{{Label: v.T(msgFormsTitle), Href: a.adminPath + "/forms"}, {Label: v.T(msgFormsNewForm)}}
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "forms/new", v)
@@ -224,27 +301,28 @@ func (a *Admin) handleFormCreate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	d := newFormData{Name: strings.TrimSpace(r.PostFormValue("name")), Slug: strings.TrimSpace(r.PostFormValue("slug")), Description: strings.TrimSpace(r.PostFormValue("description")), Template: strings.TrimSpace(r.PostFormValue("template")), Errors: map[string]string{}}
 	if d.Template == "" {
 		d.Template = "blank"
 	}
 	tpl, tplOK := form.TemplateByKey(d.Template)
 	if !tplOK {
-		d.Errors["template"] = "Choose one of the templates"
+		d.Errors["template"] = l.T(msgFormsTemplateRequired)
 	}
 	if d.Name == "" && tplOK && tpl.Key != "blank" {
 		d.Name = tpl.Name
 	}
 	if d.Name == "" {
-		d.Errors["name"] = "Enter a name"
+		d.Errors["name"] = l.T(msgFormsNameEmpty)
 	} else if utf8.RuneCountInString(d.Name) > 120 {
-		d.Errors["name"] = "Use at most 120 characters"
+		d.Errors["name"] = l.T(msgFormsNameTooLong)
 	}
 	if d.Slug != "" && !slugRe.MatchString(d.Slug) {
-		d.Errors["slug"] = "Use lowercase letters, numbers and dashes"
+		d.Errors["slug"] = l.T(msgFormsSlugInvalid)
 	}
 	if utf8.RuneCountInString(d.Description) > 500 {
-		d.Errors["description"] = "Use at most 500 characters"
+		d.Errors["description"] = l.T(msgFormsDescriptionLong)
 	}
 	if len(d.Errors) > 0 {
 		a.renderNewForm(w, r, http.StatusUnprocessableEntity, d)
@@ -259,16 +337,16 @@ func (a *Admin) handleFormCreate(w http.ResponseWriter, r *http.Request) {
 	f, err := fs.CreateForm(r.Context(), in)
 	switch {
 	case errors.Is(err, form.ErrSlugAlreadyExists):
-		d.Errors["slug"] = "A form with this identifier already exists"
+		d.Errors["slug"] = l.T(msgFormsSlugTaken)
 		a.renderNewForm(w, r, http.StatusUnprocessableEntity, d)
 		return
 	case err != nil:
 		a.logger().Error("create form failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be created.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsCreateFail)
 		return
 	}
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", "Form created. It goes live when you set it to Active.")
+	a.SetFlash(w, r, "success", l.T(msgFormsCreated))
 	Redirect(w, r, a.adminPath+"/forms/design/"+f.ID.String())
 }
 
@@ -279,9 +357,10 @@ func (a *Admin) handleFormDeleteForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: "Delete the form " + f.Name + "?", Message: "The form and all of its submissions are deleted. Pages that embed it stop showing it.",
-		Post: a.adminPath + "/forms/delete/" + f.ID.String(), Label: "Delete form", Back: a.adminPath + "/forms", Danger: true,
+		Title: l.T(msgFormsDeleteTitle, i18n.A("name", f.Name)), Message: l.T(msgFormsDeleteBody),
+		Post: a.adminPath + "/forms/delete/" + f.ID.String(), Label: l.T(msgFormsDeleteForm), Back: a.adminPath + "/forms", Danger: true,
 	})
 }
 
@@ -292,11 +371,11 @@ func (a *Admin) handleFormDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := a.deps.Growth.Forms.DeleteForm(r.Context(), f.ID); err != nil && !errors.Is(err, form.ErrFormNotFound) {
 		a.logger().Error("delete form failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The form could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsDeleteFail)
 		return
 	}
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", "Form deleted.")
+	a.SetFlash(w, r, "success", a.T(r, msgFormsDeleted))
 	Redirect(w, r, a.adminPath+"/forms")
 }
 
