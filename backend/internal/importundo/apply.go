@@ -109,6 +109,12 @@ func (s *Service) run(ctx context.Context, req Request, info *runInfo, plan *Pla
 	w := &worker{s: s, req: req}
 	chosen := req.Undo
 	var deletes, rest []Row
+	going := map[string]bool{}
+	for _, r := range plan.Rows {
+		if effective(r, chosen) == Delete && r.Kind != string(wpimport.LedgerMedia) {
+			going[r.Target] = true
+		}
+	}
 	for _, r := range slices.Backward(plan.Rows) {
 		if effective(r, chosen) == Delete && r.Kind == string(wpimport.LedgerEntity) {
 			deletes = append(deletes, r)
@@ -122,6 +128,9 @@ func (s *Service) run(ctx context.Context, req Request, info *runInfo, plan *Pla
 	siteDone := false
 	for _, r := range rest {
 		eff := effective(r, chosen)
+		if eff == Delete && r.Kind == string(wpimport.LedgerMedia) && slices.ContainsFunc(r.holders, func(h string) bool { return !going[h] }) {
+			eff = Ask // a page that stays still shows it
+		}
 		if r.Kind == string(wpimport.LedgerSiteSetting) && eff == Restore {
 			if !siteDone {
 				siteDone = true

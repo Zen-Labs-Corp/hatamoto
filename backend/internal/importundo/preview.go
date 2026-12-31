@@ -81,7 +81,7 @@ func (s *Service) plan(ctx context.Context, info *runInfo, user uuid.UUID, canTh
 	if err != nil {
 		return nil, err
 	}
-	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}}
+	c := &classifier{s: s, user: user, canTheme: canTheme, madeEntities: map[string]bool{}, going: map[string]bool{}}
 	for _, r := range rows {
 		if r.Action == wpimport.ActionCreated && (r.Kind == string(wpimport.LedgerEntity) || r.Kind == string(wpimport.LedgerMenu)) {
 			c.madeEntities[r.Target] = true
@@ -95,10 +95,21 @@ func (s *Service) plan(ctx context.Context, info *runInfo, user uuid.UUID, canTh
 		}
 	}
 	p := &Plan{Run: info.id, State: info.state, Counts: map[string]map[Decision]int{}}
-	for _, r := range rows {
-		if err := c.classify(ctx, &r); err != nil {
-			return nil, err
+	// Media go last: whether one may go depends on what happens to the pages that use it.
+	for _, media := range []bool{false, true} {
+		for i := range rows {
+			if (rows[i].Kind == string(wpimport.LedgerMedia)) != media {
+				continue
+			}
+			if err := c.classify(ctx, &rows[i]); err != nil {
+				return nil, err
+			}
+			if !media && rows[i].Do == Delete {
+				c.going[rows[i].Target] = true
+			}
 		}
+	}
+	for _, r := range rows {
 		p.Rows = append(p.Rows, r)
 		if p.Counts[r.Kind] == nil {
 			p.Counts[r.Kind] = map[Decision]int{}
@@ -142,6 +153,7 @@ type classifier struct {
 	user         uuid.UUID
 	canTheme     bool
 	madeEntities map[string]bool // ids of entities and menus this run created
+	going        map[string]bool // ids of entities and menus the plan deletes by default
 	prevTheme    string          // the theme active before Pick your look
 	hasActiveRow bool
 	active       *string // the active theme, read once
@@ -257,14 +269,21 @@ func (c *classifier) media(ctx context.Context, r *Row) error {
 		r.Do, r.Reason = Blocked, "where it is used could not be checked"
 		return nil
 	}
+	reason := "used by content this import did not create"
 	for _, u := range use {
-		if !c.madeEntities[u.ID.String()] {
+		id := u.ID.String()
+		if !c.madeEntities[id] {
 			r.Edited = true
+		} else if !c.going[id] {
+			r.Edited, reason = true, "used by a page or menu that stays"
+		}
+		if c.madeEntities[id] {
+			r.holders = append(r.holders, id)
 		}
 	}
 	decide(r)
 	if r.Do == Ask {
-		r.Reason = "used by content this import did not create"
+		r.Reason = reason
 	}
 	return nil
 }

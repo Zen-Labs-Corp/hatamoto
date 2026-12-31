@@ -59,6 +59,8 @@ type Row struct {
 	BeforeAt time.Time
 	// AfterAt is when the import last wrote the row.
 	AfterAt time.Time
+	// holders are the ids of the entities and menus this run created that use the row (media).
+	holders []string
 	// Do is what undo does with the row.
 	Do Decision
 	// Edited is true when the row was edited since the import.

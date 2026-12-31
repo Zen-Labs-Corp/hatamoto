@@ -393,3 +393,46 @@ func TestPreviewStates(t *testing.T) {
 		t.Errorf("other source: err = %v, want ErrNoLedger", err)
 	}
 }
+
+func TestPreviewMediaUnderKeptPageIsNotDeleted(t *testing.T) {
+	img, page := uuid.New(), uuid.New()
+	w := newWorld("ready", entityRow(1, page, "created", 0, 1), row(2, wpimport.LedgerMedia, img.String(), "created"))
+	w.ents[page] = &entity.Entity{Version: 2} // edited since the import
+	w.media[img] = []media.Usage{{Kind: "entity", ID: page}}
+	p, err := w.service().Preview(context.Background(), w.store.info.id, admin, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decisionOf(t, p, wpimport.LedgerMedia, img.String()); got.Do != Ask {
+		t.Errorf("image under an edited page: Do = %s, want %s", got.Do, Ask)
+	}
+	// The default undo keeps the page, so it must keep the image too.
+	if _, err := w.apply(); err != nil {
+		t.Fatal(err)
+	}
+	if w.called("delete media " + img.String()) {
+		t.Errorf("the image of a kept page was deleted: %v", w.calls)
+	}
+}
+
+func TestApplyChosenMediaStaysWhilePageStays(t *testing.T) {
+	img, page := uuid.New(), uuid.New()
+	w := newWorld("ready", entityRow(1, page, "created", 0, 1), row(2, wpimport.LedgerMedia, img.String(), "created"))
+	w.ents[page] = &entity.Entity{Version: 2}
+	w.media[img] = []media.Usage{{Kind: "entity", ID: page}}
+	if _, err := w.apply("media:" + img.String()); err != nil {
+		t.Fatal(err)
+	}
+	if w.called("delete media " + img.String()) {
+		t.Errorf("image deleted while its page stays: %v", w.calls)
+	}
+	w = newWorld("ready", entityRow(1, page, "created", 0, 1), row(2, wpimport.LedgerMedia, img.String(), "created"))
+	w.ents[page] = &entity.Entity{Version: 2}
+	w.media[img] = []media.Usage{{Kind: "entity", ID: page}}
+	if _, err := w.apply("media:"+img.String(), "entity:"+page.String()); err != nil {
+		t.Fatal(err)
+	}
+	if !w.called("delete media " + img.String()) {
+		t.Errorf("image kept although page and image were both chosen: %v", w.calls)
+	}
+}
