@@ -146,7 +146,18 @@ func (m *Manager) rollbackPolicy(ctx context.Context, p *Package, vr VersionRow)
 	return nil
 }
 
-// developerIndexOrNil reads the cached developer index; an unreadable one revokes nothing.
+// developerIndexIfNeeded is developerIndexOrNil when activating any of rows
+// needs the index, nil otherwise: a page of registry themes never waits on it.
+func (m *Manager) developerIndexIfNeeded(ctx context.Context, live Row, rows []VersionRow) *Index {
+	for _, vr := range rows {
+		if needsDeveloperIndex(live, vr) {
+			return m.developerIndexOrNil(ctx)
+		}
+	}
+	return nil
+}
+
+// developerIndexOrNil reads the cached developer index; nil when it is unreadable.
 func (m *Manager) developerIndexOrNil(ctx context.Context) *Index {
 	idx, err := m.DeveloperIndex(ctx, false)
 	if err != nil {
@@ -166,7 +177,7 @@ func (m *Manager) ThemeVersions(ctx context.Context, name string) ([]ThemeVersio
 	if err != nil {
 		return nil, err
 	}
-	idx := m.developerIndexOrNil(ctx)
+	idx := m.developerIndexIfNeeded(ctx, live, rows)
 	out := make([]ThemeVersion, 0, len(rows))
 	for _, vr := range rows {
 		tv := m.themeVersion(ctx, vr, live, idx)
@@ -201,7 +212,7 @@ func (m *Manager) CheckRollback(ctx context.Context, name, sha string) (*Rollbac
 	if !found {
 		return nil, ErrNotFound
 	}
-	c := &RollbackCheck{ThemeVersion: m.themeVersion(ctx, vr, live, m.developerIndexOrNil(ctx))}
+	c := &RollbackCheck{ThemeVersion: m.themeVersion(ctx, vr, live, m.developerIndexIfNeeded(ctx, live, []VersionRow{vr}))}
 	if c.Current {
 		return c, nil
 	}

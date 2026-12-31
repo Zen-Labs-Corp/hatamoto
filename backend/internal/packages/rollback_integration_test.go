@@ -6,7 +6,10 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -431,5 +434,30 @@ func TestThemeRollbackDeveloperPinIsRefusal(t *testing.T) {
 	c, err := r.mgr.CheckRollback(ctx, "sunrise", sha1)
 	if err != nil || c.Refused == "" {
 		t.Errorf("CheckRollback = %+v, %v; want a refusal", c, err)
+	}
+}
+
+// Listing the versions of a theme with no developer version never asks the developer registry.
+func TestThemeVersionsSkipsDeveloperIndexForRegistryThemes(t *testing.T) {
+	ctx := context.Background()
+	r := asOfRig(t)
+	sha1 := r.installVersioned("1.0.0")
+	r.installVersioned("2.0.0")
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		http.NotFound(w, nil)
+	}))
+	t.Cleanup(srv.Close)
+	r.mgr.DeveloperRegistry = &Registry{URL: srv.URL + "/developer.json", Client: srv.Client(), Trust: trust(t, r.key), AllowInsecure: true, Limits: DefaultLimits}
+
+	if _, err := r.mgr.ThemeVersions(ctx, "sunrise"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.mgr.CheckRollback(ctx, "sunrise", sha1); err != nil {
+		t.Fatal(err)
+	}
+	if n := hits.Load(); n != 0 {
+		t.Errorf("developer registry fetched %d times for a theme without developer versions", n)
 	}
 }
