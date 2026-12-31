@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 
@@ -121,6 +122,30 @@ func (m *Manager) rollbackIndexGate(ctx context.Context, live Row, vr VersionRow
 	return "", nil
 }
 
+// rollbackPolicy runs the install policy that applies to a stored archive, as
+// checkPolicy does for a new one: OnlySigners, the owner's switch for unsigned
+// archives, and the developer grant for a developer archive. The trust set and
+// signature are versionTrust's business.
+func (m *Manager) rollbackPolicy(ctx context.Context, p *Package, vr VersionRow) error {
+	if len(m.OnlySigners) > 0 && !slices.Contains(m.OnlySigners, signerOf(p)) {
+		return ErrSignerNotAllowed
+	}
+	switch {
+	case vr.Developer:
+		_, err := m.developerGrant(ctx, p, ErrUntrustedKey)
+		return err
+	case signerOf(p) == "" && vr.Source != SourceDev:
+		cfg, err := m.store.Config(ctx)
+		if err != nil {
+			return err
+		}
+		if !cfg.AllowUnsigned {
+			return ErrUnsignedNotAllowed
+		}
+	}
+	return nil
+}
+
 // developerIndexOrNil reads the cached developer index; an unreadable one revokes nothing.
 func (m *Manager) developerIndexOrNil(ctx context.Context) *Index {
 	idx, err := m.DeveloperIndex(ctx, false)
@@ -231,6 +256,13 @@ func (m *Manager) rollbackTarget(ctx context.Context, live Row, sha string) (*Pa
 		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
 	if fallback, err := m.rollbackIndexGate(ctx, live, vr); fallback != "" {
+		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
+	}
+	if err := m.rollbackPolicy(ctx, p, vr); err != nil {
+		fallback := FallbackUntrusted
+		if errors.Is(err, ErrRevoked) {
+			fallback = FallbackRevoked
+		}
 		return nil, vr, &RollbackRefusedError{Fallback: fallback, Err: err}
 	}
 	if err := CheckDeveloperPin(live, p, vr.DeveloperKey); err != nil {

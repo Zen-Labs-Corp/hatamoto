@@ -341,3 +341,76 @@ func TestThemeRollbackDeveloperNeedsIndex(t *testing.T) {
 		t.Errorf("live sha = %s, want %s", got, shas[1])
 	}
 }
+
+// Rolling back runs the install policy that applies to a stored archive.
+func TestThemeRollbackPolicy(t *testing.T) {
+	ctx := context.Background()
+	t.Run("only signers", func(t *testing.T) {
+		r := asOfRig(t)
+		sha1 := r.installVersioned("1.0.0")
+		r.installVersioned("2.0.0")
+		r.mgr.OnlySigners = []string{"some-other-signer"}
+		var refused *RollbackRefusedError
+		if err := r.mgr.Rollback(ctx, "sunrise", sha1, RollbackOptions{}); !errors.As(err, &refused) || !errors.Is(err, ErrSignerNotAllowed) {
+			t.Fatalf("Rollback = %v, want a refusal for the signer", err)
+		}
+		c, err := r.mgr.CheckRollback(ctx, "sunrise", sha1)
+		if err != nil || c.Refused == "" {
+			t.Errorf("CheckRollback = %+v, %v; want a refusal", c, err)
+		}
+		r.mgr.OnlySigners = []string{r.key.ID}
+		if err := r.mgr.Rollback(ctx, "sunrise", sha1, RollbackOptions{}); err != nil {
+			t.Errorf("Rollback with the signer allowed: %v", err)
+		}
+	})
+	t.Run("unsigned", func(t *testing.T) {
+		r := asOfRig(t)
+		if err := r.mgr.SetAllowUnsigned(ctx, true, nil, "forever"); err != nil {
+			t.Fatal(err)
+		}
+		raw, err := PackFiles(r.versionedTheme("1.0.0"), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.mgr.Install(ctx, raw, InstallRequest{Source: SourceUpload}); err != nil {
+			t.Fatal(err)
+		}
+		p, err := Parse(raw, DefaultLimits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := p.SHA256()
+		sha1 := hex.EncodeToString(sum[:])
+		r.installVersioned("2.0.0")
+		if err := r.mgr.SetAllowUnsigned(ctx, false, nil, ""); err != nil {
+			t.Fatal(err)
+		}
+		var refused *RollbackRefusedError
+		if err := r.mgr.Rollback(ctx, "sunrise", sha1, RollbackOptions{}); !errors.As(err, &refused) || !errors.Is(err, ErrUnsignedNotAllowed) {
+			t.Fatalf("Rollback = %v, want an unsigned refusal", err)
+		}
+		if err := r.mgr.SetAllowUnsigned(ctx, true, nil, "forever"); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.mgr.Rollback(ctx, "sunrise", sha1, RollbackOptions{}); err != nil {
+			t.Errorf("Rollback with unsigned allowed: %v", err)
+		}
+	})
+	t.Run("developer switch", func(t *testing.T) {
+		d := newDevRig(t)
+		shas := d.installDevThemeVersions("1.0.0", "2.0.0")
+		if err := d.mgr.SetAllowDeveloper(ctx, false); err != nil {
+			t.Fatal(err)
+		}
+		var refused *RollbackRefusedError
+		if err := d.mgr.Rollback(ctx, "sunrise", shas[0], RollbackOptions{}); !errors.As(err, &refused) {
+			t.Fatalf("Rollback = %v, want a refusal", err)
+		}
+		if err := d.mgr.SetAllowDeveloper(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.mgr.Rollback(ctx, "sunrise", shas[0], RollbackOptions{}); err != nil {
+			t.Errorf("Rollback with developer packages allowed: %v", err)
+		}
+	})
+}
