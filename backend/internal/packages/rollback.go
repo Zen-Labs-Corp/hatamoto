@@ -342,9 +342,15 @@ func (m *Manager) Rollback(ctx context.Context, name, sha string, o RollbackOpti
 	if cur.SHA256 == sha {
 		return ErrVersionCurrent
 	}
-	// The live row may have been revoked since the check above.
-	if fallback, err := m.rollbackIndexGate(ctx, cur, vr); fallback != "" {
-		return &RollbackRefusedError{Fallback: fallback, Err: err}
+	// The index gate ran before the lock. It must not run again here: it can
+	// fetch the index, and a revocation it applies calls Reconcile, which takes
+	// m.mu. Only the row is re-checked: a refusal if it was revoked or replaced
+	// since that gate read it.
+	if cur.SHA256 != live.SHA256 || cur.DisabledReason != live.DisabledReason {
+		if cur.DisabledReason != "" && live.DisabledReason == "" {
+			return &RollbackRefusedError{Fallback: FallbackRevoked, Err: errors.New(cur.DisabledReason)}
+		}
+		return &RollbackRefusedError{Fallback: FallbackUntrusted, Err: errors.New("the installed version changed, try again")}
 	}
 	cfg, err := m.store.Config(ctx)
 	if err != nil {

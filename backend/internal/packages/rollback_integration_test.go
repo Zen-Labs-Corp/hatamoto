@@ -6,11 +6,14 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // rollbackAudit returns one detail key of the newest package.rollback row of the
@@ -459,5 +462,62 @@ func TestThemeVersionsSkipsDeveloperIndexForRegistryThemes(t *testing.T) {
 	}
 	if n := hits.Load(); n != 0 {
 		t.Errorf("developer registry fetched %d times for a theme without developer versions", n)
+	}
+}
+
+// checkHook runs once, on the first CheckTheme, which Rollback calls after its
+// index gate and before it takes the manager lock.
+type checkHook struct {
+	ThemeEngine
+	once sync.Once
+	fn   func()
+}
+
+func (h *checkHook) CheckTheme(layers ...fs.FS) error {
+	h.once.Do(h.fn)
+	return h.ThemeEngine.CheckTheme(layers...)
+}
+
+// Rollback must not read the developer index under the manager lock: the read
+// applies revocations, and those reconcile, which takes the same lock.
+func TestThemeRollbackNeverFetchesTheIndexUnderTheLock(t *testing.T) {
+	ctx := context.Background()
+	d := newDevRig(t)
+	if err := d.mgr.SetAllowDeveloper(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	d.list(d.pack("1.0.0", d.dev, nil), d.dev)
+	if _, err := d.mgr.InstallFromRegistry(ctx, KindPlugin, "capa", InstallRequest{Grant: capaGrant}); err != nil {
+		t.Fatal(err)
+	}
+	shas := d.installDevThemeVersions("1.0.0", "2.0.0")
+
+	// Between the gate and the lock the cache goes stale and the registry
+	// revokes the other live developer package.
+	d.mgr.Engine = &checkHook{ThemeEngine: d.mgr.Engine, fn: func() {
+		d.mu.Lock()
+		d.idx.Revoked = []Revocation{{Name: "capa", Reason: "key leaked"}}
+		d.mu.Unlock()
+		d.mgr.devMu.Lock()
+		d.mgr.dev.at = time.Time{}
+		d.mgr.devMu.Unlock()
+	}}
+
+	done := make(chan error, 1)
+	go func() { done <- d.mgr.Rollback(ctx, "sunrise", shas[0], RollbackOptions{}) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Rollback = %v", err)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("Rollback hung: the index was read under the manager lock")
+	}
+	if got := d.liveSHA(); got != shas[0] {
+		t.Errorf("live sha = %s, want %s", got, shas[0])
+	}
+	capa, err := d.mgr.Store().Get(ctx, KindPlugin, "capa")
+	if err != nil || capa.DisabledReason != "" {
+		t.Errorf("capa = %+v, %v; want untouched (no fetch under the lock)", capa, err)
 	}
 }
