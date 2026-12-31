@@ -84,6 +84,9 @@ func TestS3ServiceAgainstPostgres(t *testing.T) {
 	if err := svc.Delete(bg, m.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := svc.Purge(bg, m.ID); err != nil {
+		t.Fatal(err)
+	}
 	if len(fake.Objects()) != 0 {
 		t.Errorf("objects left after delete: %v", fake.Objects())
 	}

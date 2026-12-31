@@ -13,7 +13,7 @@
       "tol_abs": 64
     },
     "render_queries_404": {
-      "value": 6,
+      "value": 7,
       "unit": "queries"
     },
     "render_queries_archive": {
@@ -109,6 +109,10 @@
     {
       "reason": "default theme first-boot chrome: monogram logo, footer columns and credit, framed empty archive",
       "date": "2026-11-25"
+    },
+    {
+      "reason": "content-trash: a missing page asks once whether a trashed entry lived there (410)",
+      "date": "2026-12-31"
     }
   ]
 }

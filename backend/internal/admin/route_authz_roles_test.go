@@ -36,6 +36,7 @@ var contentWriteAllow = map[string]string{
 	"POST /admin/entities/drafts":                                       "new draft (entity.create route gate)",
 	"POST /admin/entities/{id}":                                         "entity save: checked in the service",
 	"POST /admin/entities/{id}/analyze":                                 "editor analysis of the posted content, stores nothing",
+	"POST /admin/trash/{kind}/{id}/restore":                             "restore: checked per item (entity service, canMedia)",
 	"POST /admin/entities/{id}/delete":                                  "delete: checked in the service",
 	"POST /admin/entities/{id}/edit":                                    "page and blog editor save: checked in the service",
 	"POST /admin/entities/{id}/edit/analyze":                            "editor analysis of the posted content, stores nothing",

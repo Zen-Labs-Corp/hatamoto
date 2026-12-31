@@ -105,7 +105,7 @@ func TestBlockAndPartOpenTheBuilderWithoutPublish(t *testing.T) {
 	body := r.get(t, "owner-token", r.url(r.block, "/edit"), "")
 	has(t, body, `data-hm-builder`, "Save component", `data-hm-bs-usage`, "No page uses this component yet", `aria-label="Component name"`, "Editing component")
 	lacks(t, body, ">Publish<", "Update page", "Delete page", "This entity", "Delete entity", "data-hm-bs-preview", "Publish to view")
-	has(t, body, `data-hm-confirm="This component and its version history will be deleted. This cannot be undone."`, `data-hm-confirm-label="Delete component"`, `data-hm-danger>Delete component</a>`)
+	has(t, body, `data-hm-confirm="This component moves to Trash with its version history. You can restore it from Trash."`, `data-hm-confirm-label="Delete component"`, `data-hm-danger>Delete component</a>`)
 	if i := strings.Index(body, `"reuse":`); i < 0 || !strings.Contains(body[i:], `"role":"block"`) {
 		t.Errorf("boot reuse missing: %.300s", body)
 	}

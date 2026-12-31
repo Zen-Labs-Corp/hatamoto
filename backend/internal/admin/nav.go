@@ -217,6 +217,7 @@ var (
 	msgNavContent   = i18n.AM("admin.nav.content", "Content")
 	msgNavReview    = i18n.AM("admin.nav.review", "Review")
 	msgNavMedia     = i18n.AM("admin.nav.media", "Media")
+	msgNavTrash     = i18n.AM("admin.nav.trash", "Trash")
 	msgNavForms     = i18n.AM("admin.nav.forms", "Forms")
 	msgNavComments  = i18n.AM("admin.nav.comments", "Comments")
 	msgNavAnalytics = i18n.AM("admin.nav.analytics", "Analytics")
@@ -251,6 +252,8 @@ func defaultNav(prefix string) *Nav {
 		// Hidden until wireReviewNav finds review in use (Visible reads cached values only).
 		{ID: "review", Label: adminEnglish().T(msgNavReview), LabelID: msgNavReview, Group: adminEnglish().T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/review", Icon: "check", Prefixes: []string{prefix + "/review"}, Visible: func(viewer) bool { return false }},
 		{ID: "media", Label: adminEnglish().T(msgNavMedia), LabelID: msgNavMedia, Group: adminEnglish().T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/media", Icon: "image", Prefixes: []string{prefix + "/media"}},
+		// Hidden until wireNavCounts finds a Trash service with something in it (Visible reads a cached count only).
+		{ID: "trash", Label: adminEnglish().T(msgNavTrash), LabelID: msgNavTrash, Group: adminEnglish().T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/trash", Icon: "trash", Prefixes: []string{prefix + "/trash"}, Visible: func(viewer) bool { return false }},
 		{ID: "forms", Label: adminEnglish().T(msgNavForms), LabelID: msgNavForms, Group: adminEnglish().T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/forms", Icon: "inbox", Prefixes: []string{prefix + "/forms"}},
 		// Hidden until wireNavCounts finds a comment service in use (Visible reads a cached count only).
 		{ID: "comments", Label: adminEnglish().T(msgNavComments), LabelID: msgNavComments, Group: adminEnglish().T(msgNavSite), GroupID: msgNavSite, Href: prefix + "/comments", Icon: "quote", Prefixes: []string{prefix + "/comments"}, Visible: func(viewer) bool { return false }},

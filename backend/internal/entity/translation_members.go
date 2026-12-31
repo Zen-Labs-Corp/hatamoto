@@ -46,12 +46,12 @@ const memberSelect = `
 		SELECT max(created_at) AS last_edit FROM hatamoto_entity_versions WHERE entity_id = e.id
 	) v ON true`
 
-// Members returns every member of id's group, id included, in any status,
-// ordered by locale. It returns nil when id has no group.
+// Members returns every member of id's group, id included, in any status but
+// trashed, ordered by locale. It returns nil when id has no group.
 func (s *GroupStore) Members(ctx context.Context, id uuid.UUID) ([]Member, error) {
 	rows, err := s.db.Query(ctx, memberSelect+`
 		WHERE e.translation_group = (SELECT translation_group FROM hatamoto_entities WHERE id = $1)
-		  AND e.variant_key IS NULL
+		  AND e.variant_key IS NULL AND e.status <> 'trashed'
 		ORDER BY e.locale, e.id`, id)
 	if err != nil {
 		return nil, fmt.Errorf("list group members: %w", err)
@@ -69,14 +69,14 @@ func (s *GroupStore) Members(ctx context.Context, id uuid.UUID) ([]Member, error
 }
 
 // MembersFor returns the members of each of the given groups, keyed by group
-// and ordered by locale.
+// and ordered by locale. Trashed copies are left out.
 func (s *GroupStore) MembersFor(ctx context.Context, groups []uuid.UUID) (map[uuid.UUID][]Member, error) {
 	out := map[uuid.UUID][]Member{}
 	if len(groups) == 0 {
 		return out, nil
 	}
 	rows, err := s.db.Query(ctx, memberSelect+`
-		WHERE e.translation_group = ANY($1) AND e.variant_key IS NULL
+		WHERE e.translation_group = ANY($1) AND e.variant_key IS NULL AND e.status <> 'trashed'
 		ORDER BY e.locale, e.id`, groups)
 	if err != nil {
 		return nil, fmt.Errorf("list members of groups: %w", err)
@@ -110,15 +110,17 @@ func (s *GroupStore) LinkCandidates(ctx context.Context, id uuid.UUID, q string,
 		FROM hatamoto_entities c, hatamoto_entities me
 		WHERE me.id = $1
 		  AND c.schema_id = me.schema_id AND c.id <> me.id
-		  AND c.variant_key IS NULL
+		  AND c.variant_key IS NULL AND c.status <> 'trashed'
 		  AND (c.translation_group IS NULL OR NOT EXISTS (
 		      SELECT 1 FROM hatamoto_entities o
-		      WHERE o.translation_group = c.translation_group AND o.id <> c.id AND o.variant_key IS NULL))
+		      WHERE o.translation_group = c.translation_group AND o.id <> c.id AND o.variant_key IS NULL
+		        AND o.status <> 'trashed'))
 		  AND c.locale <> $2
 		  AND c.locale NOT IN (
 		      SELECT g.locale FROM hatamoto_entities g
 		      WHERE g.id = me.id
-		         OR (me.translation_group IS NOT NULL AND g.translation_group = me.translation_group))
+		         OR (me.translation_group IS NOT NULL AND g.translation_group = me.translation_group
+		             AND g.status <> 'trashed'))
 		  AND ($3 = '' OR c.name ILIKE '%' || $3 || '%' OR c.slug ILIKE '%' || $3 || '%')
 		ORDER BY c.name, c.locale
 		LIMIT $4`, id, LocaleShared, escapeLike(q), limit)

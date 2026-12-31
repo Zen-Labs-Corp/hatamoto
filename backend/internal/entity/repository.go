@@ -461,7 +461,7 @@ func (r *PostgresEntityRepository) GetByID(ctx context.Context, id uuid.UUID) (*
 			s.id, s.name, s.slug, s.description, s.schema, s.is_builtin, s.created_at, s.updated_at, s.settings
 		FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
-		WHERE e.id = $1
+		WHERE e.id = $1 AND e.status <> 'trashed'
 	`
 
 	var e Entity
@@ -541,7 +541,7 @@ func (r *PostgresEntityRepository) GetBySlug(ctx context.Context, slug string) (
 			s.id, s.name, s.slug, s.description, s.schema, s.is_builtin, s.created_at, s.updated_at, s.settings
 		FROM hatamoto_entities e
 		JOIN hatamoto_entity_schemas s ON e.schema_id = s.id
-		WHERE e.slug = $1
+		WHERE e.slug = $1 AND e.status <> 'trashed'
 		ORDER BY (e.locale = (SELECT public.hatamoto_site_language())) DESC, e.parent_id NULLS FIRST, e.created_at, e.id
 		LIMIT 1
 	`
@@ -590,7 +590,7 @@ func (r *PostgresEntityRepository) Update(ctx context.Context, id uuid.UUID, use
 	var slugNested bool
 	var schemaID uuid.UUID
 	err = tx.QueryRow(ctx,
-		`SELECT version, attributes, origin, status, parent_id, slug, locale, slug_nested, schema_id FROM hatamoto_entities WHERE id = $1 FOR UPDATE`,
+		`SELECT version, attributes, origin, status, parent_id, slug, locale, slug_nested, schema_id FROM hatamoto_entities WHERE id = $1 AND status <> 'trashed' FOR UPDATE`,
 		id,
 	).Scan(&currentVersion, &currentAttributes, &prevOrigin, &prevStatus, &prevParent, &prevSlug, &prevLocale, &slugNested, &schemaID)
 
@@ -803,7 +803,7 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 		        ELSE published_at
 		    END,
 		    updated_at = NOW()
-		WHERE id = $1 AND ($5::int IS NULL OR version = $5)
+		WHERE id = $1 AND ($5::int IS NULL OR version = $5) AND status <> 'trashed'
 		RETURNING id, schema_id, name, slug, locale, status, attributes, metadata,
 		          version, created_by, updated_by, created_at, updated_at, published_at,
 		          (SELECT status FROM prev)
@@ -828,7 +828,7 @@ func (r *PostgresEntityRepository) updateStatus(ctx context.Context, id uuid.UUI
 				return nil, ErrEntityNotFound
 			}
 			var current int
-			verr := q.QueryRow(ctx, `SELECT version FROM hatamoto_entities WHERE id = $1`, id).Scan(&current)
+			verr := q.QueryRow(ctx, `SELECT version FROM hatamoto_entities WHERE id = $1 AND status <> 'trashed'`, id).Scan(&current)
 			if errors.Is(verr, pgx.ErrNoRows) {
 				return nil, ErrEntityNotFound
 			}
@@ -869,7 +869,7 @@ func (r *PostgresEntityRepository) Schedule(ctx context.Context, id uuid.UUID, u
 	err = q.QueryRow(ctx, `
 		UPDATE hatamoto_entities
 		SET status = 'scheduled', published_at = $2, updated_by = $3, updated_at = NOW()
-		WHERE id = $1
+		WHERE id = $1 AND status <> 'trashed'
 		RETURNING id, schema_id, name, slug, locale, status, attributes, metadata,
 		          version, created_by, updated_by, created_at, updated_at, published_at`,
 		id, at, userID).Scan(
@@ -943,7 +943,7 @@ func (r *PostgresEntityRepository) List(ctx context.Context, filter *ListEntitie
 		SELECT ` + listEntityColumns + `
 		FROM hatamoto_entities e
 		WHERE 1=1
-		  AND e.status <> 'redirected'
+		  AND e.status NOT IN ('redirected', 'trashed')
 	`
 
 	args := []any{}
@@ -1064,10 +1064,10 @@ func (r *PostgresEntityRepository) ListWithOffset(ctx context.Context, filter *L
 	}
 	offset := (pageNum - 1) * limit
 
-	// Build WHERE clause with filters. 'redirected' entities are historic
+	// Build WHERE clause with filters. 'redirected' and 'trashed' entities are historic
 	// migration stubs kept as successor pointers for TipTap anchor
 	// resolution — hidden from the catalog view.
-	whereClause := "WHERE 1=1 AND e.status <> 'redirected'"
+	whereClause := "WHERE 1=1 AND e.status NOT IN ('redirected', 'trashed')"
 	args := []any{}
 	argIdx := 1
 
@@ -1150,7 +1150,7 @@ func (r *PostgresEntityRepository) CountBySchemaStatus(ctx context.Context) ([]S
 	}
 	defer conn.Release()
 
-	rows, err := conn.Query(ctx, `SELECT schema_id, status, COUNT(*) FROM hatamoto_entities WHERE status <> 'redirected' GROUP BY schema_id, status`)
+	rows, err := conn.Query(ctx, `SELECT schema_id, status, COUNT(*) FROM hatamoto_entities WHERE status NOT IN ('redirected', 'trashed') GROUP BY schema_id, status`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to count entities: %w", err)
 	}
@@ -1183,7 +1183,7 @@ func (r *PostgresEntityRepository) CountByParent(ctx context.Context, limit int)
 
 	rows, err := conn.Query(ctx, `SELECT `+listEntityColumns+`, c.n
 		FROM (SELECT parent_id, COUNT(*) AS n FROM hatamoto_entities
-		       WHERE parent_id IS NOT NULL AND status <> 'redirected'
+		       WHERE parent_id IS NOT NULL AND status NOT IN ('redirected', 'trashed')
 		       GROUP BY parent_id ORDER BY n DESC, parent_id LIMIT $1) c
 		JOIN hatamoto_entities e ON e.id = c.parent_id
 		ORDER BY c.n DESC, e.id`, limit)
@@ -1220,7 +1220,7 @@ func (r *PostgresEntityRepository) CountChildren(ctx context.Context, parentIDs 
 	defer conn.Release()
 
 	rows, err := conn.Query(ctx, `SELECT parent_id, COUNT(*) FROM hatamoto_entities
-		WHERE parent_id = ANY($1) AND status <> 'redirected' GROUP BY parent_id`, parentIDs)
+		WHERE parent_id = ANY($1) AND status NOT IN ('redirected', 'trashed') GROUP BY parent_id`, parentIDs)
 	if err != nil {
 		return nil, fmt.Errorf("failed to count child entities: %w", err)
 	}

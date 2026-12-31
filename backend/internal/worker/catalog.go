@@ -35,6 +35,7 @@ var Catalog = []JobDef{
 	{ID: "prune", Name: "Table prune", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "entity_versions", Name: "Entity version cleanup", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "history_retention", Name: "History retention", Schedule: "daily", Safe: true, Switch: true, Claim: true},
+	{ID: "trash_purge", Name: "Trash purge", Schedule: "daily", Safe: true, Switch: true, Claim: true},
 	{ID: "changeset_sweep", Name: "Change set sweep", Schedule: "hourly", Safe: true, Switch: true, Claim: true},
 	{ID: "entry_refs_rebuild", Name: "Entry usage index rebuild", Schedule: "daily; first run after start", Switch: true, Claim: true},
 	{ID: "preview_sweep", Name: "Preview site sweep", Schedule: "hourly", Switch: true, Claim: true},

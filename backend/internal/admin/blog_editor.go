@@ -683,7 +683,7 @@ func (a *Admin) buildBlogView(r *http.Request, e *entity.Entity, sc *entity.Enti
 	}
 	d.Usage = a.usagePanel(r, e, "be-usage")
 	d.BranchLive = a.branchLivePanel(r, e)
-	d.DeleteConfirm = withUsage(l, d.Usage, l.T(msgEntitiesDeleteConfirm))
+	d.DeleteConfirm = withUsage(l, d.Usage, l.T(msgEntitiesDeleteConfirm, a.trashDays(r.Context())))
 	if !e.UpdatedAt.IsZero() {
 		d.UpdatedAt = fmtDateTime(e.UpdatedAt.In(a.siteLocation(r.Context())))
 	}

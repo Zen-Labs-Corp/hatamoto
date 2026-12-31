@@ -23,7 +23,7 @@ func liveToken(ctx context.Context, tx pgx.Tx, kind Kind, targetID string) (stri
 	var at time.Time
 	if kind == KindEntity {
 		var version int
-		err = tx.QueryRow(ctx, `SELECT version, updated_at FROM hatamoto_entities WHERE id = $1`, id).Scan(&version, &at)
+		err = tx.QueryRow(ctx, `SELECT version, updated_at FROM hatamoto_entities WHERE id = $1 AND status <> 'trashed'`, id).Scan(&version, &at)
 		if err == nil {
 			return EntityToken(version, at), nil
 		}

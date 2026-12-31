@@ -41,6 +41,8 @@ Every role can see entries, drafts, the media list, menus, redirects, content ty
 | Publish or unpublish an entry | Yes | Yes | Own | No | Yes | No |
 | Delete an entry | Yes | Yes | Own | Own drafts | No | No |
 | Restore an earlier version | Yes | Yes | Own | Own drafts | Yes | No |
+| Restore from Trash (an entry or a file, where the role may delete it) | Yes | Yes | As delete | As delete | As delete | No |
+| Delete forever, Empty trash | Yes | No | No | No | No | No |
 | Upload media | Yes | Yes | Yes | Yes | Yes | No |
 | Change or delete media | Yes | Yes | Own | Own | Own | No |
 | Duplicate, export, reorder or share a preview link | Yes | Yes | No | No | No | No |

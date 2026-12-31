@@ -86,6 +86,9 @@ func TestAccessIndexPostgres(t *testing.T) {
 	if err := svc.Delete(bg, m.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := svc.Purge(bg, m.ID); err != nil {
+		t.Fatal(err)
+	}
 	if count() != 0 {
 		t.Error("deleting the item must remove its access row")
 	}

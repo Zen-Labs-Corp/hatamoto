@@ -89,7 +89,7 @@ type EntityWriter interface {
 	GetEntity(ctx context.Context, id uuid.UUID) (*entity.Entity, error)
 	CreateEntity(ctx context.Context, userID *uuid.UUID, in *entity.CreateEntityInput) (*entity.Entity, error)
 	UpdateEntity(ctx context.Context, id uuid.UUID, userID *uuid.UUID, in *entity.UpdateEntityInput) (*entity.Entity, error)
-	DeleteEntity(ctx context.Context, id uuid.UUID) error
+	PurgeEntity(ctx context.Context, id uuid.UUID) error
 }
 
 // ProfileStore is the part of Store the profile service reads and links with.
@@ -137,7 +137,7 @@ func (p *Profiles) ensureForUser(ctx context.Context, userID uuid.UUID, name str
 	if err := p.profiles.Link(ctx, userID, created.ID); err != nil {
 		// A parallel request linked first: keep its person, drop ours.
 		if errors.Is(err, ErrAlreadyLinked) {
-			_ = p.entities.DeleteEntity(ctx, created.ID)
+			_ = p.entities.PurgeEntity(ctx, created.ID)
 			return p.profiles.ForUser(ctx, userID)
 		}
 		return nil, err

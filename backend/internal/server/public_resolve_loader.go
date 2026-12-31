@@ -31,8 +31,11 @@ type redirectHit struct {
 type routeResult struct {
 	Redirect *redirectHit
 	NotFound bool
-	Page     *PublicPageResponse
-	Archive  *resolvedArchive
+	// Gone marks a NotFound whose URL belonged to an entry now in Trash: the
+	// answer is 410 and is not logged as a 404.
+	Gone    bool
+	Page    *PublicPageResponse
+	Archive *resolvedArchive
 	// Listing is a built-in taxonomy, author or search listing (render only).
 	Listing *listingRoute
 	// Kind is resolveKindEntity, resolveKindHome or resolveKindArchive.
@@ -55,7 +58,10 @@ type routeDeps struct {
 	snapshot      func(ctx context.Context) (*entity.URLSnapshot, error)
 	repo          resolveRepo
 	log404        func(path, referer, userAgent string)
-	loadPage      func(r *http.Request, slug string) (*PublicPageResponse, pageOutcome, error)
+	// gone reports whether path was the public URL of an entry now in Trash;
+	// nil never reports it.
+	gone     func(ctx context.Context, snap *entity.URLSnapshot, path string) bool
+	loadPage func(r *http.Request, slug string) (*PublicPageResponse, pageOutcome, error)
 	// loadHome serves a locale's home ("/fr"); nil answers not found.
 	loadHome func(r *http.Request) (*PublicPageResponse, pageOutcome, error)
 	// homeID is the configured home page (uuid.Nil when none is set); ok is
@@ -143,6 +149,9 @@ func (s *Server) resolveRouteWith(ctx context.Context, deps routeDeps, path stri
 		return fail(err)
 	}
 	if res == nil {
+		if deps.gone != nil && deps.gone(ctx, snap, path) {
+			return &routeResult{NotFound: true, Gone: true, Locale: locale, Rest: path}, pageOutcome{Status: http.StatusGone, NotFound: true}, nil
+		}
 		if deps.log404 != nil && r != nil && !isPrefetch(r) {
 			deps.log404(fullPath, r.Referer(), r.UserAgent())
 		}

@@ -1674,15 +1674,15 @@
     },
     {
       "id": "admin.builder.delete_confirm_component",
-      "text": "This component and its version history will be deleted. This cannot be undone."
+      "text": "This component moves to Trash with its version history. You can restore it from Trash."
     },
     {
       "id": "admin.builder.delete_confirm_page",
-      "text": "This page and its version history will be deleted. This cannot be undone."
+      "text": "This page moves to Trash with its version history. You can restore it from Trash."
     },
     {
       "id": "admin.builder.delete_confirm_part",
-      "text": "This part and its version history will be deleted. This cannot be undone."
+      "text": "This part moves to Trash with its version history. You can restore it from Trash."
     },
     {
       "id": "admin.builder.delete_page",
@@ -2623,23 +2623,23 @@
     },
     {
       "id": "admin.entities.bulk_delete_label",
-      "text": "Delete {n} entities",
+      "text": "Move {n} entries to Trash",
       "plural": {
-        "one": "Delete {n} entity"
+        "one": "Move {n} entry to Trash"
       }
     },
     {
       "id": "admin.entities.bulk_delete_msg",
-      "text": "{n} entities and their version history will be deleted. This cannot be undone.",
+      "text": "Move {n} selected entries to Trash? You can restore them from Trash.",
       "plural": {
-        "one": "{n} entity and its version history will be deleted. This cannot be undone."
+        "one": "Move {n} selected entry to Trash? You can restore it from Trash."
       }
     },
     {
       "id": "admin.entities.bulk_delete_title",
-      "text": "Delete {n} entities?",
+      "text": "Move {n} entries to Trash?",
       "plural": {
-        "one": "Delete {n} entity?"
+        "one": "Move {n} entry to Trash?"
       }
     },
     {
@@ -2651,9 +2651,9 @@
     },
     {
       "id": "admin.entities.bulk_done_delete",
-      "text": "{n} entities deleted.",
+      "text": "{n} entries moved to Trash.",
       "plural": {
-        "one": "{n} entity deleted."
+        "one": "{n} entry moved to Trash."
       }
     },
     {
@@ -2709,6 +2709,10 @@
       "plural": {
         "one": "{n} entry was skipped: you cannot change them."
       }
+    },
+    {
+      "id": "admin.entities.bulk_trash_confirm",
+      "text": "Move the selected entries to Trash? You can restore them from Trash."
     },
     {
       "id": "admin.entities.bulk_usage",
@@ -2856,15 +2860,15 @@
     },
     {
       "id": "admin.entities.delete_confirm",
-      "text": "This entity and its version history will be deleted. This cannot be undone."
+      "text": "Move to Trash. Restorable for {days} days."
     },
     {
       "id": "admin.entities.delete_confirm_entity",
-      "text": "The entity and its version history will be deleted. This cannot be undone."
+      "text": "Move to Trash. Restorable for {days} days."
     },
     {
       "id": "admin.entities.delete_entity",
-      "text": "Delete entity"
+      "text": "Move to Trash"
     },
     {
       "id": "admin.entities.delete_fail",
@@ -2872,15 +2876,15 @@
     },
     {
       "id": "admin.entities.delete_named_confirm",
-      "text": "“{name}” and its version history will be deleted. This cannot be undone."
+      "text": "Move to Trash. Restorable for {days} days."
     },
     {
       "id": "admin.entities.delete_title_named",
-      "text": "Delete “{name}”?"
+      "text": "Move “{name}” to Trash?"
     },
     {
       "id": "admin.entities.deleted",
-      "text": "Entity deleted."
+      "text": "Moved to Trash."
     },
     {
       "id": "admin.entities.done",
@@ -11224,13 +11228,13 @@
     },
     {
       "id": "admin.media.bulk_delete_body",
-      "text": "They are deleted from the library and from the server. This cannot be undone."
+      "text": "They move to Trash and stay until Trash is emptied."
     },
     {
       "id": "admin.media.bulk_delete_title",
-      "text": "Delete {n} files?",
+      "text": "Move {n} files to Trash?",
       "plural": {
-        "one": "Delete {n} file?"
+        "one": "Move {n} file to Trash?"
       }
     },
     {
@@ -11294,7 +11298,7 @@
     },
     {
       "id": "admin.media.delete_body",
-      "text": "The file is deleted from the library and from the server. This cannot be undone."
+      "text": "The file moves to Trash and stays until Trash is emptied."
     },
     {
       "id": "admin.media.delete_failed",
@@ -11305,19 +11309,19 @@
     },
     {
       "id": "admin.media.delete_file",
-      "text": "Delete file"
+      "text": "Move to Trash"
     },
     {
       "id": "admin.media.delete_files",
-      "text": "Delete files"
+      "text": "Move to Trash"
     },
     {
       "id": "admin.media.delete_row_confirm",
-      "text": "“{name}” is deleted from the library. Check where it is used first."
+      "text": "“{name}” moves to Trash. Its files stay until Trash is emptied."
     },
     {
       "id": "admin.media.delete_title",
-      "text": "Delete “{name}”?"
+      "text": "Move “{name}” to Trash?"
     },
     {
       "id": "admin.media.delete_used",
@@ -11328,9 +11332,9 @@
     },
     {
       "id": "admin.media.deleted",
-      "text": "Deleted {n} files.",
+      "text": "Moved {n} files to Trash.",
       "plural": {
-        "one": "Deleted {n} file."
+        "one": "Moved {n} file to Trash."
       }
     },
     {
@@ -11339,7 +11343,7 @@
     },
     {
       "id": "admin.media.detail_delete_body",
-      "text": "It is deleted from the library and the server. This cannot be undone."
+      "text": "It moves to Trash and stays until Trash is emptied."
     },
     {
       "id": "admin.media.detail_delete_used",
@@ -11418,7 +11422,7 @@
     },
     {
       "id": "admin.media.file_deleted",
-      "text": "File deleted."
+      "text": "Moved to Trash."
     },
     {
       "id": "admin.media.file_load_fail",
@@ -12896,6 +12900,10 @@
     {
       "id": "admin.nav.theme",
       "text": "Theme"
+    },
+    {
+      "id": "admin.nav.trash",
+      "text": "Trash"
     },
     {
       "id": "admin.order.cannot_move",
@@ -16202,6 +16210,126 @@
       "text": "Unlinked the page."
     },
     {
+      "id": "admin.trash.action_failed",
+      "text": "The Trash could not be changed."
+    },
+    {
+      "id": "admin.trash.col_by",
+      "text": "Deleted by"
+    },
+    {
+      "id": "admin.trash.col_left",
+      "text": "Left"
+    },
+    {
+      "id": "admin.trash.col_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.trash.col_type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.trash.days_left",
+      "text": "{n}d"
+    },
+    {
+      "id": "admin.trash.description",
+      "text": "Deleted entries and files wait here until they are restored or deleted for good."
+    },
+    {
+      "id": "admin.trash.emptied",
+      "text": "Trash emptied."
+    },
+    {
+      "id": "admin.trash.empty",
+      "text": "Trash is empty"
+    },
+    {
+      "id": "admin.trash.empty_action",
+      "text": "Empty trash"
+    },
+    {
+      "id": "admin.trash.empty_body",
+      "text": "Deleted items stay here for {days} days."
+    },
+    {
+      "id": "admin.trash.empty_message",
+      "text": "Everything in Trash is deleted for good. This cannot be undone."
+    },
+    {
+      "id": "admin.trash.empty_title",
+      "text": "Empty the Trash?"
+    },
+    {
+      "id": "admin.trash.gone",
+      "text": "That item is no longer in Trash."
+    },
+    {
+      "id": "admin.trash.kind_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.trash.load",
+      "text": "The Trash could not be loaded."
+    },
+    {
+      "id": "admin.trash.locale_taken",
+      "text": "Another copy already uses this language."
+    },
+    {
+      "id": "admin.trash.parent_trashed",
+      "text": "Restore its parent first."
+    },
+    {
+      "id": "admin.trash.purge",
+      "text": "Delete forever"
+    },
+    {
+      "id": "admin.trash.purge_message",
+      "text": "This cannot be undone."
+    },
+    {
+      "id": "admin.trash.purge_title",
+      "text": "Delete “{name}” forever?"
+    },
+    {
+      "id": "admin.trash.purged",
+      "text": "Deleted for good."
+    },
+    {
+      "id": "admin.trash.restore",
+      "text": "Restore"
+    },
+    {
+      "id": "admin.trash.restored",
+      "text": "Restored."
+    },
+    {
+      "id": "admin.trash.row_confirm",
+      "text": "“{name}” is deleted for good. This cannot be undone."
+    },
+    {
+      "id": "admin.trash.row_label",
+      "text": "{type}: {title}"
+    },
+    {
+      "id": "admin.trash.slug_taken",
+      "text": "A live item uses this address. Change its address, then restore."
+    },
+    {
+      "id": "admin.trash.title",
+      "text": "Trash"
+    },
+    {
+      "id": "admin.trash.unavailable",
+      "text": "Trash is not available on this server."
+    },
+    {
+      "id": "admin.trash.unknown_user",
+      "text": "Unknown user"
+    },
+    {
       "id": "admin.versions.back",
       "text": "Back to versions"
     },
@@ -16578,6 +16706,22 @@
     {
       "id": "admin.versions.tracker",
       "text": "Versions, oldest first"
+    },
+    {
+      "id": "admin.versions.trash_error",
+      "text": "Enter a number of days from {min} to {max}."
+    },
+    {
+      "id": "admin.versions.trash_help",
+      "text": "Days, 1 to 365. Older items in Trash are deleted for good daily."
+    },
+    {
+      "id": "admin.versions.trash_label",
+      "text": "Keep trashed items for"
+    },
+    {
+      "id": "admin.versions.trash_save_fail",
+      "text": "The Trash retention could not be saved."
     },
     {
       "id": "admin.versions.version_heading",

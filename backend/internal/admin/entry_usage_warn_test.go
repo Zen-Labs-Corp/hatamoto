@@ -43,7 +43,7 @@ func TestUsageWarnListRows(t *testing.T) {
 	c.a.deps.Content.EntryRefs = f
 	body := c.get(t, "owner-token", "/admin/entities?type=service&status=published", "")
 	alpha := rowOf(t, body, "Alpha service")
-	has(t, alpha, `is used in 2 places. Unpublishing removes it from those pages.`, `is used in 2 places. “Alpha service” and its version history will be deleted.`)
+	has(t, alpha, `is used in 2 places. Unpublishing removes it from those pages.`, `is used in 2 places. Move to Trash. Restorable for 30 days.`)
 	if f.calls != 2 { // the counts, then the uses of the published row
 		t.Errorf("%d usage queries for the page, want 1", f.calls)
 	}
@@ -68,7 +68,7 @@ func TestUsageWarnNoDep(t *testing.T) {
 	c := newContentRig(t)
 	body := c.get(t, "owner-token", "/admin/entities?type=service&status=published", "")
 	lacks(t, body, `is used in`)
-	has(t, body, `“Alpha service” and its version history will be deleted. This cannot be undone.`)
+	has(t, body, `Move to Trash. Restorable for 30 days.`)
 }
 
 func TestUsageWarnDeleteConfirmPage(t *testing.T) {
@@ -76,20 +76,20 @@ func TestUsageWarnDeleteConfirmPage(t *testing.T) {
 	c := newContentRig(t)
 	c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14), pageUse(12)}}
 	body := c.get(t, "owner-token", "/admin/entities/"+fid(11).String()+"/delete", "")
-	has(t, body, `Used in 2 places: /services/about and /services/beta.`, `The entity and its version history will be deleted.`)
+	has(t, body, `Used in 2 places: /services/about and /services/beta.`, `Move to Trash. Restorable for 30 days.`)
 }
 
 func TestUsageWarnEditorDelete(t *testing.T) {
 	t.Parallel()
 	c := newContentRig(t)
 	path := "/admin/entities/" + fid(11).String()
-	has(t, c.get(t, "owner-token", path, ""), `data-hm-confirm="This entity and its version history will be deleted. This cannot be undone."`)
+	has(t, c.get(t, "owner-token", path, ""), `data-hm-confirm="Move to Trash. Restorable for 30 days."`)
 	c.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14)}}
-	has(t, c.get(t, "owner-token", path, ""), `data-hm-confirm="Used in 1 place: /services/about. This entity and its version history`)
+	has(t, c.get(t, "owner-token", path, ""), `data-hm-confirm="Used in 1 place: /services/about. Move to Trash. Restorable for 30 days.`)
 
 	r := newBlogRig(t)
 	r.a.deps.Content.EntryRefs = &fakeEntryRefs{uses: []refindex.UseView{pageUse(14)}}
-	has(t, r.get(t, "owner-token", r.path(), ""), `data-hm-confirm="Used in 1 place: /blog/about. This entity and its version history`)
+	has(t, r.get(t, "owner-token", r.path(), ""), `data-hm-confirm="Used in 1 place: /blog/about. Move to Trash. Restorable for 30 days.`)
 }
 
 func TestUsageWarnBulk(t *testing.T) {
@@ -97,7 +97,7 @@ func TestUsageWarnBulk(t *testing.T) {
 	c := newContentRig(t)
 	c.a.deps.Content.EntryRefs = usageCounts(map[int]int{11: 2, 12: 3})
 	ids := []string{fid(11).String(), fid(12).String(), fid(13).String()}
-	for action, want := range map[string]string{"delete": "Delete 3 entities?", "draft": "Move to draft 3 entities?", "archive": "Archive 3 entities?"} {
+	for action, want := range map[string]string{"delete": "Move 3 entries to Trash?", "draft": "Move to draft 3 entities?", "archive": "Archive 3 entities?"} {
 		rec := c.post("/admin/entities/bulk", url.Values{"action": {action}, "id": ids})
 		if rec.Code != 200 {
 			t.Fatalf("%s: %d", action, rec.Code)

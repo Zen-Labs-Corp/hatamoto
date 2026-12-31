@@ -21,6 +21,7 @@ func (a *Admin) mountContent(content, authed *httpx.Group) {
 	a.mountSchemas(authed)
 	a.mountTaxonomies(authed)
 	a.mountMedia(content)
+	a.mountTrash(content)
 }
 
 // uuidParam reads a path value as a UUID.

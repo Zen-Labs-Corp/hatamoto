@@ -3,10 +3,8 @@ package admin
 import (
 	"errors"
 	"fmt"
-	"html"
 	"html/template"
 	"net/url"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +12,6 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
-	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/user"
 )
 
@@ -64,14 +61,14 @@ func TestEntityListFollowsUserLanguage(t *testing.T) {
 		wantAt(t, alpha, `>`, "Delete", "<")
 		wantAt(t, alpha, `>`, "Published", "<")
 		wantAt(t, rowOf(t, body, "About us"), `>`, "Settings", "<")
-		if want := `data-hm-confirm="` + escaped("“{name}” and its version history will be deleted. This cannot be undone.", i18n.A("name", "Beta service")); !strings.Contains(rowOf(t, body, "Beta service"), want) {
+		if want := `data-hm-confirm="` + escaped("Move to Trash. Restorable for {days} days.", i18n.A("days", "30")); !strings.Contains(rowOf(t, body, "Beta service"), want) {
 			t.Errorf("missing the row delete confirm %q", want)
 		}
 		wantAt(t, rowOf(t, body, "Beta service"), `>`, "Draft", "<")
 		wantAt(t, rowOf(t, body, "Beta service"), `>`, "Publish", "<")
 		wantAt(t, rowOf(t, body, "Gamma service"), `>`, "Archived", "<")
-		if want := `data-hm-bulk-confirm="` + escaped("Delete {n} selected entities? This cannot be undone."); !strings.Contains(body, want) {
-			t.Errorf("missing the bulk delete confirm %q (the {n} stays for the script)", want)
+		if want := `data-hm-bulk-confirm="` + escaped("Move the selected entries to Trash? You can restore them from Trash."); !strings.Contains(body, want) {
+			t.Errorf("missing the bulk delete confirm %q ", want)
 		}
 		for _, bulk := range []string{"Publish", "Move to draft", "Archive"} {
 			wantAt(t, body, `>`, bulk, "<")
@@ -217,9 +214,9 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 		}
 		two := page("delete", 12, 13)
 		for _, want := range []string{
-			i18n.Format(P("Delete {n} entities?"), n(2)),
-			i18n.Format(P("{n} entities and their version history will be deleted. This cannot be undone."), n(2)),
-			i18n.Format(P("Delete {n} entities"), n(2)),
+			i18n.Format(P("Move {n} entries to Trash?"), n(2)),
+			i18n.Format(P("Move {n} selected entries to Trash? You can restore them from Trash."), n(2)),
+			i18n.Format(P("Move {n} entries to Trash"), n(2)),
 		} {
 			if !strings.Contains(two, template.HTMLEscapeString(want)) {
 				t.Errorf("missing %q", want)
@@ -227,9 +224,9 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 		}
 		one := page("delete", 12)
 		for _, want := range []string{
-			i18n.Format(P("Delete {n} entity?"), n(1)),
-			i18n.Format(P("{n} entity and its version history will be deleted. This cannot be undone."), n(1)),
-			i18n.Format(P("Delete {n} entity"), n(1)),
+			i18n.Format(P("Move {n} entry to Trash?"), n(1)),
+			i18n.Format(P("Move {n} selected entry to Trash? You can restore it from Trash."), n(1)),
+			i18n.Format(P("Move {n} entry to Trash"), n(1)),
 		} {
 			if !strings.Contains(one, template.HTMLEscapeString(want)) {
 				t.Errorf("missing %q", want)
@@ -276,7 +273,7 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 			}
 		}
 		f := flash(t, c, "owner-token", url.Values{"action": {"delete"}, "confirmed": {"1"}, "id": ids(13)})
-		if want := i18n.Format(P("{n} entity deleted."), n(1)); f.Message != want {
+		if want := i18n.Format(P("{n} entry moved to Trash."), n(1)); f.Message != want {
 			t.Errorf("delete = %q, want %q", f.Message, want)
 		}
 	})
@@ -372,7 +369,6 @@ func TestEntityBulkFollowsUserLanguage(t *testing.T) {
 
 func TestEntityBulkConfirmForms(t *testing.T) {
 	t.Parallel()
-	P := i18ntest.Pseudo
 	deleteButton := func(body string) string {
 		i := strings.Index(body, "data-hm-bulk-confirm")
 		if i < 0 {
@@ -387,21 +383,11 @@ func TestEntityBulkConfirmForms(t *testing.T) {
 		t.Parallel()
 		c, _ := pseudoEditorRig(t, nil)
 		btn := deleteButton(c.do("GET", "/admin/entities", "owner-token", nil, nil).Body.String())
-		m := regexp.MustCompile(` data-hm-t="([^"]*)"`).FindStringSubmatch(btn)
-		if m == nil {
-			t.Fatalf("no data-hm-t on %s", btn)
+		if strings.Contains(btn, "data-hm-t=") {
+			t.Errorf("the confirm names no count, so it carries no plural forms: %s", btn)
 		}
-		var forms map[string]string
-		if err := jsonx.Unmarshal([]byte(html.UnescapeString(m[1])), &forms, jsonx.StoredLoose); err != nil {
-			t.Fatal(err)
-		}
-		for id, en := range map[string]string{
-			"admin.entities.bulk_delete_confirm":     "Delete {n} selected entities? This cannot be undone.",
-			"admin.entities.bulk_delete_confirm:one": "Delete {n} selected entity? This cannot be undone.",
-		} {
-			if forms[id] != P(en) {
-				t.Errorf("%s = %q, want %q", id, forms[id], P(en))
-			}
+		if want := `data-hm-bulk-confirm="` + escaped("Move the selected entries to Trash? You can restore them from Trash.") + `"`; !strings.Contains(btn, want) {
+			t.Errorf("missing %q in %s", want, btn)
 		}
 	})
 
@@ -412,10 +398,10 @@ func TestEntityBulkConfirmForms(t *testing.T) {
 		if strings.Contains(btn, "data-hm-t=") {
 			t.Errorf("English button carries data-hm-t: %s", btn)
 		}
-		if !strings.Contains(btn, `data-hm-bulk-confirm="Delete {n} selected entities? This cannot be undone."`) {
+		if !strings.Contains(btn, `data-hm-bulk-confirm="Move the selected entries to Trash? You can restore them from Trash."`) {
 			t.Errorf("English confirm text changed: %s", btn)
 		}
-		if got := adminTrScript(adminEnglish(), "admin.entities.bulk_delete_confirm"); got != "" {
+		if got := adminTrScript(adminEnglish(), "admin.entities.bulk_trash_confirm"); got != "" {
 			t.Errorf("adminTrScript(English) = %q", got)
 		}
 	})

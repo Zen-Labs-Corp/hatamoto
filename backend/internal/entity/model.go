@@ -26,6 +26,8 @@ const (
 	StatusScheduled EntityStatus = "scheduled"
 	StatusPublished EntityStatus = "published"
 	StatusArchived  EntityStatus = "archived"
+	// StatusTrashed marks an entry in Trash. It is not a ValidStatus: no client sets it.
+	StatusTrashed EntityStatus = "trashed"
 )
 
 // Common errors.

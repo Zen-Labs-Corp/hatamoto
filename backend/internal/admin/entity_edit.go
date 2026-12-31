@@ -68,7 +68,7 @@ var (
 	msgEntitiesNounPost   = i18n.AM("admin.entities.noun_post", "post")
 	msgEntitiesCreateType = i18n.AM("admin.entities.create_type", "Create an entity type")
 
-	msgEntitiesDeleteConfirm = i18n.AM("admin.entities.delete_confirm", "This entity and its version history will be deleted. This cannot be undone.")
+	msgEntitiesDeleteConfirm = i18n.AM("admin.entities.delete_confirm", "Move to Trash. Restorable for {days} days.")
 
 	msgEntitiesTabDetails           = i18n.AM("admin.entities.tab_details", "Details")
 	msgEntitiesTabVersions          = i18n.AM("admin.entities.tab_versions", "Versions")
@@ -996,7 +996,7 @@ func (a *Admin) renderEntityForm(w http.ResponseWriter, r *http.Request, status 
 		f.Comments = a.commentsPanel(r, f.ID)
 		f.Usage = a.usagePanel(r, e, "usage")
 		f.BranchLive = a.branchLivePanel(r, e)
-		f.DeleteConfirm = withUsage(l, f.Usage, l.T(msgEntitiesDeleteConfirm))
+		f.DeleteConfirm = withUsage(l, f.Usage, l.T(msgEntitiesDeleteConfirm, a.trashDays(r.Context())))
 	}
 	// token labels are schema.org type names, not translated
 	for _, k := range []struct{ id, label, token string }{{"name", msgCommonName, ""}, {"slug", msgEntitiesSlug, ""}, {"status", msgEntitiesStatus, ""}, {"locale", msgEntitiesLocale, ""}, {"schedule", msgEntitiesPublishDate, ""}, {"parent", msgEntitiesParent, ""}, {"new_term_name", msgEntitiesNewTerm, ""}, {"seo_title", msgSEOTitle, ""}, {"seo_title_exact", msgSEOTitleExactShort, ""}, {"seo_description", msgSEODescription, ""}, {"seo_canonical", msgSEOCanonicalURL, ""}, {"seo_og_image", msgSEOSocialImage, ""}, {"seo_og_title", msgSEOSocialTitle, ""}, {"seo_og_description", msgSEOSocialDesc, ""}, {"seo_schema_type", msgSEOSchemaType, ""}, {"seo_custom_jsonld", msgSEOCustomJSONLD, ""}, {"seo_jsonld_webpage", "", "WebPage"}, {"seo_jsonld_breadcrumb", "", "BreadcrumbList"}, {"seo_max_snippet", msgSEOMaxSnippet, ""}, {"seo_max_image_preview", msgSEOMaxImagePreview, ""}} {

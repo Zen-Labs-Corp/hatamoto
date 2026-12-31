@@ -317,6 +317,15 @@ func (s *Server) resolveRouteForRender(ctx context.Context, path string, r *http
 	if s.redirectService != nil {
 		deps.checkRedirect = s.matchRedirect
 	}
+	if gr, ok := deps.repo.(goneRepo); ok {
+		deps.gone = func(ctx context.Context, snap *entity.URLSnapshot, path string) bool {
+			gone, err := goneAt(ctx, gr, snap, path)
+			if err != nil {
+				s.logLoadFailure("resolve: trashed entry lookup", err, "path", path)
+			}
+			return gone
+		}
+	}
 	return s.resolveRouteWith(ctx, deps, path, withoutAccept(r))
 }
 
@@ -711,6 +720,10 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 			}
 		}
 		if fallback == "" {
+			if rr.Gone {
+				h.writeGone(w, r)
+				return
+			}
 			h.writeNotFound(w, r, path)
 			return
 		}
@@ -1069,7 +1082,19 @@ func (h *renderHandlers) writeNotFound(w http.ResponseWriter, r *http.Request, p
 // writeNotFoundQuiet is writeNotFound without the 404-log entry, for pages that
 // exist but are not Go-served (a gate refusal is not a broken link).
 func (h *renderHandlers) writeNotFoundQuiet(w http.ResponseWriter, r *http.Request) {
+	h.writeMissing(w, r, http.StatusNotFound)
+}
+
+// writeGone answers 410 with the theme's not-found page for the URL of an
+// entry in Trash. The page is never stored, so a restore shows at once.
+func (h *renderHandlers) writeGone(w http.ResponseWriter, r *http.Request) {
+	h.writeMissing(w, r, http.StatusGone)
+}
+
+// writeMissing renders the not-found page with status; only a 404 is stored.
+func (h *renderHandlers) writeMissing(w http.ResponseWriter, r *http.Request, status int) {
 	key, gen, storeOK := h.notFoundKey(r) // gen before any page data is read
+	storeOK = storeOK && status == http.StatusNotFound
 	now := time.Now()
 	var body []byte
 	hit := false
@@ -1105,7 +1130,7 @@ func (h *renderHandlers) writeNotFoundQuiet(w http.ResponseWriter, r *http.Reque
 	if out, ok := h.staticPage(r, body); ok {
 		body = out
 	}
-	h.writeHTML(w, r, http.StatusNotFound, body, true)
+	h.writeHTML(w, r, status, body, true)
 }
 
 // notFoundKey is the store key of a 404 for r and the page-cache token to

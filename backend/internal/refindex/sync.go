@@ -47,7 +47,7 @@ func DeleteUserTx(ctx context.Context, q Querier, kind, userID string) error {
 }
 
 // SyncEntitiesTx rewrites the rows of the given using entities from their stored
-// attributes. An id with no row leaves no rows. The entities are locked FOR
+// attributes. An id with no row, or one in Trash, leaves no rows (a restore indexes it again). The entities are locked FOR
 // SHARE before any index row is touched, so a concurrent rebuild waits for the
 // save (the save's own order: entity row first, index rows second).
 func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
@@ -67,7 +67,7 @@ func SyncEntitiesTx(ctx context.Context, q Querier, ids ...uuid.UUID) error {
 	rows, err := q.Query(ctx, `
 		SELECT e.id, e.locale, e.attributes, s.schema
 		FROM hatamoto_entities e JOIN hatamoto_entity_schemas s ON s.id = e.schema_id
-		WHERE e.id = ANY($1) ORDER BY e.id FOR SHARE OF e`, ids)
+		WHERE e.id = ANY($1) AND e.status <> 'trashed' ORDER BY e.id FOR SHARE OF e`, ids)
 	if err != nil {
 		return fmt.Errorf("failed to read entities for the ref index: %w", err)
 	}

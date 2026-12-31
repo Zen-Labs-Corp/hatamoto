@@ -62,6 +62,7 @@ internal/admin/settings.go group settings.manage,audit.read,apikey.manage,webhoo
 internal/admin/setup.go group setup.run roles=owner  # :80 wizard
 internal/admin/setup.go group setup.run roles=owner  # :97 kit apply + progress
 internal/admin/setup.go group setup.run roles=owner  # :98 done page
+internal/admin/trash.go group settings.manage roles=owner  # :87 Delete forever and Empty trash
 internal/admin/taxonomies.go group term.manage roles=owner  # :20
 internal/admin/themes.go group theme.manage roles=owner  # :23
 internal/admin/themes.go group theme.preview roles=owner,editor  # :48

@@ -29,10 +29,10 @@ func TestBuilderComponentShellFollowsUserLanguage(t *testing.T) {
 	t.Run("delete text per noun", func(t *testing.T) {
 		t.Parallel()
 		for _, c := range []struct{ noun, label, confirm string }{
-			{"page", "Delete page", "This page and its version history will be deleted. This cannot be undone."},
-			{"component", "Delete component", "This component and its version history will be deleted. This cannot be undone."},
-			{"part", "Delete part", "This part and its version history will be deleted. This cannot be undone."},
-			{"other", "Delete page", "This page and its version history will be deleted. This cannot be undone."},
+			{"page", "Delete page", "This page moves to Trash with its version history. You can restore it from Trash."},
+			{"component", "Delete component", "This component moves to Trash with its version history. You can restore it from Trash."},
+			{"part", "Delete part", "This part moves to Trash with its version history. You can restore it from Trash."},
+			{"other", "Delete page", "This page moves to Trash with its version history. You can restore it from Trash."},
 		} {
 			if l, cf := builderDeleteText(adminEnglish(), c.noun); l != c.label || cf != c.confirm {
 				t.Errorf("%s in English = %q, %q", c.noun, l, cf)
@@ -313,7 +313,7 @@ func TestBuilderPageFollowsUserLanguage(t *testing.T) {
 		if want := escaped("Edit {name}", i18n.A("name", p.ent.Name)); !strings.Contains(body, `<h1 class="hm-visually-hidden">`+want+`</h1>`) {
 			t.Errorf("h1 is not %q", want)
 		}
-		confirm, label := escaped("This page and its version history will be deleted. This cannot be undone."), escaped("Delete page")
+		confirm, label := escaped("This page moves to Trash with its version history. You can restore it from Trash."), escaped("Delete page")
 		if !strings.Contains(body, `data-hm-confirm="`+confirm+`"`) || !strings.Contains(body, `data-hm-danger>`+label+`</a>`) {
 			t.Errorf("delete item is not the pack's:\n%s", firstLines(body, 12))
 		}
@@ -345,7 +345,7 @@ func TestBuilderPageFollowsUserLanguage(t *testing.T) {
 			t.Errorf("master banner is not %q:\n%s", want, firstLines(body, 12))
 		}
 		wantAll(t, body, "No page uses this component yet")
-		wantAt(t, body, `data-hm-confirm="`, "This component and its version history will be deleted. This cannot be undone.", `"`)
+		wantAt(t, body, `data-hm-confirm="`, "This component moves to Trash with its version history. You can restore it from Trash.", `"`)
 		wantAt(t, body, `data-hm-danger>`, "Delete component", `</a>`)
 
 		r.page.Attributes = jsontext.Value(`{"page_doc":` + refDoc(r.block.ID.String()) + `}`)
@@ -357,7 +357,7 @@ func TestBuilderPageFollowsUserLanguage(t *testing.T) {
 		part := r.part(81, "header", `{"v":2,"nodes":[]}`)
 		body = r.get(t, "owner-token", r.url(part, "/edit"), "")
 		wantAt(t, body, `data-hm-danger>`, "Delete part", `</a>`)
-		wantAt(t, body, `data-hm-confirm="`, "This part and its version history will be deleted. This cannot be undone.", `"`)
+		wantAt(t, body, `data-hm-confirm="`, "This part moves to Trash with its version history. You can restore it from Trash.", `"`)
 	})
 }
 

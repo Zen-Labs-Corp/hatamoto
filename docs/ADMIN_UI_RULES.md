@@ -764,7 +764,8 @@ ID and Title, a form with its own `id` in the body, and `hm/dialog-end` with
 `data-hm-open="<dialog id>"`. The lint (UI-10) and Chrome (UI-D10) both enforce the absence of page-level
 create forms on pages with a table. The theme and plugin list pages are covered by
 the static UI-10 lint only: their primary header action is Browse (the catalogue),
-not a create page, so they are not UI-D10 list screens.
+not a create page, so they are not UI-D10 list screens. The Trash page is the same: it has no create page
+(its only header action is the danger Empty trash), so it is not a UI-D10 list screen.
 Row actions (the registry Install and Update forms) and settings (the unsigned
 packages form, the media image formats and rebuild forms below the list) are exempt by name in the Chrome check.
 

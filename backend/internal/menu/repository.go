@@ -606,7 +606,7 @@ const menuItemColumns = `
 		mi.css_classes, mi.attrs, mi.created_at, mi.updated_at,
 		e.slug AS entity_slug, e.name AS entity_name, es.slug AS entity_schema_slug
 	FROM hatamoto_menu_items mi
-	LEFT JOIN hatamoto_entities e ON mi.entity_id = e.id
+	LEFT JOIN hatamoto_entities e ON mi.entity_id = e.id AND e.status <> 'trashed'
 	LEFT JOIN hatamoto_entity_schemas es ON e.schema_id = es.id`
 
 // scanMenuItems reads the rows of a menuItemColumns query into a flat list in
@@ -770,7 +770,7 @@ func (r *PostgresRepository) populateEntityInfo(ctx context.Context, conn *pgxpo
 
 	var slug, name string
 	err := conn.QueryRow(ctx,
-		`SELECT slug, name FROM hatamoto_entities WHERE id = $1`,
+		`SELECT slug, name FROM hatamoto_entities WHERE id = $1 AND status <> 'trashed'`,
 		*item.EntityID,
 	).Scan(&slug, &name)
 

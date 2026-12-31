@@ -140,11 +140,11 @@ var (
 	msgEntitiesPublish            = i18n.AM("admin.entities.publish", "Publish")
 	msgEntitiesMoveToDraft        = i18n.AM("admin.entities.move_to_draft", "Move to draft")
 	msgEntitiesArchive            = i18n.AM("admin.entities.archive", "Archive")
-	msgEntitiesBulkDeleteConfirm  = i18n.AP("admin.entities.bulk_delete_confirm", "Delete {n} selected entities? This cannot be undone.", "one", "Delete {n} selected entity? This cannot be undone.")
+	msgEntitiesBulkDeleteConfirm  = i18n.AM("admin.entities.bulk_trash_confirm", "Move the selected entries to Trash? You can restore them from Trash.")
 	msgEntitiesRowSettings        = i18n.AM("admin.entities.row_settings", "Settings")
 	msgEntitiesUnpublish          = i18n.AM("admin.entities.unpublish", "Unpublish")
 	msgEntitiesUnpublishRemoves   = i18n.AM("admin.entities.unpublish_removes", "Unpublishing removes it from those pages.")
-	msgEntitiesDeleteNamedConfirm = i18n.AM("admin.entities.delete_named_confirm", "“{name}” and its version history will be deleted. This cannot be undone.")
+	msgEntitiesDeleteNamedConfirm = i18n.AM("admin.entities.delete_named_confirm", "Move to Trash. Restorable for {days} days.")
 	msgEntitiesListDesc           = i18n.AM("admin.entities.list_desc", "Pages, posts and other content on your site.")
 	msgEntitiesCountEntities      = i18n.AP("admin.entities.count_entities", "{n} entities", "one", "{n} entity")
 	msgEntitiesCountTyped         = i18n.AM("admin.entities.count_typed", "{n} {noun}")
@@ -507,7 +507,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 			{Label: l.T(msgEntitiesPublish), Action: a.adminPath + "/entities/bulk", Value: "publish"},
 			{Label: l.T(msgEntitiesMoveToDraft), Action: a.adminPath + "/entities/bulk", Value: "draft"},
 			{Label: l.T(msgEntitiesArchive), Action: a.adminPath + "/entities/bulk", Value: "archive"},
-			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm), ConfirmPlural: true},
+			{Label: l.T(msgCommonDelete), Action: a.adminPath + "/entities/bulk", Value: "delete", Danger: true, Confirm: l.T(msgEntitiesBulkDeleteConfirm)},
 		},
 		BulkURL: a.adminPath + "/entities/bulk",
 		Page:    ui.Pagination{Page: res.Page, PerPage: entitiesPerPage, Total: res.Total, BaseURL: a.adminPath + "/entities", Query: p.query()},
@@ -523,6 +523,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		listed = append(listed, e.ID)
 	}
 	uses := a.entryRefCounts(ctx, listed) // one query for the page
+	days := a.trashDays(ctx)
 
 	for _, e := range res.Items {
 		sc := byID[e.SchemaID]
@@ -594,7 +595,7 @@ func (a *Admin) handleEntities(w http.ResponseWriter, r *http.Request) {
 		} else if e.Status != entity.StatusScheduled && a.canEntity(ctx, authz.ActionEntityPublish, e) {
 			row.Actions = append(row.Actions, ui.Action{Label: l.T(msgEntitiesPublish), Post: a.adminPath + "/entities/" + id + "/status", Fields: map[string]string{"status": "published", "back": back}})
 		}
-		deleteConfirm := l.T(msgEntitiesDeleteNamedConfirm, i18n.A("name", e.Name))
+		deleteConfirm := l.T(msgEntitiesDeleteNamedConfirm, days)
 		if n := uses[e.ID]; n > 0 {
 			deleteConfirm = usedIn(l, e.Name, n) + " " + deleteConfirm
 		}
@@ -797,16 +798,16 @@ var (
 	msgEntitiesBulkNone         = i18n.AM("admin.entities.bulk_none", "Select at least one entity first.")
 	msgEntitiesBulkMax          = i18n.AM("admin.entities.bulk_max", "Select at most 100 entities at a time.")
 	msgEntitiesBulkChoose       = i18n.AM("admin.entities.bulk_choose", "Choose an action for the selected entities.")
-	msgEntitiesBulkDeleteTitle  = i18n.AP("admin.entities.bulk_delete_title", "Delete {n} entities?", "one", "Delete {n} entity?")
-	msgEntitiesBulkDeleteMsg    = i18n.AP("admin.entities.bulk_delete_msg", "{n} entities and their version history will be deleted. This cannot be undone.", "one", "{n} entity and its version history will be deleted. This cannot be undone.")
-	msgEntitiesBulkDeleteLabel  = i18n.AP("admin.entities.bulk_delete_label", "Delete {n} entities", "one", "Delete {n} entity")
+	msgEntitiesBulkDeleteTitle  = i18n.AP("admin.entities.bulk_delete_title", "Move {n} entries to Trash?", "one", "Move {n} entry to Trash?")
+	msgEntitiesBulkDeleteMsg    = i18n.AP("admin.entities.bulk_delete_msg", "Move {n} selected entries to Trash? You can restore them from Trash.", "one", "Move {n} selected entry to Trash? You can restore it from Trash.")
+	msgEntitiesBulkDeleteLabel  = i18n.AP("admin.entities.bulk_delete_label", "Move {n} entries to Trash", "one", "Move {n} entry to Trash")
 	msgEntitiesBulkDraftTitle   = i18n.AP("admin.entities.bulk_draft_title", "Move to draft {n} entities?", "one", "Move to draft {n} entity?")
 	msgEntitiesBulkArchiveTitle = i18n.AP("admin.entities.bulk_archive_title", "Archive {n} entities?", "one", "Archive {n} entity?")
 	msgEntitiesBulkRemoves      = i18n.AM("admin.entities.bulk_removes", "This removes them from those pages.")
 	msgEntitiesBulkDonePublish  = i18n.AP("admin.entities.bulk_done_publish", "{n} entities published.", "one", "{n} entity published.")
 	msgEntitiesBulkDoneDraft    = i18n.AP("admin.entities.bulk_done_draft", "{n} entities moved to draft.", "one", "{n} entity moved to draft.")
 	msgEntitiesBulkDoneArchive  = i18n.AP("admin.entities.bulk_done_archive", "{n} entities archived.", "one", "{n} entity archived.")
-	msgEntitiesBulkDoneDelete   = i18n.AP("admin.entities.bulk_done_delete", "{n} entities deleted.", "one", "{n} entity deleted.")
+	msgEntitiesBulkDoneDelete   = i18n.AP("admin.entities.bulk_done_delete", "{n} entries moved to Trash.", "one", "{n} entry moved to Trash.")
 	msgEntitiesBulkSent         = i18n.AP("admin.entities.bulk_sent", "{n} entries were sent for review.", "one", "{n} entry was sent for review.")
 	msgEntitiesBulkSkipped      = i18n.AP("admin.entities.bulk_skipped", "{n} entries were skipped: you cannot change them.", "one", "{n} entry was skipped: you cannot change them.")
 	msgEntitiesBulkFailed       = i18n.AP("admin.entities.bulk_failed", "{n} could not be changed: {reason}", "one", "{n} could not be changed: {reason}")
@@ -1021,11 +1022,11 @@ var (
 	msgEntitiesDupFailReason          = i18n.AM("admin.entities.dup_fail_reason", "The copy could not be created: {reason}")
 	msgEntitiesDupFail                = i18n.AM("admin.entities.dup_fail", "The copy could not be created.")
 	msgEntitiesCopied                 = i18n.AM("admin.entities.copied", "Copied. This is a draft copy of “{name}”.")
-	msgEntitiesDeleteTitleNamed       = i18n.AM("admin.entities.delete_title_named", "Delete “{name}”?")
-	msgEntitiesDeleteConfirmEntity    = i18n.AM("admin.entities.delete_confirm_entity", "The entity and its version history will be deleted. This cannot be undone.")
+	msgEntitiesDeleteTitleNamed       = i18n.AM("admin.entities.delete_title_named", "Move “{name}” to Trash?")
+	msgEntitiesDeleteConfirmEntity    = i18n.AM("admin.entities.delete_confirm_entity", "Move to Trash. Restorable for {days} days.")
 	msgEntitiesHasChildren            = i18n.AM("admin.entities.has_children", "That entity has child entities: move or delete them first.")
 	msgEntitiesDeleteFail             = i18n.AM("admin.entities.delete_fail", "The entity could not be deleted.")
-	msgEntitiesDeleted                = i18n.AM("admin.entities.deleted", "Entity deleted.")
+	msgEntitiesDeleted                = i18n.AM("admin.entities.deleted", "Moved to Trash.")
 )
 
 // handleEntityStatus is the one-click status change of a list row.
@@ -1165,7 +1166,7 @@ func (a *Admin) handleEntityDeleteConfirm(w http.ResponseWriter, r *http.Request
 	back := a.entityBack(r, a.adminPath+"/entities/"+id.String())
 	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: l.T(msgEntitiesDeleteTitleNamed, i18n.A("name", e.Name)), Message: withUsage(l, a.usagePanel(r, e, ""), l.T(msgEntitiesDeleteConfirmEntity)),
+		Title: l.T(msgEntitiesDeleteTitleNamed, i18n.A("name", e.Name)), Message: withUsage(l, a.usagePanel(r, e, ""), l.T(msgEntitiesDeleteConfirmEntity, a.trashDays(r.Context()))),
 		Post: a.adminPath + "/entities/" + id.String() + "/delete", Label: l.T(msgEntitiesDeleteEntity), Back: back, Danger: true,
 		Hidden: []hiddenField{{"back", back}},
 	})

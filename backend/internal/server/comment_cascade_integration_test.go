@@ -118,17 +118,17 @@ func TestCommentCascadeDeleteEntity(t *testing.T) {
 	if err := r.s.entityService.DeleteEntity(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}
-	ev := r.events()
-	if len(ev) != 1 {
-		t.Fatalf("comment.deleted events = %d, want 1 (only the approved one: a held comment and a draft were never public): %+v", len(ev), ev)
+	if ev := r.events(); len(ev) != 0 {
+		t.Fatalf("comment.deleted events = %d, want none: a move to Trash keeps the comments: %+v", len(ev), ev)
 	}
-	for _, e := range ev {
-		if e.EntityID != id.String() || e.BodyHTML != "" {
-			t.Fatalf("event = %+v", e)
-		}
+	if r.comments(id) != 3 {
+		t.Fatal("the comments did not stay with the entity in Trash")
 	}
-	if r.comments(id) != 0 {
-		t.Fatal("the comments survived the entity")
+	if err := r.s.entityService.PurgeEntity(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.events()) != 1 || r.comments(id) != 0 {
+		t.Fatalf("after the purge: %d events, %d comments; want 1 and 0", len(r.events()), r.comments(id))
 	}
 }
 
@@ -164,12 +164,12 @@ func TestCommentCascadeChangesetDelete(t *testing.T) {
 		t.Fatalf("rollback: %d events, %d comments; want 0 and 3", len(got), r.comments(kept))
 	}
 
-	// Committed: one event per announced comment, after the commit.
+	// Committed: the entry moves to Trash with its comments and nothing is announced.
 	cs = r.stageDelete(kept)
 	if _, err := r.eng.Publish(ctx, cs); err != nil {
 		t.Fatal(err)
 	}
-	if got := r.events(); len(got) != 1 || r.comments(kept) != 0 {
-		t.Fatalf("publish: %d events, %d comments; want 1 and 0", len(got), r.comments(kept))
+	if got := r.events(); len(got) != 0 || r.comments(kept) != 3 {
+		t.Fatalf("publish: %d events, %d comments; want 0 and 3", len(got), r.comments(kept))
 	}
 }

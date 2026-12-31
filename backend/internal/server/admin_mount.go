@@ -200,6 +200,9 @@ func (s *Server) buildAdminDeps() (admin.Deps, error) {
 		d.PageCache = s.pageCache
 		d.SiteAccess = siteAccessAdmin{site: s.siteConfig, purge: s.purgeRendered}
 		d.VersionRetention = versionRetentionAdmin{site: s.siteConfig}
+		if s.trash != nil {
+			d.Trash = s.trash
+		}
 		if s.mediaService != nil {
 			d.MediaLimits = mediaLimitsAdmin{site: s.siteConfig, media: s.mediaService}
 		}

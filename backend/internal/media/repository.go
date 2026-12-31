@@ -158,7 +158,7 @@ func (r *PostgresRepository) ListAllAfter(ctx context.Context, after uuid.UUID, 
 }
 
 // ReferencedKeys returns the storage path and variant paths of every public
-// record, whatever its type or run. Private rows are left out: their bytes are
+// record, whatever its type or run, items in Trash included. Private rows are left out: their bytes are
 // in the private store, so a copy left in the public one is swept. `media sweep` deletes what is not in it, so it
 // must not leave a record out.
 func (r *PostgresRepository) ReferencedKeys(ctx context.Context) (map[string]struct{}, error) {
@@ -186,7 +186,14 @@ func (r *PostgresRepository) ReferencedKeys(ctx context.Context) (map[string]str
 			keys[k] = struct{}{}
 		}
 	}
-	return keys, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	if err := r.trashedKeys(ctx, keys); err != nil {
+		return nil, err
+	}
+	return keys, nil
 }
 
 func (r *PostgresRepository) listAfter(ctx context.Context, where string, after uuid.UUID, limit int) ([]*Media, error) {

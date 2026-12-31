@@ -1,0 +1,4 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.trash.title") "Description" (tr $ "admin.trash.description") "Actions" .Actions "V" $}}
+{{template "hm/table" (localized $ .Table)}}
+{{end}}{{end}}

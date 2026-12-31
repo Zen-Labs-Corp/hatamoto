@@ -129,7 +129,7 @@ An entry such as a person, a venue or a category-like page can be shown on other
 
 4. Open an earlier version. Open the item, then its **Versions** tab (`<admin>/entities/<id>/versions`, where `<id>` is the long code in the item's admin address). You can view any version, compare two of them and **restore** one. Restoring asks you to confirm, then saves that older state as a new version, so history is never deleted.
 
-5. Remove an item. **Delete** asks for confirmation and removes the item with all its versions. To take something off the public site but keep it, choose **Archive** instead.
+5. Remove an item. **Delete** asks for confirmation and moves the item to Trash with all its versions. You can restore it from **Trash** for the retention period, 30 days by default, see [Restore deleted content from Trash](trash.md). Deleting several rows at once with the bulk **Delete** does the same for each of them. To take something off the public site but keep it where you can edit it, choose **Archive** instead.
 
 ## Check it worked
 

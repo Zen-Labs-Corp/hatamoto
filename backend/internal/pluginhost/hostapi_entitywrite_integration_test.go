@@ -78,10 +78,10 @@ func (r *writeDBRig) schema(prefix, plugin string) (id uuid.UUID, slug string) {
 // plugin grants entities.write.own to name, which owns the schema slug.
 func (r *writeDBRig) plugin(name, slug string) {
 	r.t.Helper()
-	if err := r.grants.Set(context.Background(), name, []sdk.Permission{sdk.PermEntitiesWriteOwn}); err != nil {
+	if err := r.grants.Set(context.Background(), name, []sdk.Permission{sdk.PermEntitiesWriteOwn, sdk.PermEntitiesRead}); err != nil {
 		r.t.Fatal(err)
 	}
-	r.manif[name] = sdk.Manifest{Name: name, SDK: "^0.27", Permissions: []string{sdk.PermEntitiesWriteOwn},
+	r.manif[name] = sdk.Manifest{Name: name, SDK: "^0.27", Permissions: []string{sdk.PermEntitiesWriteOwn, sdk.PermEntitiesRead},
 		EntitySchema: slug, EntityFields: []string{"url", "text"}}
 }
 
@@ -178,8 +178,19 @@ func TestEntitiesWriteOwn_Integration(t *testing.T) {
 	if o := r.call("capa", sdk.FnEntitiesDelete, map[string]any{"id": dto.ID}); !o.OK {
 		t.Fatalf("delete: %+v", o.Error)
 	}
-	if _, _, _, ok := r.row(dto.ID); ok {
-		t.Fatal("deleted row still there")
+	// The plugin sees a hard delete; the owner finds the entry in Trash with its versions.
+	if _, status, _, ok := r.row(dto.ID); !ok || status != "trashed" {
+		t.Fatalf("deleted row = %q (found %v), want it in Trash", status, ok)
+	}
+	var versions int
+	if err := r.db.Pool().QueryRow(context.Background(), `SELECT count(*) FROM hatamoto_entity_versions WHERE entity_id = $1`, dto.ID).Scan(&versions); err != nil || versions == 0 {
+		t.Fatalf("versions of the trashed entry = %d, %v", versions, err)
+	}
+	if o := r.call("capa", sdk.FnEntitiesDelete, map[string]any{"id": dto.ID}); o.OK || o.Error.Code != sdk.ErrNotFound {
+		t.Fatalf("second delete = %+v, want not_found", o)
+	}
+	if o := r.call("capa", sdk.FnEntitiesGet, map[string]any{"id": dto.ID}); o.OK || o.Error.Code != sdk.ErrNotFound {
+		t.Fatalf("get after delete = %+v, want not_found", o)
 	}
 }
 

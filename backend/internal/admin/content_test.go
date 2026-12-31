@@ -256,7 +256,7 @@ func TestEntityBulkActions(t *testing.T) {
 	// delete asks first (no JavaScript path), then deletes
 	rec = c.post("/admin/entities/bulk", url.Values{"action": {"delete"}, "id": {fid(12).String(), fid(13).String()}})
 	body := rec.Body.String()
-	if rec.Code != 200 || !strings.Contains(body, "Delete 2 entities?") || !strings.Contains(body, `name="confirmed" value="1"`) {
+	if rec.Code != 200 || !strings.Contains(body, "Move 2 entries to Trash?") || !strings.Contains(body, `name="confirmed" value="1"`) {
 		t.Fatalf("delete confirmation: %d\n%s", rec.Code, body)
 	}
 	if len(c.ents.ents) != 4 {
@@ -271,7 +271,7 @@ func TestEntityBulkActions(t *testing.T) {
 	}
 	// the list offers the bulk buttons, with the dialog text for delete
 	list := c.get(t, "owner-token", "/admin/entities", "")
-	has(t, list, `data-hm-bulk-confirm="Delete {n} selected entities?`, `value="publish"`, `value="archive"`)
+	has(t, list, `data-hm-bulk-confirm="Move the selected entries to Trash?`, `value="publish"`, `value="archive"`)
 	// the dialog needs a way for a parent with children to say why it failed
 	c.ents.ents[fid(14)].ParentID = ptr(fid(11))
 	rec = c.post("/admin/entities/bulk", url.Values{"action": {"delete"}, "confirmed": {"1"}, "id": {fid(11).String()}})
@@ -299,7 +299,7 @@ func TestEntityRowStatusAndDelete(t *testing.T) {
 		t.Errorf("scheduled via the row action: %d", rec.Code)
 	}
 	body := c.get(t, "owner-token", "/admin/entities/"+fid(12).String()+"/delete", "")
-	has(t, body, "Delete “Beta service”?")
+	has(t, body, "Move “Beta service” to Trash?")
 	if len(c.ents.ents) != 4 {
 		t.Fatal("deleted by the confirmation page")
 	}

@@ -98,6 +98,12 @@ func (a *Admin) wireNavCounts() {
 	if a.deps.Review != nil {
 		a.wireReviewNav()
 	}
+	if a.deps.Trash != nil {
+		count := countBadge(navCountTTL, time.Now, navRefreshRun, a.trashTotal)
+		a.nav.update("trash", func(it *NavItem) {
+			it.Visible = func(viewer) bool { return count() != "" }
+		})
+	}
 	a.nav.update(pluginsID, func(it *NavItem) {
 		it.Badge = func(v viewer) string {
 			if !v.Can(authz.ActionPluginManage) {

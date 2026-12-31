@@ -34,7 +34,7 @@ var (
 	_                       = i18n.AM("admin.entities.no_terms", "No terms yet")
 	_                       = i18n.AM("admin.entities.no_terms_body", "Add one below.")
 	msgEntitiesNewTerm      = i18n.AM("admin.entities.new_term", "New term")
-	msgEntitiesDeleteEntity = i18n.AM("admin.entities.delete_entity", "Delete entity")
+	msgEntitiesDeleteEntity = i18n.AM("admin.entities.delete_entity", "Move to Trash")
 	_                       = i18n.AM("admin.entities.saved_when", "Saved {when}")
 	_                       = i18n.AM("admin.entities.unpublish_at", "Unpublish at")
 	_                       = i18n.AM("admin.entities.unpublish_help", "The page goes back to draft then. Times are in {zone}.")
