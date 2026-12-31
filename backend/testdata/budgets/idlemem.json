@@ -1,7 +1,7 @@
 {
   "metrics": {
     "idle_pss_bytes": {
-      "value": 113717248,
+      "value": 116830208,
       "unit": "bytes",
       "tol_pct": 30,
       "cap": 125829120
@@ -25,7 +25,7 @@
       "date": "2026-12-31"
     },
     {
-      "reason": "idle memory: the anchor id pattern is no longer one-pass (-3 MiB), the admin assets are read from the binary when served instead of copied to the heap, the admin keeps two executable page sets instead of four, and the API key route patterns, the admin catalog and the form validator are built on first use. Measured 101-110 MiB against 122-124 MiB before, the cap is back at 120 MiB",
+      "reason": "idle memory: the anchor id pattern is no longer one-pass (-3 MiB), the admin assets are read from the binary when served instead of copied to the heap, the admin keeps three executable page sets instead of four (the partials and error pages are pinned outside that count), and the API key route patterns (59), the admin catalog and the form validator are built on first use; the server process still builds the catalog and the English localizer at boot, so those two save nothing there. Measured 98-111 MiB over repeated runs, median 111.4 MiB (two sets: 108.7 MiB; three keep a dashboard, list, edit cycle hitting), the cap is back at 120 MiB",
       "date": "2026-12-31"
     }
   ]
