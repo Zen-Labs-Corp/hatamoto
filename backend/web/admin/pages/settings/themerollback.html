@@ -1,0 +1,9 @@
+{{template "layouts/shell" .}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "CSRF" $.CSRF}}
+{{template "hm/confirmcard-start" dict "Post" .Action "CSRF" $.CSRF}}<p>{{tr $ "admin.theme.versions.confirm_intro" "theme" .Theme "version" .Version "date" .Kept "current" .Current}}</p>
+{{if .Missing}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" (tr $ "admin.theme.versions.missing_title"))}}{{tr $ "admin.theme.versions.missing_body"}}{{template "hm/callout-end"}}
+<ul>{{range .Missing}}<li><code>{{.Type}}</code>: {{.Uses}}</li>{{end}}</ul>
+{{end}}{{template "hm/radiocard" .Settings}}
+{{if .SettingsNone}}<p class="hm-muted">{{tr $ "admin.theme.versions.settings_none" "version" .Version}}</p>{{end}}
+{{template "hm/confirmcard-end" dict "Back" .Back "Label" .Label "V" $}}
+{{end}}{{end}}

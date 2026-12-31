@@ -48,6 +48,8 @@ func (a *Admin) mountThemes(authed *httpx.Group) {
 	owner.HandleFunc("POST /theme/presets/{name}/delete", a.handlePresetDelete)
 	owner.HandleFunc("GET /theme/themes/{name}/activate", a.handleThemeActivateForm)
 	owner.HandleFunc("POST /theme/themes/{name}/activate", a.handleThemeActivate)
+	owner.HandleFunc("GET /theme/themes/{name}/versions/{sha}/activate", a.handleThemeVersionForm)
+	owner.HandleFunc("POST /theme/themes/{name}/versions/{sha}/activate", a.handleThemeVersionActivate)
 	owner.HandleFunc("GET /theme/themes/{name}/settings", a.handleThemeSettings)
 	owner.HandleFunc("POST /theme/themes/{name}/settings", a.handleThemeSettingsSave)
 	owner.HandleFunc("GET /theme/themes/{name}/uninstall", a.handleThemeUninstallForm)
