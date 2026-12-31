@@ -112,6 +112,7 @@ export const screens = [
   // need an unpinned install: shots-address.mjs walks them (wizard, change, banner, keep) against a fresh database.
   { name: "settings-security-admin-address", path: "/admin/settings/security/admin-address", legacy: null, mock: null, roles: O },
   { name: "settings-backups", path: "/admin/settings/backups", mock: null, roles: O, states: [rowMenu] }, // rows come from backups-seed.sh; the confirm link lives in the closed row menu, so open the menu instead of clicking it
+  { name: "settings-backups-restore", path: "/admin/settings/backups/20260101T030000Z-manual/restore", mock: null, roles: O, status: 409 }, // the harness runs without a supervisor, so the page shows the refusal; the confirm form needs a supervisor and sudo
   { name: "settings-hosting", path: "/admin/settings/hosting", mock: null, roles: O }, // served by default; QA_SEED_HOSTING=1 seeds static mode and export runs, one failed (hosting-seed.sh)
   { name: "settings-api-keys", path: "/admin/settings/api-keys", legacy: "/admin/settings/api", mock: null, roles: O, primary: true, list: true, states: [newDialog] },
   // submit: fill and submit the /new form so the page shown is the redirect with the one-time secret banner and the highlighted new row.
