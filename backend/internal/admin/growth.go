@@ -12,6 +12,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/form"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	linkingv2 "hatamoto.dev/core/internal/linking/v2"
 	"hatamoto.dev/core/internal/menu"
@@ -377,6 +378,14 @@ type bulkDelete struct {
 	Count      int
 	Post, Back string
 	IDs        []string
-	Noun       string
+	Text       bulkDeleteText
 	Action     string
 }
+
+// bulkDeleteText names a noun's plural ids for pages/bulkdelete; each is read
+// with the count (Title "Delete {n} redirects?", Body "These redirects are
+// deleted for good.", Button "Delete {n} redirects").
+type bulkDeleteText struct{ Title, Body, Button string }
+
+// The bulk delete page's shared words (no Go carrier).
+var _ = i18n.AM("admin.bulkdelete.cannot_undo", "This cannot be undone")

@@ -2203,6 +2203,10 @@
       "text": "Zoom"
     },
     {
+      "id": "admin.bulkdelete.cannot_undo",
+      "text": "This cannot be undone"
+    },
+    {
       "id": "admin.callout.dismiss",
       "text": "Dismiss"
     },
@@ -4734,6 +4738,27 @@
       "text": "{n} submissions deleted.",
       "plural": {
         "one": "{n} submission deleted."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_body",
+      "text": "These submissions are deleted for good.",
+      "plural": {
+        "one": "This submission is deleted for good."
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_button",
+      "text": "Delete {n} submissions",
+      "plural": {
+        "one": "Delete {n} submission"
+      }
+    },
+    {
+      "id": "admin.forms.bulk_delete_title",
+      "text": "Delete {n} submissions?",
+      "plural": {
+        "one": "Delete {n} submission?"
       }
     },
     {
@@ -13098,6 +13123,27 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.linking.bulk_delete_body",
+      "text": "These rules are deleted for good.",
+      "plural": {
+        "one": "This rule is deleted for good."
+      }
+    },
+    {
+      "id": "admin.linking.bulk_delete_button",
+      "text": "Delete {n} rules",
+      "plural": {
+        "one": "Delete {n} rule"
+      }
+    },
+    {
+      "id": "admin.linking.bulk_delete_title",
+      "text": "Delete {n} rules?",
+      "plural": {
+        "one": "Delete {n} rule?"
+      }
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },
@@ -15062,6 +15108,27 @@
     {
       "id": "admin.redirects.bad_request",
       "text": "Bad request"
+    },
+    {
+      "id": "admin.redirects.bulk_delete_body",
+      "text": "These redirects are deleted for good.",
+      "plural": {
+        "one": "This redirect is deleted for good."
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_delete_button",
+      "text": "Delete {n} redirects",
+      "plural": {
+        "one": "Delete {n} redirect"
+      }
+    },
+    {
+      "id": "admin.redirects.bulk_delete_title",
+      "text": "Delete {n} redirects?",
+      "plural": {
+        "one": "Delete {n} redirect?"
+      }
     },
     {
       "id": "admin.redirects.bulk_deleted",

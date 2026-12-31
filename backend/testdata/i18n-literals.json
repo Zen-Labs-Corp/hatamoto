@@ -169,12 +169,6 @@
         "shell.html": 2
       }
     },
-    "web/admin/pages": {
-      "total": 7,
-      "files": {
-        "bulkdelete.html": 7
-      }
-    },
     "web/admin/pages/analytics": {
       "total": 147,
       "files": {
