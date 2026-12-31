@@ -198,11 +198,11 @@ func TestCommentsListQueueError(t *testing.T) {
 func TestHeldWhyUnknownCode(t *testing.T) {
 	t.Parallel()
 
-	got := heldWhy(CommentRow{Status: "pending", Reasons: []string{"plugin said no", "spam score"}, Score: 4})
+	got := heldWhy(adminEnglish(), CommentRow{Status: "pending", Reasons: []string{"plugin said no", "spam score"}, Score: 4})
 	if want := "Held: plugin said no, high spam score · score 4"; got != want {
 		t.Errorf("heldWhy = %q, want %q", got, want)
 	}
-	if got := heldWhy(CommentRow{Status: "approved", Reasons: []string{"new commenter"}}); got != "" {
+	if got := heldWhy(adminEnglish(), CommentRow{Status: "approved", Reasons: []string{"new commenter"}}); got != "" {
 		t.Errorf("approved heldWhy = %q, want empty", got)
 	}
 }
@@ -525,14 +525,14 @@ func TestCommentsBulkActionsPerTab(t *testing.T) {
 	t.Parallel()
 
 	for tab, hidden := range map[string]string{modStatusApproved: "Approve selected", modStatusSpam: "Approve selected", modStatusTrash: "Approve selected"} {
-		for _, a := range modBulkActions("/admin", tab) {
+		for _, a := range modBulkActions(adminEnglish(), "/admin", tab) {
 			if a.Label == hidden {
 				t.Errorf("%s tab offers %q", tab, a.Label)
 			}
 		}
 	}
 	has := func(tab, label string) bool {
-		for _, a := range modBulkActions("/admin", tab) {
+		for _, a := range modBulkActions(adminEnglish(), "/admin", tab) {
 			if a.Label == label {
 				return true
 			}
