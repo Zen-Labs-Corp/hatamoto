@@ -25,7 +25,7 @@ import (
 )
 
 func init() {
-	areaPages["packages"] = []string{"settings/pluginprompt", "settings/pluginretired", "settings/packageconfirm", "settings/pluginuninstall", "settings/theme", "settings/themeactivate", "settings/themesettings", "settings/themedesign", "settings/designtokens", "settings/designpresets"}
+	areaPages["packages"] = []string{"settings/pluginprompt", "settings/pluginretired", "settings/packageconfirm", "settings/pluginuninstall", "settings/theme", "settings/themeactivate", "settings/themerollback", "settings/themesettings", "settings/themedesign", "settings/designtokens", "settings/designpresets"}
 }
 
 type installCall struct {
