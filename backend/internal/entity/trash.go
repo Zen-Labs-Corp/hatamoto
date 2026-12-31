@@ -119,6 +119,10 @@ func trashTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, by *uuid.UUID) (name,
 		WHERE id = $1`, id, by, raw); err != nil {
 		return "", "", fmt.Errorf("failed to move entity to Trash: %w", err)
 	}
+	// What a trashed entry uses no longer counts as a use; a restore indexes it again.
+	if err := refindex.SyncEntitiesTx(ctx, tx, id); err != nil {
+		return "", "", err
+	}
 	return name, st.Slug, nil
 }
 
