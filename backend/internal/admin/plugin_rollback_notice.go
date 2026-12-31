@@ -18,4 +18,4 @@ func autoRollbackText(loc i18n.Localizer, n PluginRollbackNotice) string {
 
 // AutoRollbackText is the English sentence for an automatic rollback, for
 // callers that have no request language (the install adapter).
-func AutoRollbackText(n PluginRollbackNotice) string { return autoRollbackText(adminEnglish, n) }
+func AutoRollbackText(n PluginRollbackNotice) string { return autoRollbackText(adminEnglish(), n) }
