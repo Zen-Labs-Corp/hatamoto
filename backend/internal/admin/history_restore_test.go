@@ -99,6 +99,19 @@ func TestHistoryRestoreRowAction(t *testing.T) {
 	}
 }
 
+func TestHistoryRestoreHiddenOnRowOfSeveralObjects(t *testing.T) {
+	t.Parallel()
+	g := newRestoreRig(t)
+	g.hist.page = history.TimelinePage{Changes: []history.Change{
+		{Kind: history.KindTerm, Verb: history.VerbChanged, At: restoreAt, Label: "Shoes", ObjectID: "1", Count: 5, Mixed: true},
+		{Kind: history.KindTerm, Verb: history.VerbChanged, At: restoreAt, Label: "Hats", ObjectID: "2", Count: 2},
+	}}
+	body := g.do("GET", "/admin/history", "owner-token", nil, nil).Body.String()
+	if n := strings.Count(body, "Restore this state"); n != 1 {
+		t.Errorf("%d restore actions, want 1 (none for a row of several objects)", n)
+	}
+}
+
 func TestHistoryRestoreMenuItemRowLinksItsMenu(t *testing.T) {
 	t.Parallel()
 	g := newRestoreRig(t)

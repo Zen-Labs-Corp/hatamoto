@@ -23,6 +23,18 @@ func TestFoldMergesBurst(t *testing.T) {
 	}
 }
 
+func TestFoldMarksMixedObjects(t *testing.T) {
+	base := time.Date(2026, 3, 1, 12, 0, 10, 0, time.UTC)
+	same, _ := fold([]event{{id: 2, kind: KindTerm, objectID: "1", verb: VerbChanged, at: base}, {id: 1, kind: KindTerm, objectID: "1", verb: VerbChanged, at: base}}, 10)
+	if len(same) != 1 || same[0].Mixed {
+		t.Errorf("one object twice: %+v", same)
+	}
+	mixed, _ := fold([]event{{id: 2, kind: KindTerm, objectID: "1", verb: VerbChanged, at: base}, {id: 1, kind: KindTerm, objectID: "2", verb: VerbChanged, at: base}}, 10)
+	if len(mixed) != 1 || !mixed[0].Mixed || mixed[0].Count != 2 {
+		t.Errorf("two objects: %+v", mixed)
+	}
+}
+
 func TestFoldSplits(t *testing.T) {
 	base := time.Date(2026, 3, 1, 12, 0, 10, 0, time.UTC)
 	a, b := uuid.New(), uuid.New()

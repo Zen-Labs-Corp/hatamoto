@@ -84,6 +84,7 @@ type Change struct {
 	ObjectID string
 	Parent   string // menu id for a menu_item event, else ""
 	Count    int    // events folded into this change, at least 1
+	Mixed    bool   // the folded events belong to more than one object
 	Actor    *uuid.UUID
 }
 
@@ -125,6 +126,7 @@ func fold(evs []event, limit int) ([]Change, *Cursor) {
 		if n := len(out); n > 0 && e.kind == first.kind && e.parent == first.parent && e.verb == first.verb &&
 			sameActor(e.actor, first.actor) && first.at.Sub(e.at) <= foldWindow {
 			out[n-1].Count++
+			out[n-1].Mixed = out[n-1].Mixed || e.objectID != out[n-1].ObjectID
 			last = e.cursor()
 			continue
 		}

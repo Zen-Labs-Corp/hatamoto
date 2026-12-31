@@ -349,7 +349,8 @@ func (a *Admin) restoreAction(ctx context.Context, l i18n.Localizer, c history.C
 			return ui.Action{}, false
 		}
 		kind, object = history.KindMenu, c.Parent
-	} else if c.Verb == history.VerbRemoved {
+	} else if c.Verb == history.VerbRemoved || c.Mixed {
+		// A folded row of several objects carries only the newest; restoring it would claim more than it does.
 		return ui.Action{}, false
 	}
 	if act, _ := kindAction(kind); !a.can(ctx, act) {
