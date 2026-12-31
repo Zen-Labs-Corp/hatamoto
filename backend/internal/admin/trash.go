@@ -45,7 +45,6 @@ const trashPage = "trash/list"
 
 var (
 	msgTrashTitle        = i18n.AM("admin.trash.title", "Trash")
-	msgTrashDescription  = i18n.AM("admin.trash.description", "Deleted entries and files wait here until they are restored or deleted for good.")
 	msgTrashUnavailable  = i18n.AM("admin.trash.unavailable", "Trash is not available on this server.")
 	msgTrashLoad         = i18n.AM("admin.trash.load", "The Trash could not be loaded.")
 	msgTrashActionFailed = i18n.AM("admin.trash.action_failed", "The Trash could not be changed.")
@@ -75,6 +74,10 @@ var (
 	msgTrashPurgeMessage = i18n.AM("admin.trash.purge_message", "This cannot be undone.")
 	msgTrashRowConfirm   = i18n.AM("admin.trash.row_confirm", "“{name}” is deleted for good. This cannot be undone.")
 )
+
+// Read only by the trash/list template, so no Go carrier: the blank
+// declaration keeps the catalog extractor seeing the id.
+var _ = i18n.AM("admin.trash.description", "Deleted entries and files wait here until they are restored or deleted for good.")
 
 // mountTrash registers the Trash screens: the list and Restore for every content writer, Delete forever and Empty
 // trash for the owner.

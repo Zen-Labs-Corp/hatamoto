@@ -19,8 +19,11 @@ var (
 	msgVersionsTrashLabel    = i18n.AM("admin.versions.trash_label", "Keep trashed items for")
 	msgVersionsTrashError    = i18n.AM("admin.versions.trash_error", "Enter a number of days from {min} to {max}.")
 	msgVersionsTrashSaveFail = i18n.AM("admin.versions.trash_save_fail", "The Trash retention could not be saved.")
-	msgVersionsTrashHelp     = i18n.AM("admin.versions.trash_help", "Days, 1 to 365. Older items in Trash are deleted for good daily.")
 )
+
+// Read only by the settings/versions template, so no Go carrier: the blank
+// declaration keeps the catalog extractor seeing the id.
+var _ = i18n.AM("admin.versions.trash_help", "Days, 1 to 365. Older items in Trash are deleted for good daily.")
 
 // VersionRetentionService is the version history limits: how many earlier
 // versions of each item the daily prune keeps, and how long published history
