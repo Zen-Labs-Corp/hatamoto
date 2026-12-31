@@ -160,12 +160,12 @@ func TestPluginEntityPublicPage_Integration(t *testing.T) {
 	if out := call(sdk.FnEntitiesDelete, map[string]any{"id": dto.ID}); !out.OK {
 		t.Fatalf("delete: %+v", out.Error)
 	}
-	if code, _ := get("/item/1001"); code != http.StatusNotFound {
-		t.Fatalf("GET after delete = %d, want 404", code)
+	if code, _ := get("/item/1001"); code != http.StatusGone {
+		t.Fatalf("GET after delete = %d, want 410 (the entry is in Trash)", code)
 	}
 	var comments int
-	if err := db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_comments WHERE entity_id = $1`, id).Scan(&comments); err != nil || comments != 0 {
-		t.Fatalf("comments left = %d, %v", comments, err)
+	if err := db.Pool().QueryRow(ctx, `SELECT count(*) FROM hatamoto_comments WHERE entity_id = $1`, id).Scan(&comments); err != nil || comments == 0 {
+		t.Fatalf("comments after the move to Trash = %d, %v, want them kept", comments, err)
 	}
 	if _, _, n := auditRow("plugin.entity.delete"); n != 1 {
 		t.Fatalf("delete audit rows = %d", n)

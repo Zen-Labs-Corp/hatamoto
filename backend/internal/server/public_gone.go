@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/urlpattern"
@@ -13,8 +14,13 @@ type goneRepo interface {
 	TrashedPublishedExists(ctx context.Context, slug, parentSlug string, schemaSlugs []string) (bool, error)
 }
 
-// goneAt reports whether path was the public URL of an entry now in Trash.
+// goneAt reports whether path was the public URL of an entry now in Trash. Candidates that
+// name the same slug and parent are asked together, so a missing page costs one lookup per
+// distinct address and not one per URL pattern.
 func goneAt(ctx context.Context, repo goneRepo, snap *entity.URLSnapshot, path string) (bool, error) {
+	type addr struct{ slug, parent string }
+	var order []addr
+	schemas := map[addr][]string{}
 	for _, cand := range snap.Router().Resolve(path) {
 		slug, parent := cand.Vars.Slug, cand.Vars.Parent
 		if cand.Pattern.HasPath() {
@@ -30,7 +36,21 @@ func goneAt(ctx context.Context, repo goneRepo, snap *entity.URLSnapshot, path s
 		if slug == "" {
 			continue
 		}
-		ok, err := repo.TrashedPublishedExists(ctx, slug, parent, cand.SchemaSlugs)
+		a := addr{slug, parent}
+		if _, seen := schemas[a]; !seen {
+			order = append(order, a)
+		}
+		for _, sc := range cand.SchemaSlugs {
+			if !slices.Contains(schemas[a], sc) {
+				schemas[a] = append(schemas[a], sc)
+			}
+		}
+		if _, ok := schemas[a]; !ok {
+			schemas[a] = []string{}
+		}
+	}
+	for _, a := range order {
+		ok, err := repo.TrashedPublishedExists(ctx, a.slug, a.parent, schemas[a])
 		if err != nil {
 			return false, err
 		}
