@@ -770,14 +770,58 @@ func SetErrorObserver(f func(plugin string)) {
 	errorObserver.Store(&f)
 }
 
-// observeError reports one failed call of plugin; a panicking observer is ignored.
-func observeError(plugin string) {
-	f := errorObserver.Load()
-	if f == nil {
-		return
+var (
+	// addedMu serialises writers of addedObservers.
+	addedMu sync.Mutex
+	// addedObservers is the copy-on-write list behind AddErrorObserver.
+	addedObservers atomic.Pointer[[]*func(plugin string)]
+)
+
+// AddErrorObserver adds f to the callbacks invoked once per failed plugin
+// call, with the same failures and contract as SetErrorObserver, without
+// replacing the callback SetErrorObserver installed. The returned func removes
+// f again; it is safe to call more than once.
+func AddErrorObserver(f func(plugin string)) (remove func()) {
+	entry := &f
+	addedMu.Lock()
+	defer addedMu.Unlock()
+	var next []*func(plugin string)
+	if cur := addedObservers.Load(); cur != nil {
+		next = append(next, *cur...)
 	}
-	defer func() { _ = recover() }()
-	(*f)(plugin)
+	next = append(next, entry)
+	addedObservers.Store(&next)
+	return func() {
+		addedMu.Lock()
+		defer addedMu.Unlock()
+		var rest []*func(plugin string)
+		if cur := addedObservers.Load(); cur != nil {
+			for _, e := range *cur {
+				if e != entry {
+					rest = append(rest, e)
+				}
+			}
+		}
+		addedObservers.Store(&rest)
+	}
+}
+
+// observeError reports one failed call of plugin to the SetErrorObserver
+// callback and then to every added one; a panicking observer is ignored and
+// does not stop the others.
+func observeError(plugin string) {
+	notify := func(f *func(plugin string)) {
+		defer func() { _ = recover() }()
+		(*f)(plugin)
+	}
+	if f := errorObserver.Load(); f != nil {
+		notify(f)
+	}
+	if list := addedObservers.Load(); list != nil {
+		for _, f := range *list {
+			notify(f)
+		}
+	}
 }
 
 func isFresh(ctx context.Context) bool { v, _ := ctx.Value(freshKey{}).(bool); return v }
