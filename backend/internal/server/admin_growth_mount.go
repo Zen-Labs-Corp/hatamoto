@@ -161,10 +161,26 @@ func (p pickers) SearchEntities(ctx context.Context, q string, limit int) ([]adm
 // SearchEntitiesOfSchema searches the entries of the type with the given schema slug; an unknown slug has none.
 func (p pickers) SearchEntitiesOfSchema(ctx context.Context, schema, q string, limit int) ([]admin.PickOption, error) {
 	sc, err := p.s.entityService.GetSchemaBySlug(ctx, schema)
-	if err != nil || sc == nil {
+	if ok, err := pickableSchema(sc, err); err != nil {
+		return nil, err
+	} else if !ok {
 		return []admin.PickOption{}, nil
 	}
 	return p.listEntities(ctx, &entity.ListEntitiesFilter{Search: q, SchemaID: &sc.ID}, limit)
+}
+
+// pickableSchema decides whether the picker may search a type. An unknown slug
+// and the built-in block and theme part types (not pages to link to, hidden from
+// the plain search too) have no options; any other lookup error is a real
+// failure and is returned so the endpoint answers 500, not an empty list.
+func pickableSchema(sc *entity.EntitySchema, err error) (bool, error) {
+	if errors.Is(err, entity.ErrSchemaNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return sc != nil && !entity.IsReuseSchema(sc), nil
 }
 
 func (p pickers) listEntities(ctx context.Context, f *entity.ListEntitiesFilter, limit int) ([]admin.PickOption, error) {
