@@ -307,6 +307,9 @@ GET /admin/theme/themes/{name}/activate -> admin.(*Admin).handleThemeActivateFor
 GET /admin/theme/themes/{name}/settings -> admin.(*Admin).handleThemeSettings-fm
 GET /admin/theme/themes/{name}/uninstall -> admin.(*Admin).handleThemeUninstallForm-fm
 GET /admin/theme/themes/{name}/versions/{sha}/activate -> admin.(*Admin).handleThemeVersionForm-fm
+GET /admin/trash -> admin.(*Admin).handleTrash-fm
+GET /admin/trash/empty -> admin.(*Admin).handleTrashEmptyConfirm-fm
+GET /admin/trash/{kind}/{id}/purge -> admin.(*Admin).handleTrashPurgeConfirm-fm
 GET /admin/{$} -> admin.(*Admin).handleHome-fm
 GET /admin/{rest...} -> admin.secureHeaders.func1
 PATCH /admin/{rest...} -> admin.secureHeaders.func1
@@ -654,6 +657,9 @@ POST /admin/theme/themes/{name}/activate -> admin.(*Admin).handleThemeActivate-f
 POST /admin/theme/themes/{name}/settings -> admin.(*Admin).handleThemeSettingsSave-fm
 POST /admin/theme/themes/{name}/uninstall -> admin.(*Admin).handleThemeUninstall-fm
 POST /admin/theme/themes/{name}/versions/{sha}/activate -> admin.(*Admin).handleThemeVersionActivate-fm
+POST /admin/trash/empty -> admin.(*Admin).handleTrashEmpty-fm
+POST /admin/trash/{kind}/{id}/purge -> admin.(*Admin).handleTrashPurge-fm
+POST /admin/trash/{kind}/{id}/restore -> admin.(*Admin).handleTrashRestore-fm
 POST /admin/{rest...} -> admin.secureHeaders.func1
 PUT /admin/forms/{id}/definition -> admin.(*Admin).handleFormDefinition-fm
 PUT /admin/{rest...} -> admin.secureHeaders.func1
