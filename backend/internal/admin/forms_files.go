@@ -8,6 +8,13 @@ import (
 	"time"
 
 	"hatamoto.dev/core/internal/form"
+	"hatamoto.dev/core/internal/i18n"
+)
+
+// Admin text of the form file download.
+var (
+	msgFormsFileOpenFail = i18n.AM("admin.forms.file_open_fail", "The file could not be opened.")
+	msgFormsFileNotFound = i18n.AM("admin.forms.file_not_found", "That file does not exist.")
 )
 
 // fileStorer is what the form service offers once it has a private file store.
@@ -53,7 +60,7 @@ func (a *Admin) handleSubmissionFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.logger().Error("form file open", "err", err, "submission", s.ID)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The file could not be opened.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgFormsFileOpenFail)
 		return
 	}
 	defer file.Close()
@@ -76,5 +83,5 @@ func (a *Admin) handleSubmissionFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) fileNotFound(w http.ResponseWriter, r *http.Request) {
-	a.Error(w, r, http.StatusNotFound, "Not found", "That file does not exist.")
+	a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgFormsFileNotFound)
 }

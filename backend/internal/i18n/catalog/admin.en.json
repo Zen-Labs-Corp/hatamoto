@@ -3990,6 +3990,10 @@
       "text": "Back to the admin"
     },
     {
+      "id": "admin.error.body_too_large",
+      "text": "request body too large"
+    },
+    {
       "id": "admin.error.go_sign_in",
       "text": "Go to sign in"
     },
@@ -4012,6 +4016,10 @@
     {
       "id": "admin.error.not_found",
       "text": "Page not found"
+    },
+    {
+      "id": "admin.error.not_found_short",
+      "text": "Not found"
     },
     {
       "id": "admin.error.role_denied",
@@ -4189,6 +4197,10 @@
     {
       "id": "admin.forms.captcha_unset",
       "text": "Captcha is on for this form but no provider keys are set. Submissions are accepted unchecked."
+    },
+    {
+      "id": "admin.forms.clear_filters",
+      "text": "Clear filters"
     },
     {
       "id": "admin.forms.col_fields",
@@ -4415,8 +4427,32 @@
       "text": "No forms yet"
     },
     {
+      "id": "admin.forms.export_csv",
+      "text": "Export CSV"
+    },
+    {
       "id": "admin.forms.field_settings",
       "text": "Field settings"
+    },
+    {
+      "id": "admin.forms.file_not_found",
+      "text": "That file does not exist."
+    },
+    {
+      "id": "admin.forms.file_open_fail",
+      "text": "The file could not be opened."
+    },
+    {
+      "id": "admin.forms.filter_all",
+      "text": "All"
+    },
+    {
+      "id": "admin.forms.filter_read",
+      "text": "Read"
+    },
+    {
+      "id": "admin.forms.filter_status",
+      "text": "Status"
     },
     {
       "id": "admin.forms.first_touch",
@@ -4481,6 +4517,14 @@
     {
       "id": "admin.forms.load_fail",
       "text": "The form could not be loaded."
+    },
+    {
+      "id": "admin.forms.mark_read",
+      "text": "Mark read"
+    },
+    {
+      "id": "admin.forms.mark_spam",
+      "text": "Mark as spam"
     },
     {
       "id": "admin.forms.marked_archived",
@@ -4946,6 +4990,10 @@
       "text": "The submission could not be updated."
     },
     {
+      "id": "admin.forms.sub_wrong_form",
+      "text": "That submission does not belong to this form."
+    },
+    {
       "id": "admin.forms.subject",
       "text": "Subject"
     },
@@ -4964,6 +5012,41 @@
     {
       "id": "admin.forms.submissions",
       "text": "Submissions"
+    },
+    {
+      "id": "admin.forms.subs_caption",
+      "text": "Submissions of {name}"
+    },
+    {
+      "id": "admin.forms.subs_empty_body",
+      "text": "Submissions appear here when visitors send this form."
+    },
+    {
+      "id": "admin.forms.subs_empty_title",
+      "text": "No submissions"
+    },
+    {
+      "id": "admin.forms.subs_load_fail",
+      "text": "The submissions could not be loaded."
+    },
+    {
+      "id": "admin.forms.subs_nomatch_body",
+      "text": "Try a different word or status."
+    },
+    {
+      "id": "admin.forms.subs_nomatch_title",
+      "text": "No submissions match"
+    },
+    {
+      "id": "admin.forms.subs_summary",
+      "text": "{n} submissions",
+      "plural": {
+        "one": "{n} submission"
+      }
+    },
+    {
+      "id": "admin.forms.subs_title",
+      "text": "Submissions: {name}"
     },
     {
       "id": "admin.forms.success_help",
