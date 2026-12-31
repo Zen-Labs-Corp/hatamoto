@@ -1322,7 +1322,8 @@ func (a *Admin) bulkMove(w http.ResponseWriter, r *http.Request, ms MediaStore, 
 	msg := l.Plural(msgMediaMovedTo, done, i18n.A("folder", folderLabel(l, folder)))
 	msg += skippedMediaNote(l, skipped)
 	if failed > 0 {
-		a.SetFlash(w, r, "error", msg+" "+l.Plural(msgMediaMoveFailed, failed))
+		msg += " " + l.Plural(msgMediaMoveFailed, failed)
+		a.SetFlash(w, r, "error", msg)
 	} else if skipped > 0 && done == 0 {
 		a.SetFlash(w, r, "error", msg)
 	} else {
@@ -1433,7 +1434,8 @@ func (a *Admin) handleMediaBulk(w http.ResponseWriter, r *http.Request) {
 	msg := l.Plural(msgMediaDeleted, done)
 	msg += skippedMediaNote(l, skipped)
 	if failed > 0 {
-		a.SetFlash(w, r, "error", msg+" "+l.Plural(msgMediaDeleteFailed, failed))
+		msg += " " + l.Plural(msgMediaDeleteFailed, failed)
+		a.SetFlash(w, r, "error", msg)
 	} else if skipped > 0 {
 		a.SetFlash(w, r, "error", msg)
 	} else {
