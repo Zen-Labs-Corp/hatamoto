@@ -1,89 +1,89 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/formsdesigner{{end}}
-{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">Settings for {{.Name}}</h1>
-{{template "hm/formseditorbar" .}}
-{{template "hm/tabs" (dict "Label" "Form sections" "Items" .Tabs)}}
-<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}The form settings need JavaScript.{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
+{{define "main"}}{{with .Data}}<h1 class="hm-visually-hidden">{{tr $ "admin.forms.settings_h1" "name" .Name}}</h1>
+{{template "hm/formseditorbar" (dict "Name" .Name "Status" .Status "Statuses" .Statuses "ViewURL" .ViewURL "V" $)}}
+{{template "hm/tabs" (dict "Label" (tr $ "admin.forms.sections") "Items" .Tabs "V" $)}}
+<noscript>{{template "hm/callout-start" (dict "Kind" "warning")}}{{tr $ "admin.forms.settings_needs_js"}}{{template "hm/callout-end"}}</noscript>{{template "hm/formsdesigner-strings" $}}
 <div class="hm-fs" data-hm-fs-root data-hm-fd hidden>
 <div class="hm-fs__col">
-{{template "hm/card-start" (dict "ID" "fs-after" "Title" "After someone sends it")}}
-{{template "hm/field" (dict "ID" "fs-submit-text" "Name" "submit_button_text" "Label" "Button text" "Placeholder" "Submit" "Attrs" (attrmap "data-hm-fs" "submit_button_text" "maxlength" "60"))}}
-{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Then" "Attrs" (attrmap "data-hm-fs-seg" "after") "Items" (list (dict "Label" "Show a message" "Pressed" true "Attrs" (attrmap "data-value" "message")) (dict "Label" "Go to a page" "Attrs" (attrmap "data-value" "redirect"))))}}
+{{template "hm/card-start" (dict "ID" "fs-after" "Title" (tr $ "admin.forms.after_title"))}}
+{{template "hm/field" (dict "ID" "fs-submit-text" "Name" "submit_button_text" "Label" (tr $ "admin.forms.button_text") "Placeholder" (tr $ "admin.forms.button_placeholder") "Attrs" (attrmap "data-hm-fs" "submit_button_text" "maxlength" "60"))}}
+{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.forms.after_then") "Attrs" (attrmap "data-hm-fs-seg" "after") "Items" (list (dict "Label" (tr $ "admin.forms.after_show_message") "Pressed" true "Attrs" (attrmap "data-value" "message")) (dict "Label" (tr $ "admin.forms.after_go_to_page") "Attrs" (attrmap "data-value" "redirect"))))}}
 <div data-hm-fs-when="@after:message" hidden>
-{{template "hm/field" (dict "ID" "fs-success" "Name" "success_message" "Label" "Message" "Control" "textarea" "Rows" 3 "Help" "Shown after a successful send. Empty shows: Thank you for your submission!" "Attrs" (attrmap "data-hm-fs" "success_message"))}}
+{{template "hm/field" (dict "ID" "fs-success" "Name" "success_message" "Label" (tr $ "admin.forms.message") "Control" "textarea" "Rows" 3 "Help" (tr $ "admin.forms.success_help") "Attrs" (attrmap "data-hm-fs" "success_message"))}}
 </div>
 <div data-hm-fs-when="@after:redirect" hidden>
-{{template "hm/field" (dict "ID" "fs-redirect" "Name" "success_redirect_url" "Label" "Page" "Placeholder" "/thank-you" "Help" "A path on this site or a full address starting with https://." "Attrs" (attrmap "data-hm-fs" "success_redirect_url" "autocomplete" "off"))}}
+{{template "hm/field" (dict "ID" "fs-redirect" "Name" "success_redirect_url" "Label" (tr $ "admin.forms.page") "Placeholder" "/thank-you" "Help" (tr $ "admin.forms.redirect_help") "Attrs" (attrmap "data-hm-fs" "success_redirect_url" "autocomplete" "off"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.success_redirect_url" hidden></p>
 </div>
 {{template "hm/card-end"}}
-{{template "hm/card-start" (dict "ID" "fs-team" "Title" "Tell your team")}}
+{{template "hm/card-start" (dict "ID" "fs-team" "Title" (tr $ "admin.forms.team_title"))}}
 <div class="hm-field">
-<span class="hm-field__label" id="fs-notify-label">Send each one to</span>
-{{template "hm/taginput" (dict "V" $ "ID" "fs-notify" "Key" "notify_email" "Label" "Add a recipient" "Placeholder" "name@company.com" "Hint" "Enter or comma after each address. Empty uses the address in Settings > Email.")}}
+<span class="hm-field__label" id="fs-notify-label">{{tr $ "admin.forms.notify_to"}}</span>
+{{template "hm/taginput" (dict "V" $ "ID" "fs-notify" "Key" "notify_email" "Label" (tr $ "admin.forms.notify_add") "Placeholder" "name@company.com" "Hint" (tr $ "admin.forms.notify_hint" "sep" ">"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_email" hidden></p>
 </div>
 <div class="hm-field">
-<span class="hm-field__label" id="fs-bcc-label">Hidden copy to</span>
-{{template "hm/taginput" (dict "V" $ "ID" "fs-bcc" "Key" "notify_bcc" "Label" "Add a hidden recipient" "Placeholder" "name@agency.com" "Hint" "Each gets a copy of their own: no one else sees these addresses, and they do not see the others.")}}
+<span class="hm-field__label" id="fs-bcc-label">{{tr $ "admin.forms.bcc_to"}}</span>
+{{template "hm/taginput" (dict "V" $ "ID" "fs-bcc" "Key" "notify_bcc" "Label" (tr $ "admin.forms.bcc_add") "Placeholder" "name@agency.com" "Hint" (tr $ "admin.forms.bcc_hint"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_bcc" hidden></p>
 </div>
-{{template "hm/field" (dict "ID" "fs-notify-subject" "Name" "notify_subject" "Label" "Subject" "Placeholder" "New enquiry" "Help" "Click a field to put its answer in the subject." "Attrs" (attrmap "data-hm-fs" "notify_subject" "maxlength" "200" "autocomplete" "off"))}}
+{{template "hm/field" (dict "ID" "fs-notify-subject" "Name" "notify_subject" "Label" (tr $ "admin.forms.subject") "Placeholder" (tr $ "admin.forms.subject_placeholder") "Help" (tr $ "admin.forms.subject_help") "Attrs" (attrmap "data-hm-fs" "notify_subject" "maxlength" "200" "autocomplete" "off"))}}
 <p class="hm-field__help" data-hm-fs-subject-preview hidden></p>
-{{if .Tokens}}<div class="hm-fs__tokens" role="group" aria-label="Fields to put in the subject">{{range .Tokens}}{{template "hm/button" (dict "Label" . "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-fs-token" (printf "{{%s}}" .) "data-hm-fs-target" "fs-notify-subject"))}}{{end}}</div>{{end}}
+{{if .Tokens}}<div class="hm-fs__tokens" role="group" aria-label="{{tr $ "admin.forms.subject_fields"}}">{{range .Tokens}}{{template "hm/button" (dict "Label" . "Size" "sm" "Variant" "ghost" "Attrs" (attrmap "data-hm-fs-token" (printf "{{%s}}" .) "data-hm-fs-target" "fs-notify-subject"))}}{{end}}</div>{{end}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_subject" hidden></p>
-{{template "hm/field" (dict "ID" "fs-reply-to" "Name" "notify_reply_to" "Label" "Hitting reply goes to" "Control" "select" "Options" .ReplyTo "Attrs" (attrmap "data-hm-fs" "notify_reply_to"))}}
+{{template "hm/field" (dict "ID" "fs-reply-to" "Name" "notify_reply_to" "Label" (tr $ "admin.forms.reply_to") "Control" "select" "Options" .ReplyTo "Attrs" (attrmap "data-hm-fs" "notify_reply_to"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.notify_reply_to" hidden></p>
 {{template "hm/card-end"}}
-{{template "hm/card-start" (dict "ID" "fs-confirm" "Title" "Confirmation to the visitor")}}
-{{template "hm/field" (dict "ID" "fs-confirm-on" "Name" "confirmation_email" "Label" "Email the visitor a copy" "Control" "switch" "Help" "Goes to the address in the form's email field." "Attrs" (attrmap "data-hm-fs" "confirmation_email"))}}
+{{template "hm/card-start" (dict "ID" "fs-confirm" "Title" (tr $ "admin.forms.confirm_title"))}}
+{{template "hm/field" (dict "ID" "fs-confirm-on" "Name" "confirmation_email" "Label" (tr $ "admin.forms.confirm_on") "Control" "switch" "Help" (tr $ "admin.forms.confirm_on_help") "Attrs" (attrmap "data-hm-fs" "confirmation_email"))}}
 <div class="hm-fs__sub" data-hm-fs-when="confirmation_email" hidden>
-{{template "hm/field" (dict "ID" "fs-confirm-subject" "Name" "confirmation_subject" "Label" "Subject" "Attrs" (attrmap "data-hm-fs" "confirmation_subject" "maxlength" "200" "autocomplete" "off"))}}
+{{template "hm/field" (dict "ID" "fs-confirm-subject" "Name" "confirmation_subject" "Label" (tr $ "admin.forms.subject") "Attrs" (attrmap "data-hm-fs" "confirmation_subject" "maxlength" "200" "autocomplete" "off"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.confirmation_subject" hidden></p>
-{{template "hm/field" (dict "ID" "fs-confirm-msg" "Name" "confirmation_message" "Label" "Message" "Control" "textarea" "Rows" 5 "Help" "Sent as written, with the form name and the visitor's name added. Empty uses the message shown after sending." "Attrs" (attrmap "data-hm-fs" "confirmation_message"))}}
-<p class="hm-field__label" id="fs-preview-label">Preview, with the latest real submission</p>
+{{template "hm/field" (dict "ID" "fs-confirm-msg" "Name" "confirmation_message" "Label" (tr $ "admin.forms.message") "Control" "textarea" "Rows" 5 "Help" (tr $ "admin.forms.confirm_message_help") "Attrs" (attrmap "data-hm-fs" "confirmation_message"))}}
+<p class="hm-field__label" id="fs-preview-label">{{tr $ "admin.forms.preview_label"}}</p>
 <div class="hm-fs-mail" role="group" aria-labelledby="fs-preview-label" data-hm-fs-mail>
-<dl class="hm-fs-mail__head"><dt>To</dt><dd data-hm-fs-mail-to></dd><dt>Subject</dt><dd data-hm-fs-mail-subject></dd></dl>
+<dl class="hm-fs-mail__head"><dt>{{tr $ "admin.forms.preview_to"}}</dt><dd data-hm-fs-mail-to></dd><dt>{{tr $ "admin.forms.subject"}}</dt><dd data-hm-fs-mail-subject></dd></dl>
 <p class="hm-fs-mail__body" data-hm-fs-mail-body></p>
 </div>
 </div>
 {{template "hm/card-end"}}
 </div>
 <div class="hm-fs__col">
-{{template "hm/card-start" (dict "ID" "fs-spam" "Title" "Spam protection")}}
-{{template "hm/field" (dict "ID" "fs-captcha" "Name" "enable_captcha" "Label" "Require the spam check (captcha)" "Control" "switch" "Help" "Submissions without a passed check are refused." "Attrs" (attrmap "data-hm-fs" "enable_captcha"))}}
-{{if .CaptchaUnconfigured}}{{template "hm/callout-start" (dict "Kind" "warning" "Attrs" .CaptchaAttrs)}}Captcha is on for this form but no provider keys are set. Submissions are accepted unchecked.{{if .SpamLink}} <a href="{{adminPath}}/forms/spam">Set up spam protection</a>{{end}}{{template "hm/callout-end"}}
-{{else}}{{template "hm/callout-start" (dict "Kind" "info" "Attrs" .CaptchaAttrs)}}The spam check keys are set up.{{if .SpamLink}} <a href="{{adminPath}}/forms/spam">Change</a>{{end}}{{template "hm/callout-end"}}
-{{end}}{{template "hm/field" (dict "ID" "fs-honeypot" "Name" "honeypot" "Label" "Hidden trap field" "Control" "switch" "Help" "Invisible to people. Bots fill it in and are caught. No friction." "Attrs" (attrmap "data-hm-fs" "honeypot_off"))}}
-{{template "hm/field" (dict "ID" "fs-rate" "Name" "rate_limit_per_hour" "Label" "Per visitor, at most (sends per hour)" "Placeholder" "No limit" "Help" "Over the limit, a send is kept in Spam." "Attrs" (attrmap "data-hm-fs" "rate_limit_per_hour" "inputmode" "numeric" "autocomplete" "off"))}}
+{{template "hm/card-start" (dict "ID" "fs-spam" "Title" (tr $ "admin.forms.spam_protection"))}}
+{{template "hm/field" (dict "ID" "fs-captcha" "Name" "enable_captcha" "Label" (tr $ "admin.forms.captcha_label") "Control" "switch" "Help" (tr $ "admin.forms.captcha_help") "Attrs" (attrmap "data-hm-fs" "enable_captcha"))}}
+{{if .CaptchaUnconfigured}}{{template "hm/callout-start" (dict "Kind" "warning" "Attrs" .CaptchaAttrs)}}{{tr $ "admin.forms.captcha_unset"}}{{if .SpamLink}} <a href="{{adminPath}}/forms/spam">{{tr $ "admin.forms.captcha_setup"}}</a>{{end}}{{template "hm/callout-end"}}
+{{else}}{{template "hm/callout-start" (dict "Kind" "info" "Attrs" .CaptchaAttrs)}}{{tr $ "admin.forms.captcha_ready"}}{{if .SpamLink}} <a href="{{adminPath}}/forms/spam">{{tr $ "admin.forms.captcha_change"}}</a>{{end}}{{template "hm/callout-end"}}
+{{end}}{{template "hm/field" (dict "ID" "fs-honeypot" "Name" "honeypot" "Label" (tr $ "admin.forms.honeypot_label") "Control" "switch" "Help" (tr $ "admin.forms.honeypot_help") "Attrs" (attrmap "data-hm-fs" "honeypot_off"))}}
+{{template "hm/field" (dict "ID" "fs-rate" "Name" "rate_limit_per_hour" "Label" (tr $ "admin.forms.rate_label") "Placeholder" (tr $ "admin.forms.rate_placeholder") "Help" (tr $ "admin.forms.rate_help") "Attrs" (attrmap "data-hm-fs" "rate_limit_per_hour" "inputmode" "numeric" "autocomplete" "off"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.rate_limit_per_hour" hidden></p>
-{{template "hm/field" (dict "ID" "fs-words" "Name" "blocked_words" "Label" "Treat as spam when it contains" "Control" "textarea" "Rows" 3 "Help" "One word or domain per line. Matches land in Spam, so nothing is lost." "Attrs" (attrmap "data-hm-fs" "blocked_words" "spellcheck" "false"))}}
+{{template "hm/field" (dict "ID" "fs-words" "Name" "blocked_words" "Label" (tr $ "admin.forms.words_label") "Control" "textarea" "Rows" 3 "Help" (tr $ "admin.forms.words_help") "Attrs" (attrmap "data-hm-fs" "blocked_words" "spellcheck" "false"))}}
 <p class="hm-field__error" data-hm-fs-err="settings.blocked_words" hidden></p>
 {{template "hm/card-end"}}
-{{template "hm/card-start" (dict "ID" "fs-storage" "Title" "Storage and privacy")}}
-{{template "hm/field" (dict "ID" "fs-store" "Name" "store_off" "Label" "Keep submissions in the admin" "Control" "switch" "Help" "Off means email only: no answers are stored, and nothing about the visitor (address, browser, where they came from). The email still names the page and, unless \"Do not record IP addresses\" is on, the visitor's address. The admin only sees that a send arrived." "Attrs" (attrmap "data-hm-fs" "store_off"))}}
+{{template "hm/card-start" (dict "ID" "fs-storage" "Title" (tr $ "admin.forms.storage_title"))}}
+{{template "hm/field" (dict "ID" "fs-store" "Name" "store_off" "Label" (tr $ "admin.forms.store_label") "Control" "switch" "Help" (tr $ "admin.forms.store_help") "Attrs" (attrmap "data-hm-fs" "store_off"))}}
 <div class="hm-fs__sub" data-hm-fs-when="store_off" hidden>
-<p class="hm-field__label" id="fs-retention-label">Delete submissions after</p>
-{{template "hm/segmented" (dict "Mode" "buttons" "Label" "Delete submissions after" "Attrs" (attrmap "data-hm-fs-seg" "retention_days") "Items" (list (dict "Label" "30 days" "Attrs" (attrmap "data-value" "30")) (dict "Label" "90 days" "Attrs" (attrmap "data-value" "90")) (dict "Label" "6 months" "Attrs" (attrmap "data-value" "180")) (dict "Label" "1 year" "Attrs" (attrmap "data-value" "365")) (dict "Label" "Never" "Pressed" true "Attrs" (attrmap "data-value" "0"))))}}
+<p class="hm-field__label" id="fs-retention-label">{{tr $ "admin.forms.retention_label"}}</p>
+{{template "hm/segmented" (dict "Mode" "buttons" "Label" (tr $ "admin.forms.retention_label") "Attrs" (attrmap "data-hm-fs-seg" "retention_days") "Items" (list (dict "Label" (tr $ "admin.forms.retention_days" 30) "Attrs" (attrmap "data-value" "30")) (dict "Label" (tr $ "admin.forms.retention_days" 90) "Attrs" (attrmap "data-value" "90")) (dict "Label" (tr $ "admin.forms.retention_months" 6) "Attrs" (attrmap "data-value" "180")) (dict "Label" (tr $ "admin.forms.retention_years" 1) "Attrs" (attrmap "data-value" "365")) (dict "Label" (tr $ "admin.forms.never") "Pressed" true "Attrs" (attrmap "data-value" "0"))))}}
 <p class="hm-field__error" data-hm-fs-err="settings.retention_days" hidden></p>
 </div>
-{{template "hm/field" (dict "ID" "fs-noip" "Name" "no_ip" "Label" "Do not record IP addresses" "Control" "switch" "Help" "Leaves the visitor's address, browser and referrer out of stored submissions and notification emails." "Attrs" (attrmap "data-hm-fs" "no_ip"))}}
+{{template "hm/field" (dict "ID" "fs-noip" "Name" "no_ip" "Label" (tr $ "admin.forms.noip_label") "Control" "switch" "Help" (tr $ "admin.forms.noip_help") "Attrs" (attrmap "data-hm-fs" "no_ip"))}}
 {{template "hm/card-end"}}
-{{if .Owner}}{{template "hm/card-start" (dict "ID" "fs-hooks" "Title" "Send to other tools" "Description" "Webhooks send form.submitted with every answer. Every active webhook on that event gets all forms.")}}
+{{if .Owner}}{{template "hm/card-start" (dict "ID" "fs-hooks" "Title" (tr $ "admin.forms.hooks_title") "Description" (tr $ "admin.forms.hooks_desc"))}}
 <ul class="hm-fs-hooks" data-hm-fs-hooks></ul>
-<p class="hm-muted" data-hm-fs-nohooks hidden>No webhook listens for form submissions yet.</p>
+<p class="hm-muted" data-hm-fs-nohooks hidden>{{tr $ "admin.forms.hooks_none"}}</p>
 <template data-hm-fs-hook><li class="hm-fs-hook"><span class="hm-fs-hook__dot" aria-hidden="true"></span><span class="hm-fs-hook__name"></span><span class="hm-muted hm-fs-hook__last"></span></li></template>
-{{template "hm/button" (dict "Label" "Add webhook" "Icon" "plus" "Size" "sm" "Href" (printf "%s/settings/webhooks" adminPath))}}
+{{template "hm/button" (dict "Label" (tr $ "admin.forms.hooks_add") "Icon" "plus" "Size" "sm" "Href" (printf "%s/settings/webhooks" adminPath))}}
 {{template "hm/card-end"}}{{end}}
-{{template "hm/card-start" (dict "ID" "fs-danger" "Title" "Danger zone")}}
-<p class="hm-muted">Duplicate makes a paused copy with the same fields and settings. Archive takes the form out of use and keeps its submissions. Delete removes the form and all its submissions.</p>
+{{template "hm/card-start" (dict "ID" "fs-danger" "Title" (tr $ "admin.forms.danger_title"))}}
+<p class="hm-muted">{{tr $ "admin.forms.danger_body"}}</p>
 <form method="post" action="{{adminPath}}/forms/design/{{.ID}}/duplicate" id="fs-duplicate">{{template "hm/csrf" $}}
-{{template "hm/field" (dict "ID" "fs-duplicate-slug" "Name" "slug" "Label" "Identifier of the copy" "Placeholder" (printf "copy-of-%s" .Slug) "Help" "Optional. Themes and the [form] shortcode find the copy by it. Left empty, one is made from the name." "Attrs" (attrmap "maxlength" "90" "autocomplete" "off" "pattern" "[a-z0-9]+(-[a-z0-9]+)*"))}}
+{{template "hm/field" (dict "ID" "fs-duplicate-slug" "Name" "slug" "Label" (tr $ "admin.forms.dup_slug_label") "Placeholder" (printf "copy-of-%s" .Slug) "Help" (tr $ "admin.forms.dup_slug_help") "Attrs" (attrmap "maxlength" "90" "autocomplete" "off" "pattern" "[a-z0-9]+(-[a-z0-9]+)*"))}}
 </form>
 {{template "hm/card-foot"}}
-{{template "hm/button" (dict "Label" "Duplicate form" "Type" "submit" "Attrs" (attrmap "form" "fs-duplicate"))}}
-{{template "hm/button" (dict "Label" "Archive" "Attrs" (attrmap "data-hm-fs-archive" ""))}}
-{{template "hm/button" (dict "Label" "Delete form" "Variant" "danger-text" "Icon" "trash" "Href" (printf "%s/forms/delete/%s" adminPath .ID))}}
+{{template "hm/button" (dict "Label" (tr $ "admin.forms.duplicate_form") "Type" "submit" "Attrs" (attrmap "form" "fs-duplicate"))}}
+{{template "hm/button" (dict "Label" (tr $ "admin.forms.archive") "Attrs" (attrmap "data-hm-fs-archive" ""))}}
+{{template "hm/button" (dict "Label" (tr $ "admin.forms.delete_form") "Variant" "danger-text" "Icon" "trash" "Href" (printf "%s/forms/delete/%s" adminPath .ID))}}
 {{template "hm/card-foot-end"}}
 </div>
 {{.Boot}}

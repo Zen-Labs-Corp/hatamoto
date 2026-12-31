@@ -74,7 +74,7 @@ func checkChromeCalls(src string) []string {
 			if !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the dialog words)`)
 			}
-		case "dropzone", "mediatile", "mediabulk", "form-upload-media":
+		case "dropzone", "mediatile", "mediabulk", "form-upload-media", "formseditorbar":
 			if !strings.Contains(args, `"V" `) {
 				report(`pass "V" $ (the partial's words)`)
 			}
@@ -151,6 +151,8 @@ func TestChromeCallsCarryLocalizerSelf(t *testing.T) {
 		{"dropzone V", `{{template "hm/dropzone" dict "ID" "x" "V" $}}`, 0},
 		{"mediatile bare", `{{template "hm/mediatile" dict "ID" .ID}}`, 1},
 		{"mediatile V", `{{template "hm/mediatile" dict "ID" .ID "V" $}}`, 0},
+		{"formseditorbar bare", `{{template "hm/formseditorbar" .}}`, 1},
+		{"formseditorbar V", `{{template "hm/formseditorbar" (dict "Name" .Name "V" $)}}`, 0},
 		{"mediabulk bare", `{{template "hm/mediabulk" dict "ID" "x"}}`, 1},
 		{"form-upload-media V", `{{template "hm/form-upload-media" dict "V" $}}`, 0},
 		{"translations-dialogs no V", `{{template "hm/translations-dialogs" (dict "CSRF" $.CSRF "P" .)}}`, 1},

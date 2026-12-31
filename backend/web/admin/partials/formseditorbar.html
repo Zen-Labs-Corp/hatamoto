@@ -1,15 +1,15 @@
-{{/* hm/formseditorbar: the editor bar of the form designer, shared by the Build and Settings tabs: back link, name, status, save state, Undo, Redo, Save, and "View on site" only when ViewURL is set. Data: Name, Status, Statuses, ViewURL. The script (js/forms/screen.js) binds the data-hm-fd-* hooks. */}}
+{{/* hm/formseditorbar: the editor bar of the form designer, shared by the Build and Settings tabs: back link, name, status, save state, Undo, Redo, Save, and "View on site" only when ViewURL is set. Data: Name, Status, Statuses, ViewURL, V (the page view; without it English). The script (js/forms/screen.js) binds the data-hm-fd-* hooks. */}}
 {{define "hm/formseditorbar"}}<div class="hm-fd-head">
-{{template "hm/button" (dict "Href" (printf "%s/forms" adminPath) "IconOnly" true "Icon" "arrow-right" "Variant" "ghost" "AriaLabel" "Back to forms" "Attrs" (attrmap "data-flip" ""))}}
-<a class="hm-fd-head__crumb" href="{{adminPath}}/forms">Forms</a><span class="hm-fd-head__slash" aria-hidden="true">/</span>
-<input type="text" class="hm-fd-head__title" id="fd-name" data-hm-fd-title hidden data-hm-bs-js value="{{.Name}}" maxlength="120" aria-label="Form name" placeholder="Form name">
+{{template "hm/button" (dict "Href" (printf "%s/forms" adminPath) "IconOnly" true "Icon" "arrow-right" "Variant" "ghost" "AriaLabel" (tr .V "admin.forms.back_forms") "Attrs" (attrmap "data-flip" ""))}}
+<a class="hm-fd-head__crumb" href="{{adminPath}}/forms">{{tr .V "admin.forms.title"}}</a><span class="hm-fd-head__slash" aria-hidden="true">/</span>
+<input type="text" class="hm-fd-head__title" id="fd-name" data-hm-fd-title hidden data-hm-bs-js value="{{.Name}}" maxlength="120" aria-label="{{tr .V "admin.forms.form_name"}}" placeholder="{{tr .V "admin.forms.form_name"}}">
 <noscript><span class="hm-fd-head__title">{{.Name}}</span></noscript>
-<span class="hm-fd-status" data-status="{{.Status}}" hidden data-hm-bs-js><select class="hm-fd-status__select" data-hm-fd-status aria-label="Status">{{range .Statuses}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{icon "chevron-down"}}</span>
+<span class="hm-fd-status" data-status="{{.Status}}" hidden data-hm-bs-js><select class="hm-fd-status__select" data-hm-fd-status aria-label="{{tr .V "admin.forms.status_label"}}">{{range .Statuses}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{icon "chevron-down"}}</span>
 <span class="hm-fd-head__end">
-{{with .ViewURL}}{{template "hm/button" (dict "Label" "View on site" "Href" . "Variant" "ghost" "Size" "sm")}}
-{{end}}<span data-hm-fd-state>{{template "hm/savestate" (dict "State" "saved" "Text" "Saved")}}</span>
-{{template "hm/button" (dict "Label" "Undo" "AriaLabel" "Undo" "IconOnly" true "Icon" "corner-up-right" "Variant" "ghost" "Attrs" (attrmap "data-hm-fd-undo" "" "data-flip" "" "disabled" "disabled" "hidden" "hidden" "data-hm-bs-js" "" "title" "Undo (Ctrl/Cmd + Z)"))}}
-{{template "hm/button" (dict "Label" "Redo" "AriaLabel" "Redo" "IconOnly" true "Icon" "corner-up-right" "Variant" "ghost" "Attrs" (attrmap "data-hm-fd-redo" "" "disabled" "disabled" "hidden" "hidden" "data-hm-bs-js" "" "title" "Redo (Ctrl/Cmd + Shift + Z)"))}}
-{{template "hm/button" (dict "Label" "Save" "Variant" "primary" "Attrs" (attrmap "hidden" "hidden" "data-hm-bs-js" "" "data-hm-fd-save" ""))}}
+{{with .ViewURL}}{{template "hm/button" (dict "Label" (tr $.V "admin.forms.view_on_site") "Href" . "Variant" "ghost" "Size" "sm")}}
+{{end}}<span data-hm-fd-state>{{template "hm/savestate" (dict "State" "saved" "Text" (tr .V "admin.forms.saved"))}}</span>
+{{template "hm/button" (dict "Label" (tr .V "admin.forms.undo") "AriaLabel" (tr .V "admin.forms.undo") "IconOnly" true "Icon" "corner-up-right" "Variant" "ghost" "Attrs" (attrmap "data-hm-fd-undo" "" "data-flip" "" "disabled" "disabled" "hidden" "hidden" "data-hm-bs-js" "" "title" (tr .V "admin.forms.undo_title")))}}
+{{template "hm/button" (dict "Label" (tr .V "admin.forms.redo") "AriaLabel" (tr .V "admin.forms.redo") "IconOnly" true "Icon" "corner-up-right" "Variant" "ghost" "Attrs" (attrmap "data-hm-fd-redo" "" "disabled" "disabled" "hidden" "hidden" "data-hm-bs-js" "" "title" (tr .V "admin.forms.redo_title")))}}
+{{template "hm/button" (dict "Label" (tr .V "admin.common.save") "Variant" "primary" "Attrs" (attrmap "hidden" "hidden" "data-hm-bs-js" "" "data-hm-fd-save" ""))}}
 </span>
 </div>{{end}}

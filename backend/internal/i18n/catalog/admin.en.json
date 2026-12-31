@@ -4060,12 +4060,32 @@
       "text": "Add a field"
     },
     {
+      "id": "admin.forms.after_go_to_page",
+      "text": "Go to a page"
+    },
+    {
+      "id": "admin.forms.after_show_message",
+      "text": "Show a message"
+    },
+    {
+      "id": "admin.forms.after_then",
+      "text": "Then"
+    },
+    {
+      "id": "admin.forms.after_title",
+      "text": "After someone sends it"
+    },
+    {
       "id": "admin.forms.answer_no",
       "text": "No"
     },
     {
       "id": "admin.forms.answer_yes",
       "text": "Yes"
+    },
+    {
+      "id": "admin.forms.archive",
+      "text": "Archive"
     },
     {
       "id": "admin.forms.back_forms",
@@ -4078,6 +4098,18 @@
     {
       "id": "admin.forms.bad_request",
       "text": "Bad request"
+    },
+    {
+      "id": "admin.forms.bcc_add",
+      "text": "Add a hidden recipient"
+    },
+    {
+      "id": "admin.forms.bcc_hint",
+      "text": "Each gets a copy of their own: no one else sees these addresses, and they do not see the others."
+    },
+    {
+      "id": "admin.forms.bcc_to",
+      "text": "Hidden copy to"
     },
     {
       "id": "admin.forms.bulk_archive",
@@ -4127,6 +4159,38 @@
       "text": "Delete submissions"
     },
     {
+      "id": "admin.forms.button_placeholder",
+      "text": "Submit"
+    },
+    {
+      "id": "admin.forms.button_text",
+      "text": "Button text"
+    },
+    {
+      "id": "admin.forms.captcha_change",
+      "text": "Change"
+    },
+    {
+      "id": "admin.forms.captcha_help",
+      "text": "Submissions without a passed check are refused."
+    },
+    {
+      "id": "admin.forms.captcha_label",
+      "text": "Require the spam check (captcha)"
+    },
+    {
+      "id": "admin.forms.captcha_ready",
+      "text": "The spam check keys are set up."
+    },
+    {
+      "id": "admin.forms.captcha_setup",
+      "text": "Set up spam protection"
+    },
+    {
+      "id": "admin.forms.captcha_unset",
+      "text": "Captcha is on for this form but no provider keys are set. Submissions are accepted unchecked."
+    },
+    {
       "id": "admin.forms.col_fields",
       "text": "Fields"
     },
@@ -4155,6 +4219,22 @@
       "text": "Used on"
     },
     {
+      "id": "admin.forms.confirm_message_help",
+      "text": "Sent as written, with the form name and the visitor's name added. Empty uses the message shown after sending."
+    },
+    {
+      "id": "admin.forms.confirm_on",
+      "text": "Email the visitor a copy"
+    },
+    {
+      "id": "admin.forms.confirm_on_help",
+      "text": "Goes to the address in the form's email field."
+    },
+    {
+      "id": "admin.forms.confirm_title",
+      "text": "Confirmation to the visitor"
+    },
+    {
       "id": "admin.forms.counted_from",
       "text": "Counted from the newest {n} per form"
     },
@@ -4169,6 +4249,58 @@
     {
       "id": "admin.forms.created",
       "text": "Form created. It goes live when you set it to Active."
+    },
+    {
+      "id": "admin.forms.danger_body",
+      "text": "Duplicate makes a paused copy with the same fields and settings. Archive takes the form out of use and keeps its submissions. Delete removes the form and all its submissions."
+    },
+    {
+      "id": "admin.forms.danger_title",
+      "text": "Danger zone"
+    },
+    {
+      "id": "admin.forms.def_attention",
+      "text": "Some things need attention."
+    },
+    {
+      "id": "admin.forms.def_bad_body",
+      "text": "Invalid request body."
+    },
+    {
+      "id": "admin.forms.def_bad_version",
+      "text": "Invalid form version."
+    },
+    {
+      "id": "admin.forms.def_conflict",
+      "text": "This form was changed by someone else. Reload it to see their changes."
+    },
+    {
+      "id": "admin.forms.def_emails_invalid",
+      "text": "Enter email addresses separated by commas"
+    },
+    {
+      "id": "admin.forms.def_fields_attention",
+      "text": "Some fields need attention."
+    },
+    {
+      "id": "admin.forms.def_not_found",
+      "text": "This form does not exist."
+    },
+    {
+      "id": "admin.forms.def_redirect_invalid",
+      "text": "Enter a path like /thank-you or a full address starting with https://"
+    },
+    {
+      "id": "admin.forms.def_save_fail",
+      "text": "The form could not be saved."
+    },
+    {
+      "id": "admin.forms.def_status_invalid",
+      "text": "Choose active, paused or archived"
+    },
+    {
+      "id": "admin.forms.def_too_large",
+      "text": "This form is too large to save."
     },
     {
       "id": "admin.forms.delete_body",
@@ -4231,8 +4363,16 @@
       "text": "The copy was made but could not be paused."
     },
     {
+      "id": "admin.forms.dup_slug_help",
+      "text": "Optional. Themes and the [form] shortcode find the copy by it. Left empty, one is made from the name."
+    },
+    {
       "id": "admin.forms.dup_slug_invalid",
       "text": "The identifier can use lower-case letters, digits and dashes, up to 90 characters. Nothing was duplicated."
+    },
+    {
+      "id": "admin.forms.dup_slug_label",
+      "text": "Identifier of the copy"
     },
     {
       "id": "admin.forms.dup_slug_taken",
@@ -4241,6 +4381,10 @@
     {
       "id": "admin.forms.dup_title",
       "text": "Could not duplicate"
+    },
+    {
+      "id": "admin.forms.duplicate_form",
+      "text": "Duplicate form"
     },
     {
       "id": "admin.forms.duplicated",
@@ -4281,6 +4425,34 @@
     {
       "id": "admin.forms.form",
       "text": "Form"
+    },
+    {
+      "id": "admin.forms.form_name",
+      "text": "Form name"
+    },
+    {
+      "id": "admin.forms.honeypot_help",
+      "text": "Invisible to people. Bots fill it in and are caught. No friction."
+    },
+    {
+      "id": "admin.forms.honeypot_label",
+      "text": "Hidden trap field"
+    },
+    {
+      "id": "admin.forms.hooks_add",
+      "text": "Add webhook"
+    },
+    {
+      "id": "admin.forms.hooks_desc",
+      "text": "Webhooks send form.submitted with every answer. Every active webhook on that event gets all forms."
+    },
+    {
+      "id": "admin.forms.hooks_none",
+      "text": "No webhook listens for form submissions yet."
+    },
+    {
+      "id": "admin.forms.hooks_title",
+      "text": "Send to other tools"
     },
     {
       "id": "admin.forms.identifier",
@@ -4331,6 +4503,10 @@
       "text": "Marked as spam."
     },
     {
+      "id": "admin.forms.message",
+      "text": "Message"
+    },
+    {
       "id": "admin.forms.n_places",
       "text": "{n} places",
       "plural": {
@@ -4370,6 +4546,14 @@
       "text": "New form"
     },
     {
+      "id": "admin.forms.noip_help",
+      "text": "Leaves the visitor's address, browser and referrer out of stored submissions and notification emails."
+    },
+    {
+      "id": "admin.forms.noip_label",
+      "text": "Do not record IP addresses"
+    },
+    {
       "id": "admin.forms.not_found",
       "text": "Form not found"
     },
@@ -4380,6 +4564,18 @@
     {
       "id": "admin.forms.not_placed",
       "text": "Not placed"
+    },
+    {
+      "id": "admin.forms.notify_add",
+      "text": "Add a recipient"
+    },
+    {
+      "id": "admin.forms.notify_hint",
+      "text": "Enter or comma after each address. Empty uses the address in Settings {sep} Email."
+    },
+    {
+      "id": "admin.forms.notify_to",
+      "text": "Send each one to"
     },
     {
       "id": "admin.forms.of_total",
@@ -4398,16 +4594,93 @@
       "text": "Total"
     },
     {
+      "id": "admin.forms.page",
+      "text": "Page"
+    },
+    {
       "id": "admin.forms.phone",
       "text": "Phone"
+    },
+    {
+      "id": "admin.forms.preview_label",
+      "text": "Preview, with the latest real submission"
+    },
+    {
+      "id": "admin.forms.preview_to",
+      "text": "To"
+    },
+    {
+      "id": "admin.forms.rate_help",
+      "text": "Over the limit, a send is kept in Spam."
+    },
+    {
+      "id": "admin.forms.rate_label",
+      "text": "Per visitor, at most (sends per hour)"
+    },
+    {
+      "id": "admin.forms.rate_placeholder",
+      "text": "No limit"
     },
     {
       "id": "admin.forms.recent",
       "text": "Submissions, 30 days"
     },
     {
+      "id": "admin.forms.redirect_help",
+      "text": "A path on this site or a full address starting with https://."
+    },
+    {
+      "id": "admin.forms.redo",
+      "text": "Redo"
+    },
+    {
+      "id": "admin.forms.redo_title",
+      "text": "Redo (Ctrl/Cmd + Shift + Z)"
+    },
+    {
+      "id": "admin.forms.reply_site",
+      "text": "The site address"
+    },
+    {
+      "id": "admin.forms.reply_to",
+      "text": "Hitting reply goes to"
+    },
+    {
+      "id": "admin.forms.reply_visitor",
+      "text": "{label} (the visitor)"
+    },
+    {
+      "id": "admin.forms.retention_days",
+      "text": "{n} days",
+      "plural": {
+        "one": "{n} day"
+      }
+    },
+    {
+      "id": "admin.forms.retention_label",
+      "text": "Delete submissions after"
+    },
+    {
+      "id": "admin.forms.retention_months",
+      "text": "{n} months",
+      "plural": {
+        "one": "{n} month"
+      }
+    },
+    {
+      "id": "admin.forms.retention_years",
+      "text": "{n} years",
+      "plural": {
+        "one": "{n} year"
+      }
+    },
+    {
       "id": "admin.forms.row_from",
       "text": "submission from {name}"
+    },
+    {
+      "id": "admin.forms.saved",
+      "text": "Saved"
     },
     {
       "id": "admin.forms.screen_size",
@@ -4416,6 +4689,18 @@
     {
       "id": "admin.forms.sections",
       "text": "Form sections"
+    },
+    {
+      "id": "admin.forms.settings_h1",
+      "text": "Settings for {name}"
+    },
+    {
+      "id": "admin.forms.settings_needs_js",
+      "text": "The form settings need JavaScript."
+    },
+    {
+      "id": "admin.forms.settings_title",
+      "text": "Settings: {name}"
     },
     {
       "id": "admin.forms.share_area_note",
@@ -4605,8 +4890,24 @@
       "text": "That is not a submission status."
     },
     {
+      "id": "admin.forms.status_label",
+      "text": "Status"
+    },
+    {
       "id": "admin.forms.status_paused",
       "text": "Paused"
+    },
+    {
+      "id": "admin.forms.storage_title",
+      "text": "Storage and privacy"
+    },
+    {
+      "id": "admin.forms.store_help",
+      "text": "Off means email only: no answers are stored, and nothing about the visitor (address, browser, where they came from). The email still names the page and, unless \"Do not record IP addresses\" is on, the visitor's address. The admin only sees that a send arrived."
+    },
+    {
+      "id": "admin.forms.store_label",
+      "text": "Keep submissions in the admin"
     },
     {
       "id": "admin.forms.sub_delete_body",
@@ -4645,16 +4946,44 @@
       "text": "The submission could not be updated."
     },
     {
+      "id": "admin.forms.subject",
+      "text": "Subject"
+    },
+    {
+      "id": "admin.forms.subject_fields",
+      "text": "Fields to put in the subject"
+    },
+    {
+      "id": "admin.forms.subject_help",
+      "text": "Click a field to put its answer in the subject."
+    },
+    {
+      "id": "admin.forms.subject_placeholder",
+      "text": "New enquiry"
+    },
+    {
       "id": "admin.forms.submissions",
       "text": "Submissions"
+    },
+    {
+      "id": "admin.forms.success_help",
+      "text": "Shown after a successful send. Empty shows: Thank you for your submission!"
     },
     {
       "id": "admin.forms.tab_build",
       "text": "Build"
     },
     {
+      "id": "admin.forms.tab_not_found",
+      "text": "That form page does not exist."
+    },
+    {
       "id": "admin.forms.tab_settings",
       "text": "Settings"
+    },
+    {
+      "id": "admin.forms.team_title",
+      "text": "Tell your team"
     },
     {
       "id": "admin.forms.template",
@@ -4751,12 +5080,32 @@
       "text": "Forms is not available on this server."
     },
     {
+      "id": "admin.forms.undo",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.forms.undo_title",
+      "text": "Undo (Ctrl/Cmd + Z)"
+    },
+    {
       "id": "admin.forms.unread",
       "text": "Unread"
     },
     {
       "id": "admin.forms.view_mode",
       "text": "View"
+    },
+    {
+      "id": "admin.forms.view_on_site",
+      "text": "View on site"
+    },
+    {
+      "id": "admin.forms.words_help",
+      "text": "One word or domain per line. Matches land in Spam, so nothing is lost."
+    },
+    {
+      "id": "admin.forms.words_label",
+      "text": "Treat as spam when it contains"
     },
     {
       "id": "admin.garden.comments",
@@ -16602,6 +16951,10 @@
     {
       "id": "admin.tabs.no_match",
       "text": "No match"
+    },
+    {
+      "id": "admin.taginput.remove",
+      "text": "Remove"
     },
     {
       "id": "admin.theme.versions.activate",
