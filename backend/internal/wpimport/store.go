@@ -283,13 +283,13 @@ func (s *Store) PublishedEntities(ctx context.Context) ([]PublishedEntity, error
 }
 
 // DeletedEntities returns the source ids of imported entities that no longer
-// exist: the owner deleted them in Hatamoto after an import. The id map keeps
-// the row (no foreign key), which is how a re-run knows.
+// exist or sit in Trash: the owner deleted them in Hatamoto after an import.
+// The id map keeps the row (no foreign key), which is how a re-run knows.
 func (s *Store) DeletedEntities(ctx context.Context) (map[string]bool, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT m.source_id FROM hatamoto_import_map m
 		WHERE m.source = $1 AND m.kind = $2
-		  AND NOT EXISTS (SELECT 1 FROM hatamoto_entities e WHERE e.id = m.target_id)`, s.ref, KindEntity)
+		  AND NOT EXISTS (SELECT 1 FROM hatamoto_entities e WHERE e.id = m.target_id AND e.status <> 'trashed')`, s.ref, KindEntity)
 	if err != nil {
 		return nil, err
 	}
