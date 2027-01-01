@@ -348,11 +348,16 @@ func limitImportBody(prefix string, loc func(*http.Request) i18n.Localizer) func
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// The CSV import: only its upload carries a file; its other forms are small.
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+csvBase) {
-				limit, msg := int64(csvFormLimit), "That form is too large."
+				limit, upload := int64(csvFormLimit), false
 				if r.URL.Path == prefix+csvBase {
-					limit, msg = csvBodyLimit, fmt.Sprintf("The file is larger than %d MiB. Split it and import the parts one after another.", entitycsv.MaxFileBytes>>20)
+					limit, upload = csvBodyLimit, true
 				}
 				if r.ContentLength > limit {
+					l := loc(r)
+					msg := l.T(msgImportFormTooLargeShort)
+					if upload {
+						msg = l.T(msgImportCSVTooLarge, i18n.A("mb", strconv.Itoa(entitycsv.MaxFileBytes>>20)))
+					}
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)
 					return
 				}
