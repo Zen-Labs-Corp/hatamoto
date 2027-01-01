@@ -292,3 +292,31 @@ func TestImportScanHelpersFollowLocalizer(t *testing.T) {
 		t.Errorf("scanFidelityText(pack) = %q, want %q", got, want)
 	}
 }
+
+// The addresses card prints "this site's" with a real apostrophe in English:
+// the pattern texts are trText (unescaped), not tr (which would show &#39;).
+func TestImportScanAddressesKeepApostropheInEnglish(t *testing.T) {
+	t.Parallel()
+	g, f, ids := importRig(t)
+	get := func(n byte, edit func(*wpimport.Report)) string {
+		id := scanRun(f, ids, n, edit)
+		return g.do("GET", importSourcePath+"/"+id.String(), "owner-token", nil, nil).Body.String()
+	}
+	for _, tc := range []struct {
+		name string
+		body string
+		want string
+	}{
+		{"plain permalinks", get(0x61, func(r *wpimport.Report) { r.PlainPermalinks, r.Permalink, r.PermalinkPattern = true, "", "" }),
+			"get this site's addresses, and their old"},
+		{"not detected", get(0x62, func(r *wpimport.Report) { r.Permalink, r.PermalinkPattern = "", "" }),
+			"posts keep this site's pattern and every old address gets a 301 redirect"},
+	} {
+		if !strings.Contains(tc.body, tc.want) {
+			t.Errorf("%s: missing %q", tc.name, tc.want)
+		}
+		if strings.Contains(tc.body, "site&#39;s") {
+			t.Errorf("%s: apostrophe is escaped", tc.name)
+		}
+	}
+}
