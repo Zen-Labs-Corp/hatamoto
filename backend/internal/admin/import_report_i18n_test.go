@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"strings"
@@ -132,7 +134,7 @@ func TestImportReportFollowsUserLanguage(t *testing.T) {
 		atEsc(t, body, `hm-badge__dot" aria-hidden="true"></span>`, "Interrupted", `</span>`)
 		callout(body, "Import interrupted")
 		atEsc(t, body, `hm-callout__body">`, "The server restarted while this import was running. What was imported stays; resuming skips finished work.", `</div>`)
-		atEsc(t, body, `<a class="hm-btn hm-btn--ghost" href="/admin/settings/import/wordpress"><span>`, "Start over", `</span></a>`)
+		atEsc(t, body, `<a class="hm-btn hm-btn--ghost" href="`+importSourcePath+`"><span>`, "Start over", `</span></a>`)
 		atEsc(t, body, `<button type="submit" class="hm-btn hm-btn--primary"><span>`, "Resume the import", `</span></button>`)
 		noEnglish(body, "<span>Start over</span>", "<span>Resume the import</span>", "Import interrupted</p>")
 
@@ -335,6 +337,33 @@ func TestImportStopAndResumeFollowUserLanguage(t *testing.T) {
 		}
 		if got, want := flashText(t, rec), pl.Plural("admin.import.retry_started", 1); got != want {
 			t.Errorf("retry flash = %q, want %q", got, want)
+		}
+	})
+
+	// A cut-off multipart body fails before the handler reads any field.
+	t.Run("unreadable upload", func(t *testing.T) {
+		eg, _, eids := importRig(t)
+		for name, c := range map[string]struct {
+			g    *rig
+			id   uuid.UUID
+			want string
+		}{
+			"pack":    {g, ids["done"], pl.T("admin.import.upload_unreadable")},
+			"english": {eg, eids["done"], "The upload could not be read. Check the connection and try again."},
+		} {
+			path := importSourcePath + "/" + c.id.String() + "/resume"
+			req := httptest.NewRequest("POST", path, strings.NewReader("--x\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\ncut off"))
+			req.Header.Set("Content-Type", "multipart/form-data; boundary=x")
+			req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+			c.g.addFetchMeta(req, "owner-token", nil)
+			rec := httptest.NewRecorder()
+			c.g.h.ServeHTTP(rec, req)
+			if rec.Code != 303 || rec.Header().Get("Location") != path[:len(path)-len("/resume")] {
+				t.Fatalf("%s: %d to %q", name, rec.Code, rec.Header().Get("Location"))
+			}
+			if got := flashText(t, rec); got != c.want || c.want == "" {
+				t.Errorf("%s: flash = %q, want %q", name, got, c.want)
+			}
 		}
 	})
 }
