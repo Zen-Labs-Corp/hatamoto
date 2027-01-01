@@ -6803,6 +6803,62 @@
       "text": "Why"
     },
     {
+      "id": "admin.import.comments_approved",
+      "text": "Approved"
+    },
+    {
+      "id": "admin.import.comments_body",
+      "text": "Skipped (empty or too long)"
+    },
+    {
+      "id": "admin.import.comments_commenters",
+      "text": "Commenters created"
+    },
+    {
+      "id": "admin.import.comments_commenters_note",
+      "text": "(marked as known at most, never as trusted)"
+    },
+    {
+      "id": "admin.import.comments_imported",
+      "text": "Comments imported"
+    },
+    {
+      "id": "admin.import.comments_no_email",
+      "text": "Skipped without an email address"
+    },
+    {
+      "id": "admin.import.comments_no_post",
+      "text": "Skipped (page not imported)"
+    },
+    {
+      "id": "admin.import.comments_pending",
+      "text": "Waiting for review"
+    },
+    {
+      "id": "admin.import.comments_pings",
+      "text": "Pingbacks and trackbacks skipped"
+    },
+    {
+      "id": "admin.import.comments_reparented",
+      "text": "Moved to the top level"
+    },
+    {
+      "id": "admin.import.comments_spam",
+      "text": "Spam"
+    },
+    {
+      "id": "admin.import.comments_trash",
+      "text": "Trash"
+    },
+    {
+      "id": "admin.import.comments_urls",
+      "text": "Author website addresses dropped"
+    },
+    {
+      "id": "admin.import.comments_urls_note",
+      "text": "(not stored)"
+    },
+    {
       "id": "admin.import.conflicts_title",
       "text": "Old addresses that could not be redirected"
     },
@@ -7133,6 +7189,30 @@
     {
       "id": "admin.import.left_title",
       "text": "wp-content addresses left in the text"
+    },
+    {
+      "id": "admin.import.line_draft",
+      "text": "Draft"
+    },
+    {
+      "id": "admin.import.line_imported",
+      "text": "Imported"
+    },
+    {
+      "id": "admin.import.line_mapped",
+      "text": "Mapped"
+    },
+    {
+      "id": "admin.import.line_partly",
+      "text": "Partly"
+    },
+    {
+      "id": "admin.import.line_replaced",
+      "text": "Replaced"
+    },
+    {
+      "id": "admin.import.line_skipped",
+      "text": "Skipped"
     },
     {
       "id": "admin.import.load_fail",
@@ -8042,6 +8122,10 @@
       "text": "Interrupted"
     },
     {
+      "id": "admin.import.status_prefix",
+      "text": "Status:"
+    },
+    {
       "id": "admin.import.status_scanned",
       "text": "Scanned"
     },
@@ -8092,6 +8176,50 @@
     {
       "id": "admin.import.stop_retrying",
       "text": "Stop retrying"
+    },
+    {
+      "id": "admin.import.sum_authors",
+      "text": "Authors"
+    },
+    {
+      "id": "admin.import.sum_created",
+      "text": "Pages and posts created"
+    },
+    {
+      "id": "admin.import.sum_failed",
+      "text": "Pages and posts that failed"
+    },
+    {
+      "id": "admin.import.sum_links",
+      "text": "Internal links rewritten"
+    },
+    {
+      "id": "admin.import.sum_media_failed",
+      "text": "Media files that failed"
+    },
+    {
+      "id": "admin.import.sum_media_imported",
+      "text": "Media files imported"
+    },
+    {
+      "id": "admin.import.sum_media_retried",
+      "text": "Media files imported by a retry"
+    },
+    {
+      "id": "admin.import.sum_media_reused",
+      "text": "Media files reused"
+    },
+    {
+      "id": "admin.import.sum_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.sum_terms",
+      "text": "Categories and tags"
+    },
+    {
+      "id": "admin.import.sum_updated",
+      "text": "Pages and posts updated"
     },
     {
       "id": "admin.import.the_file",

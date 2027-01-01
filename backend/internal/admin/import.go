@@ -291,6 +291,40 @@ var (
 	msgImportAuditBroken      = i18n.AM("admin.import.audit_broken", "Do not resolve")
 	msgImportAuditLeftOut     = i18n.AM("admin.import.audit_left_out", "Left out on purpose")
 	msgImportRedirectNote     = i18n.AM("admin.import.redirect_note", "{code} to {to}")
+
+	// The report page's lower cards.
+	msgImportSumCreated             = i18n.AM("admin.import.sum_created", "Pages and posts created")
+	msgImportSumUpdated             = i18n.AM("admin.import.sum_updated", "Pages and posts updated")
+	msgImportSumFailed              = i18n.AM("admin.import.sum_failed", "Pages and posts that failed")
+	msgImportSumTerms               = i18n.AM("admin.import.sum_terms", "Categories and tags")
+	msgImportSumAuthors             = i18n.AM("admin.import.sum_authors", "Authors")
+	msgImportSumMediaImported       = i18n.AM("admin.import.sum_media_imported", "Media files imported")
+	msgImportSumMediaReused         = i18n.AM("admin.import.sum_media_reused", "Media files reused")
+	msgImportSumMediaFailed         = i18n.AM("admin.import.sum_media_failed", "Media files that failed")
+	msgImportSumMenus               = i18n.AM("admin.import.sum_menus", "Menus")
+	msgImportSumLinks               = i18n.AM("admin.import.sum_links", "Internal links rewritten")
+	msgImportSumMediaRetried        = i18n.AM("admin.import.sum_media_retried", "Media files imported by a retry")
+	msgImportCommentsImported       = i18n.AM("admin.import.comments_imported", "Comments imported")
+	msgImportCommentsApproved       = i18n.AM("admin.import.comments_approved", "Approved")
+	msgImportCommentsPending        = i18n.AM("admin.import.comments_pending", "Waiting for review")
+	msgImportCommentsSpam           = i18n.AM("admin.import.comments_spam", "Spam")
+	msgImportCommentsTrash          = i18n.AM("admin.import.comments_trash", "Trash")
+	msgImportCommentsCommenters     = i18n.AM("admin.import.comments_commenters", "Commenters created")
+	msgImportCommentsCommentersNote = i18n.AM("admin.import.comments_commenters_note", "(marked as known at most, never as trusted)")
+	msgImportCommentsPings          = i18n.AM("admin.import.comments_pings", "Pingbacks and trackbacks skipped")
+	msgImportCommentsNoEmail        = i18n.AM("admin.import.comments_no_email", "Skipped without an email address")
+	msgImportCommentsNoPost         = i18n.AM("admin.import.comments_no_post", "Skipped (page not imported)")
+	msgImportCommentsBody           = i18n.AM("admin.import.comments_body", "Skipped (empty or too long)")
+	msgImportCommentsReparented     = i18n.AM("admin.import.comments_reparented", "Moved to the top level")
+	msgImportCommentsURLs           = i18n.AM("admin.import.comments_urls", "Author website addresses dropped")
+	msgImportCommentsURLsNote       = i18n.AM("admin.import.comments_urls_note", "(not stored)")
+	msgImportLineMapped             = i18n.AM("admin.import.line_mapped", "Mapped")
+	msgImportLineImported           = i18n.AM("admin.import.line_imported", "Imported")
+	msgImportLinePartly             = i18n.AM("admin.import.line_partly", "Partly")
+	msgImportLineReplaced           = i18n.AM("admin.import.line_replaced", "Replaced")
+	msgImportLineSkipped            = i18n.AM("admin.import.line_skipped", "Skipped")
+	msgImportLineDraft              = i18n.AM("admin.import.line_draft", "Draft")
+	msgImportStatusPrefix           = i18n.AM("admin.import.status_prefix", "Status:")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -1687,13 +1721,14 @@ type commentsReportView struct {
 	Off       bool // comments are still off: say how to turn them on
 }
 
-func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
+func newCommentsReportView(l i18n.Localizer, c *wpimport.CommentsResult) *commentsReportView {
 	v := &commentsReportView{Off: !c.Enabled, Rows: []commentsRow{
-		{"Comments imported", c.Imported, ""}, {"Approved", c.Approved, ""}, {"Waiting for review", c.Pending, ""}, {"Spam", c.Spam, ""}, {"Trash", c.Trash, ""},
-		{"Commenters created", c.CommentersCreated, "(marked as known at most, never as trusted)"}, {"Pingbacks and trackbacks skipped", c.PingsTotal, ""},
-		{"Skipped without an email address", c.SkippedNoEmail, ""}, {"Skipped (page not imported)", c.SkippedNoPost, ""},
-		{"Skipped (empty or too long)", c.SkippedBody, ""}, {"Moved to the top level", c.Reparented, ""},
-		{"Author website addresses dropped", c.URLsDropped, "(not stored)"}}}
+		{l.T(msgImportCommentsImported), c.Imported, ""}, {l.T(msgImportCommentsApproved), c.Approved, ""}, {l.T(msgImportCommentsPending), c.Pending, ""},
+		{l.T(msgImportCommentsSpam), c.Spam, ""}, {l.T(msgImportCommentsTrash), c.Trash, ""},
+		{l.T(msgImportCommentsCommenters), c.CommentersCreated, l.T(msgImportCommentsCommentersNote)}, {l.T(msgImportCommentsPings), c.PingsTotal, ""},
+		{l.T(msgImportCommentsNoEmail), c.SkippedNoEmail, ""}, {l.T(msgImportCommentsNoPost), c.SkippedNoPost, ""},
+		{l.T(msgImportCommentsBody), c.SkippedBody, ""}, {l.T(msgImportCommentsReparented), c.Reparented, ""},
+		{l.T(msgImportCommentsURLs), c.URLsDropped, l.T(msgImportCommentsURLsNote)}}}
 	for i, p := range c.Pings {
 		if i >= listCap {
 			break
@@ -1706,8 +1741,9 @@ func newCommentsReportView(c *wpimport.CommentsResult) *commentsReportView {
 	return v
 }
 
-// extraLineView is one line of an ACF or forms card. Kind is the badge kind.
-type extraLineView struct{ Badge, Kind, Label, Detail, Edit string }
+// extraLineView is one line of an ACF or forms card. Kind is the badge kind;
+// Prefix is the visually hidden "Status:" before the badge, with its trailing space.
+type extraLineView struct{ Badge, Kind, Label, Detail, Edit, Prefix string }
 
 // extraSectionView is one card of the custom fields and forms report: lines
 // with a status badge, then notes without one.
@@ -1720,32 +1756,33 @@ type extraSectionView struct {
 }
 
 // newExtraSections turns the report sections of a result into card views.
-func (a *Admin) newExtraSections(secs []wpimport.ReportSection) []extraSectionView {
+func (a *Admin) newExtraSections(l i18n.Localizer, secs []wpimport.ReportSection) []extraSectionView {
 	var out []extraSectionView
+	prefix := l.T(msgImportStatusPrefix) + " "
 	for _, s := range secs {
 		v := extraSectionView{Title: s.Title, Summary: s.Summary, Table: s.Table}
-		for _, l := range s.Lines {
-			line := extraLineView{Label: l.Label, Detail: l.Detail}
-			if id, err := uuid.Parse(l.EntityID); err == nil {
+		for _, ln := range s.Lines {
+			line := extraLineView{Label: ln.Label, Detail: ln.Detail, Prefix: prefix}
+			if id, err := uuid.Parse(ln.EntityID); err == nil {
 				line.Edit = a.adminPath + "/entities/" + id.String() + "/edit"
 			}
-			switch l.Status {
+			switch ln.Status {
 			case wpimport.LineMapped:
-				line.Badge, line.Kind = "Mapped", "success"
+				line.Badge, line.Kind = l.T(msgImportLineMapped), "success"
 			case wpimport.LineImported:
-				line.Badge, line.Kind = "Imported", "success"
+				line.Badge, line.Kind = l.T(msgImportLineImported), "success"
 			case wpimport.LinePartly:
-				line.Badge, line.Kind = "Partly", "warning"
+				line.Badge, line.Kind = l.T(msgImportLinePartly), "warning"
 			case wpimport.LineReplaced:
-				line.Badge, line.Kind = "Replaced", "success"
+				line.Badge, line.Kind = l.T(msgImportLineReplaced), "success"
 			case wpimport.LineSkipped:
-				line.Badge, line.Kind = "Skipped", "neutral"
+				line.Badge, line.Kind = l.T(msgImportLineSkipped), "neutral"
 			case wpimport.LineDraft:
-				line.Badge, line.Kind = "Draft", "warning"
+				line.Badge, line.Kind = l.T(msgImportLineDraft), "warning"
 			default:
-				note := l.Detail
-				if l.Label != "" {
-					note = l.Label + " · " + l.Detail
+				note := ln.Detail
+				if ln.Label != "" {
+					note = ln.Label + " · " + ln.Detail
 				}
 				v.Notes = append(v.Notes, note)
 				continue
@@ -1797,9 +1834,9 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		d.PlainPermalinks = res.Report != nil && res.Report.PlainPermalinks
 		redirects := res.Redirects + d.RuleRedirects
-		d.Summary = []countRow{{"Pages and posts created", res.Created}, {"Pages and posts updated", res.Updated}, {"Pages and posts that failed", res.Failed},
-			{"Categories and tags", res.Terms}, {"Authors", res.Authors}, {"Media files imported", res.MediaImported}, {"Media files reused", res.MediaReused},
-			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", redirects}, {"Internal links rewritten", res.LinksRewritten}}
+		d.Summary = []countRow{{l.T(msgImportSumCreated), res.Created}, {l.T(msgImportSumUpdated), res.Updated}, {l.T(msgImportSumFailed), res.Failed},
+			{l.T(msgImportSumTerms), res.Terms}, {l.T(msgImportSumAuthors), res.Authors}, {l.T(msgImportSumMediaImported), res.MediaImported}, {l.T(msgImportSumMediaReused), res.MediaReused},
+			{l.T(msgImportSumMediaFailed), res.MediaFailed}, {l.T(msgImportSumMenus), res.Menus}, {l.T(msgImportResultRedirects), redirects}, {l.T(msgImportSumLinks), res.LinksRewritten}}
 		d.Stats = []ui.Stat{{Label: l.T(msgImportResultCreated), Value: fmtNum(int64(res.Created))}, {Label: l.T(msgImportResultUpdated), Value: fmtNum(int64(res.Updated))},
 			{Label: l.T(msgImportResultFailed), Value: fmtNum(int64(res.Failed))}, {Label: l.T(msgImportResultRedirects), Value: fmtNum(int64(redirects))}}
 		if run.Status == importjob.StatusCompleted {
@@ -1812,7 +1849,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			}
 		}
 		if res.MediaRetried > 0 {
-			d.Summary = append(d.Summary, countRow{"Media files imported by a retry", res.MediaRetried})
+			d.Summary = append(d.Summary, countRow{l.T(msgImportSumMediaRetried), res.MediaRetried})
 		}
 		for i, e := range res.Errors {
 			if i >= listCap {
@@ -1885,10 +1922,10 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Analytics = v
 		}
 		if res.Comments != nil {
-			d.Comments = newCommentsReportView(res.Comments)
+			d.Comments = newCommentsReportView(l, res.Comments)
 		}
 		if secs := wpimport.ReportSections(res); secs != nil {
-			d.Extra = a.newExtraSections(secs)
+			d.Extra = a.newExtraSections(l, secs)
 			// A card with a table opens with its own summary, so the run headline goes on the first card
 			// without one, or after the summary of the first card when every card has a table.
 			at := 0
@@ -1901,7 +1938,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			d.Extra[at].Headline = wpimport.Headline(res)
 		}
 		if sec := wpimport.DesignSection(res); sec != nil {
-			d.Design = &a.newExtraSections([]wpimport.ReportSection{*sec})[0]
+			d.Design = &a.newExtraSections(l, []wpimport.ReportSection{*sec})[0]
 			if run.Status == importjob.StatusCompleted {
 				d.LookURL = a.runURL(run.ID) + "/look"
 			}

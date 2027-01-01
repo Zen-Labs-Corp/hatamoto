@@ -1139,7 +1139,7 @@ func TestImportScanSaysWhichFormsHadACaptcha(t *testing.T) {
 
 func TestNewExtraSectionsNoteKeepsLabel(t *testing.T) {
 	a := &Admin{}
-	got := a.newExtraSections([]wpimport.ReportSection{{Title: "Device-only rows", Lines: []wpimport.ReportLine{
+	got := a.newExtraSections(adminEnglish(), []wpimport.ReportSection{{Title: "Device-only rows", Lines: []wpimport.ReportLine{
 		{Status: wpimport.LineNote, Label: "/about/", Detail: "2 rows"},
 		{Status: wpimport.LineNote, Detail: "and 3 more"},
 	}}})
