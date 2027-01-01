@@ -6727,6 +6727,10 @@
       "text": "Back to the scan report"
     },
     {
+      "id": "admin.import.bad_request",
+      "text": "Bad request"
+    },
+    {
       "id": "admin.import.begin_fail",
       "text": "The import could not be started."
     },
@@ -7089,6 +7093,10 @@
     {
       "id": "admin.import.form_too_large",
       "text": "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each."
+    },
+    {
+      "id": "admin.import.form_unreadable",
+      "text": "The form could not be read."
     },
     {
       "id": "admin.import.form_via_rest",
@@ -8356,6 +8364,206 @@
     {
       "id": "admin.import.unavailable",
       "text": "The WordPress import is not available on this server."
+    },
+    {
+      "id": "admin.import.undo_already",
+      "text": "This import was already undone."
+    },
+    {
+      "id": "admin.import.undo_ask_body",
+      "text": "These were edited after the import. They are kept unless you choose to undo them."
+    },
+    {
+      "id": "admin.import.undo_ask_label",
+      "text": "{label} ({kind})"
+    },
+    {
+      "id": "admin.import.undo_ask_title",
+      "text": "Edited since the import"
+    },
+    {
+      "id": "admin.import.undo_back_preview",
+      "text": "Back to the preview"
+    },
+    {
+      "id": "admin.import.undo_blocked",
+      "text": "Cannot be undone"
+    },
+    {
+      "id": "admin.import.undo_blocked_caption",
+      "text": "Items that cannot be undone"
+    },
+    {
+      "id": "admin.import.undo_broken",
+      "text": "Undo is not available: this import could not record everything it changed."
+    },
+    {
+      "id": "admin.import.undo_busy",
+      "text": "An undo of this import is running. Wait for it to finish."
+    },
+    {
+      "id": "admin.import.undo_card_body",
+      "text": "Delete what this import created and put back what it changed. You see a preview first."
+    },
+    {
+      "id": "admin.import.undo_changes_caption",
+      "text": "What undo changes, by kind"
+    },
+    {
+      "id": "admin.import.undo_changes_label",
+      "text": "What undo changes"
+    },
+    {
+      "id": "admin.import.undo_choice_unknown",
+      "text": "One of the choices is not an item this undo asks about. Open the preview again."
+    },
+    {
+      "id": "admin.import.undo_choose",
+      "text": "Choose from the list"
+    },
+    {
+      "id": "admin.import.undo_col_deleted",
+      "text": "Deleted"
+    },
+    {
+      "id": "admin.import.undo_col_restored",
+      "text": "Restored"
+    },
+    {
+      "id": "admin.import.undo_desc",
+      "text": "Review what undo will do to {url} before you run it."
+    },
+    {
+      "id": "admin.import.undo_done",
+      "text": "Undone"
+    },
+    {
+      "id": "admin.import.undo_done_on",
+      "text": "Undone on {date}"
+    },
+    {
+      "id": "admin.import.undo_empty_body",
+      "text": "Everything this import wrote was edited since or cannot be undone."
+    },
+    {
+      "id": "admin.import.undo_empty_title",
+      "text": "Nothing to delete or restore"
+    },
+    {
+      "id": "admin.import.undo_fail",
+      "text": "The import could not be undone."
+    },
+    {
+      "id": "admin.import.undo_finish",
+      "text": "Finish undo"
+    },
+    {
+      "id": "admin.import.undo_flash_done",
+      "text": "Import undone."
+    },
+    {
+      "id": "admin.import.undo_flash_partial",
+      "text": "Part of the import could not be undone. Open the job to finish."
+    },
+    {
+      "id": "admin.import.undo_it",
+      "text": "Undo it"
+    },
+    {
+      "id": "admin.import.undo_keep",
+      "text": "Keep my edit"
+    },
+    {
+      "id": "admin.import.undo_kind_entity",
+      "text": "Pages and posts"
+    },
+    {
+      "id": "admin.import.undo_kind_media",
+      "text": "Media files"
+    },
+    {
+      "id": "admin.import.undo_kind_menu",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.undo_kind_redirect",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.undo_kind_site_setting",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.import.undo_kind_term",
+      "text": "Categories and tags"
+    },
+    {
+      "id": "admin.import.undo_kind_theme_active",
+      "text": "Active theme"
+    },
+    {
+      "id": "admin.import.undo_kind_theme_settings",
+      "text": "Theme settings"
+    },
+    {
+      "id": "admin.import.undo_location",
+      "text": "The {location} menu location goes back to the menu {menu}."
+    },
+    {
+      "id": "admin.import.undo_locations_title",
+      "text": "Menu locations given back"
+    },
+    {
+      "id": "admin.import.undo_none",
+      "text": "This import ran before undo was available."
+    },
+    {
+      "id": "admin.import.undo_not_title",
+      "text": "Not undone"
+    },
+    {
+      "id": "admin.import.undo_nothing",
+      "text": "Nothing to undo"
+    },
+    {
+      "id": "admin.import.undo_preview_fail",
+      "text": "The undo preview could not be built."
+    },
+    {
+      "id": "admin.import.undo_running",
+      "text": "The import is still running. Wait for it to finish."
+    },
+    {
+      "id": "admin.import.undo_stat_delete",
+      "text": "To delete"
+    },
+    {
+      "id": "admin.import.undo_stat_edited",
+      "text": "Edited since"
+    },
+    {
+      "id": "admin.import.undo_stat_restore",
+      "text": "To restore"
+    },
+    {
+      "id": "admin.import.undo_stays",
+      "text": "Items the import found already on the site stay as they are ({n})."
+    },
+    {
+      "id": "admin.import.undo_submit",
+      "text": "Undo"
+    },
+    {
+      "id": "admin.import.undo_this",
+      "text": "Undo this import"
+    },
+    {
+      "id": "admin.import.undo_title",
+      "text": "Undo import"
+    },
+    {
+      "id": "admin.import.undo_unavailable",
+      "text": "Undo is not available on this site."
     },
     {
       "id": "admin.import.untitled",

@@ -1815,7 +1815,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 	d.Resumable = d.Failed
 	d.Title = l.T(msgImportReportTitle)
 	if run.Status != importjob.StatusRunning && run.Status != importjob.StatusScanning {
-		d.Undo = a.undoCard(run)
+		d.Undo = a.undoCard(l, run)
 	}
 	if res := run.Result; res != nil {
 		d.SiteMode = string(res.SiteMode)

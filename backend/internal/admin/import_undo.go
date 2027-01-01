@@ -2,7 +2,6 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -10,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/importundo"
 )
@@ -26,6 +26,51 @@ const (
 	undoDone    = "undone"
 )
 
+// The Undo card of the report page, the undo preview page and the undo replies.
+var (
+	msgImportUndoThis   = i18n.AM("admin.import.undo_this", "Undo this import")
+	msgImportUndoFinish = i18n.AM("admin.import.undo_finish", "Finish undo")
+	msgImportUndoNone   = i18n.AM("admin.import.undo_none", "This import ran before undo was available.")
+	msgImportUndoBroken = i18n.AM("admin.import.undo_broken", "Undo is not available: this import could not record everything it changed.")
+	msgImportUndoDone   = i18n.AM("admin.import.undo_done", "Undone")
+	msgImportUndoDoneOn = i18n.AM("admin.import.undo_done_on", "Undone on {date}")
+
+	msgImportUndoKindEntity        = i18n.AM("admin.import.undo_kind_entity", "Pages and posts")
+	msgImportUndoKindMedia         = i18n.AM("admin.import.undo_kind_media", "Media files")
+	msgImportUndoKindTerm          = i18n.AM("admin.import.undo_kind_term", "Categories and tags")
+	msgImportUndoKindMenu          = i18n.AM("admin.import.undo_kind_menu", "Menus")
+	msgImportUndoKindRedirect      = i18n.AM("admin.import.undo_kind_redirect", "Redirects")
+	msgImportUndoKindSiteSetting   = i18n.AM("admin.import.undo_kind_site_setting", "Site settings")
+	msgImportUndoKindThemeSettings = i18n.AM("admin.import.undo_kind_theme_settings", "Theme settings")
+	msgImportUndoKindThemeActive   = i18n.AM("admin.import.undo_kind_theme_active", "Active theme")
+	msgImportUndoKeep              = i18n.AM("admin.import.undo_keep", "Keep my edit")
+	msgImportUndoIt                = i18n.AM("admin.import.undo_it", "Undo it")
+	msgImportUndoStatDelete        = i18n.AM("admin.import.undo_stat_delete", "To delete")
+	msgImportUndoStatRestore       = i18n.AM("admin.import.undo_stat_restore", "To restore")
+	msgImportUndoStatEdited        = i18n.AM("admin.import.undo_stat_edited", "Edited since")
+	msgImportUndoBlocked           = i18n.AM("admin.import.undo_blocked", "Cannot be undone")
+	msgImportUndoLocationsTitle    = i18n.AM("admin.import.undo_locations_title", "Menu locations given back")
+	// The location and the menu are strconv.Quote'd, as %q printed them.
+	msgImportUndoLocation = i18n.AM("admin.import.undo_location", "The {location} menu location goes back to the menu {menu}.")
+	msgImportUndoStays    = i18n.AM("admin.import.undo_stays", "Items the import found already on the site stay as they are ({n}).")
+	msgImportUndoTitle    = i18n.AM("admin.import.undo_title", "Undo import")
+
+	msgImportUndoNothing       = i18n.AM("admin.import.undo_nothing", "Nothing to undo")
+	msgImportUndoAlready       = i18n.AM("admin.import.undo_already", "This import was already undone.")
+	msgImportUndoBusy          = i18n.AM("admin.import.undo_busy", "An undo of this import is running. Wait for it to finish.")
+	msgImportUndoRunning       = i18n.AM("admin.import.undo_running", "The import is still running. Wait for it to finish.")
+	msgImportUndoUnavailable   = i18n.AM("admin.import.undo_unavailable", "Undo is not available on this site.")
+	msgImportUndoPreviewFail   = i18n.AM("admin.import.undo_preview_fail", "The undo preview could not be built.")
+	msgImportBadRequest        = i18n.AM("admin.import.bad_request", "Bad request")
+	msgImportFormUnreadable    = i18n.AM("admin.import.form_unreadable", "The form could not be read.")
+	msgImportUndoChoose        = i18n.AM("admin.import.undo_choose", "Choose from the list")
+	msgImportUndoChoiceUnknown = i18n.AM("admin.import.undo_choice_unknown", "One of the choices is not an item this undo asks about. Open the preview again.")
+	msgImportUndoBackPreview   = i18n.AM("admin.import.undo_back_preview", "Back to the preview")
+	msgImportUndoFail          = i18n.AM("admin.import.undo_fail", "The import could not be undone.")
+	msgImportUndoFlashDone     = i18n.AM("admin.import.undo_flash_done", "Import undone.")
+	msgImportUndoFlashPartial  = i18n.AM("admin.import.undo_flash_partial", "Part of the import could not be undone. Open the job to finish.")
+)
+
 // importUndoCard is the Undo card of the job page.
 type importUndoCard struct {
 	// State is the run's undo state.
@@ -38,25 +83,25 @@ type importUndoCard struct {
 	Note string
 }
 
-// undoCard builds the card for a finished run; the zero card hides it.
-func (a *Admin) undoCard(run *importjob.Run) importUndoCard {
+// undoCard builds the card for a finished run, its words in l; the zero card hides it.
+func (a *Admin) undoCard(l i18n.Localizer, run *importjob.Run) importUndoCard {
 	if a.deps.ImportUndo == nil {
 		return importUndoCard{}
 	}
 	c := importUndoCard{State: run.Undo.State}
 	switch run.Undo.State {
 	case undoReady:
-		c.Href, c.Label = a.runURL(run.ID)+"/undo", "Undo this import"
+		c.Href, c.Label = a.runURL(run.ID)+"/undo", l.T(msgImportUndoThis)
 	case undoPartial:
-		c.Href, c.Label = a.runURL(run.ID)+"/undo", "Finish undo"
+		c.Href, c.Label = a.runURL(run.ID)+"/undo", l.T(msgImportUndoFinish)
 	case undoNone:
-		c.Note = "This import ran before undo was available."
+		c.Note = l.T(msgImportUndoNone)
 	case undoBroken:
-		c.Note = "Undo is not available: this import could not record everything it changed."
+		c.Note = l.T(msgImportUndoBroken)
 	case undoDone:
-		c.Note = "Undone"
+		c.Note = l.T(msgImportUndoDone)
 		if run.Undo.At != nil {
-			c.Note = "Undone on " + fmtDateTime(run.Undo.At.UTC())
+			c.Note = l.T(msgImportUndoDoneOn, i18n.A("date", fmtDateTime(run.Undo.At.UTC())))
 		}
 	default:
 		return importUndoCard{}
@@ -64,10 +109,19 @@ func (a *Admin) undoCard(run *importjob.Run) importUndoCard {
 	return c
 }
 
-// undoKindLabel names a ledger kind for the page.
+// undoKindLabel names a ledger kind for the page (catalog ids).
 var undoKindLabel = map[string]string{
-	"entity": "Pages and posts", "media": "Media files", "term": "Categories and tags", "menu": "Menus",
-	"redirect": "Redirects", "site_setting": "Site settings", "theme_settings": "Theme settings", "theme_active": "Active theme",
+	"entity": msgImportUndoKindEntity, "media": msgImportUndoKindMedia, "term": msgImportUndoKindTerm, "menu": msgImportUndoKindMenu,
+	"redirect": msgImportUndoKindRedirect, "site_setting": msgImportUndoKindSiteSetting, "theme_settings": msgImportUndoKindThemeSettings,
+	"theme_active": msgImportUndoKindThemeActive,
+}
+
+// undoKind is the name of ledger kind k in l; "" for a kind it does not know.
+func undoKind(l i18n.Localizer, k string) string {
+	if id := undoKindLabel[k]; id != "" {
+		return l.T(id)
+	}
+	return ""
 }
 
 // undoKindOrder is the order the kinds are listed in.
@@ -119,26 +173,26 @@ func (a *Admin) undoRefusal(w http.ResponseWriter, r *http.Request, id uuid.UUID
 	var msg string
 	switch {
 	case errors.Is(err, importundo.ErrNoLedger):
-		msg = "This import ran before undo was available."
+		msg = msgImportUndoNone
 	case errors.Is(err, importundo.ErrBroken):
-		msg = "Undo is not available: this import could not record everything it changed."
+		msg = msgImportUndoBroken
 	case errors.Is(err, importundo.ErrUndone):
-		msg = "This import was already undone."
+		msg = msgImportUndoAlready
 	case errors.Is(err, importundo.ErrBusy):
-		msg = "An undo of this import is running. Wait for it to finish."
+		msg = msgImportUndoBusy
 	case errors.Is(err, importundo.ErrRunning):
-		msg = "The import is still running. Wait for it to finish."
+		msg = msgImportUndoRunning
 	default:
 		return false
 	}
-	a.ErrorBack(w, r, http.StatusConflict, "Nothing to undo", msg, a.runURL(id), "Back to the import")
+	a.errorBackT(w, r, http.StatusConflict, msgImportUndoNothing, msg, a.runURL(id), msgImportBackImport)
 	return true
 }
 
 // undoPlan loads the run and its undo plan; it answers the error page itself.
 func (a *Admin) undoPlan(w http.ResponseWriter, r *http.Request) (*importjob.Run, *importundo.Plan, bool) {
 	if a.deps.ImportUndo == nil {
-		a.Error(w, r, http.StatusNotFound, "Not found", "Undo is not available on this site.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgImportUndoUnavailable)
 		return nil, nil, false
 	}
 	_, run, ok := a.loadRun(w, r)
@@ -152,7 +206,7 @@ func (a *Admin) undoPlan(w http.ResponseWriter, r *http.Request) (*importjob.Run
 	plan, err := a.deps.ImportUndo.Preview(r.Context(), run.ID, user, a.can(r.Context(), authz.ActionThemeManage))
 	if err != nil {
 		if !a.undoRefusal(w, r, run.ID, err) {
-			a.serverError(w, r, "The undo preview could not be built", err)
+			a.serverErrorT(w, r, msgImportUndoPreviewFail, err)
 		}
 		return nil, nil, false
 	}
@@ -164,19 +218,20 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	d := importUndoData{Run: run, Plan: plan, Post: a.runURL(run.ID) + "/undo", Back: a.runURL(run.ID), Finish: plan.State == undoPartial}
 	var del, restore, ask, blocked int
 	for _, k := range undoKindOrder {
 		c := plan.Counts[k]
 		del, restore = del+c[importundo.Delete], restore+c[importundo.Restore]
 		if c[importundo.Delete] > 0 || c[importundo.Restore] > 0 {
-			d.Counts = append(d.Counts, undoCountRow{Kind: undoKindLabel[k], Delete: c[importundo.Delete], Restore: c[importundo.Restore]})
+			d.Counts = append(d.Counts, undoCountRow{Kind: undoKind(l, k), Delete: c[importundo.Delete], Restore: c[importundo.Restore]})
 		}
 	}
 	stays := 0
 	for i, row := range plan.Rows {
 		if loc := row.TakenLocation(); loc != "" && row.Do == importundo.Restore {
-			d.Locations = append(d.Locations, fmt.Sprintf("The %q menu location goes back to the menu %q.", loc, row.Label))
+			d.Locations = append(d.Locations, l.T(msgImportUndoLocation, i18n.A("location", strconv.Quote(loc)), i18n.A("menu", strconv.Quote(row.Label))))
 		}
 		switch row.Do {
 		case importundo.Ask:
@@ -184,25 +239,25 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 			if row.Reason == undoEditedReason {
 				row.Reason = "" // the card says it once; only other reasons are shown per row
 			}
-			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason, ID: undoField(i),
-				Options: []ui.Option{{Value: "", Label: "Keep my edit", Selected: true}, {Value: row.Key(), Label: "Undo it"}}})
+			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKind(l, row.Kind), Reason: row.Reason, ID: undoField(i),
+				Options: []ui.Option{{Value: "", Label: l.T(msgImportUndoKeep), Selected: true}, {Value: row.Key(), Label: l.T(msgImportUndoIt)}}})
 		case importundo.Blocked:
 			blocked++
-			d.Blocked = append(d.Blocked, undoBlocked{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason})
+			d.Blocked = append(d.Blocked, undoBlocked{Label: row.Label, Kind: undoKind(l, row.Kind), Reason: row.Reason})
 		case importundo.Stays:
 			stays++
 		}
 	}
-	d.Stats = []ui.Stat{{Label: "To delete", Value: fmtNum(int64(del))}, {Label: "To restore", Value: fmtNum(int64(restore))},
-		{Label: "Edited since", Value: fmtNum(int64(ask))}, {Label: "Cannot be undone", Value: fmtNum(int64(blocked))}}
-	d.LocationsTitle = "Menu locations given back"
+	d.Stats = []ui.Stat{{Label: l.T(msgImportUndoStatDelete), Value: fmtNum(int64(del))}, {Label: l.T(msgImportUndoStatRestore), Value: fmtNum(int64(restore))},
+		{Label: l.T(msgImportUndoStatEdited), Value: fmtNum(int64(ask))}, {Label: l.T(msgImportUndoBlocked), Value: fmtNum(int64(blocked))}}
+	d.LocationsTitle = l.T(msgImportUndoLocationsTitle)
 	d.NotUndone = plan.NotUndone
 	if stays > 0 {
-		d.NotUndone = append(slices.Clone(d.NotUndone), "Items the import found already on the site stay as they are ("+strconv.Itoa(stays)+").")
+		d.NotUndone = append(slices.Clone(d.NotUndone), l.T(msgImportUndoStays, i18n.A("n", strconv.Itoa(stays))))
 	}
-	title := "Undo import"
+	title := l.T(msgImportUndoTitle)
 	if d.Finish {
-		title = "Finish undo"
+		title = l.T(msgImportUndoFinish)
 	}
 	v := a.NewView(w, r, title)
 	v.Width = "narrow"
@@ -216,7 +271,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgImportBadRequest, msgImportFormUnreadable)
 		return
 	}
 	var chosen []string
@@ -230,7 +285,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		}
 		chosen = append(chosen, k)
 		if k != row.Key() {
-			a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Choose from the list", "One of the choices is not an item this undo asks about. Open the preview again.", a.runURL(run.ID)+"/undo", "Back to the preview")
+			a.errorBackT(w, r, http.StatusUnprocessableEntity, msgImportUndoChoose, msgImportUndoChoiceUnknown, a.runURL(run.ID)+"/undo", msgImportUndoBackPreview)
 			return
 		}
 	}
@@ -242,7 +297,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		CanTheme: a.can(r.Context(), authz.ActionThemeManage)})
 	if err != nil {
 		if !a.undoRefusal(w, r, run.ID, err) {
-			a.serverError(w, r, "The import could not be undone", err)
+			a.serverErrorT(w, r, msgImportUndoFail, err)
 		}
 		return
 	}
@@ -250,9 +305,9 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		"deleted": res.Deleted, "restored": res.Restored, "kept": res.Kept, "blocked": res.Blocked, "failed": res.Failed})
 	a.invalidate(r.Context())
 	if res.State == undoDone {
-		a.SetFlash(w, r, "success", "Import undone.")
+		a.flashT(w, r, "success", msgImportUndoFlashDone)
 	} else {
-		a.SetFlash(w, r, "error", "Part of the import could not be undone. Open the job to finish.")
+		a.flashT(w, r, "error", msgImportUndoFlashPartial)
 	}
 	http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 }

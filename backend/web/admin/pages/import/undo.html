@@ -1,24 +1,24 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" (printf "Review what undo will do to %s before you run it." .Run.URL) "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" (tr $ "admin.import.undo_desc" "url" .Run.URL) "CSRF" $.CSRF "V" $}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
-{{if .Counts}}<div class="hm-table__scroll" role="region" aria-label="What undo changes" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">What undo changes, by kind</caption>
-<thead><tr><th scope="col">Kind</th><th scope="col">Deleted</th><th scope="col">Restored</th></tr></thead>
-<tbody>{{range .Counts}}<tr><th scope="row" class="hm-table__rowhead">{{.Kind}}</th><td data-label="Deleted">{{.Delete}}</td><td data-label="Restored">{{.Restore}}</td></tr>{{end}}</tbody></table></div>
-{{else}}{{template "hm/callout" (dict "Kind" "info" "Title" "Nothing to delete or restore" "Body" "Everything this import wrote was edited since or cannot be undone.")}}{{end}}
+{{if .Counts}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.undo_changes_label"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.undo_changes_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_kind"}}</th><th scope="col">{{tr $ "admin.import.undo_col_deleted"}}</th><th scope="col">{{tr $ "admin.import.undo_col_restored"}}</th></tr></thead>
+<tbody>{{range .Counts}}<tr><th scope="row" class="hm-table__rowhead">{{.Kind}}</th><td data-label="{{tr $ "admin.import.undo_col_deleted"}}">{{.Delete}}</td><td data-label="{{tr $ "admin.import.undo_col_restored"}}">{{.Restore}}</td></tr>{{end}}</tbody></table></div>
+{{else}}{{template "hm/callout" (dict "Kind" "info" "Title" (tr $ "admin.import.undo_empty_title") "Body" (tr $ "admin.import.undo_empty_body"))}}{{end}}
 <form method="post" action="{{.Post}}" class="hm-cardform">
 <div class="hm-stack">
 {{template "hm/csrf" $}}
 {{if .Locations}}{{template "hm/card-start" dict "Title" .LocationsTitle "ID" "undo-locations" "Heading" "h2"}}<ul>{{range .Locations}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
-{{if .Ask}}{{template "hm/card-start" dict "Title" "Edited since the import" "ID" "undo-ask" "Heading" "h2"}}
-<p>These were edited after the import. They are kept unless you choose to undo them.</p>
-{{range .Ask}}{{template "hm/field" dict "ID" .ID "Name" .ID "Control" "radio" "Label" (printf "%s (%s)" .Label .Kind) "Help" .Reason "Options" .Options}}
+{{if .Ask}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.undo_ask_title") "ID" "undo-ask" "Heading" "h2"}}
+<p>{{tr $ "admin.import.undo_ask_body"}}</p>
+{{range .Ask}}{{template "hm/field" dict "ID" .ID "Name" .ID "Control" "radio" "Label" (tr $ "admin.import.undo_ask_label" "label" .Label "kind" .Kind) "Help" .Reason "Options" .Options}}
 {{end}}{{template "hm/card-end"}}{{end}}
-{{if .Blocked}}{{template "hm/card-start" dict "Title" "Cannot be undone" "ID" "undo-blocked" "Heading" "h2"}}
-<div class="hm-table__scroll" role="region" aria-label="Items that cannot be undone" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that cannot be undone</caption>
-<thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Why</th></tr></thead>
-<tbody>{{range .Blocked}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="Why">{{.Reason}}</td></tr>{{end}}</tbody></table></div>
+{{if .Blocked}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.undo_blocked") "ID" "undo-blocked" "Heading" "h2"}}
+<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.undo_blocked_caption"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.undo_blocked_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_item"}}</th><th scope="col">{{tr $ "admin.import.col_kind"}}</th><th scope="col">{{tr $ "admin.import.col_why"}}</th></tr></thead>
+<tbody>{{range .Blocked}}<tr><th scope="row" class="hm-table__rowhead">{{.Label}}</th><td data-label="{{tr $ "admin.import.col_kind"}}">{{.Kind}}</td><td data-label="{{tr $ "admin.import.col_why"}}">{{.Reason}}</td></tr>{{end}}</tbody></table></div>
 {{template "hm/card-end"}}{{end}}
-{{if .NotUndone}}{{template "hm/card-start" dict "Title" "Not undone" "ID" "undo-not" "Heading" "h2"}}<ul>{{range .NotUndone}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Cancel" "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" (cond .Finish "Finish undo" "Undo") "Variant" "danger" "Type" "submit"}}{{template "hm/foot-end"}}
+{{if .NotUndone}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.undo_not_title") "ID" "undo-not" "Heading" "h2"}}<ul>{{range .NotUndone}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.common.cancel") "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" (cond .Finish (tr $ "admin.import.undo_finish") (tr $ "admin.import.undo_submit")) "Variant" "danger" "Type" "submit"}}{{template "hm/foot-end"}}
 </div></form>
 {{end}}{{end}}
