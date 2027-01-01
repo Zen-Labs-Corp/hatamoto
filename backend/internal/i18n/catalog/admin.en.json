@@ -6652,6 +6652,26 @@
       "text": "Addresses"
     },
     {
+      "id": "admin.import.audit_bar_label",
+      "text": "Old addresses by result"
+    },
+    {
+      "id": "admin.import.audit_broken",
+      "text": "Do not resolve"
+    },
+    {
+      "id": "admin.import.audit_left_out",
+      "text": "Left out on purpose"
+    },
+    {
+      "id": "admin.import.audit_ok",
+      "text": "Answer directly"
+    },
+    {
+      "id": "admin.import.audit_redirected",
+      "text": "One redirect"
+    },
+    {
       "id": "admin.import.back_import",
       "text": "Back to the import"
     },
@@ -6758,6 +6778,18 @@
     {
       "id": "admin.import.earlier_imports",
       "text": "Earlier imports"
+    },
+    {
+      "id": "admin.import.edits_deleted",
+      "text": "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:"
+    },
+    {
+      "id": "admin.import.edits_kept",
+      "text": "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:"
+    },
+    {
+      "id": "admin.import.edits_overwritten",
+      "text": "These items were edited here after the last import and were overwritten by this run:"
     },
     {
       "id": "admin.import.fidelity_high",
@@ -7080,6 +7112,10 @@
       "text": "Content that needs a look"
     },
     {
+      "id": "admin.import.media_line",
+      "text": "Media: {imported} imported, {failed} not imported."
+    },
+    {
       "id": "admin.import.mode_empty",
       "text": "This site is empty"
     },
@@ -7094,6 +7130,18 @@
     {
       "id": "admin.import.mode_existing_badge",
       "text": "Site with content"
+    },
+    {
+      "id": "admin.import.mode_line_empty",
+      "text": "Target site was empty when the import began."
+    },
+    {
+      "id": "admin.import.mode_line_existing",
+      "text": "Target site was a site with content when the import began."
+    },
+    {
+      "id": "admin.import.mode_line_resync",
+      "text": "This run updated what earlier imports brought from this WordPress site."
     },
     {
       "id": "admin.import.mode_resync",
@@ -7123,6 +7171,13 @@
       "text": "And {n} more.",
       "plural": {
         "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.import.no_answer",
+      "text": "The old site stopped answering, so {n} files are missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press",
+      "plural": {
+        "one": "The old site stopped answering, so {n} file is missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press"
       }
     },
     {
@@ -7430,6 +7485,10 @@
       "text": "Its redirects export (.csv)."
     },
     {
+      "id": "admin.import.redirect_note",
+      "text": "{code} to {to}"
+    },
+    {
       "id": "admin.import.redirection",
       "text": "Redirection: {summary}"
     },
@@ -7462,12 +7521,32 @@
       "text": "Re-import"
     },
     {
+      "id": "admin.import.report_title",
+      "text": "Import report"
+    },
+    {
       "id": "admin.import.restore_deleted",
       "text": "Bring back items I deleted"
     },
     {
       "id": "admin.import.restore_deleted_help",
       "text": "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again."
+    },
+    {
+      "id": "admin.import.result_created",
+      "text": "Created"
+    },
+    {
+      "id": "admin.import.result_failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.import.result_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.result_updated",
+      "text": "Updated"
     },
     {
       "id": "admin.import.resync_password_help",
@@ -7815,6 +7894,10 @@
     {
       "id": "admin.import.unavailable",
       "text": "The WordPress import is not available on this server."
+    },
+    {
+      "id": "admin.import.untitled",
+      "text": "(untitled)"
     },
     {
       "id": "admin.import.upload_too_large",
