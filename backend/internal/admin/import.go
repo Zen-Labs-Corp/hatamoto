@@ -138,6 +138,55 @@ var (
 	msgImportFieldKind          = i18n.AM("admin.import.field_kind", "Source")
 
 	msgImportBeginFail = i18n.AM("admin.import.begin_fail", "The import could not be started.")
+
+	// The scan report.
+	msgImportScanMissing     = i18n.AM("admin.import.scan_missing", "Scan report missing")
+	msgImportScanMissingBody = i18n.AM("admin.import.scan_missing_body", "The scan finished without a report. Scan again.")
+
+	msgImportModeExisting      = i18n.AM("admin.import.mode_existing", "This site already has content")
+	msgImportModeExistingBadge = i18n.AM("admin.import.mode_existing_badge", "Site with content")
+	msgImportModeResync        = i18n.AM("admin.import.mode_resync", "This is a re-sync of your earlier import")
+	msgImportModeResyncBadge   = i18n.AM("admin.import.mode_resync_badge", "Re-sync")
+	msgImportModeEmpty         = i18n.AM("admin.import.mode_empty", "This site is empty")
+	msgImportModeEmptyBadge    = i18n.AM("admin.import.mode_empty_badge", "Empty site")
+	msgImportModeTextResync    = i18n.AP("admin.import.mode_text_resync",
+		"Your Hatamoto site holds what an earlier import brought from this WordPress site ({n} items) and no content of its own. This run updates those items in place and never makes duplicates, and adds what is new in WordPress. Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step.",
+		"one", "Your Hatamoto site holds what an earlier import brought from this WordPress site ({n} item) and no content of its own. This run updates those items in place and never makes duplicates, and adds what is new in WordPress. Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step.")
+	msgImportModeTextExisting = i18n.AM("admin.import.mode_text_existing",
+		"Your Hatamoto site already has published content, so the import changes nothing about how it works: your URL patterns, site settings and home page stay as they are. Imported pages and posts follow your patterns, and every old WordPress address that moves gets a permanent (301) redirect. If an imported item's address is already taken by one of your pages, your page keeps it and the import is renamed (about-2).")
+	msgImportModeTextEmpty = i18n.AM("admin.import.mode_text_empty",
+		"Your Hatamoto site has no content of its own yet (only the first-run home page and starter content), so the import can set the site up like the WordPress site: its permalink structure becomes your URL pattern for posts and pages, and the title, tagline, time zone, language and home page are copied. Most old addresses keep working without a redirect.")
+
+	msgImportStatPosts   = i18n.AM("admin.import.stat_posts", "Posts")
+	msgImportStatPages   = i18n.AM("admin.import.stat_pages", "Pages")
+	msgImportStatMedia   = i18n.AM("admin.import.stat_media", "Media files")
+	msgImportStatTerms   = i18n.AM("admin.import.stat_terms", "Categories and tags")
+	msgImportStatAuthors = i18n.AM("admin.import.stat_authors", "Authors")
+	msgImportStatMenus   = i18n.AM("admin.import.stat_menus", "Menus")
+
+	msgImportFidelityText   = i18n.AP("admin.import.fidelity_text", "{high} of {n} items import without changes", "one", "{high} of {n} items import without changes")
+	msgImportFidelityLabel  = i18n.AM("admin.import.fidelity_label", "Items by expected fidelity")
+	msgImportFidelityHigh   = i18n.AM("admin.import.fidelity_high", "Without changes")
+	msgImportFidelityMedium = i18n.AM("admin.import.fidelity_medium", "Small losses")
+	msgImportFidelityLow    = i18n.AM("admin.import.fidelity_low", "Need a look")
+
+	msgImportCountCustomType = i18n.AM("admin.import.count_custom_type", "Custom type {type}")
+	msgImportCountDrafts     = i18n.AM("admin.import.count_drafts", "Drafts")
+	msgImportCountPrivate    = i18n.AM("admin.import.count_private", "Private posts")
+	msgImportCountOldURLs    = i18n.AM("admin.import.count_old_urls", "Addresses in the old sitemap")
+	msgImportCountComments   = i18n.AM("admin.import.count_comments", "Comments")
+	msgImportCountPings      = i18n.AM("admin.import.count_pings", "Pingbacks and trackbacks (skipped)")
+
+	msgImportFormNeedsExport = i18n.AM("admin.import.form_needs_export", "needs an export file")
+	msgImportFormCF7NoUpload = i18n.AM("admin.import.form_cf7_no_upload", "add an application password, or include Contact Forms in the WordPress export")
+	msgImportFormViaREST     = i18n.AM("admin.import.form_via_rest", "read with the app password")
+	msgImportFormViaWXR      = i18n.AM("admin.import.form_via_wxr", "in the export file")
+	msgImportFormCaptcha     = i18n.AP("admin.import.form_captcha",
+		"they had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
+		"one", "it had a captcha, so its spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection")
+	msgImportFormCaptchaSome = i18n.AP("admin.import.form_captcha_some",
+		"{n} of them had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
+		"one", "{n} of them had a captcha, so its spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -709,35 +758,35 @@ func seoName(s string) string {
 
 // scanStats are the headline counts; scanCounts is the
 // long tail (custom types, drafts, private posts, old sitemap addresses).
-func scanStats(rep *wpimport.Report) []ui.Stat {
-	stats := []ui.Stat{{Label: "Posts", Value: fmtNum(int64(rep.Posts))}, {Label: "Pages", Value: fmtNum(int64(rep.Pages))},
-		{Label: "Media files", Value: fmtNum(int64(rep.Media))}, {Label: "Categories and tags", Value: fmtNum(int64(rep.Terms))}, {Label: "Authors", Value: fmtNum(int64(rep.Authors))}}
+func scanStats(l i18n.Localizer, rep *wpimport.Report) []ui.Stat {
+	stats := []ui.Stat{{Label: l.T(msgImportStatPosts), Value: fmtNum(int64(rep.Posts))}, {Label: l.T(msgImportStatPages), Value: fmtNum(int64(rep.Pages))},
+		{Label: l.T(msgImportStatMedia), Value: fmtNum(int64(rep.Media))}, {Label: l.T(msgImportStatTerms), Value: fmtNum(int64(rep.Terms))}, {Label: l.T(msgImportStatAuthors), Value: fmtNum(int64(rep.Authors))}}
 	if rep.Menus > 0 {
-		stats = append(stats, ui.Stat{Label: "Menus", Value: fmtNum(int64(rep.Menus))})
+		stats = append(stats, ui.Stat{Label: l.T(msgImportStatMenus), Value: fmtNum(int64(rep.Menus))})
 	}
 	return stats
 }
 
 // scanFidelityText is the sentence next to the fidelity percent. It is empty
 // for a scan that found no items, which has no fidelity to state.
-func scanFidelityText(f wpimport.Fidelity) string {
+func scanFidelityText(l i18n.Localizer, f wpimport.Fidelity) string {
 	total := f.High + f.Medium + f.Low
 	if total == 0 {
 		return ""
 	}
-	return strconv.Itoa(f.High) + " of " + strconv.Itoa(total) + " items import without changes"
+	return l.Plural(msgImportFidelityText, total, i18n.A("high", strconv.Itoa(f.High)))
 }
 
 // scanFidelity splits the scanned items by how faithfully they import.
-func scanFidelity(f wpimport.Fidelity) ui.CategoryBar {
+func scanFidelity(l i18n.Localizer, f wpimport.Fidelity) ui.CategoryBar {
 	seg := func(label, kind string, n int) ui.CategorySegment {
 		return ui.CategorySegment{Label: label, Value: strconv.Itoa(n), Kind: kind, N: float64(n)}
 	}
-	return ui.CategoryBar{Label: "Items by expected fidelity", Segments: []ui.CategorySegment{
-		seg("Without changes", "success", f.High), seg("Small losses", "warning", f.Medium), seg("Need a look", "danger", f.Low)}}
+	return ui.CategoryBar{Label: l.T(msgImportFidelityLabel), Segments: []ui.CategorySegment{
+		seg(l.T(msgImportFidelityHigh), "success", f.High), seg(l.T(msgImportFidelityMedium), "warning", f.Medium), seg(l.T(msgImportFidelityLow), "danger", f.Low)}}
 }
 
-func scanCounts(rep *wpimport.Report) []countRow {
+func scanCounts(l i18n.Localizer, rep *wpimport.Report) []countRow {
 	var rows []countRow
 	var types []string
 	for t := range rep.CustomTypes {
@@ -745,15 +794,15 @@ func scanCounts(rep *wpimport.Report) []countRow {
 	}
 	sort.Strings(types)
 	for _, t := range types {
-		rows = append(rows, countRow{"Custom type " + t, rep.CustomTypes[t]})
+		rows = append(rows, countRow{l.T(msgImportCountCustomType, i18n.A("type", t)), rep.CustomTypes[t]})
 	}
-	rows = append(rows, countRow{"Drafts", rep.Drafts}, countRow{"Private posts", rep.Private}, countRow{"Addresses in the old sitemap", rep.OldURLs})
+	rows = append(rows, countRow{l.T(msgImportCountDrafts), rep.Drafts}, countRow{l.T(msgImportCountPrivate), rep.Private}, countRow{l.T(msgImportCountOldURLs), rep.OldURLs})
 	// Only a source with comments shows these rows, so the pages of a source without any are unchanged.
 	if rep.Comments > 0 {
-		rows = append(rows, countRow{"Comments", rep.Comments})
+		rows = append(rows, countRow{l.T(msgImportCountComments), rep.Comments})
 	}
 	if rep.CommentPings > 0 {
-		rows = append(rows, countRow{"Pingbacks and trackbacks (skipped)", rep.CommentPings})
+		rows = append(rows, countRow{l.T(msgImportCountPings), rep.CommentPings})
 	}
 	return rows
 }
@@ -775,20 +824,21 @@ func shortcodeRows(m map[string]int) []countRow {
 func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
 	rep := run.Report
 	if rep == nil {
-		a.ErrorBack(w, r, http.StatusInternalServerError, "Scan report missing", "The scan finished without a report. Scan again.", a.adminPath+importBase, "Back to the import")
+		a.errorBackT(w, r, http.StatusInternalServerError, msgImportScanMissing, msgImportScanMissingBody, a.adminPath+importBase, msgImportBackImport)
 		return
 	}
-	d := importScanData{Steps: importStepList(adminEnglish(), 1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
-		SEO: seoName(rep.SEOPlugin), SEOTitlesOnly: rep.SEOTitlesOnly, OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
+	l := a.requestLocalizer(r)
+	d := importScanData{Steps: importStepList(l, 1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(l, rep), Fidelity: scanFidelity(l, rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(l, rep.Fidelity), Counts: scanCounts(l, rep),
+		SEO: seoName(rep.SEOPlugin), SEOTitlesOnly: rep.SEOTitlesOnly, OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(l, rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	switch {
 	case d.Existing:
-		d.ModeTitle, d.ModeBadge = "This site already has content", ui.Badge{Label: "Site with content", Kind: "warning"}
+		d.ModeTitle, d.ModeBadge = l.T(msgImportModeExisting), ui.Badge{Label: l.T(msgImportModeExistingBadge), Kind: "warning"}
 	case rep.ImportedItems > 0:
-		d.ModeTitle, d.ModeBadge = "This is a re-sync of your earlier import", ui.Badge{Label: "Re-sync", Kind: "info"}
+		d.ModeTitle, d.ModeBadge = l.T(msgImportModeResync), ui.Badge{Label: l.T(msgImportModeResyncBadge), Kind: "info"}
 	default:
-		d.ModeTitle, d.ModeBadge = "This site is empty", ui.Badge{Label: "Empty site", Kind: "success"}
+		d.ModeTitle, d.ModeBadge = l.T(msgImportModeEmpty), ui.Badge{Label: l.T(msgImportModeEmptyBadge), Kind: "success"}
 	}
-	d.ModeText = importModeText(d.Existing, rep.ImportedItems)
+	d.ModeText = importModeText(l, d.Existing, rep.ImportedItems)
 	d.Shortcodes = shortcodeRows(rep.Shortcodes)
 	d.ShortcodesConverted = shortcodeRows(rep.ShortcodesConverted)
 	for i, n := range rep.LowFidelity {
@@ -798,7 +848,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		}
 		d.Low = append(d.Low, noteRow{Title: n.Title, Reason: n.Reason, Type: n.Type})
 	}
-	v := a.NewView(w, r, "Scan report")
+	v := a.NewView(w, r, l.T(msgImportStepScan))
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, http.StatusOK, "import/scan", v)
@@ -806,19 +856,14 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 
 // importModeText explains the two ways an import treats the target site, and
 // a re-sync of a site that holds only what earlier imports brought in.
-func importModeText(existing bool, imported int) string {
+func importModeText(l i18n.Localizer, existing bool, imported int) string {
 	if !existing && imported > 0 {
-		return fmt.Sprintf("Your Hatamoto site holds what an earlier import brought from this WordPress site (%d %s) and no content of its own. "+
-			"This run updates those items in place and never makes duplicates, and adds what is new in WordPress. "+
-			"Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step.", imported, plural(imported, "item", "items"))
+		return l.Plural(msgImportModeTextResync, imported)
 	}
 	if existing {
-		return "Your Hatamoto site already has published content, so the import changes nothing about how it works: your URL patterns, site settings and home page stay as they are. " +
-			"Imported pages and posts follow your patterns, and every old WordPress address that moves gets a permanent (301) redirect. " +
-			"If an imported item's address is already taken by one of your pages, your page keeps it and the import is renamed (about-2)."
+		return l.T(msgImportModeTextExisting)
 	}
-	return "Your Hatamoto site has no content of its own yet (only the first-run home page and starter content), so the import can set the site up like the WordPress site: " +
-		"its permalink structure becomes your URL pattern for posts and pages, and the title, tagline, time zone, language and home page are copied. Most old addresses keep working without a redirect."
+	return l.T(msgImportModeTextEmpty)
 }
 
 // ---- step 3: options ----
@@ -867,22 +912,22 @@ func otherFormPlugins(rep *wpimport.Report) []string {
 }
 
 // formSourceViews words the scan's form plugins for the scan and options pages.
-func formSourceViews(src []wpimport.FormSource) []formSourceView {
+func formSourceViews(l i18n.Localizer, src []wpimport.FormSource) []formSourceView {
 	out := make([]formSourceView, 0, len(src))
 	for _, fs := range src {
-		how := "needs an export file"
+		how := l.T(msgImportFormNeedsExport)
 		if fs.Plugin == wpimport.PluginCF7 {
 			// Contact Form 7 has no export upload.
-			how = "add an application password, or include Contact Forms in the WordPress export"
+			how = l.T(msgImportFormCF7NoUpload)
 		}
 		switch fs.Via {
 		case wpimport.ViaREST:
-			how = "read with the app password"
+			how = l.T(msgImportFormViaREST)
 		case wpimport.ViaWXR:
-			how = "in the export file"
+			how = l.T(msgImportFormViaWXR)
 		}
 		if fs.Captcha > 0 {
-			how += "; " + captchaFormsLine(fs.Captcha, fs.Count)
+			how += "; " + captchaFormsLine(l, fs.Captcha, fs.Count)
 		}
 		out = append(out, formSourceView{Plugin: formPluginName(fs.Plugin), Count: fs.Count, How: how})
 	}
@@ -891,18 +936,12 @@ func formSourceViews(src []wpimport.FormSource) []formSourceView {
 
 // captchaFormsLine tells the owner that n of a plugin's count forms had a
 // captcha: the import switches their spam check on, and it needs keys here.
-func captchaFormsLine(n, count int) string {
-	who, its := "they had", "their"
-	switch {
-	case n < count:
-		who = fmt.Sprintf("%d of them had", n)
-		if n == 1 {
-			its = "its"
-		}
-	case n == 1:
-		who, its = "it had", "its"
+func captchaFormsLine(l i18n.Localizer, n, count int) string {
+	sep := i18n.A("sep", ">")
+	if n < count {
+		return l.Plural(msgImportFormCaptchaSome, n, sep)
 	}
-	return who + " a captcha, so " + its + " spam check is switched on here; it runs once captcha keys are set under Forms > Spam protection"
+	return l.Plural(msgImportFormCaptcha, n, sep)
 }
 
 type importOptionsData struct {
@@ -1002,7 +1041,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 	existing := rep.SiteMode == wpimport.ModeExisting
 	d := importOptionsData{Steps: importStepList(adminEnglish(), 2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
-		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
+		FormSources: formSourceViews(adminEnglish(), rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
 	for _, e := range seoExports {
 		d.SEOExports = append(d.SEOExports, exportWhere{e.plugin, e.where})

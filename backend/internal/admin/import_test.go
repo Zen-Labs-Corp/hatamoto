@@ -753,10 +753,10 @@ func TestImportScanShowsStatsAndFidelityBar(t *testing.T) {
 	if i := strings.Index(body, `id="counts"`); i < strings.Index(body, "hm-statgrid") {
 		t.Error("the stats row comes before, not inside, the counts card")
 	}
-	if scanFidelityText(wpimport.Fidelity{}) != "" {
+	if scanFidelityText(adminEnglish(), wpimport.Fidelity{}) != "" {
 		t.Error("an empty scan has no fidelity sentence, so no 0% is shown")
 	}
-	if bar := scanFidelity(wpimport.Fidelity{}); len(bar.Segs()) != 0 || len(bar.Segments) != 3 {
+	if bar := scanFidelity(adminEnglish(), wpimport.Fidelity{}); len(bar.Segs()) != 0 || len(bar.Segments) != 3 {
 		t.Errorf("empty fidelity: %d segments on the bar, %d in the legend", len(bar.Segs()), len(bar.Segments))
 	}
 }
@@ -1132,7 +1132,7 @@ func TestImportScanSaysWhichFormsHadACaptcha(t *testing.T) {
 			t.Errorf("scan page lacks %q", want)
 		}
 	}
-	if got := captchaFormsLine(1, 1); !strings.HasPrefix(got, "it had a captcha, so its spam check") {
+	if got := captchaFormsLine(adminEnglish(), 1, 1); !strings.HasPrefix(got, "it had a captcha, so its spam check") {
 		t.Errorf("one form: %q", got)
 	}
 }

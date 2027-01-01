@@ -6652,12 +6652,59 @@
       "text": "State"
     },
     {
+      "id": "admin.import.count_comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.import.count_custom_type",
+      "text": "Custom type {type}"
+    },
+    {
+      "id": "admin.import.count_drafts",
+      "text": "Drafts"
+    },
+    {
+      "id": "admin.import.count_old_urls",
+      "text": "Addresses in the old sitemap"
+    },
+    {
+      "id": "admin.import.count_pings",
+      "text": "Pingbacks and trackbacks (skipped)"
+    },
+    {
+      "id": "admin.import.count_private",
+      "text": "Private posts"
+    },
+    {
       "id": "admin.import.csv_instead",
       "text": "Import a CSV file instead"
     },
     {
       "id": "admin.import.earlier_imports",
       "text": "Earlier imports"
+    },
+    {
+      "id": "admin.import.fidelity_high",
+      "text": "Without changes"
+    },
+    {
+      "id": "admin.import.fidelity_label",
+      "text": "Items by expected fidelity"
+    },
+    {
+      "id": "admin.import.fidelity_low",
+      "text": "Need a look"
+    },
+    {
+      "id": "admin.import.fidelity_medium",
+      "text": "Small losses"
+    },
+    {
+      "id": "admin.import.fidelity_text",
+      "text": "{high} of {n} items import without changes",
+      "plural": {
+        "one": "{high} of {n} items import without changes"
+      }
     },
     {
       "id": "admin.import.field_kind",
@@ -6686,6 +6733,36 @@
     {
       "id": "admin.import.field_wxr",
       "text": "Export file"
+    },
+    {
+      "id": "admin.import.form_captcha",
+      "text": "they had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
+      "plural": {
+        "one": "it had a captcha, so its spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection"
+      }
+    },
+    {
+      "id": "admin.import.form_captcha_some",
+      "text": "{n} of them had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
+      "plural": {
+        "one": "{n} of them had a captcha, so its spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection"
+      }
+    },
+    {
+      "id": "admin.import.form_cf7_no_upload",
+      "text": "add an application password, or include Contact Forms in the WordPress export"
+    },
+    {
+      "id": "admin.import.form_needs_export",
+      "text": "needs an export file"
+    },
+    {
+      "id": "admin.import.form_via_rest",
+      "text": "read with the app password"
+    },
+    {
+      "id": "admin.import.form_via_wxr",
+      "text": "in the export file"
     },
     {
       "id": "admin.import.kind_legend",
@@ -6824,6 +6901,45 @@
       "text": "Undo could not be prepared."
     },
     {
+      "id": "admin.import.mode_empty",
+      "text": "This site is empty"
+    },
+    {
+      "id": "admin.import.mode_empty_badge",
+      "text": "Empty site"
+    },
+    {
+      "id": "admin.import.mode_existing",
+      "text": "This site already has content"
+    },
+    {
+      "id": "admin.import.mode_existing_badge",
+      "text": "Site with content"
+    },
+    {
+      "id": "admin.import.mode_resync",
+      "text": "This is a re-sync of your earlier import"
+    },
+    {
+      "id": "admin.import.mode_resync_badge",
+      "text": "Re-sync"
+    },
+    {
+      "id": "admin.import.mode_text_empty",
+      "text": "Your Hatamoto site has no content of its own yet (only the first-run home page and starter content), so the import can set the site up like the WordPress site: its permalink structure becomes your URL pattern for posts and pages, and the title, tagline, time zone, language and home page are copied. Most old addresses keep working without a redirect."
+    },
+    {
+      "id": "admin.import.mode_text_existing",
+      "text": "Your Hatamoto site already has published content, so the import changes nothing about how it works: your URL patterns, site settings and home page stay as they are. Imported pages and posts follow your patterns, and every old WordPress address that moves gets a permanent (301) redirect. If an imported item's address is already taken by one of your pages, your page keeps it and the import is renamed (about-2)."
+    },
+    {
+      "id": "admin.import.mode_text_resync",
+      "text": "Your Hatamoto site holds what an earlier import brought from this WordPress site ({n} items) and no content of its own. This run updates those items in place and never makes duplicates, and adds what is new in WordPress. Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step.",
+      "plural": {
+        "one": "Your Hatamoto site holds what an earlier import brought from this WordPress site ({n} item) and no content of its own. This run updates those items in place and never makes duplicates, and adds what is new in WordPress. Pages you edited here since the last import are overwritten unless you turn on Keep my edits on re-import on the next step."
+      }
+    },
+    {
       "id": "admin.import.password_help",
       "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
     },
@@ -6888,6 +7004,14 @@
       "text": "The scan stopped when the server restarted"
     },
     {
+      "id": "admin.import.scan_missing",
+      "text": "Scan report missing"
+    },
+    {
+      "id": "admin.import.scan_missing_body",
+      "text": "The scan finished without a report. Scan again."
+    },
+    {
       "id": "admin.import.scan_site",
       "text": "Scan the site"
     },
@@ -6906,6 +7030,30 @@
     {
       "id": "admin.import.source_file",
       "text": "File {name}"
+    },
+    {
+      "id": "admin.import.stat_authors",
+      "text": "Authors"
+    },
+    {
+      "id": "admin.import.stat_media",
+      "text": "Media files"
+    },
+    {
+      "id": "admin.import.stat_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.stat_pages",
+      "text": "Pages"
+    },
+    {
+      "id": "admin.import.stat_posts",
+      "text": "Posts"
+    },
+    {
+      "id": "admin.import.stat_terms",
+      "text": "Categories and tags"
     },
     {
       "id": "admin.import.status_completed",
