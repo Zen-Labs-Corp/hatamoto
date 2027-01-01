@@ -1,6 +1,6 @@
 {{template "layouts/shell" .}}
 {{define "modules"}}@hm/searchselect{{end}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title (tr $ "admin.linking.rule_title")) "CSRF" $.CSRF}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (or $.Title (tr $ "admin.linking.rule_title")) "CSRF" $.CSRF "V" $}}
 {{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 {{$action := cond .New (adminPath "settings" "linking" "rules") (printf "%s/settings/linking/rules/%s" adminPath .ID)}}
 <form method="post" action="{{$action}}" class="hm-cardform">

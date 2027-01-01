@@ -133,6 +133,59 @@ var (
 	msgLinkingImportCreateFail = i18n.AM("admin.linking.import_create_fail", "Line {line}: the rule could not be created")
 	msgLinkingImportCreated    = i18n.AP("admin.linking.import_created", "{n} rules created.", "one", "{n} rule created.")
 	msgLinkingImportCreatedDup = i18n.AP("admin.linking.import_created_dup", "{n} rules created, {dup} already existed.", "one", "{n} rule created, {dup} already existed.")
+	// The suggestions page and the suggestion insert.
+	msgLinkingSuggChoosePage      = i18n.AM("admin.linking.sugg_choose_page", "Choose the page to find link suggestions for.")
+	msgLinkingPageMissing         = i18n.AM("admin.linking.page_missing", "That page does not exist.")
+	msgLinkingSuggFail            = i18n.AM("admin.linking.sugg_fail", "Suggestions could not be computed. Try again in a moment.")
+	msgLinkingSuggByResult        = i18n.AM("admin.linking.sugg_by_result", "Suggestions by result")
+	msgLinkingAlreadyLinked       = i18n.AM("admin.linking.already_linked", "Already linked")
+	msgLinkingSuggestionsTitle    = i18n.AM("admin.linking.suggestions_title", "Link suggestions")
+	msgLinkingSuggIncomplete      = i18n.AM("admin.linking.sugg_incomplete", "That suggestion is incomplete.")
+	msgLinkingSourceGone          = i18n.AM("admin.linking.source_gone", "The page you were linking from no longer exists.")
+	msgLinkingBackSuggestions     = i18n.AM("admin.linking.back_suggestions", "Back to suggestions")
+	msgLinkingInsertFail          = i18n.AM("admin.linking.insert_fail", "The link could not be inserted.")
+	msgLinkingInserted            = i18n.AM("admin.linking.inserted", "Link inserted. It is part of the page's saved content now.")
+	msgLinkingNotInserted         = i18n.AM("admin.linking.not_inserted", "No link was inserted: {reason}.")
+	msgLinkingReasonNoMatch       = i18n.AM("admin.linking.reason_no_match", "the phrase does not appear in this content")
+	msgLinkingReasonInHeading     = i18n.AM("admin.linking.reason_in_heading", "the phrase only appears in headings")
+	msgLinkingReasonAlreadyLinked = i18n.AM("admin.linking.reason_already_linked", "this content already links to the page")
+	msgLinkingReasonInCode        = i18n.AM("admin.linking.reason_in_code", "the phrase only appears in code")
+	msgLinkingReasonInLink        = i18n.AM("admin.linking.reason_in_link", "the phrase is already inside another link")
+	// Link equity and inbound links.
+	msgLinkingEquityFail      = i18n.AM("admin.linking.equity_fail", "The link equity report could not be computed.")
+	msgLinkingTierPrimary     = i18n.AM("admin.linking.tier_primary", "Primary")
+	msgLinkingTierSecondary   = i18n.AM("admin.linking.tier_secondary", "Secondary")
+	msgLinkingTierCluster     = i18n.AM("admin.linking.tier_cluster", "Cluster")
+	msgLinkingTierNoTier      = i18n.AM("admin.linking.tier_no_tier", "No tier")
+	msgLinkingTierNone        = i18n.AM("admin.linking.tier_none", "None")
+	msgLinkingTierCount       = i18n.AM("admin.linking.tier_count", "{tier} ({n})")
+	msgLinkingLinksInBar      = i18n.AP("admin.linking.links_in_bar", "{n} links in", "one", "{n} link in")
+	msgLinkingAllTypes        = i18n.AM("admin.linking.all_types", "All types")
+	msgLinkingMostLinked      = i18n.AM("admin.linking.most_linked", "Most linked pages")
+	msgLinkingColPage         = i18n.AM("admin.linking.col_page", "Page")
+	msgLinkingColLinksIn      = i18n.AM("admin.linking.col_links_in", "Links in")
+	msgLinkingTopEmpty        = i18n.AM("admin.linking.top_empty", "No page has links pointing at it yet.")
+	msgLinkingTiersLabel      = i18n.AM("admin.linking.tiers_label", "Pages by link equity tier")
+	msgLinkingEquityCaption   = i18n.AM("admin.linking.equity_caption", "Pages and the links pointing at them")
+	msgLinkingColType         = i18n.AM("admin.linking.col_type", "Type")
+	msgLinkingColTier         = i18n.AM("admin.linking.col_tier", "Tier")
+	msgLinkingColComingFrom   = i18n.AM("admin.linking.col_coming_from", "Coming from")
+	msgLinkingSearchPages     = i18n.AM("admin.linking.search_pages", "Search pages")
+	msgLinkingAllTiers        = i18n.AM("admin.linking.all_tiers", "All tiers")
+	msgLinkingPageType        = i18n.AM("admin.linking.page_type", "Page type")
+	msgLinkingEquityEmpty     = i18n.AM("admin.linking.equity_empty", "No internal links yet")
+	msgLinkingEquityEmptyBody = i18n.AM("admin.linking.equity_empty_body", "Links between your pages appear here after pages are saved.")
+	msgLinkingInboundLinks    = i18n.AM("admin.linking.inbound_links", "Inbound links")
+	msgLinkingStatLinks       = i18n.AM("admin.linking.stat_links", "Internal links")
+	msgLinkingStatSources     = i18n.AM("admin.linking.stat_sources", "Pages with links")
+	msgLinkingBackEquity      = i18n.AM("admin.linking.back_equity", "Back to link equity")
+	msgLinkingInboundFail     = i18n.AM("admin.linking.inbound_fail", "The inbound links could not be loaded.")
+	msgLinkingInboundCaption  = i18n.AM("admin.linking.inbound_caption", "Links pointing at {page}")
+	msgLinkingColFromPage     = i18n.AM("admin.linking.col_from_page", "From page")
+	msgLinkingColLinkText     = i18n.AM("admin.linking.col_link_text", "Link text")
+	msgLinkingColLinkAddress  = i18n.AM("admin.linking.col_link_address", "Link address")
+	msgLinkingInboundEmpty    = i18n.AM("admin.linking.inbound_empty", "No page links to this one yet.")
+	msgLinkingInboundTitle    = i18n.AM("admin.linking.inbound_title", "Links to {page}")
 )
 
 // sourceLabels names the label id of each rule source.
@@ -819,12 +872,29 @@ func skipReason(l i18n.Localizer, s string) string {
 	return strings.ReplaceAll(s, "_", " ")
 }
 
+// insertReasons are the skip reasons as the middle of the not-inserted
+// sentence: their own ids, so no language has its text case-folded.
+var insertReasons = map[string]string{
+	"no_match": msgLinkingReasonNoMatch, "in_heading": msgLinkingReasonInHeading, "already_linked": msgLinkingReasonAlreadyLinked,
+	"in_code": msgLinkingReasonInCode, "in_link": msgLinkingReasonInLink,
+}
+
+// insertReason is a skip reason inside "No link was inserted: {reason}.";
+// an unknown code stays data, in lower case as before.
+func insertReason(l i18n.Localizer, s string) string {
+	if id, ok := insertReasons[s]; ok {
+		return l.T(id)
+	}
+	return strings.ToLower(strings.ReplaceAll(s, "_", " "))
+}
+
 func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 	ls, ok := a.linkStore(w, r)
 	if !ok {
 		return
 	}
-	d := suggestionsPage{Tabs: a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/suggestions")}
+	l := a.requestLocalizer(r)
+	d := suggestionsPage{Tabs: a.linkTabs(l, a.adminPath+"/settings/linking/suggestions")}
 	q := r.URL.Query()
 	d.Entity, d.Label, d.Query = strings.TrimSpace(q.Get("entity")), strings.TrimSpace(q.Get("entity_prev")), strings.TrimSpace(q.Get("entity_q"))
 	status := http.StatusOK
@@ -838,29 +908,29 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 			d.Label = ls.EntityName(r.Context(), eid)
 		}
 		if err != nil {
-			d.Err = "Choose the page to find link suggestions for."
+			d.Err = l.T(msgLinkingSuggChoosePage)
 			status = http.StatusUnprocessableEntity
 		} else {
 			sugg, err := ls.Suggest(r.Context(), eid)
 			switch {
 			case errors.Is(err, linkingv2.ErrSourceNotFound):
-				d.Err = "That page does not exist."
+				d.Err = l.T(msgLinkingPageMissing)
 				status = http.StatusNotFound
 			case err != nil:
 				a.logger().Error("link suggestions failed", "err", err)
-				d.Err = "Suggestions could not be computed. Try again in a moment."
+				d.Err = l.T(msgLinkingSuggFail)
 				status = http.StatusInternalServerError
 			default:
 				for _, s := range sugg {
 					row := suggestionRow{Anchor: s.AnchorPhrase, Target: s.TargetName, URL: s.URL, TargetID: s.TargetEntityID.String(), Insertable: s.Status == "insertable"}
-					row.Badge = linkStatusBadge(adminEnglish(), s.Status, s.SkipReason)
+					row.Badge = linkStatusBadge(l, s.Status, s.SkipReason)
 					switch {
 					case row.Insertable:
 						d.Counts.Insertable++
 					case linkAlreadyLinked(s.Status, s.SkipReason):
 						d.Counts.Linked++
 					default:
-						row.Reason = skipReason(adminEnglish(), s.SkipReason)
+						row.Reason = skipReason(l, s.SkipReason)
 						d.Counts.Skipped++
 					}
 					d.Rows = append(d.Rows, row)
@@ -868,12 +938,12 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	d.Mix = ui.CategoryBar{Label: "Suggestions by result", Segments: []ui.CategorySegment{
-		{Label: "Can be linked", Value: strconv.Itoa(d.Counts.Insertable), Kind: "success", N: float64(d.Counts.Insertable)},
-		{Label: "Already linked", Value: strconv.Itoa(d.Counts.Linked), Kind: "info", N: float64(d.Counts.Linked)},
-		{Label: "Skipped", Value: strconv.Itoa(d.Counts.Skipped), Kind: "neutral", N: float64(d.Counts.Skipped)},
+	d.Mix = ui.CategoryBar{Label: l.T(msgLinkingSuggByResult), Segments: []ui.CategorySegment{
+		{Label: l.T(msgLinkingCanBeLinked), Value: strconv.Itoa(d.Counts.Insertable), Kind: "success", N: float64(d.Counts.Insertable)},
+		{Label: l.T(msgLinkingAlreadyLinked), Value: strconv.Itoa(d.Counts.Linked), Kind: "info", N: float64(d.Counts.Linked)},
+		{Label: l.T(msgLinkingSkipped), Value: strconv.Itoa(d.Counts.Skipped), Kind: "neutral", N: float64(d.Counts.Skipped)},
 	}}
-	v := a.NewView(w, r, "Link suggestions")
+	v := a.NewView(w, r, l.T(msgLinkingSuggestionsTitle))
 	v.Data = d
 	a.Render(w, r, status, "linking/suggestions", v)
 }
@@ -889,26 +959,28 @@ func (a *Admin) handleSuggestionInsert(w http.ResponseWriter, r *http.Request) {
 	anchor := strings.TrimSpace(r.PostFormValue("anchor"))
 	back := a.adminPath + "/settings/linking/suggestions?" + url.Values{"entity": {src.String()}, "entity_prev": {r.PostFormValue("label")}}.Encode()
 	if e1 != nil || e2 != nil || anchor == "" {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That suggestion is incomplete.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingSuggIncomplete)
 		return
 	}
 	out, err := ls.Insert(r.Context(), src, tgt, anchor)
 	switch {
 	case errors.Is(err, linkingv2.ErrSourceNotFound):
-		a.ErrorBack(w, r, http.StatusNotFound, "Page not found", "The page you were linking from no longer exists.", a.adminPath+"/settings/linking/suggestions", "Back to suggestions")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFound, msgLinkingSourceGone, a.adminPath+"/settings/linking/suggestions", msgLinkingBackSuggestions)
 		return
 	case err != nil:
 		a.logger().Error("insert link failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The link could not be inserted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingInsertFail)
 		return
 	}
 	if out.Inserted {
 		// Insert rewrote the page's saved content: rendered pages are stale.
 		a.invalidate(r.Context())
 		a.audit(r, AuditEntityLinksInserted, src.String(), map[string]any{"count": 1})
-		a.SetFlash(w, r, "success", "Link inserted. It is part of the page's saved content now.")
+		a.flashT(w, r, "success", msgLinkingInserted)
 	} else {
-		a.SetFlash(w, r, "error", "No link was inserted: "+strings.ToLower(skipReason(adminEnglish(), out.SkipReason))+".")
+		l := a.requestLocalizer(r)
+		msg := l.T(msgLinkingNotInserted, i18n.A("reason", insertReason(l, out.SkipReason)))
+		a.SetFlash(w, r, "error", msg)
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
@@ -928,27 +1000,27 @@ const equityTop = 8
 
 // equityTierKinds colours the tier mix like tierBadge colours the tier.
 var equityTierKinds = []struct{ key, label, kind string }{
-	{"primary", "Primary", "info"}, {"secondary", "Secondary", "success"}, {"cluster", "Cluster", "warning"}, {"none", "No tier", "neutral"},
+	{"primary", msgLinkingTierPrimary, "info"}, {"secondary", msgLinkingTierSecondary, "success"}, {"cluster", msgLinkingTierCluster, "warning"}, {"none", msgLinkingTierNoTier, "neutral"},
 }
 
-func tierBadge(t string) *ui.Badge {
+func tierBadge(l i18n.Localizer, t string) *ui.Badge {
 	switch t {
 	case "primary":
-		return &ui.Badge{Label: "Primary", Kind: "info"}
+		return &ui.Badge{Label: l.T(msgLinkingTierPrimary), Kind: "info"}
 	case "secondary":
-		return &ui.Badge{Label: "Secondary", Kind: "success"}
+		return &ui.Badge{Label: l.T(msgLinkingTierSecondary), Kind: "success"}
 	case "cluster":
-		return &ui.Badge{Label: "Cluster", Kind: "warning"}
+		return &ui.Badge{Label: l.T(msgLinkingTierCluster), Kind: "warning"}
 	}
-	return &ui.Badge{Label: "None", Kind: "neutral"}
+	return &ui.Badge{Label: l.T(msgLinkingTierNone), Kind: "neutral"}
 }
 
 // inboundBar sizes a "Links in" cell against the busiest page; none at zero.
-func inboundBar(n, maxN int) *ui.Bar {
+func inboundBar(l i18n.Localizer, n, maxN int) *ui.Bar {
 	if n <= 0 || maxN <= 0 {
 		return nil
 	}
-	return &ui.Bar{Label: strconv.Itoa(n) + " " + plural(n, "link", "links") + " in", Pct: float64(n) / float64(maxN) * 100}
+	return &ui.Bar{Label: l.Plural(msgLinkingLinksInBar, n), Pct: float64(n) / float64(maxN) * 100}
 }
 
 func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
@@ -956,10 +1028,11 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	rep, err := ls.Equity(r.Context())
 	if err != nil {
 		a.logger().Error("link equity failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The link equity report could not be computed.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingEquityFail)
 		return
 	}
 	tier, schema, q := r.URL.Query().Get("tier"), r.URL.Query().Get("schema"), strings.TrimSpace(r.URL.Query().Get("q"))
@@ -981,7 +1054,7 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 			rows = append(rows, t)
 		}
 	}
-	schemaOpts := []ui.Option{{Value: "", Label: "All types", Selected: schema == ""}}
+	schemaOpts := []ui.Option{{Value: "", Label: l.T(msgLinkingAllTypes), Selected: schema == ""}}
 	names := make([]string, 0, len(schemas))
 	for s := range schemas {
 		names = append(names, s)
@@ -990,7 +1063,7 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 	for _, s := range names {
 		schemaOpts = append(schemaOpts, ui.Option{Value: s, Label: s, Selected: s == schema})
 	}
-	top := ui.BarList{Label: "Most linked pages", NameHeading: "Page", ValueHeading: "Links in", Empty: "No page has links pointing at it yet."}
+	top := ui.BarList{Label: l.T(msgLinkingMostLinked), NameHeading: l.T(msgLinkingColPage), ValueHeading: l.T(msgLinkingColLinksIn), Empty: l.T(msgLinkingTopEmpty)}
 	ranked := append([]linkingv2.EquityTargetRow(nil), rep.Targets...)
 	sort.SliceStable(ranked, func(i, j int) bool { return ranked[i].InboundTotal > ranked[j].InboundTotal })
 	for _, t := range ranked[:min(equityTop, len(ranked))] {
@@ -999,12 +1072,12 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 		}
 		top.Items = append(top.Items, ui.BarItem{Label: t.TargetName, Href: a.adminPath + "/settings/linking/equity/" + t.TargetEntityID.String(), Value: fmtNum(int64(t.InboundTotal)), N: float64(t.InboundTotal)})
 	}
-	tiers := ui.CategoryBar{Label: "Pages by link equity tier"}
+	tiers := ui.CategoryBar{Label: l.T(msgLinkingTiersLabel)}
 	for _, k := range equityTierKinds {
 		if len(rep.Targets) == 0 {
 			break
 		}
-		tiers.Segments = append(tiers.Segments, ui.CategorySegment{Label: k.label, Value: fmtNum(int64(tierCount[k.key])), Kind: k.kind, N: float64(tierCount[k.key])})
+		tiers.Segments = append(tiers.Segments, ui.CategorySegment{Label: l.T(k.label), Value: fmtNum(int64(tierCount[k.key])), Kind: k.kind, N: float64(tierCount[k.key])})
 	}
 	maxIn := 0
 	for _, t := range rep.Targets {
@@ -1018,22 +1091,23 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 			query.Set(k, v)
 		}
 	}
-	tierOpt := func(value, label string) ui.Option {
+	tierOpt := func(value, id string) ui.Option {
+		label := l.T(id)
 		if value != "" {
-			label += " (" + strconv.Itoa(tierCount[value]) + ")"
+			label = l.T(msgLinkingTierCount, i18n.A("tier", label), i18n.A("n", strconv.Itoa(tierCount[value])))
 		}
 		return ui.Option{Value: value, Label: label, Selected: tier == value}
 	}
 	t := ui.Table{
-		ID: "equity", Caption: "Pages and the links pointing at them", BaseURL: a.adminPath + "/settings/linking/equity", CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "target", Label: "Page"}, {Key: "type", Label: "Type"}, {Key: "tier", Label: "Tier"}, {Key: "inbound", Label: "Links in", Align: "right"}, {Key: "from", Label: "Coming from"}},
-		Query:   q, SearchLabel: "Search pages",
+		ID: "equity", Caption: l.T(msgLinkingEquityCaption), BaseURL: a.adminPath + "/settings/linking/equity", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "target", Label: l.T(msgLinkingColPage)}, {Key: "type", Label: l.T(msgLinkingColType)}, {Key: "tier", Label: l.T(msgLinkingColTier)}, {Key: "inbound", Label: l.T(msgLinkingColLinksIn), Align: "right"}, {Key: "from", Label: l.T(msgLinkingColComingFrom)}},
+		Query:   q, SearchLabel: l.T(msgLinkingSearchPages),
 		Filters: []ui.Filter{
-			{Name: "tier", Label: "Tier", Options: []ui.Option{tierOpt("", "All tiers"), tierOpt("primary", "Primary"), tierOpt("secondary", "Secondary"), tierOpt("cluster", "Cluster"), tierOpt("none", "No tier")}},
-			{Name: "schema", Label: "Page type", Options: schemaOpts},
+			{Name: "tier", Label: l.T(msgLinkingColTier), Options: []ui.Option{tierOpt("", msgLinkingAllTiers), tierOpt("primary", msgLinkingTierPrimary), tierOpt("secondary", msgLinkingTierSecondary), tierOpt("cluster", msgLinkingTierCluster), tierOpt("none", msgLinkingTierNoTier)}},
+			{Name: "schema", Label: l.T(msgLinkingPageType), Options: schemaOpts},
 		},
 		Page:  ui.Pagination{Page: page, PerPage: rulesPerPage, Total: total, BaseURL: a.adminPath + "/settings/linking/equity", Query: query},
-		Empty: ui.Empty{Icon: "link", Title: "No internal links yet", Body: "Links between your pages appear here after pages are saved."},
+		Empty: ui.Empty{Icon: "link", Title: l.T(msgLinkingEquityEmpty), Body: l.T(msgLinkingEquityEmptyBody)},
 	}
 	for _, row := range rows[lo:hi] {
 		var parts []string
@@ -1047,13 +1121,13 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 		}
 		id := row.TargetEntityID.String()
 		t.Rows = append(t.Rows, ui.Row{ID: id, Label: row.TargetName, Cells: []ui.Cell{
-			{Text: row.TargetName + " (/" + row.TargetSlug + ")", Link: a.adminPath + "/settings/linking/equity/" + id}, {Text: row.TargetSchema}, {Badge: tierBadge(row.Tier)}, {Text: strconv.Itoa(row.InboundTotal), Bar: inboundBar(row.InboundTotal, maxIn)}, {Text: strings.Join(parts, ", ")},
-		}, Actions: []ui.Action{{Label: "Inbound links", Href: a.adminPath + "/settings/linking/equity/" + id}}})
+			{Text: row.TargetName + " (/" + row.TargetSlug + ")", Link: a.adminPath + "/settings/linking/equity/" + id}, {Text: row.TargetSchema}, {Badge: tierBadge(l, row.Tier)}, {Text: strconv.Itoa(row.InboundTotal), Bar: inboundBar(l, row.InboundTotal, maxIn)}, {Text: strings.Join(parts, ", ")},
+		}, Actions: []ui.Action{{Label: l.T(msgLinkingInboundLinks), Href: a.adminPath + "/settings/linking/equity/" + id}}})
 	}
-	v := a.NewView(w, r, "Link equity")
+	v := a.NewView(w, r, l.T(msgLinkingTabEquity))
 	v.Data = equityPage{
-		Tabs: a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/equity"), Table: t, Top: top, Tiers: tiers,
-		Stats: []ui.Stat{{Label: "Internal links", Value: fmtNum(int64(rep.LinksTotal))}, {Label: "Pages with links", Value: fmtNum(int64(rep.UniqueSources))}},
+		Tabs: a.linkTabs(l, a.adminPath+"/settings/linking/equity"), Table: t, Top: top, Tiers: tiers,
+		Stats: []ui.Stat{{Label: l.T(msgLinkingStatLinks), Value: fmtNum(int64(rep.LinksTotal))}, {Label: l.T(msgLinkingStatSources), Value: fmtNum(int64(rep.UniqueSources))}},
 	}
 	a.Render(w, r, http.StatusOK, "linking/equity", v)
 }
@@ -1070,28 +1144,29 @@ func (a *Admin) handleInbound(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Not found", "That page does not exist.", a.adminPath+"/settings/linking/equity", "Back to link equity")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLinkingPageMissing, a.adminPath+"/settings/linking/equity", msgLinkingBackEquity)
 		return
 	}
 	rows, err := ls.Inbound(r.Context(), id)
 	if err != nil {
 		a.logger().Error("inbound links failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The inbound links could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingInboundFail)
 		return
 	}
 	name := ls.EntityName(r.Context(), id)
 	if name == "" && len(rows) == 0 {
-		a.ErrorBack(w, r, http.StatusNotFound, "Not found", "That page does not exist.", a.adminPath+"/settings/linking/equity", "Back to link equity")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLinkingPageMissing, a.adminPath+"/settings/linking/equity", msgLinkingBackEquity)
 		return
 	}
-	d := inboundPage{Target: name, Total: len(rows), Actions: []ui.Button{{Label: "Back to link equity", Href: a.adminPath + "/settings/linking/equity"}}, Table: ui.DataTable{Caption: "Links pointing at " + name, Columns: []string{"From page", "Type", "Link text", "Link address"}, Empty: "No page links to this one yet."}}
+	d := inboundPage{Target: name, Total: len(rows), Actions: []ui.Button{{Label: l.T(msgLinkingBackEquity), Href: a.adminPath + "/settings/linking/equity"}}, Table: ui.DataTable{Caption: l.T(msgLinkingInboundCaption, i18n.A("page", name)), Columns: []string{l.T(msgLinkingColFromPage), l.T(msgLinkingColType), l.T(msgLinkingColLinkText), l.T(msgLinkingColLinkAddress)}, Empty: l.T(msgLinkingInboundEmpty)}}
 	for _, row := range rows {
 		d.Table.Rows = append(d.Table.Rows, ui.DataRow{Label: row.SourceName + " (/" + row.SourceSlug + ")", Cells: []string{row.SourceSchema, row.AnchorText, row.Href}})
 	}
-	v := a.NewView(w, r, "Links to "+name)
-	v.Crumbs = a.areaCrumbs("linking", Crumb{Label: "Link equity", Href: a.adminPath + "/settings/linking/equity"}, Crumb{Label: name})
+	v := a.NewView(w, r, l.T(msgLinkingInboundTitle, i18n.A("page", name)))
+	v.Crumbs = a.areaCrumbs("linking", Crumb{Label: l.T(msgLinkingTabEquity), Href: a.adminPath + "/settings/linking/equity"}, Crumb{Label: name})
 	v.Data = d
 	a.Render(w, r, http.StatusOK, "linking/inbound", v)
 }

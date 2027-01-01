@@ -33,4 +33,22 @@ var (
 	_ = i18n.AM("admin.linking.import_placeholder", "web design, services/web-design, 80")
 	_ = i18n.AM("admin.linking.import_help", "One rule per line: phrase, page slug, priority (priority is optional, default 50). Lines starting with # are skipped.")
 	_ = i18n.AM("admin.linking.import_button", "Import rules")
+
+	// The suggestions page (suggestions.html).
+	_ = i18n.AM("admin.linking.page_label", "Page")
+	_ = i18n.AM("admin.linking.page_help", "Choose the page to look at.")
+	_ = i18n.AM("admin.linking.find_suggestions", "Find suggestions")
+	_ = i18n.AM("admin.linking.suggestions_for", "Suggestions for {page}")
+	_ = i18n.AM("admin.linking.suggestions_summary", "{insertable} can be linked, {linked} already linked, {skipped} skipped. Inserting changes the page's saved content; edit the page to review it.")
+	_ = i18n.AM("admin.linking.suggestions_caption", "Link suggestions for {page}")
+	_ = i18n.AM("admin.linking.col_result", "Result")
+	_ = i18n.AM("admin.linking.col_action", "Action")
+	_ = i18n.AM("admin.linking.insert_link", "Insert link")
+	_ = i18n.AM("admin.linking.insert_link_for", "for {phrase}")
+	_ = i18n.AM("admin.linking.sugg_empty", "No rule applies to this page")
+	_ = i18n.AM("admin.linking.sugg_empty_body", "Add rules on the Rules tab.")
+
+	// Link equity and inbound links (equity.html, inbound.html).
+	_ = i18n.AM("admin.linking.tier_mix", "Tier mix")
+	_ = i18n.AP("admin.linking.inbound_summary", "{n} links to {page} in your content.", "one", "{n} link to {page} in your content.")
 )
