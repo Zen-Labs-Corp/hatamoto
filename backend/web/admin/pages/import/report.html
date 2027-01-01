@@ -8,7 +8,7 @@
 {{template "hm/csrf" $}}
 {{if .Run.NeedsCredentials}}{{if eq .Run.Kind "wxr"}}{{template "hm/field" dict "ID" "wxr" "Name" "wxr" "Label" (tr $ "admin.import.wxr_label") "Type" "file" "Required" true "Help" (tr $ "admin.import.wxr_gone_help") "Attrs" (attrmap "accept" ".xml,text/xml,application/xml") "V" $}}
 {{else}}{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.import.field_password") "Type" "password" "Required" true "Help" (tr $ "admin.import.password_gone_help") "Attrs" (attrmap "autocomplete" "off") "V" $}}{{end}}{{end}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.start_over") "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" (cond (ne .Run.Report nil) (tr $ "admin.import.resume_import") (tr $ "admin.import.scan_again")) "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.start_over") "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" (tr $ "admin.import.resume_import") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>{{end}}
 {{if .Res}}{{with .NoAnswer}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" (tr $ "admin.import.incomplete_title"))}}{{.}} <strong>{{tr $ "admin.import.retry_media"}}</strong> {{tr $ "admin.import.no_answer_after"}} <strong>{{tr $ "admin.import.resync"}}</strong>, {{tr $ "admin.import.no_answer_tail"}}{{template "hm/callout-end"}}{{end}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
