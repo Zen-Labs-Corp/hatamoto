@@ -6652,6 +6652,22 @@
       "text": "Addresses"
     },
     {
+      "id": "admin.import.analytics_check",
+      "text": "Check them in WordPress and add them in Settings {sep} Tracking."
+    },
+    {
+      "id": "admin.import.analytics_not_carried",
+      "text": "These tags were not carried over. Add them in Settings {sep} Tracking."
+    },
+    {
+      "id": "admin.import.analytics_title",
+      "text": "Analytics on the old site"
+    },
+    {
+      "id": "admin.import.analytics_unchecked",
+      "text": "The old site's pages were not read, so its tracking tags could not be checked."
+    },
+    {
       "id": "admin.import.answer_not_found",
       "text": "not found"
     },
@@ -6751,6 +6767,10 @@
       "text": "Here"
     },
     {
+      "id": "admin.import.col_here_now",
+      "text": "Here now"
+    },
+    {
       "id": "admin.import.col_in_wordpress",
       "text": "In WordPress"
     },
@@ -6765,6 +6785,10 @@
     {
       "id": "admin.import.col_old_address",
       "text": "Old address"
+    },
+    {
+      "id": "admin.import.col_page",
+      "text": "Page"
     },
     {
       "id": "admin.import.col_problem",
@@ -6793,6 +6817,10 @@
     {
       "id": "admin.import.col_title",
       "text": "Title"
+    },
+    {
+      "id": "admin.import.col_value",
+      "text": "Value"
     },
     {
       "id": "admin.import.col_what_wrong",
@@ -6831,6 +6859,10 @@
       "text": "Skipped (page not imported)"
     },
     {
+      "id": "admin.import.comments_off",
+      "text": "Comments remain off. Turn them on in Settings {sep} Comments."
+    },
+    {
       "id": "admin.import.comments_pending",
       "text": "Waiting for review"
     },
@@ -6845,6 +6877,10 @@
     {
       "id": "admin.import.comments_spam",
       "text": "Spam"
+    },
+    {
+      "id": "admin.import.comments_title",
+      "text": "Comments"
     },
     {
       "id": "admin.import.comments_trash",
@@ -7463,8 +7499,24 @@
       "text": "One language"
     },
     {
+      "id": "admin.import.open_draft",
+      "text": "Open draft"
+    },
+    {
+      "id": "admin.import.open_draft_of",
+      "text": "Open draft of {label}"
+    },
+    {
+      "id": "admin.import.open_seo",
+      "text": "Open Settings {sep} SEO"
+    },
+    {
       "id": "admin.import.open_site",
       "text": "Open the site"
+    },
+    {
+      "id": "admin.import.open_tracking",
+      "text": "Open Settings {sep} Tracking"
     },
     {
       "id": "admin.import.opt_drafts",
@@ -7803,6 +7855,22 @@
       "text": "Re-import"
     },
     {
+      "id": "admin.import.report_low_body",
+      "text": "These imported with some loss. Open each one to check it."
+    },
+    {
+      "id": "admin.import.report_low_caption",
+      "text": "Imported pages that need a review, with the reason"
+    },
+    {
+      "id": "admin.import.report_low_none",
+      "text": "Nothing needs a review."
+    },
+    {
+      "id": "admin.import.report_low_title",
+      "text": "Pages to review"
+    },
+    {
       "id": "admin.import.report_title",
       "text": "Import report"
     },
@@ -7970,6 +8038,14 @@
       "text": "{plugin}: titles, descriptions, canonical addresses and noindex are imported"
     },
     {
+      "id": "admin.import.seo_applied_caption",
+      "text": "SEO settings this import applied"
+    },
+    {
+      "id": "admin.import.seo_applied_label",
+      "text": "SEO settings applied"
+    },
+    {
       "id": "admin.import.seo_card",
       "text": "SEO settings"
     },
@@ -8022,6 +8098,18 @@
       "text": "Head tags, robots.txt and the sitemap of the old site."
     },
     {
+      "id": "admin.import.seo_none",
+      "text": "No SEO settings were found to import."
+    },
+    {
+      "id": "admin.import.seo_not_mapped",
+      "text": "Not mapped"
+    },
+    {
+      "id": "admin.import.seo_nothing",
+      "text": "Nothing would change."
+    },
+    {
       "id": "admin.import.seo_plugin_label",
       "text": "SEO plugin"
     },
@@ -8040,6 +8128,14 @@
     {
       "id": "admin.import.seo_where_summary",
       "text": "Where to find the settings export"
+    },
+    {
+      "id": "admin.import.seo_would_caption",
+      "text": "SEO settings that would change, as they are here and in WordPress"
+    },
+    {
+      "id": "admin.import.seo_would_label",
+      "text": "SEO settings that would change"
     },
     {
       "id": "admin.import.shop_label",
@@ -8220,6 +8316,10 @@
     {
       "id": "admin.import.sum_updated",
       "text": "Pages and posts updated"
+    },
+    {
+      "id": "admin.import.summary_title",
+      "text": "All counts"
     },
     {
       "id": "admin.import.the_file",
