@@ -8040,6 +8040,38 @@
       "text": "addresses forward to their new pages and archives by their WordPress id. The URL audit checks them."
     },
     {
+      "id": "admin.import.platform_crumb",
+      "text": "Other platforms"
+    },
+    {
+      "id": "admin.import.platform_feed",
+      "text": "RSS or Atom feed"
+    },
+    {
+      "id": "admin.import.platform_report_fail",
+      "text": "The report could not be created."
+    },
+    {
+      "id": "admin.import.platform_run_label",
+      "text": "{source}, {file}"
+    },
+    {
+      "id": "admin.import.platform_source_not_found_body",
+      "text": "There is no import from that source."
+    },
+    {
+      "id": "admin.import.platform_step_import",
+      "text": "Import"
+    },
+    {
+      "id": "admin.import.platform_title",
+      "text": "Import from another platform"
+    },
+    {
+      "id": "admin.import.platform_url_check",
+      "text": "URL check"
+    },
+    {
       "id": "admin.import.platforms_body",
       "text": "Import an export zip, a JSON content export or an RSS or Atom feed."
     },

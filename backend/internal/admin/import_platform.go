@@ -20,6 +20,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/platformimport"
@@ -35,22 +36,43 @@ const (
 	platformFormLimit = 64 << 10
 )
 
-// platformSourceDef is how an import source is named on screen.
-type platformSourceDef struct{ Label string }
+// The platform import: its pages, replies and 413 texts (the scan page body is 8b17b).
+var (
+	msgImportPlatformFeed               = i18n.AM("admin.import.platform_feed", "RSS or Atom feed")
+	msgImportPlatformStepImport         = i18n.AM("admin.import.platform_step_import", "Import")
+	msgImportPlatformURLCheck           = i18n.AM("admin.import.platform_url_check", "URL check")
+	msgImportPlatformCrumb              = i18n.AM("admin.import.platform_crumb", "Other platforms")
+	msgImportPlatformTitle              = i18n.AM("admin.import.platform_title", "Import from another platform")
+	msgImportPlatformRunLabel           = i18n.AM("admin.import.platform_run_label", "{source}, {file}")
+	msgImportPlatformSourceNotFoundBody = i18n.AM("admin.import.platform_source_not_found_body", "There is no import from that source.")
+	msgImportPlatformReportFail         = i18n.AM("admin.import.platform_report_fail", "The report could not be created.")
+)
+
+// platformSourceDef is how an import source is named on screen: a product
+// name as is (Label) or a catalog id (LabelID).
+type platformSourceDef struct{ Label, LabelID string }
+
+// label names the source in l: a product name as is, anything else by its id.
+func (d platformSourceDef) label(l i18n.Localizer) string {
+	if d.LabelID != "" {
+		return l.T(d.LabelID)
+	}
+	return d.Label
+}
 
 // platformSources are the sources the wizard takes, by importer name.
 var platformSources = map[string]platformSourceDef{
-	platformimport.SourceSubstack: {"Substack"},
-	platformimport.SourceGhost:    {"Ghost"},
-	platformimport.SourceFeed:     {"RSS or Atom feed"},
+	platformimport.SourceSubstack: {Label: "Substack"},
+	platformimport.SourceGhost:    {Label: "Ghost"},
+	platformimport.SourceFeed:     {LabelID: msgImportPlatformFeed},
 }
 
-var platformSteps = []string{"Source", "Scan report", "Import", "URL check"}
+var platformSteps = []string{msgImportStepSource, msgImportStepScan, msgImportPlatformStepImport, msgImportPlatformURLCheck}
 
-func platformStepList(current int) []ui.Step {
+func platformStepList(l i18n.Localizer, current int) []ui.Step {
 	out := make([]ui.Step, len(platformSteps))
-	for i, l := range platformSteps {
-		out[i] = ui.Step{Label: l, Current: i == current, Done: i < current}
+	for i, id := range platformSteps {
+		out[i] = ui.Step{Label: l.T(id), Current: i == current, Done: i < current}
 	}
 	return out
 }
@@ -131,17 +153,18 @@ type platformSourceData struct {
 // platformCrumbs is Settings, Tools, Other platforms, then the step. Like the
 // CSV wizard, these pages live under the WordPress import tab's path but are
 // not that page.
-func (a *Admin) platformCrumbs(step string) []Crumb {
+func (a *Admin) platformCrumbs(l i18n.Localizer, step string) []Crumb {
 	trail := a.areaCrumbs("import")
 	trail = trail[:len(trail)-1]
 	if step == "" {
-		return append(trail, Crumb{Label: "Other platforms"})
+		return append(trail, Crumb{Label: l.T(msgImportPlatformCrumb)})
 	}
-	return append(trail, Crumb{Label: "Other platforms", Href: a.adminPath + platformUploadPath}, Crumb{Label: step})
+	return append(trail, Crumb{Label: l.T(msgImportPlatformCrumb), Href: a.adminPath + platformUploadPath}, Crumb{Label: step})
 }
 
 func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc ImportService, status int, d platformSourceData) {
-	d.Steps, d.MaxMB, d.FeedMaxMB = platformStepList(0), platformimport.MaxFileBytes>>20, platformimport.MaxFeedBytes>>20
+	l := a.requestLocalizer(r)
+	d.Steps, d.MaxMB, d.FeedMaxMB = platformStepList(l, 0), platformimport.MaxFileBytes>>20, platformimport.MaxFeedBytes>>20
 	d.Accept = platformAccept
 	var runs []importjob.Run
 	for _, src := range platformimport.Sources() {
@@ -152,21 +175,21 @@ func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc
 	sort.SliceStable(runs, func(i, j int) bool { return runs[i].Started.After(runs[j].Started) })
 	runs = runs[:min(len(runs), platformRunsShown)]
 	for _, run := range runs {
-		d.Recent = append(d.Recent, importRunRow{Href: a.platformRunURL(run.Source, run.ID), Source: platformRunLabel(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(adminEnglish(), run.Status)})
+		d.Recent = append(d.Recent, importRunRow{Href: a.platformRunURL(run.Source, run.ID), Source: platformRunLabel(l, run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(l, run.Status)})
 	}
-	d.Trend = importTrend(adminEnglish(), d.Recent, runs)
-	v := a.NewView(w, r, "Import from another platform")
-	v.Crumbs = a.platformCrumbs("")
+	d.Trend = importTrend(l, d.Recent, runs)
+	v := a.NewView(w, r, l.T(msgImportPlatformTitle))
+	v.Crumbs = a.platformCrumbs(l, "")
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-source", v)
 }
 
 // platformRunLabel names a run by its source and file.
-func platformRunLabel(run importjob.Run) string {
-	label := platformSources[run.Source].Label
+func platformRunLabel(l i18n.Localizer, run importjob.Run) string {
+	label := platformSources[run.Source].label(l)
 	if run.File != "" {
-		return label + ", " + run.File
+		return l.T(msgImportPlatformRunLabel, i18n.A("source", label), i18n.A("file", run.File))
 	}
 	return label
 }
@@ -178,7 +201,7 @@ func (a *Admin) handlePlatformSource(w http.ResponseWriter, r *http.Request) {
 	}
 	if name := r.PathValue("source"); name != "" {
 		if _, reg := platformSources[name]; !reg {
-			a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import from that source.", a.adminPath+platformUploadPath, "Back to the import")
+			a.errorBackT(w, r, http.StatusNotFound, msgImportRunNotFound, msgImportPlatformSourceNotFoundBody, a.adminPath+platformUploadPath, msgImportBackImport)
 			return
 		}
 	}
@@ -281,14 +304,14 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 	f, err := os.Open(tmp)
 	if err != nil {
 		a.logger().Error("import: opening the fetched feed failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportBeginFail)
 		return
 	}
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
 		a.logger().Error("import: reading the fetched feed failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportBeginFail)
 		return
 	}
 	name := u.Hostname() + ".xml"
@@ -313,7 +336,7 @@ func (a *Admin) beginPlatformRun(w http.ResponseWriter, r *http.Request, svc Imp
 	}
 	if err != nil {
 		a.logger().Error("import: begin failed", "source", source, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportBeginFail)
 		return
 	}
 	http.Redirect(w, r, a.platformRunURL(source, id), http.StatusSeeOther)
@@ -339,14 +362,14 @@ func (a *Admin) loadPlatformRun(w http.ResponseWriter, r *http.Request) (ImportS
 	}
 	if err != nil {
 		a.logger().Error("import: load run failed", "source", source, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportLoadFail)
 		return nil, nil, false
 	}
 	return svc, run, true
 }
 
 func (a *Admin) platformNotFound(w http.ResponseWriter, r *http.Request) {
-	a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+platformUploadPath, "Back to the import")
+	a.errorBackT(w, r, http.StatusNotFound, msgImportRunNotFound, msgImportRunNotFoundBody, a.adminPath+platformUploadPath, msgImportBackImport)
 }
 
 // platformActionFailed answers a Start error; it reports whether it did.
@@ -356,10 +379,10 @@ func (a *Admin) platformActionFailed(w http.ResponseWriter, r *http.Request, run
 	case err == nil:
 		return false
 	case errors.Is(err, importjob.ErrBusy), errors.Is(err, importjob.ErrState):
-		a.SetFlash(w, r, "info", "That import has already moved on. This is where it is now.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportActionMovedOn))
 		http.Redirect(w, r, back, http.StatusSeeOther)
 	case errors.Is(err, importjob.ErrImportRunning):
-		a.SetFlash(w, r, "error", "Another import is running. Wait for it to finish, then try again.")
+		a.SetFlash(w, r, "error", a.T(r, msgImportActionOtherRunning))
 		http.Redirect(w, r, back, http.StatusSeeOther)
 	case errors.Is(err, importjob.ErrNotFound):
 		a.platformNotFound(w, r)
@@ -371,7 +394,7 @@ func (a *Admin) platformActionFailed(w http.ResponseWriter, r *http.Request, run
 			return true
 		}
 		a.logger().Error("import: action failed", "run", run.ID, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be changed.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportActionFailed)
 	}
 	return true
 }
@@ -581,7 +604,8 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 
 func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, form platformScanForm) {
 	rep := run.Platform
-	d := platformScanData{Steps: platformStepList(1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
+	l := a.requestLocalizer(r)
+	d := platformScanData{Steps: platformStepList(l, 1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
 		Count: rep.Posts.Total + rep.Pages.Total, StartURL: a.platformRunURL(run.Source, run.ID) + "/start",
 		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Notice: form.Notice, Drafts: form.Drafts}
 	if d.File == "" {
@@ -601,8 +625,8 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 			}
 		}
 	}
-	v := a.NewView(w, r, "Scan report")
-	v.Crumbs = a.platformCrumbs(v.Title)
+	v := a.NewView(w, r, l.T(msgImportStepScan))
+	v.Crumbs = a.platformCrumbs(l, v.Title)
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-scan", v)
@@ -720,7 +744,7 @@ func (a *Admin) handlePlatformReportJSON(w http.ResponseWriter, r *http.Request)
 	body, err := jsonx.Indent(v)
 	if err != nil {
 		a.logger().Error("import: report encoding failed", "run", run.ID, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The report could not be created.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportPlatformReportFail)
 		return
 	}
 	h := w.Header()
@@ -754,10 +778,11 @@ type platformProgressData struct {
 func (a *Admin) renderPlatformProgress(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
 	phases := importjob.PhasesFor(run.Source)
 	self := a.platformRunURL(run.Source, run.ID)
-	d := platformProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Steps: platformStepList(2), Title: "Importing your posts",
+	l := a.requestLocalizer(r)
+	d := platformProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Steps: platformStepList(l, 2), Title: "Importing your posts",
 		PollURL: self + "?poll=" + run.Status, CancelTo: self + "/cancel"}
 	if d.Scanning {
-		d.Steps, d.Title = platformStepList(1), "Scanning the file"
+		d.Steps, d.Title = platformStepList(l, 1), "Scanning the file"
 	}
 	d.Phase = platformPhaseLabels[run.Phase]
 	if d.Phase == "" {
@@ -785,7 +810,7 @@ func (a *Admin) renderPlatformProgress(w http.ResponseWriter, r *http.Request, r
 		d.Log = d.Log[n-30:]
 	}
 	v := a.NewView(w, r, d.Title)
-	v.Crumbs = a.platformCrumbs(v.Title)
+	v.Crumbs = a.platformCrumbs(l, v.Title)
 	v.Refresh = pollSeconds
 	v.Data = d
 	v.Width = "narrow"
@@ -800,7 +825,7 @@ func (a *Admin) handlePlatformCancel(w http.ResponseWriter, r *http.Request) {
 	if a.platformActionFailed(w, r, run, svc.Cancel(r.Context(), run.ID, importActor(r))) {
 		return
 	}
-	a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+	a.SetFlash(w, r, "info", a.T(r, msgImportCancelStopping))
 	http.Redirect(w, r, a.platformRunURL(run.Source, run.ID), http.StatusSeeOther)
 }
 
@@ -840,7 +865,8 @@ type platformReportData struct {
 
 func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, resumeErr string) {
 	self := a.platformRunURL(run.Source, run.ID)
-	d := platformReportData{Steps: platformStepList(3), Run: run, File: run.File, Res: run.PlatformResult, Badge: importStatusBadge(adminEnglish(), run.Status),
+	l := a.requestLocalizer(r)
+	d := platformReportData{Steps: platformStepList(l, 3), Run: run, File: run.File, Res: run.PlatformResult, Badge: importStatusBadge(l, run.Status),
 		Failed: run.Status != importjob.StatusCompleted, HasScan: run.Platform != nil, ResumeTo: self + "/resume", StartOver: a.adminPath + platformUploadPath,
 		ResumeError: resumeErr, Accept: platformAccept}
 	if res := run.PlatformResult; res != nil {
@@ -906,8 +932,8 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 	if d.File == "" && run.Platform != nil {
 		d.File = run.Platform.File
 	}
-	v := a.NewView(w, r, "Import report")
-	v.Crumbs = a.platformCrumbs(v.Title)
+	v := a.NewView(w, r, l.T(msgImportReportTitle))
+	v.Crumbs = a.platformCrumbs(l, v.Title)
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/platform-report", v)
