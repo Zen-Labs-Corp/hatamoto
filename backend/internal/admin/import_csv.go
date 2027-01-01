@@ -60,10 +60,11 @@ var (
 	msgImportCSVSummaryDry         = i18n.AM("admin.import.csv_summary_dry", "{rows}: {created} will be created, {updated} updated, {failed}.")
 	msgImportCSVSummaryDrySame     = i18n.AM("admin.import.csv_summary_dry_same", "{rows}: {created} will be created, {updated} updated, {unchanged} unchanged, {failed}.")
 	// {failed} of csv_summary_dry*: the count with its verb.
-	msgImportCSVHaveErrors  = i18n.AP("admin.import.csv_have_errors", "{n} have errors", "one", "{n} have an error")
-	msgImportCSVCheckFail   = i18n.AM("admin.import.csv_check_fail", "The file could not be checked")
-	msgImportCSVBackMapping = i18n.AM("admin.import.csv_back_mapping", "Back to the mapping")
-	msgImportCSVStopped     = i18n.AM("admin.import.csv_stopped", "The import stopped")
+	msgImportCSVHaveErrors     = i18n.AP("admin.import.csv_have_errors", "{n} have errors", "one", "{n} have an error")
+	msgImportCSVCheckFail      = i18n.AM("admin.import.csv_check_fail", "The file could not be checked")
+	msgImportCSVBackMapping    = i18n.AM("admin.import.csv_back_mapping", "Back to the mapping")
+	msgImportCSVStopped        = i18n.AM("admin.import.csv_stopped", "The import stopped")
+	msgImportFormTooLargeShort = i18n.AM("admin.import.form_too_large_short", "That form is too large.")
 )
 
 // csvStatusLabels names the statuses a new row may take.

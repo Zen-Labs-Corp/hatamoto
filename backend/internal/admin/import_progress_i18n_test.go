@@ -209,10 +209,7 @@ func TestImportBodyLimitFollowsSiteLanguage(t *testing.T) {
 			t.Errorf("%s refusal %q, want %q", tail, got, form)
 		}
 	}
-	// The CSV and platform texts stay English until their own steps.
-	if got := refuse("/admin/settings/import/csv/x/map", csvFormLimit+1, true); !strings.Contains(got, "That form is too large.") {
-		t.Errorf("CSV form refusal %q", got)
-	}
+	// The platform texts stay English until their own step.
 	if got := refuse("/admin/settings/import/"+platformimport.SourceGhost+"/x/start", platformFormLimit+1, true); !strings.Contains(got, "That form is too large.") {
 		t.Errorf("platform form refusal %q", got)
 	}

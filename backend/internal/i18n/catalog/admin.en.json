@@ -7241,6 +7241,10 @@
       "text": "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each."
     },
     {
+      "id": "admin.import.form_too_large_short",
+      "text": "That form is too large."
+    },
+    {
       "id": "admin.import.form_unreadable",
       "text": "The form could not be read."
     },
