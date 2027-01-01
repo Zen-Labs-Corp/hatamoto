@@ -222,6 +222,7 @@ func (h *renderHandlers) forRequest(w http.ResponseWriter, r *http.Request) (*re
 		}
 		hp := *h
 		hp.uncached, hp.log404, hp.siteBar = true, nil, decorate
+		hp.previewSite = true
 		return &hp, newAsOfWriter(w), r.WithContext(contentsource.With(r.Context(), cs)), false
 	}
 	if h.preview.start(w, r) {

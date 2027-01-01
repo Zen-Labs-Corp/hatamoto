@@ -239,6 +239,8 @@ type PageView struct {
 	MaxCacheAge time.Duration
 	// Preview marks an unsaved-draft render (noindex, data-hm-preview).
 	Preview bool
+	// PreviewSite marks a shared preview site; tracking and consent are omitted.
+	PreviewSite bool
 	// Changes marks the new and changed parts of a changeset preview. Only the
 	// changeset preview sets it; nil renders exactly as before.
 	Changes *PageChanges

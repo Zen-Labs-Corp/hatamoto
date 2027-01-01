@@ -10,16 +10,17 @@ import (
 
 	"github.com/google/uuid"
 
-	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/previewsite"
 )
 
 var previewSiteTestNow = time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 
 type fakePreviewSites struct {
-	site  *previewsite.Site
-	state previewsite.State
-	opens int
+	site       *previewsite.Site
+	state      previewsite.State
+	opens      int
+	attempts   map[string]int
+	attemptErr error
 }
 
 func (f *fakePreviewSites) Get(context.Context, uuid.UUID) (*previewsite.Site, previewsite.State, error) {
@@ -37,11 +38,10 @@ func (f *fakePreviewSites) RecordOpen(context.Context, uuid.UUID) (bool, error) 
 
 func newTestPreviewSiteGate(store previewSiteStore) *previewSiteGate {
 	return &previewSiteGate{
-		key:       previewKeyFor("test-secret", "hatamoto/preview-site"),
-		pwLimiter: middleware.NewRateLimiter(10.0/900, 10),
-		store:     store,
-		secure:    func(*http.Request) bool { return false },
-		now:       func() time.Time { return previewSiteTestNow },
+		key:    previewKeyFor("test-secret", "hatamoto/preview-site"),
+		store:  store,
+		secure: func(*http.Request) bool { return false },
+		now:    func() time.Time { return previewSiteTestNow },
 		colsQuery: func(context.Context) ([]string, error) {
 			return []string{"id", "status", "published_at", "updated_at"}, nil
 		},
@@ -182,4 +182,15 @@ func TestPreviewSiteCookies(t *testing.T) {
 	if c := w.Result().Cookies()[0]; c.MaxAge >= 0 {
 		t.Errorf("clear cookie = %+v", c)
 	}
+}
+
+func (f *fakePreviewSites) AllowPasswordAttempt(_ context.Context, token string) (bool, error) {
+	if f.attemptErr != nil {
+		return false, f.attemptErr
+	}
+	if f.attempts == nil {
+		f.attempts = map[string]int{}
+	}
+	f.attempts[token]++
+	return f.attempts[token] <= 10, nil
 }

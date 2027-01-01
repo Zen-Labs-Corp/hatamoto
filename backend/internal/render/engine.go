@@ -815,16 +815,16 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	}
 	d.PluginBody += islands
 	var track template.HTML
-	if !editor && !c.legacyBeacon {
+	if !editor && !v.PreviewSite && !c.legacyBeacon {
 		track = trackTag
 		d.PluginBody += track
 	}
 	var consent template.HTML
-	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx), v.Localizer.Locale()); ok && !editor {
+	if cfg, ok := consentConfig(ctxOrBackground(v.Ctx), v.Localizer.Locale()); ok && !editor && !v.PreviewSite {
 		consent = consentTag(cfg)
 	}
 	var tagsHTML template.HTML
-	if cfg, ok := tagsConfig(ctxOrBackground(v.Ctx)); ok && !editor {
+	if cfg, ok := tagsConfig(ctxOrBackground(v.Ctx)); ok && !editor && !v.PreviewSite {
 		tagsHTML = tagsMarkup(cfg)
 		d.PluginBody += tagsHTML
 	}
@@ -845,7 +845,8 @@ func (e *Engine) executeWith(c *compiled, w io.Writer, candidates []string, v *P
 	for i := range d.Blocks {
 		finishBlock(&d.Blocks[i], v, d.Settings, d.Strings)
 	}
-	if c.hasJS && !editor {
+	// Legacy hm.js carries its own pageview beacon.
+	if c.hasJS && !editor && !(v.PreviewSite && c.legacyBeacon) {
 		d.JSHref = AssetPrefix + "hm.js?" + versionParam + "=" + c.jsVer
 	}
 	e.isolateSections(v.Ctx, tmpl, d.Blocks)

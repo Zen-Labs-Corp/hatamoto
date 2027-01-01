@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -209,5 +210,16 @@ func TestPreviewSiteHandlerExit(t *testing.T) {
 	assertPrivate(t, w)
 	if c := w.Result().Cookies(); len(c) != 1 || c[0].Name != previewSiteCookie || c[0].MaxAge >= 0 {
 		t.Errorf("cookie not cleared: %v", c)
+	}
+}
+
+func TestPreviewSitePasswordLimitFailsClosed(t *testing.T) {
+	h := newPreviewSiteHarness(t, true)
+	h.store.attemptErr = errors.New("database unavailable")
+	if w := h.post(previewSiteTestToken, "open sesame"); w.Code != 503 || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("status %d cookies %v", w.Code, w.Result().Cookies())
+	}
+	if h.store.opens != 0 {
+		t.Fatal("opened preview after limiter error")
 	}
 }

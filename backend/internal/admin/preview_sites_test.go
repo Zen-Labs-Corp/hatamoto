@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strings"
 	"sync"
@@ -224,4 +225,34 @@ func TestPreviewSitesListCommentsAction(t *testing.T) {
 	with := newRig(t, func(d *Deps) { d.PreviewSites, d.PreviewPins = f, newFakePins() })
 	body := with.do("GET", "/admin/preview-sites", "owner-token", nil, nil).Body.String()
 	has(t, body, "Comments", "/admin/preview-sites/"+fid(61).String()+"/comments", "Allow comments")
+}
+
+func TestPreviewSitesStaticHostingWarning(t *testing.T) {
+	const note = "Regenerate your web server config once"
+	for _, tc := range []struct {
+		name    string
+		hosting HostingService
+		want    bool
+	}{
+		{"unconfigured", nil, false},
+		{"served", &fakeHosting{view: HostingView{Mode: HostingServed}}, false},
+		{"static", &fakeHosting{view: HostingView{Mode: HostingStatic}}, true},
+		{"lookup error", &fakeHosting{viewErr: errors.New("unavailable")}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := newRig(t, func(d *Deps) { d.PreviewSites = &fakeSites{}; d.Hosting = tc.hosting })
+			for _, method := range []string{"GET", "POST"} {
+				rec := g.do(method, "/admin/preview-sites", "editor-token", nil, nil)
+				if method == "GET" && rec.Code != 200 {
+					t.Fatalf("status %d", rec.Code)
+				}
+				if method == "POST" && rec.Code != 422 {
+					t.Fatalf("invalid form status %d", rec.Code)
+				}
+				if got := strings.Contains(rec.Body.String(), note); got != tc.want {
+					t.Errorf("%s warning = %v, want %v", method, got, tc.want)
+				}
+			}
+		})
+	}
 }

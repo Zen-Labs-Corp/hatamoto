@@ -1,5 +1,10 @@
 # Release notes
 
+## Next release: preview site tracking and limits
+
+- **What.** Shared preview pages omit the pageview beacon, consent banner and Google Analytics or Tag Manager tags. Password attempts are limited to ten per link per fifteen-minute window across server processes and restarts. Concurrent link creation respects the twenty-active-link cap. The Preview sites page reminds static-hosting installs to regenerate their web server config once.
+- **Migration.** Two password-attempt counter columns and a singleton lock table (expand-only). **Rollback floor:** unchanged; older binaries ignore the additions.
+
 ## Next release: branches: merge into live, review, undo and discard
 
 - **What.** **Merge into live** puts every change of a branch on the live site in one step, all or nothing, once no change clashes with live. When review is on for an entry in the branch, **Send for review** sends the whole branch as one request, an approval at the last stage merges it, and a change made on live after the request blocks the approval until the branch is sent back and settled. Reviewers find requests on the Branches list. **Undo merge** works for 30 days: the merged changes come off the live site, and changes made on live since stay and are reported. **Discard branch** deletes the changes, ends the preview links and keeps the audit record. Merged and discarded branches are read-only and hidden in the list unless **Show merged and discarded** is ticked. A merge that changes anything but entries clears the page cache and purges the CDN.

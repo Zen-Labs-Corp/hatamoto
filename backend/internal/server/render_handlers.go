@@ -154,6 +154,7 @@ type renderHandlers struct {
 	asOfPlain bool // CLI render: past page without the notice
 	// previewSites decides whether a request renders a shared preview site; nil disables it.
 	previewSites *previewSiteGate
+	previewSite  bool // set only on the per-request copy of a shared preview
 	// branchView decides whether a request renders a branch; nil disables it.
 	branchView *branchGate
 	// siteBar is set only on the per-request copy of a preview site: it adds the visitor bar.
@@ -780,6 +781,7 @@ func (h *renderHandlers) serve(w http.ResponseWriter, r *http.Request, path stri
 		h.writeError(w, r, http.StatusInternalServerError, nil)
 		return
 	}
+	v.PreviewSite = h.previewSite
 	if fallback != "" {
 		fallbackView(v)
 	}
@@ -1219,6 +1221,7 @@ func (h *renderHandlers) errorViewBuilt(r *http.Request, rr *routeResult) (*rend
 		v = &render.PageView{BaseURL: determineBaseURL(r), Path: requestPath(r)}
 	}
 	v.Ctx = r.Context()
+	v.PreviewSite = h.previewSite
 	return v, built
 }
 

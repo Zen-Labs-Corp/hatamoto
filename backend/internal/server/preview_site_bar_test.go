@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,7 +11,9 @@ import (
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/contentsource"
+	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/previewsite"
+	"hatamoto.dev/core/internal/render"
 )
 
 func TestPreviewSiteBarDecorate(t *testing.T) {
@@ -153,5 +156,42 @@ func TestPreviewSiteAsOfWins(t *testing.T) {
 	}
 	if !strings.Contains(body, "Preview paused while viewing a past date.") {
 		t.Errorf("no paused line: %s", body)
+	}
+}
+
+func TestPreviewSiteDraftRenderWithoutTracking(t *testing.T) {
+	render.SetConsent(func(context.Context, string) (render.ConsentConfig, bool) {
+		return render.ConsentConfig{Version: "test", Title: "Consent"}, true
+	})
+	render.SetTags(func(context.Context) (render.TagsConfig, bool) {
+		return render.TagsConfig{Noscript: `<iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TEST"></iframe>`}, true
+	})
+	t.Cleanup(func() { render.SetConsent(nil); render.SetTags(nil) })
+	f, cookie, _ := previewSiteFixture(t)
+	f.next = func() (*routeResult, pageOutcome, error) {
+		page := pageResponse("Draft page")
+		page.Entity.Status = entity.StatusDraft
+		return &routeResult{Page: page, Kind: resolveKindEntity}, pageOutcome{Status: 200}, nil
+	}
+	// Shared previews render drafts through the public renderer, without the editor Preview flag.
+	for _, path := range []string{"/draft-page", "/missing"} {
+		if path == "/missing" {
+			f.next = func() (*routeResult, pageOutcome, error) {
+				return &routeResult{NotFound: true}, pageOutcome{Status: 404, NotFound: true}, nil
+			}
+		}
+		w := f.get(path, func(r *http.Request) { r.AddCookie(cookie) })
+		wantStatus := 200
+		if path == "/missing" {
+			wantStatus = 404
+		}
+		if w.Code != wantStatus {
+			t.Fatalf("status %d", w.Code)
+		}
+		for _, tag := range []string{"hm-track.js", "hm-consent.js", "hm-tags.js", "ns.html"} {
+			if strings.Contains(w.Body.String(), tag) {
+				t.Errorf("%s carries %s", path, tag)
+			}
+		}
 	}
 }

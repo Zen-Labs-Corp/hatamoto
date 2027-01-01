@@ -13,7 +13,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"hatamoto.dev/core/internal/middleware"
 	"hatamoto.dev/core/internal/previewsite"
 )
 
@@ -27,15 +26,14 @@ type previewSiteStore interface {
 	Get(ctx context.Context, id uuid.UUID) (*previewsite.Site, previewsite.State, error)
 	Resolve(ctx context.Context, token string) (*previewsite.Site, previewsite.State, error)
 	RecordOpen(ctx context.Context, id uuid.UUID) (bool, error)
+	AllowPasswordAttempt(ctx context.Context, token string) (bool, error)
 }
 
 // previewSiteGate decides whether a request renders a shared preview site: a signed
 // cookie naming the site, and a site that is still active.
 type previewSiteGate struct {
-	key []byte
-	// pwLimiter counts password attempts per token hash: 10 per 15 minutes.
-	pwLimiter *middleware.RateLimiter
-	store     previewSiteStore
+	key   []byte
+	store previewSiteStore
 	// checkPassword reports whether pw opens site.
 	checkPassword func(ctx context.Context, site *previewsite.Site, pw string) bool
 	secure        func(*http.Request) bool
@@ -58,9 +56,8 @@ func (s *Server) newPreviewSiteGate() *previewSiteGate {
 	}
 	tp := &themePreview{secureCookie: s.cfg.AdminCookieSecure}
 	g := &previewSiteGate{
-		key:       previewKeyFor(s.cfg.Secret, "hatamoto/preview-site"),
-		pwLimiter: middleware.NewRateLimiter(10.0/900, 10),
-		store:     s.previewSites,
+		key:   previewKeyFor(s.cfg.Secret, "hatamoto/preview-site"),
+		store: s.previewSites,
 		checkPassword: func(ctx context.Context, site *previewsite.Site, pw string) bool {
 			return site.CheckPassword(ctx, pw)
 		},

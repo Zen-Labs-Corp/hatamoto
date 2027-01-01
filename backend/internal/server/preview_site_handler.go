@@ -1,8 +1,6 @@
 package server
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"html"
 	"net/http"
 
@@ -53,11 +51,6 @@ func (s *Server) handlePreviewSitePassword(w http.ResponseWriter, r *http.Reques
 		http.NotFound(w, r)
 		return
 	}
-	sum := sha256.Sum256([]byte(token))
-	if !g.pwLimiter.Allow(hex.EncodeToString(sum[:])) {
-		g.writePasswordPage(w, token, "Too many attempts. Try again later.", http.StatusTooManyRequests)
-		return
-	}
 	site, st, err := g.store.Resolve(r.Context(), token)
 	if err != nil {
 		s.logger.Warn("preview: resolve", "error", err)
@@ -70,6 +63,16 @@ func (s *Server) handlePreviewSitePassword(w http.ResponseWriter, r *http.Reques
 		return
 	case previewsite.Ended:
 		g.writeEnded(w, r)
+		return
+	}
+	allowed, err := g.store.AllowPasswordAttempt(r.Context(), token)
+	if err != nil {
+		s.logger.Warn("preview: password attempt", "error", err)
+		http.Error(w, "preview unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if !allowed {
+		g.writePasswordPage(w, token, "Too many attempts. Try again later.", http.StatusTooManyRequests)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, previewPasswordBodyMax)
