@@ -145,7 +145,5 @@ var (
 	_ = i18n.AM("admin.import.scan_now", "Now: {phase}. A large site can take several minutes.")
 	_ = i18n.AM("admin.import.activity", "Activity")
 	_ = i18n.AM("admin.import.retry_stop_note", "Stopping keeps the files already fetched; the others stay listed and you can retry them later.")
-	_ = i18n.AM("admin.import.stop_retrying", "Stop retrying")
 	_ = i18n.AM("admin.import.stop_note", "Stopping keeps what was already imported; you can resume later.")
-	_ = i18n.AM("admin.import.stop_import", "Stop the import")
 )

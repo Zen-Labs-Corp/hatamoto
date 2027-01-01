@@ -257,6 +257,17 @@ var (
 	msgImportActionFailed       = i18n.AM("admin.import.action_failed", "The import could not be changed.")
 	msgImportWXRTooLarge        = i18n.AM("admin.import.wxr_too_large", "The file is larger than {mb} MB. Export fewer content types, or import from the site's address instead.")
 	msgImportFormTooLarge       = i18n.AM("admin.import.form_too_large", "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each.")
+
+	// Stop and resume.
+	msgImportStopImport          = i18n.AM("admin.import.stop_import", "Stop the import")
+	msgImportStopRetrying        = i18n.AM("admin.import.stop_retrying", "Stop retrying")
+	msgImportRetryStarted        = i18n.AP("admin.import.retry_started", "Retrying {n} failed media files. Imported pages are left as they are.", "one", "Retrying {n} failed media file. Imported pages are left as they are.")
+	msgImportCancelTitle         = i18n.AM("admin.import.cancel_title", "Stop the import?")
+	msgImportCancelBody          = i18n.AM("admin.import.cancel_body", "What was already imported stays, and you can resume it.")
+	msgImportCancelRetryTitle    = i18n.AM("admin.import.cancel_retry_title", "Stop retrying?")
+	msgImportCancelRetryBody     = i18n.AM("admin.import.cancel_retry_body", "The files already fetched stay. The others stay listed and you can retry them later.")
+	msgImportCancelStopping      = i18n.AM("admin.import.cancel_stopping", "Stopping the import. What was already imported stays, and you can resume it.")
+	msgImportCancelRetryStopping = i18n.AM("admin.import.cancel_retry_stopping", "Stopping the retry. The files already fetched stay; the others stay listed.")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -1466,7 +1477,7 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.SetFlash(w, r, "error", uploadErrorMessage(adminEnglish(), err))
+		a.SetFlash(w, r, "error", uploadErrorMessage(a.requestLocalizer(r), err))
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
@@ -1475,7 +1486,7 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		if a.importActionFailed(w, r, run.ID, err) {
 			return
 		}
-		a.SetFlash(w, r, "info", fmt.Sprintf("Retrying %d failed media %s. Imported pages are left as they are.", n, plural(n, "file", "files")))
+		a.SetFlash(w, r, "info", a.requestLocalizer(r).Plural(msgImportRetryStarted, n))
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
@@ -1508,10 +1519,11 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 		return
 	}
-	c := confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
-		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true}
+	l := a.requestLocalizer(r)
+	c := confirmData{Title: l.T(msgImportCancelTitle), Message: l.T(msgImportCancelBody),
+		Post: a.runURL(id) + "/cancel", Label: l.T(msgImportStopImport), Back: a.runURL(id), Danger: true}
 	if run.Phase == importjob.PhaseRetryMedia {
-		c.Title, c.Message, c.Label = "Stop retrying?", "The files already fetched stay. The others stay listed and you can retry them later.", "Stop retrying"
+		c.Title, c.Message, c.Label = l.T(msgImportCancelRetryTitle), l.T(msgImportCancelRetryBody), l.T(msgImportStopRetrying)
 	}
 	a.renderConfirm(w, r, c)
 }
@@ -1527,9 +1539,9 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if run.Phase == importjob.PhaseRetryMedia {
-		a.SetFlash(w, r, "info", "Stopping the retry. The files already fetched stay; the others stay listed.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportCancelRetryStopping))
 	} else {
-		a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportCancelStopping))
 	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 }

@@ -6664,6 +6664,30 @@
       "text": "The import could not be started."
     },
     {
+      "id": "admin.import.cancel_body",
+      "text": "What was already imported stays, and you can resume it."
+    },
+    {
+      "id": "admin.import.cancel_retry_body",
+      "text": "The files already fetched stay. The others stay listed and you can retry them later."
+    },
+    {
+      "id": "admin.import.cancel_retry_stopping",
+      "text": "Stopping the retry. The files already fetched stay; the others stay listed."
+    },
+    {
+      "id": "admin.import.cancel_retry_title",
+      "text": "Stop retrying?"
+    },
+    {
+      "id": "admin.import.cancel_stopping",
+      "text": "Stopping the import. What was already imported stays, and you can resume it."
+    },
+    {
+      "id": "admin.import.cancel_title",
+      "text": "Stop the import?"
+    },
+    {
       "id": "admin.import.choose_what",
       "text": "Choose what to import"
     },
@@ -7472,6 +7496,13 @@
     {
       "id": "admin.import.retry_callout_title",
       "text": "Retrying failed media"
+    },
+    {
+      "id": "admin.import.retry_started",
+      "text": "Retrying {n} failed media files. Imported pages are left as they are.",
+      "plural": {
+        "one": "Retrying {n} failed media file. Imported pages are left as they are."
+      }
     },
     {
       "id": "admin.import.retry_stop_note",
