@@ -89,3 +89,11 @@ func TestChildEnvStripsRestoreVars(t *testing.T) {
 		t.Fatalf("env leaked: %s", got)
 	}
 }
+
+// A fresh data dir has no releases dir: the boot-time orphan check must still work.
+func TestUpdateRestoreJobFreshDataDir(t *testing.T) {
+	c := Config{Data: t.TempDir()}
+	if err := UpdateRestoreJob(c, func(j *RestoreJob) error { return nil }); err != nil {
+		t.Fatalf("fresh data dir: %v", err)
+	}
+}

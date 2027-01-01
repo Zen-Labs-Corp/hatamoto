@@ -15,8 +15,12 @@ func TestIsPackageName(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "local-theme"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Mkdir(filepath.Join(dir, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for arg, want := range map[string]bool{
 		"acme-seo":                     true,
+		"docs":                         true,  // a directory of the same name does not shadow the registry package
 		"local-theme":                  false, // an existing file wins
 		"./acme-seo":                   false,
 		"acme.hmp":                     false,

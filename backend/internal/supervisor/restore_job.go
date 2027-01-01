@@ -123,6 +123,10 @@ func SaveRestoreJob(path string, j *RestoreJob) error {
 // UpdateRestoreJob loads the job under the state lock, applies fn and saves it; a missing job is passed to fn as an empty one.
 func UpdateRestoreJob(c Config, fn func(j *RestoreJob) error) error {
 	l := NewLayout(c.Data)
+	// A fresh data dir has no releases dir yet; the lock file lives in it.
+	if err := os.MkdirAll(l.Releases, 0o755); err != nil {
+		return fmt.Errorf("create releases dir: %w", err)
+	}
 	return WithLock(l.LockPath(), func() error {
 		j, err := LoadRestoreJob(l.RestorePath())
 		if err != nil {
