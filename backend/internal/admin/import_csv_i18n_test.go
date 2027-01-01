@@ -1,9 +1,13 @@
 package admin
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"html/template"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -42,6 +46,13 @@ func (csvUnchangedImporter) Import(_ context.Context, _ *uuid.UUID, b entity.Imp
 		res.Unchanged++
 	}
 	return res, nil
+}
+
+// csvFailingImporter makes the engine stop with an error.
+type csvFailingImporter struct{}
+
+func (csvFailingImporter) Import(context.Context, *uuid.UUID, entity.ImportBatch) (*entity.ImportResult, error) {
+	return nil, errors.New("store is down")
 }
 
 // csvMapped uploads content, maps it as csvMapForm does and returns the upload's base path.
@@ -306,6 +317,72 @@ func TestCSVImportRepliesFollowUserLanguage(t *testing.T) {
 			if !strings.Contains(body, esc(P(tc.label))+": "+esc(tc.message)) {
 				t.Errorf("%s: no %q label with %q in the summary", name, tc.label, tc.message)
 			}
+		}
+	})
+
+	// The engine's sentence is data and stays English; the heading and the link are the pack's.
+	t.Run("run failure", func(t *testing.T) {
+		t.Parallel()
+		r := pseudoCSVRig(t)
+		base := r.csvMapped(t, csvFile)
+		r.a.deps.Content.EntityImport = csvFailingImporter{}
+		back := `<a class="hm-btn hm-btn--primary" href="` + base + `"><span>`
+		for name, tc := range map[string]struct {
+			rec     *httptest.ResponseRecorder
+			heading string
+		}{
+			"dry run": {r.do("GET", base+"/dry-run", "owner-token", nil, nil), "The file could not be checked"},
+			"run":     {r.post(base+"/run", url.Values{}), "The import stopped"},
+		} {
+			if tc.rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("%s: status %d\n%s", name, tc.rec.Code, tc.rec.Body)
+			}
+			body := tc.rec.Body.String()
+			atEsc(t, body, `<h1 class="hm-empty__title">`, tc.heading, `</h1><p class="hm-muted">Store is down.</p>`)
+			atEsc(t, body, back, "Back to the mapping", `</span></a>`)
+			if strings.Contains(body, ">"+tc.heading+"<") || strings.Contains(body, ">Back to the mapping<") {
+				t.Errorf("%s: English text is left on the failure page", name)
+			}
+		}
+	})
+
+	// A chunked body over the limit passes the declared-size check and fails while it is read.
+	t.Run("upload too large and unreadable", func(t *testing.T) {
+		t.Parallel()
+		r := pseudoCSVRig(t)
+		pl := pseudoL(t)
+		post := func(body io.Reader, contentType string) string {
+			t.Helper()
+			req := httptest.NewRequest("POST", "/admin/settings/import/csv", body)
+			req.ContentLength = -1
+			req.Header.Set("Content-Type", contentType)
+			req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+			r.addFetchMeta(req, "owner-token", map[string]string{"X-CSRF-Token": ""})
+			rec := httptest.NewRecorder()
+			r.h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("status %d\n%s", rec.Code, rec.Body)
+			}
+			return rec.Body.String()
+		}
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		_ = mw.WriteField("_csrf", csrfValue)
+		_ = mw.WriteField("type", "recipe")
+		fw, _ := mw.CreateFormFile("file", "big.csv")
+		_, _ = fw.Write(bytes.Repeat([]byte("a,b\n"), csvBodyLimit/4+1))
+		_ = mw.Close()
+		ct := mw.FormDataContentType()
+		field := esc(P("CSV file")) + ": "
+		if body := post(&buf, ct); !strings.Contains(body, field+esc(pl.T("admin.import.csv_too_large", i18n.A("mb", strconv.Itoa(entitycsv.MaxFileBytes>>20))))) {
+			t.Errorf("too large: no pack text in the summary\n%s", body)
+		}
+
+		// The closing boundary is missing: the body ends inside the file part.
+		trunc := "--b\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n" + csrfValue + "\r\n" +
+			"--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.csv\"\r\n\r\nsku,ti"
+		if body := post(strings.NewReader(trunc), "multipart/form-data; boundary=b"); !strings.Contains(body, field+esc(pl.T("admin.import.upload_unreadable"))) {
+			t.Errorf("unreadable: no pack text in the summary\n%s", body)
 		}
 	})
 
