@@ -153,10 +153,8 @@ func TestLinkingInsertRepliesFollowUserLanguage(t *testing.T) {
 		t.Errorf("inserted flash = %q", got)
 	}
 
-	// The reason is its own pack text, never a case-folded skip reason. The
-	// pseudo pack cannot tell strings.ToLower(skipReason(l, ...)) from the
-	// reason text (it only accents and pads), so that regression is guarded by
-	// the ToLower check on linking.go in the step's final review.
+	// The pseudo pack only accents and pads, so it cannot tell pack text from
+	// a case-folded copy; TestInsertReasonKeepsTextCase covers that.
 	for code, id := range insertReasons {
 		lb.inserted = []InsertOutcome{{SkipReason: code}}
 		rec = g.do("POST", insert, "owner-token", good, nil)
@@ -169,6 +167,19 @@ func TestLinkingInsertRepliesFollowUserLanguage(t *testing.T) {
 	rec = g.do("POST", insert, "owner-token", good, nil)
 	if got, want := flashOfRedirect(t, g.a, rec), pl.T(msgLinkingNotInserted, i18n.A("reason", "odd code")); got != want {
 		t.Errorf("unknown code flash = %q, want %q", got, want)
+	}
+}
+
+func TestInsertReasonKeepsTextCase(t *testing.T) {
+	t.Parallel()
+	const text = "Die Überschrift enthält Nur GROSSE Wörter"
+	l := i18n.NewResolver(i18n.Admin(), i18n.Overrides{"en": {msgLinkingReasonInHeading: text}}).For("en")
+
+	if got := insertReason(l, "in_heading"); got != text {
+		t.Errorf("translated reason = %q, want %q", got, text)
+	}
+	if got, want := insertReason(adminEnglish(), "Odd_Code"), "odd code"; got != want {
+		t.Errorf("unknown code = %q, want %q", got, want)
 	}
 }
 
