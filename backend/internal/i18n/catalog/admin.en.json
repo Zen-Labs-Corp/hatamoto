@@ -6632,6 +6632,90 @@
       "text": "View the public site as it was on"
     },
     {
+      "id": "admin.import.back_import",
+      "text": "Back to the import"
+    },
+    {
+      "id": "admin.import.load_fail",
+      "text": "The import could not be loaded."
+    },
+    {
+      "id": "admin.import.run_not_found",
+      "text": "Import not found"
+    },
+    {
+      "id": "admin.import.run_not_found_body",
+      "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.status_completed",
+      "text": "Completed"
+    },
+    {
+      "id": "admin.import.status_failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.import.status_importing",
+      "text": "Importing"
+    },
+    {
+      "id": "admin.import.status_incomplete",
+      "text": "Incomplete"
+    },
+    {
+      "id": "admin.import.status_interrupted",
+      "text": "Interrupted"
+    },
+    {
+      "id": "admin.import.status_scanned",
+      "text": "Scanned"
+    },
+    {
+      "id": "admin.import.status_scanning",
+      "text": "Scanning"
+    },
+    {
+      "id": "admin.import.status_stopped",
+      "text": "Stopped"
+    },
+    {
+      "id": "admin.import.step_look",
+      "text": "Pick your look"
+    },
+    {
+      "id": "admin.import.step_options",
+      "text": "Options"
+    },
+    {
+      "id": "admin.import.step_report",
+      "text": "Report"
+    },
+    {
+      "id": "admin.import.step_run",
+      "text": "Run"
+    },
+    {
+      "id": "admin.import.step_scan",
+      "text": "Scan report"
+    },
+    {
+      "id": "admin.import.step_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.unavailable",
+      "text": "The WordPress import is not available on this server."
+    },
+    {
+      "id": "admin.import.upload_too_large",
+      "text": "The file is larger than the limit. Export fewer content types, or import from the site's address instead."
+    },
+    {
+      "id": "admin.import.upload_unreadable",
+      "text": "The upload could not be read. Check the connection and try again."
+    },
+    {
       "id": "admin.js.aia_ai_share",
       "text": "AI share"
     },

@@ -152,7 +152,7 @@ func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc
 	sort.SliceStable(runs, func(i, j int) bool { return runs[i].Started.After(runs[j].Started) })
 	runs = runs[:min(len(runs), platformRunsShown)]
 	for _, run := range runs {
-		d.Recent = append(d.Recent, importRunRow{Href: a.platformRunURL(run.Source, run.ID), Source: platformRunLabel(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(run.Status)})
+		d.Recent = append(d.Recent, importRunRow{Href: a.platformRunURL(run.Source, run.ID), Source: platformRunLabel(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(adminEnglish(), run.Status)})
 	}
 	d.Trend = importTrend(d.Recent, runs)
 	v := a.NewView(w, r, "Import from another platform")
@@ -209,7 +209,7 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.platformFieldError(w, r, svc, uploadErrorMessage(err))
+		a.platformFieldError(w, r, svc, uploadErrorMessage(adminEnglish(), err))
 		return
 	}
 	f, hdr, err := r.FormFile("export")
@@ -244,7 +244,7 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		a.platformFieldError(w, r, svc, uploadErrorMessage(err))
+		a.platformFieldError(w, r, svc, uploadErrorMessage(adminEnglish(), err))
 		return
 	}
 	a.beginPlatformRun(w, r, svc, detected, f, hdr.Filename)
@@ -297,7 +297,7 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 		return
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		fail(uploadErrorMessage(err))
+		fail(uploadErrorMessage(adminEnglish(), err))
 		return
 	}
 	a.beginPlatformRun(w, r, svc, platformimport.SourceFeed, f, name)
@@ -840,7 +840,7 @@ type platformReportData struct {
 
 func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, resumeErr string) {
 	self := a.platformRunURL(run.Source, run.ID)
-	d := platformReportData{Steps: platformStepList(3), Run: run, File: run.File, Res: run.PlatformResult, Badge: importStatusBadge(run.Status),
+	d := platformReportData{Steps: platformStepList(3), Run: run, File: run.File, Res: run.PlatformResult, Badge: importStatusBadge(adminEnglish(), run.Status),
 		Failed: run.Status != importjob.StatusCompleted, HasScan: run.Platform != nil, ResumeTo: self + "/resume", StartOver: a.adminPath + platformUploadPath,
 		ResumeError: resumeErr, Accept: platformAccept}
 	if res := run.PlatformResult; res != nil {
@@ -919,7 +919,7 @@ func (a *Admin) handlePlatformResume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(err))
+		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(adminEnglish(), err))
 		return
 	}
 	var cred *importjob.Source
@@ -935,7 +935,7 @@ func (a *Admin) handlePlatformResume(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, err := f.Seek(0, io.SeekStart); err != nil {
-			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(err))
+			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(adminEnglish(), err))
 			return
 		}
 		cred = &importjob.Source{Platform: run.Source, WXR: f, WXRName: hdr.Filename}

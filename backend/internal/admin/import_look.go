@@ -300,7 +300,7 @@ func httpsURL(s string) string {
 func (a *Admin) renderImportLook(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, chosen, errMsg string, failed bool) {
 	design := run.Result.Design
 	offer := a.lookOffer(r, design.Profile)
-	d := importLookData{Steps: importStepList(5), Run: run, Theme: design.Profile.Theme, Error: errMsg,
+	d := importLookData{Steps: importStepList(a.requestLocalizer(r), 5), Run: run, Theme: design.Profile.Theme, Error: errMsg,
 		Action: a.runURL(run.ID) + "/look", Back: a.runURL(run.ID), Submit: "Use selected theme"}
 	if sec := wpimport.DesignSection(run.Result); sec != nil {
 		for _, l := range sec.Lines {
