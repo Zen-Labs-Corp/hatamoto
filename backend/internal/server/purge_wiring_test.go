@@ -220,3 +220,43 @@ func TestPurgeSinkEntryUsers(t *testing.T) {
 		}
 	}
 }
+
+func TestPurgeSinkTranslatedFactUpdate(t *testing.T) {
+	for _, tc := range []struct{ name, locale, path string }{
+		{"translated page", "fr", "/fr/hours"},
+		{"single language", "en", "/hours"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target, page := uuid.New(), uuid.New()
+			n := &fakeNotifier{}
+			sink := purgeSink{
+				r: n,
+				users: func(_ context.Context, ids []uuid.UUID) ([]uuid.UUID, bool, error) {
+					if !slices.Equal(ids, []uuid.UUID{target}) {
+						t.Fatalf("lookup targets = %v, want changed entry %s", ids, target)
+					}
+					return []uuid.UUID{page}, false, nil
+				},
+			}
+			sink.Emit(context.Background(), entity.Event{Kind: entity.EventUpdated, ID: target, Status: "published", PrevStatus: "published"})
+			if len(n.items) != 2 || n.items[1].Kind != pgKindImport || !slices.Equal(n.items[1].IDs, []uuid.UUID{page}) {
+				t.Fatalf("purge items = %+v; want embedding page queued", n.items)
+			}
+			res := &purgeResolver{
+				baseURL: func(context.Context) string { return "https://example.test" },
+				get: func(_ context.Context, id uuid.UUID) (*entity.Entity, error) {
+					if id != page {
+						t.Fatalf("resolved %s, want embedding page %s", id, page)
+					}
+					return &entity.Entity{ID: page, Locale: tc.locale, Slug: "hours", Status: entity.StatusPublished, Schema: &entity.EntitySchema{Slug: "page"}}, nil
+				},
+				locate: func(_ context.Context, e *entity.Entity) entity.EntityLocation {
+					return entity.EntityLocation{Path: tc.path}
+				},
+			}
+			if got := res.URLs(context.Background(), n.items[1]); !slices.Equal(got, []string{"https://example.test" + tc.path}) {
+				t.Fatalf("purge URLs = %v", got)
+			}
+		})
+	}
+}

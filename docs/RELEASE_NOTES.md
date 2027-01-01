@@ -1,5 +1,11 @@
 # Release notes
 
+## Next release: translated fact usage and malformed fact spans
+
+- **What.** Editing a translated fact entry now purges pages that embed any member of its translation group. The entry's **Used in** list and usage counts include those references too, including JSON-LD reference paths. An unclosed fact span no longer removes content after the enclosing element.
+- **Compatibility.** No API change. Usage lookups conservatively include all members of the target's translation group, regardless of locale or publication status.
+- **Migration.** None; existing reference rows work without rebuilding the index. **Rollback floor:** unchanged.
+
 ## Next release: branches: merge into live, review, undo and discard
 
 - **What.** **Merge into live** puts every change of a branch on the live site in one step, all or nothing, once no change clashes with live. When review is on for an entry in the branch, **Send for review** sends the whole branch as one request, an approval at the last stage merges it, and a change made on live after the request blocks the approval until the branch is sent back and settled. Reviewers find requests on the Branches list. **Undo merge** works for 30 days: the merged changes come off the live site, and changes made on live since stay and are reported. **Discard branch** deletes the changes, ends the preview links and keeps the audit record. Merged and discarded branches are read-only and hidden in the list unless **Show merged and discarded** is ticked. A merge that changes anything but entries clears the page cache and purges the CDN.

@@ -139,3 +139,53 @@ func TestStore(t *testing.T) {
 		}
 	})
 }
+
+func TestStoreTranslatedFacts(t *testing.T) {
+	ctx := context.Background()
+	db := newIntegrationDB(t)
+	st := NewStore(db)
+	sch := seedSchema(t, db, refsSchema)
+	suffix := uuid.NewString()[:8]
+	en := seedEntity(t, db, sch, "fact-en-"+suffix, "published", `{}`)
+	fr := seedEntity(t, db, sch, "fact-fr-"+suffix, "published", `{}`)
+	other := seedEntity(t, db, sch, "other-"+suffix, "published", `{}`)
+	pageEn := seedEntity(t, db, sch, "page-en-"+suffix, "published", `{}`)
+	pageFr := seedEntity(t, db, sch, "page-fr-"+suffix, "published", `{}`)
+	group := uuid.New()
+	mustExec(t, db, `UPDATE hatamoto_entities SET translation_group=$1, locale=CASE WHEN id=$2 THEN 'en' ELSE 'fr' END WHERE id=ANY($3)`, group, en, []uuid.UUID{en, fr})
+	mustExec(t, db, `UPDATE hatamoto_entities SET locale='fr' WHERE id=$1`, pageFr)
+	// Both pages store the source id, although the French page renders fr.
+	for _, page := range []uuid.UUID{pageEn, pageFr} {
+		mustExec(t, db, `INSERT INTO hatamoto_entry_refs (user_kind,user_id,user_entity_id,field_path,locale,target_entity_id)
+			SELECT 'embed', id::text, id, 'price', locale, $2 FROM hatamoto_entities WHERE id=$1`, page, en)
+	}
+	t.Cleanup(func() { mustExec(t, db, `DELETE FROM hatamoto_entry_refs WHERE target_entity_id=$1`, en) })
+
+	for _, target := range []uuid.UUID{en, fr} {
+		uses, total, err := st.Uses(ctx, target, 10)
+		if err != nil || total != 2 || len(uses) != 2 {
+			t.Fatalf("Uses(%s) = %v, %d, %v; want both pages", target, uses, total, err)
+		}
+		if !slices.ContainsFunc(uses, func(u UseView) bool { return u.EntityID != nil && *u.EntityID == pageFr && u.Locale == "fr" }) {
+			t.Fatalf("French page missing from Used in: %+v", uses)
+		}
+		if limited, total, err := st.Uses(ctx, target, 1); err != nil || total != 2 || len(limited) != 1 {
+			t.Fatalf("limited Uses = %v, %d, %v", limited, total, err)
+		}
+		ids, every, err := st.UsersOf(ctx, []uuid.UUID{target})
+		if err != nil || every || len(ids) != 2 || !slices.Contains(ids, pageEn) || !slices.Contains(ids, pageFr) {
+			t.Fatalf("UsersOf(%s) = %v, %v, %v", target, ids, every, err)
+		}
+	}
+	counts, err := st.CountByTargets(ctx, []uuid.UUID{en, fr, en, other})
+	if err != nil || counts[en] != 2 || counts[fr] != 2 || len(counts) != 2 {
+		t.Fatalf("counts = %v, %v; want 2 for each translation", counts, err)
+	}
+	if ids, every, err := st.UsersOf(ctx, []uuid.UUID{en, fr}); err != nil || every || len(ids) != 2 {
+		t.Fatalf("overlapping groups duplicated users: %v, %v, %v", ids, every, err)
+	}
+	// A target outside the group does not pick up unrelated uses.
+	if uses, total, err := st.Uses(ctx, other, 10); err != nil || total != 0 || len(uses) != 0 {
+		t.Fatalf("unrelated target Uses = %v, %d, %v", uses, total, err)
+	}
+}
