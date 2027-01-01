@@ -13127,6 +13127,14 @@
       "text": "All sources"
     },
     {
+      "id": "admin.linking.all_tiers",
+      "text": "All tiers"
+    },
+    {
+      "id": "admin.linking.all_types",
+      "text": "All types"
+    },
+    {
       "id": "admin.linking.already_link_target",
       "text": "Already link to the target"
     },
@@ -13149,6 +13157,10 @@
     {
       "id": "admin.linking.anchor_text",
       "text": "Anchor text"
+    },
+    {
+      "id": "admin.linking.back_equity",
+      "text": "Back to link equity"
     },
     {
       "id": "admin.linking.back_rules",
@@ -13208,8 +13220,32 @@
       "text": "Action"
     },
     {
+      "id": "admin.linking.col_coming_from",
+      "text": "Coming from"
+    },
+    {
+      "id": "admin.linking.col_from_page",
+      "text": "From page"
+    },
+    {
+      "id": "admin.linking.col_link_address",
+      "text": "Link address"
+    },
+    {
       "id": "admin.linking.col_link_count",
       "text": "Links to target"
+    },
+    {
+      "id": "admin.linking.col_link_text",
+      "text": "Link text"
+    },
+    {
+      "id": "admin.linking.col_links_in",
+      "text": "Links in"
+    },
+    {
+      "id": "admin.linking.col_page",
+      "text": "Page"
     },
     {
       "id": "admin.linking.col_phrase",
@@ -13234,6 +13270,14 @@
     {
       "id": "admin.linking.col_target",
       "text": "Links to"
+    },
+    {
+      "id": "admin.linking.col_tier",
+      "text": "Tier"
+    },
+    {
+      "id": "admin.linking.col_type",
+      "text": "Type"
     },
     {
       "id": "admin.linking.created",
@@ -13302,6 +13346,22 @@
     {
       "id": "admin.linking.empty_body",
       "text": "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears."
+    },
+    {
+      "id": "admin.linking.equity_caption",
+      "text": "Pages and the links pointing at them"
+    },
+    {
+      "id": "admin.linking.equity_empty",
+      "text": "No internal links yet"
+    },
+    {
+      "id": "admin.linking.equity_empty_body",
+      "text": "Links between your pages appear here after pages are saved."
+    },
+    {
+      "id": "admin.linking.equity_fail",
+      "text": "The link equity report could not be computed."
     },
     {
       "id": "admin.linking.err_duplicate",
@@ -13409,6 +13469,26 @@
       "text": "Import at most 500 rules at a time."
     },
     {
+      "id": "admin.linking.inbound_caption",
+      "text": "Links pointing at {page}"
+    },
+    {
+      "id": "admin.linking.inbound_empty",
+      "text": "No page links to this one yet."
+    },
+    {
+      "id": "admin.linking.inbound_fail",
+      "text": "The inbound links could not be loaded."
+    },
+    {
+      "id": "admin.linking.inbound_links",
+      "text": "Inbound links"
+    },
+    {
+      "id": "admin.linking.inbound_title",
+      "text": "Links to {page}"
+    },
+    {
       "id": "admin.linking.insert_fail",
       "text": "The link could not be inserted."
     },
@@ -13425,6 +13505,13 @@
       "text": "Link inserted. It is part of the page's saved content now."
     },
     {
+      "id": "admin.linking.links_in_bar",
+      "text": "{n} links in",
+      "plural": {
+        "one": "{n} link in"
+      }
+    },
+    {
       "id": "admin.linking.links_per_page",
       "text": "Links per page"
     },
@@ -13435,6 +13522,10 @@
     {
       "id": "admin.linking.load_fail",
       "text": "The rules could not be loaded."
+    },
+    {
+      "id": "admin.linking.most_linked",
+      "text": "Most linked pages"
     },
     {
       "id": "admin.linking.new_rule",
@@ -13471,6 +13562,10 @@
     {
       "id": "admin.linking.page_missing",
       "text": "That page does not exist."
+    },
+    {
+      "id": "admin.linking.page_type",
+      "text": "Page type"
     },
     {
       "id": "admin.linking.phrase_anchor",
@@ -13599,6 +13694,10 @@
       "text": "Search phrases and targets"
     },
     {
+      "id": "admin.linking.search_pages",
+      "text": "Search pages"
+    },
+    {
       "id": "admin.linking.sections",
       "text": "Internal linking sections"
     },
@@ -13653,6 +13752,14 @@
     {
       "id": "admin.linking.source_manual",
       "text": "Manual"
+    },
+    {
+      "id": "admin.linking.stat_links",
+      "text": "Internal links"
+    },
+    {
+      "id": "admin.linking.stat_sources",
+      "text": "Pages with links"
     },
     {
       "id": "admin.linking.state_any",
@@ -13723,12 +13830,44 @@
       "text": "Tick at least one rule first."
     },
     {
+      "id": "admin.linking.tier_cluster",
+      "text": "Cluster"
+    },
+    {
+      "id": "admin.linking.tier_count",
+      "text": "{tier} ({n})"
+    },
+    {
+      "id": "admin.linking.tier_no_tier",
+      "text": "No tier"
+    },
+    {
+      "id": "admin.linking.tier_none",
+      "text": "None"
+    },
+    {
+      "id": "admin.linking.tier_primary",
+      "text": "Primary"
+    },
+    {
+      "id": "admin.linking.tier_secondary",
+      "text": "Secondary"
+    },
+    {
+      "id": "admin.linking.tiers_label",
+      "text": "Pages by link equity tier"
+    },
+    {
       "id": "admin.linking.title",
       "text": "Internal linking"
     },
     {
       "id": "admin.linking.toggle_fail",
       "text": "The rule could not be changed."
+    },
+    {
+      "id": "admin.linking.top_empty",
+      "text": "No page has links pointing at it yet."
     },
     {
       "id": "admin.linking.turn_off",
