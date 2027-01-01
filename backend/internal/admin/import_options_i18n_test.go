@@ -3,8 +3,11 @@ package admin
 import (
 	"html/template"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/importjob"
@@ -106,8 +109,8 @@ func TestImportOptionsFollowsUserLanguage(t *testing.T) {
 	atEsc(t, plain, `<span class="hm-muted">`, "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect.", "</span>")
 	atEsc(t, plain, `<p class="hm-field__help">`, "The addresses of the WordPress posts cannot be copied as a pattern, so posts get new ones and the old ones redirect.", "</p>")
 	existing := options(ids["existing"].String())
-	atEsc(t, existing, "", "This site already has content, so its URL patterns stay as they are and every old address that moves gets a 301 redirect.", "")
-	atEsc(t, existing, "", "This site already has content. SEO settings are listed in the report, nothing is changed.", "")
+	atEsc(t, existing, `<div class="hm-callout__body">`, "This site already has content, so its URL patterns stay as they are and every old address that moves gets a 301 redirect.", "</div>")
+	atEsc(t, existing, `<div class="hm-callout__body">`, "This site already has content. SEO settings are listed in the report, nothing is changed.", "</div>")
 
 	// SEO card: the detected plugin with and without an export path, the paths, the probe.
 	atEsc(t, body, `<p class="hm-muted">`, "Detected plugin: {plugin}. Its export: {where}", "</p>", i18n.A("plugin", "Yoast SEO"), i18n.A("where", pl.T("admin.import.seo_export_yoast", sep)))
@@ -206,6 +209,16 @@ func TestImportOptionsRefusalsFollowUserLanguage(t *testing.T) {
 		atEsc(t, rec.Body.String(), `<p class="hm-field__error" role="alert">`, "That form export is larger than {mb} MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be.", "</p>", limits[0])
 	})
 
+	// The oversized branch needs a body past the server's limit, which the
+	// handler does not set; the unreadable branch is a cut-off multipart body.
+	t.Run("unreadable upload", func(t *testing.T) {
+		rec := importStartRaw(g, ids["scanned"], "multipart/form-data; boundary=xx", "--xx\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\ncut off")
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("status %d", rec.Code)
+		}
+		flash(t, rec.Body.String(), "The upload could not be read. Check the connection and try again.")
+	})
+
 	t.Run("scan first", func(t *testing.T) {
 		id := addRun(f, f.runs[ids["scanned"]], 0x71, func(r *importjob.Run) { r.Report = nil })
 		w := g.do("GET", importSourcePath+"/"+id.String()+"/options", "owner-token", nil, nil)
@@ -237,6 +250,9 @@ func TestImportOptionLabelsMatchScanSentences(t *testing.T) {
 			t.Errorf("the re-import sentence (n=%d) does not name the option label", n)
 		}
 	}
+	if !strings.Contains(en.T("admin.import.seo_export_tsf"), en.T("admin.import.seo_live")) {
+		t.Errorf("the SEO Framework sentence does not name the option label")
+	}
 	path := en.T("admin.nav.forms") + " > " + en.T("admin.forms.spam_protection")
 	for _, id := range []string{"admin.import.form_captcha", "admin.import.form_captcha_some"} {
 		for _, n := range []int{1, 2} {
@@ -244,5 +260,32 @@ func TestImportOptionLabelsMatchScanSentences(t *testing.T) {
 				t.Errorf("%s (n=%d) does not name %q", id, n, path)
 			}
 		}
+	}
+}
+
+// importStartRaw posts body to /start as the owner, with a valid CSRF header.
+func importStartRaw(g *rig, id uuid.UUID, contentType, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest("POST", "/admin/settings/import/wordpress/"+id.String()+"/start", strings.NewReader(body))
+	req.Header.Set("Content-Type", contentType)
+	req.AddCookie(&http.Cookie{Name: "hatamoto_session", Value: "owner-token"})
+	g.addFetchMeta(req, "owner-token", nil)
+	rec := httptest.NewRecorder()
+	g.h.ServeHTTP(rec, req)
+	return rec
+}
+
+// A file named "." or "/" has no name to show: the fallback is the pack's
+// "the file", not English. The handler path keeps the name the browser sent,
+// so this is pinned at keptFileName.
+func TestKeptFileNameFallbackFollowsLocalizer(t *testing.T) {
+	t.Parallel()
+	pl := pseudoL(t)
+	for _, name := range []string{".", "/", "  "} {
+		if got, want := keptFileName(pl, name), pl.T("admin.import.the_file"); got != want || got == "the file" {
+			t.Errorf("keptFileName(%q) = %q, want %q", name, got, want)
+		}
+	}
+	if got := keptFileName(adminEnglish(), "/"); got != "the file" {
+		t.Errorf("English fallback = %q", got)
 	}
 }

@@ -110,6 +110,7 @@ var (
 	_ = i18n.AM("admin.import.pattern_not_copied", "The addresses of the WordPress posts cannot be copied as a pattern, so posts get new ones and the old ones redirect.")
 	_ = i18n.AM("admin.import.seo_card", "SEO settings")
 	_ = i18n.AM("admin.import.seo_existing", "This site already has content. SEO settings are listed in the report, nothing is changed.")
+	// seo_live is named in admin.import.seo_export_tsf: keep both Englishes equal (TestImportOptionLabelsMatchScanSentences).
 	_ = i18n.AM("admin.import.seo_live", "Read SEO settings from the live site")
 	_ = i18n.AM("admin.import.seo_live_help", "Head tags, robots.txt and the sitemap of the old site.")
 	_ = i18n.AM("admin.import.seo_file_label", "Plugin settings file (optional)")
