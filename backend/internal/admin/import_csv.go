@@ -14,6 +14,7 @@ import (
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/entitycsv"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 const (
@@ -24,12 +25,34 @@ const (
 	csvRunWindow = 30 * time.Minute
 )
 
-var csvSteps = []string{"Upload", "Map columns", "Dry run", "Report"}
+// The CSV import wizard: its pages, replies and 413 texts.
+var (
+	msgImportCSVStepUpload         = i18n.AM("admin.import.csv_step_upload", "Upload")
+	msgImportCSVStepMap            = i18n.AM("admin.import.csv_step_map", "Map columns")
+	msgImportCSVStepDryRun         = i18n.AM("admin.import.csv_step_dry_run", "Dry run")
+	msgImportCSVUnavailable        = i18n.AM("admin.import.csv_unavailable", "The CSV import is not available on this server.")
+	msgImportCSVUploadNotFound     = i18n.AM("admin.import.csv_upload_not_found", "Upload not found")
+	msgImportCSVUploadNotFoundBody = i18n.AM("admin.import.csv_upload_not_found_body", "That upload does not exist or was removed. Uploads are kept for a day.")
+	msgImportCSVBack               = i18n.AM("admin.import.csv_back", "Back to the CSV import")
+	msgImportCSVLoadFail           = i18n.AM("admin.import.csv_load_fail", "The upload could not be loaded.")
+	msgImportCSVCrumb              = i18n.AM("admin.import.csv_crumb", "CSV import")
+	msgImportCSVTypesFail          = i18n.AM("admin.import.csv_types_fail", "The content types could not be loaded.")
+	msgImportCSVTitle              = i18n.AM("admin.import.csv_title", "Import a CSV file")
+	msgImportCSVStoreFail          = i18n.AM("admin.import.csv_store_fail", "The upload could not be stored.")
+	msgImportCSVReadFail           = i18n.AM("admin.import.csv_read_fail", "The upload could not be read.")
+	msgImportCSVMapTitle           = i18n.AM("admin.import.csv_map_title", "Map the columns")
+	msgImportCSVMappingFail        = i18n.AM("admin.import.csv_mapping_fail", "The mapping could not be stored.")
+	msgImportCSVDryFail            = i18n.AM("admin.import.csv_dry_fail", "The dry run could not be stored.")
+	msgImportCSVDryRun             = i18n.AM("admin.import.csv_dry_run", "Dry run")
+	msgImportCSVReportTitle        = i18n.AM("admin.import.csv_report_title", "CSV import report")
+)
 
-func csvStepList(current int) []ui.Step {
+var csvSteps = []string{msgImportCSVStepUpload, msgImportCSVStepMap, msgImportCSVStepDryRun, msgImportStepReport}
+
+func csvStepList(l i18n.Localizer, current int) []ui.Step {
 	out := make([]ui.Step, len(csvSteps))
-	for i, l := range csvSteps {
-		out[i] = ui.Step{Label: l, Current: i == current, Done: i < current}
+	for i, id := range csvSteps {
+		out[i] = ui.Step{Label: l.T(id), Current: i == current, Done: i < current}
 	}
 	return out
 }
@@ -48,7 +71,7 @@ func (a *Admin) mountImportCSV(owner *httpx.Group) {
 func (a *Admin) csvReady(w http.ResponseWriter, r *http.Request) (*entitycsv.Spool, bool) {
 	c := a.deps.Content
 	if c.EntityImport == nil || c.Entities == nil || c.CSVSpoolDir == "" {
-		a.unavailable(w, r, "The CSV import")
+		a.unavailableT(w, r, msgImportCSVUnavailable)
 		return nil, false
 	}
 	spool := &entitycsv.Spool{Dir: c.CSVSpoolDir}
@@ -68,7 +91,7 @@ func (a *Admin) csvUpload(w http.ResponseWriter, r *http.Request) (*entitycsv.Sp
 		return nil, uuid.Nil, nil, false
 	}
 	notFound := func() {
-		a.ErrorBack(w, r, http.StatusNotFound, "Upload not found", "That upload does not exist or was removed. Uploads are kept for a day.", a.adminPath+csvBase, "Back to the CSV import")
+		a.errorBackT(w, r, http.StatusNotFound, msgImportCSVUploadNotFound, msgImportCSVUploadNotFoundBody, a.adminPath+csvBase, msgImportCSVBack)
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
@@ -81,7 +104,7 @@ func (a *Admin) csvUpload(w http.ResponseWriter, r *http.Request) (*entitycsv.Sp
 		return nil, uuid.Nil, nil, false
 	}
 	if err != nil {
-		a.serverError(w, r, "The upload could not be loaded", err)
+		a.serverErrorT(w, r, msgImportCSVLoadFail, err)
 		return nil, uuid.Nil, nil, false
 	}
 	return spool, id, st, true
@@ -107,30 +130,31 @@ type csvUploadData struct {
 
 // csvCrumbs is Settings, Import & export, CSV import, then the step. The CSV
 // wizard lives under the WordPress import tab's path but is not that page.
-func (a *Admin) csvCrumbs(step string) []Crumb {
+func (a *Admin) csvCrumbs(l i18n.Localizer, step string) []Crumb {
 	trail := a.areaCrumbs("import")
 	trail = trail[:len(trail)-1]
 	if step == "" {
-		return append(trail, Crumb{Label: "CSV import"})
+		return append(trail, Crumb{Label: l.T(msgImportCSVCrumb)})
 	}
-	return append(trail, Crumb{Label: "CSV import", Href: a.adminPath + csvBase}, Crumb{Label: step})
+	return append(trail, Crumb{Label: l.T(msgImportCSVCrumb), Href: a.adminPath + csvBase}, Crumb{Label: step})
 }
 
 func (a *Admin) renderCSVUpload(w http.ResponseWriter, r *http.Request, status int, selected string, errs map[string]string, summary []ui.FieldError) {
+	l := a.requestLocalizer(r)
 	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
 	if err != nil {
-		a.serverError(w, r, "The content types could not be loaded", err)
+		a.serverErrorT(w, r, msgImportCSVTypesFail, err)
 		return
 	}
-	d := csvUploadData{Steps: csvStepList(0), Errors: errs, Summary: summary, Action: a.adminPath + csvBase,
+	d := csvUploadData{Steps: csvStepList(l, 0), Errors: errs, Summary: summary, Action: a.adminPath + csvBase,
 		Back: a.adminPath + "/settings/import", MaxMB: entitycsv.MaxFileBytes >> 20, MaxRows: entitycsv.MaxRows}
 	for _, sc := range schemas {
 		if !entity.IsReuseSchema(sc) {
 			d.Types = append(d.Types, ui.Option{Value: sc.Slug, Label: sc.Name, Selected: sc.Slug == selected})
 		}
 	}
-	v := a.NewView(w, r, "Import a CSV file")
-	v.Crumbs = a.csvCrumbs("")
+	v := a.NewView(w, r, l.T(msgImportCSVTitle))
+	v.Crumbs = a.csvCrumbs(l, "")
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/csv-upload", v)
@@ -178,12 +202,12 @@ func (a *Admin) handleCSVUpload(w http.ResponseWriter, r *http.Request) {
 		fail("file", "CSV file", sentence(err.Error()))
 		return
 	case err != nil:
-		a.serverError(w, r, "The upload could not be stored", err)
+		a.serverErrorT(w, r, msgImportCSVStoreFail, err)
 		return
 	}
 	file, err := spool.Open(id)
 	if err != nil {
-		a.serverError(w, r, "The upload could not be read", err)
+		a.serverErrorT(w, r, msgImportCSVReadFail, err)
 		return
 	}
 	header, sample, rows, err := entitycsv.Preview(file)
@@ -195,7 +219,7 @@ func (a *Admin) handleCSVUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	st := &entitycsv.State{Type: sc.Slug, FileName: filepath.Base(hdr.Filename), Header: header, Sample: sample, Rows: rows}
 	if err := spool.SaveState(id, st); err != nil {
-		a.serverError(w, r, "The upload could not be stored", err)
+		a.serverErrorT(w, r, msgImportCSVStoreFail, err)
 		return
 	}
 	http.Redirect(w, r, a.csvURL(id, ""), http.StatusSeeOther)
@@ -224,10 +248,11 @@ type csvMapData struct {
 }
 
 func (a *Admin) renderCSVMap(w http.ResponseWriter, r *http.Request, status int, id uuid.UUID, st *entitycsv.State, sc *entity.EntitySchema, chosen map[string]string, def entity.EntityStatus, summary []ui.FieldError) {
+	l := a.requestLocalizer(r)
 	attrs := entitycsv.AttributeColumns(sc.Schema)
 	targets := entitycsv.Targets(attrs)
-	d := csvMapData{Steps: csvStepList(1), Action: a.csvURL(id, "/map"), Back: a.adminPath + csvBase + "?type=" + sc.Slug,
-		Title: "Map the columns", Type: sc.Name, FileName: st.FileName, Rows: st.Rows, Summary: summary}
+	d := csvMapData{Steps: csvStepList(l, 1), Action: a.csvURL(id, "/map"), Back: a.adminPath + csvBase + "?type=" + sc.Slug,
+		Title: l.T(msgImportCSVMapTitle), Type: sc.Name, FileName: st.FileName, Rows: st.Rows, Summary: summary}
 	for i, h := range st.Header {
 		row := csvMapRow{ID: fmt.Sprintf("col-%d", i), Header: h}
 		for _, s := range st.Sample {
@@ -246,7 +271,7 @@ func (a *Admin) renderCSVMap(w http.ResponseWriter, r *http.Request, status int,
 		d.Status = append(d.Status, ui.Option{Value: string(s), Label: strings.ToUpper(string(s[:1])) + string(s[1:]), Selected: s == def})
 	}
 	v := a.NewView(w, r, d.Title)
-	v.Crumbs = a.csvCrumbs(d.Title)
+	v.Crumbs = a.csvCrumbs(l, d.Title)
 	v.Data = d
 	a.Render(w, r, status, "import/csv-map", v)
 }
@@ -293,7 +318,7 @@ func (a *Admin) handleCSVMap(w http.ResponseWriter, r *http.Request) {
 	}
 	st.Mapping, st.Dry, st.Done = &m, nil, nil
 	if err := spool.SaveState(id, st); err != nil {
-		a.serverError(w, r, "The mapping could not be stored", err)
+		a.serverErrorT(w, r, msgImportCSVMappingFail, err)
 		return
 	}
 	http.Redirect(w, r, a.csvURL(id, "/dry-run"), http.StatusSeeOther)
@@ -328,8 +353,8 @@ func csvSummary(rep *entitycsv.Report, done bool) string {
 	return fmt.Sprintf("%s: %d will be created, %d updated%s, %d have %s.", rows, rep.Created, rep.Updated, same, rep.Failed, plural(rep.Failed, "an error", "errors"))
 }
 
-func (a *Admin) csvResult(id uuid.UUID, st *entitycsv.State, rep *entitycsv.Report, step int, done bool) csvResultData {
-	d := csvResultData{Steps: csvStepList(step), Type: st.Type, FileName: st.FileName, Summary: csvSummary(rep, done),
+func (a *Admin) csvResult(l i18n.Localizer, id uuid.UUID, st *entitycsv.State, rep *entitycsv.Report, step int, done bool) csvResultData {
+	d := csvResultData{Steps: csvStepList(l, step), Type: st.Type, FileName: st.FileName, Summary: csvSummary(rep, done),
 		Errors: rep.Errors, More: rep.Failed - len(rep.Errors), Importable: rep.Created + rep.Updated, Done: done,
 		Back: a.csvURL(id, ""), Run: a.csvURL(id, "/run"), List: a.adminPath + "/entities?type=" + st.Type}
 	if done {
@@ -358,7 +383,7 @@ func (a *Admin) handleCSVDryRun(w http.ResponseWriter, r *http.Request) {
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(csvRunWindow))
 	f, err := spool.Open(id)
 	if err != nil {
-		a.serverError(w, r, "The upload could not be read", err)
+		a.serverErrorT(w, r, msgImportCSVReadFail, err)
 		return
 	}
 	defer f.Close()
@@ -369,12 +394,13 @@ func (a *Admin) handleCSVDryRun(w http.ResponseWriter, r *http.Request) {
 	}
 	st.Dry = rep
 	if err := spool.SaveState(id, st); err != nil {
-		a.serverError(w, r, "The dry run could not be stored", err)
+		a.serverErrorT(w, r, msgImportCSVDryFail, err)
 		return
 	}
-	v := a.NewView(w, r, "Dry run")
-	v.Crumbs = a.csvCrumbs(v.Title)
-	v.Data = a.csvResult(id, st, rep, 2, false)
+	l := a.requestLocalizer(r)
+	v := a.NewView(w, r, l.T(msgImportCSVDryRun))
+	v.Crumbs = a.csvCrumbs(l, v.Title)
+	v.Data = a.csvResult(l, id, st, rep, 2, false)
 	v.Width = "narrow"
 	a.Render(w, r, http.StatusOK, "import/csv-dryrun", v)
 }
@@ -417,7 +443,7 @@ func (a *Admin) handleCSVRun(w http.ResponseWriter, r *http.Request) {
 	_ = rc.SetReadDeadline(time.Now().Add(csvRunWindow))
 	f, err := spool.Open(id)
 	if err != nil {
-		a.serverError(w, r, "The upload could not be read", err)
+		a.serverErrorT(w, r, msgImportCSVReadFail, err)
 		return
 	}
 	rep, err := entitycsv.Run(r.Context(), a.deps.Content.EntityImport, a.csvActor(r), sc, *st.Mapping, f, false)
@@ -446,9 +472,10 @@ func (a *Admin) handleCSVReport(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.csvURL(id, ""), http.StatusSeeOther)
 		return
 	}
-	v := a.NewView(w, r, "CSV import report")
-	v.Crumbs = a.csvCrumbs(v.Title)
-	v.Data = a.csvResult(id, st, st.Done, 3, true)
+	l := a.requestLocalizer(r)
+	v := a.NewView(w, r, l.T(msgImportCSVReportTitle))
+	v.Crumbs = a.csvCrumbs(l, v.Title)
+	v.Data = a.csvResult(l, id, st, st.Done, 3, true)
 	v.Width = "narrow"
 	a.Render(w, r, http.StatusOK, "import/csv-report", v)
 }

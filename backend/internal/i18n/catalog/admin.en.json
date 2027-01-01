@@ -6935,8 +6935,80 @@
       "text": "What is there"
     },
     {
+      "id": "admin.import.csv_back",
+      "text": "Back to the CSV import"
+    },
+    {
+      "id": "admin.import.csv_crumb",
+      "text": "CSV import"
+    },
+    {
+      "id": "admin.import.csv_dry_fail",
+      "text": "The dry run could not be stored."
+    },
+    {
+      "id": "admin.import.csv_dry_run",
+      "text": "Dry run"
+    },
+    {
       "id": "admin.import.csv_instead",
       "text": "Import a CSV file instead"
+    },
+    {
+      "id": "admin.import.csv_load_fail",
+      "text": "The upload could not be loaded."
+    },
+    {
+      "id": "admin.import.csv_map_title",
+      "text": "Map the columns"
+    },
+    {
+      "id": "admin.import.csv_mapping_fail",
+      "text": "The mapping could not be stored."
+    },
+    {
+      "id": "admin.import.csv_read_fail",
+      "text": "The upload could not be read."
+    },
+    {
+      "id": "admin.import.csv_report_title",
+      "text": "CSV import report"
+    },
+    {
+      "id": "admin.import.csv_step_dry_run",
+      "text": "Dry run"
+    },
+    {
+      "id": "admin.import.csv_step_map",
+      "text": "Map columns"
+    },
+    {
+      "id": "admin.import.csv_step_upload",
+      "text": "Upload"
+    },
+    {
+      "id": "admin.import.csv_store_fail",
+      "text": "The upload could not be stored."
+    },
+    {
+      "id": "admin.import.csv_title",
+      "text": "Import a CSV file"
+    },
+    {
+      "id": "admin.import.csv_types_fail",
+      "text": "The content types could not be loaded."
+    },
+    {
+      "id": "admin.import.csv_unavailable",
+      "text": "The CSV import is not available on this server."
+    },
+    {
+      "id": "admin.import.csv_upload_not_found",
+      "text": "Upload not found"
+    },
+    {
+      "id": "admin.import.csv_upload_not_found_body",
+      "text": "That upload does not exist or was removed. Uploads are kept for a day."
     },
     {
       "id": "admin.import.detected_plugin",
