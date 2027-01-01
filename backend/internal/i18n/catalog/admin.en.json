@@ -6644,6 +6644,10 @@
       "text": "Another import is running. Wait for it to finish, then try again."
     },
     {
+      "id": "admin.import.activity",
+      "text": "Activity"
+    },
+    {
       "id": "admin.import.addresses_title",
       "text": "Addresses"
     },
@@ -7370,6 +7374,10 @@
       "text": "The scanned site has no http(s) address, so this check is off and will be skipped."
     },
     {
+      "id": "admin.import.progress_desc",
+      "text": "This runs in the background: you can leave this page and come back to it from Import from WordPress."
+    },
+    {
       "id": "admin.import.progress_label",
       "text": "Import progress"
     },
@@ -7458,6 +7466,18 @@
       "text": "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
     },
     {
+      "id": "admin.import.retry_callout_body",
+      "text": "Only the media files that failed are fetched again. Imported pages are left as they are."
+    },
+    {
+      "id": "admin.import.retry_callout_title",
+      "text": "Retrying failed media"
+    },
+    {
+      "id": "admin.import.retry_stop_note",
+      "text": "Stopping keeps the files already fetched; the others stay listed and you can retry them later."
+    },
+    {
       "id": "admin.import.retry_title",
       "text": "Retrying failed media"
     },
@@ -7468,6 +7488,10 @@
     {
       "id": "admin.import.run_not_found_body",
       "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.scan_callout_title",
+      "text": "Reading the source"
     },
     {
       "id": "admin.import.scan_desc",
@@ -7504,6 +7528,10 @@
     {
       "id": "admin.import.scan_missing_body",
       "text": "The scan finished without a report. Scan again."
+    },
+    {
+      "id": "admin.import.scan_now",
+      "text": "Now: {phase}. A large site can take several minutes."
     },
     {
       "id": "admin.import.scan_site",
@@ -7708,6 +7736,18 @@
     {
       "id": "admin.import.steps_label",
       "text": "Import progress"
+    },
+    {
+      "id": "admin.import.stop_import",
+      "text": "Stop the import"
+    },
+    {
+      "id": "admin.import.stop_note",
+      "text": "Stopping keeps what was already imported; you can resume later."
+    },
+    {
+      "id": "admin.import.stop_retrying",
+      "text": "Stop retrying"
     },
     {
       "id": "admin.import.the_file",

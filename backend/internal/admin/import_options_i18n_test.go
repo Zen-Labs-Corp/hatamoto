@@ -229,13 +229,6 @@ func TestImportOptionsRefusalsFollowUserLanguage(t *testing.T) {
 		wantErrorPage(t, body, "Scan first", "This import has no scan report yet.")
 		atEsc(t, body, `<span>`, "Back to the import", "</span>")
 	})
-
-	t.Run("progress page stays English until its own step", func(t *testing.T) {
-		body := g.do("GET", importSourcePath+"/"+ids["running"].String(), "owner-token", nil, nil).Body.String()
-		if !strings.Contains(body, "This runs in the background: you can leave this page and come back to it from Import from WordPress.") {
-			t.Errorf("progress page description is not English")
-		}
-	})
 }
 
 // The option's label is named inside the scan sentences that lead to it, and
