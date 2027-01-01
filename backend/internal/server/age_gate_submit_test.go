@@ -52,8 +52,15 @@ func TestAgeSubmitQualifyingDOB(t *testing.T) {
 	if !siteaccess.VerifyAge(p.x.gate.ageKey, c.Value, p.age.Epoch, time.Now()) {
 		t.Errorf("cookie does not verify: %q", c.Value)
 	}
+	// The cookie is a1.<until>.<epoch>.<mac>. The MAC is base64 and can contain
+	// the letters "AU" by chance, so only the signed payload is searched.
+	parts := strings.Split(c.Value, ".")
+	if len(parts) != 4 || parts[0] != "a1" {
+		t.Fatalf("cookie format %q", c.Value)
+	}
+	signed := strings.Join(parts[:3], ".")
 	for _, leak := range []string{"AU", "dob"} {
-		if strings.Contains(c.Value, leak) || strings.Contains(w.Header().Get("Location"), leak) {
+		if strings.Contains(signed, leak) || strings.Contains(w.Header().Get("Location"), leak) {
 			t.Errorf("answer leaked: %q", leak)
 		}
 	}
