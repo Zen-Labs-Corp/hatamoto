@@ -8112,6 +8112,10 @@
       "text": "The file is larger than the limit."
     },
     {
+      "id": "admin.import.platform_too_large_mb",
+      "text": "The file is larger than {mb} MB."
+    },
+    {
       "id": "admin.import.platform_unknown_file",
       "text": "This file is not a content export we can read. Upload the export zip, the JSON content export, or an RSS or Atom feed."
     },

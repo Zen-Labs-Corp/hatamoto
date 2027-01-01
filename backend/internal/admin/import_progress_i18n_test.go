@@ -12,7 +12,6 @@ import (
 	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/i18n/i18ntest"
 	"hatamoto.dev/core/internal/importjob"
-	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -208,9 +207,5 @@ func TestImportBodyLimitFollowsSiteLanguage(t *testing.T) {
 		if got := refuse(importSourcePath+"/"+ids["failed"].String()+tail, importFormLimit+1, true); !strings.Contains(got, form) {
 			t.Errorf("%s refusal %q, want %q", tail, got, form)
 		}
-	}
-	// The platform texts stay English until their own step.
-	if got := refuse("/admin/settings/import/"+platformimport.SourceGhost+"/x/start", platformFormLimit+1, true); !strings.Contains(got, "That form is too large.") {
-		t.Errorf("platform form refusal %q", got)
 	}
 }

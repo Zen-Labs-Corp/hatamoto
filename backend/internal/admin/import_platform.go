@@ -59,6 +59,8 @@ var (
 	msgImportPlatformFeedNotFeed     = i18n.AM("admin.import.platform_feed_not_feed", "That address did not return an RSS or Atom feed.")
 	msgImportPlatformResumeOtherKind = i18n.AM("admin.import.platform_resume_other_kind", "This is not the same kind of file as the first upload. Upload the same export again.")
 	msgImportPlatformResumeAgain     = i18n.AM("admin.import.platform_resume_again", "Upload the same export file again.")
+
+	msgImportPlatformTooLargeMB = i18n.AM("admin.import.platform_too_large_mb", "The file is larger than {mb} MB.")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
