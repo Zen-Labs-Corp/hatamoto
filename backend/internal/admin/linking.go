@@ -122,6 +122,17 @@ var (
 	msgLinkingSkipAlreadyLinked  = i18n.AM("admin.linking.skip_already_linked", "This content already links to the page")
 	msgLinkingSkipInCode         = i18n.AM("admin.linking.skip_in_code", "The phrase only appears in code")
 	msgLinkingSkipInLink         = i18n.AM("admin.linking.skip_in_link", "The phrase is already inside another link")
+
+	// The bulk import.
+	msgLinkingImportTitle      = i18n.AM("admin.linking.import_title", "Bulk import linking rules")
+	msgLinkingImportBadLine    = i18n.AM("admin.linking.import_bad_line", "Line {line}: expected phrase, page slug[, priority]")
+	msgLinkingImportEmptyLine  = i18n.AM("admin.linking.import_empty_line", "Line {line}: the phrase or page is empty or too long")
+	msgLinkingImportNeedLine   = i18n.AM("admin.linking.import_need_line", "Enter at least one line.")
+	msgLinkingImportTooMany    = i18n.AM("admin.linking.import_too_many", "Import at most 500 rules at a time.")
+	msgLinkingImportNoPage     = i18n.AM("admin.linking.import_no_page", "Line {line}: no page with the slug {slug}")
+	msgLinkingImportCreateFail = i18n.AM("admin.linking.import_create_fail", "Line {line}: the rule could not be created")
+	msgLinkingImportCreated    = i18n.AP("admin.linking.import_created", "{n} rules created.", "one", "{n} rule created.")
+	msgLinkingImportCreatedDup = i18n.AP("admin.linking.import_created_dup", "{n} rules created, {dup} already existed.", "one", "{n} rule created, {dup} already existed.")
 )
 
 // sourceLabels names the label id of each rule source.
@@ -664,8 +675,9 @@ type importForm struct {
 }
 
 func (a *Admin) renderImport(w http.ResponseWriter, r *http.Request, status int, f importForm) {
-	f.Tabs = a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/import")
-	v := a.NewView(w, r, "Bulk import linking rules")
+	l := a.requestLocalizer(r)
+	f.Tabs = a.linkTabs(l, a.adminPath+"/settings/linking/import")
+	v := a.NewView(w, r, l.T(msgLinkingImportTitle))
 	v.Data = f
 	a.Render(w, r, status, "linking/import", v)
 }
@@ -685,6 +697,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	f := importForm{Text: r.PostFormValue("rules")}
 	type row struct {
 		phrase, slug string
@@ -699,7 +712,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 		}
 		parts := strings.Split(line, ",")
 		if len(parts) < 2 {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(i+1)+": expected phrase, page slug[, priority]")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportBadLine, i18n.A("line", strconv.Itoa(i+1))))
 			continue
 		}
 		rw := row{phrase: strings.TrimSpace(parts[0]), slug: strings.TrimSpace(parts[1]), prio: defaultPriority, line: i + 1}
@@ -709,16 +722,16 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if rw.phrase == "" || rw.slug == "" || utf8.RuneCountInString(rw.phrase) > maxPhraseLen {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(i+1)+": the phrase or page is empty or too long")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportEmptyLine, i18n.A("line", strconv.Itoa(i+1))))
 			continue
 		}
 		rows = append(rows, rw)
 	}
 	switch {
 	case len(rows) == 0 && len(f.Skipped) == 0:
-		f.Err = "Enter at least one line."
+		f.Err = l.T(msgLinkingImportNeedLine)
 	case len(rows) > maxBulkImport:
-		f.Err = "Import at most 500 rules at a time."
+		f.Err = l.T(msgLinkingImportTooMany)
 	}
 	if f.Err != "" {
 		a.renderImport(w, r, http.StatusUnprocessableEntity, f)
@@ -728,7 +741,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 	for _, rw := range rows {
 		id := a.entityBySlug(r.Context(), rw.slug)
 		if id == uuid.Nil {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(rw.line)+": no page with the slug "+rw.slug)
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportNoPage, i18n.A("line", strconv.Itoa(rw.line)), i18n.A("slug", rw.slug)))
 			continue
 		}
 		_, err := ls.CreateRule(r.Context(), &linkingv2.CreateRuleInput{TargetEntityID: id, RuleType: linkingv2.RuleTypeKeyword, MatchValue: rw.phrase, Priority: rw.prio, MaxLinksPerSource: 1, IsActive: true, Source: bulkImportSource})
@@ -739,15 +752,14 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 			dup++
 		default:
 			a.logger().Error("bulk import rule failed", "err", err)
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(rw.line)+": the rule could not be created")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportCreateFail, i18n.A("line", strconv.Itoa(rw.line))))
 		}
 	}
 	a.auditRulesChanged(r, "import", created)
-	f.Result = strconv.Itoa(created) + " " + plural(created, "rule", "rules") + " created"
+	f.Result = l.Plural(msgLinkingImportCreated, created)
 	if dup > 0 {
-		f.Result += ", " + strconv.Itoa(dup) + " already existed"
+		f.Result = l.Plural(msgLinkingImportCreatedDup, created, i18n.A("dup", strconv.Itoa(dup)))
 	}
-	f.Result += "."
 	f.Text = ""
 	if len(f.Skipped) > 0 {
 		f.Text = r.PostFormValue("rules")

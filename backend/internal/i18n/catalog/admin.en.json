@@ -13324,6 +13324,48 @@
       "text": "The form could not be read."
     },
     {
+      "id": "admin.linking.import_bad_line",
+      "text": "Line {line}: expected phrase, page slug[, priority]"
+    },
+    {
+      "id": "admin.linking.import_create_fail",
+      "text": "Line {line}: the rule could not be created"
+    },
+    {
+      "id": "admin.linking.import_created",
+      "text": "{n} rules created.",
+      "plural": {
+        "one": "{n} rule created."
+      }
+    },
+    {
+      "id": "admin.linking.import_created_dup",
+      "text": "{n} rules created, {dup} already existed.",
+      "plural": {
+        "one": "{n} rule created, {dup} already existed."
+      }
+    },
+    {
+      "id": "admin.linking.import_empty_line",
+      "text": "Line {line}: the phrase or page is empty or too long"
+    },
+    {
+      "id": "admin.linking.import_need_line",
+      "text": "Enter at least one line."
+    },
+    {
+      "id": "admin.linking.import_no_page",
+      "text": "Line {line}: no page with the slug {slug}"
+    },
+    {
+      "id": "admin.linking.import_title",
+      "text": "Bulk import linking rules"
+    },
+    {
+      "id": "admin.linking.import_too_many",
+      "text": "Import at most 500 rules at a time."
+    },
+    {
       "id": "admin.linking.links_per_page",
       "text": "Links per page"
     },
