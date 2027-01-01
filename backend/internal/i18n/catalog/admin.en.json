@@ -6632,12 +6632,20 @@
       "text": "View the public site as it was on"
     },
     {
+      "id": "admin.import.addresses_title",
+      "text": "Addresses"
+    },
+    {
       "id": "admin.import.back_import",
       "text": "Back to the import"
     },
     {
       "id": "admin.import.begin_fail",
       "text": "The import could not be started."
+    },
+    {
+      "id": "admin.import.choose_what",
+      "text": "Choose what to import"
     },
     {
       "id": "admin.import.col_source",
@@ -6650,6 +6658,14 @@
     {
       "id": "admin.import.col_state",
       "text": "State"
+    },
+    {
+      "id": "admin.import.col_title",
+      "text": "Title"
+    },
+    {
+      "id": "admin.import.col_why",
+      "text": "Why"
     },
     {
       "id": "admin.import.count_comments",
@@ -6674,6 +6690,10 @@
     {
       "id": "admin.import.count_private",
       "text": "Private posts"
+    },
+    {
+      "id": "admin.import.counts_title",
+      "text": "What is there"
     },
     {
       "id": "admin.import.csv_instead",
@@ -6705,6 +6725,10 @@
       "plural": {
         "one": "{high} of {n} items import without changes"
       }
+    },
+    {
+      "id": "admin.import.fidelity_title",
+      "text": "Expected fidelity"
     },
     {
       "id": "admin.import.field_kind",
@@ -6765,6 +6789,18 @@
       "text": "in the export file"
     },
     {
+      "id": "admin.import.forms_label",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.import.forms_next",
+      "text": "Forms are imported on the next step; add export files there for the plugins that need one"
+    },
+    {
+      "id": "admin.import.forms_other",
+      "text": "{plugins}: form markup is removed; recreate each form under Forms"
+    },
+    {
       "id": "admin.import.kind_legend",
       "text": "Where is the site?"
     },
@@ -6783,6 +6819,18 @@
     {
       "id": "admin.import.kind_wxr_desc",
       "text": "A file from Tools, Export, All content in WordPress."
+    },
+    {
+      "id": "admin.import.languages_label",
+      "text": "Languages"
+    },
+    {
+      "id": "admin.import.languages_multi",
+      "text": "{tags}: every language is imported and tagged. Only the site language is public until you add the others under Settings {sep} Locales"
+    },
+    {
+      "id": "admin.import.languages_multi_tag",
+      "text": "{tags}: every language is imported and tagged. Only the site language ({tag}) is public until you add the others under Settings {sep} Locales"
     },
     {
       "id": "admin.import.load_fail",
@@ -6901,6 +6949,14 @@
       "text": "Undo could not be prepared."
     },
     {
+      "id": "admin.import.low_caption",
+      "text": "Content that will not import without loss"
+    },
+    {
+      "id": "admin.import.low_region",
+      "text": "Content that needs a look"
+    },
+    {
       "id": "admin.import.mode_empty",
       "text": "This site is empty"
     },
@@ -6940,8 +6996,87 @@
       }
     },
     {
+      "id": "admin.import.more_low",
+      "text": "And {n} more.",
+      "plural": {
+        "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.import.no_password_body",
+      "text": "The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it."
+    },
+    {
+      "id": "admin.import.no_password_title",
+      "text": "Menus will not be imported"
+    },
+    {
+      "id": "admin.import.none",
+      "text": "None"
+    },
+    {
+      "id": "admin.import.none_found",
+      "text": "None found"
+    },
+    {
+      "id": "admin.import.nothing_to_import",
+      "text": "Nothing to import"
+    },
+    {
+      "id": "admin.import.one_language",
+      "text": "One language"
+    },
+    {
+      "id": "admin.import.other_plugins_found",
+      "text": "{plugins}: not imported"
+    },
+    {
+      "id": "admin.import.other_plugins_label",
+      "text": "Other plugins"
+    },
+    {
+      "id": "admin.import.page_builders_found",
+      "text": "{builders}: each page is listed below with what happens to its layout"
+    },
+    {
+      "id": "admin.import.page_builders_label",
+      "text": "Page builders"
+    },
+    {
       "id": "admin.import.password_help",
       "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+    },
+    {
+      "id": "admin.import.pattern_cannot",
+      "text": "Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect"
+    },
+    {
+      "id": "admin.import.pattern_label",
+      "text": "As a URL pattern here"
+    },
+    {
+      "id": "admin.import.pattern_none_and",
+      "text": "and"
+    },
+    {
+      "id": "admin.import.pattern_none_lead",
+      "text": "None: pages, posts, categories and tags get this site's addresses, and their old"
+    },
+    {
+      "id": "admin.import.pattern_none_tail",
+      "text": "addresses forward to them"
+    },
+    {
+      "id": "admin.import.permalink_not_detected",
+      "text": "or not detected"
+    },
+    {
+      "id": "admin.import.permalink_plain",
+      "text": "Plain"
+    },
+    {
+      "id": "admin.import.permalinks_label",
+      "text": "WordPress permalinks"
     },
     {
       "id": "admin.import.platforms_body",
@@ -6956,8 +7091,20 @@
       "text": "Moving from another platform?"
     },
     {
+      "id": "admin.import.plugins_title",
+      "text": "Plugins and builders"
+    },
+    {
       "id": "admin.import.recommended",
       "text": "Recommended"
+    },
+    {
+      "id": "admin.import.redirection",
+      "text": "Redirection: {summary}"
+    },
+    {
+      "id": "admin.import.redirects_label",
+      "text": "Redirects"
     },
     {
       "id": "admin.import.resync_password_help",
@@ -6986,6 +7133,10 @@
     {
       "id": "admin.import.run_not_found_body",
       "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.scan_desc",
+      "text": "What the old site at {url} holds and what will not survive the move."
     },
     {
       "id": "admin.import.scan_failed_hint",
@@ -7018,6 +7169,34 @@
     {
       "id": "admin.import.scan_stopped_title",
       "text": "The scan was stopped"
+    },
+    {
+      "id": "admin.import.seo_all",
+      "text": "{plugin}: titles, descriptions, canonical addresses and noindex are imported"
+    },
+    {
+      "id": "admin.import.seo_plugin_label",
+      "text": "SEO plugin"
+    },
+    {
+      "id": "admin.import.seo_titles_only",
+      "text": "{plugin}: titles and descriptions are imported, canonical addresses and noindex are not (see below)"
+    },
+    {
+      "id": "admin.import.shop_label",
+      "text": "Shop"
+    },
+    {
+      "id": "admin.import.shortcodes_become_blocks",
+      "text": "These become blocks on import."
+    },
+    {
+      "id": "admin.import.shortcodes_converted_label",
+      "text": "Shortcodes converted"
+    },
+    {
+      "id": "admin.import.shortcodes_left_label",
+      "text": "Shortcodes left in text"
     },
     {
       "id": "admin.import.source_desc",
@@ -7120,6 +7299,18 @@
       "text": "Import from WordPress"
     },
     {
+      "id": "admin.import.trailing_slash_label",
+      "text": "Trailing slash"
+    },
+    {
+      "id": "admin.import.trailing_slash_lead",
+      "text": "On: your WordPress permalinks end in"
+    },
+    {
+      "id": "admin.import.trailing_slash_tail",
+      "text": "so the import turns the setting on and URLs keep it"
+    },
+    {
       "id": "admin.import.trend_label",
       "text": "Earlier imports, oldest first"
     },
@@ -7142,6 +7333,10 @@
     {
       "id": "admin.import.url_help",
       "text": "The address visitors use today."
+    },
+    {
+      "id": "admin.import.use_another_source",
+      "text": "Use another source"
     },
     {
       "id": "admin.import.user_help",
@@ -7186,6 +7381,10 @@
     {
       "id": "admin.import.waiting_scanning_title",
       "text": "A scan is running"
+    },
+    {
+      "id": "admin.import.warnings_title",
+      "text": "Warnings"
     },
     {
       "id": "admin.import.wxr_help",

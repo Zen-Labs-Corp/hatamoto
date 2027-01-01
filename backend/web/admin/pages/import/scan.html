@@ -1,43 +1,43 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Scan report" "Description" (printf "What the old site at %s holds and what will not survive the move." .Rep.Site.URL) "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}{{if .Rep.NoAppPassword}}
-{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Menus will not be imported")}}The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it.{{template "hm/callout-end"}}{{end}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.import.step_scan") "Description" (tr $ "admin.import.scan_desc" "url" .Rep.Site.URL) "CSRF" $.CSRF "V" $}}
+{{template "hm/steps" (dict "Items" .Steps "Label" (tr $ "admin.import.steps_label"))}}{{if .Rep.NoAppPassword}}
+{{template "hm/callout-start" (dict "Kind" "warning" "Title" (tr $ "admin.import.no_password_title"))}}{{tr $ "admin.import.no_password_body"}}{{template "hm/callout-end"}}{{end}}
 {{template "hm/card-start" dict "Title" .ModeTitle "ID" "mode" "Heading" "h2"}}
 <p>{{template "hm/badge" .ModeBadge}}</p>
 <p>{{.ModeText}}</p>
 {{if .Rep.ModeNote}}<p class="hm-muted">{{.Rep.ModeNote}}</p>{{end}}
 {{template "hm/card-end"}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
-{{template "hm/card-start" dict "Title" "What is there" "ID" "counts" "Heading" "h2"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.counts_title") "ID" "counts" "Heading" "h2"}}
 <dl class="hm-dl">{{range .Counts}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>
 {{end}}</dl>
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Addresses" "ID" "permalinks" "Heading" "h2"}}
-<dl class="hm-dl"><dt>WordPress permalinks</dt><dd>{{if .Rep.Permalink}}<code>{{.Rep.Permalink}}</code>{{else if .Rep.PlainPermalinks}}Plain (<code>?p=12</code>){{else}}Plain (<code>?p=12</code>) or not detected{{end}}</dd>
-<dt>As a URL pattern here</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}None: pages, posts, categories and tags get this site's addresses, and their old <code>?p=</code>, <code>?page_id=</code>, <code>?cat=</code> and <code>?tag=</code> addresses forward to them{{else}}Cannot be a pattern: posts keep this site's pattern and every old address gets a 301 redirect{{end}}</dd>{{if .Rep.TrailingSlash}}
-<dt>Trailing slash</dt><dd>On: your WordPress permalinks end in <code>/</code>, so the import turns the setting on and URLs keep it</dd>{{end}}</dl>
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.addresses_title") "ID" "permalinks" "Heading" "h2"}}
+<dl class="hm-dl"><dt>{{tr $ "admin.import.permalinks_label"}}</dt><dd>{{if .Rep.Permalink}}<code>{{.Rep.Permalink}}</code>{{else if .Rep.PlainPermalinks}}{{tr $ "admin.import.permalink_plain"}} (<code>?p=12</code>){{else}}{{tr $ "admin.import.permalink_plain"}} (<code>?p=12</code>) {{tr $ "admin.import.permalink_not_detected"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.pattern_label"}}</dt><dd>{{if .Rep.PermalinkPattern}}<code>{{.Rep.PermalinkPattern}}</code>{{else if .Rep.PlainPermalinks}}{{trText $ "admin.import.pattern_none_lead"}} <code>?p=</code>, <code>?page_id=</code>, <code>?cat=</code> {{tr $ "admin.import.pattern_none_and"}} <code>?tag=</code> {{tr $ "admin.import.pattern_none_tail"}}{{else}}{{trText $ "admin.import.pattern_cannot"}}{{end}}</dd>{{if .Rep.TrailingSlash}}
+<dt>{{tr $ "admin.import.trailing_slash_label"}}</dt><dd>{{tr $ "admin.import.trailing_slash_lead"}} <code>/</code>, {{tr $ "admin.import.trailing_slash_tail"}}</dd>{{end}}</dl>
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Plugins and builders" "ID" "plugins" "Heading" "h2"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.plugins_title") "ID" "plugins" "Heading" "h2"}}
 <dl class="hm-dl">
-<dt>SEO plugin</dt><dd>{{if .SEO}}{{.SEO}}: titles{{if .SEOTitlesOnly}} and descriptions are imported, canonical addresses and noindex are not (see below){{else}}, descriptions, canonical addresses and noindex are imported{{end}}{{else}}None found{{end}}</dd>
-<dt>Page builders</dt><dd>{{if .Rep.PageBuilders}}{{join .Rep.PageBuilders ", "}}: each page is listed below with what happens to its layout{{else}}None found{{end}}</dd>
-<dt>Forms</dt><dd>{{if or .FormSources .OtherForms}}{{range $i, $f := .FormSources}}{{if $i}}; {{end}}{{$f.Plugin}}{{if $f.Count}} ({{$f.Count}}){{end}}: {{$f.How}}{{end}}{{if .OtherForms}}{{if .FormSources}}; {{end}}{{join .OtherForms ", "}}: form markup is removed; recreate each form under Forms{{end}}{{if .FormSources}}. Forms are imported on the next step; add export files there for the plugins that need one{{end}}{{else}}None found{{end}}</dd>
-<dt>Languages</dt><dd>{{if .Rep.Multilingual}}{{join .Rep.Multilingual ", "}}: every language is imported and tagged. Only the site language{{if .Rep.DefaultLang}} ({{.Rep.DefaultLang}}){{end}} is public until you add the others under Settings &gt; Locales{{else}}One language{{end}}</dd>
-{{with .Rep.Redirection}}<dt>Redirects</dt><dd>Redirection: {{.}}</dd>
-{{end}}{{with .Rep.Shop}}<dt>Shop</dt><dd>{{.}}</dd>
-{{end}}<dt>Other plugins</dt><dd>{{if .Rep.UnsupportedPlugins}}{{join .Rep.UnsupportedPlugins ", "}}: not imported{{else}}None found{{end}}</dd>
-<dt>Shortcodes converted</dt><dd>{{if .ShortcodesConverted}}<ul class="hm-badgelist">{{range .ShortcodesConverted}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul><p class="hm-muted">These become blocks on import.</p>{{else}}None{{end}}</dd>
-<dt>Shortcodes left in text</dt><dd>{{if .Shortcodes}}<ul class="hm-badgelist">{{range .Shortcodes}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul>{{else}}None{{end}}</dd>
+<dt>{{tr $ "admin.import.seo_plugin_label"}}</dt><dd>{{if .SEO}}{{if .SEOTitlesOnly}}{{tr $ "admin.import.seo_titles_only" "plugin" .SEO}}{{else}}{{tr $ "admin.import.seo_all" "plugin" .SEO}}{{end}}{{else}}{{tr $ "admin.import.none_found"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.page_builders_label"}}</dt><dd>{{if .Rep.PageBuilders}}{{tr $ "admin.import.page_builders_found" "builders" (join .Rep.PageBuilders ", ")}}{{else}}{{tr $ "admin.import.none_found"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.forms_label"}}</dt><dd>{{if or .FormSources .OtherForms}}{{range $i, $f := .FormSources}}{{if $i}}; {{end}}{{$f.Plugin}}{{if $f.Count}} ({{$f.Count}}){{end}}: {{$f.How}}{{end}}{{if .OtherForms}}{{if .FormSources}}; {{end}}{{tr $ "admin.import.forms_other" "plugins" (join .OtherForms ", ")}}{{end}}{{if .FormSources}}. {{tr $ "admin.import.forms_next"}}{{end}}{{else}}{{tr $ "admin.import.none_found"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.languages_label"}}</dt><dd>{{if .Rep.Multilingual}}{{if .Rep.DefaultLang}}{{tr $ "admin.import.languages_multi_tag" "tags" (join .Rep.Multilingual ", ") "tag" .Rep.DefaultLang "sep" ">"}}{{else}}{{tr $ "admin.import.languages_multi" "tags" (join .Rep.Multilingual ", ") "sep" ">"}}{{end}}{{else}}{{tr $ "admin.import.one_language"}}{{end}}</dd>
+{{with .Rep.Redirection}}<dt>{{tr $ "admin.import.redirects_label"}}</dt><dd>{{tr $ "admin.import.redirection" "summary" .}}</dd>
+{{end}}{{with .Rep.Shop}}<dt>{{tr $ "admin.import.shop_label"}}</dt><dd>{{.}}</dd>
+{{end}}<dt>{{tr $ "admin.import.other_plugins_label"}}</dt><dd>{{if .Rep.UnsupportedPlugins}}{{tr $ "admin.import.other_plugins_found" "plugins" (join .Rep.UnsupportedPlugins ", ")}}{{else}}{{tr $ "admin.import.none_found"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.shortcodes_converted_label"}}</dt><dd>{{if .ShortcodesConverted}}<ul class="hm-badgelist">{{range .ShortcodesConverted}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul><p class="hm-muted">{{tr $ "admin.import.shortcodes_become_blocks"}}</p>{{else}}{{tr $ "admin.import.none"}}{{end}}</dd>
+<dt>{{tr $ "admin.import.shortcodes_left_label"}}</dt><dd>{{if .Shortcodes}}<ul class="hm-badgelist">{{range .Shortcodes}}<li>{{template "hm/badge" (dict "Label" (printf "%s × %v" .Label .Value) "Mono" true)}}</li>{{end}}</ul>{{else}}{{tr $ "admin.import.none"}}{{end}}</dd>
 </dl>
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Expected fidelity" "ID" "fidelity" "Heading" "h2"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.fidelity_title") "ID" "fidelity" "Heading" "h2"}}
 {{if .FidelityText}}<p><strong>{{.FidelityPct}}%</strong> <span class="hm-muted">{{.FidelityText}}</span></p>
-{{template "hm/categorybar" .Fidelity}}{{else}}{{template "hm/empty" (dict "Title" "Nothing to import" "Compact" true)}}{{end}}
-{{if .Low}}<div class="hm-table__scroll" role="region" aria-label="Content that needs a look" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Content that will not import without loss</caption>
-<thead><tr><th scope="col">Title</th><th scope="col">Why</th></tr></thead>
-<tbody>{{range .Low}}<tr><th scope="row" class="hm-table__rowhead">{{.Title}}</th><td data-label="Why">{{.Reason}}</td></tr>
-{{end}}</tbody></table></div>{{if .MoreLow}}<p class="hm-muted">And {{.MoreLow}} more.</p>{{end}}{{end}}
+{{template "hm/categorybar" .Fidelity}}{{else}}{{template "hm/empty" (dict "Title" (tr $ "admin.import.nothing_to_import") "Compact" true)}}{{end}}
+{{if .Low}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.low_region"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.low_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_title"}}</th><th scope="col">{{tr $ "admin.import.col_why"}}</th></tr></thead>
+<tbody>{{range .Low}}<tr><th scope="row" class="hm-table__rowhead">{{.Title}}</th><td data-label="{{tr $ "admin.import.col_why"}}">{{.Reason}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreLow}}<p class="hm-muted">{{tr $ "admin.import.more_low" .MoreLow}}</p>{{end}}{{end}}
 {{template "hm/card-end"}}
-{{if .Rep.Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Rep.Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Use another source" "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" "Choose what to import" "Variant" "primary" "Href" .OptionsURL}}{{template "hm/foot-end"}}
+{{if .Rep.Warnings}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.warnings_title") "ID" "warnings" "Heading" "h2"}}<ul>{{range .Rep.Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.use_another_source") "Variant" "ghost" "Href" (adminPath "settings" "import" "wordpress")}}{{template "hm/button" dict "Label" (tr $ "admin.import.choose_what") "Variant" "primary" "Href" .OptionsURL}}{{template "hm/foot-end"}}
 {{end}}{{end}}
