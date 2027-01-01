@@ -8140,6 +8140,54 @@
       "text": "Import"
     },
     {
+      "id": "admin.import.platform_sum_audio_copied",
+      "text": "Audio files copied"
+    },
+    {
+      "id": "admin.import.platform_sum_audio_linked",
+      "text": "Audio files kept at their address"
+    },
+    {
+      "id": "admin.import.platform_sum_created",
+      "text": "Posts and pages created"
+    },
+    {
+      "id": "admin.import.platform_sum_failed",
+      "text": "Posts and pages that failed"
+    },
+    {
+      "id": "admin.import.platform_sum_images_copied",
+      "text": "Images copied"
+    },
+    {
+      "id": "admin.import.platform_sum_images_failed",
+      "text": "Images that failed"
+    },
+    {
+      "id": "admin.import.platform_sum_images_reused",
+      "text": "Images reused"
+    },
+    {
+      "id": "admin.import.platform_sum_people",
+      "text": "People"
+    },
+    {
+      "id": "admin.import.platform_sum_redirects_removed",
+      "text": "Redirects removed"
+    },
+    {
+      "id": "admin.import.platform_sum_skipped",
+      "text": "Posts and pages skipped"
+    },
+    {
+      "id": "admin.import.platform_sum_tags",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.import.platform_sum_updated",
+      "text": "Posts and pages updated"
+    },
+    {
       "id": "admin.import.platform_title",
       "text": "Import from another platform"
     },

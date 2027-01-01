@@ -71,6 +71,19 @@ var (
 	msgImportPlatformPhaseFinish    = i18n.AM("admin.import.platform_phase_finish", "Finishing")
 	msgImportPlatformProgressTitle  = i18n.AM("admin.import.platform_progress_title", "Importing your posts")
 	msgImportPlatformScanningTitle  = i18n.AM("admin.import.platform_scanning_title", "Scanning the file")
+
+	msgImportPlatformSumCreated          = i18n.AM("admin.import.platform_sum_created", "Posts and pages created")
+	msgImportPlatformSumUpdated          = i18n.AM("admin.import.platform_sum_updated", "Posts and pages updated")
+	msgImportPlatformSumFailed           = i18n.AM("admin.import.platform_sum_failed", "Posts and pages that failed")
+	msgImportPlatformSumSkipped          = i18n.AM("admin.import.platform_sum_skipped", "Posts and pages skipped")
+	msgImportPlatformSumPeople           = i18n.AM("admin.import.platform_sum_people", "People")
+	msgImportPlatformSumTags             = i18n.AM("admin.import.platform_sum_tags", "Tags")
+	msgImportPlatformSumImagesCopied     = i18n.AM("admin.import.platform_sum_images_copied", "Images copied")
+	msgImportPlatformSumImagesReused     = i18n.AM("admin.import.platform_sum_images_reused", "Images reused")
+	msgImportPlatformSumImagesFailed     = i18n.AM("admin.import.platform_sum_images_failed", "Images that failed")
+	msgImportPlatformSumRedirectsRemoved = i18n.AM("admin.import.platform_sum_redirects_removed", "Redirects removed")
+	msgImportPlatformSumAudioCopied      = i18n.AM("admin.import.platform_sum_audio_copied", "Audio files copied")
+	msgImportPlatformSumAudioLinked      = i18n.AM("admin.import.platform_sum_audio_linked", "Audio files kept at their address")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -903,11 +916,11 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 		Failed: run.Status != importjob.StatusCompleted, HasScan: run.Platform != nil, ResumeTo: self + "/resume", StartOver: a.adminPath + platformUploadPath,
 		ResumeError: resumeErr, Accept: platformAccept}
 	if res := run.PlatformResult; res != nil {
-		d.Summary = []countRow{{"Posts and pages created", res.Created}, {"Posts and pages updated", res.Updated}, {"Posts and pages that failed", res.Failed},
-			{"Posts and pages skipped", res.Skipped}, {"People", res.Authors}, {"Tags", res.Terms}, {"Images copied", res.MediaImported},
-			{"Images reused", res.MediaReused}, {"Images that failed", len(res.MediaFailed)}, {"Redirects", res.Redirects}, {"Redirects removed", res.RedirectsRemoved}}
-		d.Stats = []ui.Stat{{Label: "Created", Value: fmtNum(int64(res.Created))}, {Label: "Updated", Value: fmtNum(int64(res.Updated))},
-			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(res.Redirects))}}
+		d.Summary = []countRow{{l.T(msgImportPlatformSumCreated), res.Created}, {l.T(msgImportPlatformSumUpdated), res.Updated}, {l.T(msgImportPlatformSumFailed), res.Failed},
+			{l.T(msgImportPlatformSumSkipped), res.Skipped}, {l.T(msgImportPlatformSumPeople), res.Authors}, {l.T(msgImportPlatformSumTags), res.Terms}, {l.T(msgImportPlatformSumImagesCopied), res.MediaImported},
+			{l.T(msgImportPlatformSumImagesReused), res.MediaReused}, {l.T(msgImportPlatformSumImagesFailed), len(res.MediaFailed)}, {l.T(msgImportResultRedirects), res.Redirects}, {l.T(msgImportPlatformSumRedirectsRemoved), res.RedirectsRemoved}}
+		d.Stats = []ui.Stat{{Label: l.T(msgImportResultCreated), Value: fmtNum(int64(res.Created))}, {Label: l.T(msgImportResultUpdated), Value: fmtNum(int64(res.Updated))},
+			{Label: l.T(msgImportResultFailed), Value: fmtNum(int64(res.Failed))}, {Label: l.T(msgImportResultRedirects), Value: fmtNum(int64(res.Redirects))}}
 		for i, e := range res.Errors {
 			if i >= listCap {
 				d.MoreErrs = len(res.Errors) - listCap
@@ -934,7 +947,7 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 			d.Audio = append(d.Audio, linkRow{Path: f.URL, Note: f.Err})
 		}
 		if res.AudioCopied > 0 || len(res.AudioLinked) > 0 {
-			d.Summary = append(d.Summary, countRow{"Audio files copied", res.AudioCopied}, countRow{"Audio files kept at their address", len(res.AudioLinked)})
+			d.Summary = append(d.Summary, countRow{l.T(msgImportPlatformSumAudioCopied), res.AudioCopied}, countRow{l.T(msgImportPlatformSumAudioLinked), len(res.AudioLinked)})
 		}
 		d.Warnings = res.Warnings
 		for _, c := range res.URLConflicts {
@@ -950,16 +963,16 @@ func (a *Admin) renderPlatformReport(w http.ResponseWriter, r *http.Request, sta
 				d.AuditBad = append(d.AuditBad, linkRow{Path: f.URL, Link: sitePath(f.URL), Note: f.Reason})
 			}
 			broken := float64(len(d.AuditBad) + d.MoreAudit)
-			d.AuditBar = ui.CategoryBar{Label: "Old addresses by result", Segments: []ui.CategorySegment{
-				{Label: "Answer directly", Value: fmtNum(int64(au.OK)), Kind: "success", N: float64(au.OK)},
-				{Label: "One redirect", Value: fmtNum(int64(au.Redirected)), Kind: "info", N: float64(au.Redirected)},
-				{Label: "Do not resolve", Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
+			d.AuditBar = ui.CategoryBar{Label: l.T(msgImportAuditBarLabel), Segments: []ui.CategorySegment{
+				{Label: l.T(msgImportAuditOK), Value: fmtNum(int64(au.OK)), Kind: "success", N: float64(au.OK)},
+				{Label: l.T(msgImportAuditRedirected), Value: fmtNum(int64(au.Redirected)), Kind: "info", N: float64(au.Redirected)},
+				{Label: l.T(msgImportAuditBroken), Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
 			for _, f := range au.Hidden {
 				d.AuditHidden = append(d.AuditHidden, linkRow{Path: f.URL, Note: f.Reason})
 			}
 		}
 		for _, rd := range run.Redirects {
-			d.Redirects = append(d.Redirects, linkRow{Path: rd.From, Link: sitePath(rd.From), Note: fmt.Sprintf("%d to %s", rd.Code, rd.To)})
+			d.Redirects = append(d.Redirects, linkRow{Path: rd.From, Link: sitePath(rd.From), Note: l.T(msgImportRedirectNote, i18n.A("code", strconv.Itoa(rd.Code)), i18n.A("to", rd.To))})
 		}
 	}
 	if d.File == "" && run.Platform != nil {
