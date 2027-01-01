@@ -154,7 +154,7 @@ func (a *Admin) renderPlatformSource(w http.ResponseWriter, r *http.Request, svc
 	for _, run := range runs {
 		d.Recent = append(d.Recent, importRunRow{Href: a.platformRunURL(run.Source, run.ID), Source: platformRunLabel(run), Started: fmtDateTime(run.Started.UTC()), Status: importStatusBadge(adminEnglish(), run.Status)})
 	}
-	d.Trend = importTrend(d.Recent, runs)
+	d.Trend = importTrend(adminEnglish(), d.Recent, runs)
 	v := a.NewView(w, r, "Import from another platform")
 	v.Crumbs = a.platformCrumbs("")
 	v.Data = d

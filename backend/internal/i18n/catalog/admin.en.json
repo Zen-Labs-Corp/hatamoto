@@ -6636,8 +6636,84 @@
       "text": "Back to the import"
     },
     {
+      "id": "admin.import.begin_fail",
+      "text": "The import could not be started."
+    },
+    {
+      "id": "admin.import.field_kind",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.field_password",
+      "text": "Application password"
+    },
+    {
+      "id": "admin.import.field_redirects_file",
+      "text": "Redirects file"
+    },
+    {
+      "id": "admin.import.field_seo_file",
+      "text": "Plugin settings file"
+    },
+    {
+      "id": "admin.import.field_url",
+      "text": "Site address"
+    },
+    {
+      "id": "admin.import.field_user",
+      "text": "Username"
+    },
+    {
+      "id": "admin.import.field_wxr",
+      "text": "Export file"
+    },
+    {
+      "id": "admin.import.kind_rest",
+      "text": "From the site's address"
+    },
+    {
+      "id": "admin.import.kind_rest_desc",
+      "text": "Recommended. Includes menus, settings and, with an application password, drafts."
+    },
+    {
+      "id": "admin.import.kind_wxr",
+      "text": "From an export file"
+    },
+    {
+      "id": "admin.import.kind_wxr_desc",
+      "text": "A file from Tools, Export, All content in WordPress."
+    },
+    {
       "id": "admin.import.load_fail",
       "text": "The import could not be loaded."
+    },
+    {
+      "id": "admin.import.password_help",
+      "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+    },
+    {
+      "id": "admin.import.recommended",
+      "text": "Recommended"
+    },
+    {
+      "id": "admin.import.resync_password_help",
+      "text": "Enter it again for this re-sync. If you no longer have it, create a new one under Users, Profile, Application Passwords in WordPress. It is used for this import only and never shown again."
+    },
+    {
+      "id": "admin.import.resync_rest",
+      "text": "The address and username of the last import are filled in. Enter the application password again: it is kept only until an import completes, so it is not stored any more."
+    },
+    {
+      "id": "admin.import.resync_title",
+      "text": "Re-sync from {source}"
+    },
+    {
+      "id": "admin.import.resync_url",
+      "text": "The address of the last import is filled in. Scan the site to see what changed."
+    },
+    {
+      "id": "admin.import.resync_wxr",
+      "text": "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
     },
     {
       "id": "admin.import.run_not_found",
@@ -6646,6 +6722,34 @@
     {
       "id": "admin.import.run_not_found_body",
       "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.scan_failed_hint",
+      "text": "Check the site address and the username below, enter the application password again, then select Scan the site."
+    },
+    {
+      "id": "admin.import.scan_failed_hint_wxr",
+      "text": "Choose the export file again below, then select Scan the site."
+    },
+    {
+      "id": "admin.import.scan_failed_title",
+      "text": "The scan did not finish"
+    },
+    {
+      "id": "admin.import.scan_interrupted_title",
+      "text": "The scan stopped when the server restarted"
+    },
+    {
+      "id": "admin.import.scan_stopped_title",
+      "text": "The scan was stopped"
+    },
+    {
+      "id": "admin.import.source_export_file",
+      "text": "Export file"
+    },
+    {
+      "id": "admin.import.source_file",
+      "text": "File {name}"
     },
     {
       "id": "admin.import.status_completed",
@@ -6704,6 +6808,18 @@
       "text": "Source"
     },
     {
+      "id": "admin.import.title",
+      "text": "Import from WordPress"
+    },
+    {
+      "id": "admin.import.trend_label",
+      "text": "Earlier imports, oldest first"
+    },
+    {
+      "id": "admin.import.trend_tip",
+      "text": "{source}, {started}: {status}"
+    },
+    {
       "id": "admin.import.unavailable",
       "text": "The WordPress import is not available on this server."
     },
@@ -6714,6 +6830,42 @@
     {
       "id": "admin.import.upload_unreadable",
       "text": "The upload could not be read. Check the connection and try again."
+    },
+    {
+      "id": "admin.import.waiting_running_label",
+      "text": "See its progress"
+    },
+    {
+      "id": "admin.import.waiting_running_text",
+      "text": "The import from {source} is still running."
+    },
+    {
+      "id": "admin.import.waiting_running_title",
+      "text": "An import is running"
+    },
+    {
+      "id": "admin.import.waiting_scanned_label",
+      "text": "Open the scan report"
+    },
+    {
+      "id": "admin.import.waiting_scanned_text",
+      "text": "The scan of {source} is done. Read its report and choose what to import."
+    },
+    {
+      "id": "admin.import.waiting_scanned_title",
+      "text": "Your scan is ready"
+    },
+    {
+      "id": "admin.import.waiting_scanning_label",
+      "text": "See the scan"
+    },
+    {
+      "id": "admin.import.waiting_scanning_text",
+      "text": "The scan of {source} is still running."
+    },
+    {
+      "id": "admin.import.waiting_scanning_title",
+      "text": "A scan is running"
     },
     {
       "id": "admin.js.aia_ai_share",
