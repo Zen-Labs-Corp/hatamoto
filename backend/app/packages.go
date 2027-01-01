@@ -519,13 +519,14 @@ func runPackageRemove(ctx context.Context, args []string, logger *slog.Logger, o
 }
 
 // isPackageName reports whether a package install argument names a registry
-// package: not an existing file, not a URL, and shaped like a package name.
+// package: not an existing file (a directory of the same name does not count), not a URL, and shaped like a package name.
 func isPackageName(arg string) bool {
 	if strings.HasPrefix(arg, "https://") || strings.HasPrefix(arg, "http://") || !sdk.NamePattern.MatchString(arg) {
 		return false
 	}
-	_, err := os.Stat(arg)
-	return err != nil
+	// A directory that happens to share the name (./docs beside a kit called docs) is not a package file.
+	st, err := os.Stat(arg)
+	return err != nil || st.IsDir()
 }
 
 // fetchByName downloads the plugin, else the theme, called name. The Manager
