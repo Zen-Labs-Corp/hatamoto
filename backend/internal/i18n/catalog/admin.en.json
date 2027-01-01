@@ -6632,6 +6632,422 @@
       "text": "View the public site as it was on"
     },
     {
+      "id": "admin.import.back_import",
+      "text": "Back to the import"
+    },
+    {
+      "id": "admin.import.begin_fail",
+      "text": "The import could not be started."
+    },
+    {
+      "id": "admin.import.col_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.col_started",
+      "text": "Started"
+    },
+    {
+      "id": "admin.import.col_state",
+      "text": "State"
+    },
+    {
+      "id": "admin.import.csv_instead",
+      "text": "Import a CSV file instead"
+    },
+    {
+      "id": "admin.import.earlier_imports",
+      "text": "Earlier imports"
+    },
+    {
+      "id": "admin.import.field_kind",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.field_password",
+      "text": "Application password"
+    },
+    {
+      "id": "admin.import.field_redirects_file",
+      "text": "Redirects file"
+    },
+    {
+      "id": "admin.import.field_seo_file",
+      "text": "Plugin settings file"
+    },
+    {
+      "id": "admin.import.field_url",
+      "text": "Site address"
+    },
+    {
+      "id": "admin.import.field_user",
+      "text": "Username"
+    },
+    {
+      "id": "admin.import.field_wxr",
+      "text": "Export file"
+    },
+    {
+      "id": "admin.import.kind_legend",
+      "text": "Where is the site?"
+    },
+    {
+      "id": "admin.import.kind_rest",
+      "text": "From the site's address"
+    },
+    {
+      "id": "admin.import.kind_rest_desc",
+      "text": "Recommended. Includes menus, settings and, with an application password, drafts."
+    },
+    {
+      "id": "admin.import.kind_wxr",
+      "text": "From an export file"
+    },
+    {
+      "id": "admin.import.kind_wxr_desc",
+      "text": "A file from Tools, Export, All content in WordPress."
+    },
+    {
+      "id": "admin.import.load_fail",
+      "text": "The import could not be loaded."
+    },
+    {
+      "id": "admin.import.look_active",
+      "text": "Active"
+    },
+    {
+      "id": "admin.import.look_check_fail",
+      "text": "{theme} could not be checked."
+    },
+    {
+      "id": "admin.import.look_choose",
+      "text": "Choose one of the listed themes."
+    },
+    {
+      "id": "admin.import.look_demo",
+      "text": "Demo of {theme}"
+    },
+    {
+      "id": "admin.import.look_desc",
+      "text": "Choose how your imported site looks. You can change the theme and its settings later."
+    },
+    {
+      "id": "admin.import.look_download_fail",
+      "text": "{theme} could not be downloaded."
+    },
+    {
+      "id": "admin.import.look_install_fail",
+      "text": "{theme} could not be installed."
+    },
+    {
+      "id": "admin.import.look_keep",
+      "text": "Keep current theme"
+    },
+    {
+      "id": "admin.import.look_later",
+      "text": "Your matched look is saved and your site keeps its current theme. Use Apply matched look on the Themes page to try again later."
+    },
+    {
+      "id": "admin.import.look_later_denied",
+      "text": "Your matched look is saved. Ask someone who can manage themes to apply it from the Themes page."
+    },
+    {
+      "id": "admin.import.look_later_starter",
+      "text": "{theme} can't be installed right now. Your matched look is saved and your site keeps its current theme. Use Apply matched look on the Themes page to try again later."
+    },
+    {
+      "id": "admin.import.look_legend",
+      "text": "Pick your look"
+    },
+    {
+      "id": "admin.import.look_live",
+      "text": "{theme} is now live."
+    },
+    {
+      "id": "admin.import.look_live_matched",
+      "text": "{theme} is now live with your matched look."
+    },
+    {
+      "id": "admin.import.look_matched",
+      "text": "We matched your old site"
+    },
+    {
+      "id": "admin.import.look_matched_theme",
+      "text": "We matched your old site ({theme})"
+    },
+    {
+      "id": "admin.import.look_matches",
+      "text": "Matches your old site. {description}"
+    },
+    {
+      "id": "admin.import.look_needs_confirm",
+      "text": "{theme} needs a confirmation to install. Install it from the Themes page."
+    },
+    {
+      "id": "admin.import.look_nothing_read",
+      "text": "No colours, fonts or layout could be read from the old site."
+    },
+    {
+      "id": "admin.import.look_preview",
+      "text": "Preview {theme}"
+    },
+    {
+      "id": "admin.import.look_preview_note",
+      "text": "Preview opens your home page in that theme."
+    },
+    {
+      "id": "admin.import.look_settings_read_fail",
+      "text": "The theme settings could not be read."
+    },
+    {
+      "id": "admin.import.look_settings_rejected",
+      "text": "The theme did not accept the matched look."
+    },
+    {
+      "id": "admin.import.look_settings_save_fail",
+      "text": "The matched look could not be saved."
+    },
+    {
+      "id": "admin.import.look_submit",
+      "text": "Use selected theme"
+    },
+    {
+      "id": "admin.import.look_switch_fail",
+      "text": "{theme} could not be switched on."
+    },
+    {
+      "id": "admin.import.look_unchanged",
+      "text": "{reason} Your site keeps its current theme."
+    },
+    {
+      "id": "admin.import.look_undo_fail",
+      "text": "Undo could not be prepared."
+    },
+    {
+      "id": "admin.import.password_help",
+      "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+    },
+    {
+      "id": "admin.import.platforms_body",
+      "text": "Import an export zip, a JSON content export or an RSS or Atom feed."
+    },
+    {
+      "id": "admin.import.platforms_button",
+      "text": "Import from another platform"
+    },
+    {
+      "id": "admin.import.platforms_title",
+      "text": "Moving from another platform?"
+    },
+    {
+      "id": "admin.import.recommended",
+      "text": "Recommended"
+    },
+    {
+      "id": "admin.import.resync_password_help",
+      "text": "Enter it again for this re-sync. If you no longer have it, create a new one under Users, Profile, Application Passwords in WordPress. It is used for this import only and never shown again."
+    },
+    {
+      "id": "admin.import.resync_rest",
+      "text": "The address and username of the last import are filled in. Enter the application password again: it is kept only until an import completes, so it is not stored any more."
+    },
+    {
+      "id": "admin.import.resync_title",
+      "text": "Re-sync from {source}"
+    },
+    {
+      "id": "admin.import.resync_url",
+      "text": "The address of the last import is filled in. Scan the site to see what changed."
+    },
+    {
+      "id": "admin.import.resync_wxr",
+      "text": "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
+    },
+    {
+      "id": "admin.import.run_not_found",
+      "text": "Import not found"
+    },
+    {
+      "id": "admin.import.run_not_found_body",
+      "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.scan_failed_hint",
+      "text": "Check the site address and the username below, enter the application password again, then select Scan the site."
+    },
+    {
+      "id": "admin.import.scan_failed_hint_wxr",
+      "text": "Choose the export file again below, then select Scan the site."
+    },
+    {
+      "id": "admin.import.scan_failed_title",
+      "text": "The scan did not finish"
+    },
+    {
+      "id": "admin.import.scan_interrupted_title",
+      "text": "The scan stopped when the server restarted"
+    },
+    {
+      "id": "admin.import.scan_site",
+      "text": "Scan the site"
+    },
+    {
+      "id": "admin.import.scan_stopped_title",
+      "text": "The scan was stopped"
+    },
+    {
+      "id": "admin.import.source_desc",
+      "text": "Copy your WordPress site here and keep every old address working. Nothing is written until you have seen the scan report."
+    },
+    {
+      "id": "admin.import.source_export_file",
+      "text": "Export file"
+    },
+    {
+      "id": "admin.import.source_file",
+      "text": "File {name}"
+    },
+    {
+      "id": "admin.import.status_completed",
+      "text": "Completed"
+    },
+    {
+      "id": "admin.import.status_failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.import.status_importing",
+      "text": "Importing"
+    },
+    {
+      "id": "admin.import.status_incomplete",
+      "text": "Incomplete"
+    },
+    {
+      "id": "admin.import.status_interrupted",
+      "text": "Interrupted"
+    },
+    {
+      "id": "admin.import.status_scanned",
+      "text": "Scanned"
+    },
+    {
+      "id": "admin.import.status_scanning",
+      "text": "Scanning"
+    },
+    {
+      "id": "admin.import.status_stopped",
+      "text": "Stopped"
+    },
+    {
+      "id": "admin.import.step_look",
+      "text": "Pick your look"
+    },
+    {
+      "id": "admin.import.step_options",
+      "text": "Options"
+    },
+    {
+      "id": "admin.import.step_report",
+      "text": "Report"
+    },
+    {
+      "id": "admin.import.step_run",
+      "text": "Run"
+    },
+    {
+      "id": "admin.import.step_scan",
+      "text": "Scan report"
+    },
+    {
+      "id": "admin.import.step_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.steps_label",
+      "text": "Import progress"
+    },
+    {
+      "id": "admin.import.title",
+      "text": "Import from WordPress"
+    },
+    {
+      "id": "admin.import.trend_label",
+      "text": "Earlier imports, oldest first"
+    },
+    {
+      "id": "admin.import.trend_tip",
+      "text": "{source}, {started}: {status}"
+    },
+    {
+      "id": "admin.import.unavailable",
+      "text": "The WordPress import is not available on this server."
+    },
+    {
+      "id": "admin.import.upload_too_large",
+      "text": "The file is larger than the limit. Export fewer content types, or import from the site's address instead."
+    },
+    {
+      "id": "admin.import.upload_unreadable",
+      "text": "The upload could not be read. Check the connection and try again."
+    },
+    {
+      "id": "admin.import.url_help",
+      "text": "The address visitors use today."
+    },
+    {
+      "id": "admin.import.user_help",
+      "text": "Optional. With an application password the scan also sees drafts and private posts."
+    },
+    {
+      "id": "admin.import.user_label",
+      "text": "WordPress username"
+    },
+    {
+      "id": "admin.import.waiting_running_label",
+      "text": "See its progress"
+    },
+    {
+      "id": "admin.import.waiting_running_text",
+      "text": "The import from {source} is still running."
+    },
+    {
+      "id": "admin.import.waiting_running_title",
+      "text": "An import is running"
+    },
+    {
+      "id": "admin.import.waiting_scanned_label",
+      "text": "Open the scan report"
+    },
+    {
+      "id": "admin.import.waiting_scanned_text",
+      "text": "The scan of {source} is done. Read its report and choose what to import."
+    },
+    {
+      "id": "admin.import.waiting_scanned_title",
+      "text": "Your scan is ready"
+    },
+    {
+      "id": "admin.import.waiting_scanning_label",
+      "text": "See the scan"
+    },
+    {
+      "id": "admin.import.waiting_scanning_text",
+      "text": "The scan of {source} is still running."
+    },
+    {
+      "id": "admin.import.waiting_scanning_title",
+      "text": "A scan is running"
+    },
+    {
+      "id": "admin.import.wxr_help",
+      "text": "Up to {mb} MB. Images are downloaded from the addresses inside the file, so the old site must still be online."
+    },
+    {
+      "id": "admin.import.wxr_label",
+      "text": "Export file (.xml)"
+    },
+    {
       "id": "admin.js.aia_ai_share",
       "text": "AI share"
     },

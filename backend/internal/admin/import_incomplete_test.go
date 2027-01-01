@@ -35,7 +35,7 @@ func TestImportOfASiteThatWentAwayIsIncomplete(t *testing.T) {
 	if strings.Contains(body, ">Completed<") {
 		t.Error("report still says Completed")
 	}
-	if b := importRunBadge(&importjob.Run{Status: importjob.StatusRunning, Incomplete: true}); b.Label != "Importing" {
+	if b := importRunBadge(adminEnglish(), &importjob.Run{Status: importjob.StatusRunning, Incomplete: true}); b.Label != "Importing" {
 		t.Errorf("badge of a running retry = %q", b.Label)
 	}
 

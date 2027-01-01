@@ -22,6 +22,7 @@ import (
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/entitycsv"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/platformimport"
 	"hatamoto.dev/core/internal/safefetch"
@@ -64,12 +65,87 @@ const (
 	listCap     = 200
 )
 
-var importSteps = []string{"Source", "Scan report", "Options", "Run", "Report", "Pick your look"}
+// The WordPress import wizard, shared by every step.
+var (
+	msgImportStepSource  = i18n.AM("admin.import.step_source", "Source")
+	msgImportStepScan    = i18n.AM("admin.import.step_scan", "Scan report")
+	msgImportStepOptions = i18n.AM("admin.import.step_options", "Options")
+	msgImportStepRun     = i18n.AM("admin.import.step_run", "Run")
+	msgImportStepReport  = i18n.AM("admin.import.step_report", "Report")
+	msgImportStepLook    = i18n.AM("admin.import.step_look", "Pick your look")
 
-func importStepList(current int) []ui.Step {
+	msgImportUnavailable     = i18n.AM("admin.import.unavailable", "The WordPress import is not available on this server.")
+	msgImportRunNotFound     = i18n.AM("admin.import.run_not_found", "Import not found")
+	msgImportRunNotFoundBody = i18n.AM("admin.import.run_not_found_body", "There is no import with that address.")
+	msgImportBackImport      = i18n.AM("admin.import.back_import", "Back to the import")
+	msgImportLoadFail        = i18n.AM("admin.import.load_fail", "The import could not be loaded.")
+
+	msgImportStatusIncomplete  = i18n.AM("admin.import.status_incomplete", "Incomplete")
+	msgImportStatusCompleted   = i18n.AM("admin.import.status_completed", "Completed")
+	msgImportStatusFailed      = i18n.AM("admin.import.status_failed", "Failed")
+	msgImportStatusStopped     = i18n.AM("admin.import.status_stopped", "Stopped")
+	msgImportStatusInterrupted = i18n.AM("admin.import.status_interrupted", "Interrupted")
+	msgImportStatusImporting   = i18n.AM("admin.import.status_importing", "Importing")
+	msgImportStatusScanning    = i18n.AM("admin.import.status_scanning", "Scanning")
+	msgImportStatusScanned     = i18n.AM("admin.import.status_scanned", "Scanned")
+
+	msgImportUploadTooLarge   = i18n.AM("admin.import.upload_too_large", "The file is larger than the limit. Export fewer content types, or import from the site's address instead.")
+	msgImportUploadUnreadable = i18n.AM("admin.import.upload_unreadable", "The upload could not be read. Check the connection and try again.")
+
+	// The source step.
+	msgImportTrendLabel = i18n.AM("admin.import.trend_label", "Earlier imports, oldest first")
+	msgImportTrendTip   = i18n.AM("admin.import.trend_tip", "{source}, {started}: {status}")
+
+	msgImportPasswordHelp       = i18n.AM("admin.import.password_help", "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again.")
+	msgImportResyncTitle        = i18n.AM("admin.import.resync_title", "Re-sync from {source}")
+	msgImportResyncWXR          = i18n.AM("admin.import.resync_wxr", "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes.")
+	msgImportResyncREST         = i18n.AM("admin.import.resync_rest", "The address and username of the last import are filled in. Enter the application password again: it is kept only until an import completes, so it is not stored any more.")
+	msgImportResyncPasswordHelp = i18n.AM("admin.import.resync_password_help", "Enter it again for this re-sync. If you no longer have it, create a new one under Users, Profile, Application Passwords in WordPress. It is used for this import only and never shown again.")
+	msgImportResyncURL          = i18n.AM("admin.import.resync_url", "The address of the last import is filled in. Scan the site to see what changed.")
+
+	msgImportWaitingScannedTitle  = i18n.AM("admin.import.waiting_scanned_title", "Your scan is ready")
+	msgImportWaitingScannedText   = i18n.AM("admin.import.waiting_scanned_text", "The scan of {source} is done. Read its report and choose what to import.")
+	msgImportWaitingScannedLabel  = i18n.AM("admin.import.waiting_scanned_label", "Open the scan report")
+	msgImportWaitingScanningTitle = i18n.AM("admin.import.waiting_scanning_title", "A scan is running")
+	msgImportWaitingScanningText  = i18n.AM("admin.import.waiting_scanning_text", "The scan of {source} is still running.")
+	msgImportWaitingScanningLabel = i18n.AM("admin.import.waiting_scanning_label", "See the scan")
+	msgImportWaitingRunningTitle  = i18n.AM("admin.import.waiting_running_title", "An import is running")
+	msgImportWaitingRunningText   = i18n.AM("admin.import.waiting_running_text", "The import from {source} is still running.")
+	msgImportWaitingRunningLabel  = i18n.AM("admin.import.waiting_running_label", "See its progress")
+
+	msgImportScanFailedTitle      = i18n.AM("admin.import.scan_failed_title", "The scan did not finish")
+	msgImportScanFailedHint       = i18n.AM("admin.import.scan_failed_hint", "Check the site address and the username below, enter the application password again, then select Scan the site.")
+	msgImportScanStoppedTitle     = i18n.AM("admin.import.scan_stopped_title", "The scan was stopped")
+	msgImportScanInterruptedTitle = i18n.AM("admin.import.scan_interrupted_title", "The scan stopped when the server restarted")
+	msgImportScanFailedHintWXR    = i18n.AM("admin.import.scan_failed_hint_wxr", "Choose the export file again below, then select Scan the site.")
+
+	msgImportSourceFile       = i18n.AM("admin.import.source_file", "File {name}")
+	msgImportSourceExportFile = i18n.AM("admin.import.source_export_file", "Export file")
+
+	msgImportKindREST     = i18n.AM("admin.import.kind_rest", "From the site's address")
+	msgImportKindRESTDesc = i18n.AM("admin.import.kind_rest_desc", "Recommended. Includes menus, settings and, with an application password, drafts.")
+	msgImportRecommended  = i18n.AM("admin.import.recommended", "Recommended")
+	msgImportKindWXR      = i18n.AM("admin.import.kind_wxr", "From an export file")
+	msgImportKindWXRDesc  = i18n.AM("admin.import.kind_wxr_desc", "A file from Tools, Export, All content in WordPress.")
+	msgImportTitle        = i18n.AM("admin.import.title", "Import from WordPress")
+
+	msgImportFieldURL           = i18n.AM("admin.import.field_url", "Site address")
+	msgImportFieldUser          = i18n.AM("admin.import.field_user", "Username")
+	msgImportFieldPassword      = i18n.AM("admin.import.field_password", "Application password")
+	msgImportFieldWXR           = i18n.AM("admin.import.field_wxr", "Export file")
+	msgImportFieldSEOFile       = i18n.AM("admin.import.field_seo_file", "Plugin settings file")
+	msgImportFieldRedirectsFile = i18n.AM("admin.import.field_redirects_file", "Redirects file")
+	msgImportFieldKind          = i18n.AM("admin.import.field_kind", "Source")
+
+	msgImportBeginFail = i18n.AM("admin.import.begin_fail", "The import could not be started.")
+)
+
+var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
+
+func importStepList(l i18n.Localizer, current int) []ui.Step {
 	out := make([]ui.Step, len(importSteps))
-	for i, l := range importSteps {
-		out[i] = ui.Step{Label: l, Current: i == current, Done: i < current}
+	for i, id := range importSteps {
+		out[i] = ui.Step{Label: l.T(id), Current: i == current, Done: i < current}
 	}
 	return out
 }
@@ -145,7 +221,7 @@ func (a *Admin) mountImport(authed *httpx.Group) {
 
 func (a *Admin) importService(w http.ResponseWriter, r *http.Request) (ImportService, bool) {
 	if a.deps.Import == nil {
-		a.unavailable(w, r, "The WordPress import")
+		a.unavailableT(w, r, msgImportUnavailable)
 		return nil, false
 	}
 	return a.deps.Import, true
@@ -168,17 +244,17 @@ func (a *Admin) loadRun(w http.ResponseWriter, r *http.Request) (ImportService, 
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+importBase, "Back to the import")
+		a.errorBackT(w, r, http.StatusNotFound, msgImportRunNotFound, msgImportRunNotFoundBody, a.adminPath+importBase, msgImportBackImport)
 		return nil, nil, false
 	}
 	run, err := svc.Get(r.Context(), id)
 	if errors.Is(err, importjob.ErrNotFound) {
-		a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+importBase, "Back to the import")
+		a.errorBackT(w, r, http.StatusNotFound, msgImportRunNotFound, msgImportRunNotFoundBody, a.adminPath+importBase, msgImportBackImport)
 		return nil, nil, false
 	}
 	if err != nil {
 		a.logger().Error("import: load run failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportLoadFail)
 		return nil, nil, false
 	}
 	return svc, run, true
@@ -195,8 +271,8 @@ type importRunRow struct {
 
 // importTrend is one block per earlier run, oldest first (runs arrive newest
 // first), coloured by how the run ended.
-func importTrend(rows []importRunRow, runs []importjob.Run) ui.Tracker {
-	t := ui.Tracker{Label: "Earlier imports, oldest first"}
+func importTrend(l i18n.Localizer, rows []importRunRow, runs []importjob.Run) ui.Tracker {
+	t := ui.Tracker{Label: l.T(msgImportTrendLabel)}
 	for i := len(runs) - 1; i >= 0; i-- {
 		kind := "neutral"
 		switch runs[i].Status {
@@ -210,7 +286,7 @@ func importTrend(rows []importRunRow, runs []importjob.Run) ui.Tracker {
 		case importjob.StatusCanceled, importjob.StatusInterrupted:
 			kind = "warning"
 		}
-		t.Blocks = append(t.Blocks, ui.TrackerBlock{Kind: kind, Tip: rows[i].Source + ", " + rows[i].Started + ": " + rows[i].Status.Label})
+		t.Blocks = append(t.Blocks, ui.TrackerBlock{Kind: kind, Tip: l.T(msgImportTrendTip, i18n.A("source", rows[i].Source), i18n.A("started", rows[i].Started), i18n.A("status", rows[i].Status.Label))})
 	}
 	return t
 }
@@ -242,22 +318,19 @@ type importSourceData struct {
 // importResync is the callout of a re-sync on the source step.
 type importResync struct{ Title, Text string }
 
-// sourcePasswordHelp is the help of the application password field.
-const sourcePasswordHelp = "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
-
 // resyncNote says what a re-sync from run needs from the owner: the
 // application password, or a fresh export file, is never kept after an import.
-func resyncNote(run importjob.Run) (*importResync, string) {
-	n := &importResync{Title: "Re-sync from " + runSource(run)}
-	help := sourcePasswordHelp
+func resyncNote(l i18n.Localizer, run importjob.Run) (*importResync, string) {
+	n := &importResync{Title: l.T(msgImportResyncTitle, i18n.A("source", runSource(l, run)))}
+	help := l.T(msgImportPasswordHelp)
 	switch {
 	case run.Kind == importjob.KindWXR:
-		n.Text = "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
+		n.Text = l.T(msgImportResyncWXR)
 	case run.User != "":
-		n.Text = "The address and username of the last import are filled in. Enter the application password again: it is kept only until an import completes, so it is not stored any more."
-		help = "Enter it again for this re-sync. If you no longer have it, create a new one under Users, Profile, Application Passwords in WordPress. It is used for this import only and never shown again."
+		n.Text = l.T(msgImportResyncREST)
+		help = l.T(msgImportResyncPasswordHelp)
 	default:
-		n.Text = "The address of the last import is filled in. Scan the site to see what changed."
+		n.Text = l.T(msgImportResyncURL)
 	}
 	return n, help
 }
@@ -270,15 +343,15 @@ type failedScan struct{ Title, Error, Hint string }
 
 // waitingFor describes the newest run when the owner still has a step to
 // take there; nil otherwise.
-func (a *Admin) waitingFor(run importjob.Run) *importWaiting {
-	src := runSource(run)
+func (a *Admin) waitingFor(l i18n.Localizer, run importjob.Run) *importWaiting {
+	src := runSource(l, run)
 	switch run.Status {
 	case importjob.StatusScanned:
-		return &importWaiting{Title: "Your scan is ready", Text: "The scan of " + src + " is done. Read its report and choose what to import.", Href: a.runURL(run.ID), Label: "Open the scan report"}
+		return &importWaiting{Title: l.T(msgImportWaitingScannedTitle), Text: l.T(msgImportWaitingScannedText, i18n.A("source", src)), Href: a.runURL(run.ID), Label: l.T(msgImportWaitingScannedLabel)}
 	case importjob.StatusScanning:
-		return &importWaiting{Title: "A scan is running", Text: "The scan of " + src + " is still running.", Href: a.runURL(run.ID), Label: "See the scan"}
+		return &importWaiting{Title: l.T(msgImportWaitingScanningTitle), Text: l.T(msgImportWaitingScanningText, i18n.A("source", src)), Href: a.runURL(run.ID), Label: l.T(msgImportWaitingScanningLabel)}
 	case importjob.StatusRunning:
-		return &importWaiting{Title: "An import is running", Text: "The import from " + src + " is still running.", Href: a.runURL(run.ID), Label: "See its progress"}
+		return &importWaiting{Title: l.T(msgImportWaitingRunningTitle), Text: l.T(msgImportWaitingRunningText, i18n.A("source", src)), Href: a.runURL(run.ID), Label: l.T(msgImportWaitingRunningLabel)}
 	}
 	return nil
 }
@@ -299,79 +372,80 @@ func isFailedScan(run *importjob.Run) bool {
 // renderFailedScan shows a scan that did not finish on the source step, with
 // the reason and the address and user filled in (never the password).
 func (a *Admin) renderFailedScan(w http.ResponseWriter, r *http.Request, svc ImportService, run *importjob.Run) {
-	f := &failedScan{Title: "The scan did not finish", Error: run.Error,
-		Hint: "Check the site address and the username below, enter the application password again, then select Scan the site."}
+	l := a.requestLocalizer(r)
+	f := &failedScan{Title: l.T(msgImportScanFailedTitle), Error: run.Error, Hint: l.T(msgImportScanFailedHint)}
 	switch run.Status {
 	case importjob.StatusCanceled:
-		f.Title, f.Error = "The scan was stopped", ""
+		f.Title, f.Error = l.T(msgImportScanStoppedTitle), ""
 	case importjob.StatusInterrupted:
-		f.Title, f.Error = "The scan stopped when the server restarted", ""
+		f.Title, f.Error = l.T(msgImportScanInterruptedTitle), ""
 	}
 	if run.Kind == importjob.KindWXR {
-		f.Hint = "Choose the export file again below, then select Scan the site."
+		f.Hint = l.T(msgImportScanFailedHintWXR)
 	}
 	a.renderImportSource(w, r, svc, http.StatusOK, importSourceData{Kind: run.Kind, URL: run.URL, User: run.User, Failed: f})
 }
 
 // importRunBadge is importStatusBadge that tells an import with files missing
 // because the old site did not answer from a complete one.
-func importRunBadge(run *importjob.Run) ui.Badge {
+func importRunBadge(l i18n.Localizer, run *importjob.Run) ui.Badge {
 	if run.Status == importjob.StatusCompleted && run.Incomplete {
-		return ui.Badge{Label: "Incomplete", Kind: "warning"}
+		return ui.Badge{Label: l.T(msgImportStatusIncomplete), Kind: "warning"}
 	}
-	return importStatusBadge(run.Status)
+	return importStatusBadge(l, run.Status)
 }
 
-func importStatusBadge(status string) ui.Badge {
+func importStatusBadge(l i18n.Localizer, status string) ui.Badge {
 	switch status {
 	case importjob.StatusCompleted:
-		return ui.Badge{Label: "Completed", Kind: "success"}
+		return ui.Badge{Label: l.T(msgImportStatusCompleted), Kind: "success"}
 	case importjob.StatusFailed:
-		return ui.Badge{Label: "Failed", Kind: "danger"}
+		return ui.Badge{Label: l.T(msgImportStatusFailed), Kind: "danger"}
 	case importjob.StatusCanceled:
-		return ui.Badge{Label: "Stopped", Kind: "warning"}
+		return ui.Badge{Label: l.T(msgImportStatusStopped), Kind: "warning"}
 	case importjob.StatusInterrupted:
-		return ui.Badge{Label: "Interrupted", Kind: "warning"}
+		return ui.Badge{Label: l.T(msgImportStatusInterrupted), Kind: "warning"}
 	case importjob.StatusRunning:
-		return ui.Badge{Label: "Importing", Kind: "info"}
+		return ui.Badge{Label: l.T(msgImportStatusImporting), Kind: "info"}
 	case importjob.StatusScanning:
-		return ui.Badge{Label: "Scanning", Kind: "info"}
+		return ui.Badge{Label: l.T(msgImportStatusScanning), Kind: "info"}
 	}
-	return ui.Badge{Label: "Scanned", Kind: "info"}
+	return ui.Badge{Label: l.T(msgImportStatusScanned), Kind: "info"}
 }
 
-func runSource(run importjob.Run) string {
+func runSource(l i18n.Localizer, run importjob.Run) string {
 	if run.Kind == importjob.KindWXR {
 		if run.File != "" {
-			return "File " + run.File
+			return l.T(msgImportSourceFile, i18n.A("name", run.File))
 		}
-		return "Export file"
+		return l.T(msgImportSourceExportFile)
 	}
 	return run.URL
 }
 
 func (a *Admin) renderImportSource(w http.ResponseWriter, r *http.Request, svc ImportService, status int, d importSourceData) {
-	d.Steps, d.MaxMB = importStepList(0), importjob.MaxWXRBytes>>20
+	l := a.requestLocalizer(r)
+	d.Steps, d.MaxMB = importStepList(l, 0), importjob.MaxWXRBytes>>20
 	if d.Kind == "" {
 		d.Kind = importjob.KindREST
 	}
 	if d.PasswordHelp == "" {
-		d.PasswordHelp = sourcePasswordHelp
+		d.PasswordHelp = l.T(msgImportPasswordHelp)
 	}
 	if runs, err := svc.Recent(r.Context(), 10); err == nil {
 		for _, run := range runs {
-			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(run), Started: fmtDateTime(run.Started.UTC()), Status: importRunBadge(&run)})
+			d.Recent = append(d.Recent, importRunRow{Href: a.runURL(run.ID), Source: runSource(l, run), Started: fmtDateTime(run.Started.UTC()), Status: importRunBadge(l, &run)})
 		}
-		d.Trend = importTrend(d.Recent, runs)
+		d.Trend = importTrend(l, d.Recent, runs)
 		if len(runs) > 0 && d.Failed == nil {
-			d.Waiting = a.waitingFor(runs[0]) // newest first
+			d.Waiting = a.waitingFor(l, runs[0]) // newest first
 		}
 	}
 	d.Kinds = []ui.RadioCardItem{
-		{Value: importjob.KindREST, Title: "From the site's address", Description: "Recommended. Includes menus, settings and, with an application password, drafts.", Checked: d.Kind == importjob.KindREST, Tag: &ui.Badge{Label: "Recommended", Kind: "info", Size: "sm"}},
-		{Value: importjob.KindWXR, Title: "From an export file", Description: "A file from Tools, Export, All content in WordPress.", Checked: d.Kind == importjob.KindWXR},
+		{Value: importjob.KindREST, Title: l.T(msgImportKindREST), Description: l.T(msgImportKindRESTDesc), Checked: d.Kind == importjob.KindREST, Tag: &ui.Badge{Label: l.T(msgImportRecommended), Kind: "info", Size: "sm"}},
+		{Value: importjob.KindWXR, Title: l.T(msgImportKindWXR), Description: l.T(msgImportKindWXRDesc), Checked: d.Kind == importjob.KindWXR},
 	}
-	v := a.NewView(w, r, "Import from WordPress")
+	v := a.NewView(w, r, l.T(msgImportTitle))
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/source", v)
@@ -387,7 +461,7 @@ func (a *Admin) handleImportSource(w http.ResponseWriter, r *http.Request) {
 	if from, err := uuid.Parse(r.URL.Query().Get("from")); err == nil {
 		if run, err := svc.Get(r.Context(), from); err == nil {
 			d.Kind, d.URL, d.User = run.Kind, run.URL, run.User
-			d.Resync, d.PasswordHelp = resyncNote(*run)
+			d.Resync, d.PasswordHelp = resyncNote(a.requestLocalizer(r), *run)
 		}
 	}
 	a.renderImportSource(w, r, svc, http.StatusOK, d)
@@ -398,9 +472,10 @@ func (a *Admin) handleImportBegin(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if err := parseImportUpload(w, r); err != nil {
-		msg := uploadErrorMessage(err)
-		a.renderImportSource(w, r, svc, http.StatusUnprocessableEntity, importSourceData{Errors: map[string]string{"wxr": msg}, Summary: []ui.FieldError{{ID: "wxr", Label: "Export file", Message: msg}}})
+		msg := uploadErrorMessage(l, err)
+		a.renderImportSource(w, r, svc, http.StatusUnprocessableEntity, importSourceData{Errors: map[string]string{"wxr": msg}, Summary: []ui.FieldError{{ID: "wxr", Label: fieldLabel(l, "wxr"), Message: msg}}})
 		return
 	}
 	src := importjob.Source{
@@ -418,13 +493,13 @@ func (a *Admin) handleImportBegin(w http.ResponseWriter, r *http.Request) {
 	if errors.As(err, &verr) {
 		// The password is never sent back to the browser.
 		d := importSourceData{Kind: src.Kind, URL: src.URL, User: src.User, Errors: map[string]string{verr.Field: verr.Message}}
-		d.Summary = []ui.FieldError{{ID: fieldID(verr.Field), Label: fieldLabel(verr.Field), Message: verr.Message}}
+		d.Summary = []ui.FieldError{{ID: fieldID(verr.Field), Label: fieldLabel(l, verr.Field), Message: verr.Message}}
 		a.renderImportSource(w, r, svc, http.StatusUnprocessableEntity, d)
 		return
 	}
 	if err != nil {
 		a.logger().Error("import: begin failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be started.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportBeginFail)
 		return
 	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
@@ -445,12 +520,12 @@ func parseImportUpload(w http.ResponseWriter, r *http.Request) error {
 }
 
 // uploadErrorMessage tells "too large" from "could not be read".
-func uploadErrorMessage(err error) string {
+func uploadErrorMessage(l i18n.Localizer, err error) string {
 	var tooBig *http.MaxBytesError
 	if errors.As(err, &tooBig) {
-		return "The file is larger than the limit. Export fewer content types, or import from the site's address instead."
+		return l.T(msgImportUploadTooLarge)
 	}
-	return "The upload could not be read. Check the connection and try again."
+	return l.T(msgImportUploadUnreadable)
 }
 
 func fieldID(f string) string {
@@ -460,22 +535,22 @@ func fieldID(f string) string {
 	return f
 }
 
-func fieldLabel(f string) string {
+func fieldLabel(l i18n.Localizer, f string) string {
 	switch f {
 	case "url":
-		return "Site address"
+		return l.T(msgImportFieldURL)
 	case "user":
-		return "Username"
+		return l.T(msgImportFieldUser)
 	case "password":
-		return "Application password"
+		return l.T(msgImportFieldPassword)
 	case "wxr":
-		return "Export file"
+		return l.T(msgImportFieldWXR)
 	case "seo_file":
-		return "Plugin settings file"
+		return l.T(msgImportFieldSEOFile)
 	case "redirects_file":
-		return "Redirects file"
+		return l.T(msgImportFieldRedirectsFile)
 	}
-	return "Source"
+	return l.T(msgImportFieldKind)
 }
 
 // ---- the run page: scanning, scan report, importing, report ----
@@ -532,15 +607,15 @@ func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) renderImportProgress(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
 	d := importProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Max: len(importjob.Phases), Value: run.PhaseIndex,
 		PollURL: a.runURL(run.ID) + "?poll=" + run.Status, CancelTo: a.runURL(run.ID) + "/cancel"}
-	d.Steps = importStepList(3)
+	d.Steps = importStepList(adminEnglish(), 3)
 	d.Title = "Importing your site"
 	if d.Scanning {
-		d.Steps = importStepList(1)
+		d.Steps = importStepList(adminEnglish(), 1)
 		d.Title = "Scanning the old site"
 		d.Max, d.Value = 1, 0
 	}
 	if run.Phase == importjob.PhaseRetryMedia {
-		d.Retry, d.Steps, d.Title = true, importStepList(4), "Retrying failed media"
+		d.Retry, d.Steps, d.Title = true, importStepList(adminEnglish(), 4), "Retrying failed media"
 	}
 	d.Phase = phaseLabels[run.Phase]
 	if d.Phase == "" {
@@ -703,7 +778,7 @@ func (a *Admin) renderImportScan(w http.ResponseWriter, r *http.Request, run *im
 		a.ErrorBack(w, r, http.StatusInternalServerError, "Scan report missing", "The scan finished without a report. Scan again.", a.adminPath+importBase, "Back to the import")
 		return
 	}
-	d := importScanData{Steps: importStepList(1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
+	d := importScanData{Steps: importStepList(adminEnglish(), 1), Run: run, Rep: rep, Existing: rep.SiteMode == wpimport.ModeExisting, Stats: scanStats(rep), Fidelity: scanFidelity(rep.Fidelity), FidelityPct: rep.Fidelity.Percent, FidelityText: scanFidelityText(rep.Fidelity), Counts: scanCounts(rep),
 		SEO: seoName(rep.SEOPlugin), SEOTitlesOnly: rep.SEOTitlesOnly, OptionsURL: a.runURL(run.ID) + "/options", FormSources: formSourceViews(rep.FormSources), OtherForms: otherFormPlugins(rep)}
 	switch {
 	case d.Existing:
@@ -925,7 +1000,7 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(adminEnglish(), 2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
 		FormSources: formSourceViews(rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
@@ -1014,7 +1089,7 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(err), optionFiles{})
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(adminEnglish(), err), optionFiles{})
 		return
 	}
 	valid := map[string]bool{"post": run.Report.Posts > 0, "page": run.Report.Pages > 0}
@@ -1275,7 +1350,7 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.SetFlash(w, r, "error", uploadErrorMessage(err))
+		a.SetFlash(w, r, "error", uploadErrorMessage(adminEnglish(), err))
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
@@ -1544,7 +1619,7 @@ func sitePath(p string) string {
 }
 
 func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
-	d := importReportData{Steps: importStepList(4), Run: run, Res: run.Result, Badge: importRunBadge(run),
+	d := importReportData{Steps: importStepList(adminEnglish(), 4), Run: run, Res: run.Result, Badge: importRunBadge(adminEnglish(), run),
 		ResyncURL: a.adminPath + importBase + "?from=" + run.ID.String(), ResumeTo: a.runURL(run.ID) + "/resume"}
 	d.Failed = run.Status != importjob.StatusCompleted
 	d.Resumable = d.Failed

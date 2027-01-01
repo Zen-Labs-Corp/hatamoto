@@ -1,34 +1,34 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import from WordPress" "Description" "Copy your WordPress site here and keep every old address working. Nothing is written until you have seen the scan report." "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.import.title") "Description" (tr $ "admin.import.source_desc") "CSRF" $.CSRF "V" $}}
+{{template "hm/steps" (dict "Items" .Steps "Label" (tr $ "admin.import.steps_label"))}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 {{with .Failed}}{{template "hm/callout-start" (dict "Kind" "danger" "Title" .Title "ID" "import-scan-failed")}}{{with .Error}}<p>{{.}}</p>{{end}}<p>{{.Hint}}</p>{{template "hm/callout-end"}}
 {{end}}{{with .Waiting}}{{template "hm/callout-start" (dict "Kind" "info" "Title" .Title "ID" "import-waiting")}}<p>{{.Text}}</p>{{template "hm/button" dict "Label" .Label "Href" .Href "Variant" "secondary" "Size" "sm"}}{{template "hm/callout-end"}}
 {{end}}{{with .Resync}}{{template "hm/callout-start" (dict "Kind" "info" "Title" .Title "ID" "import-resync")}}<p>{{.Text}}</p>{{template "hm/callout-end"}}
 {{end}}<form method="post" action="{{adminPath}}/settings/import/wordpress" enctype="multipart/form-data" class="hm-stack">
 {{template "hm/csrf" $}}
 <div class="hm-import__source hm-stack">
-{{template "hm/radiocard" (dict "Legend" "Where is the site?" "Name" "kind" "Cols" 2 "Items" .Kinds)}}
-{{template "hm/card-start" dict "Title" "From the site's address" "ID" "rest" "Heading" "h2"}}
+{{template "hm/radiocard" (dict "Legend" (tr $ "admin.import.kind_legend") "Name" "kind" "Cols" 2 "Items" .Kinds)}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.kind_rest") "ID" "rest" "Heading" "h2"}}
 <div class="hm-stack">
-{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .URL "Placeholder" "https://old-site.example.com" "Help" "The address visitors use today." "Error" (index .Errors "url") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "user" "Name" "user" "Label" "WordPress username" "Value" .User "Help" "Optional. With an application password the scan also sees drafts and private posts." "Error" (index .Errors "user") "Attrs" (attrmap "autocomplete" "off")}}
-{{template "hm/field" dict "ID" "password" "Name" "password" "Label" "Application password" "Type" "password" "Help" .PasswordHelp "Error" (index .Errors "password") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "url" "Name" "url" "Label" (tr $ "admin.import.field_url") "Type" "url" "Value" .URL "Placeholder" "https://old-site.example.com" "Help" (tr $ "admin.import.url_help") "Error" (index .Errors "url") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "user" "Name" "user" "Label" (tr $ "admin.import.user_label") "Value" .User "Help" (tr $ "admin.import.user_help") "Error" (index .Errors "user") "Attrs" (attrmap "autocomplete" "off")}}
+{{template "hm/field" dict "ID" "password" "Name" "password" "Label" (tr $ "admin.import.field_password") "Type" "password" "Help" .PasswordHelp "Error" (index .Errors "password") "Attrs" (attrmap "autocomplete" "off")}}
 </div>
-{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the site" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
-{{template "hm/card-start" dict "Title" "From an export file" "ID" "wxr-card" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "wxr" "Name" "wxr" "Label" "Export file (.xml)" "Type" "file" "Help" (printf "Up to %d MB. Images are downloaded from the addresses inside the file, so the old site must still be online." .MaxMB) "Error" (index .Errors "wxr") "Attrs" (attrmap "accept" ".xml,text/xml,application/xml")}}
-{{template "hm/card-foot"}}{{template "hm/button" dict "Label" "Scan the site" "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.scan_site") "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.kind_wxr") "ID" "wxr-card" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "wxr" "Name" "wxr" "Label" (tr $ "admin.import.wxr_label") "Type" "file" "Help" (tr $ "admin.import.wxr_help" "mb" .MaxMB) "Error" (index .Errors "wxr") "Attrs" (attrmap "accept" ".xml,text/xml,application/xml")}}
+{{template "hm/card-foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.scan_site") "Variant" "primary" "Type" "submit"}}{{template "hm/card-foot-end"}}
 </div>
 </form>
-<p class="hm-muted"><a href="{{adminPath}}/settings/import/csv">Import a CSV file instead</a></p>
-{{template "hm/card-start" dict "Title" "Moving from another platform?" "ID" "platforms" "Heading" "h2"}}
-<p>Import an export zip, a JSON content export or an RSS or Atom feed.</p>
-{{template "hm/button" dict "Label" "Import from another platform" "Variant" "secondary" "Href" (adminPath "settings" "import" "platforms")}}
+<p class="hm-muted"><a href="{{adminPath}}/settings/import/csv">{{tr $ "admin.import.csv_instead"}}</a></p>
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.platforms_title") "ID" "platforms" "Heading" "h2"}}
+<p>{{tr $ "admin.import.platforms_body"}}</p>
+{{template "hm/button" dict "Label" (tr $ "admin.import.platforms_button") "Variant" "secondary" "Href" (adminPath "settings" "import" "platforms")}}
 {{template "hm/card-end"}}
-{{if .Recent}}{{template "hm/card-start" dict "Title" "Earlier imports" "ID" "runs" "Heading" "h2"}}{{template "hm/tracker" .Trend}}
-<div class="hm-table__scroll" role="region" aria-label="Earlier imports" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Earlier imports</caption>
-<thead><tr><th scope="col">Source</th><th scope="col">Started</th><th scope="col">State</th></tr></thead>
-<tbody>{{range .Recent}}<tr><th scope="row" class="hm-table__rowhead"><a href="{{.Href}}">{{.Source}}</a></th><td data-label="Started">{{.Started}}</td><td data-label="State">{{template "hm/badge" .Status}}</td></tr>
+{{if .Recent}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.earlier_imports") "ID" "runs" "Heading" "h2"}}{{template "hm/tracker" .Trend}}
+<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.earlier_imports"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.earlier_imports"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_source"}}</th><th scope="col">{{tr $ "admin.import.col_started"}}</th><th scope="col">{{tr $ "admin.import.col_state"}}</th></tr></thead>
+<tbody>{{range .Recent}}<tr><th scope="row" class="hm-table__rowhead"><a href="{{.Href}}">{{.Source}}</a></th><td data-label="{{tr $ "admin.import.col_started"}}">{{.Started}}</td><td data-label="{{tr $ "admin.import.col_state"}}">{{template "hm/badge" .Status}}</td></tr>
 {{end}}</tbody></table></div>{{template "hm/card-end"}}{{end}}
 {{end}}{{end}}
