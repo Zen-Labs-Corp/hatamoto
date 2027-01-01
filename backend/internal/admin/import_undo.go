@@ -2,7 +2,6 @@ package admin
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -35,6 +34,26 @@ var (
 	msgImportUndoBroken = i18n.AM("admin.import.undo_broken", "Undo is not available: this import could not record everything it changed.")
 	msgImportUndoDone   = i18n.AM("admin.import.undo_done", "Undone")
 	msgImportUndoDoneOn = i18n.AM("admin.import.undo_done_on", "Undone on {date}")
+
+	msgImportUndoKindEntity        = i18n.AM("admin.import.undo_kind_entity", "Pages and posts")
+	msgImportUndoKindMedia         = i18n.AM("admin.import.undo_kind_media", "Media files")
+	msgImportUndoKindTerm          = i18n.AM("admin.import.undo_kind_term", "Categories and tags")
+	msgImportUndoKindMenu          = i18n.AM("admin.import.undo_kind_menu", "Menus")
+	msgImportUndoKindRedirect      = i18n.AM("admin.import.undo_kind_redirect", "Redirects")
+	msgImportUndoKindSiteSetting   = i18n.AM("admin.import.undo_kind_site_setting", "Site settings")
+	msgImportUndoKindThemeSettings = i18n.AM("admin.import.undo_kind_theme_settings", "Theme settings")
+	msgImportUndoKindThemeActive   = i18n.AM("admin.import.undo_kind_theme_active", "Active theme")
+	msgImportUndoKeep              = i18n.AM("admin.import.undo_keep", "Keep my edit")
+	msgImportUndoIt                = i18n.AM("admin.import.undo_it", "Undo it")
+	msgImportUndoStatDelete        = i18n.AM("admin.import.undo_stat_delete", "To delete")
+	msgImportUndoStatRestore       = i18n.AM("admin.import.undo_stat_restore", "To restore")
+	msgImportUndoStatEdited        = i18n.AM("admin.import.undo_stat_edited", "Edited since")
+	msgImportUndoBlocked           = i18n.AM("admin.import.undo_blocked", "Cannot be undone")
+	msgImportUndoLocationsTitle    = i18n.AM("admin.import.undo_locations_title", "Menu locations given back")
+	// The location and the menu are strconv.Quote'd, as %q printed them.
+	msgImportUndoLocation = i18n.AM("admin.import.undo_location", "The {location} menu location goes back to the menu {menu}.")
+	msgImportUndoStays    = i18n.AM("admin.import.undo_stays", "Items the import found already on the site stay as they are ({n}).")
+	msgImportUndoTitle    = i18n.AM("admin.import.undo_title", "Undo import")
 )
 
 // importUndoCard is the Undo card of the job page.
@@ -75,10 +94,19 @@ func (a *Admin) undoCard(l i18n.Localizer, run *importjob.Run) importUndoCard {
 	return c
 }
 
-// undoKindLabel names a ledger kind for the page.
+// undoKindLabel names a ledger kind for the page (catalog ids).
 var undoKindLabel = map[string]string{
-	"entity": "Pages and posts", "media": "Media files", "term": "Categories and tags", "menu": "Menus",
-	"redirect": "Redirects", "site_setting": "Site settings", "theme_settings": "Theme settings", "theme_active": "Active theme",
+	"entity": msgImportUndoKindEntity, "media": msgImportUndoKindMedia, "term": msgImportUndoKindTerm, "menu": msgImportUndoKindMenu,
+	"redirect": msgImportUndoKindRedirect, "site_setting": msgImportUndoKindSiteSetting, "theme_settings": msgImportUndoKindThemeSettings,
+	"theme_active": msgImportUndoKindThemeActive,
+}
+
+// undoKind is the name of ledger kind k in l; "" for a kind it does not know.
+func undoKind(l i18n.Localizer, k string) string {
+	if id := undoKindLabel[k]; id != "" {
+		return l.T(id)
+	}
+	return ""
 }
 
 // undoKindOrder is the order the kinds are listed in.
@@ -175,19 +203,20 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	d := importUndoData{Run: run, Plan: plan, Post: a.runURL(run.ID) + "/undo", Back: a.runURL(run.ID), Finish: plan.State == undoPartial}
 	var del, restore, ask, blocked int
 	for _, k := range undoKindOrder {
 		c := plan.Counts[k]
 		del, restore = del+c[importundo.Delete], restore+c[importundo.Restore]
 		if c[importundo.Delete] > 0 || c[importundo.Restore] > 0 {
-			d.Counts = append(d.Counts, undoCountRow{Kind: undoKindLabel[k], Delete: c[importundo.Delete], Restore: c[importundo.Restore]})
+			d.Counts = append(d.Counts, undoCountRow{Kind: undoKind(l, k), Delete: c[importundo.Delete], Restore: c[importundo.Restore]})
 		}
 	}
 	stays := 0
 	for i, row := range plan.Rows {
 		if loc := row.TakenLocation(); loc != "" && row.Do == importundo.Restore {
-			d.Locations = append(d.Locations, fmt.Sprintf("The %q menu location goes back to the menu %q.", loc, row.Label))
+			d.Locations = append(d.Locations, l.T(msgImportUndoLocation, i18n.A("location", strconv.Quote(loc)), i18n.A("menu", strconv.Quote(row.Label))))
 		}
 		switch row.Do {
 		case importundo.Ask:
@@ -195,25 +224,25 @@ func (a *Admin) handleImportUndoForm(w http.ResponseWriter, r *http.Request) {
 			if row.Reason == undoEditedReason {
 				row.Reason = "" // the card says it once; only other reasons are shown per row
 			}
-			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason, ID: undoField(i),
-				Options: []ui.Option{{Value: "", Label: "Keep my edit", Selected: true}, {Value: row.Key(), Label: "Undo it"}}})
+			d.Ask = append(d.Ask, undoAsk{Label: row.Label, Kind: undoKind(l, row.Kind), Reason: row.Reason, ID: undoField(i),
+				Options: []ui.Option{{Value: "", Label: l.T(msgImportUndoKeep), Selected: true}, {Value: row.Key(), Label: l.T(msgImportUndoIt)}}})
 		case importundo.Blocked:
 			blocked++
-			d.Blocked = append(d.Blocked, undoBlocked{Label: row.Label, Kind: undoKindLabel[row.Kind], Reason: row.Reason})
+			d.Blocked = append(d.Blocked, undoBlocked{Label: row.Label, Kind: undoKind(l, row.Kind), Reason: row.Reason})
 		case importundo.Stays:
 			stays++
 		}
 	}
-	d.Stats = []ui.Stat{{Label: "To delete", Value: fmtNum(int64(del))}, {Label: "To restore", Value: fmtNum(int64(restore))},
-		{Label: "Edited since", Value: fmtNum(int64(ask))}, {Label: "Cannot be undone", Value: fmtNum(int64(blocked))}}
-	d.LocationsTitle = "Menu locations given back"
+	d.Stats = []ui.Stat{{Label: l.T(msgImportUndoStatDelete), Value: fmtNum(int64(del))}, {Label: l.T(msgImportUndoStatRestore), Value: fmtNum(int64(restore))},
+		{Label: l.T(msgImportUndoStatEdited), Value: fmtNum(int64(ask))}, {Label: l.T(msgImportUndoBlocked), Value: fmtNum(int64(blocked))}}
+	d.LocationsTitle = l.T(msgImportUndoLocationsTitle)
 	d.NotUndone = plan.NotUndone
 	if stays > 0 {
-		d.NotUndone = append(slices.Clone(d.NotUndone), "Items the import found already on the site stay as they are ("+strconv.Itoa(stays)+").")
+		d.NotUndone = append(slices.Clone(d.NotUndone), l.T(msgImportUndoStays, i18n.A("n", strconv.Itoa(stays))))
 	}
-	title := "Undo import"
+	title := l.T(msgImportUndoTitle)
 	if d.Finish {
-		title = "Finish undo"
+		title = l.T(msgImportUndoFinish)
 	}
 	v := a.NewView(w, r, title)
 	v.Width = "narrow"

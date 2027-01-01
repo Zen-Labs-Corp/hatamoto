@@ -8358,6 +8358,10 @@
       "text": "The WordPress import is not available on this server."
     },
     {
+      "id": "admin.import.undo_blocked",
+      "text": "Cannot be undone"
+    },
+    {
       "id": "admin.import.undo_broken",
       "text": "Undo is not available: this import could not record everything it changed."
     },
@@ -8378,12 +8382,80 @@
       "text": "Finish undo"
     },
     {
+      "id": "admin.import.undo_it",
+      "text": "Undo it"
+    },
+    {
+      "id": "admin.import.undo_keep",
+      "text": "Keep my edit"
+    },
+    {
+      "id": "admin.import.undo_kind_entity",
+      "text": "Pages and posts"
+    },
+    {
+      "id": "admin.import.undo_kind_media",
+      "text": "Media files"
+    },
+    {
+      "id": "admin.import.undo_kind_menu",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.undo_kind_redirect",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.undo_kind_site_setting",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.import.undo_kind_term",
+      "text": "Categories and tags"
+    },
+    {
+      "id": "admin.import.undo_kind_theme_active",
+      "text": "Active theme"
+    },
+    {
+      "id": "admin.import.undo_kind_theme_settings",
+      "text": "Theme settings"
+    },
+    {
+      "id": "admin.import.undo_location",
+      "text": "The {location} menu location goes back to the menu {menu}."
+    },
+    {
+      "id": "admin.import.undo_locations_title",
+      "text": "Menu locations given back"
+    },
+    {
       "id": "admin.import.undo_none",
       "text": "This import ran before undo was available."
     },
     {
+      "id": "admin.import.undo_stat_delete",
+      "text": "To delete"
+    },
+    {
+      "id": "admin.import.undo_stat_edited",
+      "text": "Edited since"
+    },
+    {
+      "id": "admin.import.undo_stat_restore",
+      "text": "To restore"
+    },
+    {
+      "id": "admin.import.undo_stays",
+      "text": "Items the import found already on the site stay as they are ({n})."
+    },
+    {
       "id": "admin.import.undo_this",
       "text": "Undo this import"
+    },
+    {
+      "id": "admin.import.undo_title",
+      "text": "Undo import"
     },
     {
       "id": "admin.import.untitled",
