@@ -67,14 +67,6 @@ func (s *Server) summary(ctx context.Context, e *entity.Entity, withURL bool) en
 	return sum
 }
 
-func (s *Server) schemaIDBySlug(ctx context.Context, slug string) (uuid.UUID, error) {
-	sc, err := s.d.Entities.GetSchemaBySlug(ctx, slug)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return sc.ID, nil
-}
-
 // object is a JSON object argument. A map (not RawMessage) so the generated
 // input schema says "object".
 type object = map[string]any
@@ -102,12 +94,14 @@ func (s *Server) registerContent() {
 	register(s, toolSpec{name: "entities_list", description: "List entities (pages, posts, ...), newest first, drafts included.", scope: readScope, action: authz.ActionEntityRead, idempotent: true},
 		func(ctx context.Context, _ *hmauth.APIKey, in listIn) (any, error) {
 			f := &entity.ListEntitiesFilter{Search: in.Search}
+			var filterSchemaSlug string
 			if in.Schema != "" {
-				id, err := s.schemaIDBySlug(ctx, in.Schema)
+				sc, err := s.d.Entities.GetSchemaBySlug(ctx, in.Schema)
 				if err != nil {
 					return nil, err
 				}
-				f.SchemaID = &id
+				f.SchemaID = &sc.ID
+				filterSchemaSlug = sc.Slug
 			}
 			if in.Status != "" {
 				st, err := entity.ParseStatus(in.Status)
@@ -120,9 +114,33 @@ func (s *Server) registerContent() {
 			if err != nil {
 				return nil, err
 			}
+			var schemaByID map[uuid.UUID]string
+			if filterSchemaSlug == "" {
+				for _, e := range res.Items {
+					if e.Schema == nil && e.SchemaID != uuid.Nil {
+						schemas, err := s.d.Entities.ListSchemas(ctx)
+						if err != nil {
+							return nil, err
+						}
+						schemaByID = make(map[uuid.UUID]string, len(schemas))
+						for _, sc := range schemas {
+							schemaByID[sc.ID] = sc.Slug
+						}
+						break
+					}
+				}
+			}
 			items := make([]entitySummary, len(res.Items))
 			for i, e := range res.Items {
-				items[i] = s.summary(ctx, e, false)
+				sum := s.summary(ctx, e, false)
+				if sum.Schema == "" {
+					if filterSchemaSlug != "" {
+						sum.Schema = filterSchemaSlug
+					} else {
+						sum.Schema = schemaByID[e.SchemaID]
+					}
+				}
+				items[i] = sum
 			}
 			return object{"items": items, "total": res.Total, "page": res.Page, "total_pages": res.TotalPages}, nil
 		})
