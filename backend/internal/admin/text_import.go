@@ -293,4 +293,17 @@ var (
 	_ = i18n.AM("admin.import.platform_progress_desc", "This runs in the background: you can leave this page and come back to it from Import from another platform.")
 	_ = i18n.AM("admin.import.platform_reading_title", "Reading the file")
 	_ = i18n.AM("admin.import.platform_scan_now", "Now: {phase}. A large export can take several minutes.")
+
+	// The platform report (platform-report.html).
+	_ = i18n.AM("admin.import.platform_your_export", "Your export: {file}")
+	_ = i18n.AM("admin.import.platform_images_title", "Images that could not be copied")
+	_ = i18n.AM("admin.import.platform_images_body", "The original address stays in the text of these posts.")
+	_ = i18n.AM("admin.import.platform_images_caption", "Images that could not be copied, with the reason")
+	_ = i18n.AM("admin.import.platform_col_original", "Original address")
+	_ = i18n.AM("admin.import.platform_audio_title", "Audio kept at its address")
+	_ = i18n.AM("admin.import.platform_audio_body", "The original address stays on the entries that use these files.")
+	_ = i18n.AM("admin.import.platform_audio_caption", "Audio files kept at their address, with the reason")
+	_ = i18n.AM("admin.import.platform_check_not_run", "The check did not run.")
+	_ = i18n.AM("admin.import.platform_check_not_run_failed", "The check did not run: the import did not finish.")
+	_ = i18n.AM("admin.import.platform_download_report", "Download report")
 )

@@ -8040,12 +8040,40 @@
       "text": "addresses forward to their new pages and archives by their WordPress id. The URL audit checks them."
     },
     {
+      "id": "admin.import.platform_audio_body",
+      "text": "The original address stays on the entries that use these files."
+    },
+    {
+      "id": "admin.import.platform_audio_caption",
+      "text": "Audio files kept at their address, with the reason"
+    },
+    {
+      "id": "admin.import.platform_audio_title",
+      "text": "Audio kept at its address"
+    },
+    {
+      "id": "admin.import.platform_check_not_run",
+      "text": "The check did not run."
+    },
+    {
+      "id": "admin.import.platform_check_not_run_failed",
+      "text": "The check did not run: the import did not finish."
+    },
+    {
       "id": "admin.import.platform_choose",
       "text": "Choose the export file or enter a feed address."
     },
     {
+      "id": "admin.import.platform_col_original",
+      "text": "Original address"
+    },
+    {
       "id": "admin.import.platform_crumb",
       "text": "Other platforms"
+    },
+    {
+      "id": "admin.import.platform_download_report",
+      "text": "Download report"
     },
     {
       "id": "admin.import.platform_export_card",
@@ -8086,6 +8114,18 @@
     {
       "id": "admin.import.platform_feed_too_large",
       "text": "The feed is larger than {mb} MB."
+    },
+    {
+      "id": "admin.import.platform_images_body",
+      "text": "The original address stays in the text of these posts."
+    },
+    {
+      "id": "admin.import.platform_images_caption",
+      "text": "Images that could not be copied, with the reason"
+    },
+    {
+      "id": "admin.import.platform_images_title",
+      "text": "Images that could not be copied"
     },
     {
       "id": "admin.import.platform_not_both",
@@ -8242,6 +8282,10 @@
     {
       "id": "admin.import.platform_url_check",
       "text": "URL check"
+    },
+    {
+      "id": "admin.import.platform_your_export",
+      "text": "Your export: {file}"
     },
     {
       "id": "admin.import.platforms_body",
