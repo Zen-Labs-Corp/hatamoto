@@ -46,6 +46,19 @@ var (
 	msgImportPlatformRunLabel           = i18n.AM("admin.import.platform_run_label", "{source}, {file}")
 	msgImportPlatformSourceNotFoundBody = i18n.AM("admin.import.platform_source_not_found_body", "There is no import from that source.")
 	msgImportPlatformReportFail         = i18n.AM("admin.import.platform_report_fail", "The report could not be created.")
+
+	msgImportPlatformFeedAddress     = i18n.AM("admin.import.platform_feed_address", "Feed address")
+	msgImportPlatformNotBoth         = i18n.AM("admin.import.platform_not_both", "Give a file or a feed address, not both.")
+	msgImportPlatformChoose          = i18n.AM("admin.import.platform_choose", "Choose the export file or enter a feed address.")
+	msgImportPlatformTooLarge        = i18n.AM("admin.import.platform_too_large", "The file is larger than the limit.")
+	msgImportPlatformUnknownFile     = i18n.AM("admin.import.platform_unknown_file", "This file is not a content export we can read. Upload the export zip, the JSON content export, or an RSS or Atom feed.")
+	msgImportPlatformFeedScheme      = i18n.AM("admin.import.platform_feed_scheme", "Enter the feed address starting with http:// or https://.")
+	msgImportPlatformFeedTooLarge    = i18n.AM("admin.import.platform_feed_too_large", "The feed is larger than {mb} MB.")
+	msgImportPlatformFeedPrivate     = i18n.AM("admin.import.platform_feed_private", "That address points to a private or internal network, which is not allowed.")
+	msgImportPlatformFeedFetchFail   = i18n.AM("admin.import.platform_feed_fetch_fail", "The feed could not be fetched.")
+	msgImportPlatformFeedNotFeed     = i18n.AM("admin.import.platform_feed_not_feed", "That address did not return an RSS or Atom feed.")
+	msgImportPlatformResumeOtherKind = i18n.AM("admin.import.platform_resume_other_kind", "This is not the same kind of file as the first upload. Upload the same export again.")
+	msgImportPlatformResumeAgain     = i18n.AM("admin.import.platform_resume_again", "Upload the same export file again.")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -106,8 +119,6 @@ const platformRunsShown = 20
 const platformAccept = ".zip,.json,.xml,.rss,.atom,application/zip,application/json,application/xml,application/rss+xml,application/atom+xml"
 
 var platformExts = map[string]bool{".zip": true, ".json": true, ".xml": true, ".rss": true, ".atom": true}
-
-const platformUnknownFile = "This file is not a content export we can read. Upload the export zip, the JSON content export, or an RSS or Atom feed."
 
 func (a *Admin) mountImportPlatforms(owner *httpx.Group) {
 	owner.HandleFunc("GET "+platformUploadPath, a.handlePlatformSource)
@@ -209,13 +220,13 @@ func (a *Admin) handlePlatformSource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) platformFieldError(w http.ResponseWriter, r *http.Request, svc ImportService, msg string) {
-	a.platformFieldErrorOn(w, r, svc, "export", "Export file", msg)
+	a.platformFieldErrorOn(w, r, svc, "export", msgImportFieldWXR, msg)
 }
 
 // platformFieldErrorOn refuses the source form on one of its two inputs.
-func (a *Admin) platformFieldErrorOn(w http.ResponseWriter, r *http.Request, svc ImportService, id, label, msg string) {
+func (a *Admin) platformFieldErrorOn(w http.ResponseWriter, r *http.Request, svc ImportService, id, labelID, msg string) {
 	a.renderPlatformSource(w, r, svc, http.StatusUnprocessableEntity, platformSourceData{Errors: map[string]string{id: msg},
-		Summary: []ui.FieldError{{ID: id, Label: label, Message: msg}}})
+		Summary: []ui.FieldError{{ID: id, Label: a.T(r, labelID), Message: msg}}})
 }
 
 // fetchFeed downloads a feed address the owner typed; private hosts are refused.
@@ -231,8 +242,9 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if err := parseImportUpload(w, r); err != nil {
-		a.platformFieldError(w, r, svc, uploadErrorMessage(adminEnglish(), err))
+		a.platformFieldError(w, r, svc, uploadErrorMessage(l, err))
 		return
 	}
 	f, hdr, err := r.FormFile("export")
@@ -240,10 +252,10 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil && addr != "":
 		f.Close()
-		a.platformFieldErrorOn(w, r, svc, "feed_url", "Feed address", "Give a file or a feed address, not both.")
+		a.platformFieldErrorOn(w, r, svc, "feed_url", msgImportPlatformFeedAddress, l.T(msgImportPlatformNotBoth))
 		return
 	case err != nil && addr == "":
-		a.platformFieldError(w, r, svc, "Choose the export file or enter a feed address.")
+		a.platformFieldError(w, r, svc, l.T(msgImportPlatformChoose))
 		return
 	case err != nil:
 		a.beginFromFeedAddress(w, r, svc, addr)
@@ -256,18 +268,18 @@ func (a *Admin) handlePlatformBegin(w http.ResponseWriter, r *http.Request) {
 		a.platformFieldError(w, r, svc, a.memberFileText())
 		return
 	case errors.Is(err, platformimport.ErrTooLarge):
-		a.platformFieldError(w, r, svc, "The file is larger than the limit.")
+		a.platformFieldError(w, r, svc, l.T(msgImportPlatformTooLarge))
 		return
 	case err != nil:
-		a.platformFieldError(w, r, svc, platformUnknownFile)
+		a.platformFieldError(w, r, svc, l.T(msgImportPlatformUnknownFile))
 		return
 	}
 	if !platformExts[strings.ToLower(path.Ext(hdr.Filename))] {
-		a.platformFieldError(w, r, svc, platformUnknownFile)
+		a.platformFieldError(w, r, svc, l.T(msgImportPlatformUnknownFile))
 		return
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		a.platformFieldError(w, r, svc, uploadErrorMessage(adminEnglish(), err))
+		a.platformFieldError(w, r, svc, uploadErrorMessage(l, err))
 		return
 	}
 	a.beginPlatformRun(w, r, svc, detected, f, hdr.Filename)
@@ -278,10 +290,11 @@ const feedWriteWindow = 90 * time.Second
 
 // beginFromFeedAddress fetches the feed at addr and starts a feed run on it.
 func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc ImportService, addr string) {
-	fail := func(msg string) { a.platformFieldErrorOn(w, r, svc, "feed_url", "Feed address", msg) }
+	l := a.requestLocalizer(r)
+	fail := func(msg string) { a.platformFieldErrorOn(w, r, svc, "feed_url", msgImportPlatformFeedAddress, msg) }
 	u, perr := url.Parse(addr)
 	if perr != nil || safefetch.CheckScheme(u) != nil || u.Host == "" {
-		fail("Enter the feed address starting with http:// or https://.")
+		fail(l.T(msgImportPlatformFeedScheme))
 		return
 	}
 	// The fetch may take up to a minute; keep the response writable after it.
@@ -289,15 +302,15 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 	tmp, err := a.fetchFeed(r.Context(), addr)
 	if err != nil {
 		if errors.Is(err, platformimport.ErrTooLarge) {
-			fail(fmt.Sprintf("The feed is larger than %d MB.", platformimport.MaxFeedBytes>>20))
+			fail(l.T(msgImportPlatformFeedTooLarge, i18n.A("mb", strconv.Itoa(platformimport.MaxFeedBytes>>20))))
 			return
 		}
 		a.logger().Info("import: feed fetch failed", "err", oneLine(err.Error()))
 		if errors.Is(err, safefetch.ErrBlocked) {
-			fail("That address points to a private or internal network, which is not allowed.")
+			fail(l.T(msgImportPlatformFeedPrivate))
 			return
 		}
-		fail("The feed could not be fetched.")
+		fail(l.T(msgImportPlatformFeedFetchFail))
 		return
 	}
 	defer os.Remove(tmp)
@@ -316,11 +329,11 @@ func (a *Admin) beginFromFeedAddress(w http.ResponseWriter, r *http.Request, svc
 	}
 	name := u.Hostname() + ".xml"
 	if detected, err := platformimport.Detect(f, info.Size(), name); err != nil || detected != platformimport.SourceFeed {
-		fail("That address did not return an RSS or Atom feed.")
+		fail(l.T(msgImportPlatformFeedNotFeed))
 		return
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		fail(uploadErrorMessage(adminEnglish(), err))
+		fail(uploadErrorMessage(l, err))
 		return
 	}
 	a.beginPlatformRun(w, r, svc, platformimport.SourceFeed, f, name)
@@ -944,8 +957,9 @@ func (a *Admin) handlePlatformResume(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(adminEnglish(), err))
+		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(l, err))
 		return
 	}
 	var cred *importjob.Source
@@ -957,16 +971,16 @@ func (a *Admin) handlePlatformResume(w http.ResponseWriter, r *http.Request) {
 			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, a.memberFileText())
 			return
 		case derr != nil || detected != run.Source:
-			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, "This is not the same kind of file as the first upload. Upload the same export again.")
+			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, l.T(msgImportPlatformResumeOtherKind))
 			return
 		}
 		if _, err := f.Seek(0, io.SeekStart); err != nil {
-			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(adminEnglish(), err))
+			a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, uploadErrorMessage(l, err))
 			return
 		}
 		cred = &importjob.Source{Platform: run.Source, WXR: f, WXRName: hdr.Filename}
 	} else if run.NeedsCredentials {
-		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, "Upload the same export file again.")
+		a.renderPlatformReport(w, r, http.StatusUnprocessableEntity, run, l.T(msgImportPlatformResumeAgain))
 		return
 	}
 	err := svc.Resume(r.Context(), run.ID, importActor(r), r.Host, cred)
