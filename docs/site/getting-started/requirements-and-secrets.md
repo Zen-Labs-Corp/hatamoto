@@ -25,7 +25,7 @@ This page lists what the server needs, the release files you download, the one s
 
 | Need | Detail |
 |---|---|
-| Postgres | Version 16 is what Hatamoto is built and tested against. An empty database and a role that owns it. |
+| Postgres | Version 16, 17 or 18. CI tests 16 and 18, and the Docker image is built for 16. An empty database and a role that owns it. |
 | `DATABASE_URL` | The only required variable. A standard Postgres connection string. |
 | A server secret | At least 32 characters. Generated for you unless you provide one. |
 | A writable directory | `./data/secrets` for the generated secret (or `HATAMOTO_SECRETS_DIR`), `./uploads` for media (or `MEDIA_UPLOAD_DIR`), and `$HATAMOTO_DATA` (default `./data`) when run under `supervise`. Relative paths start from the directory you start the program in. |
