@@ -6763,6 +6763,10 @@
       "text": "Choose what to import"
     },
     {
+      "id": "admin.import.col_column",
+      "text": "Column"
+    },
+    {
       "id": "admin.import.col_from",
       "text": "From"
     },
@@ -6943,6 +6947,14 @@
       "text": "Back to the mapping"
     },
     {
+      "id": "admin.import.csv_cell_empty",
+      "text": "(empty)"
+    },
+    {
+      "id": "admin.import.csv_check",
+      "text": "Check the file"
+    },
+    {
       "id": "admin.import.csv_check_fail",
       "text": "The file could not be checked"
     },
@@ -6955,8 +6967,28 @@
       "text": "Choose the content type the rows become."
     },
     {
+      "id": "admin.import.csv_col_first_rows",
+      "text": "First rows"
+    },
+    {
+      "id": "admin.import.csv_col_maps_to",
+      "text": "Maps to"
+    },
+    {
       "id": "admin.import.csv_columns",
       "text": "Columns"
+    },
+    {
+      "id": "admin.import.csv_columns_caption",
+      "text": "Columns of the file with the first rows, and what each column is mapped to"
+    },
+    {
+      "id": "admin.import.csv_columns_desc",
+      "text": "Map one column to Key (it identifies the row, so a second import updates instead of adding; id:... keys from an export update that entry) and one to Name."
+    },
+    {
+      "id": "admin.import.csv_columns_label",
+      "text": "Columns of the file"
     },
     {
       "id": "admin.import.csv_crumb",
@@ -6975,6 +7007,14 @@
       "text": "CSV file"
     },
     {
+      "id": "admin.import.csv_file_card",
+      "text": "The file"
+    },
+    {
+      "id": "admin.import.csv_file_help",
+      "text": "Up to {mb} MiB and {rows} rows. The first row names the columns. A file exported from Content works as it is."
+    },
+    {
       "id": "admin.import.csv_have_errors",
       "text": "{n} have errors",
       "plural": {
@@ -6988,6 +7028,14 @@
     {
       "id": "admin.import.csv_load_fail",
       "text": "The upload could not be loaded."
+    },
+    {
+      "id": "admin.import.csv_map_column",
+      "text": "Map {column} to"
+    },
+    {
+      "id": "admin.import.csv_map_desc",
+      "text": "{type} from {file}, {rows} rows. Say what each column means."
     },
     {
       "id": "admin.import.csv_map_title",
@@ -7013,6 +7061,18 @@
       }
     },
     {
+      "id": "admin.import.csv_status_help",
+      "text": "New rows are drafts unless the file says otherwise. A row that is already stored keeps its status. A draft is not visible on the site."
+    },
+    {
+      "id": "admin.import.csv_status_label",
+      "text": "Status of new rows without a Status value"
+    },
+    {
+      "id": "admin.import.csv_status_title",
+      "text": "Status"
+    },
+    {
       "id": "admin.import.csv_step_dry_run",
       "text": "Dry run"
     },
@@ -7023,6 +7083,10 @@
     {
       "id": "admin.import.csv_step_upload",
       "text": "Upload"
+    },
+    {
+      "id": "admin.import.csv_steps_label",
+      "text": "CSV import progress"
     },
     {
       "id": "admin.import.csv_stopped",
@@ -7069,6 +7133,10 @@
       "text": "Content type"
     },
     {
+      "id": "admin.import.csv_type_help",
+      "text": "Every row becomes an entry of this type."
+    },
+    {
       "id": "admin.import.csv_types_fail",
       "text": "The content types could not be loaded."
     },
@@ -7077,12 +7145,20 @@
       "text": "The CSV import is not available on this server."
     },
     {
+      "id": "admin.import.csv_upload_desc",
+      "text": "Add or update the entries of one content type from a spreadsheet. You see a dry run before anything is stored."
+    },
+    {
       "id": "admin.import.csv_upload_not_found",
       "text": "Upload not found"
     },
     {
       "id": "admin.import.csv_upload_not_found_body",
       "text": "That upload does not exist or was removed. Uploads are kept for a day."
+    },
+    {
+      "id": "admin.import.csv_upload_submit",
+      "text": "Upload and map the columns"
     },
     {
       "id": "admin.import.detected_plugin",

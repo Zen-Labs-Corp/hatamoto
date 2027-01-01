@@ -221,12 +221,10 @@
       }
     },
     "web/admin/pages/import": {
-      "total": 187,
+      "total": 159,
       "files": {
         "csv-dryrun.html": 17,
-        "csv-map.html": 18,
         "csv-report.html": 16,
-        "csv-upload.html": 10,
         "platform-progress.html": 7,
         "platform-report.html": 65,
         "platform-scan.html": 24,
