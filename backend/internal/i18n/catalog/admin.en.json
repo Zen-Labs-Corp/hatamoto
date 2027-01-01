@@ -6712,6 +6712,90 @@
       "text": "The import could not be loaded."
     },
     {
+      "id": "admin.import.look_active",
+      "text": "Active"
+    },
+    {
+      "id": "admin.import.look_check_fail",
+      "text": "{theme} could not be checked."
+    },
+    {
+      "id": "admin.import.look_choose",
+      "text": "Choose one of the listed themes."
+    },
+    {
+      "id": "admin.import.look_demo",
+      "text": "Demo of {theme}"
+    },
+    {
+      "id": "admin.import.look_download_fail",
+      "text": "{theme} could not be downloaded."
+    },
+    {
+      "id": "admin.import.look_install_fail",
+      "text": "{theme} could not be installed."
+    },
+    {
+      "id": "admin.import.look_later",
+      "text": "Your matched look is saved and your site keeps its current theme. Use Apply matched look on the Themes page to try again later."
+    },
+    {
+      "id": "admin.import.look_later_denied",
+      "text": "Your matched look is saved. Ask someone who can manage themes to apply it from the Themes page."
+    },
+    {
+      "id": "admin.import.look_later_starter",
+      "text": "{theme} can't be installed right now. Your matched look is saved and your site keeps its current theme. Use Apply matched look on the Themes page to try again later."
+    },
+    {
+      "id": "admin.import.look_live",
+      "text": "{theme} is now live."
+    },
+    {
+      "id": "admin.import.look_live_matched",
+      "text": "{theme} is now live with your matched look."
+    },
+    {
+      "id": "admin.import.look_matches",
+      "text": "Matches your old site. {description}"
+    },
+    {
+      "id": "admin.import.look_needs_confirm",
+      "text": "{theme} needs a confirmation to install. Install it from the Themes page."
+    },
+    {
+      "id": "admin.import.look_preview",
+      "text": "Preview {theme}"
+    },
+    {
+      "id": "admin.import.look_settings_read_fail",
+      "text": "The theme settings could not be read."
+    },
+    {
+      "id": "admin.import.look_settings_rejected",
+      "text": "The theme did not accept the matched look."
+    },
+    {
+      "id": "admin.import.look_settings_save_fail",
+      "text": "The matched look could not be saved."
+    },
+    {
+      "id": "admin.import.look_submit",
+      "text": "Use selected theme"
+    },
+    {
+      "id": "admin.import.look_switch_fail",
+      "text": "{theme} could not be switched on."
+    },
+    {
+      "id": "admin.import.look_unchanged",
+      "text": "{reason} Your site keeps its current theme."
+    },
+    {
+      "id": "admin.import.look_undo_fail",
+      "text": "Undo could not be prepared."
+    },
+    {
       "id": "admin.import.password_help",
       "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
     },
