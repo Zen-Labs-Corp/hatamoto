@@ -54,6 +54,21 @@ var (
 	msgImportUndoLocation = i18n.AM("admin.import.undo_location", "The {location} menu location goes back to the menu {menu}.")
 	msgImportUndoStays    = i18n.AM("admin.import.undo_stays", "Items the import found already on the site stay as they are ({n}).")
 	msgImportUndoTitle    = i18n.AM("admin.import.undo_title", "Undo import")
+
+	msgImportUndoNothing       = i18n.AM("admin.import.undo_nothing", "Nothing to undo")
+	msgImportUndoAlready       = i18n.AM("admin.import.undo_already", "This import was already undone.")
+	msgImportUndoBusy          = i18n.AM("admin.import.undo_busy", "An undo of this import is running. Wait for it to finish.")
+	msgImportUndoRunning       = i18n.AM("admin.import.undo_running", "The import is still running. Wait for it to finish.")
+	msgImportUndoUnavailable   = i18n.AM("admin.import.undo_unavailable", "Undo is not available on this site.")
+	msgImportUndoPreviewFail   = i18n.AM("admin.import.undo_preview_fail", "The undo preview could not be built.")
+	msgImportBadRequest        = i18n.AM("admin.import.bad_request", "Bad request")
+	msgImportFormUnreadable    = i18n.AM("admin.import.form_unreadable", "The form could not be read.")
+	msgImportUndoChoose        = i18n.AM("admin.import.undo_choose", "Choose from the list")
+	msgImportUndoChoiceUnknown = i18n.AM("admin.import.undo_choice_unknown", "One of the choices is not an item this undo asks about. Open the preview again.")
+	msgImportUndoBackPreview   = i18n.AM("admin.import.undo_back_preview", "Back to the preview")
+	msgImportUndoFail          = i18n.AM("admin.import.undo_fail", "The import could not be undone.")
+	msgImportUndoFlashDone     = i18n.AM("admin.import.undo_flash_done", "Import undone.")
+	msgImportUndoFlashPartial  = i18n.AM("admin.import.undo_flash_partial", "Part of the import could not be undone. Open the job to finish.")
 )
 
 // importUndoCard is the Undo card of the job page.
@@ -158,26 +173,26 @@ func (a *Admin) undoRefusal(w http.ResponseWriter, r *http.Request, id uuid.UUID
 	var msg string
 	switch {
 	case errors.Is(err, importundo.ErrNoLedger):
-		msg = "This import ran before undo was available."
+		msg = msgImportUndoNone
 	case errors.Is(err, importundo.ErrBroken):
-		msg = "Undo is not available: this import could not record everything it changed."
+		msg = msgImportUndoBroken
 	case errors.Is(err, importundo.ErrUndone):
-		msg = "This import was already undone."
+		msg = msgImportUndoAlready
 	case errors.Is(err, importundo.ErrBusy):
-		msg = "An undo of this import is running. Wait for it to finish."
+		msg = msgImportUndoBusy
 	case errors.Is(err, importundo.ErrRunning):
-		msg = "The import is still running. Wait for it to finish."
+		msg = msgImportUndoRunning
 	default:
 		return false
 	}
-	a.ErrorBack(w, r, http.StatusConflict, "Nothing to undo", msg, a.runURL(id), "Back to the import")
+	a.errorBackT(w, r, http.StatusConflict, msgImportUndoNothing, msg, a.runURL(id), msgImportBackImport)
 	return true
 }
 
 // undoPlan loads the run and its undo plan; it answers the error page itself.
 func (a *Admin) undoPlan(w http.ResponseWriter, r *http.Request) (*importjob.Run, *importundo.Plan, bool) {
 	if a.deps.ImportUndo == nil {
-		a.Error(w, r, http.StatusNotFound, "Not found", "Undo is not available on this site.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgImportUndoUnavailable)
 		return nil, nil, false
 	}
 	_, run, ok := a.loadRun(w, r)
@@ -191,7 +206,7 @@ func (a *Admin) undoPlan(w http.ResponseWriter, r *http.Request) (*importjob.Run
 	plan, err := a.deps.ImportUndo.Preview(r.Context(), run.ID, user, a.can(r.Context(), authz.ActionThemeManage))
 	if err != nil {
 		if !a.undoRefusal(w, r, run.ID, err) {
-			a.serverError(w, r, "The undo preview could not be built", err)
+			a.serverErrorT(w, r, msgImportUndoPreviewFail, err)
 		}
 		return nil, nil, false
 	}
@@ -256,7 +271,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgImportBadRequest, msgImportFormUnreadable)
 		return
 	}
 	var chosen []string
@@ -270,7 +285,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		}
 		chosen = append(chosen, k)
 		if k != row.Key() {
-			a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Choose from the list", "One of the choices is not an item this undo asks about. Open the preview again.", a.runURL(run.ID)+"/undo", "Back to the preview")
+			a.errorBackT(w, r, http.StatusUnprocessableEntity, msgImportUndoChoose, msgImportUndoChoiceUnknown, a.runURL(run.ID)+"/undo", msgImportUndoBackPreview)
 			return
 		}
 	}
@@ -282,7 +297,7 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		CanTheme: a.can(r.Context(), authz.ActionThemeManage)})
 	if err != nil {
 		if !a.undoRefusal(w, r, run.ID, err) {
-			a.serverError(w, r, "The import could not be undone", err)
+			a.serverErrorT(w, r, msgImportUndoFail, err)
 		}
 		return
 	}
@@ -290,9 +305,9 @@ func (a *Admin) handleImportUndo(w http.ResponseWriter, r *http.Request) {
 		"deleted": res.Deleted, "restored": res.Restored, "kept": res.Kept, "blocked": res.Blocked, "failed": res.Failed})
 	a.invalidate(r.Context())
 	if res.State == undoDone {
-		a.SetFlash(w, r, "success", "Import undone.")
+		a.flashT(w, r, "success", msgImportUndoFlashDone)
 	} else {
-		a.SetFlash(w, r, "error", "Part of the import could not be undone. Open the job to finish.")
+		a.flashT(w, r, "error", msgImportUndoFlashPartial)
 	}
 	http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 }

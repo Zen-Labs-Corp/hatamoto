@@ -6727,6 +6727,10 @@
       "text": "Back to the scan report"
     },
     {
+      "id": "admin.import.bad_request",
+      "text": "Bad request"
+    },
+    {
       "id": "admin.import.begin_fail",
       "text": "The import could not be started."
     },
@@ -7089,6 +7093,10 @@
     {
       "id": "admin.import.form_too_large",
       "text": "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each."
+    },
+    {
+      "id": "admin.import.form_unreadable",
+      "text": "The form could not be read."
     },
     {
       "id": "admin.import.form_via_rest",
@@ -8358,6 +8366,14 @@
       "text": "The WordPress import is not available on this server."
     },
     {
+      "id": "admin.import.undo_already",
+      "text": "This import was already undone."
+    },
+    {
+      "id": "admin.import.undo_back_preview",
+      "text": "Back to the preview"
+    },
+    {
       "id": "admin.import.undo_blocked",
       "text": "Cannot be undone"
     },
@@ -8366,8 +8382,20 @@
       "text": "Undo is not available: this import could not record everything it changed."
     },
     {
+      "id": "admin.import.undo_busy",
+      "text": "An undo of this import is running. Wait for it to finish."
+    },
+    {
       "id": "admin.import.undo_card_body",
       "text": "Delete what this import created and put back what it changed. You see a preview first."
+    },
+    {
+      "id": "admin.import.undo_choice_unknown",
+      "text": "One of the choices is not an item this undo asks about. Open the preview again."
+    },
+    {
+      "id": "admin.import.undo_choose",
+      "text": "Choose from the list"
     },
     {
       "id": "admin.import.undo_done",
@@ -8378,8 +8406,20 @@
       "text": "Undone on {date}"
     },
     {
+      "id": "admin.import.undo_fail",
+      "text": "The import could not be undone."
+    },
+    {
       "id": "admin.import.undo_finish",
       "text": "Finish undo"
+    },
+    {
+      "id": "admin.import.undo_flash_done",
+      "text": "Import undone."
+    },
+    {
+      "id": "admin.import.undo_flash_partial",
+      "text": "Part of the import could not be undone. Open the job to finish."
     },
     {
       "id": "admin.import.undo_it",
@@ -8434,6 +8474,18 @@
       "text": "This import ran before undo was available."
     },
     {
+      "id": "admin.import.undo_nothing",
+      "text": "Nothing to undo"
+    },
+    {
+      "id": "admin.import.undo_preview_fail",
+      "text": "The undo preview could not be built."
+    },
+    {
+      "id": "admin.import.undo_running",
+      "text": "The import is still running. Wait for it to finish."
+    },
+    {
       "id": "admin.import.undo_stat_delete",
       "text": "To delete"
     },
@@ -8456,6 +8508,10 @@
     {
       "id": "admin.import.undo_title",
       "text": "Undo import"
+    },
+    {
+      "id": "admin.import.undo_unavailable",
+      "text": "Undo is not available on this site."
     },
     {
       "id": "admin.import.untitled",
