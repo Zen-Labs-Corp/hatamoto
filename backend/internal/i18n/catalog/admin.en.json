@@ -6939,6 +6939,14 @@
       "text": "Back to the CSV import"
     },
     {
+      "id": "admin.import.csv_back_mapping",
+      "text": "Back to the mapping"
+    },
+    {
+      "id": "admin.import.csv_check_fail",
+      "text": "The file could not be checked"
+    },
+    {
       "id": "admin.import.csv_choose_file",
       "text": "Choose a CSV file to upload."
     },
@@ -6967,6 +6975,13 @@
       "text": "CSV file"
     },
     {
+      "id": "admin.import.csv_have_errors",
+      "text": "{n} have errors",
+      "plural": {
+        "one": "{n} have an error"
+      }
+    },
+    {
       "id": "admin.import.csv_instead",
       "text": "Import a CSV file instead"
     },
@@ -6991,6 +7006,13 @@
       "text": "CSV import report"
     },
     {
+      "id": "admin.import.csv_rows",
+      "text": "{n} rows",
+      "plural": {
+        "one": "{n} row"
+      }
+    },
+    {
       "id": "admin.import.csv_step_dry_run",
       "text": "Dry run"
     },
@@ -7003,8 +7025,28 @@
       "text": "Upload"
     },
     {
+      "id": "admin.import.csv_stopped",
+      "text": "The import stopped"
+    },
+    {
       "id": "admin.import.csv_store_fail",
       "text": "The upload could not be stored."
+    },
+    {
+      "id": "admin.import.csv_summary_done",
+      "text": "{rows}: {created} created, {updated} updated, {failed} failed."
+    },
+    {
+      "id": "admin.import.csv_summary_done_same",
+      "text": "{rows}: {created} created, {updated} updated, {unchanged} unchanged, {failed} failed."
+    },
+    {
+      "id": "admin.import.csv_summary_dry",
+      "text": "{rows}: {created} will be created, {updated} updated, {failed}."
+    },
+    {
+      "id": "admin.import.csv_summary_dry_same",
+      "text": "{rows}: {created} will be created, {updated} updated, {unchanged} unchanged, {failed}."
     },
     {
       "id": "admin.import.csv_target_attr",

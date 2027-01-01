@@ -54,6 +54,16 @@ var (
 	msgImportCSVTargetAttr         = i18n.AM("admin.import.csv_target_attr", "Attribute: {path}")
 	msgImportCSVTargetIgnore       = i18n.AM("admin.import.csv_target_ignore", "Ignore this column")
 	msgImportCSVColumns            = i18n.AM("admin.import.csv_columns", "Columns")
+	msgImportCSVRows               = i18n.AP("admin.import.csv_rows", "{n} rows", "one", "{n} row")
+	msgImportCSVSummaryDone        = i18n.AM("admin.import.csv_summary_done", "{rows}: {created} created, {updated} updated, {failed} failed.")
+	msgImportCSVSummaryDoneSame    = i18n.AM("admin.import.csv_summary_done_same", "{rows}: {created} created, {updated} updated, {unchanged} unchanged, {failed} failed.")
+	msgImportCSVSummaryDry         = i18n.AM("admin.import.csv_summary_dry", "{rows}: {created} will be created, {updated} updated, {failed}.")
+	msgImportCSVSummaryDrySame     = i18n.AM("admin.import.csv_summary_dry_same", "{rows}: {created} will be created, {updated} updated, {unchanged} unchanged, {failed}.")
+	// {failed} of csv_summary_dry*: the count with its verb.
+	msgImportCSVHaveErrors  = i18n.AP("admin.import.csv_have_errors", "{n} have errors", "one", "{n} have an error")
+	msgImportCSVCheckFail   = i18n.AM("admin.import.csv_check_fail", "The file could not be checked")
+	msgImportCSVBackMapping = i18n.AM("admin.import.csv_back_mapping", "Back to the mapping")
+	msgImportCSVStopped     = i18n.AM("admin.import.csv_stopped", "The import stopped")
 )
 
 // csvStatusLabels names the statuses a new row may take.
@@ -373,20 +383,32 @@ type csvResultData struct {
 	Done       bool
 }
 
-func csvSummary(rep *entitycsv.Report, done bool) string {
-	rows := fmt.Sprintf("%d %s", rep.Rows, plural(rep.Rows, "row", "rows"))
-	same := ""
-	if rep.Unchanged > 0 {
-		same = fmt.Sprintf(", %d unchanged", rep.Unchanged)
+// csvSummary is the one-line result of a dry run or an import, in l.
+func csvSummary(l i18n.Localizer, rep *entitycsv.Report, done bool) string {
+	same := rep.Unchanged > 0
+	args := []i18n.Arg{i18n.A("rows", l.Plural(msgImportCSVRows, rep.Rows)), i18n.A("created", strconv.Itoa(rep.Created)), i18n.A("updated", strconv.Itoa(rep.Updated))}
+	if same {
+		args = append(args, i18n.A("unchanged", strconv.Itoa(rep.Unchanged)))
+	}
+	id := msgImportCSVSummaryDry
+	switch {
+	case done && same:
+		id = msgImportCSVSummaryDoneSame
+	case done:
+		id = msgImportCSVSummaryDone
+	case same:
+		id = msgImportCSVSummaryDrySame
 	}
 	if done {
-		return fmt.Sprintf("%s: %d created, %d updated%s, %d failed.", rows, rep.Created, rep.Updated, same, rep.Failed)
+		args = append(args, i18n.A("failed", strconv.Itoa(rep.Failed)))
+	} else {
+		args = append(args, i18n.A("failed", l.Plural(msgImportCSVHaveErrors, rep.Failed)))
 	}
-	return fmt.Sprintf("%s: %d will be created, %d updated%s, %d have %s.", rows, rep.Created, rep.Updated, same, rep.Failed, plural(rep.Failed, "an error", "errors"))
+	return l.T(id, args...)
 }
 
 func (a *Admin) csvResult(l i18n.Localizer, id uuid.UUID, st *entitycsv.State, rep *entitycsv.Report, step int, done bool) csvResultData {
-	d := csvResultData{Steps: csvStepList(l, step), Type: st.Type, FileName: st.FileName, Summary: csvSummary(rep, done),
+	d := csvResultData{Steps: csvStepList(l, step), Type: st.Type, FileName: st.FileName, Summary: csvSummary(l, rep, done),
 		Errors: rep.Errors, More: rep.Failed - len(rep.Errors), Importable: rep.Created + rep.Updated, Done: done,
 		Back: a.csvURL(id, ""), Run: a.csvURL(id, "/run"), List: a.adminPath + "/entities?type=" + st.Type}
 	if done {
@@ -421,7 +443,7 @@ func (a *Admin) handleCSVDryRun(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 	rep, err := entitycsv.Run(r.Context(), a.deps.Content.EntityImport, a.csvActor(r), sc, *st.Mapping, f, true)
 	if err != nil {
-		a.csvRunFailed(w, r, id, "The file could not be checked", err)
+		a.csvRunFailed(w, r, id, msgImportCSVCheckFail, err)
 		return
 	}
 	st.Dry = rep
@@ -448,9 +470,10 @@ func (a *Admin) csvActor(r *http.Request) *uuid.UUID {
 
 // csvRunFailed shows why a run stopped and links back to the mapping. What a
 // real run already stored stays; running it again updates those rows.
-func (a *Admin) csvRunFailed(w http.ResponseWriter, r *http.Request, id uuid.UUID, what string, err error) {
-	a.logger().Error(what, "err", err)
-	a.ErrorBack(w, r, http.StatusUnprocessableEntity, what, sentence(err.Error()), a.csvURL(id, ""), "Back to the mapping")
+func (a *Admin) csvRunFailed(w http.ResponseWriter, r *http.Request, id uuid.UUID, headingID string, err error) {
+	a.logger().Error(adminEnglish().T(headingID), "err", err)
+	l := a.requestLocalizer(r)
+	a.ErrorBack(w, r, http.StatusUnprocessableEntity, l.T(headingID), sentence(err.Error()), a.csvURL(id, ""), l.T(msgImportCSVBackMapping))
 }
 
 // ---- step 4: import and report ----
@@ -481,7 +504,7 @@ func (a *Admin) handleCSVRun(w http.ResponseWriter, r *http.Request) {
 	rep, err := entitycsv.Run(r.Context(), a.deps.Content.EntityImport, a.csvActor(r), sc, *st.Mapping, f, false)
 	f.Close()
 	if err != nil {
-		a.csvRunFailed(w, r, id, "The import stopped", err)
+		a.csvRunFailed(w, r, id, msgImportCSVStopped, err)
 		return
 	}
 	st.Done = rep
