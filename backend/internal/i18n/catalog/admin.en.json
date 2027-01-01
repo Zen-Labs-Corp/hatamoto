@@ -6939,6 +6939,18 @@
       "text": "Back to the CSV import"
     },
     {
+      "id": "admin.import.csv_choose_file",
+      "text": "Choose a CSV file to upload."
+    },
+    {
+      "id": "admin.import.csv_choose_type",
+      "text": "Choose the content type the rows become."
+    },
+    {
+      "id": "admin.import.csv_columns",
+      "text": "Columns"
+    },
+    {
       "id": "admin.import.csv_crumb",
       "text": "CSV import"
     },
@@ -6949,6 +6961,10 @@
     {
       "id": "admin.import.csv_dry_run",
       "text": "Dry run"
+    },
+    {
+      "id": "admin.import.csv_file",
+      "text": "CSV file"
     },
     {
       "id": "admin.import.csv_instead",
@@ -6991,8 +7007,24 @@
       "text": "The upload could not be stored."
     },
     {
+      "id": "admin.import.csv_target_attr",
+      "text": "Attribute: {path}"
+    },
+    {
+      "id": "admin.import.csv_target_ignore",
+      "text": "Ignore this column"
+    },
+    {
       "id": "admin.import.csv_title",
       "text": "Import a CSV file"
+    },
+    {
+      "id": "admin.import.csv_too_large",
+      "text": "The file is larger than {mb} MiB. Split it and import the parts one after another."
+    },
+    {
+      "id": "admin.import.csv_type",
+      "text": "Content type"
     },
     {
       "id": "admin.import.csv_types_fail",

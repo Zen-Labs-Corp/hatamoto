@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,7 +46,36 @@ var (
 	msgImportCSVDryFail            = i18n.AM("admin.import.csv_dry_fail", "The dry run could not be stored.")
 	msgImportCSVDryRun             = i18n.AM("admin.import.csv_dry_run", "Dry run")
 	msgImportCSVReportTitle        = i18n.AM("admin.import.csv_report_title", "CSV import report")
+	msgImportCSVFile               = i18n.AM("admin.import.csv_file", "CSV file")
+	msgImportCSVType               = i18n.AM("admin.import.csv_type", "Content type")
+	msgImportCSVTooLarge           = i18n.AM("admin.import.csv_too_large", "The file is larger than {mb} MiB. Split it and import the parts one after another.")
+	msgImportCSVChooseType         = i18n.AM("admin.import.csv_choose_type", "Choose the content type the rows become.")
+	msgImportCSVChooseFile         = i18n.AM("admin.import.csv_choose_file", "Choose a CSV file to upload.")
+	msgImportCSVTargetAttr         = i18n.AM("admin.import.csv_target_attr", "Attribute: {path}")
+	msgImportCSVTargetIgnore       = i18n.AM("admin.import.csv_target_ignore", "Ignore this column")
+	msgImportCSVColumns            = i18n.AM("admin.import.csv_columns", "Columns")
 )
+
+// csvStatusLabels names the statuses a new row may take.
+var csvStatusLabels = map[entity.EntityStatus]string{
+	entity.StatusDraft: msgEntitiesStatusDraft, entity.StatusPublished: msgEntitiesStatusPublished,
+	entity.StatusScheduled: msgEntitiesStatusScheduled, entity.StatusArchived: msgEntitiesStatusArchived,
+}
+
+// csvTargetLabel names a mapping target in l: a fixed column as the export names it,
+// an attribute by its path (data), "ignore" as such; anything else keeps the engine label.
+func csvTargetLabel(l i18n.Localizer, t entitycsv.Target) string {
+	if id, ok := exportColumnLabels[t.ID]; ok {
+		return l.T(id)
+	}
+	if path, ok := strings.CutPrefix(t.ID, entitycsv.AttrPrefix); ok {
+		return l.T(msgImportCSVTargetAttr, i18n.A("path", path))
+	}
+	if t.ID == entitycsv.IgnoreTarget {
+		return l.T(msgImportCSVTargetIgnore)
+	}
+	return t.Label
+}
 
 var csvSteps = []string{msgImportCSVStepUpload, msgImportCSVStepMap, msgImportCSVStepDryRun, msgImportStepReport}
 
@@ -172,34 +202,35 @@ func (a *Admin) handleCSVUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	fail := func(field, label, msg string) {
+	l := a.requestLocalizer(r)
+	fail := func(field, labelID, msg string) {
 		a.renderCSVUpload(w, r, http.StatusUnprocessableEntity, r.PostFormValue("type"),
-			map[string]string{field: msg}, []ui.FieldError{{ID: field, Label: label, Message: msg}})
+			map[string]string{field: msg}, []ui.FieldError{{ID: field, Label: l.T(labelID), Message: msg}})
 	}
 	if err := parseImportUpload(w, r); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
-			fail("file", "CSV file", fmt.Sprintf("The file is larger than %d MiB. Split it and import the parts one after another.", entitycsv.MaxFileBytes>>20))
+			fail("file", msgImportCSVFile, l.T(msgImportCSVTooLarge, i18n.A("mb", strconv.Itoa(entitycsv.MaxFileBytes>>20))))
 			return
 		}
-		fail("file", "CSV file", "The upload could not be read. Check the connection and try again.")
+		fail("file", msgImportCSVFile, l.T(msgImportUploadUnreadable))
 		return
 	}
 	sc := a.csvSchema(r, r.PostFormValue("type"))
 	if sc == nil {
-		fail("type", "Content type", "Choose the content type the rows become.")
+		fail("type", msgImportCSVType, l.T(msgImportCSVChooseType))
 		return
 	}
 	f, hdr, err := r.FormFile("file")
 	if err != nil {
-		fail("file", "CSV file", "Choose a CSV file to upload.")
+		fail("file", msgImportCSVFile, l.T(msgImportCSVChooseFile))
 		return
 	}
 	defer f.Close()
 	id, err := spool.Save(f, entitycsv.MaxFileBytes)
 	switch {
 	case errors.Is(err, entitycsv.ErrFileEmpty), errors.Is(err, entitycsv.ErrFileTooLarge):
-		fail("file", "CSV file", sentence(err.Error()))
+		fail("file", msgImportCSVFile, sentence(err.Error()))
 		return
 	case err != nil:
 		a.serverErrorT(w, r, msgImportCSVStoreFail, err)
@@ -214,7 +245,7 @@ func (a *Admin) handleCSVUpload(w http.ResponseWriter, r *http.Request) {
 	file.Close()
 	if err != nil {
 		_ = spool.Remove(id)
-		fail("file", "CSV file", sentence(err.Error()))
+		fail("file", msgImportCSVFile, sentence(err.Error()))
 		return
 	}
 	st := &entitycsv.State{Type: sc.Slug, FileName: filepath.Base(hdr.Filename), Header: header, Sample: sample, Rows: rows}
@@ -263,12 +294,12 @@ func (a *Admin) renderCSVMap(w http.ResponseWriter, r *http.Request, status int,
 			}
 		}
 		for _, t := range targets {
-			row.Options = append(row.Options, ui.Option{Value: t.ID, Label: t.Label, Selected: t.ID == chosen[h]})
+			row.Options = append(row.Options, ui.Option{Value: t.ID, Label: csvTargetLabel(l, t), Selected: t.ID == chosen[h]})
 		}
 		d.Lines = append(d.Lines, row)
 	}
 	for _, s := range []entity.EntityStatus{entity.StatusDraft, entity.StatusPublished, entity.StatusScheduled, entity.StatusArchived} {
-		d.Status = append(d.Status, ui.Option{Value: string(s), Label: strings.ToUpper(string(s[:1])) + string(s[1:]), Selected: s == def})
+		d.Status = append(d.Status, ui.Option{Value: string(s), Label: l.T(csvStatusLabels[s]), Selected: s == def})
 	}
 	v := a.NewView(w, r, d.Title)
 	v.Crumbs = a.csvCrumbs(l, d.Title)
@@ -283,7 +314,7 @@ func (a *Admin) handleCSVMapForm(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := a.csvSchema(r, st.Type)
 	if sc == nil {
-		a.notFound(w, r, "Entity type", a.adminPath+csvBase, "Back to the CSV import")
+		a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+csvBase, msgImportCSVBack)
 		return
 	}
 	chosen, def := entitycsv.Suggest(st.Header, entitycsv.AttributeColumns(sc.Schema)), entity.StatusDraft
@@ -301,9 +332,10 @@ func (a *Admin) handleCSVMap(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := a.csvSchema(r, st.Type)
 	if sc == nil {
-		a.notFound(w, r, "Entity type", a.adminPath+csvBase, "Back to the CSV import")
+		a.errorBackT(w, r, http.StatusNotFound, msgSchemasNotFound, msgSchemasNotFoundBody, a.adminPath+csvBase, msgImportCSVBack)
 		return
 	}
+	l := a.requestLocalizer(r)
 	m := entitycsv.Mapping{Type: st.Type, Cols: map[string]string{}, Status: entity.EntityStatus(r.PostFormValue("status"))}
 	if m.Status == "" {
 		m.Status = entity.StatusDraft
@@ -313,7 +345,7 @@ func (a *Admin) handleCSVMap(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := m.Validate(st.Header, entitycsv.AttributeColumns(sc.Schema)); err != nil {
 		a.renderCSVMap(w, r, http.StatusUnprocessableEntity, id, st, sc, m.Cols, m.Status,
-			[]ui.FieldError{{ID: "col-0", Label: "Columns", Message: sentence(err.Error())}})
+			[]ui.FieldError{{ID: "col-0", Label: l.T(msgImportCSVColumns), Message: sentence(err.Error())}})
 		return
 	}
 	st.Mapping, st.Dry, st.Done = &m, nil, nil
