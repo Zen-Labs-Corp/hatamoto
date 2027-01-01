@@ -13204,6 +13204,10 @@
       "text": "Clean up rules"
     },
     {
+      "id": "admin.linking.col_action",
+      "text": "Action"
+    },
+    {
       "id": "admin.linking.col_link_count",
       "text": "Links to target"
     },
@@ -13214,6 +13218,10 @@
     {
       "id": "admin.linking.col_priority",
       "text": "Priority"
+    },
+    {
+      "id": "admin.linking.col_result",
+      "text": "Result"
     },
     {
       "id": "admin.linking.col_source",
@@ -13328,6 +13336,10 @@
       "text": "Use at most 200 characters"
     },
     {
+      "id": "admin.linking.find_suggestions",
+      "text": "Find suggestions"
+    },
+    {
       "id": "admin.linking.form_unreadable",
       "text": "The form could not be read."
     },
@@ -13401,6 +13413,14 @@
       "text": "The link could not be inserted."
     },
     {
+      "id": "admin.linking.insert_link",
+      "text": "Insert link"
+    },
+    {
+      "id": "admin.linking.insert_link_for",
+      "text": "for {phrase}"
+    },
+    {
       "id": "admin.linking.inserted",
       "text": "Link inserted. It is part of the page's saved content now."
     },
@@ -13439,6 +13459,14 @@
     {
       "id": "admin.linking.on",
       "text": "On"
+    },
+    {
+      "id": "admin.linking.page_help",
+      "text": "Choose the page to look at."
+    },
+    {
+      "id": "admin.linking.page_label",
+      "text": "Page"
     },
     {
       "id": "admin.linking.page_missing",
@@ -13639,12 +13667,32 @@
       "text": "Choose the page to find link suggestions for."
     },
     {
+      "id": "admin.linking.sugg_empty",
+      "text": "No rule applies to this page"
+    },
+    {
+      "id": "admin.linking.sugg_empty_body",
+      "text": "Add rules on the Rules tab."
+    },
+    {
       "id": "admin.linking.sugg_fail",
       "text": "Suggestions could not be computed. Try again in a moment."
     },
     {
       "id": "admin.linking.sugg_incomplete",
       "text": "That suggestion is incomplete."
+    },
+    {
+      "id": "admin.linking.suggestions_caption",
+      "text": "Link suggestions for {page}"
+    },
+    {
+      "id": "admin.linking.suggestions_for",
+      "text": "Suggestions for {page}"
+    },
+    {
+      "id": "admin.linking.suggestions_summary",
+      "text": "{insertable} can be linked, {linked} already linked, {skipped} skipped. Inserting changes the page's saved content; edit the page to review it."
     },
     {
       "id": "admin.linking.suggestions_title",
