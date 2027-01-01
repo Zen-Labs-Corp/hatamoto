@@ -69,6 +69,31 @@ var (
 	msgLinkingDeleteRule        = i18n.AM("admin.linking.delete_rule", "Delete rule")
 	msgLinkingDeleteConfirm     = i18n.AM("admin.linking.delete_confirm", "The rule for {phrase} is deleted. Links already in your content stay.")
 	msgLinkingDeleteAll         = i18n.AM("admin.linking.delete_all", "Delete all rules")
+
+	// The rule replies.
+	msgLinkingRuleLoadFail      = i18n.AM("admin.linking.rule_load_fail", "The rule could not be loaded.")
+	msgLinkingRuleNotFound      = i18n.AM("admin.linking.rule_not_found", "Rule not found")
+	msgLinkingRuleMissing       = i18n.AM("admin.linking.rule_missing", "That linking rule does not exist.")
+	msgLinkingBackRules         = i18n.AM("admin.linking.back_rules", "Back to the rules")
+	msgLinkingToggleFail        = i18n.AM("admin.linking.toggle_fail", "The rule could not be changed.")
+	msgLinkingTurnedOff         = i18n.AM("admin.linking.turned_off", "Rule turned off.")
+	msgLinkingTurnedOn          = i18n.AM("admin.linking.turned_on", "Rule turned on.")
+	msgLinkingDeleteRuleTitle   = i18n.AM("admin.linking.delete_rule_title", "Delete the rule for {phrase}?")
+	msgLinkingDeleteRuleBody    = i18n.AM("admin.linking.delete_rule_body", "Links already in your content stay.")
+	msgLinkingDeleteFail        = i18n.AM("admin.linking.delete_fail", "The rule could not be deleted.")
+	msgLinkingDeleted           = i18n.AM("admin.linking.deleted", "Rule deleted.")
+	msgLinkingBadRequest        = i18n.AM("admin.linking.bad_request", "Bad request")
+	msgLinkingFormUnreadable    = i18n.AM("admin.linking.form_unreadable", "The form could not be read.")
+	msgLinkingTickOne           = i18n.AM("admin.linking.tick_one", "Tick at least one rule first.")
+	msgLinkingNotBulkAction     = i18n.AM("admin.linking.not_bulk_action", "That is not a bulk action.")
+	msgLinkingRulesDeleteFail   = i18n.AM("admin.linking.rules_delete_fail", "The rules could not be deleted.")
+	msgLinkingRulesDeleted      = i18n.AP("admin.linking.rules_deleted", "{n} rules deleted.", "one", "{n} rule deleted.")
+	msgLinkingDeleteAllTitle    = i18n.AM("admin.linking.delete_all_title", "Delete every linking rule?")
+	msgLinkingDeleteAllBody     = i18n.AM("admin.linking.delete_all_body", "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone.")
+	msgLinkingChooseSource      = i18n.AM("admin.linking.choose_source", "Choose which source to delete.")
+	msgLinkingDeleteSourceTitle = i18n.AM("admin.linking.delete_source_title", "Delete every rule from the source {source}?")
+	msgLinkingDeleteSourceBody  = i18n.AM("admin.linking.delete_source_body", "Links already in your content stay. This cannot be undone.")
+	msgLinkingDeleteThese       = i18n.AM("admin.linking.delete_these", "Delete these rules")
 )
 
 // sourceLabels names the label id of each rule source.
@@ -311,11 +336,11 @@ func (a *Admin) loadRule(w http.ResponseWriter, r *http.Request) (*linkingv2.Lin
 		}
 		if !errors.Is(err, linkingv2.ErrRuleNotFound) {
 			a.logger().Error("load link rule failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRuleLoadFail)
 			return nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Rule not found", "That linking rule does not exist.", a.adminPath+"/settings/linking", "Back to the rules")
+	a.errorBackT(w, r, http.StatusNotFound, msgLinkingRuleNotFound, msgLinkingRuleMissing, a.adminPath+"/settings/linking", msgLinkingBackRules)
 	return nil, false
 }
 
@@ -445,15 +470,15 @@ func (a *Admin) handleRuleToggle(w http.ResponseWriter, r *http.Request) {
 	on := !rl.IsActive
 	if _, err := a.deps.Growth.Linking.UpdateRule(r.Context(), rl.ID, &linkingv2.UpdateRuleInput{IsActive: &on}); err != nil {
 		a.logger().Error("toggle link rule failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be changed.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingToggleFail)
 		return
 	}
 	a.audit(r, AuditLinkRuleToggled, rl.ID.String(), map[string]any{"enabled": on})
-	msg := "Rule turned off."
+	id := msgLinkingTurnedOff
 	if on {
-		msg = "Rule turned on."
+		id = msgLinkingTurnedOn
 	}
-	a.SetFlash(w, r, "success", msg)
+	a.flashT(w, r, "success", id)
 	Redirect(w, r, a.adminPath+"/settings/linking")
 }
 
@@ -462,8 +487,9 @@ func (a *Admin) handleRuleDeleteForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete the rule for " + rl.MatchValue + "?", Message: "Links already in your content stay.",
-		Post: a.adminPath + "/settings/linking/rules/" + rl.ID.String() + "/delete", Label: "Delete rule", Back: a.adminPath + "/settings/linking", Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteRuleTitle, i18n.A("phrase", rl.MatchValue)), Message: l.T(msgLinkingDeleteRuleBody),
+		Post: a.adminPath + "/settings/linking/rules/" + rl.ID.String() + "/delete", Label: l.T(msgLinkingDeleteRule), Back: a.adminPath + "/settings/linking", Danger: true})
 }
 
 func (a *Admin) handleRuleDelete(w http.ResponseWriter, r *http.Request) {
@@ -473,11 +499,11 @@ func (a *Admin) handleRuleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.deps.Growth.Linking.DeleteRules(r.Context(), []uuid.UUID{rl.ID}); err != nil {
 		a.logger().Error("delete link rule failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingDeleteFail)
 		return
 	}
 	a.audit(r, AuditLinkRuleDeleted, rl.ID.String(), nil)
-	a.SetFlash(w, r, "success", "Rule deleted.")
+	a.flashT(w, r, "success", msgLinkingDeleted)
 	Redirect(w, r, a.adminPath+"/settings/linking")
 }
 
@@ -487,7 +513,7 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingFormUnreadable)
 		return
 	}
 	var ids []uuid.UUID
@@ -497,12 +523,12 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Tick at least one rule first.")
+		a.flashT(w, r, "error", msgLinkingTickOne)
 		http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 		return
 	}
 	if r.PostFormValue("action") != "delete" {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a bulk action.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingNotBulkAction)
 		return
 	}
 	if len(ids) > 200 {
@@ -522,11 +548,11 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 	n, err := ls.DeleteRules(r.Context(), ids)
 	if err != nil {
 		a.logger().Error("bulk delete link rules failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "bulk", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -541,8 +567,9 @@ func (a *Admin) handleRulesDeleteAllForm(w http.ResponseWriter, r *http.Request)
 	if _, ok := a.linkStore(w, r); !ok {
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete every linking rule?", Message: "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone.",
-		Post: a.adminPath + "/settings/linking/rules/delete-all", Label: "Delete all rules", Back: a.adminPath + "/settings/linking", Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteAllTitle), Message: l.T(msgLinkingDeleteAllBody),
+		Post: a.adminPath + "/settings/linking/rules/delete-all", Label: l.T(msgLinkingDeleteAll), Back: a.adminPath + "/settings/linking", Danger: true})
 }
 
 func (a *Admin) handleRulesDeleteAll(w http.ResponseWriter, r *http.Request) {
@@ -553,11 +580,11 @@ func (a *Admin) handleRulesDeleteAll(w http.ResponseWriter, r *http.Request) {
 	n, err := ls.DeleteAllRules(r.Context())
 	if err != nil {
 		a.logger().Error("delete all link rules failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "delete_all", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -568,26 +595,27 @@ func (a *Admin) handleRulesDeleteSource(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	src := r.PostFormValue("source")
 	if _, known := sourceLabels[src]; !known {
-		a.SetFlash(w, r, "error", "Choose which source to delete.")
+		a.flashT(w, r, "error", msgLinkingChooseSource)
 		http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 		return
 	}
 	if r.PostFormValue("confirm") == "" {
-		a.renderConfirm(w, r, confirmData{Title: "Delete every rule from the source " + sourceLabel(adminEnglish(), src) + "?", Message: "Links already in your content stay. This cannot be undone.",
-			Post: a.adminPath + "/settings/linking/rules/delete-source", Label: "Delete these rules", Back: a.adminPath + "/settings/linking", Danger: true,
+		a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteSourceTitle, i18n.A("source", sourceLabel(l, src))), Message: l.T(msgLinkingDeleteSourceBody),
+			Post: a.adminPath + "/settings/linking/rules/delete-source", Label: l.T(msgLinkingDeleteThese), Back: a.adminPath + "/settings/linking", Danger: true,
 			Hidden: []hiddenField{{"source", src}, {"confirm", "1"}}})
 		return
 	}
 	n, err := ls.DeleteRulesBySource(r.Context(), src)
 	if err != nil {
 		a.logger().Error("delete link rules by source failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "delete_source", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 

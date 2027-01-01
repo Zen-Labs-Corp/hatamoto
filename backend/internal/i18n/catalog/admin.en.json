@@ -13127,6 +13127,14 @@
       "text": "All sources"
     },
     {
+      "id": "admin.linking.back_rules",
+      "text": "Back to the rules"
+    },
+    {
+      "id": "admin.linking.bad_request",
+      "text": "Bad request"
+    },
+    {
       "id": "admin.linking.bulk_delete_body",
       "text": "These rules are deleted for good.",
       "plural": {
@@ -13154,6 +13162,10 @@
     {
       "id": "admin.linking.caption",
       "text": "Linking rules"
+    },
+    {
+      "id": "admin.linking.choose_source",
+      "text": "Choose which source to delete."
     },
     {
       "id": "admin.linking.clean_up",
@@ -13188,8 +13200,20 @@
       "text": "Delete all rules"
     },
     {
+      "id": "admin.linking.delete_all_body",
+      "text": "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone."
+    },
+    {
+      "id": "admin.linking.delete_all_title",
+      "text": "Delete every linking rule?"
+    },
+    {
       "id": "admin.linking.delete_confirm",
       "text": "The rule for {phrase} is deleted. Links already in your content stay."
+    },
+    {
+      "id": "admin.linking.delete_fail",
+      "text": "The rule could not be deleted."
     },
     {
       "id": "admin.linking.delete_from_source",
@@ -13200,8 +13224,28 @@
       "text": "Delete rule"
     },
     {
+      "id": "admin.linking.delete_rule_body",
+      "text": "Links already in your content stay."
+    },
+    {
+      "id": "admin.linking.delete_rule_title",
+      "text": "Delete the rule for {phrase}?"
+    },
+    {
+      "id": "admin.linking.delete_source_body",
+      "text": "Links already in your content stay. This cannot be undone."
+    },
+    {
+      "id": "admin.linking.delete_source_title",
+      "text": "Delete every rule from the source {source}?"
+    },
+    {
       "id": "admin.linking.delete_these",
       "text": "Delete these rules"
+    },
+    {
+      "id": "admin.linking.deleted",
+      "text": "Rule deleted."
     },
     {
       "id": "admin.linking.empty",
@@ -13212,12 +13256,20 @@
       "text": "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears."
     },
     {
+      "id": "admin.linking.form_unreadable",
+      "text": "The form could not be read."
+    },
+    {
       "id": "admin.linking.load_fail",
       "text": "The rules could not be loaded."
     },
     {
       "id": "admin.linking.new_rule",
       "text": "New rule"
+    },
+    {
+      "id": "admin.linking.not_bulk_action",
+      "text": "That is not a bulk action."
     },
     {
       "id": "admin.linking.off",
@@ -13238,6 +13290,29 @@
     {
       "id": "admin.linking.row_label",
       "text": "rule {phrase}"
+    },
+    {
+      "id": "admin.linking.rule_load_fail",
+      "text": "The rule could not be loaded."
+    },
+    {
+      "id": "admin.linking.rule_missing",
+      "text": "That linking rule does not exist."
+    },
+    {
+      "id": "admin.linking.rule_not_found",
+      "text": "Rule not found"
+    },
+    {
+      "id": "admin.linking.rules_delete_fail",
+      "text": "The rules could not be deleted."
+    },
+    {
+      "id": "admin.linking.rules_deleted",
+      "text": "{n} rules deleted.",
+      "plural": {
+        "one": "{n} rule deleted."
+      }
     },
     {
       "id": "admin.linking.search",
@@ -13292,8 +13367,16 @@
       "text": "Suggestions"
     },
     {
+      "id": "admin.linking.tick_one",
+      "text": "Tick at least one rule first."
+    },
+    {
       "id": "admin.linking.title",
       "text": "Internal linking"
+    },
+    {
+      "id": "admin.linking.toggle_fail",
+      "text": "The rule could not be changed."
     },
     {
       "id": "admin.linking.turn_off",
@@ -13302,6 +13385,14 @@
     {
       "id": "admin.linking.turn_on",
       "text": "Turn on"
+    },
+    {
+      "id": "admin.linking.turned_off",
+      "text": "Rule turned off."
+    },
+    {
+      "id": "admin.linking.turned_on",
+      "text": "Rule turned on."
     },
     {
       "id": "admin.linking.unavailable",
