@@ -24,4 +24,13 @@ var (
 	_ = i18n.AM("admin.import.col_source", "Source")
 	_ = i18n.AM("admin.import.col_started", "Started")
 	_ = i18n.AM("admin.import.col_state", "State")
+
+	// Pick your look (look.html).
+	_ = i18n.AM("admin.import.look_desc", "Choose how your imported site looks. You can change the theme and its settings later.")
+	_ = i18n.AM("admin.import.look_matched_theme", "We matched your old site ({theme})")
+	_ = i18n.AM("admin.import.look_matched", "We matched your old site")
+	_ = i18n.AM("admin.import.look_nothing_read", "No colours, fonts or layout could be read from the old site.")
+	_ = i18n.AM("admin.import.look_legend", "Pick your look")
+	_ = i18n.AM("admin.import.look_preview_note", "Preview opens your home page in that theme.")
+	_ = i18n.AM("admin.import.look_keep", "Keep current theme")
 )
