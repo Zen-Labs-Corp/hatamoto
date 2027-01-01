@@ -6640,6 +6640,26 @@
       "text": "The import could not be started."
     },
     {
+      "id": "admin.import.col_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.import.col_started",
+      "text": "Started"
+    },
+    {
+      "id": "admin.import.col_state",
+      "text": "State"
+    },
+    {
+      "id": "admin.import.csv_instead",
+      "text": "Import a CSV file instead"
+    },
+    {
+      "id": "admin.import.earlier_imports",
+      "text": "Earlier imports"
+    },
+    {
       "id": "admin.import.field_kind",
       "text": "Source"
     },
@@ -6668,6 +6688,10 @@
       "text": "Export file"
     },
     {
+      "id": "admin.import.kind_legend",
+      "text": "Where is the site?"
+    },
+    {
       "id": "admin.import.kind_rest",
       "text": "From the site's address"
     },
@@ -6690,6 +6714,18 @@
     {
       "id": "admin.import.password_help",
       "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+    },
+    {
+      "id": "admin.import.platforms_body",
+      "text": "Import an export zip, a JSON content export or an RSS or Atom feed."
+    },
+    {
+      "id": "admin.import.platforms_button",
+      "text": "Import from another platform"
+    },
+    {
+      "id": "admin.import.platforms_title",
+      "text": "Moving from another platform?"
     },
     {
       "id": "admin.import.recommended",
@@ -6740,8 +6776,16 @@
       "text": "The scan stopped when the server restarted"
     },
     {
+      "id": "admin.import.scan_site",
+      "text": "Scan the site"
+    },
+    {
       "id": "admin.import.scan_stopped_title",
       "text": "The scan was stopped"
+    },
+    {
+      "id": "admin.import.source_desc",
+      "text": "Copy your WordPress site here and keep every old address working. Nothing is written until you have seen the scan report."
     },
     {
       "id": "admin.import.source_export_file",
@@ -6808,6 +6852,10 @@
       "text": "Source"
     },
     {
+      "id": "admin.import.steps_label",
+      "text": "Import progress"
+    },
+    {
       "id": "admin.import.title",
       "text": "Import from WordPress"
     },
@@ -6830,6 +6878,18 @@
     {
       "id": "admin.import.upload_unreadable",
       "text": "The upload could not be read. Check the connection and try again."
+    },
+    {
+      "id": "admin.import.url_help",
+      "text": "The address visitors use today."
+    },
+    {
+      "id": "admin.import.user_help",
+      "text": "Optional. With an application password the scan also sees drafts and private posts."
+    },
+    {
+      "id": "admin.import.user_label",
+      "text": "WordPress username"
     },
     {
       "id": "admin.import.waiting_running_label",
@@ -6866,6 +6926,14 @@
     {
       "id": "admin.import.waiting_scanning_title",
       "text": "A scan is running"
+    },
+    {
+      "id": "admin.import.wxr_help",
+      "text": "Up to {mb} MB. Images are downloaded from the addresses inside the file, so the old site must still be online."
+    },
+    {
+      "id": "admin.import.wxr_label",
+      "text": "Export file (.xml)"
     },
     {
       "id": "admin.js.aia_ai_share",
