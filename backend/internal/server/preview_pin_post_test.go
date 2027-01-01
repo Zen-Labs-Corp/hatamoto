@@ -120,6 +120,9 @@ func TestPreviewPinPost(t *testing.T) {
 		{"honeypot", func(v url.Values) { v.Set("website", "x") }, 422},
 		{"blocked word", func(v url.Values) { v.Set("body", "best casino") }, 422},
 		{"long body", func(v url.Values) { v.Set("body", strings.Repeat("é", 2001)) }, 400},
+		{"nul in body", func(v url.Values) { v.Set("body", "Move this\x00button") }, 400},
+		{"invalid utf-8 body", func(v url.Values) { v.Set("body", "Move this \xff button") }, 400},
+		{"escape in body", func(v url.Values) { v.Set("body", "Move this\x1bbutton") }, 400},
 		{"empty name", func(v url.Values) { v.Set("name", "  ") }, 400},
 		{"bad email", func(v url.Values) { v.Set("email", "nope") }, 400},
 		{"protocol-relative path", func(v url.Values) { v.Set("path", "//evil.example") }, 400},
@@ -135,6 +138,15 @@ func TestPreviewPinPost(t *testing.T) {
 	}
 	if n := len(rig.store.created); n != 1 {
 		t.Errorf("rejected posts were stored: %d pins", n)
+	}
+}
+
+func TestPreviewPinPostKeepsMultilineBody(t *testing.T) {
+	rig := newPinRig(t)
+	v := pinForm()
+	v.Set("body", "Move this button left\n\tand align it\r\nwith the title")
+	if w := rig.post(v, nil, rig.cookie()); w.Code != http.StatusCreated {
+		t.Fatalf("multiline body = %d %q", w.Code, w.Body.String())
 	}
 }
 

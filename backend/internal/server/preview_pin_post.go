@@ -152,6 +152,17 @@ func hasControl(s string) bool {
 	return strings.IndexFunc(s, unicode.IsControl) >= 0
 }
 
+// badCommentBody reports a comment body the database would refuse: invalid
+// UTF-8, or a control character other than newline, carriage return and tab.
+func badCommentBody(s string) bool {
+	if !utf8.ValidString(s) {
+		return true
+	}
+	return strings.IndexFunc(s, func(r rune) bool {
+		return unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t'
+	}) >= 0
+}
+
 // cleanPinPath keeps only the path of a local page path, escaped; false for anything else.
 func cleanPinPath(p string) (string, bool) {
 	if p == "" || len(p) > previewpin.MaxPath || p[0] != '/' ||
@@ -196,7 +207,7 @@ func parsePreviewPin(siteID uuid.UUID, r *http.Request) (in previewpin.NewPin, m
 		return in, "Enter your name."
 	}
 	body := strings.TrimSpace(r.PostFormValue("body"))
-	if n := utf8.RuneCountInString(body); n < 1 || n > previewpin.MaxBody {
+	if n := utf8.RuneCountInString(body); n < 1 || n > previewpin.MaxBody || badCommentBody(body) {
 		return in, "Write a comment of up to 2000 characters."
 	}
 	var email *string
