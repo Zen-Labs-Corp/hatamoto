@@ -6632,6 +6632,18 @@
       "text": "View the public site as it was on"
     },
     {
+      "id": "admin.import.action_failed",
+      "text": "The import could not be changed."
+    },
+    {
+      "id": "admin.import.action_moved_on",
+      "text": "That import has already moved on. This is where it is now."
+    },
+    {
+      "id": "admin.import.action_other_running",
+      "text": "Another import is running. Wait for it to finish, then try again."
+    },
+    {
       "id": "admin.import.addresses_title",
       "text": "Addresses"
     },
@@ -6834,6 +6846,10 @@
     {
       "id": "admin.import.form_needs_export",
       "text": "needs an export file"
+    },
+    {
+      "id": "admin.import.form_too_large",
+      "text": "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each."
     },
     {
       "id": "admin.import.form_via_rest",
@@ -7836,6 +7852,10 @@
     {
       "id": "admin.import.wxr_label",
       "text": "Export file (.xml)"
+    },
+    {
+      "id": "admin.import.wxr_too_large",
+      "text": "The file is larger than {mb} MB. Export fewer content types, or import from the site's address instead."
     },
     {
       "id": "admin.js.aia_ai_share",

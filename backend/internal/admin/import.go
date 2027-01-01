@@ -250,6 +250,13 @@ var (
 	msgImportPhaseDone              = i18n.AM("admin.import.phase_done", "{phase}: done")
 	msgImportPhaseInProgress        = i18n.AM("admin.import.phase_in_progress", "{phase}: in progress")
 	msgImportPhaseWaiting           = i18n.AM("admin.import.phase_waiting", "{phase}: waiting")
+
+	// Run actions and upload limits.
+	msgImportActionMovedOn      = i18n.AM("admin.import.action_moved_on", "That import has already moved on. This is where it is now.")
+	msgImportActionOtherRunning = i18n.AM("admin.import.action_other_running", "Another import is running. Wait for it to finish, then try again.")
+	msgImportActionFailed       = i18n.AM("admin.import.action_failed", "The import could not be changed.")
+	msgImportWXRTooLarge        = i18n.AM("admin.import.wxr_too_large", "The file is larger than {mb} MB. Export fewer content types, or import from the site's address instead.")
+	msgImportFormTooLarge       = i18n.AM("admin.import.form_too_large", "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each.")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -266,8 +273,8 @@ func importStepList(l i18n.Localizer, current int) []ui.Step {
 // it (the CSRF check parses the body). Only the options (/start), cancel and
 // look forms take the small cap; every other route, the begin and resume uploads
 // included, may carry the export file. A declared size over the cap is refused
-// with a clear message.
-func limitImportBody(prefix string) func(http.Handler) http.Handler {
+// with a clear message in the site's admin language: the user is not known yet.
+func limitImportBody(prefix string, loc func(*http.Request) i18n.Localizer) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// The CSV import: only its upload carries a file; its other forms are small.
@@ -295,11 +302,17 @@ func limitImportBody(prefix string) func(http.Handler) http.Handler {
 				r.Body = http.MaxBytesReader(w, r.Body, limit)
 			}
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, prefix+importBase) {
-				limit, msg := int64(importBodyLimit), fmt.Sprintf("The file is larger than %d MB. Export fewer content types, or import from the site's address instead.", importjob.MaxWXRBytes>>20)
+				limit, form := int64(importBodyLimit), false
 				if strings.HasSuffix(r.URL.Path, "/start") || strings.HasSuffix(r.URL.Path, "/cancel") || strings.HasSuffix(r.URL.Path, "/look") {
-					limit, msg = importFormLimit, fmt.Sprintf("That upload is too large. Settings files up to %d MiB, redirects files up to %d MiB, form exports up to %d MiB each.", wpimport.MaxSEOFileBytes>>20, wpimport.MaxRedirectsFileBytes>>20, wpimport.MaxFormFileBytes>>20)
+					limit, form = importFormLimit, true
 				}
 				if r.ContentLength > limit {
+					l := loc(r)
+					msg := l.T(msgImportWXRTooLarge, i18n.A("mb", strconv.Itoa(importjob.MaxWXRBytes>>20)))
+					if form {
+						msg = l.T(msgImportFormTooLarge, i18n.A("seo", strconv.Itoa(wpimport.MaxSEOFileBytes>>20)),
+							i18n.A("redirects", strconv.Itoa(wpimport.MaxRedirectsFileBytes>>20)), i18n.A("forms", strconv.Itoa(wpimport.MaxFormFileBytes>>20)))
+					}
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)
 					return
 				}
@@ -1427,13 +1440,13 @@ func (a *Admin) importActionFailed(w http.ResponseWriter, r *http.Request, id uu
 		return false
 	case errors.Is(err, importjob.ErrBusy), errors.Is(err, importjob.ErrState):
 		// Someone (or another tab) already moved it on: show where it is.
-		a.SetFlash(w, r, "info", "That import has already moved on. This is where it is now.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportActionMovedOn))
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 	case errors.Is(err, importjob.ErrImportRunning):
-		a.SetFlash(w, r, "error", "Another import is running. Wait for it to finish, then try again.")
+		a.SetFlash(w, r, "error", a.T(r, msgImportActionOtherRunning))
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 	case errors.Is(err, importjob.ErrNotFound):
-		a.ErrorBack(w, r, http.StatusNotFound, "Import not found", "There is no import with that address.", a.adminPath+importBase, "Back to the import")
+		a.errorBackT(w, r, http.StatusNotFound, msgImportRunNotFound, msgImportRunNotFoundBody, a.adminPath+importBase, msgImportBackImport)
 	default:
 		var verr *importjob.ValidationError
 		if errors.As(err, &verr) {
@@ -1442,7 +1455,7 @@ func (a *Admin) importActionFailed(w http.ResponseWriter, r *http.Request, id uu
 			return true
 		}
 		a.logger().Error("import: action failed", "run", id, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The import could not be changed.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgImportActionFailed)
 	}
 	return true
 }
