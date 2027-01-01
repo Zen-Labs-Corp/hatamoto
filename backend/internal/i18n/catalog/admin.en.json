@@ -13328,6 +13328,10 @@
       "text": "Line {line}: expected phrase, page slug[, priority]"
     },
     {
+      "id": "admin.linking.import_button",
+      "text": "Import rules"
+    },
+    {
       "id": "admin.linking.import_create_fail",
       "text": "Line {line}: the rule could not be created"
     },
@@ -13350,12 +13354,31 @@
       "text": "Line {line}: the phrase or page is empty or too long"
     },
     {
+      "id": "admin.linking.import_field",
+      "text": "Rules"
+    },
+    {
+      "id": "admin.linking.import_help",
+      "text": "One rule per line: phrase, page slug, priority (priority is optional, default 50). Lines starting with # are skipped."
+    },
+    {
       "id": "admin.linking.import_need_line",
       "text": "Enter at least one line."
     },
     {
       "id": "admin.linking.import_no_page",
       "text": "Line {line}: no page with the slug {slug}"
+    },
+    {
+      "id": "admin.linking.import_placeholder",
+      "text": "web design, services/web-design, 80"
+    },
+    {
+      "id": "admin.linking.import_skipped",
+      "text": "{n} lines were skipped: {lines}.",
+      "plural": {
+        "one": "{n} line was skipped: {lines}."
+      }
     },
     {
       "id": "admin.linking.import_title",

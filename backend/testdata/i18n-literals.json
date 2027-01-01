@@ -244,10 +244,9 @@
       }
     },
     "web/admin/pages/linking": {
-      "total": 34,
+      "total": 26,
       "files": {
         "equity.html": 3,
-        "import.html": 8,
         "inbound.html": 2,
         "rule.html": 1,
         "rules.html": 1,

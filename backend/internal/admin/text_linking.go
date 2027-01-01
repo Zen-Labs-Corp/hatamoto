@@ -26,4 +26,11 @@ var (
 	_ = i18n.AM("admin.linking.preview_col_type", "Type")
 	_ = i18n.AM("admin.linking.preview_col_result", "What would happen")
 	_ = i18n.AM("admin.linking.preview_empty", "No page mentions this phrase")
+
+	// The bulk import page (import.html).
+	_ = i18n.AP("admin.linking.import_skipped", "{n} lines were skipped: {lines}.", "one", "{n} line was skipped: {lines}.")
+	_ = i18n.AM("admin.linking.import_field", "Rules")
+	_ = i18n.AM("admin.linking.import_placeholder", "web design, services/web-design, 80")
+	_ = i18n.AM("admin.linking.import_help", "One rule per line: phrase, page slug, priority (priority is optional, default 50). Lines starting with # are skipped.")
+	_ = i18n.AM("admin.linking.import_button", "Import rules")
 )
