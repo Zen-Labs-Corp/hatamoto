@@ -136,4 +136,16 @@ var (
 	_ = i18n.AM("admin.import.restore_deleted_help", "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again.")
 	_ = i18n.AM("admin.import.back_scan", "Back to the scan report")
 	_ = i18n.AM("admin.import.start_import", "Start the import")
+
+	// The progress page (progress.html).
+	_ = i18n.AM("admin.import.progress_desc", "This runs in the background: you can leave this page and come back to it from Import from WordPress.")
+	_ = i18n.AM("admin.import.retry_callout_title", "Retrying failed media")
+	_ = i18n.AM("admin.import.retry_callout_body", "Only the media files that failed are fetched again. Imported pages are left as they are.")
+	_ = i18n.AM("admin.import.scan_callout_title", "Reading the source")
+	_ = i18n.AM("admin.import.scan_now", "Now: {phase}. A large site can take several minutes.")
+	_ = i18n.AM("admin.import.activity", "Activity")
+	_ = i18n.AM("admin.import.retry_stop_note", "Stopping keeps the files already fetched; the others stay listed and you can retry them later.")
+	_ = i18n.AM("admin.import.stop_retrying", "Stop retrying")
+	_ = i18n.AM("admin.import.stop_note", "Stopping keeps what was already imported; you can resume later.")
+	_ = i18n.AM("admin.import.stop_import", "Stop the import")
 )

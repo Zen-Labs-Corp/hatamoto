@@ -1,21 +1,21 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" "This runs in the background: you can leave this page and come back to it from Import from WordPress." "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" .Title "Description" (tr $ "admin.import.progress_desc") "CSRF" $.CSRF "V" $}}
+{{template "hm/steps" (dict "Items" .Steps "Label" (tr $ "admin.import.steps_label"))}}
 {{/* The poll swaps the steps and the log text only: the Activity <details>, the links and keyboard focus stay put, and the live region is one stable element whose text changes. */}}
 <div id="import-progress" class="hm-import__progress" hx-get="{{.PollURL}}" hx-trigger="every 3s" hx-target="#import-steps" hx-select="#import-steps" hx-swap="innerHTML" hx-select-oob="#import-log-text:innerHTML" hx-indicator="#import-busy">
 {{template "hm/indicator" dict "ID" "import-busy" "Text" ""}}
 <div id="import-steps" role="status">
-{{if .Retry}}{{template "hm/callout" (dict "Kind" "info" "Title" "Retrying failed media" "Body" "Only the media files that failed are fetched again. Imported pages are left as they are.")}}
-{{else if .Scanning}}{{template "hm/callout" (dict "Kind" "info" "Title" "Reading the source" "Body" (printf "Now: %s. A large site can take several minutes." .Phase))}}
+{{if .Retry}}{{template "hm/callout" (dict "Kind" "info" "Title" (tr $ "admin.import.retry_callout_title") "Body" (tr $ "admin.import.retry_callout_body"))}}
+{{else if .Scanning}}{{template "hm/callout" (dict "Kind" "info" "Title" (tr $ "admin.import.scan_callout_title") "Body" (tr $ "admin.import.scan_now" "phase" .Phase))}}
 {{else}}{{template "hm/progress" .Progress}}{{template "hm/tracker" .Tracker}}{{end}}
 </div>
-<details class="hm-import__log" open><summary>Activity</summary><pre class="hm-code" tabindex="0" id="import-log-text">{{range .Log}}{{.}}
+<details class="hm-import__log" open><summary>{{tr $ "admin.import.activity"}}</summary><pre class="hm-code" tabindex="0" id="import-log-text">{{range .Log}}{{.}}
 {{end}}</pre></details>
 </div>
 {{template "hm/foot"}}
-{{if .Retry}}<span class="hm-muted hm-card__foot-note">Stopping keeps the files already fetched; the others stay listed and you can retry them later.</span>
-{{template "hm/button" dict "Label" "Stop retrying" "Variant" "danger" "Href" .CancelTo}}
-{{else}}<span class="hm-muted hm-card__foot-note">Stopping keeps what was already imported; you can resume later.</span>
-{{template "hm/button" dict "Label" "Stop the import" "Variant" "danger" "Href" .CancelTo}}{{end}}
+{{if .Retry}}<span class="hm-muted hm-card__foot-note">{{tr $ "admin.import.retry_stop_note"}}</span>
+{{template "hm/button" dict "Label" (tr $ "admin.import.stop_retrying") "Variant" "danger" "Href" .CancelTo}}
+{{else}}<span class="hm-muted hm-card__foot-note">{{tr $ "admin.import.stop_note"}}</span>
+{{template "hm/button" dict "Label" (tr $ "admin.import.stop_import") "Variant" "danger" "Href" .CancelTo}}{{end}}
 {{template "hm/foot-end"}}
 {{end}}{{end}}
