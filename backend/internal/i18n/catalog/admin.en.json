@@ -13127,6 +13127,18 @@
       "text": "All sources"
     },
     {
+      "id": "admin.linking.already_link_target",
+      "text": "Already link to the target"
+    },
+    {
+      "id": "admin.linking.already_links_target",
+      "text": "Already links to the target"
+    },
+    {
+      "id": "admin.linking.anchor_text",
+      "text": "Anchor text"
+    },
+    {
       "id": "admin.linking.back_rules",
       "text": "Back to the rules"
     },
@@ -13158,6 +13170,10 @@
     {
       "id": "admin.linking.bulk_title",
       "text": "Delete rules"
+    },
+    {
+      "id": "admin.linking.can_be_linked",
+      "text": "Can be linked"
     },
     {
       "id": "admin.linking.caption",
@@ -13194,6 +13210,10 @@
     {
       "id": "admin.linking.col_target",
       "text": "Links to"
+    },
+    {
+      "id": "admin.linking.created",
+      "text": "Linking rule created."
     },
     {
       "id": "admin.linking.delete_all",
@@ -13248,6 +13268,10 @@
       "text": "Rule deleted."
     },
     {
+      "id": "admin.linking.edit_rule",
+      "text": "Edit linking rule"
+    },
+    {
       "id": "admin.linking.empty",
       "text": "No linking rules"
     },
@@ -13256,8 +13280,44 @@
       "text": "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears."
     },
     {
+      "id": "admin.linking.err_duplicate",
+      "text": "A rule with this phrase already exists for this page"
+    },
+    {
+      "id": "admin.linking.err_max_links",
+      "text": "Enter a number from 1 to 20"
+    },
+    {
+      "id": "admin.linking.err_phrase_empty",
+      "text": "Enter the phrase to link"
+    },
+    {
+      "id": "admin.linking.err_phrase_target",
+      "text": "Enter a phrase and choose a page"
+    },
+    {
+      "id": "admin.linking.err_preview_needs",
+      "text": "Enter a phrase and choose a page to preview"
+    },
+    {
+      "id": "admin.linking.err_priority",
+      "text": "Enter a number from 1 to 100"
+    },
+    {
+      "id": "admin.linking.err_target",
+      "text": "Choose the page the phrase links to"
+    },
+    {
+      "id": "admin.linking.err_too_long",
+      "text": "Use at most 200 characters"
+    },
+    {
       "id": "admin.linking.form_unreadable",
       "text": "The form could not be read."
+    },
+    {
+      "id": "admin.linking.links_per_page",
+      "text": "Links per page"
     },
     {
       "id": "admin.linking.load_fail",
@@ -13266,6 +13326,10 @@
     {
       "id": "admin.linking.new_rule",
       "text": "New rule"
+    },
+    {
+      "id": "admin.linking.new_rule_title",
+      "text": "New linking rule"
     },
     {
       "id": "admin.linking.not_bulk_action",
@@ -13282,6 +13346,17 @@
     {
       "id": "admin.linking.phrase_anchor",
       "text": "{phrase} (anchor: {anchor})"
+    },
+    {
+      "id": "admin.linking.preview_fail",
+      "text": "The preview could not be computed."
+    },
+    {
+      "id": "admin.linking.preview_mentions",
+      "text": "Pages that mention it",
+      "plural": {
+        "one": "Page that mentions it"
+      }
     },
     {
       "id": "admin.linking.priority_bar",
@@ -13315,12 +13390,44 @@
       }
     },
     {
+      "id": "admin.linking.save_fail",
+      "text": "The rule could not be saved."
+    },
+    {
+      "id": "admin.linking.saved",
+      "text": "Linking rule saved."
+    },
+    {
       "id": "admin.linking.search",
       "text": "Search phrases and targets"
     },
     {
       "id": "admin.linking.sections",
       "text": "Internal linking sections"
+    },
+    {
+      "id": "admin.linking.skip_already_linked",
+      "text": "This content already links to the page"
+    },
+    {
+      "id": "admin.linking.skip_in_code",
+      "text": "The phrase only appears in code"
+    },
+    {
+      "id": "admin.linking.skip_in_heading",
+      "text": "The phrase only appears in headings"
+    },
+    {
+      "id": "admin.linking.skip_in_link",
+      "text": "The phrase is already inside another link"
+    },
+    {
+      "id": "admin.linking.skip_no_match",
+      "text": "The phrase does not appear in this content"
+    },
+    {
+      "id": "admin.linking.skipped",
+      "text": "Skipped"
     },
     {
       "id": "admin.linking.source_auto_city",
