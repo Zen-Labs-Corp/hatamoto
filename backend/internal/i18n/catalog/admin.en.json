@@ -13123,6 +13123,10 @@
       "text": "Admin language"
     },
     {
+      "id": "admin.linking.all_sources",
+      "text": "All sources"
+    },
+    {
       "id": "admin.linking.bulk_delete_body",
       "text": "These rules are deleted for good.",
       "plural": {
@@ -13146,6 +13150,162 @@
     {
       "id": "admin.linking.bulk_title",
       "text": "Delete rules"
+    },
+    {
+      "id": "admin.linking.caption",
+      "text": "Linking rules"
+    },
+    {
+      "id": "admin.linking.clean_up",
+      "text": "Clean up rules"
+    },
+    {
+      "id": "admin.linking.col_link_count",
+      "text": "Links to target"
+    },
+    {
+      "id": "admin.linking.col_phrase",
+      "text": "Phrase"
+    },
+    {
+      "id": "admin.linking.col_priority",
+      "text": "Priority"
+    },
+    {
+      "id": "admin.linking.col_source",
+      "text": "Source"
+    },
+    {
+      "id": "admin.linking.col_state",
+      "text": "State"
+    },
+    {
+      "id": "admin.linking.col_target",
+      "text": "Links to"
+    },
+    {
+      "id": "admin.linking.delete_all",
+      "text": "Delete all rules"
+    },
+    {
+      "id": "admin.linking.delete_confirm",
+      "text": "The rule for {phrase} is deleted. Links already in your content stay."
+    },
+    {
+      "id": "admin.linking.delete_from_source",
+      "text": "Delete every rule from a source"
+    },
+    {
+      "id": "admin.linking.delete_rule",
+      "text": "Delete rule"
+    },
+    {
+      "id": "admin.linking.delete_these",
+      "text": "Delete these rules"
+    },
+    {
+      "id": "admin.linking.empty",
+      "text": "No linking rules"
+    },
+    {
+      "id": "admin.linking.empty_body",
+      "text": "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears."
+    },
+    {
+      "id": "admin.linking.load_fail",
+      "text": "The rules could not be loaded."
+    },
+    {
+      "id": "admin.linking.new_rule",
+      "text": "New rule"
+    },
+    {
+      "id": "admin.linking.off",
+      "text": "Off"
+    },
+    {
+      "id": "admin.linking.on",
+      "text": "On"
+    },
+    {
+      "id": "admin.linking.phrase_anchor",
+      "text": "{phrase} (anchor: {anchor})"
+    },
+    {
+      "id": "admin.linking.priority_bar",
+      "text": "Priority {priority} of 100"
+    },
+    {
+      "id": "admin.linking.row_label",
+      "text": "rule {phrase}"
+    },
+    {
+      "id": "admin.linking.search",
+      "text": "Search phrases and targets"
+    },
+    {
+      "id": "admin.linking.sections",
+      "text": "Internal linking sections"
+    },
+    {
+      "id": "admin.linking.source_auto_city",
+      "text": "Auto (city)"
+    },
+    {
+      "id": "admin.linking.source_auto_partial",
+      "text": "Auto (partial)"
+    },
+    {
+      "id": "admin.linking.source_auto_sibling",
+      "text": "Auto (sibling)"
+    },
+    {
+      "id": "admin.linking.source_auto_tag",
+      "text": "Auto (tag)"
+    },
+    {
+      "id": "admin.linking.source_bulk_import",
+      "text": "Bulk import"
+    },
+    {
+      "id": "admin.linking.source_manual",
+      "text": "Manual"
+    },
+    {
+      "id": "admin.linking.state_any",
+      "text": "On and off"
+    },
+    {
+      "id": "admin.linking.tab_equity",
+      "text": "Link equity"
+    },
+    {
+      "id": "admin.linking.tab_import",
+      "text": "Bulk import"
+    },
+    {
+      "id": "admin.linking.tab_rules",
+      "text": "Rules"
+    },
+    {
+      "id": "admin.linking.tab_suggestions",
+      "text": "Suggestions"
+    },
+    {
+      "id": "admin.linking.title",
+      "text": "Internal linking"
+    },
+    {
+      "id": "admin.linking.turn_off",
+      "text": "Turn off"
+    },
+    {
+      "id": "admin.linking.turn_on",
+      "text": "Turn on"
+    },
+    {
+      "id": "admin.linking.unavailable",
+      "text": "Internal linking is not available on this server."
     },
     {
       "id": "admin.media.access_help",
@@ -15276,6 +15436,110 @@
       "text": "Explain"
     },
     {
+      "id": "admin.redirects.explain_address_path",
+      "text": "Address path"
+    },
+    {
+      "id": "admin.redirects.explain_bad_path",
+      "text": "Enter an address path starting with /, without a query string or fragment, for example /old-page."
+    },
+    {
+      "id": "admin.redirects.explain_canonical",
+      "text": "Canonical address"
+    },
+    {
+      "id": "admin.redirects.explain_check_fail",
+      "text": "The address could not be checked."
+    },
+    {
+      "id": "admin.redirects.explain_checked_as",
+      "text": "Address checked as"
+    },
+    {
+      "id": "admin.redirects.explain_checked_note",
+      "text": "(repeated slashes and a trailing slash are ignored)."
+    },
+    {
+      "id": "admin.redirects.explain_col_answer",
+      "text": "Answer"
+    },
+    {
+      "id": "admin.redirects.explain_col_rule",
+      "text": "Rule"
+    },
+    {
+      "id": "admin.redirects.explain_col_step",
+      "text": "Step"
+    },
+    {
+      "id": "admin.redirects.explain_create",
+      "text": "Create a redirect for it"
+    },
+    {
+      "id": "admin.redirects.explain_matched",
+      "text": "Matched: redirects to {target} ({status})"
+    },
+    {
+      "id": "admin.redirects.explain_matched_badge",
+      "text": "Matched"
+    },
+    {
+      "id": "admin.redirects.explain_no_match",
+      "text": "No match"
+    },
+    {
+      "id": "admin.redirects.explain_nothing",
+      "text": "Nothing answers this address"
+    },
+    {
+      "id": "admin.redirects.explain_page_found",
+      "text": "Page found"
+    },
+    {
+      "id": "admin.redirects.explain_path_help",
+      "text": "The path of an address on your site, starting with /."
+    },
+    {
+      "id": "admin.redirects.explain_redirected",
+      "text": "Redirected"
+    },
+    {
+      "id": "admin.redirects.explain_result",
+      "text": "Result"
+    },
+    {
+      "id": "admin.redirects.explain_steps_caption",
+      "text": "How each redirect step answered for {path}"
+    },
+    {
+      "id": "admin.redirects.explain_steps_label",
+      "text": "How each step answered"
+    },
+    {
+      "id": "admin.redirects.explain_unavailable",
+      "text": "Explaining addresses is not available on this server."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_archive",
+      "text": "{path} shows the archive {name}."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_home",
+      "text": "{path} shows the home page."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_none",
+      "text": "Nothing answers {path}: no redirect matches and no page or archive lives there, so visitors get a 404. (Category and tag archives, author pages, search and feeds are not checked here.)"
+    },
+    {
+      "id": "admin.redirects.explain_verdict_page",
+      "text": "{path} shows the page {name}."
+    },
+    {
+      "id": "admin.redirects.explain_verdict_redirect",
+      "text": "{path} is redirected to {target} with status {status}, by {provider}."
+    },
+    {
       "id": "admin.redirects.export_csv",
       "text": "Export CSV"
     },
@@ -15585,6 +15849,18 @@
     {
       "id": "admin.redirects.on",
       "text": "On"
+    },
+    {
+      "id": "admin.redirects.provider_bare_slug",
+      "text": "Bare post address to blog"
+    },
+    {
+      "id": "admin.redirects.provider_rules",
+      "text": "Your redirect rules"
+    },
+    {
+      "id": "admin.redirects.provider_wp",
+      "text": "Built-in WordPress addresses"
     },
     {
       "id": "admin.redirects.redirect",

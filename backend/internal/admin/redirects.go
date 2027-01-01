@@ -125,6 +125,24 @@ var (
 	msgRedirLogDeleteMessage = i18n.AM("admin.redirects.log_delete_message", "It returns if the address is requested again.")
 	msgRedirLogDeleteFail    = i18n.AM("admin.redirects.log_delete_fail", "The entry could not be deleted.")
 	msgRedirLogEntryDeleted  = i18n.AM("admin.redirects.log_entry_deleted", "Entry deleted.")
+
+	// Admin text of the Explain a URL page.
+	msgRedirExplainUnavailable     = i18n.AM("admin.redirects.explain_unavailable", "Explaining addresses is not available on this server.")
+	msgRedirExplainBadPath         = i18n.AM("admin.redirects.explain_bad_path", "Enter an address path starting with /, without a query string or fragment, for example /old-page.")
+	msgRedirExplainCheckFail       = i18n.AM("admin.redirects.explain_check_fail", "The address could not be checked.")
+	msgRedirExplainRedirected      = i18n.AM("admin.redirects.explain_redirected", "Redirected")
+	msgRedirExplainPageFound       = i18n.AM("admin.redirects.explain_page_found", "Page found")
+	msgRedirExplainNothing         = i18n.AM("admin.redirects.explain_nothing", "Nothing answers this address")
+	msgRedirExplainNoMatch         = i18n.AM("admin.redirects.explain_no_match", "No match")
+	msgRedirExplainMatched         = i18n.AM("admin.redirects.explain_matched", "Matched: redirects to {target} ({status})")
+	msgRedirProviderRules          = i18n.AM("admin.redirects.provider_rules", "Your redirect rules")
+	msgRedirProviderWP             = i18n.AM("admin.redirects.provider_wp", "Built-in WordPress addresses")
+	msgRedirProviderBareSlug       = i18n.AM("admin.redirects.provider_bare_slug", "Bare post address to blog")
+	msgRedirExplainVerdictRedirect = i18n.AM("admin.redirects.explain_verdict_redirect", "{path} is redirected to {target} with status {status}, by {provider}.")
+	msgRedirExplainVerdictHome     = i18n.AM("admin.redirects.explain_verdict_home", "{path} shows the home page.")
+	msgRedirExplainVerdictArchive  = i18n.AM("admin.redirects.explain_verdict_archive", "{path} shows the archive {name}.")
+	msgRedirExplainVerdictPage     = i18n.AM("admin.redirects.explain_verdict_page", "{path} shows the page {name}.")
+	msgRedirExplainVerdictNone     = i18n.AM("admin.redirects.explain_verdict_none", "Nothing answers {path}: no redirect matches and no page or archive lives there, so visitors get a 404. (Category and tag archives, author pages, search and feeds are not checked here.)")
 )
 
 const redirectsPerPage = 25
@@ -487,71 +505,72 @@ type explainData struct {
 	CreateURL                 string
 }
 
-func providerLabel(name string) string {
+func providerLabel(l i18n.Localizer, name string) string {
 	switch name {
 	case "db_rules", "db", "DBRules":
-		return "Your redirect rules"
+		return l.T(msgRedirProviderRules)
 	case "wp_patterns", "wp", "WPPatterns":
-		return "Built-in WordPress addresses"
+		return l.T(msgRedirProviderWP)
 	case "bare_slug_to_blog", "BareSlugToBlog":
-		return "Bare post address to blog"
+		return l.T(msgRedirProviderBareSlug)
 	}
 	return name
 }
 
 func (a *Admin) handleRedirectExplain(w http.ResponseWriter, r *http.Request) {
-	d := explainData{Tabs: a.redirectTabs(a.requestLocalizer(r), a.adminPath+"/settings/redirects/explain"), Path: strings.TrimSpace(r.URL.Query().Get("path"))}
+	l := a.requestLocalizer(r)
+	d := explainData{Tabs: a.redirectTabs(l, a.adminPath+"/settings/redirects/explain"), Path: strings.TrimSpace(r.URL.Query().Get("path"))}
 	status := http.StatusOK
 	if d.Path != "" {
 		d.Asked = true
 		switch {
 		case a.deps.Growth.Explain == nil:
-			d.Err = "Explaining addresses is not available on this server."
+			d.Err = l.T(msgRedirExplainUnavailable)
 		case !strings.HasPrefix(d.Path, "/") || strings.ContainsAny(d.Path, "?# \t\r\n") || utf8.RuneCountInString(d.Path) > 2000:
-			d.Err = "Enter an address path starting with /, without a query string or fragment, for example /old-page."
+			d.Err = l.T(msgRedirExplainBadPath)
 			status = http.StatusUnprocessableEntity
 		default:
 			ex, err := a.deps.Growth.Explain.ExplainURL(r.Context(), d.Path)
 			if err != nil {
 				a.logger().Error("explain url failed", "err", err)
-				d.Err = "The address could not be checked."
+				d.Err = l.T(msgRedirExplainCheckFail)
 				status = http.StatusInternalServerError
 				break
 			}
-			a.fillExplanation(&d, ex)
+			a.fillExplanation(l, &d, ex)
 		}
 	}
 	if IsHTMX(r) {
 		d.Inline, status = true, http.StatusOK
 	}
-	v := a.NewView(w, r, "Explain a URL")
+	v := a.NewView(w, r, l.T(msgRedirTabExplain))
 	v.Data = d
 	a.Render(w, r, status, "redirects/explain", v)
 }
 
-func (a *Admin) fillExplanation(d *explainData, ex URLExplanation) {
+func (a *Admin) fillExplanation(l i18n.Localizer, d *explainData, ex URLExplanation) {
 	defer func() {
 		switch d.Kind {
 		case "redirect":
-			d.VerdictKind, d.VerdictTitle = "info", "Redirected"
+			d.VerdictKind, d.VerdictTitle = "info", l.T(msgRedirExplainRedirected)
 		case "page":
-			d.VerdictKind, d.VerdictTitle = "success", "Page found"
+			d.VerdictKind, d.VerdictTitle = "success", l.T(msgRedirExplainPageFound)
 		default:
-			d.VerdictKind, d.VerdictTitle = "warning", "Nothing answers this address"
+			d.VerdictKind, d.VerdictTitle = "warning", l.T(msgRedirExplainNothing)
 		}
 	}()
 	if ans := ex.Redirects; ans != nil {
 		d.Normalised = ans.Normalised
 		for _, st := range ans.Stages {
-			res := "No match"
+			res := l.T(msgRedirExplainNoMatch)
 			if st.Matched {
-				res = "Matched: redirects to " + st.Target + " (" + strconv.Itoa(st.Status) + ")"
+				res = l.T(msgRedirExplainMatched, i18n.A("target", st.Target), i18n.A("status", strconv.Itoa(st.Status)))
 			}
-			d.Stages = append(d.Stages, explainStage{Provider: providerLabel(st.Provider), Result: res, Target: st.Target, Rule: st.Rule, Variant: st.Variant, Matched: st.Matched})
+			d.Stages = append(d.Stages, explainStage{Provider: providerLabel(l, st.Provider), Result: res, Target: st.Target, Rule: st.Rule, Variant: st.Variant, Matched: st.Matched})
 		}
 		if ans.Found() {
 			d.Kind = "redirect"
-			d.Verdict = d.Path + " is redirected to " + ans.Redirect.Target + " with status " + strconv.Itoa(ans.Redirect.Status) + ", by " + providerLabel(ans.MatchedBy) + "."
+			d.Verdict = l.T(msgRedirExplainVerdictRedirect, i18n.A("path", d.Path), i18n.A("target", ans.Redirect.Target), i18n.A("status", strconv.Itoa(ans.Redirect.Status)), i18n.A("provider", providerLabel(l, ans.MatchedBy)))
 			return
 		}
 	}
@@ -559,16 +578,16 @@ func (a *Admin) fillExplanation(d *explainData, ex URLExplanation) {
 		d.Kind, d.PageName, d.PageSchema, d.PagePath, d.PageID = "page", p.Name, p.Schema, p.Path, p.EntityID
 		switch p.Kind {
 		case "home":
-			d.Verdict = d.Path + " shows the home page."
+			d.Verdict = l.T(msgRedirExplainVerdictHome, i18n.A("path", d.Path))
 		case "archive":
-			d.Verdict = d.Path + " shows the archive " + p.Name + "."
+			d.Verdict = l.T(msgRedirExplainVerdictArchive, i18n.A("path", d.Path), i18n.A("name", p.Name))
 		default:
-			d.Verdict = d.Path + " shows the page " + p.Name + "."
+			d.Verdict = l.T(msgRedirExplainVerdictPage, i18n.A("path", d.Path), i18n.A("name", p.Name))
 		}
 		return
 	}
 	d.Kind = "notfound"
-	d.Verdict = "Nothing answers " + d.Path + ": no redirect matches and no page or archive lives there, so visitors get a 404. (Category and tag archives, author pages, search and feeds are not checked here.)"
+	d.Verdict = l.T(msgRedirExplainVerdictNone, i18n.A("path", d.Path))
 	d.CreateURL = a.adminPath + "/settings/redirects/new?" + url.Values{"source": {d.Path}}.Encode()
 }
 

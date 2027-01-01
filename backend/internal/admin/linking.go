@@ -31,13 +31,52 @@ var (
 	msgLinkingBulkDeleteTitle  = i18n.AP("admin.linking.bulk_delete_title", "Delete {n} rules?", "one", "Delete {n} rule?")
 	msgLinkingBulkDeleteBody   = i18n.AP("admin.linking.bulk_delete_body", "These rules are deleted for good.", "one", "This rule is deleted for good.")
 	msgLinkingBulkDeleteButton = i18n.AP("admin.linking.bulk_delete_button", "Delete {n} rules", "one", "Delete {n} rule")
+
+	// The rules list.
+	msgLinkingUnavailable       = i18n.AM("admin.linking.unavailable", "Internal linking is not available on this server.")
+	msgLinkingTitle             = i18n.AM("admin.linking.title", "Internal linking")
+	msgLinkingTabRules          = i18n.AM("admin.linking.tab_rules", "Rules")
+	msgLinkingTabSuggestions    = i18n.AM("admin.linking.tab_suggestions", "Suggestions")
+	msgLinkingTabEquity         = i18n.AM("admin.linking.tab_equity", "Link equity")
+	msgLinkingTabImport         = i18n.AM("admin.linking.tab_import", "Bulk import")
+	msgLinkingSourceManual      = i18n.AM("admin.linking.source_manual", "Manual")
+	msgLinkingSourceBulkImport  = i18n.AM("admin.linking.source_bulk_import", "Bulk import")
+	msgLinkingSourceAutoCity    = i18n.AM("admin.linking.source_auto_city", "Auto (city)")
+	msgLinkingSourceAutoPartial = i18n.AM("admin.linking.source_auto_partial", "Auto (partial)")
+	msgLinkingSourceAutoSibling = i18n.AM("admin.linking.source_auto_sibling", "Auto (sibling)")
+	msgLinkingSourceAutoTag     = i18n.AM("admin.linking.source_auto_tag", "Auto (tag)")
+	msgLinkingLoadFail          = i18n.AM("admin.linking.load_fail", "The rules could not be loaded.")
+	msgLinkingAllSources        = i18n.AM("admin.linking.all_sources", "All sources")
+	msgLinkingCaption           = i18n.AM("admin.linking.caption", "Linking rules")
+	msgLinkingColPhrase         = i18n.AM("admin.linking.col_phrase", "Phrase")
+	msgLinkingColTarget         = i18n.AM("admin.linking.col_target", "Links to")
+	msgLinkingColPriority       = i18n.AM("admin.linking.col_priority", "Priority")
+	msgLinkingColLinkCount      = i18n.AM("admin.linking.col_link_count", "Links to target")
+	msgLinkingColSource         = i18n.AM("admin.linking.col_source", "Source")
+	msgLinkingColState          = i18n.AM("admin.linking.col_state", "State")
+	msgLinkingSearch            = i18n.AM("admin.linking.search", "Search phrases and targets")
+	msgLinkingStateAny          = i18n.AM("admin.linking.state_any", "On and off")
+	msgLinkingOn                = i18n.AM("admin.linking.on", "On")
+	msgLinkingOff               = i18n.AM("admin.linking.off", "Off")
+	msgLinkingEmpty             = i18n.AM("admin.linking.empty", "No linking rules")
+	msgLinkingEmptyBody         = i18n.AM("admin.linking.empty_body", "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears.")
+	msgLinkingNewRule           = i18n.AM("admin.linking.new_rule", "New rule")
+	msgLinkingTurnOff           = i18n.AM("admin.linking.turn_off", "Turn off")
+	msgLinkingTurnOn            = i18n.AM("admin.linking.turn_on", "Turn on")
+	msgLinkingPhraseAnchor      = i18n.AM("admin.linking.phrase_anchor", "{phrase} (anchor: {anchor})")
+	msgLinkingRowLabel          = i18n.AM("admin.linking.row_label", "rule {phrase}")
+	msgLinkingPriorityBar       = i18n.AM("admin.linking.priority_bar", "Priority {priority} of 100")
+	msgLinkingDeleteRule        = i18n.AM("admin.linking.delete_rule", "Delete rule")
+	msgLinkingDeleteConfirm     = i18n.AM("admin.linking.delete_confirm", "The rule for {phrase} is deleted. Links already in your content stay.")
+	msgLinkingDeleteAll         = i18n.AM("admin.linking.delete_all", "Delete all rules")
 )
 
-var sourceLabels = map[string]string{"manual": "Manual", "bulk_import": "Bulk import", "auto_city": "Auto (city)", "auto_partial": "Auto (partial)", "auto_sibling": "Auto (sibling)", "auto_tag": "Auto (tag)"}
+// sourceLabels names the label id of each rule source.
+var sourceLabels = map[string]string{"manual": msgLinkingSourceManual, "bulk_import": msgLinkingSourceBulkImport, "auto_city": msgLinkingSourceAutoCity, "auto_partial": msgLinkingSourceAutoPartial, "auto_sibling": msgLinkingSourceAutoSibling, "auto_tag": msgLinkingSourceAutoTag}
 
-func sourceLabel(s string) string {
-	if l, ok := sourceLabels[s]; ok {
-		return l
+func sourceLabel(l i18n.Localizer, s string) string {
+	if id, ok := sourceLabels[s]; ok {
+		return l.T(id)
 	}
 	return s
 }
@@ -65,18 +104,18 @@ func (a *Admin) mountLinking(authed *httpx.Group) {
 
 func (a *Admin) linkStore(w http.ResponseWriter, r *http.Request) (LinkingStore, bool) {
 	if a.deps.Growth.Linking == nil {
-		a.unavailable(w, r, "Internal linking")
+		a.unavailableT(w, r, msgLinkingUnavailable)
 		return nil, false
 	}
 	return a.deps.Growth.Linking, true
 }
 
-func (a *Admin) linkTabs(active string) []ui.Tab {
+func (a *Admin) linkTabs(l i18n.Localizer, active string) []ui.Tab {
 	tabs := []ui.Tab{
-		{Label: "Rules", Href: a.adminPath + "/settings/linking"},
-		{Label: "Suggestions", Href: a.adminPath + "/settings/linking/suggestions"},
-		{Label: "Link equity", Href: a.adminPath + "/settings/linking/equity"},
-		{Label: "Bulk import", Href: a.adminPath + "/settings/linking/import"},
+		{Label: l.T(msgLinkingTabRules), Href: a.adminPath + "/settings/linking"},
+		{Label: l.T(msgLinkingTabSuggestions), Href: a.adminPath + "/settings/linking/suggestions"},
+		{Label: l.T(msgLinkingTabEquity), Href: a.adminPath + "/settings/linking/equity"},
+		{Label: l.T(msgLinkingTabImport), Href: a.adminPath + "/settings/linking/import"},
 	}
 	for i := range tabs {
 		tabs[i].Active = tabs[i].Href == active
@@ -103,6 +142,7 @@ func (a *Admin) handleRules(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	qv := r.URL.Query()
 	q, source, active := strings.TrimSpace(qv.Get("q")), qv.Get("source"), qv.Get("active")
 	sortKey, dir := qv.Get("sort"), qv.Get("dir")
@@ -125,7 +165,7 @@ func (a *Admin) handleRules(w http.ResponseWriter, r *http.Request) {
 	res, err := ls.ListRules(r.Context(), f)
 	if err != nil {
 		a.logger().Error("list link rules failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingLoadFail)
 		return
 	}
 	query := url.Values{}
@@ -138,49 +178,49 @@ func (a *Admin) handleRules(w http.ResponseWriter, r *http.Request) {
 		query.Set("sort", sortKey)
 		query.Set("dir", dir)
 	}
-	srcOpts := []ui.Option{{Value: "", Label: "All sources", Selected: source == ""}}
+	srcOpts := []ui.Option{{Value: "", Label: l.T(msgLinkingAllSources), Selected: source == ""}}
 	srcNames := make([]string, 0, len(sourceLabels))
 	for k := range sourceLabels {
 		srcNames = append(srcNames, k)
 	}
 	sort.Strings(srcNames)
 	for _, k := range srcNames {
-		srcOpts = append(srcOpts, ui.Option{Value: k, Label: sourceLabels[k], Selected: k == source})
+		srcOpts = append(srcOpts, ui.Option{Value: k, Label: sourceLabel(l, k), Selected: k == source})
 	}
 	t := ui.Table{
-		ID: "rules", Caption: "Linking rules", BaseURL: a.adminPath + "/settings/linking", CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "match_value", Label: "Phrase", Sortable: true}, {Key: "target", Label: "Links to"}, {Key: "priority", Label: "Priority", Sortable: true, Align: "right"}, {Key: "link_count", Label: "Links to target", Sortable: true, Align: "right"}, {Key: "source", Label: "Source"}, {Key: "state", Label: "State"}},
-		SortKey: sortKey, SortDir: dir, Query: q, SearchLabel: "Search phrases and targets",
+		ID: "rules", Caption: l.T(msgLinkingCaption), BaseURL: a.adminPath + "/settings/linking", CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "match_value", Label: l.T(msgLinkingColPhrase), Sortable: true}, {Key: "target", Label: l.T(msgLinkingColTarget)}, {Key: "priority", Label: l.T(msgLinkingColPriority), Sortable: true, Align: "right"}, {Key: "link_count", Label: l.T(msgLinkingColLinkCount), Sortable: true, Align: "right"}, {Key: "source", Label: l.T(msgLinkingColSource)}, {Key: "state", Label: l.T(msgLinkingColState)}},
+		SortKey: sortKey, SortDir: dir, Query: q, SearchLabel: l.T(msgLinkingSearch),
 		Filters: []ui.Filter{
-			{Name: "source", Label: "Source", Options: srcOpts},
-			{Name: "active", Label: "State", Options: []ui.Option{{Value: "", Label: "On and off", Selected: active == ""}, {Value: "on", Label: "On", Selected: active == "on"}, {Value: "off", Label: "Off", Selected: active == "off"}}},
+			{Name: "source", Label: l.T(msgLinkingColSource), Options: srcOpts},
+			{Name: "active", Label: l.T(msgLinkingColState), Options: []ui.Option{{Value: "", Label: l.T(msgLinkingStateAny), Selected: active == ""}, {Value: "on", Label: l.T(msgLinkingOn), Selected: active == "on"}, {Value: "off", Label: l.T(msgLinkingOff), Selected: active == "off"}}},
 		},
-		Bulk:    []ui.BulkAction{{Label: "Delete", Action: a.adminPath + "/settings/linking/rules/bulk", Value: "delete", Danger: true}},
+		Bulk:    []ui.BulkAction{{Label: l.T(msgCommonDelete), Action: a.adminPath + "/settings/linking/rules/bulk", Value: "delete", Danger: true}},
 		BulkURL: a.adminPath + "/settings/linking/rules/bulk",
 		Page:    ui.Pagination{Page: page, PerPage: rulesPerPage, Total: res.Total, BaseURL: a.adminPath + "/settings/linking", Query: query},
-		Empty:   ui.Empty{Icon: "link", Title: "No linking rules", Body: "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears.", Actions: []ui.Button{{Label: "New rule", Href: a.adminPath + "/settings/linking/rules/new", Variant: "primary"}}},
+		Empty:   ui.Empty{Icon: "link", Title: l.T(msgLinkingEmpty), Body: l.T(msgLinkingEmptyBody), Actions: []ui.Button{{Label: l.T(msgLinkingNewRule), Href: a.adminPath + "/settings/linking/rules/new", Variant: "primary"}}},
 	}
 	for _, rl := range res.Rules {
 		id := rl.ID.String()
-		state, toggle := &ui.Badge{Label: "On", Kind: "success"}, "Turn off"
+		state, toggle := &ui.Badge{Label: l.T(msgLinkingOn), Kind: "success"}, l.T(msgLinkingTurnOff)
 		if !rl.IsActive {
-			state, toggle = &ui.Badge{Label: "Off", Kind: "muted"}, "Turn on"
+			state, toggle = &ui.Badge{Label: l.T(msgLinkingOff), Kind: "muted"}, l.T(msgLinkingTurnOn)
 		}
 		phrase := rl.MatchValue
 		if rl.AnchorText != nil && *rl.AnchorText != "" && *rl.AnchorText != rl.MatchValue {
-			phrase += " (anchor: " + *rl.AnchorText + ")"
+			phrase = l.T(msgLinkingPhraseAnchor, i18n.A("phrase", rl.MatchValue), i18n.A("anchor", *rl.AnchorText))
 		}
-		t.Rows = append(t.Rows, ui.Row{ID: id, Label: "rule " + rl.MatchValue, Cells: []ui.Cell{
-			{Text: phrase, Link: a.adminPath + "/settings/linking/rules/" + id}, {Text: rl.TargetEntityName}, {Text: strconv.Itoa(rl.Priority), Bar: &ui.Bar{Label: "Priority " + strconv.Itoa(rl.Priority) + " of 100", Pct: float64(rl.Priority), Kind: "ink"}}, {Text: strconv.Itoa(rl.LinkCount)}, {Text: sourceLabel(rl.Source)}, {Badge: state},
+		t.Rows = append(t.Rows, ui.Row{ID: id, Label: l.T(msgLinkingRowLabel, i18n.A("phrase", rl.MatchValue)), Cells: []ui.Cell{
+			{Text: phrase, Link: a.adminPath + "/settings/linking/rules/" + id}, {Text: rl.TargetEntityName}, {Text: strconv.Itoa(rl.Priority), Bar: &ui.Bar{Label: l.T(msgLinkingPriorityBar, i18n.A("priority", strconv.Itoa(rl.Priority))), Pct: float64(rl.Priority), Kind: "ink"}}, {Text: strconv.Itoa(rl.LinkCount)}, {Text: sourceLabel(l, rl.Source)}, {Badge: state},
 		}, Actions: []ui.Action{
-			{Label: "Edit", Href: a.adminPath + "/settings/linking/rules/" + id},
+			{Label: l.T(msgCommonEdit), Href: a.adminPath + "/settings/linking/rules/" + id},
 			{Label: toggle, Post: a.adminPath + "/settings/linking/rules/" + id + "/toggle"},
-			{Label: "Delete", Href: a.adminPath + "/settings/linking/rules/" + id + "/delete", Post: a.adminPath + "/settings/linking/rules/" + id + "/delete", Danger: true, ConfirmLabel: "Delete rule",
-				Confirm: "The rule for " + rl.MatchValue + " is deleted. Links already in your content stay."},
+			{Label: l.T(msgCommonDelete), Href: a.adminPath + "/settings/linking/rules/" + id + "/delete", Post: a.adminPath + "/settings/linking/rules/" + id + "/delete", Danger: true, ConfirmLabel: l.T(msgLinkingDeleteRule),
+				Confirm: l.T(msgLinkingDeleteConfirm, i18n.A("phrase", rl.MatchValue))},
 		}})
 	}
-	v := a.NewView(w, r, "Internal linking")
-	v.Data = rulesPage{Tabs: a.linkTabs(a.adminPath + "/settings/linking"), Table: t, Total: res.Total, Actions: []ui.Button{{Label: "New rule", Href: a.adminPath + "/settings/linking/rules/new", Variant: "primary", Icon: "plus"}}, Menu: []ui.Action{{Label: "Delete all rules", Href: a.adminPath + "/settings/linking/rules/delete-all", Danger: true}}, Sources: srcOpts[1:]}
+	v := a.NewView(w, r, l.T(msgLinkingTitle))
+	v.Data = rulesPage{Tabs: a.linkTabs(l, a.adminPath+"/settings/linking"), Table: t, Total: res.Total, Actions: []ui.Button{{Label: l.T(msgLinkingNewRule), Href: a.adminPath + "/settings/linking/rules/new", Variant: "primary", Icon: "plus"}}, Menu: []ui.Action{{Label: l.T(msgLinkingDeleteAll), Href: a.adminPath + "/settings/linking/rules/delete-all", Danger: true}}, Sources: srcOpts[1:]}
 	a.Render(w, r, http.StatusOK, "linking/rules", v)
 }
 
@@ -535,7 +575,7 @@ func (a *Admin) handleRulesDeleteSource(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if r.PostFormValue("confirm") == "" {
-		a.renderConfirm(w, r, confirmData{Title: "Delete every rule from the source " + sourceLabel(src) + "?", Message: "Links already in your content stay. This cannot be undone.",
+		a.renderConfirm(w, r, confirmData{Title: "Delete every rule from the source " + sourceLabel(adminEnglish(), src) + "?", Message: "Links already in your content stay. This cannot be undone.",
 			Post: a.adminPath + "/settings/linking/rules/delete-source", Label: "Delete these rules", Back: a.adminPath + "/settings/linking", Danger: true,
 			Hidden: []hiddenField{{"source", src}, {"confirm", "1"}}})
 		return
@@ -562,7 +602,7 @@ type importForm struct {
 }
 
 func (a *Admin) renderImport(w http.ResponseWriter, r *http.Request, status int, f importForm) {
-	f.Tabs = a.linkTabs(a.adminPath + "/settings/linking/import")
+	f.Tabs = a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/import")
 	v := a.NewView(w, r, "Bulk import linking rules")
 	v.Data = f
 	a.Render(w, r, status, "linking/import", v)
@@ -710,7 +750,7 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	d := suggestionsPage{Tabs: a.linkTabs(a.adminPath + "/settings/linking/suggestions")}
+	d := suggestionsPage{Tabs: a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/suggestions")}
 	q := r.URL.Query()
 	d.Entity, d.Label, d.Query = strings.TrimSpace(q.Get("entity")), strings.TrimSpace(q.Get("entity_prev")), strings.TrimSpace(q.Get("entity_q"))
 	status := http.StatusOK
@@ -938,7 +978,7 @@ func (a *Admin) handleEquity(w http.ResponseWriter, r *http.Request) {
 	}
 	v := a.NewView(w, r, "Link equity")
 	v.Data = equityPage{
-		Tabs: a.linkTabs(a.adminPath + "/settings/linking/equity"), Table: t, Top: top, Tiers: tiers,
+		Tabs: a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/equity"), Table: t, Top: top, Tiers: tiers,
 		Stats: []ui.Stat{{Label: "Internal links", Value: fmtNum(int64(rep.LinksTotal))}, {Label: "Pages with links", Value: fmtNum(int64(rep.UniqueSources))}},
 	}
 	a.Render(w, r, http.StatusOK, "linking/equity", v)
