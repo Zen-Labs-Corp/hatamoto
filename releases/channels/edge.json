@@ -586,6 +586,17 @@
         }
       ],
       "halted": false
+    },
+    {
+      "version": "v1.5.13",
+      "record_sig": "d7effd9870698586:ivYLOU71vnGruH6BuPCB0fA0w6vwINjmQHHYAtvI4L+ksn8d0ZXNTkaE2SQ4nsLZwHRq219KYipvxsLFCQg4AQ==",
+      "ramp": [
+        {
+          "from": "2027-01-01T16:50:00Z",
+          "pct": 100
+        }
+      ],
+      "halted": false
     }
   ],
   "yanked": []
