@@ -13485,6 +13485,13 @@
       "text": "Inbound links"
     },
     {
+      "id": "admin.linking.inbound_summary",
+      "text": "{n} links to {page} in your content.",
+      "plural": {
+        "one": "{n} link to {page} in your content."
+      }
+    },
+    {
       "id": "admin.linking.inbound_title",
       "text": "Links to {page}"
     },
@@ -13836,6 +13843,10 @@
     {
       "id": "admin.linking.tier_count",
       "text": "{tier} ({n})"
+    },
+    {
+      "id": "admin.linking.tier_mix",
+      "text": "Tier mix"
     },
     {
       "id": "admin.linking.tier_no_tier",

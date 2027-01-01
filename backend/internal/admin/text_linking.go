@@ -47,4 +47,8 @@ var (
 	_ = i18n.AM("admin.linking.insert_link_for", "for {phrase}")
 	_ = i18n.AM("admin.linking.sugg_empty", "No rule applies to this page")
 	_ = i18n.AM("admin.linking.sugg_empty_body", "Add rules on the Rules tab.")
+
+	// Link equity and inbound links (equity.html, inbound.html).
+	_ = i18n.AM("admin.linking.tier_mix", "Tier mix")
+	_ = i18n.AP("admin.linking.inbound_summary", "{n} links to {page} in your content.", "one", "{n} link to {page} in your content.")
 )
