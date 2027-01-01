@@ -61,6 +61,16 @@ var (
 	msgImportPlatformResumeAgain     = i18n.AM("admin.import.platform_resume_again", "Upload the same export file again.")
 
 	msgImportPlatformTooLargeMB = i18n.AM("admin.import.platform_too_large_mb", "The file is larger than {mb} MB.")
+
+	msgImportPlatformPhaseInspect   = i18n.AM("admin.import.platform_phase_inspect", "Checking the site")
+	msgImportPlatformPhaseMedia     = i18n.AM("admin.import.platform_phase_media", "Images")
+	msgImportPlatformPhaseAuthors   = i18n.AM("admin.import.platform_phase_authors", "People")
+	msgImportPlatformPhaseTerms     = i18n.AM("admin.import.platform_phase_terms", "Tags")
+	msgImportPlatformPhaseContent   = i18n.AM("admin.import.platform_phase_content", "Posts and pages")
+	msgImportPlatformPhaseRedirects = i18n.AM("admin.import.platform_phase_redirects", "Old addresses")
+	msgImportPlatformPhaseFinish    = i18n.AM("admin.import.platform_phase_finish", "Finishing")
+	msgImportPlatformProgressTitle  = i18n.AM("admin.import.platform_progress_title", "Importing your posts")
+	msgImportPlatformScanningTitle  = i18n.AM("admin.import.platform_scanning_title", "Scanning the file")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -773,8 +783,9 @@ func (a *Admin) handlePlatformReportJSON(w http.ResponseWriter, r *http.Request)
 
 // platformPhaseLabels name the phases of a platform run on the progress page.
 var platformPhaseLabels = map[string]string{
-	"inspect": "Checking the site", "media": "Images", "authors": "People", "terms": "Tags", "content": "Posts and pages",
-	"redirects": "Old addresses", "finish": "Finishing", "audit": "URL check",
+	"inspect": msgImportPlatformPhaseInspect, "media": msgImportPlatformPhaseMedia, "authors": msgImportPlatformPhaseAuthors,
+	"terms": msgImportPlatformPhaseTerms, "content": msgImportPlatformPhaseContent, "redirects": msgImportPlatformPhaseRedirects,
+	"finish": msgImportPlatformPhaseFinish, "audit": msgImportPlatformURLCheck,
 }
 
 type platformProgressData struct {
@@ -794,30 +805,37 @@ func (a *Admin) renderPlatformProgress(w http.ResponseWriter, r *http.Request, r
 	phases := importjob.PhasesFor(run.Source)
 	self := a.platformRunURL(run.Source, run.ID)
 	l := a.requestLocalizer(r)
-	d := platformProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Steps: platformStepList(l, 2), Title: "Importing your posts",
+	d := platformProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Steps: platformStepList(l, 2), Title: l.T(msgImportPlatformProgressTitle),
 		PollURL: self + "?poll=" + run.Status, CancelTo: self + "/cancel"}
 	if d.Scanning {
-		d.Steps, d.Title = platformStepList(l, 1), "Scanning the file"
+		d.Steps, d.Title = platformStepList(l, 1), l.T(msgImportPlatformScanningTitle)
 	}
-	d.Phase = platformPhaseLabels[run.Phase]
+	phase := func(p string) string { // an unknown phase keeps today's empty name
+		if id := platformPhaseLabels[p]; id != "" {
+			return l.T(id)
+		}
+		return ""
+	}
+	d.Phase = phase(run.Phase)
 	if d.Phase == "" {
-		d.Phase = "Starting"
+		d.Phase = l.T(msgImportPhaseStarting)
 	}
 	if !d.Scanning {
-		d.Progress = ui.Progress{Label: "Import progress", Value: strconv.Itoa(run.PhaseIndex) + " of " + strconv.Itoa(len(phases)) + ": " + d.Phase, Kind: "info"}
+		d.Progress = ui.Progress{Label: l.T(msgImportProgressLabel), Value: l.T(msgImportProgressValue,
+			i18n.A("value", strconv.Itoa(run.PhaseIndex)), i18n.A("max", strconv.Itoa(len(phases))), i18n.A("phase", d.Phase)), Kind: "info"}
 		if len(phases) > 0 {
 			d.Progress.Pct = float64(run.PhaseIndex) / float64(len(phases)) * 100
 		}
-		d.Tracker = ui.Tracker{Label: "Import steps"}
+		d.Tracker = ui.Tracker{Label: l.T(msgImportTrackerLabel)}
 		for i, p := range phases {
-			kind, state := "neutral", "waiting"
+			kind, tip := "neutral", msgImportPhaseWaiting
 			switch {
 			case i+1 < run.PhaseIndex:
-				kind, state = "success", "done"
+				kind, tip = "success", msgImportPhaseDone
 			case i+1 == run.PhaseIndex:
-				kind, state = "info", "in progress"
+				kind, tip = "info", msgImportPhaseInProgress
 			}
-			d.Tracker.Blocks = append(d.Tracker.Blocks, ui.TrackerBlock{Kind: kind, Tip: platformPhaseLabels[p] + ": " + state})
+			d.Tracker.Blocks = append(d.Tracker.Blocks, ui.TrackerBlock{Kind: kind, Tip: l.T(tip, i18n.A("phase", phase(p)))})
 		}
 	}
 	d.Log = run.Progress

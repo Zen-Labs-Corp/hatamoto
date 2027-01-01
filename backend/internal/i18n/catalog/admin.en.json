@@ -8080,6 +8080,38 @@
       "text": "Give a file or a feed address, not both."
     },
     {
+      "id": "admin.import.platform_phase_authors",
+      "text": "People"
+    },
+    {
+      "id": "admin.import.platform_phase_content",
+      "text": "Posts and pages"
+    },
+    {
+      "id": "admin.import.platform_phase_finish",
+      "text": "Finishing"
+    },
+    {
+      "id": "admin.import.platform_phase_inspect",
+      "text": "Checking the site"
+    },
+    {
+      "id": "admin.import.platform_phase_media",
+      "text": "Images"
+    },
+    {
+      "id": "admin.import.platform_phase_redirects",
+      "text": "Old addresses"
+    },
+    {
+      "id": "admin.import.platform_phase_terms",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.import.platform_progress_title",
+      "text": "Importing your posts"
+    },
+    {
       "id": "admin.import.platform_report_fail",
       "text": "The report could not be created."
     },
@@ -8094,6 +8126,10 @@
     {
       "id": "admin.import.platform_run_label",
       "text": "{source}, {file}"
+    },
+    {
+      "id": "admin.import.platform_scanning_title",
+      "text": "Scanning the file"
     },
     {
       "id": "admin.import.platform_source_not_found_body",
