@@ -187,6 +187,39 @@ var (
 	msgImportFormCaptchaSome = i18n.AP("admin.import.form_captcha_some",
 		"{n} of them had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
 		"one", "{n} of them had a captcha, so its spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection")
+
+	// The options page.
+	msgImportOptionsTitle              = i18n.AM("admin.import.options_title", "Import options")
+	msgImportScanFirst                 = i18n.AM("admin.import.scan_first", "Scan first")
+	msgImportScanFirstBody             = i18n.AM("admin.import.scan_first_body", "This import has no scan report yet.")
+	msgImportOptTypePosts              = i18n.AP("admin.import.opt_type_posts", "Posts ({n})", "one", "Posts ({n})")
+	msgImportOptTypePages              = i18n.AP("admin.import.opt_type_pages", "Pages ({n})", "one", "Pages ({n})")
+	msgImportOptTypeCustom             = i18n.AP("admin.import.opt_type_custom", "Custom type {type} ({n})", "one", "Custom type {type} ({n})")
+	msgImportOptForms                  = i18n.AM("admin.import.opt_forms", "Forms")
+	msgImportOptFormsCount             = i18n.AP("admin.import.opt_forms_count", "Forms ({n})", "one", "Forms ({n})")
+	msgImportURLsSame                  = i18n.AM("admin.import.urls_same", "Most old addresses keep working as they are.")
+	msgImportURLsSamePlain             = i18n.AM("admin.import.urls_same_plain", "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect.")
+	msgImportURLsWordPress             = i18n.AM("admin.import.urls_wordpress", "Use the WordPress URL structure")
+	msgImportURLsKeep                  = i18n.AM("admin.import.urls_keep", "Keep this site's URL patterns")
+	msgImportURLsKeepDesc              = i18n.AM("admin.import.urls_keep_desc", "Every moved address gets a 301 redirect.")
+	msgImportPickContent               = i18n.AM("admin.import.pick_content", "Choose at least one kind of content to import.")
+	msgImportFileRefused               = i18n.AM("admin.import.file_refused", "A file was refused: see the marked field below.")
+	msgImportKeepFile                  = i18n.AM("admin.import.keep_file", "Keep {name}")
+	msgImportPastedSettings            = i18n.AM("admin.import.pasted_settings", "the pasted settings")
+	msgImportTheFile                   = i18n.AM("admin.import.the_file", "the file")
+	msgImportSEOFileRefused            = i18n.AM("admin.import.seo_file_refused", "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB.")
+	msgImportSEOFileAndText            = i18n.AM("admin.import.seo_file_and_text", "Choose the settings file or paste its text, not both.")
+	msgImportRedirectsFileRefused      = i18n.AM("admin.import.redirects_file_refused", "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv) or Rank Math's .htaccess export, up to 1 MiB.")
+	msgImportFormFileRefused           = i18n.AM("admin.import.form_file_refused", "That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to {mb} MiB each and at most {max} files.")
+	msgImportFormFileTooBig            = i18n.AM("admin.import.form_file_too_big", "That form export is larger than {mb} MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be.")
+	msgImportSEOExportRankMath         = i18n.AM("admin.import.seo_export_rankmath", "Rank Math SEO {sep} Status & Tools {sep} Import & Export {sep} Export Settings. The same file carries your redirections.")
+	msgImportSEOExportYoast            = i18n.AM("admin.import.seo_export_yoast", "Yoast SEO {sep} Tools {sep} Import and Export {sep} Export settings {sep} Export your Yoast SEO settings. Copy the text it shows into the box above.")
+	msgImportSEOExportAIOSEO           = i18n.AM("admin.import.seo_export_aioseo", "All in One SEO {sep} Tools {sep} Import/Export {sep} Export Settings.")
+	msgImportSEOExportSEOPress         = i18n.AM("admin.import.seo_export_seopress", "SEO {sep} Tools {sep} Export settings (SEOPress names its menu SEO).")
+	msgImportSEOExportTSF              = i18n.AM("admin.import.seo_export_tsf", "It has no settings export: keep Read SEO settings from the live site on.")
+	msgImportRedirectExportRedirection = i18n.AM("admin.import.redirect_export_redirection", "Read from the old site when you scanned with an application password. Otherwise Tools {sep} Redirection {sep} Export: include Redirects, format JSON, Download.")
+	msgImportRedirectExportRankMath    = i18n.AM("admin.import.redirect_export_rankmath", "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO {sep} Redirections {sep} Export Options {sep} Export to .htaccess.")
+	msgImportRedirectExportYoast       = i18n.AM("admin.import.redirect_export_yoast", "Its redirects export (.csv).")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -1019,37 +1052,42 @@ type exportWhere struct{ Plugin, Where string }
 // scan's plugin key. The menu paths are those of Rank Math 1.0.285, Yoast SEO
 // 29.1, All in One SEO 5.0.6.2, SEOPress 10.5.1 and The SEO Framework 5.2.3.
 var seoExports = []struct{ key, plugin, where string }{
-	{"rankmath", "Rank Math", "Rank Math SEO > Status & Tools > Import & Export > Export Settings. The same file carries your redirections."},
-	{"yoast", "Yoast SEO", "Yoast SEO > Tools > Import and Export > Export settings > Export your Yoast SEO settings. Copy the text it shows into the box above."},
-	{"aioseo", "All in One SEO", "All in One SEO > Tools > Import/Export > Export Settings."},
-	{"seopress", "SEOPress", "SEO > Tools > Export settings (SEOPress names its menu SEO)."},
-	{"tsf", "The SEO Framework", "It has no settings export: keep Read SEO settings from the live site on."},
+	{"rankmath", "Rank Math", msgImportSEOExportRankMath},
+	{"yoast", "Yoast SEO", msgImportSEOExportYoast},
+	{"aioseo", "All in One SEO", msgImportSEOExportAIOSEO},
+	{"seopress", "SEOPress", msgImportSEOExportSEOPress},
+	{"tsf", "The SEO Framework", msgImportSEOExportTSF},
 }
 
-var redirectExports = []exportWhere{
-	{"Redirection", "Read from the old site when you scanned with an application password. Otherwise Tools > Redirection > Export: include Redirects, format JSON, Download."},
-	{"Rank Math", "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO > Redirections > Export Options > Export to .htaccess."},
-	{"Yoast SEO Premium", "Its redirects export (.csv)."},
+var redirectExports = []struct{ plugin, where string }{
+	{"Redirection", msgImportRedirectExportRedirection},
+	{"Rank Math", msgImportRedirectExportRankMath},
+	{"Yoast SEO Premium", msgImportRedirectExportYoast},
 }
 
 func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, o importjob.Options, errMsg string, files optionFiles) {
+	l := a.requestLocalizer(r)
 	rep := run.Report
 	if rep == nil {
-		a.ErrorBack(w, r, http.StatusConflict, "Scan first", "This import has no scan report yet.", a.runURL(run.ID), "Back to the import")
+		a.errorBackT(w, r, http.StatusConflict, msgImportScanFirst, msgImportScanFirstBody, a.runURL(run.ID), msgImportBackImport)
 		return
 	}
 	existing := rep.SiteMode == wpimport.ModeExisting
-	d := importOptionsData{Steps: importStepList(adminEnglish(), 2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
+	d := importOptionsData{Steps: importStepList(l, 2), Run: run, Drafts: o.Drafts, Menus: o.Menus, Media: o.Media, Edited: o.KeepEdited, Restore: o.RestoreDeleted, SEO: !o.NoSEOLive, SEOPlugin: seoName(rep.SEOPlugin), SEOFileError: files.SEOErr, FormFileError: files.FormErr, Probe: !o.NoProbeRedirects && probeHost(rep.Site.URL) != "", RedirectsFileError: files.RedirErr, ProbeHost: probeHost(rep.Site.URL),
 		KeptSEO: files.SEO, KeptRedirects: files.Redirects, FormsDropped: files.FormsDropped,
-		FormSources: formSourceViews(adminEnglish(), rep.FormSources), FormEntries: o.FormEntries,
+		FormSources: formSourceViews(l, rep.FormSources), FormEntries: o.FormEntries,
 		Existing: existing, Pattern: rep.PermalinkPattern, Error: errMsg, Action: a.runURL(run.ID) + "/start", Back: a.runURL(run.ID)}
+	sep := i18n.A("sep", ">")
 	for _, e := range seoExports {
-		d.SEOExports = append(d.SEOExports, exportWhere{e.plugin, e.where})
+		where := l.T(e.where, sep)
+		d.SEOExports = append(d.SEOExports, exportWhere{e.plugin, where})
 		if e.key == rep.SEOPlugin {
-			d.SEOWhere = e.where
+			d.SEOWhere = where
 		}
 	}
-	d.RedirectExports = redirectExports
+	for _, e := range redirectExports {
+		d.RedirectExports = append(d.RedirectExports, exportWhere{e.plugin, l.T(e.where, sep)})
+	}
 	// A refused paste is sent back so the owner can correct it; its error
 	// shows on the text box, not on the file field.
 	if r.Method == http.MethodPost {
@@ -1068,39 +1106,39 @@ func (a *Admin) renderImportOptions(w http.ResponseWriter, r *http.Request, stat
 		if n == 0 {
 			return
 		}
-		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: fmt.Sprintf("%s (%d)", label, n), Value: slug, Checked: (all && !off(slug)) || want[slug]})
+		d.Types = append(d.Types, optionRow{ID: "type-" + slug, Name: "types", Label: label, Value: slug, Checked: (all && !off(slug)) || want[slug]})
 	}
-	add("post", "Posts", rep.Posts)
-	add("page", "Pages", rep.Pages)
+	add("post", l.Plural(msgImportOptTypePosts, rep.Posts), rep.Posts)
+	add("page", l.Plural(msgImportOptTypePages, rep.Pages), rep.Pages)
 	var custom []string
 	for t := range rep.CustomTypes {
 		custom = append(custom, t)
 	}
 	sort.Strings(custom)
 	for _, t := range custom {
-		add(t, "Custom type "+t, rep.CustomTypes[t])
+		add(t, l.Plural(msgImportOptTypeCustom, rep.CustomTypes[t], i18n.A("type", t)), rep.CustomTypes[t])
 	}
 	forms := 0
 	for _, fs := range rep.FormSources {
 		forms += fs.Count
 	}
-	label := "Forms"
+	label := l.T(msgImportOptForms)
 	if forms > 0 {
-		label = fmt.Sprintf("Forms (%d)", forms)
+		label = l.Plural(msgImportOptFormsCount, forms)
 	}
 	d.Types = append(d.Types, optionRow{ID: "opt-forms-on", Name: "forms", Label: label, Value: "1", Checked: !o.NoForms})
 	keep := o.KeepPatterns || existing
-	same := "Most old addresses keep working as they are."
+	same := l.T(msgImportURLsSame)
 	if rep.PermalinkPattern == "" {
 		// Post ids, categories and authors cannot be part of a pattern, but the
 		// pages and the page that lists the posts still keep their addresses.
-		same = "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect."
+		same = l.T(msgImportURLsSamePlain)
 	}
 	d.Patterns = []ui.RadioCardItem{
-		{Value: "wordpress", Title: "Use the WordPress URL structure", Description: same, Checked: !keep},
-		{Value: "keep", Title: "Keep this site's URL patterns", Description: "Every moved address gets a 301 redirect.", Checked: keep},
+		{Value: "wordpress", Title: l.T(msgImportURLsWordPress), Description: same, Checked: !keep},
+		{Value: "keep", Title: l.T(msgImportURLsKeep), Description: l.T(msgImportURLsKeepDesc), Checked: keep},
 	}
-	v := a.NewView(w, r, "Import options")
+	v := a.NewView(w, r, l.T(msgImportOptionsTitle))
 	v.Data = d
 	v.Width = "narrow"
 	a.Render(w, r, status, "import/options", v)
@@ -1123,12 +1161,13 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if run.Report == nil {
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(adminEnglish(), err), optionFiles{})
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, run.Options, uploadErrorMessage(l, err), optionFiles{})
 		return
 	}
 	valid := map[string]bool{"post": run.Report.Posts > 0, "page": run.Report.Pages > 0}
@@ -1152,11 +1191,11 @@ func (a *Admin) handleImportStart(w http.ResponseWriter, r *http.Request) {
 	// every problem and the files that were fine are offered again.
 	files := a.readImportFiles(r, run.ID)
 	if len(types) == 0 {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "Choose at least one kind of content to import.", a.keepImportFiles(r, run.ID, files))
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, l.T(msgImportPickContent), a.keepImportFiles(r, run.ID, files))
 		return
 	}
 	if files.refused() {
-		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, "A file was refused: see the marked field below.", a.keepImportFiles(r, run.ID, files))
+		a.renderImportOptions(w, r, http.StatusUnprocessableEntity, run, o, l.T(msgImportFileRefused), a.keepImportFiles(r, run.ID, files))
 		return
 	}
 	o.FormFiles = len(files.forms)
@@ -1191,25 +1230,26 @@ func importUserKey(r *http.Request) string {
 // with a token) stands in for one not picked again; a new file wins.
 func (a *Admin) readImportFiles(r *http.Request, run uuid.UUID) importFiles {
 	var f importFiles
+	l := a.requestLocalizer(r)
 	user := importUserKey(r)
-	f.seo, f.seoErr = readSEOFile(r)
+	f.seo, f.seoErr = readSEOFile(l, r)
 	f.seoName = uploadName(r, "seo_file")
 	if f.seo != nil && f.seoName == "" {
-		f.seoName = "the pasted settings" // read from the seo_text box
+		f.seoName = l.T(msgImportPastedSettings) // read from the seo_text box
 	}
 	if f.seo == nil && f.seoErr == "" {
 		if k, ok := a.importKept.get(r.PostFormValue("seo_file_kept"), run, user); ok && k.seo != nil {
 			f.seo, f.seoName = k.seo, k.name
 		}
 	}
-	f.rules, f.redirErr = readRedirectsFile(r)
+	f.rules, f.redirErr = readRedirectsFile(l, r)
 	f.rulesName = uploadName(r, "redirects_file")
 	if f.rules == nil && f.redirErr == "" {
 		if k, ok := a.importKept.get(r.PostFormValue("redirects_file_kept"), run, user); ok && k.rule != nil {
 			f.rules, f.rulesName = k.rule, k.name
 		}
 	}
-	f.forms, f.formErr = readFormFiles(r)
+	f.forms, f.formErr = readFormFiles(l, r)
 	return f
 }
 
@@ -1217,18 +1257,19 @@ func (a *Admin) readImportFiles(r *http.Request, run uuid.UUID) importFiles {
 // accepted and says what the form shows of them. Form exports are not kept:
 // they can be several MiB, so the form asks for them again.
 func (a *Admin) keepImportFiles(r *http.Request, run uuid.UUID, f importFiles) optionFiles {
+	l := a.requestLocalizer(r)
 	out := optionFiles{SEOErr: f.seoErr, RedirErr: f.redirErr, FormErr: f.formErr, FormsDropped: len(f.forms) > 0}
 	user := importUserKey(r)
 	if f.seo != nil {
-		name := keptFileName(f.seoName)
+		name := keptFileName(l, f.seoName)
 		if tok := a.importKept.put(keptFile{run: run, user: user, name: name, seo: f.seo}); tok != "" {
-			out.SEO = &keptFileView{Token: tok, Label: "Keep " + name}
+			out.SEO = &keptFileView{Token: tok, Label: l.T(msgImportKeepFile, i18n.A("name", name))}
 		}
 	}
 	if f.rules != nil {
-		name := keptFileName(f.rulesName)
+		name := keptFileName(l, f.rulesName)
 		if tok := a.importKept.put(keptFile{run: run, user: user, name: name, rule: f.rules}); tok != "" {
-			out.Redirects = &keptFileView{Token: tok, Label: "Keep " + name}
+			out.Redirects = &keptFileView{Token: tok, Label: l.T(msgImportKeepFile, i18n.A("name", name))}
 		}
 	}
 	return out
@@ -1247,14 +1288,10 @@ func uploadName(r *http.Request, field string) string {
 	return ""
 }
 
-const seoFileRefused = "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB."
-
-const seoFileAndText = "Choose the settings file or paste its text, not both."
-
 // readSEOFile parses the optional settings file of the options form, or the
 // settings text pasted in its place (Yoast shows its export as text). The
 // bytes are dropped here: only the parsed values go on, in memory.
-func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
+func readSEOFile(l i18n.Localizer, r *http.Request) (*wpimport.SEOFile, string) {
 	text := r.PostFormValue("seo_text")
 	f, hdr, err := r.FormFile("seo_file")
 	if err != nil {
@@ -1262,58 +1299,54 @@ func readSEOFile(r *http.Request) (*wpimport.SEOFile, string) {
 			return nil, ""
 		}
 		if len(text) > wpimport.MaxSEOFileBytes {
-			return nil, seoFileRefused
+			return nil, l.T(msgImportSEOFileRefused)
 		}
 		seo, err := wpimport.ParseSEOFile(strings.NewReader(text))
 		if err != nil {
-			return nil, seoFileRefused
+			return nil, l.T(msgImportSEOFileRefused)
 		}
 		return seo, ""
 	}
 	if strings.TrimSpace(text) != "" {
 		f.Close()
-		return nil, seoFileAndText
+		return nil, l.T(msgImportSEOFileAndText)
 	}
 	defer f.Close()
 	if hdr.Size > wpimport.MaxSEOFileBytes {
-		return nil, seoFileRefused
+		return nil, l.T(msgImportSEOFileRefused)
 	}
 	seo, err := wpimport.ParseSEOFile(f)
 	if err != nil {
-		return nil, seoFileRefused
+		return nil, l.T(msgImportSEOFileRefused)
 	}
 	return seo, ""
 }
 
-const redirectsFileRefused = "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv) or Rank Math's .htaccess export, up to 1 MiB."
-
 // readRedirectsFile parses the optional redirects file of the options form,
 // in memory only, like readSEOFile.
-func readRedirectsFile(r *http.Request) (*wpimport.RedirectsFile, string) {
+func readRedirectsFile(l i18n.Localizer, r *http.Request) (*wpimport.RedirectsFile, string) {
 	f, hdr, err := r.FormFile("redirects_file")
 	if err != nil {
 		return nil, ""
 	}
 	defer f.Close()
 	if hdr.Size > wpimport.MaxRedirectsFileBytes {
-		return nil, redirectsFileRefused
+		return nil, l.T(msgImportRedirectsFileRefused)
 	}
 	rules, err := wpimport.ParseRedirectsFile(f)
 	if err != nil {
-		return nil, redirectsFileRefused
+		return nil, l.T(msgImportRedirectsFileRefused)
 	}
 	return rules, ""
 }
 
-var (
-	formFileRefused = fmt.Sprintf("That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to %d MiB each and at most %d files.", wpimport.MaxFormFileBytes>>20, wpimport.MaxFormFiles)
-	formFileTooBig  = fmt.Sprintf("That form export is larger than %d MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be.", wpimport.MaxFormFileBytes>>20)
-)
-
 // readFormFiles validates the optional form exports of the options form: the
 // extension, the size and a full parse. The refusal is a fixed sentence: the
 // file's content and name are never echoed. The bytes go on to the spool only.
-func readFormFiles(r *http.Request) ([]importjob.FormUpload, string) {
+func readFormFiles(l i18n.Localizer, r *http.Request) ([]importjob.FormUpload, string) {
+	mb := i18n.A("mb", strconv.Itoa(wpimport.MaxFormFileBytes>>20))
+	refused := l.T(msgImportFormFileRefused, mb, i18n.A("max", strconv.Itoa(wpimport.MaxFormFiles)))
+	tooBig := l.T(msgImportFormFileTooBig, mb)
 	if r.MultipartForm == nil {
 		return nil, ""
 	}
@@ -1324,31 +1357,31 @@ func readFormFiles(r *http.Request) ([]importjob.FormUpload, string) {
 		}
 	}
 	if len(hdrs) > wpimport.MaxFormFiles {
-		return nil, formFileRefused
+		return nil, refused
 	}
 	var out []importjob.FormUpload
 	for _, h := range hdrs {
 		ext := strings.ToLower(path.Ext(h.Filename))
 		if ext != ".json" && ext != ".nff" {
-			return nil, formFileRefused
+			return nil, refused
 		}
 		if h.Size > wpimport.MaxFormFileBytes {
-			return nil, formFileTooBig
+			return nil, tooBig
 		}
 		f, err := h.Open()
 		if err != nil {
-			return nil, formFileRefused
+			return nil, refused
 		}
 		b, err := io.ReadAll(io.LimitReader(f, wpimport.MaxFormFileBytes+1))
 		_ = f.Close()
 		if err != nil {
-			return nil, formFileRefused
+			return nil, refused
 		}
 		if len(b) > wpimport.MaxFormFileBytes {
-			return nil, formFileTooBig
+			return nil, tooBig
 		}
 		if _, err := wpimport.ParseFormExport(bytes.NewReader(b)); err != nil {
-			return nil, formFileRefused
+			return nil, refused
 		}
 		out = append(out, importjob.FormUpload{Ext: ext, Data: b})
 	}

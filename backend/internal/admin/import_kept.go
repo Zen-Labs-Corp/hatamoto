@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/wpimport"
 )
 
@@ -89,10 +90,10 @@ func (s *keptFileStore) get(token string, run uuid.UUID, user string) (keptFile,
 
 // keptFileName is the file's own name as the options form shows it: no
 // folders, at most 80 characters.
-func keptFileName(name string) string {
+func keptFileName(l i18n.Localizer, name string) string {
 	name = path.Base(strings.ReplaceAll(strings.TrimSpace(name), `\`, "/"))
 	if name == "." || name == "/" || !utf8.ValidString(name) {
-		return "the file"
+		return l.T(msgImportTheFile)
 	}
 	if r := []rune(name); len(r) > 80 {
 		name = string(r[:80])
