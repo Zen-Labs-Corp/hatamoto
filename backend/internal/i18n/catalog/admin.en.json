@@ -8370,12 +8370,28 @@
       "text": "This import was already undone."
     },
     {
+      "id": "admin.import.undo_ask_body",
+      "text": "These were edited after the import. They are kept unless you choose to undo them."
+    },
+    {
+      "id": "admin.import.undo_ask_label",
+      "text": "{label} ({kind})"
+    },
+    {
+      "id": "admin.import.undo_ask_title",
+      "text": "Edited since the import"
+    },
+    {
       "id": "admin.import.undo_back_preview",
       "text": "Back to the preview"
     },
     {
       "id": "admin.import.undo_blocked",
       "text": "Cannot be undone"
+    },
+    {
+      "id": "admin.import.undo_blocked_caption",
+      "text": "Items that cannot be undone"
     },
     {
       "id": "admin.import.undo_broken",
@@ -8390,6 +8406,14 @@
       "text": "Delete what this import created and put back what it changed. You see a preview first."
     },
     {
+      "id": "admin.import.undo_changes_caption",
+      "text": "What undo changes, by kind"
+    },
+    {
+      "id": "admin.import.undo_changes_label",
+      "text": "What undo changes"
+    },
+    {
       "id": "admin.import.undo_choice_unknown",
       "text": "One of the choices is not an item this undo asks about. Open the preview again."
     },
@@ -8398,12 +8422,32 @@
       "text": "Choose from the list"
     },
     {
+      "id": "admin.import.undo_col_deleted",
+      "text": "Deleted"
+    },
+    {
+      "id": "admin.import.undo_col_restored",
+      "text": "Restored"
+    },
+    {
+      "id": "admin.import.undo_desc",
+      "text": "Review what undo will do to {url} before you run it."
+    },
+    {
       "id": "admin.import.undo_done",
       "text": "Undone"
     },
     {
       "id": "admin.import.undo_done_on",
       "text": "Undone on {date}"
+    },
+    {
+      "id": "admin.import.undo_empty_body",
+      "text": "Everything this import wrote was edited since or cannot be undone."
+    },
+    {
+      "id": "admin.import.undo_empty_title",
+      "text": "Nothing to delete or restore"
     },
     {
       "id": "admin.import.undo_fail",
@@ -8474,6 +8518,10 @@
       "text": "This import ran before undo was available."
     },
     {
+      "id": "admin.import.undo_not_title",
+      "text": "Not undone"
+    },
+    {
       "id": "admin.import.undo_nothing",
       "text": "Nothing to undo"
     },
@@ -8500,6 +8548,10 @@
     {
       "id": "admin.import.undo_stays",
       "text": "Items the import found already on the site stay as they are ({n})."
+    },
+    {
+      "id": "admin.import.undo_submit",
+      "text": "Undo"
     },
     {
       "id": "admin.import.undo_this",

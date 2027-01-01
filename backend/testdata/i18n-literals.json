@@ -221,7 +221,7 @@
       }
     },
     "web/admin/pages/import": {
-      "total": 212,
+      "total": 187,
       "files": {
         "csv-dryrun.html": 17,
         "csv-map.html": 18,
@@ -232,8 +232,7 @@
         "platform-scan.html": 24,
         "platform-source.html": 18,
         "report.html": 4,
-        "scan.html": 8,
-        "undo.html": 25
+        "scan.html": 8
       }
     },
     "web/admin/pages/linking": {
