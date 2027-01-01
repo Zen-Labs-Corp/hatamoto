@@ -241,7 +241,7 @@ func TestLinkingRuleCreateEditPreviewToggleDelete(t *testing.T) {
 	if b := rec.Body.String(); !strings.Contains(b, `id="preview"`) || strings.Index(b, `id="preview"`) > strings.Index(b, "hm-statgrid") {
 		t.Errorf("the #preview anchor must come before the preview stats")
 	}
-	if reason := skipReason("already_linked"); strings.Contains(rec.Body.String(), "</span> <span class=\"hm-muted\">"+reason) {
+	if reason := skipReason(adminEnglish(), "already_linked"); strings.Contains(rec.Body.String(), "</span> <span class=\"hm-muted\">"+reason) {
 		t.Errorf("preview repeats %q after the already-linked badge", reason)
 	}
 	if issues := a11y.Check(rec.Body.String(), a11y.Options{Page: true}); len(issues) > 0 {
@@ -485,7 +485,7 @@ func TestLinkStatusBadge(t *testing.T) {
 		{"skipped", "already_linked", "Already links to the target", "info"},
 		{"skipped", "in_heading", "Skipped", "neutral"},
 	} {
-		if b := linkStatusBadge(c.status, c.reason); b.Label != c.label || b.Kind != c.kind {
+		if b := linkStatusBadge(adminEnglish(), c.status, c.reason); b.Label != c.label || b.Kind != c.kind {
 			t.Errorf("%s/%s: %+v", c.status, c.reason, b)
 		}
 	}

@@ -69,6 +69,70 @@ var (
 	msgLinkingDeleteRule        = i18n.AM("admin.linking.delete_rule", "Delete rule")
 	msgLinkingDeleteConfirm     = i18n.AM("admin.linking.delete_confirm", "The rule for {phrase} is deleted. Links already in your content stay.")
 	msgLinkingDeleteAll         = i18n.AM("admin.linking.delete_all", "Delete all rules")
+
+	// The rule replies.
+	msgLinkingRuleLoadFail      = i18n.AM("admin.linking.rule_load_fail", "The rule could not be loaded.")
+	msgLinkingRuleNotFound      = i18n.AM("admin.linking.rule_not_found", "Rule not found")
+	msgLinkingRuleMissing       = i18n.AM("admin.linking.rule_missing", "That linking rule does not exist.")
+	msgLinkingBackRules         = i18n.AM("admin.linking.back_rules", "Back to the rules")
+	msgLinkingToggleFail        = i18n.AM("admin.linking.toggle_fail", "The rule could not be changed.")
+	msgLinkingTurnedOff         = i18n.AM("admin.linking.turned_off", "Rule turned off.")
+	msgLinkingTurnedOn          = i18n.AM("admin.linking.turned_on", "Rule turned on.")
+	msgLinkingDeleteRuleTitle   = i18n.AM("admin.linking.delete_rule_title", "Delete the rule for {phrase}?")
+	msgLinkingDeleteRuleBody    = i18n.AM("admin.linking.delete_rule_body", "Links already in your content stay.")
+	msgLinkingDeleteFail        = i18n.AM("admin.linking.delete_fail", "The rule could not be deleted.")
+	msgLinkingDeleted           = i18n.AM("admin.linking.deleted", "Rule deleted.")
+	msgLinkingBadRequest        = i18n.AM("admin.linking.bad_request", "Bad request")
+	msgLinkingFormUnreadable    = i18n.AM("admin.linking.form_unreadable", "The form could not be read.")
+	msgLinkingTickOne           = i18n.AM("admin.linking.tick_one", "Tick at least one rule first.")
+	msgLinkingNotBulkAction     = i18n.AM("admin.linking.not_bulk_action", "That is not a bulk action.")
+	msgLinkingRulesDeleteFail   = i18n.AM("admin.linking.rules_delete_fail", "The rules could not be deleted.")
+	msgLinkingRulesDeleted      = i18n.AP("admin.linking.rules_deleted", "{n} rules deleted.", "one", "{n} rule deleted.")
+	msgLinkingDeleteAllTitle    = i18n.AM("admin.linking.delete_all_title", "Delete every linking rule?")
+	msgLinkingDeleteAllBody     = i18n.AM("admin.linking.delete_all_body", "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone.")
+	msgLinkingChooseSource      = i18n.AM("admin.linking.choose_source", "Choose which source to delete.")
+	msgLinkingDeleteSourceTitle = i18n.AM("admin.linking.delete_source_title", "Delete every rule from the source {source}?")
+	msgLinkingDeleteSourceBody  = i18n.AM("admin.linking.delete_source_body", "Links already in your content stay. This cannot be undone.")
+	msgLinkingDeleteThese       = i18n.AM("admin.linking.delete_these", "Delete these rules")
+
+	// The rule form and its preview.
+	msgLinkingErrPhraseEmpty     = i18n.AM("admin.linking.err_phrase_empty", "Enter the phrase to link")
+	msgLinkingErrTooLong         = i18n.AM("admin.linking.err_too_long", "Use at most 200 characters")
+	msgLinkingErrTarget          = i18n.AM("admin.linking.err_target", "Choose the page the phrase links to")
+	msgLinkingErrPriority        = i18n.AM("admin.linking.err_priority", "Enter a number from 1 to 100")
+	msgLinkingErrMaxLinks        = i18n.AM("admin.linking.err_max_links", "Enter a number from 1 to 20")
+	msgLinkingErrPreviewNeeds    = i18n.AM("admin.linking.err_preview_needs", "Enter a phrase and choose a page to preview")
+	msgLinkingPreviewFail        = i18n.AM("admin.linking.preview_fail", "The preview could not be computed.")
+	msgLinkingErrDuplicate       = i18n.AM("admin.linking.err_duplicate", "A rule with this phrase already exists for this page")
+	msgLinkingErrPhraseTarget    = i18n.AM("admin.linking.err_phrase_target", "Enter a phrase and choose a page")
+	msgLinkingSaveFail           = i18n.AM("admin.linking.save_fail", "The rule could not be saved.")
+	msgLinkingCreated            = i18n.AM("admin.linking.created", "Linking rule created.")
+	msgLinkingSaved              = i18n.AM("admin.linking.saved", "Linking rule saved.")
+	msgLinkingEditRule           = i18n.AM("admin.linking.edit_rule", "Edit linking rule")
+	msgLinkingNewRuleTitle       = i18n.AM("admin.linking.new_rule_title", "New linking rule")
+	msgLinkingAnchorText         = i18n.AM("admin.linking.anchor_text", "Anchor text")
+	msgLinkingLinksPerPage       = i18n.AM("admin.linking.links_per_page", "Links per page")
+	msgLinkingPreviewMentions    = i18n.AP("admin.linking.preview_mentions", "Pages that mention it", "one", "Page that mentions it")
+	msgLinkingCanBeLinked        = i18n.AM("admin.linking.can_be_linked", "Can be linked")
+	msgLinkingAlreadyLinkTarget  = i18n.AM("admin.linking.already_link_target", "Already link to the target")
+	msgLinkingAlreadyLinksTarget = i18n.AM("admin.linking.already_links_target", "Already links to the target")
+	msgLinkingSkipped            = i18n.AM("admin.linking.skipped", "Skipped")
+	msgLinkingSkipNoMatch        = i18n.AM("admin.linking.skip_no_match", "The phrase does not appear in this content")
+	msgLinkingSkipInHeading      = i18n.AM("admin.linking.skip_in_heading", "The phrase only appears in headings")
+	msgLinkingSkipAlreadyLinked  = i18n.AM("admin.linking.skip_already_linked", "This content already links to the page")
+	msgLinkingSkipInCode         = i18n.AM("admin.linking.skip_in_code", "The phrase only appears in code")
+	msgLinkingSkipInLink         = i18n.AM("admin.linking.skip_in_link", "The phrase is already inside another link")
+
+	// The bulk import.
+	msgLinkingImportTitle      = i18n.AM("admin.linking.import_title", "Bulk import linking rules")
+	msgLinkingImportBadLine    = i18n.AM("admin.linking.import_bad_line", "Line {line}: expected phrase, page slug[, priority]")
+	msgLinkingImportEmptyLine  = i18n.AM("admin.linking.import_empty_line", "Line {line}: the phrase or page is empty or too long")
+	msgLinkingImportNeedLine   = i18n.AM("admin.linking.import_need_line", "Enter at least one line.")
+	msgLinkingImportTooMany    = i18n.AM("admin.linking.import_too_many", "Import at most 500 rules at a time.")
+	msgLinkingImportNoPage     = i18n.AM("admin.linking.import_no_page", "Line {line}: no page with the slug {slug}")
+	msgLinkingImportCreateFail = i18n.AM("admin.linking.import_create_fail", "Line {line}: the rule could not be created")
+	msgLinkingImportCreated    = i18n.AP("admin.linking.import_created", "{n} rules created.", "one", "{n} rule created.")
+	msgLinkingImportCreatedDup = i18n.AP("admin.linking.import_created_dup", "{n} rules created, {dup} already existed.", "one", "{n} rule created, {dup} already existed.")
 )
 
 // sourceLabels names the label id of each rule source.
@@ -243,43 +307,48 @@ type previewRow struct {
 	Badge                      *ui.Badge
 }
 
-const alreadyLinkedLabel = "Already links to the target"
+// linkAlreadyLinked reports whether a suggestion or preview status means the
+// page already links to the target, whether the status or the skip reason says so.
+func linkAlreadyLinked(status, reason string) bool {
+	return status == "already_linked" || reason == "already_linked"
+}
 
 // linkStatusBadge is the one mapping from a suggestion or preview status to its
 // badge, shared by both pages. A page that already links to the target counts
 // as already linked whether the status or the skip reason says so.
-func linkStatusBadge(status, reason string) *ui.Badge {
+func linkStatusBadge(l i18n.Localizer, status, reason string) *ui.Badge {
 	switch {
 	case status == "insertable":
-		return &ui.Badge{Label: "Can be linked", Kind: "success"}
-	case status == "already_linked" || reason == "already_linked":
-		return &ui.Badge{Label: alreadyLinkedLabel, Kind: "info"}
+		return &ui.Badge{Label: l.T(msgLinkingCanBeLinked), Kind: "success"}
+	case linkAlreadyLinked(status, reason):
+		return &ui.Badge{Label: l.T(msgLinkingAlreadyLinksTarget), Kind: "info"}
 	}
-	return &ui.Badge{Label: "Skipped", Kind: "neutral"}
+	return &ui.Badge{Label: l.T(msgLinkingSkipped), Kind: "neutral"}
 }
 
 func (a *Admin) renderRuleForm(w http.ResponseWriter, r *http.Request, status int, f ruleForm) {
+	l := a.requestLocalizer(r)
 	f.Summary = nil
-	for _, k := range []struct{ id, label string }{{"phrase", "Phrase"}, {"anchor", "Anchor text"}, {"target", "Links to"}, {"priority", "Priority"}, {"maxlinks", "Links per page"}} {
+	for _, k := range []struct{ id, label string }{{"phrase", msgLinkingColPhrase}, {"anchor", msgLinkingAnchorText}, {"target", msgLinkingColTarget}, {"priority", msgLinkingColPriority}, {"maxlinks", msgLinkingLinksPerPage}} {
 		if m := f.Errors[k.id]; m != "" {
-			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			f.Summary = append(f.Summary, ui.FieldError{ID: k.id, Label: l.T(k.label), Message: m})
 		}
 	}
-	title := "Edit linking rule"
+	title := l.T(msgLinkingEditRule)
 	if f.New {
-		title = "New linking rule"
+		title = l.T(msgLinkingNewRuleTitle)
 	}
 	f.PreviewRows, f.PreviewStats = nil, nil
 	if f.Preview != nil {
 		f.PreviewStats = []ui.Stat{
-			{Label: plural(f.Preview.MatchCount, "Page that mentions it", "Pages that mention it"), Value: fmtNum(int64(f.Preview.MatchCount))},
-			{Label: "Can be linked", Value: fmtNum(int64(f.Preview.InsertableCount))},
-			{Label: "Already link to the target", Value: fmtNum(int64(f.Preview.LinkedCount))},
+			{Label: l.Plural(msgLinkingPreviewMentions, f.Preview.MatchCount), Value: fmtNum(int64(f.Preview.MatchCount))},
+			{Label: l.T(msgLinkingCanBeLinked), Value: fmtNum(int64(f.Preview.InsertableCount))},
+			{Label: l.T(msgLinkingAlreadyLinkTarget), Value: fmtNum(int64(f.Preview.LinkedCount))},
 		}
 		for _, m := range f.Preview.Matches {
-			row := previewRow{Name: m.EntityName, Slug: m.EntitySlug, Schema: m.SchemaSlug, Badge: linkStatusBadge(m.Status, m.SkipReason)}
-			if m.Status != "insertable" && row.Badge.Label != alreadyLinkedLabel && m.SkipReason != "" {
-				row.Reason = skipReason(m.SkipReason)
+			row := previewRow{Name: m.EntityName, Slug: m.EntitySlug, Schema: m.SchemaSlug, Badge: linkStatusBadge(l, m.Status, m.SkipReason)}
+			if m.Status != "insertable" && !linkAlreadyLinked(m.Status, m.SkipReason) && m.SkipReason != "" {
+				row.Reason = skipReason(l, m.SkipReason)
 			}
 			f.PreviewRows = append(f.PreviewRows, row)
 		}
@@ -311,11 +380,11 @@ func (a *Admin) loadRule(w http.ResponseWriter, r *http.Request) (*linkingv2.Lin
 		}
 		if !errors.Is(err, linkingv2.ErrRuleNotFound) {
 			a.logger().Error("load link rule failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRuleLoadFail)
 			return nil, false
 		}
 	}
-	a.ErrorBack(w, r, http.StatusNotFound, "Rule not found", "That linking rule does not exist.", a.adminPath+"/settings/linking", "Back to the rules")
+	a.errorBackT(w, r, http.StatusNotFound, msgLinkingRuleNotFound, msgLinkingRuleMissing, a.adminPath+"/settings/linking", msgLinkingBackRules)
 	return nil, false
 }
 
@@ -348,6 +417,7 @@ func (a *Admin) handleRuleSave(w http.ResponseWriter, r *http.Request) {
 		}
 		f.New, f.ID = false, cur.ID.String()
 	}
+	l := a.requestLocalizer(r)
 	t := func(k string) string { return strings.TrimSpace(r.PostFormValue(k)) }
 	f.Phrase, f.Anchor, f.Priority, f.MaxLinks, f.Active = t("phrase"), t("anchor"), t("priority"), t("maxlinks"), r.PostFormValue("active") != ""
 	f.Target, f.TargetLabel, f.TargetQ = t("target"), t("target_prev"), t("target_q")
@@ -357,27 +427,27 @@ func (a *Admin) handleRuleSave(w http.ResponseWriter, r *http.Request) {
 	tid, terr := uuid.Parse(id)
 	switch {
 	case f.Phrase == "":
-		f.Errors["phrase"] = "Enter the phrase to link"
+		f.Errors["phrase"] = l.T(msgLinkingErrPhraseEmpty)
 	case utf8.RuneCountInString(f.Phrase) > maxPhraseLen:
-		f.Errors["phrase"] = "Use at most 200 characters"
+		f.Errors["phrase"] = l.T(msgLinkingErrTooLong)
 	}
 	if utf8.RuneCountInString(f.Anchor) > maxPhraseLen {
-		f.Errors["anchor"] = "Use at most 200 characters"
+		f.Errors["anchor"] = l.T(msgLinkingErrTooLong)
 	}
 	if terr != nil {
-		f.Errors["target"] = "Choose the page the phrase links to"
+		f.Errors["target"] = l.T(msgLinkingErrTarget)
 	}
 	prio, perr := strconv.Atoi(f.Priority)
 	if perr != nil || prio < 1 || prio > 100 {
-		f.Errors["priority"] = "Enter a number from 1 to 100"
+		f.Errors["priority"] = l.T(msgLinkingErrPriority)
 	}
 	maxl, merr := strconv.Atoi(f.MaxLinks)
 	if merr != nil || maxl < 1 || maxl > 20 {
-		f.Errors["maxlinks"] = "Enter a number from 1 to 20"
+		f.Errors["maxlinks"] = l.T(msgLinkingErrMaxLinks)
 	}
 	if r.PostFormValue("_op") == "preview" {
 		if f.Phrase == "" || terr != nil {
-			f.Errors["phrase"] = orDefault(f.Errors["phrase"], "Enter a phrase and choose a page to preview")
+			f.Errors["phrase"] = orDefault(f.Errors["phrase"], l.T(msgLinkingErrPreviewNeeds))
 			a.renderRuleForm(w, r, http.StatusUnprocessableEntity, f)
 			return
 		}
@@ -388,7 +458,7 @@ func (a *Admin) handleRuleSave(w http.ResponseWriter, r *http.Request) {
 		res, err := ls.PreviewRule(r.Context(), phrase, tid)
 		if err != nil {
 			a.logger().Error("preview link rule failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The preview could not be computed.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingPreviewFail)
 			return
 		}
 		f.Errors = nil
@@ -414,26 +484,26 @@ func (a *Admin) handleRuleSave(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case errors.Is(err, linkingv2.ErrDuplicateRule):
-		f.Errors["phrase"] = "A rule with this phrase already exists for this page"
+		f.Errors["phrase"] = l.T(msgLinkingErrDuplicate)
 		a.renderRuleForm(w, r, http.StatusUnprocessableEntity, f)
 		return
 	case errors.Is(err, linkingv2.ErrMatchValueRequired), errors.Is(err, linkingv2.ErrTargetEntityRequired):
-		f.Errors["phrase"] = "Enter a phrase and choose a page"
+		f.Errors["phrase"] = l.T(msgLinkingErrPhraseTarget)
 		a.renderRuleForm(w, r, http.StatusUnprocessableEntity, f)
 		return
 	case err != nil:
 		a.logger().Error("save link rule failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingSaveFail)
 		return
 	}
 	if created != nil {
 		a.audit(r, AuditLinkRuleSaved, created.ID.String(), map[string]any{"enabled": f.Active})
-		a.SetFlash(w, r, "success", "Linking rule created.")
+		a.flashT(w, r, "success", msgLinkingCreated)
 		http.Redirect(w, r, a.adminPath+"/settings/linking/rules/"+created.ID.String(), http.StatusSeeOther)
 		return
 	}
 	a.audit(r, AuditLinkRuleSaved, cur.ID.String(), map[string]any{"enabled": f.Active})
-	a.SetFlash(w, r, "success", "Linking rule saved.")
+	a.flashT(w, r, "success", msgLinkingSaved)
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -445,15 +515,15 @@ func (a *Admin) handleRuleToggle(w http.ResponseWriter, r *http.Request) {
 	on := !rl.IsActive
 	if _, err := a.deps.Growth.Linking.UpdateRule(r.Context(), rl.ID, &linkingv2.UpdateRuleInput{IsActive: &on}); err != nil {
 		a.logger().Error("toggle link rule failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be changed.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingToggleFail)
 		return
 	}
 	a.audit(r, AuditLinkRuleToggled, rl.ID.String(), map[string]any{"enabled": on})
-	msg := "Rule turned off."
+	id := msgLinkingTurnedOff
 	if on {
-		msg = "Rule turned on."
+		id = msgLinkingTurnedOn
 	}
-	a.SetFlash(w, r, "success", msg)
+	a.flashT(w, r, "success", id)
 	Redirect(w, r, a.adminPath+"/settings/linking")
 }
 
@@ -462,8 +532,9 @@ func (a *Admin) handleRuleDeleteForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete the rule for " + rl.MatchValue + "?", Message: "Links already in your content stay.",
-		Post: a.adminPath + "/settings/linking/rules/" + rl.ID.String() + "/delete", Label: "Delete rule", Back: a.adminPath + "/settings/linking", Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteRuleTitle, i18n.A("phrase", rl.MatchValue)), Message: l.T(msgLinkingDeleteRuleBody),
+		Post: a.adminPath + "/settings/linking/rules/" + rl.ID.String() + "/delete", Label: l.T(msgLinkingDeleteRule), Back: a.adminPath + "/settings/linking", Danger: true})
 }
 
 func (a *Admin) handleRuleDelete(w http.ResponseWriter, r *http.Request) {
@@ -473,11 +544,11 @@ func (a *Admin) handleRuleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.deps.Growth.Linking.DeleteRules(r.Context(), []uuid.UUID{rl.ID}); err != nil {
 		a.logger().Error("delete link rule failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rule could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingDeleteFail)
 		return
 	}
 	a.audit(r, AuditLinkRuleDeleted, rl.ID.String(), nil)
-	a.SetFlash(w, r, "success", "Rule deleted.")
+	a.flashT(w, r, "success", msgLinkingDeleted)
 	Redirect(w, r, a.adminPath+"/settings/linking")
 }
 
@@ -487,7 +558,7 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingFormUnreadable)
 		return
 	}
 	var ids []uuid.UUID
@@ -497,12 +568,12 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(ids) == 0 {
-		a.SetFlash(w, r, "error", "Tick at least one rule first.")
+		a.flashT(w, r, "error", msgLinkingTickOne)
 		http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 		return
 	}
 	if r.PostFormValue("action") != "delete" {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That is not a bulk action.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingNotBulkAction)
 		return
 	}
 	if len(ids) > 200 {
@@ -522,11 +593,11 @@ func (a *Admin) handleRulesBulk(w http.ResponseWriter, r *http.Request) {
 	n, err := ls.DeleteRules(r.Context(), ids)
 	if err != nil {
 		a.logger().Error("bulk delete link rules failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "bulk", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -541,8 +612,9 @@ func (a *Admin) handleRulesDeleteAllForm(w http.ResponseWriter, r *http.Request)
 	if _, ok := a.linkStore(w, r); !ok {
 		return
 	}
-	a.renderConfirm(w, r, confirmData{Title: "Delete every linking rule?", Message: "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone.",
-		Post: a.adminPath + "/settings/linking/rules/delete-all", Label: "Delete all rules", Back: a.adminPath + "/settings/linking", Danger: true})
+	l := a.requestLocalizer(r)
+	a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteAllTitle), Message: l.T(msgLinkingDeleteAllBody),
+		Post: a.adminPath + "/settings/linking/rules/delete-all", Label: l.T(msgLinkingDeleteAll), Back: a.adminPath + "/settings/linking", Danger: true})
 }
 
 func (a *Admin) handleRulesDeleteAll(w http.ResponseWriter, r *http.Request) {
@@ -553,11 +625,11 @@ func (a *Admin) handleRulesDeleteAll(w http.ResponseWriter, r *http.Request) {
 	n, err := ls.DeleteAllRules(r.Context())
 	if err != nil {
 		a.logger().Error("delete all link rules failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "delete_all", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -568,26 +640,27 @@ func (a *Admin) handleRulesDeleteSource(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	src := r.PostFormValue("source")
 	if _, known := sourceLabels[src]; !known {
-		a.SetFlash(w, r, "error", "Choose which source to delete.")
+		a.flashT(w, r, "error", msgLinkingChooseSource)
 		http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 		return
 	}
 	if r.PostFormValue("confirm") == "" {
-		a.renderConfirm(w, r, confirmData{Title: "Delete every rule from the source " + sourceLabel(adminEnglish(), src) + "?", Message: "Links already in your content stay. This cannot be undone.",
-			Post: a.adminPath + "/settings/linking/rules/delete-source", Label: "Delete these rules", Back: a.adminPath + "/settings/linking", Danger: true,
+		a.renderConfirm(w, r, confirmData{Title: l.T(msgLinkingDeleteSourceTitle, i18n.A("source", sourceLabel(l, src))), Message: l.T(msgLinkingDeleteSourceBody),
+			Post: a.adminPath + "/settings/linking/rules/delete-source", Label: l.T(msgLinkingDeleteThese), Back: a.adminPath + "/settings/linking", Danger: true,
 			Hidden: []hiddenField{{"source", src}, {"confirm", "1"}}})
 		return
 	}
 	n, err := ls.DeleteRulesBySource(r.Context(), src)
 	if err != nil {
 		a.logger().Error("delete link rules by source failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The rules could not be deleted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingRulesDeleteFail)
 		return
 	}
 	a.auditRulesChanged(r, "delete_source", n)
-	a.SetFlash(w, r, "success", strconv.Itoa(n)+" "+plural(n, "rule", "rules")+" deleted.")
+	a.SetFlash(w, r, "success", a.requestLocalizer(r).Plural(msgLinkingRulesDeleted, n))
 	http.Redirect(w, r, a.adminPath+"/settings/linking", http.StatusSeeOther)
 }
 
@@ -602,8 +675,9 @@ type importForm struct {
 }
 
 func (a *Admin) renderImport(w http.ResponseWriter, r *http.Request, status int, f importForm) {
-	f.Tabs = a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/import")
-	v := a.NewView(w, r, "Bulk import linking rules")
+	l := a.requestLocalizer(r)
+	f.Tabs = a.linkTabs(l, a.adminPath+"/settings/linking/import")
+	v := a.NewView(w, r, l.T(msgLinkingImportTitle))
 	v.Data = f
 	a.Render(w, r, status, "linking/import", v)
 }
@@ -623,6 +697,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	f := importForm{Text: r.PostFormValue("rules")}
 	type row struct {
 		phrase, slug string
@@ -637,7 +712,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 		}
 		parts := strings.Split(line, ",")
 		if len(parts) < 2 {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(i+1)+": expected phrase, page slug[, priority]")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportBadLine, i18n.A("line", strconv.Itoa(i+1))))
 			continue
 		}
 		rw := row{phrase: strings.TrimSpace(parts[0]), slug: strings.TrimSpace(parts[1]), prio: defaultPriority, line: i + 1}
@@ -647,16 +722,16 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if rw.phrase == "" || rw.slug == "" || utf8.RuneCountInString(rw.phrase) > maxPhraseLen {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(i+1)+": the phrase or page is empty or too long")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportEmptyLine, i18n.A("line", strconv.Itoa(i+1))))
 			continue
 		}
 		rows = append(rows, rw)
 	}
 	switch {
 	case len(rows) == 0 && len(f.Skipped) == 0:
-		f.Err = "Enter at least one line."
+		f.Err = l.T(msgLinkingImportNeedLine)
 	case len(rows) > maxBulkImport:
-		f.Err = "Import at most 500 rules at a time."
+		f.Err = l.T(msgLinkingImportTooMany)
 	}
 	if f.Err != "" {
 		a.renderImport(w, r, http.StatusUnprocessableEntity, f)
@@ -666,7 +741,7 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 	for _, rw := range rows {
 		id := a.entityBySlug(r.Context(), rw.slug)
 		if id == uuid.Nil {
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(rw.line)+": no page with the slug "+rw.slug)
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportNoPage, i18n.A("line", strconv.Itoa(rw.line)), i18n.A("slug", rw.slug)))
 			continue
 		}
 		_, err := ls.CreateRule(r.Context(), &linkingv2.CreateRuleInput{TargetEntityID: id, RuleType: linkingv2.RuleTypeKeyword, MatchValue: rw.phrase, Priority: rw.prio, MaxLinksPerSource: 1, IsActive: true, Source: bulkImportSource})
@@ -677,15 +752,14 @@ func (a *Admin) handleImport(w http.ResponseWriter, r *http.Request) {
 			dup++
 		default:
 			a.logger().Error("bulk import rule failed", "err", err)
-			f.Skipped = append(f.Skipped, "Line "+strconv.Itoa(rw.line)+": the rule could not be created")
+			f.Skipped = append(f.Skipped, l.T(msgLinkingImportCreateFail, i18n.A("line", strconv.Itoa(rw.line))))
 		}
 	}
 	a.auditRulesChanged(r, "import", created)
-	f.Result = strconv.Itoa(created) + " " + plural(created, "rule", "rules") + " created"
+	f.Result = l.Plural(msgLinkingImportCreated, created)
 	if dup > 0 {
-		f.Result += ", " + strconv.Itoa(dup) + " already existed"
+		f.Result = l.Plural(msgLinkingImportCreatedDup, created, i18n.A("dup", strconv.Itoa(dup)))
 	}
-	f.Result += "."
 	f.Text = ""
 	if len(f.Skipped) > 0 {
 		f.Text = r.PostFormValue("rules")
@@ -734,13 +808,13 @@ type suggestionRow struct {
 }
 
 var skipReasons = map[string]string{
-	"no_match": "The phrase does not appear in this content", "in_heading": "The phrase only appears in headings", "already_linked": "This content already links to the page",
-	"in_code": "The phrase only appears in code", "in_link": "The phrase is already inside another link",
+	"no_match": msgLinkingSkipNoMatch, "in_heading": msgLinkingSkipInHeading, "already_linked": msgLinkingSkipAlreadyLinked,
+	"in_code": msgLinkingSkipInCode, "in_link": msgLinkingSkipInLink,
 }
 
-func skipReason(s string) string {
-	if l, ok := skipReasons[s]; ok {
-		return l
+func skipReason(l i18n.Localizer, s string) string {
+	if id, ok := skipReasons[s]; ok {
+		return l.T(id)
 	}
 	return strings.ReplaceAll(s, "_", " ")
 }
@@ -779,14 +853,14 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 			default:
 				for _, s := range sugg {
 					row := suggestionRow{Anchor: s.AnchorPhrase, Target: s.TargetName, URL: s.URL, TargetID: s.TargetEntityID.String(), Insertable: s.Status == "insertable"}
-					row.Badge = linkStatusBadge(s.Status, s.SkipReason)
+					row.Badge = linkStatusBadge(adminEnglish(), s.Status, s.SkipReason)
 					switch {
 					case row.Insertable:
 						d.Counts.Insertable++
-					case row.Badge.Label == alreadyLinkedLabel:
+					case linkAlreadyLinked(s.Status, s.SkipReason):
 						d.Counts.Linked++
 					default:
-						row.Reason = skipReason(s.SkipReason)
+						row.Reason = skipReason(adminEnglish(), s.SkipReason)
 						d.Counts.Skipped++
 					}
 					d.Rows = append(d.Rows, row)
@@ -834,7 +908,7 @@ func (a *Admin) handleSuggestionInsert(w http.ResponseWriter, r *http.Request) {
 		a.audit(r, AuditEntityLinksInserted, src.String(), map[string]any{"count": 1})
 		a.SetFlash(w, r, "success", "Link inserted. It is part of the page's saved content now.")
 	} else {
-		a.SetFlash(w, r, "error", "No link was inserted: "+strings.ToLower(skipReason(out.SkipReason))+".")
+		a.SetFlash(w, r, "error", "No link was inserted: "+strings.ToLower(skipReason(adminEnglish(), out.SkipReason))+".")
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

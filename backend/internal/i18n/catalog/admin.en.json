@@ -13127,6 +13127,34 @@
       "text": "All sources"
     },
     {
+      "id": "admin.linking.already_link_target",
+      "text": "Already link to the target"
+    },
+    {
+      "id": "admin.linking.already_links_target",
+      "text": "Already links to the target"
+    },
+    {
+      "id": "admin.linking.anchor_help",
+      "text": "Leave empty to use the phrase itself as the link text."
+    },
+    {
+      "id": "admin.linking.anchor_label",
+      "text": "Link text (optional)"
+    },
+    {
+      "id": "admin.linking.anchor_text",
+      "text": "Anchor text"
+    },
+    {
+      "id": "admin.linking.back_rules",
+      "text": "Back to the rules"
+    },
+    {
+      "id": "admin.linking.bad_request",
+      "text": "Bad request"
+    },
+    {
       "id": "admin.linking.bulk_delete_body",
       "text": "These rules are deleted for good.",
       "plural": {
@@ -13152,8 +13180,16 @@
       "text": "Delete rules"
     },
     {
+      "id": "admin.linking.can_be_linked",
+      "text": "Can be linked"
+    },
+    {
       "id": "admin.linking.caption",
       "text": "Linking rules"
+    },
+    {
+      "id": "admin.linking.choose_source",
+      "text": "Choose which source to delete."
     },
     {
       "id": "admin.linking.clean_up",
@@ -13184,12 +13220,28 @@
       "text": "Links to"
     },
     {
+      "id": "admin.linking.created",
+      "text": "Linking rule created."
+    },
+    {
       "id": "admin.linking.delete_all",
       "text": "Delete all rules"
     },
     {
+      "id": "admin.linking.delete_all_body",
+      "text": "All rules are deleted, whatever their source. Links already in your content stay. This cannot be undone."
+    },
+    {
+      "id": "admin.linking.delete_all_title",
+      "text": "Delete every linking rule?"
+    },
+    {
       "id": "admin.linking.delete_confirm",
       "text": "The rule for {phrase} is deleted. Links already in your content stay."
+    },
+    {
+      "id": "admin.linking.delete_fail",
+      "text": "The rule could not be deleted."
     },
     {
       "id": "admin.linking.delete_from_source",
@@ -13200,8 +13252,32 @@
       "text": "Delete rule"
     },
     {
+      "id": "admin.linking.delete_rule_body",
+      "text": "Links already in your content stay."
+    },
+    {
+      "id": "admin.linking.delete_rule_title",
+      "text": "Delete the rule for {phrase}?"
+    },
+    {
+      "id": "admin.linking.delete_source_body",
+      "text": "Links already in your content stay. This cannot be undone."
+    },
+    {
+      "id": "admin.linking.delete_source_title",
+      "text": "Delete every rule from the source {source}?"
+    },
+    {
       "id": "admin.linking.delete_these",
       "text": "Delete these rules"
+    },
+    {
+      "id": "admin.linking.deleted",
+      "text": "Rule deleted."
+    },
+    {
+      "id": "admin.linking.edit_rule",
+      "text": "Edit linking rule"
     },
     {
       "id": "admin.linking.empty",
@@ -13212,12 +13288,129 @@
       "text": "A rule names a phrase and the page it should link to. Suggestions then offer the link wherever the phrase appears."
     },
     {
+      "id": "admin.linking.err_duplicate",
+      "text": "A rule with this phrase already exists for this page"
+    },
+    {
+      "id": "admin.linking.err_max_links",
+      "text": "Enter a number from 1 to 20"
+    },
+    {
+      "id": "admin.linking.err_phrase_empty",
+      "text": "Enter the phrase to link"
+    },
+    {
+      "id": "admin.linking.err_phrase_target",
+      "text": "Enter a phrase and choose a page"
+    },
+    {
+      "id": "admin.linking.err_preview_needs",
+      "text": "Enter a phrase and choose a page to preview"
+    },
+    {
+      "id": "admin.linking.err_priority",
+      "text": "Enter a number from 1 to 100"
+    },
+    {
+      "id": "admin.linking.err_target",
+      "text": "Choose the page the phrase links to"
+    },
+    {
+      "id": "admin.linking.err_too_long",
+      "text": "Use at most 200 characters"
+    },
+    {
+      "id": "admin.linking.form_unreadable",
+      "text": "The form could not be read."
+    },
+    {
+      "id": "admin.linking.import_bad_line",
+      "text": "Line {line}: expected phrase, page slug[, priority]"
+    },
+    {
+      "id": "admin.linking.import_button",
+      "text": "Import rules"
+    },
+    {
+      "id": "admin.linking.import_create_fail",
+      "text": "Line {line}: the rule could not be created"
+    },
+    {
+      "id": "admin.linking.import_created",
+      "text": "{n} rules created.",
+      "plural": {
+        "one": "{n} rule created."
+      }
+    },
+    {
+      "id": "admin.linking.import_created_dup",
+      "text": "{n} rules created, {dup} already existed.",
+      "plural": {
+        "one": "{n} rule created, {dup} already existed."
+      }
+    },
+    {
+      "id": "admin.linking.import_empty_line",
+      "text": "Line {line}: the phrase or page is empty or too long"
+    },
+    {
+      "id": "admin.linking.import_field",
+      "text": "Rules"
+    },
+    {
+      "id": "admin.linking.import_help",
+      "text": "One rule per line: phrase, page slug, priority (priority is optional, default 50). Lines starting with # are skipped."
+    },
+    {
+      "id": "admin.linking.import_need_line",
+      "text": "Enter at least one line."
+    },
+    {
+      "id": "admin.linking.import_no_page",
+      "text": "Line {line}: no page with the slug {slug}"
+    },
+    {
+      "id": "admin.linking.import_placeholder",
+      "text": "web design, services/web-design, 80"
+    },
+    {
+      "id": "admin.linking.import_skipped",
+      "text": "{n} lines were skipped: {lines}.",
+      "plural": {
+        "one": "{n} line was skipped: {lines}."
+      }
+    },
+    {
+      "id": "admin.linking.import_title",
+      "text": "Bulk import linking rules"
+    },
+    {
+      "id": "admin.linking.import_too_many",
+      "text": "Import at most 500 rules at a time."
+    },
+    {
+      "id": "admin.linking.links_per_page",
+      "text": "Links per page"
+    },
+    {
+      "id": "admin.linking.links_per_page_help",
+      "text": "How many times a page may link this phrase."
+    },
+    {
       "id": "admin.linking.load_fail",
       "text": "The rules could not be loaded."
     },
     {
       "id": "admin.linking.new_rule",
       "text": "New rule"
+    },
+    {
+      "id": "admin.linking.new_rule_title",
+      "text": "New linking rule"
+    },
+    {
+      "id": "admin.linking.not_bulk_action",
+      "text": "That is not a bulk action."
     },
     {
       "id": "admin.linking.off",
@@ -13232,12 +13425,102 @@
       "text": "{phrase} (anchor: {anchor})"
     },
     {
+      "id": "admin.linking.phrase_help",
+      "text": "The words to look for in your content, for example: web design."
+    },
+    {
+      "id": "admin.linking.preview_col_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.linking.preview_col_result",
+      "text": "What would happen"
+    },
+    {
+      "id": "admin.linking.preview_col_type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.linking.preview_empty",
+      "text": "No page mentions this phrase"
+    },
+    {
+      "id": "admin.linking.preview_fail",
+      "text": "The preview could not be computed."
+    },
+    {
+      "id": "admin.linking.preview_matches",
+      "text": "Preview matches"
+    },
+    {
+      "id": "admin.linking.preview_mentions",
+      "text": "Pages that mention it",
+      "plural": {
+        "one": "Page that mentions it"
+      }
+    },
+    {
+      "id": "admin.linking.preview_pages",
+      "text": "Pages that mention the phrase"
+    },
+    {
       "id": "admin.linking.priority_bar",
       "text": "Priority {priority} of 100"
     },
     {
+      "id": "admin.linking.priority_help",
+      "text": "Higher priority rules are offered first."
+    },
+    {
+      "id": "admin.linking.priority_label",
+      "text": "Priority (1 to 100)"
+    },
+    {
       "id": "admin.linking.row_label",
       "text": "rule {phrase}"
+    },
+    {
+      "id": "admin.linking.rule_is_on",
+      "text": "Rule is on"
+    },
+    {
+      "id": "admin.linking.rule_load_fail",
+      "text": "The rule could not be loaded."
+    },
+    {
+      "id": "admin.linking.rule_missing",
+      "text": "That linking rule does not exist."
+    },
+    {
+      "id": "admin.linking.rule_not_found",
+      "text": "Rule not found"
+    },
+    {
+      "id": "admin.linking.rule_title",
+      "text": "Linking rule"
+    },
+    {
+      "id": "admin.linking.rules_delete_fail",
+      "text": "The rules could not be deleted."
+    },
+    {
+      "id": "admin.linking.rules_deleted",
+      "text": "{n} rules deleted.",
+      "plural": {
+        "one": "{n} rule deleted."
+      }
+    },
+    {
+      "id": "admin.linking.save_fail",
+      "text": "The rule could not be saved."
+    },
+    {
+      "id": "admin.linking.save_rule",
+      "text": "Save rule"
+    },
+    {
+      "id": "admin.linking.saved",
+      "text": "Linking rule saved."
     },
     {
       "id": "admin.linking.search",
@@ -13246,6 +13529,30 @@
     {
       "id": "admin.linking.sections",
       "text": "Internal linking sections"
+    },
+    {
+      "id": "admin.linking.skip_already_linked",
+      "text": "This content already links to the page"
+    },
+    {
+      "id": "admin.linking.skip_in_code",
+      "text": "The phrase only appears in code"
+    },
+    {
+      "id": "admin.linking.skip_in_heading",
+      "text": "The phrase only appears in headings"
+    },
+    {
+      "id": "admin.linking.skip_in_link",
+      "text": "The phrase is already inside another link"
+    },
+    {
+      "id": "admin.linking.skip_no_match",
+      "text": "The phrase does not appear in this content"
+    },
+    {
+      "id": "admin.linking.skipped",
+      "text": "Skipped"
     },
     {
       "id": "admin.linking.source_auto_city",
@@ -13292,8 +13599,20 @@
       "text": "Suggestions"
     },
     {
+      "id": "admin.linking.target_help",
+      "text": "The page the phrase links to."
+    },
+    {
+      "id": "admin.linking.tick_one",
+      "text": "Tick at least one rule first."
+    },
+    {
       "id": "admin.linking.title",
       "text": "Internal linking"
+    },
+    {
+      "id": "admin.linking.toggle_fail",
+      "text": "The rule could not be changed."
     },
     {
       "id": "admin.linking.turn_off",
@@ -13302,6 +13621,14 @@
     {
       "id": "admin.linking.turn_on",
       "text": "Turn on"
+    },
+    {
+      "id": "admin.linking.turned_off",
+      "text": "Rule turned off."
+    },
+    {
+      "id": "admin.linking.turned_on",
+      "text": "Rule turned on."
     },
     {
       "id": "admin.linking.unavailable",
