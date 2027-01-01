@@ -6640,6 +6640,10 @@
       "text": "Back to the import"
     },
     {
+      "id": "admin.import.back_scan",
+      "text": "Back to the scan report"
+    },
+    {
       "id": "admin.import.begin_fail",
       "text": "The import could not be started."
     },
@@ -6666,6 +6670,10 @@
     {
       "id": "admin.import.col_why",
       "text": "Why"
+    },
+    {
+      "id": "admin.import.content_card",
+      "text": "Content"
     },
     {
       "id": "admin.import.count_comments",
@@ -6698,6 +6706,14 @@
     {
       "id": "admin.import.csv_instead",
       "text": "Import a CSV file instead"
+    },
+    {
+      "id": "admin.import.detected_plugin",
+      "text": "Detected plugin: {plugin}"
+    },
+    {
+      "id": "admin.import.detected_plugin_where",
+      "text": "Detected plugin: {plugin}. Its export: {where}"
     },
     {
       "id": "admin.import.earlier_imports",
@@ -6759,6 +6775,14 @@
       "text": "Export file"
     },
     {
+      "id": "admin.import.file_refused",
+      "text": "A file was refused: see the marked field below."
+    },
+    {
+      "id": "admin.import.files_card",
+      "text": "Files"
+    },
+    {
       "id": "admin.import.form_captcha",
       "text": "they had a captcha, so their spam check is switched on here; it runs once captcha keys are set under Forms {sep} Spam protection",
       "plural": {
@@ -6777,6 +6801,37 @@
       "text": "add an application password, or include Contact Forms in the WordPress export"
     },
     {
+      "id": "admin.import.form_count",
+      "text": "{n} forms",
+      "plural": {
+        "one": "{n} form"
+      }
+    },
+    {
+      "id": "admin.import.form_entries",
+      "text": "Also import past entries"
+    },
+    {
+      "id": "admin.import.form_entries_help",
+      "text": "Gravity Forms, and Ninja Forms with its export file added, when the site is read with the application password. Copies names, emails and messages people sent, kept by your form retention setting."
+    },
+    {
+      "id": "admin.import.form_exports_help",
+      "text": "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB."
+    },
+    {
+      "id": "admin.import.form_exports_label",
+      "text": "Add form exports (optional)"
+    },
+    {
+      "id": "admin.import.form_file_refused",
+      "text": "That is not a supported form export. Use a Gravity Forms, WPForms or Ninja Forms export (.json or .nff), up to {mb} MiB each and at most {max} files."
+    },
+    {
+      "id": "admin.import.form_file_too_big",
+      "text": "That form export is larger than {mb} MiB, more than any Gravity Forms, WPForms or Ninja Forms export should be."
+    },
+    {
       "id": "admin.import.form_needs_export",
       "text": "needs an export file"
     },
@@ -6789,6 +6844,14 @@
       "text": "in the export file"
     },
     {
+      "id": "admin.import.forms_card",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.import.forms_dropped",
+      "text": "Add your form exports again: they are not kept when another file is refused."
+    },
+    {
       "id": "admin.import.forms_label",
       "text": "Forms"
     },
@@ -6799,6 +6862,22 @@
     {
       "id": "admin.import.forms_other",
       "text": "{plugins}: form markup is removed; recreate each form under Forms"
+    },
+    {
+      "id": "admin.import.keep_edited",
+      "text": "Keep my edits on re-import"
+    },
+    {
+      "id": "admin.import.keep_edited_help",
+      "text": "Pages and menus you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way."
+    },
+    {
+      "id": "admin.import.keep_file",
+      "text": "Keep {name}"
+    },
+    {
+      "id": "admin.import.kept_help",
+      "text": "You picked this file before another one was refused. Choose a new file above to replace it, or switch this off to import without it."
     },
     {
       "id": "admin.import.kind_legend",
@@ -7003,6 +7082,10 @@
       }
     },
     {
+      "id": "admin.import.no_form_plugin",
+      "text": "No form plugin seen. Add export files below if the old site had forms."
+    },
+    {
       "id": "admin.import.no_password_body",
       "text": "The scan read the site without an application password, so WordPress did not show its menus, drafts, private posts or settings. To bring them across, create an application password in WordPress under Users, Profile, Application Passwords, then start the import again with it."
     },
@@ -7027,6 +7110,66 @@
       "text": "One language"
     },
     {
+      "id": "admin.import.opt_drafts",
+      "text": "Drafts and private content"
+    },
+    {
+      "id": "admin.import.opt_drafts_help",
+      "text": "Imported as drafts, including password-protected items."
+    },
+    {
+      "id": "admin.import.opt_forms",
+      "text": "Forms"
+    },
+    {
+      "id": "admin.import.opt_forms_count",
+      "text": "Forms ({n})",
+      "plural": {
+        "one": "Forms ({n})"
+      }
+    },
+    {
+      "id": "admin.import.opt_media",
+      "text": "Download images and files"
+    },
+    {
+      "id": "admin.import.opt_media_help",
+      "text": "Off: no file is copied, and images and attachments are left out of the text."
+    },
+    {
+      "id": "admin.import.opt_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.opt_type_custom",
+      "text": "Custom type {type} ({n})",
+      "plural": {
+        "one": "Custom type {type} ({n})"
+      }
+    },
+    {
+      "id": "admin.import.opt_type_pages",
+      "text": "Pages ({n})",
+      "plural": {
+        "one": "Pages ({n})"
+      }
+    },
+    {
+      "id": "admin.import.opt_type_posts",
+      "text": "Posts ({n})",
+      "plural": {
+        "one": "Posts ({n})"
+      }
+    },
+    {
+      "id": "admin.import.options_desc",
+      "text": "Choose what comes across. You can run the import again later to pick up changes."
+    },
+    {
+      "id": "admin.import.options_title",
+      "text": "Import options"
+    },
+    {
       "id": "admin.import.other_plugins_found",
       "text": "{plugins}: not imported"
     },
@@ -7045,6 +7188,14 @@
     {
       "id": "admin.import.password_help",
       "text": "Create one under Users, Profile, Application Passwords in WordPress. It is used for this import only, kept encrypted until the import completes so it can be resumed, and never shown again."
+    },
+    {
+      "id": "admin.import.pasted_settings",
+      "text": "the pasted settings"
+    },
+    {
+      "id": "admin.import.pattern_becomes",
+      "text": "WordPress permalinks become the pattern {pattern}."
     },
     {
       "id": "admin.import.pattern_cannot",
@@ -7067,6 +7218,10 @@
       "text": "addresses forward to them"
     },
     {
+      "id": "admin.import.pattern_not_copied",
+      "text": "The addresses of the WordPress posts cannot be copied as a pattern, so posts get new ones and the old ones redirect."
+    },
+    {
       "id": "admin.import.permalink_not_detected",
       "text": "or not detected"
     },
@@ -7077,6 +7232,10 @@
     {
       "id": "admin.import.permalinks_label",
       "text": "WordPress permalinks"
+    },
+    {
+      "id": "admin.import.pick_content",
+      "text": "Choose at least one kind of content to import."
     },
     {
       "id": "admin.import.platforms_body",
@@ -7095,16 +7254,72 @@
       "text": "Plugins and builders"
     },
     {
+      "id": "admin.import.probe_help",
+      "text": "Asks {host} (the scanned site) and adds a redirect when it answers 301 or 308."
+    },
+    {
+      "id": "admin.import.probe_label",
+      "text": "Check broken internal links on the old site"
+    },
+    {
+      "id": "admin.import.probe_off",
+      "text": "The scanned site has no http(s) address, so this check is off and will be skipped."
+    },
+    {
       "id": "admin.import.recommended",
       "text": "Recommended"
+    },
+    {
+      "id": "admin.import.redirect_export_rankmath",
+      "text": "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO {sep} Redirections {sep} Export Options {sep} Export to .htaccess."
+    },
+    {
+      "id": "admin.import.redirect_export_redirection",
+      "text": "Read from the old site when you scanned with an application password. Otherwise Tools {sep} Redirection {sep} Export: include Redirects, format JSON, Download."
+    },
+    {
+      "id": "admin.import.redirect_export_yoast",
+      "text": "Its redirects export (.csv)."
     },
     {
       "id": "admin.import.redirection",
       "text": "Redirection: {summary}"
     },
     {
+      "id": "admin.import.redirects_card",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.redirects_file_help",
+      "text": "A Redirection, Rank Math or Yoast Premium export (.json or .csv), or Rank Math's .htaccess export. Up to 1 MiB, first 5000 rules."
+    },
+    {
+      "id": "admin.import.redirects_file_label",
+      "text": "Redirects file (optional)"
+    },
+    {
+      "id": "admin.import.redirects_file_refused",
+      "text": "That is not a supported redirects file. Use a Redirection, Rank Math or Yoast Premium export (.json or .csv) or Rank Math's .htaccess export, up to 1 MiB."
+    },
+    {
       "id": "admin.import.redirects_label",
       "text": "Redirects"
+    },
+    {
+      "id": "admin.import.redirects_where_summary",
+      "text": "Where to find the redirects export"
+    },
+    {
+      "id": "admin.import.reimport_card",
+      "text": "Re-import"
+    },
+    {
+      "id": "admin.import.restore_deleted",
+      "text": "Bring back items I deleted"
+    },
+    {
+      "id": "admin.import.restore_deleted_help",
+      "text": "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again."
     },
     {
       "id": "admin.import.resync_password_help",
@@ -7151,6 +7366,14 @@
       "text": "The scan did not finish"
     },
     {
+      "id": "admin.import.scan_first",
+      "text": "Scan first"
+    },
+    {
+      "id": "admin.import.scan_first_body",
+      "text": "This import has no scan report yet."
+    },
+    {
       "id": "admin.import.scan_interrupted_title",
       "text": "The scan stopped when the server restarted"
     },
@@ -7175,12 +7398,76 @@
       "text": "{plugin}: titles, descriptions, canonical addresses and noindex are imported"
     },
     {
+      "id": "admin.import.seo_card",
+      "text": "SEO settings"
+    },
+    {
+      "id": "admin.import.seo_existing",
+      "text": "This site already has content. SEO settings are listed in the report, nothing is changed."
+    },
+    {
+      "id": "admin.import.seo_export_aioseo",
+      "text": "All in One SEO {sep} Tools {sep} Import/Export {sep} Export Settings."
+    },
+    {
+      "id": "admin.import.seo_export_rankmath",
+      "text": "Rank Math SEO {sep} Status & Tools {sep} Import & Export {sep} Export Settings. The same file carries your redirections."
+    },
+    {
+      "id": "admin.import.seo_export_seopress",
+      "text": "SEO {sep} Tools {sep} Export settings (SEOPress names its menu SEO)."
+    },
+    {
+      "id": "admin.import.seo_export_tsf",
+      "text": "It has no settings export: keep Read SEO settings from the live site on."
+    },
+    {
+      "id": "admin.import.seo_export_yoast",
+      "text": "Yoast SEO {sep} Tools {sep} Import and Export {sep} Export settings {sep} Export your Yoast SEO settings. Copy the text it shows into the box above."
+    },
+    {
+      "id": "admin.import.seo_file_and_text",
+      "text": "Choose the settings file or paste its text, not both."
+    },
+    {
+      "id": "admin.import.seo_file_help",
+      "text": "The settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework. Up to 1 MiB. Only the values it maps are kept."
+    },
+    {
+      "id": "admin.import.seo_file_label",
+      "text": "Plugin settings file (optional)"
+    },
+    {
+      "id": "admin.import.seo_file_refused",
+      "text": "That is not a supported settings file. Use a settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework, up to 1 MiB."
+    },
+    {
+      "id": "admin.import.seo_live",
+      "text": "Read SEO settings from the live site"
+    },
+    {
+      "id": "admin.import.seo_live_help",
+      "text": "Head tags, robots.txt and the sitemap of the old site."
+    },
+    {
       "id": "admin.import.seo_plugin_label",
       "text": "SEO plugin"
     },
     {
+      "id": "admin.import.seo_text_help",
+      "text": "Yoast SEO shows its export as text: copy all of it and paste it here, no file needed."
+    },
+    {
+      "id": "admin.import.seo_text_label",
+      "text": "Or paste the settings text (optional)"
+    },
+    {
       "id": "admin.import.seo_titles_only",
       "text": "{plugin}: titles and descriptions are imported, canonical addresses and noindex are not (see below)"
+    },
+    {
+      "id": "admin.import.seo_where_summary",
+      "text": "Where to find the settings export"
     },
     {
       "id": "admin.import.shop_label",
@@ -7209,6 +7496,10 @@
     {
       "id": "admin.import.source_file",
       "text": "File {name}"
+    },
+    {
+      "id": "admin.import.start_import",
+      "text": "Start the import"
     },
     {
       "id": "admin.import.stat_authors",
@@ -7295,6 +7586,10 @@
       "text": "Import progress"
     },
     {
+      "id": "admin.import.the_file",
+      "text": "the file"
+    },
+    {
       "id": "admin.import.title",
       "text": "Import from WordPress"
     },
@@ -7333,6 +7628,38 @@
     {
       "id": "admin.import.url_help",
       "text": "The address visitors use today."
+    },
+    {
+      "id": "admin.import.url_structure",
+      "text": "URL structure"
+    },
+    {
+      "id": "admin.import.urls_card",
+      "text": "URLs"
+    },
+    {
+      "id": "admin.import.urls_existing",
+      "text": "This site already has content, so its URL patterns stay as they are and every old address that moves gets a 301 redirect."
+    },
+    {
+      "id": "admin.import.urls_keep",
+      "text": "Keep this site's URL patterns"
+    },
+    {
+      "id": "admin.import.urls_keep_desc",
+      "text": "Every moved address gets a 301 redirect."
+    },
+    {
+      "id": "admin.import.urls_same",
+      "text": "Most old addresses keep working as they are."
+    },
+    {
+      "id": "admin.import.urls_same_plain",
+      "text": "Pages and the blog page keep their addresses. Posts move, and their old addresses redirect."
+    },
+    {
+      "id": "admin.import.urls_wordpress",
+      "text": "Use the WordPress URL structure"
     },
     {
       "id": "admin.import.use_another_source",
@@ -7385,6 +7712,10 @@
     {
       "id": "admin.import.warnings_title",
       "text": "Warnings"
+    },
+    {
+      "id": "admin.import.what_to_import",
+      "text": "What to import"
     },
     {
       "id": "admin.import.wxr_help",

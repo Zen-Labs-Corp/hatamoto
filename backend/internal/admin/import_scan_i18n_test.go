@@ -228,23 +228,6 @@ func TestImportScanRepliesFollowUserLanguage(t *testing.T) {
 	}
 }
 
-func TestImportOptionsFormsLineStaysEnglish(t *testing.T) {
-	t.Parallel()
-	P := i18ntest.Pseudo
-
-	g, f, ids := pseudoImportRig(t)
-	id := scanRun(f, ids, 0x41, func(r *wpimport.Report) {
-		r.FormSources = []wpimport.FormSource{{Plugin: wpimport.PluginGF, Count: 2, Via: wpimport.ViaREST, Captcha: 1}}
-	})
-	body := g.do("GET", importSourcePath+"/"+id.String()+"/options", "owner-token", nil, nil).Body.String()
-	if !strings.Contains(body, "read with the app password; 1 of them had a captcha, so its spam check") {
-		t.Errorf("options page lost its English forms line")
-	}
-	if strings.Contains(body, P("read with the app password")) {
-		t.Errorf("options page forms line is in the pack before its own step")
-	}
-}
-
 func TestImportScanHelpersFollowLocalizer(t *testing.T) {
 	t.Parallel()
 	pl := pseudoL(t)

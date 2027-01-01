@@ -1,53 +1,53 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import options" "Description" "Choose what comes across. You can run the import again later to pick up changes." "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import progress")}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" (tr $ "admin.import.options_title") "Description" (tr $ "admin.import.options_desc") "CSRF" $.CSRF "V" $}}
+{{template "hm/steps" (dict "Items" .Steps "Label" (tr $ "admin.import.steps_label"))}}
 {{if .Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Error "Inline" true)}}{{end}}
 <form method="post" action="{{.Action}}" enctype="multipart/form-data" class="hm-stack" data-hm-dropzone>
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "Title" "Content" "ID" "opt-content" "Heading" "h2"}}<div class="hm-stack">
-<div class="hm-field"><fieldset class="hm-field__group"><legend class="hm-field__label">What to import</legend>
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.content_card") "ID" "opt-content" "Heading" "h2"}}<div class="hm-stack">
+<div class="hm-field"><fieldset class="hm-field__group"><legend class="hm-field__label">{{tr $ "admin.import.what_to_import"}}</legend>
 {{range .Types}}<label class="hm-field__check" for="{{.ID}}"><input class="hm-field__box" type="checkbox" id="{{.ID}}" name="{{.Name}}" value="{{.Value}}"{{if .Checked}} checked{{end}}><span>{{.Label}}</span></label>
 {{end}}
 </fieldset></div>
-{{template "hm/field" dict "ID" "menus" "Name" "menus" "Label" "Menus" "Control" "switch" "Value" "1" "Checked" .Menus}}
-{{template "hm/field" dict "ID" "drafts" "Name" "drafts" "Label" "Drafts and private content" "Control" "switch" "Value" "1" "Checked" .Drafts "Help" "Imported as drafts, including password-protected items."}}
+{{template "hm/field" dict "ID" "menus" "Name" "menus" "Label" (tr $ "admin.import.opt_menus") "Control" "switch" "Value" "1" "Checked" .Menus}}
+{{template "hm/field" dict "ID" "drafts" "Name" "drafts" "Label" (tr $ "admin.import.opt_drafts") "Control" "switch" "Value" "1" "Checked" .Drafts "Help" (tr $ "admin.import.opt_drafts_help")}}
 </div>{{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Forms" "ID" "opt-forms" "Heading" "h2"}}<div class="hm-stack">
-{{if .FormSources}}<dl class="hm-dl">{{range .FormSources}}<dt>{{.Plugin}}</dt><dd>{{if .Count}}{{.Count}} {{if eq .Count 1}}form{{else}}forms{{end}}, {{end}}{{.How}}</dd>
-{{end}}</dl>{{else}}<p class="hm-muted">No form plugin seen. Add export files below if the old site had forms.</p>{{end}}
-<p class="hm-field__label" id="form_files-label">Add form exports (optional)</p>
-{{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" "Gravity Forms, WPForms, Ninja Forms. Optional, up to 8 files of 1 MiB." "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "form_files-label")}}
-{{with .FormFileError}}<p class="hm-field__error" role="alert">{{.}}</p>{{else}}{{if .FormsDropped}}<p class="hm-field__help">Add your form exports again: they are not kept when another file is refused.</p>{{end}}{{end}}
-{{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" "Also import past entries" "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" "Gravity Forms, and Ninja Forms with its export file added, when the site is read with the application password. Copies names, emails and messages people sent, kept by your form retention setting."}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.forms_card") "ID" "opt-forms" "Heading" "h2"}}<div class="hm-stack">
+{{if .FormSources}}<dl class="hm-dl">{{range .FormSources}}<dt>{{.Plugin}}</dt><dd>{{if .Count}}{{tr $ "admin.import.form_count" .Count}}, {{end}}{{.How}}</dd>
+{{end}}</dl>{{else}}<p class="hm-muted">{{tr $ "admin.import.no_form_plugin"}}</p>{{end}}
+<p class="hm-field__label" id="form_files-label">{{tr $ "admin.import.form_exports_label"}}</p>
+{{template "hm/dropzone" (dict "ID" "form_files" "Name" "form_files" "Accept" ".json,.nff" "MaxMB" 1 "Help" (tr $ "admin.import.form_exports_help") "Compact" true "Optional" true "KeepSubmit" true "LabelledBy" "form_files-label" "V" $)}}
+{{with .FormFileError}}<p class="hm-field__error" role="alert">{{.}}</p>{{else}}{{if .FormsDropped}}<p class="hm-field__help">{{tr $ "admin.import.forms_dropped"}}</p>{{end}}{{end}}
+{{template "hm/field" dict "ID" "form_entries" "Name" "form_entries" "Label" (tr $ "admin.import.form_entries") "Control" "switch" "Value" "1" "Checked" .FormEntries "Help" (tr $ "admin.import.form_entries_help")}}
 </div>{{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Files" "ID" "opt-files" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "media" "Name" "media" "Label" "Download images and files" "Control" "switch" "Value" "1" "Checked" .Media "Help" "Off: no file is copied, and images and attachments are left out of the text."}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.files_card") "ID" "opt-files" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "media" "Name" "media" "Label" (tr $ "admin.import.opt_media") "Control" "switch" "Value" "1" "Checked" .Media "Help" (tr $ "admin.import.opt_media_help")}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "URLs" "ID" "opt-urls" "Heading" "h2"}}
-{{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}This site already has content, so its URL patterns stay as they are and every old address that moves gets a 301 redirect.{{template "hm/callout-end"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.urls_card") "ID" "opt-urls" "Heading" "h2"}}
+{{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}{{tr $ "admin.import.urls_existing"}}{{template "hm/callout-end"}}
 <input type="hidden" name="patterns" value="keep">
-{{else}}{{template "hm/radiocard" (dict "Legend" "URL structure" "Name" "patterns" "Cols" 2 "Items" .Patterns)}}
-<p class="hm-field__help">{{cond (ne .Pattern "") (printf "WordPress permalinks become the pattern %s." .Pattern) "The addresses of the WordPress posts cannot be copied as a pattern, so posts get new ones and the old ones redirect."}}</p>{{end}}
+{{else}}{{template "hm/radiocard" (dict "Legend" (tr $ "admin.import.url_structure") "Name" "patterns" "Cols" 2 "Items" .Patterns)}}
+<p class="hm-field__help">{{if .Pattern}}{{tr $ "admin.import.pattern_becomes" "pattern" .Pattern}}{{else}}{{tr $ "admin.import.pattern_not_copied"}}{{end}}</p>{{end}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "SEO settings" "ID" "opt-seo" "Heading" "h2"}}
-{{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}This site already has content. SEO settings are listed in the report, nothing is changed.{{template "hm/callout-end"}}{{end}}
-{{template "hm/field" dict "ID" "seo_live" "Name" "seo_live" "Label" "Read SEO settings from the live site" "Control" "switch" "Value" "1" "Checked" .SEO "Help" "Head tags, robots.txt and the sitemap of the old site."}}
-{{template "hm/field" dict "ID" "seo_file" "Name" "seo_file" "Label" "Plugin settings file (optional)" "Type" "file" "Help" "The settings export of Rank Math, Yoast, All in One SEO, SEOPress or The SEO Framework. Up to 1 MiB. Only the values it maps are kept." "Error" .SEOFileError "Attrs" (attrmap "accept" ".json,.txt,.ini")}}
-{{template "hm/field" dict "ID" "seo_text" "Name" "seo_text" "Label" "Or paste the settings text (optional)" "Control" "textarea" "Rows" 3 "Value" .SEOText "Help" "Yoast SEO shows its export as text: copy all of it and paste it here, no file needed." "Error" .SEOTextError}}
-{{with .KeptSEO}}{{template "hm/field" dict "ID" "seo_file_kept" "Name" "seo_file_kept" "Label" .Label "Control" "switch" "Value" .Token "Checked" true "Help" "You picked this file before another one was refused. Choose a new file above to replace it, or switch this off to import without it."}}
-{{end}}{{with .SEOPlugin}}<p class="hm-muted">Detected plugin: {{.}}{{with $.Data.SEOWhere}}. Its export: {{.}}{{end}}</p>{{end}}
-<details class="hm-disclosure"><summary>Where to find the settings export</summary><div class="hm-disclosure__body"><ul class="hm-stack hm-stack--tight">{{range .SEOExports}}<li><strong>{{.Plugin}}</strong>: {{.Where}}</li>{{end}}</ul></div></details>
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.seo_card") "ID" "opt-seo" "Heading" "h2"}}
+{{if .Existing}}{{template "hm/callout-start" (dict "Kind" "info")}}{{tr $ "admin.import.seo_existing"}}{{template "hm/callout-end"}}{{end}}
+{{template "hm/field" dict "ID" "seo_live" "Name" "seo_live" "Label" (tr $ "admin.import.seo_live") "Control" "switch" "Value" "1" "Checked" .SEO "Help" (tr $ "admin.import.seo_live_help")}}
+{{template "hm/field" dict "ID" "seo_file" "Name" "seo_file" "Label" (tr $ "admin.import.seo_file_label") "Type" "file" "Help" (tr $ "admin.import.seo_file_help") "Error" .SEOFileError "Attrs" (attrmap "accept" ".json,.txt,.ini")}}
+{{template "hm/field" dict "ID" "seo_text" "Name" "seo_text" "Label" (tr $ "admin.import.seo_text_label") "Control" "textarea" "Rows" 3 "Value" .SEOText "Help" (tr $ "admin.import.seo_text_help") "Error" .SEOTextError}}
+{{with .KeptSEO}}{{template "hm/field" dict "ID" "seo_file_kept" "Name" "seo_file_kept" "Label" .Label "Control" "switch" "Value" .Token "Checked" true "Help" (tr $ "admin.import.kept_help")}}
+{{end}}{{with .SEOPlugin}}<p class="hm-muted">{{with $.Data.SEOWhere}}{{tr $ "admin.import.detected_plugin_where" "plugin" $.Data.SEOPlugin "where" .}}{{else}}{{tr $ "admin.import.detected_plugin" "plugin" .}}{{end}}</p>{{end}}
+<details class="hm-disclosure"><summary>{{tr $ "admin.import.seo_where_summary"}}</summary><div class="hm-disclosure__body"><ul class="hm-stack hm-stack--tight">{{range .SEOExports}}<li><strong>{{.Plugin}}</strong>: {{.Where}}</li>{{end}}</ul></div></details>
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Redirects" "ID" "opt-redirects" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "redirects_file" "Name" "redirects_file" "Label" "Redirects file (optional)" "Type" "file" "Help" "A Redirection, Rank Math or Yoast Premium export (.json or .csv), or Rank Math's .htaccess export. Up to 1 MiB, first 5000 rules." "Error" .RedirectsFileError "Attrs" (attrmap "accept" ".json,.csv,.htaccess")}}
-{{with .KeptRedirects}}{{template "hm/field" dict "ID" "redirects_file_kept" "Name" "redirects_file_kept" "Label" .Label "Control" "switch" "Value" .Token "Checked" true "Help" "You picked this file before another one was refused. Choose a new file above to replace it, or switch this off to import without it."}}
-{{end}}<details class="hm-disclosure"><summary>Where to find the redirects export</summary><div class="hm-disclosure__body"><ul class="hm-stack hm-stack--tight">{{range .RedirectExports}}<li><strong>{{.Plugin}}</strong>: {{.Where}}</li>{{end}}</ul></div></details>
-{{template "hm/field" dict "ID" "probe_redirects" "Name" "probe_redirects" "Label" "Check broken internal links on the old site" "Control" "switch" "Value" "1" "Checked" .Probe "Help" (cond (ne .ProbeHost "") (printf "Asks %s (the scanned site) and adds a redirect when it answers 301 or 308." .ProbeHost) "The scanned site has no http(s) address, so this check is off and will be skipped.")}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.redirects_card") "ID" "opt-redirects" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "redirects_file" "Name" "redirects_file" "Label" (tr $ "admin.import.redirects_file_label") "Type" "file" "Help" (tr $ "admin.import.redirects_file_help") "Error" .RedirectsFileError "Attrs" (attrmap "accept" ".json,.csv,.htaccess")}}
+{{with .KeptRedirects}}{{template "hm/field" dict "ID" "redirects_file_kept" "Name" "redirects_file_kept" "Label" .Label "Control" "switch" "Value" .Token "Checked" true "Help" (tr $ "admin.import.kept_help")}}
+{{end}}<details class="hm-disclosure"><summary>{{tr $ "admin.import.redirects_where_summary"}}</summary><div class="hm-disclosure__body"><ul class="hm-stack hm-stack--tight">{{range .RedirectExports}}<li><strong>{{.Plugin}}</strong>: {{.Where}}</li>{{end}}</ul></div></details>
+{{template "hm/field" dict "ID" "probe_redirects" "Name" "probe_redirects" "Label" (tr $ "admin.import.probe_label") "Control" "switch" "Value" "1" "Checked" .Probe "Help" (cond (ne .ProbeHost "") (tr $ "admin.import.probe_help" "host" .ProbeHost) (tr $ "admin.import.probe_off"))}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Re-import" "ID" "opt-reimport" "Heading" "h2"}}
-{{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" "Keep my edits on re-import" "Control" "switch" "Value" "1" "Checked" .Edited "Help" "Pages and menus you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way."}}
-{{template "hm/field" dict "ID" "restore_deleted" "Name" "restore_deleted" "Label" "Bring back items I deleted" "Control" "switch" "Value" "1" "Checked" .Restore "Help" "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again."}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.reimport_card") "ID" "opt-reimport" "Heading" "h2"}}
+{{template "hm/field" dict "ID" "keep_edited" "Name" "keep_edited" "Label" (tr $ "admin.import.keep_edited") "Control" "switch" "Value" "1" "Checked" .Edited "Help" (tr $ "admin.import.keep_edited_help")}}
+{{template "hm/field" dict "ID" "restore_deleted" "Name" "restore_deleted" "Label" (tr $ "admin.import.restore_deleted") "Control" "switch" "Value" "1" "Checked" .Restore "Help" (tr $ "admin.import.restore_deleted_help")}}
 {{template "hm/card-end"}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Back to the scan report" "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" "Start the import" "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.back_scan") "Variant" "ghost" "Href" .Back}}{{template "hm/button" dict "Label" (tr $ "admin.import.start_import") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>
 {{end}}{{end}}
