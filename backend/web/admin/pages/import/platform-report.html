@@ -1,60 +1,60 @@
 {{template "layouts/shell" .}}
-{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" "Import report" "Description" (printf "Your export: %s" .File) "CSRF" $.CSRF}}
-{{template "hm/steps" (dict "Items" .Steps "Label" "Import steps")}}
+{{define "main"}}{{with .Data}}{{template "hm/pageheader" dict "Title" $.Title "Description" (tr $ "admin.import.platform_your_export" "file" .File) "CSRF" $.CSRF "V" $}}
+{{template "hm/steps" (dict "Items" .Steps "Label" (tr $ "admin.import.platform_steps_label"))}}
 <p>{{template "hm/badge" .Badge}}</p>
 {{if .Failed}}{{if .Run.Error}}{{template "hm/flash" (dict "Kind" "error" "Message" .Run.Error "Inline" true)}}{{end}}
-{{if eq .Run.Status "interrupted"}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" "Import interrupted")}}The server restarted while this import was running. What was imported stays; resuming skips finished work.{{template "hm/callout-end"}}{{end}}
+{{if eq .Run.Status "interrupted"}}{{template "hm/callout-start" (dict "Kind" "warning" "Title" (tr $ "admin.import.interrupted_title"))}}{{tr $ "admin.import.interrupted_body"}}{{template "hm/callout-end"}}{{end}}
 <form method="post" action="{{.ResumeTo}}" enctype="multipart/form-data" class="hm-stack">
 {{template "hm/csrf" $}}
-{{if or .Run.NeedsCredentials .ResumeError}}{{template "hm/field" dict "ID" "export" "Name" "export" "Label" "Export file" "Type" "file" "Required" .Run.NeedsCredentials "Help" "The uploaded file is no longer on the server. Upload the same file again." "Error" .ResumeError "Attrs" (attrmap "accept" .Accept)}}{{end}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Start over" "Variant" "ghost" "Href" .StartOver}}{{template "hm/button" dict "Label" (cond .HasScan "Resume the import" "Scan again") "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
+{{if or .Run.NeedsCredentials .ResumeError}}{{template "hm/field" dict "ID" "export" "Name" "export" "Label" (tr $ "admin.import.field_wxr") "Type" "file" "Required" .Run.NeedsCredentials "Help" (tr $ "admin.import.wxr_gone_help") "Error" .ResumeError "Attrs" (attrmap "accept" .Accept) "V" $}}{{end}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.start_over") "Variant" "ghost" "Href" .StartOver}}{{template "hm/button" dict "Label" (cond .HasScan (tr $ "admin.import.resume_import") (tr $ "admin.import.scan_again")) "Variant" "primary" "Type" "submit"}}{{template "hm/foot-end"}}
 </form>{{end}}
 {{if .Res}}
 {{template "hm/stats" dict "Variant" "ticker" "Items" .Stats}}
-{{if .Errors}}{{template "hm/card-start" dict "Title" "Items that failed" "ID" "errors" "Heading" "h2"}}
-<div class="hm-table__scroll" role="region" aria-label="Items that failed" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Items that failed to import, with the reason</caption>
-<thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">What went wrong</th></tr></thead>
-<tbody>{{range .Errors}}<tr><th scope="row" class="hm-table__rowhead">{{.Item}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="What went wrong">{{.Message}}</td></tr>
-{{end}}</tbody></table></div>{{if .MoreErrs}}<p class="hm-muted">And {{.MoreErrs}} more.</p>{{end}}
+{{if .Errors}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.failed_title") "ID" "errors" "Heading" "h2"}}
+<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.failed_title"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.failed_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_item"}}</th><th scope="col">{{tr $ "admin.import.col_kind"}}</th><th scope="col">{{tr $ "admin.import.col_what_wrong"}}</th></tr></thead>
+<tbody>{{range .Errors}}<tr><th scope="row" class="hm-table__rowhead">{{.Item}}</th><td data-label="{{tr $ "admin.import.col_kind"}}">{{.Kind}}</td><td data-label="{{tr $ "admin.import.col_what_wrong"}}">{{.Message}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreErrs}}<p class="hm-muted">{{tr $ "admin.import.more_rows" .MoreErrs}}</p>{{end}}
 {{template "hm/card-end"}}{{end}}
-{{if .Images}}{{template "hm/card-start" dict "Title" "Images that could not be copied" "ID" "images" "Heading" "h2"}}
-<p class="hm-muted">The original address stays in the text of these posts.</p>
-<div class="hm-table__scroll" role="region" aria-label="Images that could not be copied" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Images that could not be copied, with the reason</caption>
-<thead><tr><th scope="col">Original address</th><th scope="col">What went wrong</th></tr></thead>
-<tbody>{{range .Images}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="What went wrong">{{.Note}}</td></tr>
-{{end}}</tbody></table></div>{{if .MoreImgs}}<p class="hm-muted">And {{.MoreImgs}} more.</p>{{end}}
+{{if .Images}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.platform_images_title") "ID" "images" "Heading" "h2"}}
+<p class="hm-muted">{{tr $ "admin.import.platform_images_body"}}</p>
+<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.platform_images_title"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.platform_images_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.platform_col_original"}}</th><th scope="col">{{tr $ "admin.import.col_what_wrong"}}</th></tr></thead>
+<tbody>{{range .Images}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="{{tr $ "admin.import.col_what_wrong"}}">{{.Note}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreImgs}}<p class="hm-muted">{{tr $ "admin.import.more_rows" .MoreImgs}}</p>{{end}}
 {{template "hm/card-end"}}{{end}}
-{{if .Audio}}{{template "hm/card-start" dict "Title" "Audio kept at its address" "ID" "audio" "Heading" "h2"}}
-<p class="hm-muted">The original address stays on the entries that use these files.</p>
-<div class="hm-table__scroll" role="region" aria-label="Audio kept at its address" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Audio files kept at their address, with the reason</caption>
-<thead><tr><th scope="col">Original address</th><th scope="col">Why</th></tr></thead>
-<tbody>{{range .Audio}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="Why">{{.Note}}</td></tr>
-{{end}}</tbody></table></div>{{if .MoreAudio}}<p class="hm-muted">And {{.MoreAudio}} more.</p>{{end}}
+{{if .Audio}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.platform_audio_title") "ID" "audio" "Heading" "h2"}}
+<p class="hm-muted">{{tr $ "admin.import.platform_audio_body"}}</p>
+<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.platform_audio_title"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.platform_audio_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.platform_col_original"}}</th><th scope="col">{{tr $ "admin.import.col_why"}}</th></tr></thead>
+<tbody>{{range .Audio}}<tr><th scope="row" class="hm-table__rowhead">{{.Path}}</th><td data-label="{{tr $ "admin.import.col_why"}}">{{.Note}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreAudio}}<p class="hm-muted">{{tr $ "admin.import.more_rows" .MoreAudio}}</p>{{end}}
 {{template "hm/card-end"}}
-{{end}}{{if .Warnings}}{{template "hm/card-start" dict "Title" "Warnings" "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
-{{template "hm/card-start" dict "Title" "URL check" "ID" "audit" "Heading" "h2"}}
-{{if .Audit}}<p class="hm-muted">{{.Audit.Checked}} old addresses checked.</p>{{template "hm/categorybar" $.Data.AuditBar}}
-{{if .AuditBad}}<div class="hm-table__scroll" role="region" aria-label="Addresses that do not resolve" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Old addresses that do not resolve on this site</caption>
-<thead><tr><th scope="col">Old address</th><th scope="col">Problem</th></tr></thead>
-<tbody>{{range .AuditBad}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Problem">{{.Note}}</td></tr>
-{{end}}</tbody></table></div>{{if .MoreAudit}}<p class="hm-muted">And {{.MoreAudit}} more.</p>{{end}}{{end}}
-{{if .AuditHidden}}<h3>Author pages hidden until the person is public</h3><p class="hm-muted">These old author addresses answer "not found" on purpose. Make the person public under People, then run the import again to redirect them.</p><ul>{{range .AuditHidden}}<li>{{.Path}}</li>{{end}}</ul>{{end}}{{else}}<p class="hm-muted">The check did not run{{if .Failed}}: the import did not finish{{end}}.</p>{{end}}
-{{if .Conflicts}}<h3>Old addresses that could not be redirected</h3><div class="hm-table__scroll" role="region" aria-label="Old addresses that could not be redirected" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Old addresses that could not be redirected</caption>
-<thead><tr><th scope="col">Old address</th><th scope="col">Why</th></tr></thead>
-<tbody>{{range .Conflicts}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Why">{{.Note}}</td></tr>
+{{end}}{{if .Warnings}}{{template "hm/card-start" dict "Title" (tr $ "admin.import.warnings_title") "ID" "warnings" "Heading" "h2"}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{template "hm/card-end"}}{{end}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.platform_url_check") "ID" "audit" "Heading" "h2"}}
+{{if .Audit}}<p class="hm-muted">{{tr $ "admin.import.audit_checked" .Audit.Checked}}</p>{{template "hm/categorybar" $.Data.AuditBar}}
+{{if .AuditBad}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.audit_bad_label"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.audit_bad_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_old_address"}}</th><th scope="col">{{tr $ "admin.import.col_problem"}}</th></tr></thead>
+<tbody>{{range .AuditBad}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="{{tr $ "admin.import.col_problem"}}">{{.Note}}</td></tr>
+{{end}}</tbody></table></div>{{if .MoreAudit}}<p class="hm-muted">{{tr $ "admin.import.more_rows" .MoreAudit}}</p>{{end}}{{end}}
+{{if .AuditHidden}}<h3>{{tr $ "admin.import.hidden_title"}}</h3><p class="hm-muted">{{tr $ "admin.import.hidden_body_lead"}} "{{tr $ "admin.import.answer_not_found"}}" {{tr $ "admin.import.hidden_body_tail"}}</p><ul>{{range .AuditHidden}}<li>{{.Path}}</li>{{end}}</ul>{{end}}{{else}}<p class="hm-muted">{{if .Failed}}{{tr $ "admin.import.platform_check_not_run_failed"}}{{else}}{{tr $ "admin.import.platform_check_not_run"}}{{end}}</p>{{end}}
+{{if .Conflicts}}<h3>{{tr $ "admin.import.conflicts_title"}}</h3><div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.conflicts_title"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.conflicts_title"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_old_address"}}</th><th scope="col">{{tr $ "admin.import.col_why"}}</th></tr></thead>
+<tbody>{{range .Conflicts}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="{{tr $ "admin.import.col_why"}}">{{.Note}}</td></tr>
 {{end}}</tbody></table></div>{{end}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "Redirects created" "ID" "redirects" "Heading" "h2"}}
-{{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="Redirects created" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">Redirects this import created or confirmed</caption>
-<thead><tr><th scope="col">From</th><th scope="col">Redirect</th></tr></thead>
-<tbody>{{range .Redirects}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="Redirect">{{.Note}}</td></tr>
-{{end}}</tbody></table></div><p class="hm-muted"><a href="{{adminPath}}/settings/redirects">Manage all redirects</a></p>
-{{else}}<p class="hm-muted">None were needed: the old addresses are served as they are.</p>{{end}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.redirects_title") "ID" "redirects" "Heading" "h2"}}
+{{if .Redirects}}<div class="hm-table__scroll" role="region" aria-label="{{tr $ "admin.import.redirects_title"}}" tabindex="0"><table class="hm-table"><caption class="hm-visually-hidden">{{tr $ "admin.import.redirects_caption"}}</caption>
+<thead><tr><th scope="col">{{tr $ "admin.import.col_from"}}</th><th scope="col">{{tr $ "admin.import.col_redirect"}}</th></tr></thead>
+<tbody>{{range .Redirects}}<tr><th scope="row" class="hm-table__rowhead">{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener">{{.Path}}</a>{{else}}{{.Path}}{{end}}</th><td data-label="{{tr $ "admin.import.col_redirect"}}">{{.Note}}</td></tr>
+{{end}}</tbody></table></div><p class="hm-muted"><a href="{{adminPath}}/settings/redirects">{{tr $ "admin.import.manage_redirects"}}</a></p>
+{{else}}<p class="hm-muted">{{tr $ "admin.import.none_needed"}}</p>{{end}}
 {{template "hm/card-end"}}
-{{template "hm/card-start" dict "Title" "All counts" "ID" "summary" "Heading" "h2"}}
+{{template "hm/card-start" dict "Title" (tr $ "admin.import.summary_title") "ID" "summary" "Heading" "h2"}}
 <dl class="hm-dl">{{range .Summary}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>
 {{end}}</dl>
 {{template "hm/card-end"}}
-{{template "hm/foot"}}{{template "hm/button" dict "Label" "Open the site" "Variant" "ghost" "Href" "/"}}{{template "hm/button" dict "Label" "Download report" "Variant" "secondary" "Href" (adminPath "settings" "import" .Run.Source .Run.ID.String "report.json")}}{{template "hm/button" dict "Label" "Import another file" "Variant" "primary" "Href" .StartOver}}{{template "hm/foot-end"}}
+{{template "hm/foot"}}{{template "hm/button" dict "Label" (tr $ "admin.import.open_site") "Variant" "ghost" "Href" "/"}}{{template "hm/button" dict "Label" (tr $ "admin.import.platform_download_report") "Variant" "secondary" "Href" (adminPath "settings" "import" .Run.Source .Run.ID.String "report.json")}}{{template "hm/button" dict "Label" (tr $ "admin.import.csv_another") "Variant" "primary" "Href" .StartOver}}{{template "hm/foot-end"}}
 {{end}}
 {{end}}{{end}}

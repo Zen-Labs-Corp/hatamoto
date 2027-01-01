@@ -8040,6 +8040,254 @@
       "text": "addresses forward to their new pages and archives by their WordPress id. The URL audit checks them."
     },
     {
+      "id": "admin.import.platform_audio_body",
+      "text": "The original address stays on the entries that use these files."
+    },
+    {
+      "id": "admin.import.platform_audio_caption",
+      "text": "Audio files kept at their address, with the reason"
+    },
+    {
+      "id": "admin.import.platform_audio_title",
+      "text": "Audio kept at its address"
+    },
+    {
+      "id": "admin.import.platform_check_not_run",
+      "text": "The check did not run."
+    },
+    {
+      "id": "admin.import.platform_check_not_run_failed",
+      "text": "The check did not run: the import did not finish."
+    },
+    {
+      "id": "admin.import.platform_choose",
+      "text": "Choose the export file or enter a feed address."
+    },
+    {
+      "id": "admin.import.platform_col_original",
+      "text": "Original address"
+    },
+    {
+      "id": "admin.import.platform_crumb",
+      "text": "Other platforms"
+    },
+    {
+      "id": "admin.import.platform_download_report",
+      "text": "Download report"
+    },
+    {
+      "id": "admin.import.platform_export_card",
+      "text": "Your export"
+    },
+    {
+      "id": "admin.import.platform_export_help",
+      "text": "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to {mb} MB. Nothing is written until you have seen the scan report."
+    },
+    {
+      "id": "admin.import.platform_feed",
+      "text": "RSS or Atom feed"
+    },
+    {
+      "id": "admin.import.platform_feed_address",
+      "text": "Feed address"
+    },
+    {
+      "id": "admin.import.platform_feed_fetch_fail",
+      "text": "The feed could not be fetched."
+    },
+    {
+      "id": "admin.import.platform_feed_help",
+      "text": "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to {mb} MB; private network addresses are refused."
+    },
+    {
+      "id": "admin.import.platform_feed_not_feed",
+      "text": "That address did not return an RSS or Atom feed."
+    },
+    {
+      "id": "admin.import.platform_feed_private",
+      "text": "That address points to a private or internal network, which is not allowed."
+    },
+    {
+      "id": "admin.import.platform_feed_scheme",
+      "text": "Enter the feed address starting with http:// or https://."
+    },
+    {
+      "id": "admin.import.platform_feed_too_large",
+      "text": "The feed is larger than {mb} MB."
+    },
+    {
+      "id": "admin.import.platform_images_body",
+      "text": "The original address stays in the text of these posts."
+    },
+    {
+      "id": "admin.import.platform_images_caption",
+      "text": "Images that could not be copied, with the reason"
+    },
+    {
+      "id": "admin.import.platform_images_title",
+      "text": "Images that could not be copied"
+    },
+    {
+      "id": "admin.import.platform_not_both",
+      "text": "Give a file or a feed address, not both."
+    },
+    {
+      "id": "admin.import.platform_phase_authors",
+      "text": "People"
+    },
+    {
+      "id": "admin.import.platform_phase_content",
+      "text": "Posts and pages"
+    },
+    {
+      "id": "admin.import.platform_phase_finish",
+      "text": "Finishing"
+    },
+    {
+      "id": "admin.import.platform_phase_inspect",
+      "text": "Checking the site"
+    },
+    {
+      "id": "admin.import.platform_phase_media",
+      "text": "Images"
+    },
+    {
+      "id": "admin.import.platform_phase_redirects",
+      "text": "Old addresses"
+    },
+    {
+      "id": "admin.import.platform_phase_terms",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.import.platform_progress_desc",
+      "text": "This runs in the background: you can leave this page and come back to it from Import from another platform."
+    },
+    {
+      "id": "admin.import.platform_progress_title",
+      "text": "Importing your posts"
+    },
+    {
+      "id": "admin.import.platform_reading_title",
+      "text": "Reading the file"
+    },
+    {
+      "id": "admin.import.platform_report_fail",
+      "text": "The report could not be created."
+    },
+    {
+      "id": "admin.import.platform_resume_again",
+      "text": "Upload the same export file again."
+    },
+    {
+      "id": "admin.import.platform_resume_other_kind",
+      "text": "This is not the same kind of file as the first upload. Upload the same export again."
+    },
+    {
+      "id": "admin.import.platform_run_label",
+      "text": "{source}, {file}"
+    },
+    {
+      "id": "admin.import.platform_scan_now",
+      "text": "Now: {phase}. A large export can take several minutes."
+    },
+    {
+      "id": "admin.import.platform_scan_source",
+      "text": "Scan the source"
+    },
+    {
+      "id": "admin.import.platform_scanning_title",
+      "text": "Scanning the file"
+    },
+    {
+      "id": "admin.import.platform_source_desc",
+      "text": "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report."
+    },
+    {
+      "id": "admin.import.platform_source_not_found_body",
+      "text": "There is no import from that source."
+    },
+    {
+      "id": "admin.import.platform_step_import",
+      "text": "Import"
+    },
+    {
+      "id": "admin.import.platform_steps_label",
+      "text": "Import steps"
+    },
+    {
+      "id": "admin.import.platform_sum_audio_copied",
+      "text": "Audio files copied"
+    },
+    {
+      "id": "admin.import.platform_sum_audio_linked",
+      "text": "Audio files kept at their address"
+    },
+    {
+      "id": "admin.import.platform_sum_created",
+      "text": "Posts and pages created"
+    },
+    {
+      "id": "admin.import.platform_sum_failed",
+      "text": "Posts and pages that failed"
+    },
+    {
+      "id": "admin.import.platform_sum_images_copied",
+      "text": "Images copied"
+    },
+    {
+      "id": "admin.import.platform_sum_images_failed",
+      "text": "Images that failed"
+    },
+    {
+      "id": "admin.import.platform_sum_images_reused",
+      "text": "Images reused"
+    },
+    {
+      "id": "admin.import.platform_sum_people",
+      "text": "People"
+    },
+    {
+      "id": "admin.import.platform_sum_redirects_removed",
+      "text": "Redirects removed"
+    },
+    {
+      "id": "admin.import.platform_sum_skipped",
+      "text": "Posts and pages skipped"
+    },
+    {
+      "id": "admin.import.platform_sum_tags",
+      "text": "Tags"
+    },
+    {
+      "id": "admin.import.platform_sum_updated",
+      "text": "Posts and pages updated"
+    },
+    {
+      "id": "admin.import.platform_title",
+      "text": "Import from another platform"
+    },
+    {
+      "id": "admin.import.platform_too_large",
+      "text": "The file is larger than the limit."
+    },
+    {
+      "id": "admin.import.platform_too_large_mb",
+      "text": "The file is larger than {mb} MB."
+    },
+    {
+      "id": "admin.import.platform_unknown_file",
+      "text": "This file is not a content export we can read. Upload the export zip, the JSON content export, or an RSS or Atom feed."
+    },
+    {
+      "id": "admin.import.platform_url_check",
+      "text": "URL check"
+    },
+    {
+      "id": "admin.import.platform_your_export",
+      "text": "Your export: {file}"
+    },
+    {
       "id": "admin.import.platforms_body",
       "text": "Import an export zip, a JSON content export or an RSS or Atom feed."
     },

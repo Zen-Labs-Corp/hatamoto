@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -365,11 +364,16 @@ func limitImportBody(prefix string, loc func(*http.Request) i18n.Localizer) func
 			}
 			if _, rest, ok := platformImportPath(r.URL.Path, prefix); r.Method == http.MethodPost && ok {
 				// The upload and the resume carry the export file; the start and cancel forms do not.
-				limit, msg := int64(platformBodyLimit), fmt.Sprintf("The file is larger than %d MB.", platformimport.MaxFileBytes>>20)
+				limit, upload := int64(platformBodyLimit), true
 				if rest != "" && !strings.HasSuffix(rest, "/resume") {
-					limit, msg = platformFormLimit, "That form is too large."
+					limit, upload = platformFormLimit, false
 				}
 				if r.ContentLength > limit {
+					l := loc(r)
+					msg := l.T(msgImportFormTooLargeShort)
+					if upload {
+						msg = l.T(msgImportPlatformTooLargeMB, i18n.A("mb", strconv.Itoa(platformimport.MaxFileBytes>>20)))
+					}
 					http.Error(w, msg, http.StatusRequestEntityTooLarge)
 					return
 				}

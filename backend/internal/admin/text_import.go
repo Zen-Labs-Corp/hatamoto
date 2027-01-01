@@ -282,4 +282,28 @@ var (
 	_ = i18n.AM("admin.import.csv_next_body", "New rows are drafts unless the file gave a status. Check them in the list and publish what is ready.")
 	_ = i18n.AM("admin.import.csv_another", "Import another file")
 	_ = i18n.AM("admin.import.csv_open_list", "Open the list")
+
+	// The platform import (platform-source.html, platform-progress.html; the scan page is 8b17b).
+	_ = i18n.AM("admin.import.platform_steps_label", "Import steps")
+	_ = i18n.AM("admin.import.platform_source_desc", "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report.")
+	_ = i18n.AM("admin.import.platform_export_card", "Your export")
+	_ = i18n.AM("admin.import.platform_export_help", "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to {mb} MB. Nothing is written until you have seen the scan report.")
+	_ = i18n.AM("admin.import.platform_feed_help", "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to {mb} MB; private network addresses are refused.")
+	_ = i18n.AM("admin.import.platform_scan_source", "Scan the source")
+	_ = i18n.AM("admin.import.platform_progress_desc", "This runs in the background: you can leave this page and come back to it from Import from another platform.")
+	_ = i18n.AM("admin.import.platform_reading_title", "Reading the file")
+	_ = i18n.AM("admin.import.platform_scan_now", "Now: {phase}. A large export can take several minutes.")
+
+	// The platform report (platform-report.html).
+	_ = i18n.AM("admin.import.platform_your_export", "Your export: {file}")
+	_ = i18n.AM("admin.import.platform_images_title", "Images that could not be copied")
+	_ = i18n.AM("admin.import.platform_images_body", "The original address stays in the text of these posts.")
+	_ = i18n.AM("admin.import.platform_images_caption", "Images that could not be copied, with the reason")
+	_ = i18n.AM("admin.import.platform_col_original", "Original address")
+	_ = i18n.AM("admin.import.platform_audio_title", "Audio kept at its address")
+	_ = i18n.AM("admin.import.platform_audio_body", "The original address stays on the entries that use these files.")
+	_ = i18n.AM("admin.import.platform_audio_caption", "Audio files kept at their address, with the reason")
+	_ = i18n.AM("admin.import.platform_check_not_run", "The check did not run.")
+	_ = i18n.AM("admin.import.platform_check_not_run_failed", "The check did not run: the import did not finish.")
+	_ = i18n.AM("admin.import.platform_download_report", "Download report")
 )
