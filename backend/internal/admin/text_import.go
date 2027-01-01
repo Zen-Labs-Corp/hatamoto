@@ -282,4 +282,15 @@ var (
 	_ = i18n.AM("admin.import.csv_next_body", "New rows are drafts unless the file gave a status. Check them in the list and publish what is ready.")
 	_ = i18n.AM("admin.import.csv_another", "Import another file")
 	_ = i18n.AM("admin.import.csv_open_list", "Open the list")
+
+	// The platform import (platform-source.html, platform-progress.html; the scan page is 8b17b).
+	_ = i18n.AM("admin.import.platform_steps_label", "Import steps")
+	_ = i18n.AM("admin.import.platform_source_desc", "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report.")
+	_ = i18n.AM("admin.import.platform_export_card", "Your export")
+	_ = i18n.AM("admin.import.platform_export_help", "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to {mb} MB. Nothing is written until you have seen the scan report.")
+	_ = i18n.AM("admin.import.platform_feed_help", "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to {mb} MB; private network addresses are refused.")
+	_ = i18n.AM("admin.import.platform_scan_source", "Scan the source")
+	_ = i18n.AM("admin.import.platform_progress_desc", "This runs in the background: you can leave this page and come back to it from Import from another platform.")
+	_ = i18n.AM("admin.import.platform_reading_title", "Reading the file")
+	_ = i18n.AM("admin.import.platform_scan_now", "Now: {phase}. A large export can take several minutes.")
 )

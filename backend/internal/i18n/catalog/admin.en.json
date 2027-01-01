@@ -8048,6 +8048,14 @@
       "text": "Other platforms"
     },
     {
+      "id": "admin.import.platform_export_card",
+      "text": "Your export"
+    },
+    {
+      "id": "admin.import.platform_export_help",
+      "text": "Your export: an export zip, a JSON content export, or an RSS or Atom feed. Up to {mb} MB. Nothing is written until you have seen the scan report."
+    },
+    {
       "id": "admin.import.platform_feed",
       "text": "RSS or Atom feed"
     },
@@ -8058,6 +8066,10 @@
     {
       "id": "admin.import.platform_feed_fetch_fail",
       "text": "The feed could not be fetched."
+    },
+    {
+      "id": "admin.import.platform_feed_help",
+      "text": "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to {mb} MB; private network addresses are refused."
     },
     {
       "id": "admin.import.platform_feed_not_feed",
@@ -8108,8 +8120,16 @@
       "text": "Tags"
     },
     {
+      "id": "admin.import.platform_progress_desc",
+      "text": "This runs in the background: you can leave this page and come back to it from Import from another platform."
+    },
+    {
       "id": "admin.import.platform_progress_title",
       "text": "Importing your posts"
+    },
+    {
+      "id": "admin.import.platform_reading_title",
+      "text": "Reading the file"
     },
     {
       "id": "admin.import.platform_report_fail",
@@ -8128,8 +8148,20 @@
       "text": "{source}, {file}"
     },
     {
+      "id": "admin.import.platform_scan_now",
+      "text": "Now: {phase}. A large export can take several minutes."
+    },
+    {
+      "id": "admin.import.platform_scan_source",
+      "text": "Scan the source"
+    },
+    {
       "id": "admin.import.platform_scanning_title",
       "text": "Scanning the file"
+    },
+    {
+      "id": "admin.import.platform_source_desc",
+      "text": "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report."
     },
     {
       "id": "admin.import.platform_source_not_found_body",
@@ -8138,6 +8170,10 @@
     {
       "id": "admin.import.platform_step_import",
       "text": "Import"
+    },
+    {
+      "id": "admin.import.platform_steps_label",
+      "text": "Import steps"
     },
     {
       "id": "admin.import.platform_sum_audio_copied",
