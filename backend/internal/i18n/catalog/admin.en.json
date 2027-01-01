@@ -13131,6 +13131,10 @@
       "text": "Already link to the target"
     },
     {
+      "id": "admin.linking.already_linked",
+      "text": "Already linked"
+    },
+    {
       "id": "admin.linking.already_links_target",
       "text": "Already links to the target"
     },
@@ -13149,6 +13153,10 @@
     {
       "id": "admin.linking.back_rules",
       "text": "Back to the rules"
+    },
+    {
+      "id": "admin.linking.back_suggestions",
+      "text": "Back to suggestions"
     },
     {
       "id": "admin.linking.bad_request",
@@ -13389,6 +13397,14 @@
       "text": "Import at most 500 rules at a time."
     },
     {
+      "id": "admin.linking.insert_fail",
+      "text": "The link could not be inserted."
+    },
+    {
+      "id": "admin.linking.inserted",
+      "text": "Link inserted. It is part of the page's saved content now."
+    },
+    {
       "id": "admin.linking.links_per_page",
       "text": "Links per page"
     },
@@ -13413,12 +13429,20 @@
       "text": "That is not a bulk action."
     },
     {
+      "id": "admin.linking.not_inserted",
+      "text": "No link was inserted: {reason}."
+    },
+    {
       "id": "admin.linking.off",
       "text": "Off"
     },
     {
       "id": "admin.linking.on",
       "text": "On"
+    },
+    {
+      "id": "admin.linking.page_missing",
+      "text": "That page does not exist."
     },
     {
       "id": "admin.linking.phrase_anchor",
@@ -13474,6 +13498,26 @@
     {
       "id": "admin.linking.priority_label",
       "text": "Priority (1 to 100)"
+    },
+    {
+      "id": "admin.linking.reason_already_linked",
+      "text": "this content already links to the page"
+    },
+    {
+      "id": "admin.linking.reason_in_code",
+      "text": "the phrase only appears in code"
+    },
+    {
+      "id": "admin.linking.reason_in_heading",
+      "text": "the phrase only appears in headings"
+    },
+    {
+      "id": "admin.linking.reason_in_link",
+      "text": "the phrase is already inside another link"
+    },
+    {
+      "id": "admin.linking.reason_no_match",
+      "text": "the phrase does not appear in this content"
     },
     {
       "id": "admin.linking.row_label",
@@ -13575,12 +13619,36 @@
       "text": "Bulk import"
     },
     {
+      "id": "admin.linking.source_gone",
+      "text": "The page you were linking from no longer exists."
+    },
+    {
       "id": "admin.linking.source_manual",
       "text": "Manual"
     },
     {
       "id": "admin.linking.state_any",
       "text": "On and off"
+    },
+    {
+      "id": "admin.linking.sugg_by_result",
+      "text": "Suggestions by result"
+    },
+    {
+      "id": "admin.linking.sugg_choose_page",
+      "text": "Choose the page to find link suggestions for."
+    },
+    {
+      "id": "admin.linking.sugg_fail",
+      "text": "Suggestions could not be computed. Try again in a moment."
+    },
+    {
+      "id": "admin.linking.sugg_incomplete",
+      "text": "That suggestion is incomplete."
+    },
+    {
+      "id": "admin.linking.suggestions_title",
+      "text": "Link suggestions"
     },
     {
       "id": "admin.linking.tab_equity",

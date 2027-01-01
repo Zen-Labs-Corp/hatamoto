@@ -133,6 +133,24 @@ var (
 	msgLinkingImportCreateFail = i18n.AM("admin.linking.import_create_fail", "Line {line}: the rule could not be created")
 	msgLinkingImportCreated    = i18n.AP("admin.linking.import_created", "{n} rules created.", "one", "{n} rule created.")
 	msgLinkingImportCreatedDup = i18n.AP("admin.linking.import_created_dup", "{n} rules created, {dup} already existed.", "one", "{n} rule created, {dup} already existed.")
+	// The suggestions page and the suggestion insert.
+	msgLinkingSuggChoosePage      = i18n.AM("admin.linking.sugg_choose_page", "Choose the page to find link suggestions for.")
+	msgLinkingPageMissing         = i18n.AM("admin.linking.page_missing", "That page does not exist.")
+	msgLinkingSuggFail            = i18n.AM("admin.linking.sugg_fail", "Suggestions could not be computed. Try again in a moment.")
+	msgLinkingSuggByResult        = i18n.AM("admin.linking.sugg_by_result", "Suggestions by result")
+	msgLinkingAlreadyLinked       = i18n.AM("admin.linking.already_linked", "Already linked")
+	msgLinkingSuggestionsTitle    = i18n.AM("admin.linking.suggestions_title", "Link suggestions")
+	msgLinkingSuggIncomplete      = i18n.AM("admin.linking.sugg_incomplete", "That suggestion is incomplete.")
+	msgLinkingSourceGone          = i18n.AM("admin.linking.source_gone", "The page you were linking from no longer exists.")
+	msgLinkingBackSuggestions     = i18n.AM("admin.linking.back_suggestions", "Back to suggestions")
+	msgLinkingInsertFail          = i18n.AM("admin.linking.insert_fail", "The link could not be inserted.")
+	msgLinkingInserted            = i18n.AM("admin.linking.inserted", "Link inserted. It is part of the page's saved content now.")
+	msgLinkingNotInserted         = i18n.AM("admin.linking.not_inserted", "No link was inserted: {reason}.")
+	msgLinkingReasonNoMatch       = i18n.AM("admin.linking.reason_no_match", "the phrase does not appear in this content")
+	msgLinkingReasonInHeading     = i18n.AM("admin.linking.reason_in_heading", "the phrase only appears in headings")
+	msgLinkingReasonAlreadyLinked = i18n.AM("admin.linking.reason_already_linked", "this content already links to the page")
+	msgLinkingReasonInCode        = i18n.AM("admin.linking.reason_in_code", "the phrase only appears in code")
+	msgLinkingReasonInLink        = i18n.AM("admin.linking.reason_in_link", "the phrase is already inside another link")
 )
 
 // sourceLabels names the label id of each rule source.
@@ -819,12 +837,29 @@ func skipReason(l i18n.Localizer, s string) string {
 	return strings.ReplaceAll(s, "_", " ")
 }
 
+// insertReasons are the skip reasons as the middle of the not-inserted
+// sentence: their own ids, so no language has its text case-folded.
+var insertReasons = map[string]string{
+	"no_match": msgLinkingReasonNoMatch, "in_heading": msgLinkingReasonInHeading, "already_linked": msgLinkingReasonAlreadyLinked,
+	"in_code": msgLinkingReasonInCode, "in_link": msgLinkingReasonInLink,
+}
+
+// insertReason is a skip reason inside "No link was inserted: {reason}.";
+// an unknown code stays data, in lower case as before.
+func insertReason(l i18n.Localizer, s string) string {
+	if id, ok := insertReasons[s]; ok {
+		return l.T(id)
+	}
+	return strings.ToLower(strings.ReplaceAll(s, "_", " "))
+}
+
 func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 	ls, ok := a.linkStore(w, r)
 	if !ok {
 		return
 	}
-	d := suggestionsPage{Tabs: a.linkTabs(a.requestLocalizer(r), a.adminPath+"/settings/linking/suggestions")}
+	l := a.requestLocalizer(r)
+	d := suggestionsPage{Tabs: a.linkTabs(l, a.adminPath+"/settings/linking/suggestions")}
 	q := r.URL.Query()
 	d.Entity, d.Label, d.Query = strings.TrimSpace(q.Get("entity")), strings.TrimSpace(q.Get("entity_prev")), strings.TrimSpace(q.Get("entity_q"))
 	status := http.StatusOK
@@ -838,29 +873,29 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 			d.Label = ls.EntityName(r.Context(), eid)
 		}
 		if err != nil {
-			d.Err = "Choose the page to find link suggestions for."
+			d.Err = l.T(msgLinkingSuggChoosePage)
 			status = http.StatusUnprocessableEntity
 		} else {
 			sugg, err := ls.Suggest(r.Context(), eid)
 			switch {
 			case errors.Is(err, linkingv2.ErrSourceNotFound):
-				d.Err = "That page does not exist."
+				d.Err = l.T(msgLinkingPageMissing)
 				status = http.StatusNotFound
 			case err != nil:
 				a.logger().Error("link suggestions failed", "err", err)
-				d.Err = "Suggestions could not be computed. Try again in a moment."
+				d.Err = l.T(msgLinkingSuggFail)
 				status = http.StatusInternalServerError
 			default:
 				for _, s := range sugg {
 					row := suggestionRow{Anchor: s.AnchorPhrase, Target: s.TargetName, URL: s.URL, TargetID: s.TargetEntityID.String(), Insertable: s.Status == "insertable"}
-					row.Badge = linkStatusBadge(adminEnglish(), s.Status, s.SkipReason)
+					row.Badge = linkStatusBadge(l, s.Status, s.SkipReason)
 					switch {
 					case row.Insertable:
 						d.Counts.Insertable++
 					case linkAlreadyLinked(s.Status, s.SkipReason):
 						d.Counts.Linked++
 					default:
-						row.Reason = skipReason(adminEnglish(), s.SkipReason)
+						row.Reason = skipReason(l, s.SkipReason)
 						d.Counts.Skipped++
 					}
 					d.Rows = append(d.Rows, row)
@@ -868,12 +903,12 @@ func (a *Admin) handleSuggestions(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	d.Mix = ui.CategoryBar{Label: "Suggestions by result", Segments: []ui.CategorySegment{
-		{Label: "Can be linked", Value: strconv.Itoa(d.Counts.Insertable), Kind: "success", N: float64(d.Counts.Insertable)},
-		{Label: "Already linked", Value: strconv.Itoa(d.Counts.Linked), Kind: "info", N: float64(d.Counts.Linked)},
-		{Label: "Skipped", Value: strconv.Itoa(d.Counts.Skipped), Kind: "neutral", N: float64(d.Counts.Skipped)},
+	d.Mix = ui.CategoryBar{Label: l.T(msgLinkingSuggByResult), Segments: []ui.CategorySegment{
+		{Label: l.T(msgLinkingCanBeLinked), Value: strconv.Itoa(d.Counts.Insertable), Kind: "success", N: float64(d.Counts.Insertable)},
+		{Label: l.T(msgLinkingAlreadyLinked), Value: strconv.Itoa(d.Counts.Linked), Kind: "info", N: float64(d.Counts.Linked)},
+		{Label: l.T(msgLinkingSkipped), Value: strconv.Itoa(d.Counts.Skipped), Kind: "neutral", N: float64(d.Counts.Skipped)},
 	}}
-	v := a.NewView(w, r, "Link suggestions")
+	v := a.NewView(w, r, l.T(msgLinkingSuggestionsTitle))
 	v.Data = d
 	a.Render(w, r, status, "linking/suggestions", v)
 }
@@ -889,26 +924,28 @@ func (a *Admin) handleSuggestionInsert(w http.ResponseWriter, r *http.Request) {
 	anchor := strings.TrimSpace(r.PostFormValue("anchor"))
 	back := a.adminPath + "/settings/linking/suggestions?" + url.Values{"entity": {src.String()}, "entity_prev": {r.PostFormValue("label")}}.Encode()
 	if e1 != nil || e2 != nil || anchor == "" {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "That suggestion is incomplete.")
+		a.errorT(w, r, http.StatusBadRequest, msgLinkingBadRequest, msgLinkingSuggIncomplete)
 		return
 	}
 	out, err := ls.Insert(r.Context(), src, tgt, anchor)
 	switch {
 	case errors.Is(err, linkingv2.ErrSourceNotFound):
-		a.ErrorBack(w, r, http.StatusNotFound, "Page not found", "The page you were linking from no longer exists.", a.adminPath+"/settings/linking/suggestions", "Back to suggestions")
+		a.errorBackT(w, r, http.StatusNotFound, msgErrNotFound, msgLinkingSourceGone, a.adminPath+"/settings/linking/suggestions", msgLinkingBackSuggestions)
 		return
 	case err != nil:
 		a.logger().Error("insert link failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The link could not be inserted.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLinkingInsertFail)
 		return
 	}
 	if out.Inserted {
 		// Insert rewrote the page's saved content: rendered pages are stale.
 		a.invalidate(r.Context())
 		a.audit(r, AuditEntityLinksInserted, src.String(), map[string]any{"count": 1})
-		a.SetFlash(w, r, "success", "Link inserted. It is part of the page's saved content now.")
+		a.flashT(w, r, "success", msgLinkingInserted)
 	} else {
-		a.SetFlash(w, r, "error", "No link was inserted: "+strings.ToLower(skipReason(adminEnglish(), out.SkipReason))+".")
+		l := a.requestLocalizer(r)
+		msg := l.T(msgLinkingNotInserted, i18n.A("reason", insertReason(l, out.SkipReason)))
+		a.SetFlash(w, r, "error", msg)
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
