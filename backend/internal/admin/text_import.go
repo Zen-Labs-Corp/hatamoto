@@ -231,4 +231,6 @@ var (
 	_ = i18n.AM("admin.import.open_draft", "Open draft")
 	_ = i18n.AM("admin.import.open_draft_of", "Open draft of {label}")
 	_ = i18n.AM("admin.import.summary_title", "All counts")
+	// The Undo card (report.html) and the undo preview page (undo.html).
+	_ = i18n.AM("admin.import.undo_card_body", "Delete what this import created and put back what it changed. You see a preview first.")
 )

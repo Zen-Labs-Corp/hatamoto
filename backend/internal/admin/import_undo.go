@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/importjob"
 	"hatamoto.dev/core/internal/importundo"
 )
@@ -26,6 +27,16 @@ const (
 	undoDone    = "undone"
 )
 
+// The Undo card of the report page, the undo preview page and the undo replies.
+var (
+	msgImportUndoThis   = i18n.AM("admin.import.undo_this", "Undo this import")
+	msgImportUndoFinish = i18n.AM("admin.import.undo_finish", "Finish undo")
+	msgImportUndoNone   = i18n.AM("admin.import.undo_none", "This import ran before undo was available.")
+	msgImportUndoBroken = i18n.AM("admin.import.undo_broken", "Undo is not available: this import could not record everything it changed.")
+	msgImportUndoDone   = i18n.AM("admin.import.undo_done", "Undone")
+	msgImportUndoDoneOn = i18n.AM("admin.import.undo_done_on", "Undone on {date}")
+)
+
 // importUndoCard is the Undo card of the job page.
 type importUndoCard struct {
 	// State is the run's undo state.
@@ -38,25 +49,25 @@ type importUndoCard struct {
 	Note string
 }
 
-// undoCard builds the card for a finished run; the zero card hides it.
-func (a *Admin) undoCard(run *importjob.Run) importUndoCard {
+// undoCard builds the card for a finished run, its words in l; the zero card hides it.
+func (a *Admin) undoCard(l i18n.Localizer, run *importjob.Run) importUndoCard {
 	if a.deps.ImportUndo == nil {
 		return importUndoCard{}
 	}
 	c := importUndoCard{State: run.Undo.State}
 	switch run.Undo.State {
 	case undoReady:
-		c.Href, c.Label = a.runURL(run.ID)+"/undo", "Undo this import"
+		c.Href, c.Label = a.runURL(run.ID)+"/undo", l.T(msgImportUndoThis)
 	case undoPartial:
-		c.Href, c.Label = a.runURL(run.ID)+"/undo", "Finish undo"
+		c.Href, c.Label = a.runURL(run.ID)+"/undo", l.T(msgImportUndoFinish)
 	case undoNone:
-		c.Note = "This import ran before undo was available."
+		c.Note = l.T(msgImportUndoNone)
 	case undoBroken:
-		c.Note = "Undo is not available: this import could not record everything it changed."
+		c.Note = l.T(msgImportUndoBroken)
 	case undoDone:
-		c.Note = "Undone"
+		c.Note = l.T(msgImportUndoDone)
 		if run.Undo.At != nil {
-			c.Note = "Undone on " + fmtDateTime(run.Undo.At.UTC())
+			c.Note = l.T(msgImportUndoDoneOn, i18n.A("date", fmtDateTime(run.Undo.At.UTC())))
 		}
 	default:
 		return importUndoCard{}

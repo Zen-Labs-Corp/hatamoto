@@ -8358,6 +8358,34 @@
       "text": "The WordPress import is not available on this server."
     },
     {
+      "id": "admin.import.undo_broken",
+      "text": "Undo is not available: this import could not record everything it changed."
+    },
+    {
+      "id": "admin.import.undo_card_body",
+      "text": "Delete what this import created and put back what it changed. You see a preview first."
+    },
+    {
+      "id": "admin.import.undo_done",
+      "text": "Undone"
+    },
+    {
+      "id": "admin.import.undo_done_on",
+      "text": "Undone on {date}"
+    },
+    {
+      "id": "admin.import.undo_finish",
+      "text": "Finish undo"
+    },
+    {
+      "id": "admin.import.undo_none",
+      "text": "This import ran before undo was available."
+    },
+    {
+      "id": "admin.import.undo_this",
+      "text": "Undo this import"
+    },
+    {
       "id": "admin.import.untitled",
       "text": "(untitled)"
     },
