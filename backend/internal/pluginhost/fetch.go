@@ -255,7 +255,7 @@ func (f *Fetcher) Do(ctx context.Context, plugin string, allowed []string, req F
 				return nil, ue.Err
 			}
 		}
-		return nil, err
+		return nil, redactFetchErr(err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchResponseBytes+1))
@@ -281,3 +281,14 @@ func (f *Fetcher) Do(ctx context.Context, plugin string, allowed []string, req F
 
 // isText reports whether data can travel as a JSON string unchanged.
 func isText(data []byte) bool { return utf8.Valid(data) }
+
+// redactFetchErr drops the request URL from a transport error. A *url.Error
+// prints the full address, query included, and plugins put API keys there;
+// the error text ends up in the host log.
+func redactFetchErr(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("fetch %s: %w", ue.Op, ue.Err)
+	}
+	return err
+}
