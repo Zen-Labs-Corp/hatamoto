@@ -229,10 +229,11 @@ func TestImportReportFollowsUserLanguage(t *testing.T) {
 		for _, note := range []string{
 			"These items were edited here after the last import and were overwritten by this run:",
 			"These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:",
-			"These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:",
 		} {
 			atEsc(t, body, `<p>`, note, `</p><ul>`)
 		}
+		atEsc(t, body, `<p>`, "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on {option} to create them again:", `</p><ul>`,
+			i18n.A("option", i18ntest.Pseudo("Bring back items I deleted")))
 		cardTitle(body, "kept-settings", "Settings changed here")
 		atEsc(t, body, `<p>`, "These site settings were changed here after the last import, so this run left them as they are. To use the WordPress value, change the setting by hand.", `</p>`)
 		atEsc(t, body, `role="region" aria-label="`, "Settings changed here", `" tabindex="0">`)
