@@ -13135,6 +13135,14 @@
       "text": "Already links to the target"
     },
     {
+      "id": "admin.linking.anchor_help",
+      "text": "Leave empty to use the phrase itself as the link text."
+    },
+    {
+      "id": "admin.linking.anchor_label",
+      "text": "Link text (optional)"
+    },
+    {
       "id": "admin.linking.anchor_text",
       "text": "Anchor text"
     },
@@ -13320,6 +13328,10 @@
       "text": "Links per page"
     },
     {
+      "id": "admin.linking.links_per_page_help",
+      "text": "How many times a page may link this phrase."
+    },
+    {
       "id": "admin.linking.load_fail",
       "text": "The rules could not be loaded."
     },
@@ -13348,8 +13360,32 @@
       "text": "{phrase} (anchor: {anchor})"
     },
     {
+      "id": "admin.linking.phrase_help",
+      "text": "The words to look for in your content, for example: web design."
+    },
+    {
+      "id": "admin.linking.preview_col_page",
+      "text": "Page"
+    },
+    {
+      "id": "admin.linking.preview_col_result",
+      "text": "What would happen"
+    },
+    {
+      "id": "admin.linking.preview_col_type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.linking.preview_empty",
+      "text": "No page mentions this phrase"
+    },
+    {
       "id": "admin.linking.preview_fail",
       "text": "The preview could not be computed."
+    },
+    {
+      "id": "admin.linking.preview_matches",
+      "text": "Preview matches"
     },
     {
       "id": "admin.linking.preview_mentions",
@@ -13359,12 +13395,28 @@
       }
     },
     {
+      "id": "admin.linking.preview_pages",
+      "text": "Pages that mention the phrase"
+    },
+    {
       "id": "admin.linking.priority_bar",
       "text": "Priority {priority} of 100"
     },
     {
+      "id": "admin.linking.priority_help",
+      "text": "Higher priority rules are offered first."
+    },
+    {
+      "id": "admin.linking.priority_label",
+      "text": "Priority (1 to 100)"
+    },
+    {
       "id": "admin.linking.row_label",
       "text": "rule {phrase}"
+    },
+    {
+      "id": "admin.linking.rule_is_on",
+      "text": "Rule is on"
     },
     {
       "id": "admin.linking.rule_load_fail",
@@ -13377,6 +13429,10 @@
     {
       "id": "admin.linking.rule_not_found",
       "text": "Rule not found"
+    },
+    {
+      "id": "admin.linking.rule_title",
+      "text": "Linking rule"
     },
     {
       "id": "admin.linking.rules_delete_fail",
@@ -13392,6 +13448,10 @@
     {
       "id": "admin.linking.save_fail",
       "text": "The rule could not be saved."
+    },
+    {
+      "id": "admin.linking.save_rule",
+      "text": "Save rule"
     },
     {
       "id": "admin.linking.saved",
@@ -13472,6 +13532,10 @@
     {
       "id": "admin.linking.tab_suggestions",
       "text": "Suggestions"
+    },
+    {
+      "id": "admin.linking.target_help",
+      "text": "The page the phrase links to."
     },
     {
       "id": "admin.linking.tick_one",
