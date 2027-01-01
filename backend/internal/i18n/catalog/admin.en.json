@@ -6652,6 +6652,57 @@
       "text": "Addresses"
     },
     {
+      "id": "admin.import.answer_not_found",
+      "text": "not found"
+    },
+    {
+      "id": "admin.import.audit_bad_caption",
+      "text": "Old addresses that do not resolve on this site"
+    },
+    {
+      "id": "admin.import.audit_bad_label",
+      "text": "Addresses that do not resolve"
+    },
+    {
+      "id": "admin.import.audit_bar_label",
+      "text": "Old addresses by result"
+    },
+    {
+      "id": "admin.import.audit_broken",
+      "text": "Do not resolve"
+    },
+    {
+      "id": "admin.import.audit_checked",
+      "text": "{n} old addresses checked.",
+      "plural": {
+        "one": "{n} old addresses checked."
+      }
+    },
+    {
+      "id": "admin.import.audit_left_out",
+      "text": "Left out on purpose"
+    },
+    {
+      "id": "admin.import.audit_not_run",
+      "text": "The audit did not run."
+    },
+    {
+      "id": "admin.import.audit_not_run_failed",
+      "text": "The audit did not run: the import did not finish."
+    },
+    {
+      "id": "admin.import.audit_ok",
+      "text": "Answer directly"
+    },
+    {
+      "id": "admin.import.audit_redirected",
+      "text": "One redirect"
+    },
+    {
+      "id": "admin.import.audit_title",
+      "text": "URL audit"
+    },
+    {
       "id": "admin.import.back_import",
       "text": "Back to the import"
     },
@@ -6664,8 +6715,68 @@
       "text": "The import could not be started."
     },
     {
+      "id": "admin.import.cancel_body",
+      "text": "What was already imported stays, and you can resume it."
+    },
+    {
+      "id": "admin.import.cancel_retry_body",
+      "text": "The files already fetched stay. The others stay listed and you can retry them later."
+    },
+    {
+      "id": "admin.import.cancel_retry_stopping",
+      "text": "Stopping the retry. The files already fetched stay; the others stay listed."
+    },
+    {
+      "id": "admin.import.cancel_retry_title",
+      "text": "Stop retrying?"
+    },
+    {
+      "id": "admin.import.cancel_stopping",
+      "text": "Stopping the import. What was already imported stays, and you can resume it."
+    },
+    {
+      "id": "admin.import.cancel_title",
+      "text": "Stop the import?"
+    },
+    {
       "id": "admin.import.choose_what",
       "text": "Choose what to import"
+    },
+    {
+      "id": "admin.import.col_from",
+      "text": "From"
+    },
+    {
+      "id": "admin.import.col_here",
+      "text": "Here"
+    },
+    {
+      "id": "admin.import.col_in_wordpress",
+      "text": "In WordPress"
+    },
+    {
+      "id": "admin.import.col_item",
+      "text": "Item"
+    },
+    {
+      "id": "admin.import.col_kind",
+      "text": "Kind"
+    },
+    {
+      "id": "admin.import.col_old_address",
+      "text": "Old address"
+    },
+    {
+      "id": "admin.import.col_problem",
+      "text": "Problem"
+    },
+    {
+      "id": "admin.import.col_redirect",
+      "text": "Redirect"
+    },
+    {
+      "id": "admin.import.col_setting",
+      "text": "Setting"
     },
     {
       "id": "admin.import.col_source",
@@ -6684,8 +6795,16 @@
       "text": "Title"
     },
     {
+      "id": "admin.import.col_what_wrong",
+      "text": "What went wrong"
+    },
+    {
       "id": "admin.import.col_why",
       "text": "Why"
+    },
+    {
+      "id": "admin.import.conflicts_title",
+      "text": "Old addresses that could not be redirected"
     },
     {
       "id": "admin.import.content_card",
@@ -6734,6 +6853,30 @@
     {
       "id": "admin.import.earlier_imports",
       "text": "Earlier imports"
+    },
+    {
+      "id": "admin.import.edits_deleted",
+      "text": "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:"
+    },
+    {
+      "id": "admin.import.edits_kept",
+      "text": "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:"
+    },
+    {
+      "id": "admin.import.edits_overwritten",
+      "text": "These items were edited here after the last import and were overwritten by this run:"
+    },
+    {
+      "id": "admin.import.edits_title",
+      "text": "Edits made here"
+    },
+    {
+      "id": "admin.import.failed_caption",
+      "text": "Items that failed to import, with the reason"
+    },
+    {
+      "id": "admin.import.failed_title",
+      "text": "Items that failed"
     },
     {
       "id": "admin.import.fidelity_high",
@@ -6884,6 +7027,38 @@
       "text": "{plugins}: form markup is removed; recreate each form under Forms"
     },
     {
+      "id": "admin.import.gone_body",
+      "text": "These came with an earlier import and were not in what this one read. The import never deletes, so they are still public here. Delete or unpublish the ones you removed in WordPress."
+    },
+    {
+      "id": "admin.import.gone_title",
+      "text": "Not in WordPress any more"
+    },
+    {
+      "id": "admin.import.hidden_body_lead",
+      "text": "These old author addresses answer"
+    },
+    {
+      "id": "admin.import.hidden_body_tail",
+      "text": "on purpose. Make the person public under People, then run the import again to redirect them."
+    },
+    {
+      "id": "admin.import.hidden_title",
+      "text": "Author pages hidden until the person is public"
+    },
+    {
+      "id": "admin.import.incomplete_title",
+      "text": "This import is incomplete"
+    },
+    {
+      "id": "admin.import.interrupted_body",
+      "text": "The server restarted while this import was running. What was imported stays; resuming skips finished work."
+    },
+    {
+      "id": "admin.import.interrupted_title",
+      "text": "Import interrupted"
+    },
+    {
       "id": "admin.import.keep_edited",
       "text": "Keep my edits on re-import"
     },
@@ -6896,8 +7071,20 @@
       "text": "Keep {name}"
     },
     {
+      "id": "admin.import.kept_body",
+      "text": "These site settings were changed here after the last import, so this run left them as they are. To use the WordPress value, change the setting by hand."
+    },
+    {
+      "id": "admin.import.kept_caption",
+      "text": "Site settings this run left as they are, with the value here and in WordPress"
+    },
+    {
       "id": "admin.import.kept_help",
       "text": "You picked this file before another one was refused. Choose a new file above to replace it, or switch this off to import without it."
+    },
+    {
+      "id": "admin.import.kept_title",
+      "text": "Settings changed here"
     },
     {
       "id": "admin.import.kind_legend",
@@ -6932,12 +7119,32 @@
       "text": "{tags}: every language is imported and tagged. Only the site language ({tag}) is public until you add the others under Settings {sep} Locales"
     },
     {
+      "id": "admin.import.left_body",
+      "text": "These should not exist. Edit the pages that contain them."
+    },
+    {
+      "id": "admin.import.left_out_body",
+      "text": "The old sitemap listed these records of a form plugin. They are not pages, so the import leaves them out and they answer"
+    },
+    {
+      "id": "admin.import.left_out_title",
+      "text": "Addresses left out on purpose"
+    },
+    {
+      "id": "admin.import.left_title",
+      "text": "wp-content addresses left in the text"
+    },
+    {
       "id": "admin.import.load_fail",
       "text": "The import could not be loaded."
     },
     {
       "id": "admin.import.look_active",
       "text": "Active"
+    },
+    {
+      "id": "admin.import.look_button",
+      "text": "Pick your look"
     },
     {
       "id": "admin.import.look_check_fail",
@@ -7056,6 +7263,14 @@
       "text": "Content that needs a look"
     },
     {
+      "id": "admin.import.manage_redirects",
+      "text": "Manage all redirects"
+    },
+    {
+      "id": "admin.import.media_line",
+      "text": "Media: {imported} imported, {failed} not imported."
+    },
+    {
       "id": "admin.import.mode_empty",
       "text": "This site is empty"
     },
@@ -7070,6 +7285,18 @@
     {
       "id": "admin.import.mode_existing_badge",
       "text": "Site with content"
+    },
+    {
+      "id": "admin.import.mode_line_empty",
+      "text": "Target site was empty when the import began."
+    },
+    {
+      "id": "admin.import.mode_line_existing",
+      "text": "Target site was a site with content when the import began."
+    },
+    {
+      "id": "admin.import.mode_line_resync",
+      "text": "This run updated what earlier imports brought from this WordPress site."
     },
     {
       "id": "admin.import.mode_resync",
@@ -7102,6 +7329,28 @@
       }
     },
     {
+      "id": "admin.import.more_rows",
+      "text": "And {n} more.",
+      "plural": {
+        "one": "And {n} more."
+      }
+    },
+    {
+      "id": "admin.import.no_answer",
+      "text": "The old site stopped answering, so {n} files are missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press",
+      "plural": {
+        "one": "The old site stopped answering, so {n} file is missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press"
+      }
+    },
+    {
+      "id": "admin.import.no_answer_after",
+      "text": "below, and after that"
+    },
+    {
+      "id": "admin.import.no_answer_tail",
+      "text": "which puts the files back into the pages. Keep the old site online until both are done."
+    },
+    {
       "id": "admin.import.no_form_plugin",
       "text": "No form plugin seen. Add export files below if the old site had forms."
     },
@@ -7122,12 +7371,20 @@
       "text": "None found"
     },
     {
+      "id": "admin.import.none_needed",
+      "text": "None were needed: the old addresses are served as they are."
+    },
+    {
       "id": "admin.import.nothing_to_import",
       "text": "Nothing to import"
     },
     {
       "id": "admin.import.one_language",
       "text": "One language"
+    },
+    {
+      "id": "admin.import.open_site",
+      "text": "Open the site"
     },
     {
       "id": "admin.import.opt_drafts",
@@ -7204,6 +7461,10 @@
     {
       "id": "admin.import.page_builders_label",
       "text": "Page builders"
+    },
+    {
+      "id": "admin.import.password_gone_help",
+      "text": "The stored password is gone. Enter it again; it is not shown or kept beyond this import."
     },
     {
       "id": "admin.import.password_help",
@@ -7346,6 +7607,18 @@
       "text": "Choose at least one kind of content to import."
     },
     {
+      "id": "admin.import.plain_and",
+      "text": "and"
+    },
+    {
+      "id": "admin.import.plain_lead",
+      "text": "No redirect rules: the old"
+    },
+    {
+      "id": "admin.import.plain_tail",
+      "text": "addresses forward to their new pages and archives by their WordPress id. The URL audit checks them."
+    },
+    {
       "id": "admin.import.platforms_body",
       "text": "Import an export zip, a JSON content export or an RSS or Atom feed."
     },
@@ -7406,8 +7679,16 @@
       "text": "Its redirects export (.csv)."
     },
     {
+      "id": "admin.import.redirect_note",
+      "text": "{code} to {to}"
+    },
+    {
       "id": "admin.import.redirection",
       "text": "Redirection: {summary}"
+    },
+    {
+      "id": "admin.import.redirects_caption",
+      "text": "Redirects this import created or confirmed"
     },
     {
       "id": "admin.import.redirects_card",
@@ -7430,6 +7711,10 @@
       "text": "Redirects"
     },
     {
+      "id": "admin.import.redirects_title",
+      "text": "Redirects created"
+    },
+    {
       "id": "admin.import.redirects_where_summary",
       "text": "Where to find the redirects export"
     },
@@ -7438,12 +7723,44 @@
       "text": "Re-import"
     },
     {
+      "id": "admin.import.report_title",
+      "text": "Import report"
+    },
+    {
       "id": "admin.import.restore_deleted",
       "text": "Bring back items I deleted"
     },
     {
       "id": "admin.import.restore_deleted_help",
       "text": "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again."
+    },
+    {
+      "id": "admin.import.result_created",
+      "text": "Created"
+    },
+    {
+      "id": "admin.import.result_failed",
+      "text": "Failed"
+    },
+    {
+      "id": "admin.import.result_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.result_updated",
+      "text": "Updated"
+    },
+    {
+      "id": "admin.import.resume_import",
+      "text": "Resume the import"
+    },
+    {
+      "id": "admin.import.resync",
+      "text": "Re-sync from the old site"
+    },
+    {
+      "id": "admin.import.resync_note",
+      "text": "A re-sync updates what was imported and never duplicates it. Content you edited here since the import is overwritten unless you choose to keep it. Re-sync only before the cut-over."
     },
     {
       "id": "admin.import.resync_password_help",
@@ -7474,6 +7791,21 @@
       "text": "Retrying failed media"
     },
     {
+      "id": "admin.import.retry_media",
+      "text": "Retry failed media"
+    },
+    {
+      "id": "admin.import.retry_media_note",
+      "text": "Fetches only the media files that failed, for example after you raised the limit in Settings {sep} Media. Imported pages are left as they are; a re-sync links them to the files."
+    },
+    {
+      "id": "admin.import.retry_started",
+      "text": "Retrying {n} failed media files. Imported pages are left as they are.",
+      "plural": {
+        "one": "Retrying {n} failed media file. Imported pages are left as they are."
+      }
+    },
+    {
       "id": "admin.import.retry_stop_note",
       "text": "Stopping keeps the files already fetched; the others stay listed and you can retry them later."
     },
@@ -7482,12 +7814,20 @@
       "text": "Retrying failed media"
     },
     {
+      "id": "admin.import.rule_redirects",
+      "text": "No moved address needed one. The redirect rules this import added ({rules}) are listed under Redirects below."
+    },
+    {
       "id": "admin.import.run_not_found",
       "text": "Import not found"
     },
     {
       "id": "admin.import.run_not_found_body",
       "text": "There is no import with that address."
+    },
+    {
+      "id": "admin.import.scan_again",
+      "text": "Scan again"
     },
     {
       "id": "admin.import.scan_callout_title",
@@ -7654,6 +7994,10 @@
       "text": "Start the import"
     },
     {
+      "id": "admin.import.start_over",
+      "text": "Start over"
+    },
+    {
       "id": "admin.import.stat_authors",
       "text": "Authors"
     },
@@ -7786,6 +8130,10 @@
       "text": "The WordPress import is not available on this server."
     },
     {
+      "id": "admin.import.untitled",
+      "text": "(untitled)"
+    },
+    {
       "id": "admin.import.upload_too_large",
       "text": "The file is larger than the limit. Export fewer content types, or import from the site's address instead."
     },
@@ -7884,6 +8232,10 @@
     {
       "id": "admin.import.what_to_import",
       "text": "What to import"
+    },
+    {
+      "id": "admin.import.wxr_gone_help",
+      "text": "The uploaded file is no longer on the server. Upload the same file again."
     },
     {
       "id": "admin.import.wxr_help",

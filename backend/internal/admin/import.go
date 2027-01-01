@@ -257,6 +257,40 @@ var (
 	msgImportActionFailed       = i18n.AM("admin.import.action_failed", "The import could not be changed.")
 	msgImportWXRTooLarge        = i18n.AM("admin.import.wxr_too_large", "The file is larger than {mb} MB. Export fewer content types, or import from the site's address instead.")
 	msgImportFormTooLarge       = i18n.AM("admin.import.form_too_large", "That upload is too large. Settings files up to {seo} MiB, redirects files up to {redirects} MiB, form exports up to {forms} MiB each.")
+
+	// Stop and resume.
+	msgImportStopImport          = i18n.AM("admin.import.stop_import", "Stop the import")
+	msgImportStopRetrying        = i18n.AM("admin.import.stop_retrying", "Stop retrying")
+	msgImportRetryStarted        = i18n.AP("admin.import.retry_started", "Retrying {n} failed media files. Imported pages are left as they are.", "one", "Retrying {n} failed media file. Imported pages are left as they are.")
+	msgImportCancelTitle         = i18n.AM("admin.import.cancel_title", "Stop the import?")
+	msgImportCancelBody          = i18n.AM("admin.import.cancel_body", "What was already imported stays, and you can resume it.")
+	msgImportCancelRetryTitle    = i18n.AM("admin.import.cancel_retry_title", "Stop retrying?")
+	msgImportCancelRetryBody     = i18n.AM("admin.import.cancel_retry_body", "The files already fetched stay. The others stay listed and you can retry them later.")
+	msgImportCancelStopping      = i18n.AM("admin.import.cancel_stopping", "Stopping the import. What was already imported stays, and you can resume it.")
+	msgImportCancelRetryStopping = i18n.AM("admin.import.cancel_retry_stopping", "Stopping the retry. The files already fetched stay; the others stay listed.")
+
+	// The report page.
+	msgImportReportTitle      = i18n.AM("admin.import.report_title", "Import report")
+	msgImportModeLineExisting = i18n.AM("admin.import.mode_line_existing", "Target site was a site with content when the import began.")
+	msgImportModeLineResync   = i18n.AM("admin.import.mode_line_resync", "This run updated what earlier imports brought from this WordPress site.")
+	msgImportModeLineEmpty    = i18n.AM("admin.import.mode_line_empty", "Target site was empty when the import began.")
+	msgImportResultCreated    = i18n.AM("admin.import.result_created", "Created")
+	msgImportResultUpdated    = i18n.AM("admin.import.result_updated", "Updated")
+	msgImportResultFailed     = i18n.AM("admin.import.result_failed", "Failed")
+	msgImportResultRedirects  = i18n.AM("admin.import.result_redirects", "Redirects")
+	msgImportMediaLine        = i18n.AM("admin.import.media_line", "Media: {imported} imported, {failed} not imported.")
+	msgImportNoAnswer         = i18n.AP("admin.import.no_answer", "The old site stopped answering, so {n} files are missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press",
+		"one", "The old site stopped answering, so {n} file is missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press")
+	msgImportEditsOverwritten = i18n.AM("admin.import.edits_overwritten", "These items were edited here after the last import and were overwritten by this run:")
+	msgImportEditsKept        = i18n.AM("admin.import.edits_kept", "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:")
+	msgImportEditsDeleted     = i18n.AM("admin.import.edits_deleted", "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:")
+	msgImportUntitled         = i18n.AM("admin.import.untitled", "(untitled)")
+	msgImportAuditBarLabel    = i18n.AM("admin.import.audit_bar_label", "Old addresses by result")
+	msgImportAuditOK          = i18n.AM("admin.import.audit_ok", "Answer directly")
+	msgImportAuditRedirected  = i18n.AM("admin.import.audit_redirected", "One redirect")
+	msgImportAuditBroken      = i18n.AM("admin.import.audit_broken", "Do not resolve")
+	msgImportAuditLeftOut     = i18n.AM("admin.import.audit_left_out", "Left out on purpose")
+	msgImportRedirectNote     = i18n.AM("admin.import.redirect_note", "{code} to {to}")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -1466,7 +1500,7 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseImportUpload(w, r); err != nil {
-		a.SetFlash(w, r, "error", uploadErrorMessage(adminEnglish(), err))
+		a.SetFlash(w, r, "error", uploadErrorMessage(a.requestLocalizer(r), err))
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
@@ -1475,7 +1509,7 @@ func (a *Admin) handleImportResume(w http.ResponseWriter, r *http.Request) {
 		if a.importActionFailed(w, r, run.ID, err) {
 			return
 		}
-		a.SetFlash(w, r, "info", fmt.Sprintf("Retrying %d failed media %s. Imported pages are left as they are.", n, plural(n, "file", "files")))
+		a.SetFlash(w, r, "info", a.requestLocalizer(r).Plural(msgImportRetryStarted, n))
 		http.Redirect(w, r, a.runURL(run.ID), http.StatusSeeOther)
 		return
 	}
@@ -1508,10 +1542,11 @@ func (a *Admin) handleImportCancelForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 		return
 	}
-	c := confirmData{Title: "Stop the import?", Message: "What was already imported stays, and you can resume it.",
-		Post: a.runURL(id) + "/cancel", Label: "Stop the import", Back: a.runURL(id), Danger: true}
+	l := a.requestLocalizer(r)
+	c := confirmData{Title: l.T(msgImportCancelTitle), Message: l.T(msgImportCancelBody),
+		Post: a.runURL(id) + "/cancel", Label: l.T(msgImportStopImport), Back: a.runURL(id), Danger: true}
 	if run.Phase == importjob.PhaseRetryMedia {
-		c.Title, c.Message, c.Label = "Stop retrying?", "The files already fetched stay. The others stay listed and you can retry them later.", "Stop retrying"
+		c.Title, c.Message, c.Label = l.T(msgImportCancelRetryTitle), l.T(msgImportCancelRetryBody), l.T(msgImportStopRetrying)
 	}
 	a.renderConfirm(w, r, c)
 }
@@ -1527,9 +1562,9 @@ func (a *Admin) handleImportCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if run.Phase == importjob.PhaseRetryMedia {
-		a.SetFlash(w, r, "info", "Stopping the retry. The files already fetched stay; the others stay listed.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportCancelRetryStopping))
 	} else {
-		a.SetFlash(w, r, "info", "Stopping the import. What was already imported stays, and you can resume it.")
+		a.SetFlash(w, r, "info", a.T(r, msgImportCancelStopping))
 	}
 	http.Redirect(w, r, a.runURL(id), http.StatusSeeOther)
 }
@@ -1613,7 +1648,7 @@ type importReportData struct {
 	// (a completed run only); MediaLine is the one-line media summary above them.
 	RetryMedia int
 	MediaLine  string
-	NoAnswer   string // files missing because the old site did not answer, in words
+	NoAnswer   string // the incomplete callout's first sentences, up to "Then press"
 }
 
 // seoReportView is the "SEO settings" card: Applied on a new site, Would on
@@ -1735,11 +1770,12 @@ func sitePath(p string) string {
 }
 
 func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
-	d := importReportData{Steps: importStepList(adminEnglish(), 4), Run: run, Res: run.Result, Badge: importRunBadge(adminEnglish(), run),
+	l := a.requestLocalizer(r)
+	d := importReportData{Steps: importStepList(l, 4), Run: run, Res: run.Result, Badge: importRunBadge(l, run),
 		ResyncURL: a.adminPath + importBase + "?from=" + run.ID.String(), ResumeTo: a.runURL(run.ID) + "/resume"}
 	d.Failed = run.Status != importjob.StatusCompleted
 	d.Resumable = d.Failed
-	d.Title = "Import report"
+	d.Title = l.T(msgImportReportTitle)
 	if run.Status != importjob.StatusRunning && run.Status != importjob.StatusScanning {
 		d.Undo = a.undoCard(run)
 	}
@@ -1747,12 +1783,12 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		d.SiteMode = string(res.SiteMode)
 		switch {
 		case res.SiteMode == wpimport.ModeExisting:
-			d.ModeLine = "Target site was a site with content when the import began."
+			d.ModeLine = l.T(msgImportModeLineExisting)
 		case res.Report != nil && res.Report.ImportedItems > 0 && res.RunNumber != 1:
 			// A resumed first import (run 1) finds its own items: not a re-sync.
-			d.ModeLine = "This run updated what earlier imports brought from this WordPress site."
+			d.ModeLine = l.T(msgImportModeLineResync)
 		case res.SiteMode != "":
-			d.ModeLine = "Target site was empty when the import began."
+			d.ModeLine = l.T(msgImportModeLineEmpty)
 		}
 		// Redirects counts every redirect the run added: its own for moved
 		// addresses, and the rules from a file, the old site or the link check.
@@ -1764,15 +1800,15 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		d.Summary = []countRow{{"Pages and posts created", res.Created}, {"Pages and posts updated", res.Updated}, {"Pages and posts that failed", res.Failed},
 			{"Categories and tags", res.Terms}, {"Authors", res.Authors}, {"Media files imported", res.MediaImported}, {"Media files reused", res.MediaReused},
 			{"Media files that failed", res.MediaFailed}, {"Menus", res.Menus}, {"Redirects", redirects}, {"Internal links rewritten", res.LinksRewritten}}
-		d.Stats = []ui.Stat{{Label: "Created", Value: fmtNum(int64(res.Created))}, {Label: "Updated", Value: fmtNum(int64(res.Updated))},
-			{Label: "Failed", Value: fmtNum(int64(res.Failed))}, {Label: "Redirects", Value: fmtNum(int64(redirects))}}
+		d.Stats = []ui.Stat{{Label: l.T(msgImportResultCreated), Value: fmtNum(int64(res.Created))}, {Label: l.T(msgImportResultUpdated), Value: fmtNum(int64(res.Updated))},
+			{Label: l.T(msgImportResultFailed), Value: fmtNum(int64(res.Failed))}, {Label: l.T(msgImportResultRedirects), Value: fmtNum(int64(redirects))}}
 		if run.Status == importjob.StatusCompleted {
 			if n := len(wpimport.FailedMedia(res)); n > 0 {
 				d.RetryMedia = n
-				d.MediaLine = fmt.Sprintf("Media: %d imported, %d not imported.", res.MediaImported+res.MediaReused, n)
+				d.MediaLine = l.T(msgImportMediaLine, i18n.A("imported", strconv.Itoa(res.MediaImported+res.MediaReused)), i18n.A("failed", strconv.Itoa(n)))
 			}
 			if n := res.Unreachable(); n > 0 {
-				d.NoAnswer = fmtNum(int64(n)) + " " + plural(n, "file is", "files are")
+				d.NoAnswer = l.Plural(msgImportNoAnswer, n, i18n.A("n", fmtNum(int64(n))))
 			}
 		}
 		if res.MediaRetried > 0 {
@@ -1795,22 +1831,22 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		// One run can do both: with Keep my edits off, a page changed in the builder is still kept.
 		if len(res.OverwrittenEdits) > 0 {
-			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were overwritten by this run:", Items: res.OverwrittenEdits})
+			d.Edits = append(d.Edits, editGroup{Note: l.T(msgImportEditsOverwritten), Items: res.OverwrittenEdits})
 		}
 		if len(res.KeptEdits) > 0 {
-			d.Edits = append(d.Edits, editGroup{Note: "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:", Items: res.KeptEdits})
+			d.Edits = append(d.Edits, editGroup{Note: l.T(msgImportEditsKept), Items: res.KeptEdits})
 		}
 		d.Kept = res.KeptSettings
 		if len(res.KeptDeleted) > 0 {
-			d.Edits = append(d.Edits, editGroup{Note: "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:", Items: res.KeptDeleted})
+			d.Edits = append(d.Edits, editGroup{Note: l.T(msgImportEditsDeleted), Items: res.KeptDeleted})
 		}
 		if res.WPContentLeftIn != nil {
-			for _, l := range res.WPContentLeftIn {
-				d.Left = append(d.Left, leftRow{Title: firstOf(l.Title, "(untitled)"), Edit: a.adminPath + "/entities/" + l.EntityID.String() + "/edit", URL: l.URL})
+			for _, left := range res.WPContentLeftIn {
+				d.Left = append(d.Left, leftRow{Title: firstOf(left.Title, l.T(msgImportUntitled)), Edit: a.adminPath + "/entities/" + left.EntityID.String() + "/edit", URL: left.URL})
 			}
 		} else {
-			for _, l := range res.WPContentLeft {
-				d.Left = append(d.Left, leftRow{URL: l})
+			for _, left := range res.WPContentLeft {
+				d.Left = append(d.Left, leftRow{URL: left})
 			}
 		}
 		d.Gone = res.GoneAtSource
@@ -1824,15 +1860,15 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 				d.AuditBad = append(d.AuditBad, linkRow{Path: f.URL, Link: sitePath(f.URL), Note: f.Reason})
 			}
 			broken := float64(len(d.AuditBad) + d.MoreAudit)
-			d.AuditBar = ui.CategoryBar{Label: "Old addresses by result", Segments: []ui.CategorySegment{
-				{Label: "Answer directly", Value: fmtNum(int64(au.OK)), Kind: "success", N: float64(au.OK)},
-				{Label: "One redirect", Value: fmtNum(int64(au.Redirected)), Kind: "info", N: float64(au.Redirected)},
-				{Label: "Do not resolve", Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
+			d.AuditBar = ui.CategoryBar{Label: l.T(msgImportAuditBarLabel), Segments: []ui.CategorySegment{
+				{Label: l.T(msgImportAuditOK), Value: fmtNum(int64(au.OK)), Kind: "success", N: float64(au.OK)},
+				{Label: l.T(msgImportAuditRedirected), Value: fmtNum(int64(au.Redirected)), Kind: "info", N: float64(au.Redirected)},
+				{Label: l.T(msgImportAuditBroken), Value: fmtNum(int64(broken)), Kind: "danger", N: broken}}}
 			for _, f := range au.Hidden {
 				d.AuditHidden = append(d.AuditHidden, linkRow{Path: f.URL, Note: f.Reason})
 			}
 			if n := len(au.LeftOut); n > 0 {
-				d.AuditBar.Segments = append(d.AuditBar.Segments, ui.CategorySegment{Label: "Left out on purpose", Value: fmtNum(int64(n)), Kind: "neutral", N: float64(n)})
+				d.AuditBar.Segments = append(d.AuditBar.Segments, ui.CategorySegment{Label: l.T(msgImportAuditLeftOut), Value: fmtNum(int64(n)), Kind: "neutral", N: float64(n)})
 			}
 			for _, f := range au.LeftOut {
 				d.AuditLeftOut = append(d.AuditLeftOut, linkRow{Path: f.URL, Note: f.Reason})
@@ -1871,7 +1907,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 			}
 		}
 		for _, rd := range run.Redirects {
-			d.Redirects = append(d.Redirects, linkRow{Path: rd.From, Link: sitePath(rd.From), Note: fmt.Sprintf("%d to %s", rd.Code, rd.To)})
+			d.Redirects = append(d.Redirects, linkRow{Path: rd.From, Link: sitePath(rd.From), Note: l.T(msgImportRedirectNote, i18n.A("code", strconv.Itoa(rd.Code)), i18n.A("to", rd.To))})
 		}
 		if rep := run.Report; rep != nil {
 			for i, n := range rep.LowFidelity {
