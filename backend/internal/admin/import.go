@@ -283,7 +283,8 @@ var (
 		"one", "The old site stopped answering, so {n} file is missing here. Pages that use them show without the picture or the link. Check that the old site opens in your browser. Then press")
 	msgImportEditsOverwritten = i18n.AM("admin.import.edits_overwritten", "These items were edited here after the last import and were overwritten by this run:")
 	msgImportEditsKept        = i18n.AM("admin.import.edits_kept", "These items were edited here after the last import and were left alone, so the changes made to them in WordPress are not here:")
-	msgImportEditsDeleted     = i18n.AM("admin.import.edits_deleted", "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:")
+	msgImportEditsDeleted     = i18n.AM("admin.import.edits_deleted", "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on {option} to create them again:")
+	msgImportRestoreDeleted   = i18n.AM("admin.import.restore_deleted", "Bring back items I deleted")
 	msgImportUntitled         = i18n.AM("admin.import.untitled", "(untitled)")
 	msgImportAuditBarLabel    = i18n.AM("admin.import.audit_bar_label", "Old addresses by result")
 	msgImportAuditOK          = i18n.AM("admin.import.audit_ok", "Answer directly")
@@ -1875,7 +1876,7 @@ func (a *Admin) renderImportReport(w http.ResponseWriter, r *http.Request, run *
 		}
 		d.Kept = res.KeptSettings
 		if len(res.KeptDeleted) > 0 {
-			d.Edits = append(d.Edits, editGroup{Note: l.T(msgImportEditsDeleted), Items: res.KeptDeleted})
+			d.Edits = append(d.Edits, editGroup{Note: l.T(msgImportEditsDeleted, i18n.A("option", l.T(msgImportRestoreDeleted))), Items: res.KeptDeleted})
 		}
 		if res.WPContentLeftIn != nil {
 			for _, left := range res.WPContentLeftIn {

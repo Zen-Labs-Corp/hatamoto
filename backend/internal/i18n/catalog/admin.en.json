@@ -6912,7 +6912,7 @@
     },
     {
       "id": "admin.import.edits_deleted",
-      "text": "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on Bring back items I deleted to create them again:"
+      "text": "These items and redirects were deleted here after an earlier import and were left out, so they stay deleted. Turn on {option} to create them again:"
     },
     {
       "id": "admin.import.edits_kept",

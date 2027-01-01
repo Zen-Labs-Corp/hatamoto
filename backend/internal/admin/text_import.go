@@ -132,7 +132,6 @@ var (
 	// keep_edited is named in admin.import.mode_text_resync: keep both Englishes equal (TestImportOptionLabelsMatchScanSentences).
 	_ = i18n.AM("admin.import.keep_edited", "Keep my edits on re-import")
 	_ = i18n.AM("admin.import.keep_edited_help", "Pages and menus you edited here since the last import are left alone. Without this, a re-import overwrites such edits and lists them; a page you changed in the page builder is left alone either way.")
-	_ = i18n.AM("admin.import.restore_deleted", "Bring back items I deleted")
 	_ = i18n.AM("admin.import.restore_deleted_help", "Off: pages, posts and redirects you deleted here after an import stay deleted on the next import. On: they are created again.")
 	_ = i18n.AM("admin.import.back_scan", "Back to the scan report")
 	_ = i18n.AM("admin.import.start_import", "Start the import")
