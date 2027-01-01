@@ -6807,6 +6807,10 @@
       "text": "Redirect"
     },
     {
+      "id": "admin.import.col_row",
+      "text": "Row"
+    },
+    {
       "id": "admin.import.col_setting",
       "text": "Setting"
     },
@@ -6939,6 +6943,10 @@
       "text": "What is there"
     },
     {
+      "id": "admin.import.csv_another",
+      "text": "Import another file"
+    },
+    {
       "id": "admin.import.csv_back",
       "text": "Back to the CSV import"
     },
@@ -6995,12 +7003,24 @@
       "text": "CSV import"
     },
     {
+      "id": "admin.import.csv_dry_desc",
+      "text": "{type} from {file}. Nothing has been stored yet."
+    },
+    {
       "id": "admin.import.csv_dry_fail",
       "text": "The dry run could not be stored."
     },
     {
       "id": "admin.import.csv_dry_run",
       "text": "Dry run"
+    },
+    {
+      "id": "admin.import.csv_errors_caption",
+      "text": "Rows that cannot be imported, with the reason. The header is row 1."
+    },
+    {
+      "id": "admin.import.csv_errors_title",
+      "text": "Rows with an error"
     },
     {
       "id": "admin.import.csv_file",
@@ -7019,6 +7039,13 @@
       "text": "{n} have errors",
       "plural": {
         "one": "{n} have an error"
+      }
+    },
+    {
+      "id": "admin.import.csv_import_rows",
+      "text": "Import {n} rows",
+      "plural": {
+        "one": "Import {n} row"
       }
     },
     {
@@ -7046,8 +7073,24 @@
       "text": "The mapping could not be stored."
     },
     {
+      "id": "admin.import.csv_next_body",
+      "text": "New rows are drafts unless the file gave a status. Check them in the list and publish what is ready."
+    },
+    {
+      "id": "admin.import.csv_next_title",
+      "text": "Next"
+    },
+    {
+      "id": "admin.import.csv_open_list",
+      "text": "Open the list"
+    },
+    {
       "id": "admin.import.csv_read_fail",
       "text": "The upload could not be read."
+    },
+    {
+      "id": "admin.import.csv_report_desc",
+      "text": "{type} from {file}."
     },
     {
       "id": "admin.import.csv_report_title",
@@ -7059,6 +7102,18 @@
       "plural": {
         "one": "{n} row"
       }
+    },
+    {
+      "id": "admin.import.csv_run_body",
+      "text": "Rows with an error are skipped; the others are stored. Running the same file again updates them."
+    },
+    {
+      "id": "admin.import.csv_run_none",
+      "text": "No row can be imported. Go back and change the mapping, or fix the file."
+    },
+    {
+      "id": "admin.import.csv_run_title",
+      "text": "Import"
     },
     {
       "id": "admin.import.csv_status_help",
