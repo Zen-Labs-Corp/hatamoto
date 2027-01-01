@@ -220,6 +220,36 @@ var (
 	msgImportRedirectExportRedirection = i18n.AM("admin.import.redirect_export_redirection", "Read from the old site when you scanned with an application password. Otherwise Tools {sep} Redirection {sep} Export: include Redirects, format JSON, Download.")
 	msgImportRedirectExportRankMath    = i18n.AM("admin.import.redirect_export_rankmath", "Nothing to add when the settings file above is Rank Math's: its redirections are read from it. Or Rank Math SEO {sep} Redirections {sep} Export Options {sep} Export to .htaccess.")
 	msgImportRedirectExportYoast       = i18n.AM("admin.import.redirect_export_yoast", "Its redirects export (.csv).")
+
+	// The progress page.
+	msgImportPhaseRead              = i18n.AM("admin.import.phase_read", "Reading the source")
+	msgImportPhaseSettings          = i18n.AM("admin.import.phase_settings", "Site settings")
+	msgImportPhaseSchemas           = i18n.AM("admin.import.phase_schemas", "Content types")
+	msgImportPhaseMedia             = i18n.AM("admin.import.phase_media", "Media files")
+	msgImportPhaseAuthors           = i18n.AM("admin.import.phase_authors", "Authors")
+	msgImportPhaseTerms             = i18n.AM("admin.import.phase_terms", "Categories and tags")
+	msgImportPhaseContent           = i18n.AM("admin.import.phase_content", "Pages and posts")
+	msgImportPhaseLinks             = i18n.AM("admin.import.phase_links", "Internal links")
+	msgImportPhaseMenus             = i18n.AM("admin.import.phase_menus", "Menus")
+	msgImportPhaseRedirects         = i18n.AM("admin.import.phase_redirects", "Redirects")
+	msgImportPhaseRedirectRulesPrep = i18n.AM("admin.import.phase_redirect_rules_prep", "Reading redirect rules")
+	msgImportPhaseRedirectRules     = i18n.AM("admin.import.phase_redirect_rules", "Redirect rules")
+	msgImportPhaseRedirectProbe     = i18n.AM("admin.import.phase_redirect_probe", "Checking old links")
+	msgImportPhaseSEO               = i18n.AM("admin.import.phase_seo", "SEO settings")
+	msgImportPhaseDesign            = i18n.AM("admin.import.phase_design", "Design")
+	msgImportPhaseFinish            = i18n.AM("admin.import.phase_finish", "Final checks")
+	msgImportPhaseAudit             = i18n.AM("admin.import.phase_audit", "Checking every old URL")
+	msgImportPhaseRetryMedia        = i18n.AM("admin.import.phase_retry_media", "Retrying failed media")
+	msgImportPhaseStarting          = i18n.AM("admin.import.phase_starting", "Starting")
+	msgImportProgressTitle          = i18n.AM("admin.import.progress_title", "Importing your site")
+	msgImportScanningTitle          = i18n.AM("admin.import.scanning_title", "Scanning the old site")
+	msgImportRetryTitle             = i18n.AM("admin.import.retry_title", "Retrying failed media")
+	msgImportProgressLabel          = i18n.AM("admin.import.progress_label", "Import progress")
+	msgImportProgressValue          = i18n.AM("admin.import.progress_value", "{value} of {max}: {phase}")
+	msgImportTrackerLabel           = i18n.AM("admin.import.tracker_label", "Import steps")
+	msgImportPhaseDone              = i18n.AM("admin.import.phase_done", "{phase}: done")
+	msgImportPhaseInProgress        = i18n.AM("admin.import.phase_in_progress", "{phase}: in progress")
+	msgImportPhaseWaiting           = i18n.AM("admin.import.phase_waiting", "{phase}: waiting")
 )
 
 var importSteps = []string{msgImportStepSource, msgImportStepScan, msgImportStepOptions, msgImportStepRun, msgImportStepReport, msgImportStepLook}
@@ -655,11 +685,11 @@ type importProgressData struct {
 }
 
 var phaseLabels = map[string]string{
-	"read": "Reading the source", "settings": "Site settings", "schemas": "Content types", "media": "Media files", "authors": "Authors",
-	"terms": "Categories and tags", "content": "Pages and posts", "links": "Internal links", "menus": "Menus", "redirects": "Redirects",
-	"redirect-rules-prep": "Reading redirect rules", "redirect-rules": "Redirect rules", "redirect-probe": "Checking old links",
-	"seo": "SEO settings", "design": "Design", "finish": "Final checks", "audit": "Checking every old URL",
-	importjob.PhaseRetryMedia: "Retrying failed media",
+	"read": msgImportPhaseRead, "settings": msgImportPhaseSettings, "schemas": msgImportPhaseSchemas, "media": msgImportPhaseMedia, "authors": msgImportPhaseAuthors,
+	"terms": msgImportPhaseTerms, "content": msgImportPhaseContent, "links": msgImportPhaseLinks, "menus": msgImportPhaseMenus, "redirects": msgImportPhaseRedirects,
+	"redirect-rules-prep": msgImportPhaseRedirectRulesPrep, "redirect-rules": msgImportPhaseRedirectRules, "redirect-probe": msgImportPhaseRedirectProbe,
+	"seo": msgImportPhaseSEO, "design": msgImportPhaseDesign, "finish": msgImportPhaseFinish, "audit": msgImportPhaseAudit,
+	importjob.PhaseRetryMedia: msgImportPhaseRetryMedia,
 }
 
 func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
@@ -687,37 +717,38 @@ func (a *Admin) handleImportRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) renderImportProgress(w http.ResponseWriter, r *http.Request, run *importjob.Run) {
+	l := a.requestLocalizer(r)
 	d := importProgressData{Run: run, Scanning: run.Status == importjob.StatusScanning, Max: len(importjob.Phases), Value: run.PhaseIndex,
 		PollURL: a.runURL(run.ID) + "?poll=" + run.Status, CancelTo: a.runURL(run.ID) + "/cancel"}
-	d.Steps = importStepList(adminEnglish(), 3)
-	d.Title = "Importing your site"
+	d.Steps = importStepList(l, 3)
+	d.Title = l.T(msgImportProgressTitle)
 	if d.Scanning {
-		d.Steps = importStepList(adminEnglish(), 1)
-		d.Title = "Scanning the old site"
+		d.Steps = importStepList(l, 1)
+		d.Title = l.T(msgImportScanningTitle)
 		d.Max, d.Value = 1, 0
 	}
 	if run.Phase == importjob.PhaseRetryMedia {
-		d.Retry, d.Steps, d.Title = true, importStepList(adminEnglish(), 4), "Retrying failed media"
+		d.Retry, d.Steps, d.Title = true, importStepList(l, 4), l.T(msgImportRetryTitle)
 	}
-	d.Phase = phaseLabels[run.Phase]
-	if d.Phase == "" {
-		d.Phase = "Starting"
+	d.Phase = l.T(msgImportPhaseStarting)
+	if id := phaseLabels[run.Phase]; id != "" {
+		d.Phase = l.T(id)
 	}
 	if !d.Scanning && !d.Retry {
-		d.Progress = ui.Progress{Label: "Import progress", Value: strconv.Itoa(d.Value) + " of " + strconv.Itoa(d.Max) + ": " + d.Phase, Kind: "info"}
+		d.Progress = ui.Progress{Label: l.T(msgImportProgressLabel), Value: l.T(msgImportProgressValue, i18n.A("value", strconv.Itoa(d.Value)), i18n.A("max", strconv.Itoa(d.Max)), i18n.A("phase", d.Phase)), Kind: "info"}
 		if d.Max > 0 {
 			d.Progress.Pct = float64(d.Value) / float64(d.Max) * 100
 		}
-		d.Tracker = ui.Tracker{Label: "Import steps"}
+		d.Tracker = ui.Tracker{Label: l.T(msgImportTrackerLabel)}
 		for i, p := range importjob.Phases {
-			kind, state := "neutral", "waiting"
+			kind, tip := "neutral", msgImportPhaseWaiting
 			switch {
 			case i+1 < run.PhaseIndex:
-				kind, state = "success", "done"
+				kind, tip = "success", msgImportPhaseDone
 			case i+1 == run.PhaseIndex:
-				kind, state = "info", "in progress"
+				kind, tip = "info", msgImportPhaseInProgress
 			}
-			d.Tracker.Blocks = append(d.Tracker.Blocks, ui.TrackerBlock{Kind: kind, Tip: phaseLabels[p] + ": " + state})
+			d.Tracker.Blocks = append(d.Tracker.Blocks, ui.TrackerBlock{Kind: kind, Tip: l.T(tip, i18n.A("phase", l.T(phaseLabels[p])))})
 		}
 	}
 	if n := len(run.Progress); n > 30 {

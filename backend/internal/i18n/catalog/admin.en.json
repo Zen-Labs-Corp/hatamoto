@@ -7234,6 +7234,94 @@
       "text": "WordPress permalinks"
     },
     {
+      "id": "admin.import.phase_audit",
+      "text": "Checking every old URL"
+    },
+    {
+      "id": "admin.import.phase_authors",
+      "text": "Authors"
+    },
+    {
+      "id": "admin.import.phase_content",
+      "text": "Pages and posts"
+    },
+    {
+      "id": "admin.import.phase_design",
+      "text": "Design"
+    },
+    {
+      "id": "admin.import.phase_done",
+      "text": "{phase}: done"
+    },
+    {
+      "id": "admin.import.phase_finish",
+      "text": "Final checks"
+    },
+    {
+      "id": "admin.import.phase_in_progress",
+      "text": "{phase}: in progress"
+    },
+    {
+      "id": "admin.import.phase_links",
+      "text": "Internal links"
+    },
+    {
+      "id": "admin.import.phase_media",
+      "text": "Media files"
+    },
+    {
+      "id": "admin.import.phase_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.import.phase_read",
+      "text": "Reading the source"
+    },
+    {
+      "id": "admin.import.phase_redirect_probe",
+      "text": "Checking old links"
+    },
+    {
+      "id": "admin.import.phase_redirect_rules",
+      "text": "Redirect rules"
+    },
+    {
+      "id": "admin.import.phase_redirect_rules_prep",
+      "text": "Reading redirect rules"
+    },
+    {
+      "id": "admin.import.phase_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.import.phase_retry_media",
+      "text": "Retrying failed media"
+    },
+    {
+      "id": "admin.import.phase_schemas",
+      "text": "Content types"
+    },
+    {
+      "id": "admin.import.phase_seo",
+      "text": "SEO settings"
+    },
+    {
+      "id": "admin.import.phase_settings",
+      "text": "Site settings"
+    },
+    {
+      "id": "admin.import.phase_starting",
+      "text": "Starting"
+    },
+    {
+      "id": "admin.import.phase_terms",
+      "text": "Categories and tags"
+    },
+    {
+      "id": "admin.import.phase_waiting",
+      "text": "{phase}: waiting"
+    },
+    {
       "id": "admin.import.pick_content",
       "text": "Choose at least one kind of content to import."
     },
@@ -7264,6 +7352,18 @@
     {
       "id": "admin.import.probe_off",
       "text": "The scanned site has no http(s) address, so this check is off and will be skipped."
+    },
+    {
+      "id": "admin.import.progress_label",
+      "text": "Import progress"
+    },
+    {
+      "id": "admin.import.progress_title",
+      "text": "Importing your site"
+    },
+    {
+      "id": "admin.import.progress_value",
+      "text": "{value} of {max}: {phase}"
     },
     {
       "id": "admin.import.recommended",
@@ -7342,6 +7442,10 @@
       "text": "Choose the export file again: the file of the last import is not kept. Make a fresh one in WordPress under Tools, Export, All content, so it holds the latest changes."
     },
     {
+      "id": "admin.import.retry_title",
+      "text": "Retrying failed media"
+    },
+    {
       "id": "admin.import.run_not_found",
       "text": "Import not found"
     },
@@ -7392,6 +7496,10 @@
     {
       "id": "admin.import.scan_stopped_title",
       "text": "The scan was stopped"
+    },
+    {
+      "id": "admin.import.scanning_title",
+      "text": "Scanning the old site"
     },
     {
       "id": "admin.import.seo_all",
@@ -7592,6 +7700,10 @@
     {
       "id": "admin.import.title",
       "text": "Import from WordPress"
+    },
+    {
+      "id": "admin.import.tracker_label",
+      "text": "Import steps"
     },
     {
       "id": "admin.import.trailing_slash_label",
