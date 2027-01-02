@@ -21810,6 +21810,358 @@
       "text": "Print the default WebPage data for this {noun}, or not."
     },
     {
+      "id": "admin.settings.group_publishing",
+      "text": "Publishing"
+    },
+    {
+      "id": "admin.settings.group_site",
+      "text": "Site"
+    },
+    {
+      "id": "admin.settings.group_system",
+      "text": "System"
+    },
+    {
+      "id": "admin.settings.nav_access_security",
+      "text": "Access & security"
+    },
+    {
+      "id": "admin.settings.nav_access_security_desc",
+      "text": "Coming soon, maintenance and password modes, and where you sign in."
+    },
+    {
+      "id": "admin.settings.nav_backups_recovery",
+      "text": "Backups & recovery"
+    },
+    {
+      "id": "admin.settings.nav_backups_recovery_desc",
+      "text": "Download a full copy of your site, how many earlier versions are kept, and undo imports."
+    },
+    {
+      "id": "admin.settings.nav_branding",
+      "text": "Branding"
+    },
+    {
+      "id": "admin.settings.nav_branding_desc",
+      "text": "Admin name, logo, accent colour and sign-in page."
+    },
+    {
+      "id": "admin.settings.nav_comments",
+      "text": "Comments"
+    },
+    {
+      "id": "admin.settings.nav_comments_desc",
+      "text": "Turn comments on, set trust levels and limits, and manage blocklists and commenters."
+    },
+    {
+      "id": "admin.settings.nav_email",
+      "text": "Email"
+    },
+    {
+      "id": "admin.settings.nav_email_desc",
+      "text": "Password resets, invitations and form notices."
+    },
+    {
+      "id": "admin.settings.nav_embeds",
+      "text": "Embeds"
+    },
+    {
+      "id": "admin.settings.nav_embeds_desc",
+      "text": "Providers whose players can be embedded in posts and pages."
+    },
+    {
+      "id": "admin.settings.nav_entity_models",
+      "text": "Entity models"
+    },
+    {
+      "id": "admin.settings.nav_entity_models_desc",
+      "text": "The kinds of content your site holds and how it is grouped."
+    },
+    {
+      "id": "admin.settings.nav_general",
+      "text": "General"
+    },
+    {
+      "id": "admin.settings.nav_general_desc",
+      "text": "Site identity and homepage."
+    },
+    {
+      "id": "admin.settings.nav_hosting",
+      "text": "Hosting"
+    },
+    {
+      "id": "admin.settings.nav_hosting_desc",
+      "text": "Serve pages from this server or publish them as static files."
+    },
+    {
+      "id": "admin.settings.nav_integrations",
+      "text": "Integrations"
+    },
+    {
+      "id": "admin.settings.nav_integrations_desc",
+      "text": "API keys, webhooks that send signed POSTs when content changes, and the read-only content API."
+    },
+    {
+      "id": "admin.settings.nav_jobs",
+      "text": "Jobs"
+    },
+    {
+      "id": "admin.settings.nav_jobs_desc",
+      "text": "Scheduled jobs, when they last ran and when they run next."
+    },
+    {
+      "id": "admin.settings.nav_kits",
+      "text": "Kits"
+    },
+    {
+      "id": "admin.settings.nav_kits_desc",
+      "text": "Apply a ready-made site from the registry: plugins, a theme, content types, pages and a menu."
+    },
+    {
+      "id": "admin.settings.nav_linking",
+      "text": "Internal linking"
+    },
+    {
+      "id": "admin.settings.nav_linking_desc",
+      "text": "Links between your pages."
+    },
+    {
+      "id": "admin.settings.nav_locales",
+      "text": "Locales"
+    },
+    {
+      "id": "admin.settings.nav_locales_desc",
+      "text": "Languages, addresses, search engines and business details."
+    },
+    {
+      "id": "admin.settings.nav_media",
+      "text": "Media"
+    },
+    {
+      "id": "admin.settings.nav_media_desc",
+      "text": "Upload size limits for the media library and imports."
+    },
+    {
+      "id": "admin.settings.nav_performance",
+      "text": "Performance"
+    },
+    {
+      "id": "admin.settings.nav_performance_desc",
+      "text": "Page cache, size limit and preload."
+    },
+    {
+      "id": "admin.settings.nav_privacy_tracking",
+      "text": "Privacy & tracking"
+    },
+    {
+      "id": "admin.settings.nav_privacy_tracking_desc",
+      "text": "Analytics, ad and chat tags, and cookie consent for your visitors."
+    },
+    {
+      "id": "admin.settings.nav_redirects",
+      "text": "Redirects"
+    },
+    {
+      "id": "admin.settings.nav_redirects_desc",
+      "text": "Send old and changed addresses to the right page."
+    },
+    {
+      "id": "admin.settings.nav_seo",
+      "text": "SEO"
+    },
+    {
+      "id": "admin.settings.nav_seo_desc",
+      "text": "Titles, descriptions and the variables they use."
+    },
+    {
+      "id": "admin.settings.nav_tools",
+      "text": "Tools"
+    },
+    {
+      "id": "admin.settings.nav_tools_desc",
+      "text": "Bring a site in from WordPress, take yours out, and find and replace text across your content."
+    },
+    {
+      "id": "admin.settings.nav_updates",
+      "text": "Updates"
+    },
+    {
+      "id": "admin.settings.nav_updates_desc",
+      "text": "Version, channel and automatic updates."
+    },
+    {
+      "id": "admin.settings.nav_users",
+      "text": "Users"
+    },
+    {
+      "id": "admin.settings.nav_users_desc",
+      "text": "Who can sign in and what they can do."
+    },
+    {
+      "id": "admin.settings.tab_admin_address",
+      "text": "Admin address"
+    },
+    {
+      "id": "admin.settings.tab_age_confirm",
+      "text": "Age confirmation"
+    },
+    {
+      "id": "admin.settings.tab_api",
+      "text": "API keys"
+    },
+    {
+      "id": "admin.settings.tab_backups",
+      "text": "Backups"
+    },
+    {
+      "id": "admin.settings.tab_changes",
+      "text": "Changes"
+    },
+    {
+      "id": "admin.settings.tab_comment_blocklists",
+      "text": "Blocklists"
+    },
+    {
+      "id": "admin.settings.tab_commenters",
+      "text": "Commenters"
+    },
+    {
+      "id": "admin.settings.tab_connected_apps",
+      "text": "Connected apps"
+    },
+    {
+      "id": "admin.settings.tab_deliveries",
+      "text": "Delivery log"
+    },
+    {
+      "id": "admin.settings.tab_email_log",
+      "text": "Email log"
+    },
+    {
+      "id": "admin.settings.tab_export",
+      "text": "Export"
+    },
+    {
+      "id": "admin.settings.tab_import",
+      "text": "WordPress import"
+    },
+    {
+      "id": "admin.settings.tab_locale_addresses",
+      "text": "Addresses and search engines"
+    },
+    {
+      "id": "admin.settings.tab_locale_business",
+      "text": "Business details"
+    },
+    {
+      "id": "admin.settings.tab_locale_texts",
+      "text": "Language texts"
+    },
+    {
+      "id": "admin.settings.tab_media_limits",
+      "text": "Upload limits"
+    },
+    {
+      "id": "admin.settings.tab_memory",
+      "text": "Memory"
+    },
+    {
+      "id": "admin.settings.tab_privacy",
+      "text": "Cookie consent"
+    },
+    {
+      "id": "admin.settings.tab_public_api",
+      "text": "Public content API"
+    },
+    {
+      "id": "admin.settings.tab_review",
+      "text": "Review"
+    },
+    {
+      "id": "admin.settings.tab_search_replace",
+      "text": "Search and replace"
+    },
+    {
+      "id": "admin.settings.tab_seo_404",
+      "text": "404 monitor"
+    },
+    {
+      "id": "admin.settings.tab_seo_ads_txt",
+      "text": "ads.txt"
+    },
+    {
+      "id": "admin.settings.tab_seo_ai_files",
+      "text": "AI files"
+    },
+    {
+      "id": "admin.settings.tab_seo_breadcrumbs",
+      "text": "Breadcrumbs"
+    },
+    {
+      "id": "admin.settings.tab_seo_general",
+      "text": "General"
+    },
+    {
+      "id": "admin.settings.tab_seo_indexnow",
+      "text": "IndexNow"
+    },
+    {
+      "id": "admin.settings.tab_seo_kg",
+      "text": "Knowledge graph"
+    },
+    {
+      "id": "admin.settings.tab_seo_robots",
+      "text": "Robots"
+    },
+    {
+      "id": "admin.settings.tab_seo_schema",
+      "text": "Schema"
+    },
+    {
+      "id": "admin.settings.tab_seo_sitemap",
+      "text": "Sitemap"
+    },
+    {
+      "id": "admin.settings.tab_seo_social",
+      "text": "Social"
+    },
+    {
+      "id": "admin.settings.tab_seo_titles",
+      "text": "Titles & meta"
+    },
+    {
+      "id": "admin.settings.tab_seo_verification",
+      "text": "Verification"
+    },
+    {
+      "id": "admin.settings.tab_site_access",
+      "text": "Site access"
+    },
+    {
+      "id": "admin.settings.tab_subscriptions",
+      "text": "Webhooks"
+    },
+    {
+      "id": "admin.settings.tab_taxonomies",
+      "text": "Taxonomies"
+    },
+    {
+      "id": "admin.settings.tab_tracking",
+      "text": "Tracking"
+    },
+    {
+      "id": "admin.settings.tab_types",
+      "text": "Entity types"
+    },
+    {
+      "id": "admin.settings.tab_user_sign_in",
+      "text": "Sign-in"
+    },
+    {
+      "id": "admin.settings.tab_versions",
+      "text": "Versions"
+    },
+    {
       "id": "admin.sf.add_item",
       "text": "Add {label} item"
     },
@@ -22755,6 +23107,98 @@
     {
       "id": "admin.taxonomies.view_seo",
       "text": "SEO"
+    },
+    {
+      "id": "admin.theme.nav_additional_css",
+      "text": "Additional CSS"
+    },
+    {
+      "id": "admin.theme.nav_additional_css_desc",
+      "text": "Your own CSS, loaded after the theme's."
+    },
+    {
+      "id": "admin.theme.nav_blocks",
+      "text": "Components"
+    },
+    {
+      "id": "admin.theme.nav_blocks_desc",
+      "text": "Reusable components you can place on many pages."
+    },
+    {
+      "id": "admin.theme.nav_colours",
+      "text": "Colours and fonts"
+    },
+    {
+      "id": "admin.theme.nav_colours_desc",
+      "text": "Brand colours, fonts and corners, applied by the live theme to every page."
+    },
+    {
+      "id": "admin.theme.nav_contact_button",
+      "text": "Contact button"
+    },
+    {
+      "id": "admin.theme.nav_contact_button_desc",
+      "text": "A floating button that opens WhatsApp, a call, a text or an email."
+    },
+    {
+      "id": "admin.theme.nav_design_system",
+      "text": "Design system"
+    },
+    {
+      "id": "admin.theme.nav_design_system_desc",
+      "text": "Named colours, sizes and spacing that blocks use through their style settings."
+    },
+    {
+      "id": "admin.theme.nav_menus",
+      "text": "Menus"
+    },
+    {
+      "id": "admin.theme.nav_menus_desc",
+      "text": "The navigation menus of your site."
+    },
+    {
+      "id": "admin.theme.nav_parts",
+      "text": "Layout parts"
+    },
+    {
+      "id": "admin.theme.nav_parts_desc",
+      "text": "Choose the header, footer and page layouts of your site."
+    },
+    {
+      "id": "admin.theme.nav_presets",
+      "text": "Style presets"
+    },
+    {
+      "id": "admin.theme.nav_presets_desc",
+      "text": "Ready-made looks for the elements of the builder."
+    },
+    {
+      "id": "admin.theme.nav_templates",
+      "text": "Templates"
+    },
+    {
+      "id": "admin.theme.nav_templates_desc",
+      "text": "Saved layouts and sections to start a page from."
+    },
+    {
+      "id": "admin.theme.nav_theme_strings",
+      "text": "Strings"
+    },
+    {
+      "id": "admin.theme.nav_theme_strings_desc",
+      "text": "Translate the theme's own words for each locale."
+    },
+    {
+      "id": "admin.theme.nav_themes",
+      "text": "Themes"
+    },
+    {
+      "id": "admin.theme.nav_themes_desc",
+      "text": "Install, preview and activate the theme of your site."
+    },
+    {
+      "id": "admin.theme.tab_fonts",
+      "text": "Fonts"
     },
     {
       "id": "admin.theme.versions.activate",
