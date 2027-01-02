@@ -23,6 +23,12 @@ var (
 	_ = i18n.AM("admin.sf.clear_secret", "Clear the stored value")
 )
 
+// Words Render builds in Go (placeholders around a field label).
+var (
+	msgSfEnterLabel  = i18n.AM("admin.sf.enter_label", "Enter {label}")
+	msgSfSelectLabel = i18n.AM("admin.sf.select_label", "Select {label}")
+)
+
 // Messages of Decode and Validate (field errors), read through the form's
 // Localizer.
 var (

@@ -23577,6 +23577,10 @@
       "text": "Clear the stored value"
     },
     {
+      "id": "admin.sf.enter_label",
+      "text": "Enter {label}"
+    },
+    {
       "id": "admin.sf.entity_ids",
       "text": "Entity IDs, separated by commas"
     },
@@ -23737,6 +23741,10 @@
     {
       "id": "admin.sf.secret_lost",
       "text": "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin."
+    },
+    {
+      "id": "admin.sf.select_label",
+      "text": "Select {label}"
     },
     {
       "id": "admin.sf.separate_commas",

@@ -91,6 +91,11 @@ type Options struct {
 	// Prefix. A label func returning "" falls back to the derived label. Decode is
 	// unchanged: the enum still refuses other values.
 	EnumLabels map[string]func(string) string
+	// Labels override the field label (the schema title) by dotted path without
+	// indices ("faqs.question"), so a caller can show a built-in schema in the
+	// admin language. A missing or empty entry keeps the title. Render only:
+	// Decode and Validate messages keep the schema title.
+	Labels map[string]string
 	// Localizer reads the form's own words (Required, Add, Move up, ...) in the
 	// admin language; zero is English.
 	Localizer i18n.Localizer
@@ -248,6 +253,9 @@ func Render(schema jsontext.Value, values map[string]any, opt Options) (template
 
 type builder struct{ opt Options }
 
+// t is a message in the form's language (Options.Localizer; zero is English).
+func (b *builder) t(id string, args ...i18n.Arg) string { return loc(b.opt.Localizer).T(id, args...) }
+
 // valueOf reads values[name], falling back to an x-hm-alias key.
 func valueOf(values map[string]any, name string, n *Node) any {
 	if v, ok := values[name]; ok {
@@ -404,7 +412,7 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 	}
 	full := b.opt.Prefix + path
 	f := &fld{
-		Kind: k, ID: "sf-" + dashed(full), Name: full, Path: path, Label: n.label(name),
+		Kind: k, ID: "sf-" + dashed(full), Name: full, Path: path, Label: firstNonEmpty(b.opt.Labels[hintKey(path)], n.label(name)),
 		Required: required, Disabled: b.opt.Disabled, Autofocus: hint.Autofocus,
 		Help: firstNonEmpty(hint.Help, n.Description), L: b.opt.Localizer,
 	}
@@ -427,7 +435,10 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 	case "choice":
 		f.Kind = "select"
 		f.Value = asString(v)
-		f.Placeholder = firstNonEmpty(hint.Placeholder, "Select "+f.Label)
+		f.Placeholder = hint.Placeholder
+		if f.Placeholder == "" {
+			f.Placeholder = b.t(msgSfSelectLabel, i18n.A("label", f.Label))
+		}
 		seen := false
 		for _, c := range choices {
 			f.Options = append(f.Options, opt{Value: c.Value, Label: firstNonEmpty(c.Label, c.Value), Selected: c.Value == f.Value})
@@ -438,7 +449,10 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		}
 	case "select":
 		f.Value = asString(v)
-		f.Placeholder = firstNonEmpty(hint.Placeholder, "Select "+f.Label)
+		f.Placeholder = hint.Placeholder
+		if f.Placeholder == "" {
+			f.Placeholder = b.t(msgSfSelectLabel, i18n.A("label", f.Label))
+		}
 		for _, e := range n.Enum {
 			label := optionLabel(e)
 			if fn := b.opt.EnumLabels[path]; fn != nil {
@@ -457,12 +471,15 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		if n.Format == "date-time" && b.opt.Location != nil {
 			f.Value, f.Step = pickerValue(f.Value, b.opt.Location)
 		}
-		f.Placeholder = firstNonEmpty(hint.Placeholder, n.Description, "Enter "+f.Label)
+		f.Placeholder = firstNonEmpty(hint.Placeholder, n.Description)
+		if f.Placeholder == "" {
+			f.Placeholder = b.t(msgSfEnterLabel, i18n.A("label", f.Label))
+		}
 		if n.WriteOnly {
 			f.Secret, f.SecretSet = true, b.opt.Secrets[path]
 			f.InputType, f.Value = "password", ""
 			f.SecretLost = b.opt.Unreadable[path]
-			f.Placeholder = "Enter " + f.Label
+			f.Placeholder = b.t(msgSfEnterLabel, i18n.A("label", f.Label))
 			switch {
 			case f.SecretLost:
 				f.SecretSet = true // keeps the clear box
