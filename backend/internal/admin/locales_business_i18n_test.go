@@ -99,10 +99,8 @@ func TestBusinessTabFollowsUserLanguage(t *testing.T) {
 		wantRaw(t, body, `<h2 class="hm-formerrors__title">`, escaped("There is a problem with this form"), `</h2>`)
 		wantRaw(t, body, `: `, escaped("Enter a whole number"), `</a></li>`)
 		wantRaw(t, body, `aria-hidden="true">`, escaped("Save {name}", i18n.A("name", "English")), `</button>`)
-		// The summary words are the pack's; the rules of the business details
-		// themselves stay English until the validation row.
 		rec = g.do("POST", path+"/nl", "owner-token", url.Values{"loc_nl.rating.count": {"ten"}}, nil)
-		wantRaw(t, rec.Body.String(), `">`, escaped("Rating")+" "+escaped("Count"), `: Enter a whole number of 1 or more.</a></li>`)
+		wantRaw(t, rec.Body.String(), `">`, escaped("Rating")+" "+escaped("Count"), `: `, escaped("Enter a whole number of 1 or more."), `</a></li>`)
 	})
 
 	t.Run("single locale", func(t *testing.T) {

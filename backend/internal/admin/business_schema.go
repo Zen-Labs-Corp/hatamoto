@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"html/template"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -350,16 +351,36 @@ func tagListField(path string) string {
 	return path
 }
 
-// profileErrors adapts bizprofile.Validate messages to schemaform errors.
-func profileErrors(msgs map[string]string) schemaform.Errors {
-	if len(msgs) == 0 {
+// profileErrors words bizprofile problems in l's language as schemaform errors.
+func profileErrors(l i18n.Localizer, probs map[string]bizprofile.Problem) schemaform.Errors {
+	if len(probs) == 0 {
 		return nil
 	}
-	out := make(schemaform.Errors, len(msgs))
-	for p, m := range msgs {
-		out[p] = []string{m}
+	out := make(schemaform.Errors, len(probs))
+	for p, pr := range probs {
+		out[p] = []string{profileMessage(l, pr)}
 	}
 	return out
+}
+
+// profileMessage words one problem: by its code's id, Args as placeholders and
+// "n" as the plural count; a code without an id keeps the English Msg.
+func profileMessage(l i18n.Localizer, pr bizprofile.Problem) string {
+	id, ok := profileMessageIDs[pr.Code]
+	if !ok {
+		return pr.Msg
+	}
+	var args []i18n.Arg
+	for _, k := range slices.Sorted(maps.Keys(pr.Args)) {
+		if k != "n" {
+			args = append(args, i18n.A(k, pr.Args[k]))
+		}
+	}
+	if s, ok := pr.Args["n"]; ok {
+		n, _ := strconv.Atoi(s)
+		return l.Plural(id, n, args...)
+	}
+	return l.T(id, args...)
 }
 
 // pathLabel reads "opening_hours.0.opens" as "Opening hours 1 Opens" in l's

@@ -318,9 +318,9 @@ func (a *Admin) handleBusinessSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if perr == nil && len(perrs) == 0 {
 		if isDefault {
-			perrs = profileErrors(bizprofile.ValidateDefault(p))
+			perrs = profileErrors(l, bizprofile.CheckDefault(p))
 		} else {
-			perrs = profileErrors(bizprofile.Validate(p))
+			perrs = profileErrors(l, bizprofile.Check(p))
 		}
 	}
 	if len(perrs) > 0 || perr != nil {
