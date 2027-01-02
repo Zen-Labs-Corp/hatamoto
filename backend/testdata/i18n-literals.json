@@ -295,7 +295,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1002,
+      "total": 996,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -327,7 +327,6 @@
         "hosting.html": 79,
         "jobs.html": 4,
         "kits.html": 16,
-        "language-pack-install.html": 6,
         "layoutparts.html": 7,
         "media-limits.html": 7,
         "packageconfirm.html": 3,

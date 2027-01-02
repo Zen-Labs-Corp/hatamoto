@@ -17431,6 +17431,14 @@
       "text": "Version"
     },
     {
+      "id": "admin.langpacks.confirm_label",
+      "text": "I understand and want to replace the installed pack."
+    },
+    {
+      "id": "admin.langpacks.confirm_title",
+      "text": "This replaces the installed pack"
+    },
+    {
       "id": "admin.langpacks.empty_body",
       "text": "Install a pack to show core text of your public pages in another language."
     },
@@ -17443,8 +17451,48 @@
       "text": "English is used instead."
     },
     {
+      "id": "admin.langpacks.expired",
+      "text": "Install expired"
+    },
+    {
+      "id": "admin.langpacks.file",
+      "text": "File"
+    },
+    {
+      "id": "admin.langpacks.file_unreadable",
+      "text": "The file could not be read. Try again."
+    },
+    {
+      "id": "admin.langpacks.form_unreadable",
+      "text": "The form could not be read. Nothing was installed."
+    },
+    {
+      "id": "admin.langpacks.format_one",
+      "text": "This pack is written for catalog format {got}. This core reads format {min}."
+    },
+    {
+      "id": "admin.langpacks.format_range",
+      "text": "This pack is written for catalog format {got}. This core reads formats {min} to {max}."
+    },
+    {
       "id": "admin.langpacks.in_use",
       "text": "In use"
+    },
+    {
+      "id": "admin.langpacks.install_fail",
+      "text": "The language pack could not be installed."
+    },
+    {
+      "id": "admin.langpacks.install_submit",
+      "text": "Install"
+    },
+    {
+      "id": "admin.langpacks.install_title",
+      "text": "Install a language pack"
+    },
+    {
+      "id": "admin.langpacks.installed",
+      "text": "Language pack “{name}” {version} installed."
     },
     {
       "id": "admin.langpacks.list_fail",
@@ -17455,12 +17503,20 @@
       "text": "The language packs could not be read. Try again in a moment."
     },
     {
+      "id": "admin.langpacks.no_file",
+      "text": "Choose a language pack file."
+    },
+    {
       "id": "admin.langpacks.not_installed",
       "text": "No language pack of that name is installed."
     },
     {
       "id": "admin.langpacks.not_loaded",
       "text": "Not loaded"
+    },
+    {
+      "id": "admin.langpacks.not_newer",
+      "text": "Version {new} is not newer than the installed {old}."
     },
     {
       "id": "admin.langpacks.not_used",
@@ -17472,6 +17528,14 @@
       "plural": {
         "one": "{n} outdated"
       }
+    },
+    {
+      "id": "admin.langpacks.package_file",
+      "text": "Package file"
+    },
+    {
+      "id": "admin.langpacks.package_file_help",
+      "text": "A language pack (.hmp). Up to 8 MiB. Unsigned packs install only while unsigned packages are allowed under Plugins."
     },
     {
       "id": "admin.langpacks.remove_fail",
@@ -17494,6 +17558,34 @@
       "text": "Language pack “{name}” removed."
     },
     {
+      "id": "admin.langpacks.replace_pack",
+      "text": "Replace pack"
+    },
+    {
+      "id": "admin.langpacks.replace_title",
+      "text": "Replace the {name} language pack?"
+    },
+    {
+      "id": "admin.langpacks.signer_change",
+      "text": "It is signed by {new}, not by the signer of the installed pack ({old})."
+    },
+    {
+      "id": "admin.langpacks.signer_nobody",
+      "text": "nobody (unsigned)"
+    },
+    {
+      "id": "admin.langpacks.tick_box",
+      "text": "Tick the box to replace the installed pack."
+    },
+    {
+      "id": "admin.langpacks.too_large",
+      "text": "The file is larger than 8 MiB. Install larger packs with {command}."
+    },
+    {
+      "id": "admin.langpacks.too_many_pending",
+      "text": "Too many pending installs. Finish or cancel the ones you started, or wait a few minutes."
+    },
+    {
       "id": "admin.langpacks.unavailable",
       "text": "Language packs is not available on this server."
     },
@@ -17508,6 +17600,22 @@
     {
       "id": "admin.langpacks.update",
       "text": "Update"
+    },
+    {
+      "id": "admin.langpacks.update_title",
+      "text": "Update the {name} language pack"
+    },
+    {
+      "id": "admin.langpacks.updated",
+      "text": "Language pack “{name}” updated to {version}."
+    },
+    {
+      "id": "admin.langpacks.upload_again",
+      "text": "Upload the pack again."
+    },
+    {
+      "id": "admin.langpacks.wrong_pack",
+      "text": "This file is a pack for {name} ({tag}). Choose a pack for {pack}."
     },
     {
       "id": "admin.language.english",
