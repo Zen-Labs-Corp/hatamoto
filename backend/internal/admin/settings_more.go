@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -43,12 +44,13 @@ func (a *Admin) homepageCurrent(r *http.Request, cfg *siteconfig.Config) homepag
 }
 
 func (a *Admin) handleHomepageSave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	d := homepageData{Current: r.PostFormValue("homepage"), CurrentLabel: r.PostFormValue("homepage_prev"), Q: r.PostFormValue("homepage_q")}
 	id, label := a.resolvePick(r.Context(), "entity", d.Current, d.CurrentLabel, d.Q)
 	d.Current, d.CurrentLabel = id, label
 	eid, err := uuid.Parse(id)
 	if err != nil {
-		d.Error = "Choose the page that should be your homepage"
+		d.Error = l.T(msgGeneralErrHomepageChoose)
 		a.renderHomepage(w, r, http.StatusUnprocessableEntity, d)
 		return
 	}
@@ -57,9 +59,9 @@ func (a *Admin) handleHomepageSave(w http.ResponseWriter, r *http.Request) {
 	}); ok {
 		switch st, found := sp.EntityStatus(r.Context(), eid); {
 		case !found:
-			d.Error = "That page no longer exists. Choose another one."
+			d.Error = l.T(msgGeneralErrHomepageGone)
 		case st != "published":
-			d.Error = "Publish that page first: visitors cannot see a " + st + " page."
+			d.Error = l.T(msgGeneralErrHomepageUnpublished, i18n.A("status", orderStatusText(l, st)))
 		}
 		if d.Error != "" {
 			a.renderHomepage(w, r, http.StatusUnprocessableEntity, d)
@@ -68,11 +70,11 @@ func (a *Admin) handleHomepageSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{HomepageEntityID: &eid}); err != nil {
 		a.logger().Error("save homepage failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The homepage could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralHomepageSaveFail)
 		return
 	}
 	a.invalidate(r.Context())
 	a.audit(r, AuditSettingsUpdated, "homepage", map[string]any{"changed": []string{"homepage"}})
-	a.SetFlash(w, r, "success", "Homepage saved.")
+	a.flashT(w, r, "success", msgGeneralHomepageSaved)
 	http.Redirect(w, r, a.adminPath+"/settings/general#homepage", http.StatusSeeOther)
 }

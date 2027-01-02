@@ -2,30 +2,30 @@
 {{define "modules"}}@hm/searchselect @hm/jumptabs{{end}}
 {{define "general-image"}}<div class="hm-field{{if .Error}} hm-field--invalid{{end}}"><label class="hm-field__label" for="{{.ID}}">{{.Label}}</label>
 <img class="hm-sf-image"{{with .Value}} src="{{.}}"{{else}} hidden{{end}} alt="">
-<div class="hm-row"><input class="hm-field__control" type="text" id="{{.ID}}" name="{{.ID}}" value="{{.Value}}" maxlength="500" data-hm-image autocomplete="off" aria-describedby="{{.ID}}-help{{if .Error}} {{.ID}}-error{{end}}"{{if .Error}} aria-invalid="true"{{end}}>{{template "hm/button" (dict "Label" "Choose from library" "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" .ID "hidden" "hidden"))}}</div>
+<div class="hm-row"><input class="hm-field__control" type="text" id="{{.ID}}" name="{{.ID}}" value="{{.Value}}" maxlength="500" data-hm-image autocomplete="off" aria-describedby="{{.ID}}-help{{if .Error}} {{.ID}}-error{{end}}"{{if .Error}} aria-invalid="true"{{end}}>{{template "hm/button" (dict "Label" (tr .V "admin.sf.choose_library") "Size" "sm" "Attrs" (attrmap "data-hm-media-picker" .ID "hidden" "hidden"))}}</div>
 <p class="hm-field__help" id="{{.ID}}-help">{{.Help}}</p>
 {{with .Error}}<p class="hm-field__error" id="{{$.ID}}-error">{{.}}</p>{{end}}</div>{{end}}
 {{define "general-branchrow"}}{{with .B}}{{with index .Changed $.Path}}<div class="hm-row">{{template "hm/badge" (dict "Label" (tr $.V "admin.branch.settings.changed") "Kind" "info" "Size" "sm")}}<span class="hm-muted">{{tr $.V "admin.branch.settings.live" "value" .Live}}</span>{{template "hm/button" (dict "Label" (tr $.V "admin.branch.settings.reset") "Variant" "ghost" "Size" "sm" "Type" "submit" "Attrs" (attrmap "name" "hm_branch_reset" "value" $.Path "formnovalidate" "formnovalidate"))}}</div>{{end}}{{end}}{{end}}{{define "main"}}{{with .Data}}{{$lock := attrmap}}{{$liveOnly := ""}}{{if .Branch}}{{$lock = attrmap "disabled" "disabled"}}{{$liveOnly = tr $ "admin.branch.live_only"}}{{end}}{{template "hm/sectionhead" $}}
-{{template "hm/tabs" dict "Label" "On this page" "Items" .Tabs}}
+{{template "hm/tabs" dict "Label" (tr $ "admin.general.on_this_page") "Items" .Tabs}}
 <section id="identity" class="hm-stack">
 <form method="post" action="{{adminPath}}/settings/general/identity" class="hm-cardform">
 {{template "hm/csrf" $}}{{with .Branch}}<input type="hidden" name="hm_branch_items" value="{{.Items}}">{{end}}
-{{template "hm/card-start" dict "ID" "identity-card" "Class" "hm-card--sticky-foot" "Title" "Identity" "DescriptionHTML" .IdentNote}}
+{{template "hm/card-start" dict "ID" "identity-card" "Class" "hm-card--sticky-foot" "Title" (tr $ "admin.general.identity") "DescriptionHTML" .IdentNote}}
 {{template "hm/formerrors" dict "Errors" .Ident.Summary "V" $}}
-{{template "hm/field" dict "ID" "name" "Name" "name" "Label" "Site name" "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "company_name")}}
-{{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" "Tagline" "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "tagline")}}
+{{template "hm/field" dict "ID" "name" "Name" "name" "Label" (tr $ "admin.general.site_name") "Value" .Ident.Site.Name "Required" true "Error" (index .Ident.SiteErrs "name") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "company_name")}}
+{{template "hm/field" dict "ID" "tagline" "Name" "tagline" "Label" (tr $ "admin.general.tagline") "Value" .Ident.Tagline "Error" (index .Ident.SiteErrs "tagline")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "tagline")}}
 {{template "hm/pair-start"}}
-{{template "hm/field" dict "ID" "url" "Name" "url" "Label" "Site address" "Type" "url" "Value" .Ident.Site.URL "Attrs" $lock "Help" (or $liveOnly .Ident.URLHelp "The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain.") "Error" (index .Ident.SiteErrs "url")}}
-{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" "Custom domain" "Value" .Ident.Domain "Attrs" $lock "Help" (or $liveOnly "A note for yourself, like www.example.com. It does not connect a domain: point DNS at the server and set the Site address above.") "Error" (index .Ident.SiteErrs "domain")}}
+{{template "hm/field" dict "ID" "url" "Name" "url" "Label" (tr $ "admin.general.site_address") "Type" "url" "Value" .Ident.Site.URL "Attrs" $lock "Help" (or $liveOnly .Ident.URLHelp (tr $ "admin.general.site_address_help")) "Error" (index .Ident.SiteErrs "url")}}
+{{template "hm/field" dict "ID" "domain" "Name" "domain" "Label" (tr $ "admin.general.custom_domain") "Value" .Ident.Domain "Attrs" $lock "Help" (or $liveOnly (tr $ "admin.general.custom_domain_help")) "Error" (index .Ident.SiteErrs "domain")}}
 {{template "hm/pair-end"}}
 {{template "hm/pair-start"}}
-{{template "hm/field" dict "ID" "language" "Name" "language" "Label" "Language" "Control" "select" "Options" .Ident.Languages "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "language")}}
-{{template "hm/field" dict "ID" "timezone" "Name" "timezone" "Label" "Time zone" "Control" "select" "Options" .Ident.Timezones "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "timezone")}}
+{{template "hm/field" dict "ID" "language" "Name" "language" "Label" (tr $ "admin.general.language") "Control" "select" "Options" .Ident.Languages "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "language")}}
+{{template "hm/field" dict "ID" "timezone" "Name" "timezone" "Label" (tr $ "admin.general.timezone") "Control" "select" "Options" .Ident.Timezones "Attrs" $lock "Help" $liveOnly "Error" (index .Ident.SiteErrs "timezone")}}
 {{template "hm/pair-end"}}
-{{template "general-image" dict "ID" "logo" "Label" "Logo" "Value" .Ident.LogoURL "Help" "Shown in the site header and in search results. Choose an image from the media library, or enter a web address." "Error" (index .Ident.SiteErrs "logo")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "logo_url")}}
-{{template "general-image" dict "ID" "favicon" "Label" "Favicon" "Value" .Ident.FaviconURL "Help" "The small icon in browser tabs and bookmarks. Use a square PNG, SVG or ICO, ideally 512 by 512 pixels. Empty uses the theme's icon." "Error" (index .Ident.SiteErrs "favicon")}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "favicon_url")}}
+{{template "general-image" dict "ID" "logo" "Label" (tr $ "admin.general.logo") "Value" .Ident.LogoURL "Help" (tr $ "admin.general.logo_help") "Error" (index .Ident.SiteErrs "logo") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "logo_url")}}
+{{template "general-image" dict "ID" "favicon" "Label" (tr $ "admin.general.favicon") "Value" .Ident.FaviconURL "Help" (tr $ "admin.general.favicon_help") "Error" (index .Ident.SiteErrs "favicon") "V" $}}{{template "general-branchrow" (dict "V" $ "B" .Branch "Path" "favicon_url")}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) "Save identity") "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (or (and $.Branch $.Branch.Name (tr $ "admin.branch.save")) (tr $ "admin.general.save_identity")) "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>
@@ -33,10 +33,10 @@
 <section id="homepage-section" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/homepage" class="hm-cardform">
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "ID" "homepage-card" "Class" "hm-card--sticky-foot" "Title" "Homepage" "Description" "Choose which page is shown at the root of your site."}}
-{{template "hm/searchselect" dict "ID" "homepage" "V" $ "Name" "homepage" "Label" "Homepage" "Required" true "Value" .Home.Current "Selected" .Home.CurrentLabel "Src" (adminPath "pick" "entities") "Error" .Home.Error}}
+{{template "hm/card-start" dict "ID" "homepage-card" "Class" "hm-card--sticky-foot" "Title" (tr $ "admin.general.homepage") "Description" (tr $ "admin.general.homepage_desc")}}
+{{template "hm/searchselect" dict "ID" "homepage" "V" $ "Name" "homepage" "Label" (tr $ "admin.general.homepage") "Required" true "Value" .Home.Current "Selected" .Home.CurrentLabel "Src" (adminPath "pick" "entities") "Error" .Home.Error}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Save homepage" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.general.save_homepage") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>
@@ -44,12 +44,12 @@
 <section id="urls" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/urls" class="hm-cardform">
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "ID" "urls-card" "Title" "URLs" "Description" "Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it."}}
-{{template "hm/radiocard" (dict "Legend" "Trailing slash" "Name" "trailing_slash" "Cols" 2 "ID" "trailing-slash" "DescribedBy" (cond (ne .URLs.Error "") "trailing-slash-error" "") "Items" .URLs.Cards)}}
+{{template "hm/card-start" dict "ID" "urls-card" "Title" (tr $ "admin.general.urls_title") "Description" (tr $ "admin.general.urls_desc")}}
+{{template "hm/radiocard" (dict "Legend" (tr $ "admin.general.trailing_slash") "Name" "trailing_slash" "Cols" 2 "ID" "trailing-slash" "DescribedBy" (cond (ne .URLs.Error "") "trailing-slash-error" "") "Items" .URLs.Cards)}}
 {{with .URLs.Error}}<p class="hm-field__error" id="trailing-slash-error">{{.}}</p>{{end}}
-{{template "hm/field" dict "ID" "legacy-wp-redirects" "Name" "legacy_wp_redirects" "Label" "Forward old WordPress addresses" "Control" "switch" "Value" "on" "OffValue" "off" "Checked" .URLs.LegacyWP "Help" "For a site moved from WordPress. Old feeds, page numbers and dated addresses (/feed/, /page/2/, /2025/03/a-post/) answer with a 301 to the matching page here. Leave it off on a site that never ran WordPress."}}
+{{template "hm/field" dict "ID" "legacy-wp-redirects" "Name" "legacy_wp_redirects" "Label" (tr $ "admin.general.legacy_wp") "Control" "switch" "Value" "on" "OffValue" "off" "Checked" .URLs.LegacyWP "Help" (tr $ "admin.general.legacy_wp_help")}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Save URLs" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.general.save_urls") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>
@@ -57,17 +57,17 @@
 <section id="email" class="hm-stack">{{if $.Data.Branch}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.branch.live_only"))}}{{end}}
 <form method="post" action="{{adminPath}}/settings/general/email" class="hm-cardform">
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "ID" "email-card" "Title" "Email" "Heading" "h2" "Description" "Password resets, invitations and form notifications."}}
+{{template "hm/card-start" dict "ID" "email-card" "Title" (tr $ "admin.common.email") "Heading" "h2" "Description" (tr $ "admin.general.email_desc")}}
 {{template "hm/formerrors" dict "Errors" .Notify.Summary "V" $}}
-{{template "hm/field" dict "ID" "notify" "Name" "notify" "Label" "Notification email" "Type" "email" "Value" .Notify.Value "Help" "Where form messages and alerts go." "Error" .Notify.Error}}
+{{template "hm/field" dict "ID" "notify" "Name" "notify" "Label" (tr $ "admin.general.notify_label") "Type" "email" "Value" .Notify.Value "Help" (tr $ "admin.general.notify_help") "Error" .Notify.Error}}
 <div class="hm-setlist"><div class="hm-setrow">
-<div class="hm-setrow__text"><p class="hm-setrow__name">Status</p>
-<p>{{if .MailOn}}{{template "hm/badge" dict "Label" "Email is set up" "Kind" "success"}}{{else}}{{template "hm/badge" dict "Label" "Email is not set up" "Kind" "warning"}}{{end}}</p></div>
-<div class="hm-setrow__control">{{template "hm/button" dict "Label" "Manage email" "Href" (adminPath "settings" "email")}}</div>
+<div class="hm-setrow__text"><p class="hm-setrow__name">{{tr $ "admin.general.status"}}</p>
+<p>{{if .MailOn}}{{template "hm/badge" dict "Label" (tr $ "admin.general.mail_on") "Kind" "success"}}{{else}}{{template "hm/badge" dict "Label" (tr $ "admin.general.mail_off") "Kind" "warning"}}{{end}}</p></div>
+<div class="hm-setrow__control">{{template "hm/button" dict "Label" (tr $ "admin.general.manage_email") "Href" (adminPath "settings" "email")}}</div>
 </div></div>
-{{if not .MailOn}}{{template "hm/callout" (dict "Kind" "info" "Body" "Without email, password resets use the command line and invitations show you a link to send yourself.")}}
+{{if not .MailOn}}{{template "hm/callout" (dict "Kind" "info" "Body" (tr $ "admin.general.mail_off_note"))}}
 {{end}}{{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Save notification email" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.general.save_notify") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>

@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"hatamoto.dev/core/internal/admin/a11y"
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -30,13 +32,13 @@ var (
 // was submitted (accent lowercased) so the page can show it again; errs is
 // empty when it may be stored. The accent must pass the declared contrast
 // pairs (a11y.CheckAccent) in both themes.
-func validateBranding(form url.Values, tokensCSS string) (b siteconfig.AdminBrand, errs []ui.FieldError) {
+func validateBranding(form url.Values, tokensCSS string, l i18n.Localizer) (b siteconfig.AdminBrand, errs []ui.FieldError) {
 	get := func(k string) string { return strings.TrimSpace(form.Get(k)) }
 	fail := func(id, label, msg string) { errs = append(errs, ui.FieldError{ID: id, Label: label, Message: msg}) }
 
 	b.Name = get("name")
 	if utf8.RuneCountInString(b.Name) > brandMaxName || strings.IndexFunc(b.Name, unicode.IsControl) >= 0 {
-		fail("name", "Admin name", fmt.Sprintf("Use at most %d characters, without line breaks.", brandMaxName))
+		fail("name", l.T(msgBrandingName), l.T(msgBrandingErrMaxLine, i18n.A("max", strconv.Itoa(brandMaxName))))
 	}
 
 	b.LogoURL = get("logo")
@@ -44,35 +46,35 @@ func validateBranding(form url.Values, tokensCSS string) (b siteconfig.AdminBran
 		b.LogoURL = ""
 	}
 	if b.LogoURL != "" && !brandLogoRx.MatchString(b.LogoURL) {
-		fail("logo", "Logo", "Choose a PNG, JPEG or WebP image from the media library.")
+		fail("logo", l.T(msgBrandingLogo), l.T(msgBrandingErrLogo))
 	}
 
 	b.Accent = strings.ToLower(get("accent"))
 	switch {
 	case b.Accent == "":
 	case !brandAccentRx.MatchString(b.Accent):
-		fail("accent", "Accent colour", "Enter a colour like #1f4e9a.")
+		fail("accent", l.T(msgBrandingAccent), l.T(msgBrandingErrAccent))
 	default:
 		if _, issues := a11y.CheckAccent(tokensCSS, b.Accent); len(issues) > 0 {
 			surface, tinted := a11y.LightBackgrounds(tokensCSS, b.Accent)
-			fail("accent", "Accent colour", fmt.Sprintf("That colour is too light to read. Needs 4.5:1 on both the admin background and the tinted highlight, this measures %s:1 and %s:1. Try a darker shade.", ratioText(surface), ratioText(tinted)))
+			fail("accent", l.T(msgBrandingAccent), l.T(msgBrandingErrAccentLight, i18n.A("surface", ratioText(surface)), i18n.A("tinted", ratioText(tinted))))
 		}
 	}
 
 	b.ManagedText = get("managed_text")
 	if utf8.RuneCountInString(b.ManagedText) > brandMaxManaged || strings.IndexFunc(b.ManagedText, unicode.IsControl) >= 0 {
-		fail("managed-text", "Managed by text", fmt.Sprintf("Use at most %d characters, without line breaks.", brandMaxManaged))
+		fail("managed-text", l.T(msgBrandingManagedText), l.T(msgBrandingErrMaxLine, i18n.A("max", strconv.Itoa(brandMaxManaged))))
 	}
 
 	b.ManagedURL = get("managed_url")
 	if b.ManagedURL != "" {
 		switch u, err := url.Parse(b.ManagedURL); {
 		case len(b.ManagedURL) > brandMaxURL:
-			fail("managed-url", "Managed by link", fmt.Sprintf("Use at most %d characters.", brandMaxURL))
+			fail("managed-url", l.T(msgBrandingManagedURL), l.T(msgBrandingErrMax, i18n.A("max", strconv.Itoa(brandMaxURL))))
 		case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "":
-			fail("managed-url", "Managed by link", "Enter a web address starting with https:// or http://.")
+			fail("managed-url", l.T(msgBrandingManagedURL), l.T(msgBrandingErrManagedURL))
 		case b.ManagedText == "":
-			fail("managed-text", "Managed by text", "Add the text the link should show.")
+			fail("managed-text", l.T(msgBrandingManagedText), l.T(msgBrandingErrManagedLinkText))
 		}
 	}
 	return b, errs

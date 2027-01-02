@@ -103,7 +103,7 @@ func (a *Admin) handleBranding(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
 		a.logger().Error("branding settings", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The branding settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgBrandingLoadFail)
 		return
 	}
 	a.renderBranding(w, r, http.StatusOK, cfg.AdminBrand, nil, cfg.AdminBrand != (siteconfig.AdminBrand{}))
@@ -114,7 +114,7 @@ func (a *Admin) handleBrandingSave(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(ctx)
 	if err != nil {
 		a.logger().Error("branding settings", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The branding settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgBrandingLoadFail)
 		return
 	}
 	// The CSRF guard may already have parsed the body (and dropped its error), so
@@ -129,22 +129,22 @@ func (a *Admin) handleBrandingSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if perr != nil || !formType || !r.PostForm.Has("accent") {
 		// An unreadable or foreign body must not pass as an empty form, which would wipe the branding.
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read. Nothing was saved.")
+		a.errorT(w, r, http.StatusBadRequest, msgBrandingBadRequest, msgBrandingFormUnreadable)
 		return
 	}
 	as, _ := a.state()
-	next, errs := validateBranding(r.PostForm, string(as.Tokens))
+	next, errs := validateBranding(r.PostForm, string(as.Tokens), a.requestLocalizer(r))
 	if len(errs) > 0 {
 		a.renderBranding(w, r, http.StatusUnprocessableEntity, next, errs, cfg.AdminBrand != (siteconfig.AdminBrand{}))
 		return
 	}
 	if err := a.deps.Site.SetAdminBranding(ctx, next); err != nil {
 		a.logger().Error("branding save", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The branding could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgBrandingSaveFail)
 		return
 	}
 	a.audit(r, "branding.update", "admin-branding", map[string]any{"old": brandDetail(cfg.AdminBrand), "new": brandDetail(next)})
-	a.SetFlash(w, r, "success", "Branding saved.")
+	a.flashT(w, r, "success", msgBrandingSaved)
 	http.Redirect(w, r, a.adminPath+brandingPath, http.StatusSeeOther)
 }
 
@@ -153,16 +153,16 @@ func (a *Admin) handleBrandingReset(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(ctx)
 	if err != nil {
 		a.logger().Error("branding settings", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The branding settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgBrandingLoadFail)
 		return
 	}
 	if err := a.deps.Site.ResetAdminBranding(ctx); err != nil {
 		a.logger().Error("branding reset", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The branding could not be reset.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgBrandingResetFail)
 		return
 	}
 	a.audit(r, "branding.reset", "admin-branding", map[string]any{"old": brandDetail(cfg.AdminBrand)})
-	a.SetFlash(w, r, "success", "Branding reset to the default.")
+	a.flashT(w, r, "success", msgBrandingResetDone)
 	http.Redirect(w, r, a.adminPath+brandingPath, http.StatusSeeOther)
 }
 
@@ -180,7 +180,7 @@ func (a *Admin) renderBranding(w http.ResponseWriter, r *http.Request, status in
 		l, dk := a11y.Ratios(string(as.Tokens), b.Accent)
 		d.LightRatio, d.DarkRatio, d.DarkHex = strconv.FormatFloat(l, 'f', 1, 64), strconv.FormatFloat(dk, 'f', 1, 64), p.Dark.Accent
 	}
-	v := a.NewView(w, r, "Branding")
+	v := a.newViewT(w, r, msgSetNavBranding)
 	v.Section, v.Tab = "branding", "branding"
 	v.Width = "compact"
 	v.Data = d

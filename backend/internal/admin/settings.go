@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/changeset"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -81,9 +82,10 @@ func (a *Admin) loadSite(ctx context.Context) (*siteconfig.Config, error) {
 
 func (a *Admin) renderSiteSettings(w http.ResponseWriter, r *http.Request, status int, d settingsData) {
 	d.Languages, d.Timezones = languageOptions(d.Site.Language), timezoneOptions(d.Site.Timezone)
-	for _, k := range []struct{ id, label string }{{"name", "Site name"}, {"url", "Site address"}, {"language", "Language"}, {"timezone", "Time zone"}, {"logo", "Logo"}, {"favicon", "Favicon"}, {"tagline", "Tagline"}, {"domain", "Custom domain"}} {
+	l := a.requestLocalizer(r)
+	for _, k := range []struct{ id, label string }{{"name", msgGeneralSiteName}, {"url", msgGeneralSiteAddress}, {"language", msgGeneralLanguage}, {"timezone", msgGeneralTimezone}, {"logo", msgGeneralLogo}, {"favicon", msgGeneralFavicon}, {"tagline", msgGeneralTagline}, {"domain", msgGeneralCustomDomain}} {
 		if m := d.SiteErrs[k.id]; m != "" {
-			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: k.label, Message: m})
+			d.Summary = append(d.Summary, ui.FieldError{ID: k.id, Label: l.T(k.label), Message: m})
 		}
 	}
 	a.renderGeneral(w, r, status, generalData{Ident: &d})
@@ -128,6 +130,7 @@ func postedFields(r *http.Request, names ...string) []string {
 }
 
 func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	f := siteForm{Name: r.PostFormValue("name"), URL: r.PostFormValue("url"), Language: r.PostFormValue("language"), Timezone: r.PostFormValue("timezone")}
 	d := settingsData{LogoURL: strings.TrimSpace(r.PostFormValue("logo")), FaviconURL: strings.TrimSpace(r.PostFormValue("favicon")), Tagline: strings.TrimSpace(r.PostFormValue("tagline")), Domain: strings.TrimSpace(r.PostFormValue("domain"))}
 	if branchFrom(r.Context()) != nil {
@@ -138,30 +141,31 @@ func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	errs := f.validate()
+	errs := f.validateIn(l)
 	if !validLogoURL(d.LogoURL) || utf8.RuneCountInString(d.LogoURL) > 500 {
-		errs["logo"] = "Enter a web address or a path starting with /"
+		errs["logo"] = l.T(msgGeneralErrLogoURL)
 	}
 	if !validLogoURL(d.FaviconURL) || utf8.RuneCountInString(d.FaviconURL) > 500 || strings.ContainsAny(d.FaviconURL, " \"'<>\\`") {
-		errs["favicon"] = "Enter a web address or a path starting with /"
+		errs["favicon"] = l.T(msgGeneralErrLogoURL)
 	}
 	if utf8.RuneCountInString(d.Tagline) > 200 {
-		errs["tagline"] = "Use at most 200 characters"
+		errs["tagline"] = maxChars(l, 200)
 	}
 	if !siteconfig.ValidCustomDomain(d.Domain) {
-		errs["domain"] = "Enter a domain like www.example.com"
+		errs["domain"] = l.T(msgGeneralErrDomain)
 	}
 	if errs["language"] == "" {
 		// The language is the default locale: it must stay one of the locales
 		// that Settings > Locales stores.
 		cfg, err := a.loadSite(r.Context())
 		if err != nil {
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 			return
 		}
 		if len(cfg.Locales) > 0 && a.deps.ValidateLocales != nil {
 			if _, _, err := a.deps.ValidateLocales(r.Context(), f.Language, cfg.Locales, cfg.PrefixAll, cfg.XDefaultLocale); err != nil {
-				errs["language"] = "This language does not fit your locales: " + err.Error() + ". Manage them in Settings > Locales."
+				msg := l.T(msgGeneralErrLanguageLocales, i18n.A("reason", err.Error()), i18n.A("sep", ">"))
+				errs["language"] = msg
 			}
 		}
 	}
@@ -185,14 +189,14 @@ func (a *Admin) handleSiteSave(w http.ResponseWriter, r *http.Request) {
 	in := siteconfig.UpdateInput{CompanyName: &f.Name, PublicBaseURL: &f.URL, Language: &f.Language, Timezone: &f.Timezone, LogoURL: &d.LogoURL, FaviconURL: &d.FaviconURL, Tagline: &d.Tagline, CustomDomain: &d.Domain}
 	if _, err := a.deps.Site.Update(r.Context(), in); err != nil {
 		a.logger().Error("save site settings failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralSaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "identity", map[string]any{"changed": changed})
-	a.SetFlash(w, r, "success", "Site settings saved.")
+	a.flashT(w, r, "success", msgGeneralSaved)
 	http.Redirect(w, r, a.adminPath+"/settings/general#identity", http.StatusSeeOther)
 }
 
@@ -260,10 +264,12 @@ type notifyData struct {
 }
 
 func (a *Admin) handleNotifySave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	value := strings.TrimSpace(r.PostFormValue("notify"))
 	if !siteconfig.ValidNotificationEmail(value) {
-		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{Notify: &notifyData{Value: value, Error: "Enter a valid email address",
-			Summary: []ui.FieldError{{ID: "notify", Label: "Notification email", Message: "Enter a valid email address"}}}})
+		msg := l.T(msgGeneralErrNotifyEmail)
+		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{Notify: &notifyData{Value: value, Error: msg,
+			Summary: []ui.FieldError{{ID: "notify", Label: l.T(msgGeneralNotifyLabel), Message: msg}}}})
 		return
 	}
 	changed := []string{"notify"}
@@ -272,13 +278,13 @@ func (a *Admin) handleNotifySave(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{NotificationEmail: &value}); err != nil {
 		a.logger().Error("save notification email failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The notification email could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralNotifySaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "notifications", map[string]any{"changed": changed})
-	a.SetFlash(w, r, "success", "Notification email saved.")
+	a.flashT(w, r, "success", msgGeneralNotifySaved)
 	http.Redirect(w, r, a.adminPath+"/settings/general#email", http.StatusSeeOther)
 }
