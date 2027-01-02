@@ -1,16 +1,16 @@
 {{template "layouts/shell" .}}
 {{define "main"}}{{with .Data}}{{template "hm/sectionhead" $}}
 {{if .Multi}}<section class="hm-stack">
-{{template "hm/formerrors" dict "Errors" .Summary}}
+{{template "hm/formerrors" dict "Errors" .Summary "V" $}}
 <form method="post" action="{{adminPath}}/settings/locales/addresses" class="hm-cardform">
 {{template "hm/csrf" $}}
-{{template "hm/card-start" dict "ID" "addresses-card" "Title" "Addresses and search engines" "Description" "How each locale is addressed, and what search engines show visitors who match none."}}
-{{template "hm/field" dict "ID" "default-locale" "Name" "default_locale" "Label" "Default locale" "Value" .Default "Help" "The site language, set in Settings > General. It is always public." "Attrs" (attrmap "readonly" "readonly")}}
-{{template "hm/field" dict "ID" "prefix_all" "Name" "prefix_all" "Label" "Give the default locale its own address prefix too" "Control" "switch" "Value" "true" "OffValue" "false" "Checked" .PrefixAll "Help" "Off keeps the default locale at the root of the site."}}
-{{template "hm/field" dict "ID" "locale-xdefault" "Name" "xdefault" "Label" "Default for search engines" "Control" "select" "Options" .XDefault "Help" "Shown to visitors who match no language. Automatic picks from the available translations. Hidden locales are not offered." "Error" (index .Errs "xdefault")}}
-{{template "hm/field" dict "ID" "locale-sitemap_naming" "Name" "sitemap_naming" "Label" "Sitemap file names" "Control" "select" "Options" .SitemapNaming "Help" "Group: one file per locale and group. Legacy: the file names the site used before locales. Old names redirect to the index." "Error" (index .Errs "sitemap_naming")}}
+{{template "hm/card-start" dict "ID" "addresses-card" "Title" (tr $ "admin.settings.tab_locale_addresses") "Description" (tr $ "admin.locales.addresses_desc")}}
+{{template "hm/field" dict "ID" "default-locale" "Name" "default_locale" "Label" (tr $ "admin.locales.default_locale") "Value" .Default "Help" (tr $ "admin.locales.default_locale_help" "place" .Place) "Attrs" (attrmap "readonly" "readonly")}}
+{{template "hm/field" dict "ID" "prefix_all" "Name" "prefix_all" "Label" (tr $ "admin.locales.prefix_all") "Control" "switch" "Value" "true" "OffValue" "false" "Checked" .PrefixAll "Help" (tr $ "admin.locales.prefix_all_help")}}
+{{template "hm/field" dict "ID" "locale-xdefault" "Name" "xdefault" "Label" (tr $ "admin.locales.xdefault") "Control" "select" "Options" .XDefault "Help" (tr $ "admin.locales.xdefault_help") "Error" (index .Errs "xdefault")}}
+{{template "hm/field" dict "ID" "locale-sitemap_naming" "Name" "sitemap_naming" "Label" (tr $ "admin.locales.sitemap_naming") "Control" "select" "Options" .SitemapNaming "Help" (tr $ "admin.locales.sitemap_naming_help") "Error" (index .Errs "sitemap_naming")}}
 {{template "hm/card-foot"}}
-{{template "hm/button" dict "Label" "Save" "Variant" "primary" "Type" "submit"}}
+{{template "hm/button" dict "Label" (tr $ "admin.common.save") "Variant" "primary" "Type" "submit"}}
 {{template "hm/card-foot-end"}}
 </form>
 </section>

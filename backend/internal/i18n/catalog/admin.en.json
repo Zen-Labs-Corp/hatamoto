@@ -17550,6 +17550,26 @@
       "text": "Added {name}."
     },
     {
+      "id": "admin.locales.addresses_desc",
+      "text": "How each locale is addressed, and what search engines show visitors who match none."
+    },
+    {
+      "id": "admin.locales.addresses_empty_body",
+      "text": "Address prefixes and the search engine default apply once your site has two or more locales."
+    },
+    {
+      "id": "admin.locales.addresses_empty_title",
+      "text": "Add a second locale first"
+    },
+    {
+      "id": "admin.locales.addresses_saved",
+      "text": "Address settings saved."
+    },
+    {
+      "id": "admin.locales.addresses_second_locale",
+      "text": "Add a second locale first: these settings apply to sites with two or more locales."
+    },
+    {
       "id": "admin.locales.bad_request",
       "text": "Bad request"
     },
@@ -17636,6 +17656,14 @@
     {
       "id": "admin.locales.countries_help",
       "text": "Two-letter country codes separated by commas, for example FR, DE. A country can belong to one locale."
+    },
+    {
+      "id": "admin.locales.default_locale",
+      "text": "Default locale"
+    },
+    {
+      "id": "admin.locales.default_locale_help",
+      "text": "The site language, set in {place}. It is always public."
     },
     {
       "id": "admin.locales.empty_body",
@@ -17818,6 +17846,22 @@
       "text": "Shown in the admin. Themes can use it later."
     },
     {
+      "id": "admin.locales.naming_choose",
+      "text": "Choose Group or Legacy"
+    },
+    {
+      "id": "admin.locales.naming_group",
+      "text": "Group (sitemap-fr-blog.xml)"
+    },
+    {
+      "id": "admin.locales.naming_legacy",
+      "text": "Legacy (sitemap-fr.xml)"
+    },
+    {
+      "id": "admin.locales.naming_segment_clash",
+      "text": "The locale segment {segment} is also a sitemap file name ({file}). Rename that segment first, or keep Group"
+    },
+    {
       "id": "admin.locales.new_desc",
       "text": "Nothing is public until you switch it on."
     },
@@ -17926,6 +17970,14 @@
       "text": "Not available"
     },
     {
+      "id": "admin.locales.prefix_all",
+      "text": "Give the default locale its own address prefix too"
+    },
+    {
+      "id": "admin.locales.prefix_all_help",
+      "text": "Off keeps the default locale at the root of the site."
+    },
+    {
       "id": "admin.locales.public",
       "text": "Public"
     },
@@ -17963,7 +18015,7 @@
     },
     {
       "id": "admin.locales.remove_xdefault_refused",
-      "text": "{name} is the default for search engines. Pick another one in Addresses and search engines first."
+      "text": "{name} is the default for search engines. Pick another one in {place} first."
     },
     {
       "id": "admin.locales.removed",
@@ -18004,6 +18056,14 @@
     {
       "id": "admin.locales.show_fail",
       "text": "The settings could not be shown."
+    },
+    {
+      "id": "admin.locales.sitemap_naming",
+      "text": "Sitemap file names"
+    },
+    {
+      "id": "admin.locales.sitemap_naming_help",
+      "text": "Group: one file per locale and group. Legacy: the file names the site used before locales. Old names redirect to the index."
     },
     {
       "id": "admin.locales.start",
@@ -18080,6 +18140,18 @@
     {
       "id": "admin.locales.unavailable",
       "text": "Locales are not available here"
+    },
+    {
+      "id": "admin.locales.xdefault",
+      "text": "Default for search engines"
+    },
+    {
+      "id": "admin.locales.xdefault_automatic",
+      "text": "Automatic"
+    },
+    {
+      "id": "admin.locales.xdefault_help",
+      "text": "Shown to visitors who match no language. Automatic picks from the available translations. Hidden locales are not offered."
     },
     {
       "id": "admin.media.access_help",
