@@ -8184,16 +8184,129 @@
       "text": "This is not the same kind of file as the first upload. Upload the same export again."
     },
     {
+      "id": "admin.import.platform_row_audio",
+      "text": "Audio"
+    },
+    {
+      "id": "admin.import.platform_row_images",
+      "text": "Images"
+    },
+    {
+      "id": "admin.import.platform_row_kept",
+      "text": "Kept as is"
+    },
+    {
+      "id": "admin.import.platform_row_not_imported",
+      "text": "Not imported"
+    },
+    {
+      "id": "admin.import.platform_row_old_addresses",
+      "text": "Old addresses"
+    },
+    {
+      "id": "admin.import.platform_row_tags",
+      "text": "Tags"
+    },
+    {
       "id": "admin.import.platform_run_label",
       "text": "{source}, {file}"
+    },
+    {
+      "id": "admin.import.platform_scan_audio",
+      "text": "{n} items with audio, {size} declared",
+      "plural": {
+        "one": "{n} item with audio, {size} declared"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_authors",
+      "text": "{n} people, bylines kept",
+      "plural": {
+        "one": "{n} person, bylines kept"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_authors_none",
+      "text": "None named in the file"
+    },
+    {
+      "id": "admin.import.platform_scan_authors_pick",
+      "text": "None in the file: you pick the author below"
+    },
+    {
+      "id": "admin.import.platform_scan_drafts",
+      "text": "{n} drafts",
+      "plural": {
+        "one": "{n} drafts"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_images",
+      "text": "{n} to copy to your media library",
+      "plural": {
+        "one": "{n} to copy to your media library"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_members",
+      "text": "{n} members-only",
+      "plural": {
+        "one": "{n} members-only"
+      }
     },
     {
       "id": "admin.import.platform_scan_now",
       "text": "Now: {phase}. A large export can take several minutes."
     },
     {
+      "id": "admin.import.platform_scan_paid",
+      "text": "{n} paid",
+      "plural": {
+        "one": "{n} paid"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_posts",
+      "text": "{total} ({parts})"
+    },
+    {
+      "id": "admin.import.platform_scan_posts_pages",
+      "text": "{total} ({parts}), including {n} pages",
+      "plural": {
+        "one": "{total} ({parts}), including {n} page"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_redirects",
+      "text": "{n} redirects",
+      "plural": {
+        "one": "{n} redirect"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_redirects_example",
+      "text": "{n} redirects, {example} to your site's addresses",
+      "plural": {
+        "one": "{n} redirect, {example} to your site's addresses"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_scheduled",
+      "text": "{n} scheduled",
+      "plural": {
+        "one": "{n} scheduled"
+      }
+    },
+    {
       "id": "admin.import.platform_scan_source",
       "text": "Scan the source"
+    },
+    {
+      "id": "admin.import.platform_scan_tiers",
+      "text": "{n} for tiers",
+      "plural": {
+        "one": "{n} for tiers"
+      }
     },
     {
       "id": "admin.import.platform_scanning_title",

@@ -36,7 +36,7 @@ const (
 	platformFormLimit = 64 << 10
 )
 
-// The platform import: its pages, replies and 413 texts (the scan page body is 8b17b).
+// The platform import: its pages, replies and 413 texts.
 var (
 	msgImportPlatformFeed               = i18n.AM("admin.import.platform_feed", "RSS or Atom feed")
 	msgImportPlatformStepImport         = i18n.AM("admin.import.platform_step_import", "Import")
@@ -84,6 +84,28 @@ var (
 	msgImportPlatformSumRedirectsRemoved = i18n.AM("admin.import.platform_sum_redirects_removed", "Redirects removed")
 	msgImportPlatformSumAudioCopied      = i18n.AM("admin.import.platform_sum_audio_copied", "Audio files copied")
 	msgImportPlatformSumAudioLinked      = i18n.AM("admin.import.platform_sum_audio_linked", "Audio files kept at their address")
+
+	// The scan page (platform-scan.html and the rows, feed mapping and start replies behind it).
+	msgImportPlatformScanPosts            = i18n.AM("admin.import.platform_scan_posts", "{total} ({parts})")
+	msgImportPlatformScanPostsPages       = i18n.AP("admin.import.platform_scan_posts_pages", "{total} ({parts}), including {n} pages", "one", "{total} ({parts}), including {n} page")
+	msgImportPlatformScanPaid             = i18n.AP("admin.import.platform_scan_paid", "{n} paid", "one", "{n} paid")
+	msgImportPlatformScanMembers          = i18n.AP("admin.import.platform_scan_members", "{n} members-only", "one", "{n} members-only")
+	msgImportPlatformScanTiers            = i18n.AP("admin.import.platform_scan_tiers", "{n} for tiers", "one", "{n} for tiers")
+	msgImportPlatformScanDrafts           = i18n.AP("admin.import.platform_scan_drafts", "{n} drafts", "one", "{n} drafts")
+	msgImportPlatformScanScheduled        = i18n.AP("admin.import.platform_scan_scheduled", "{n} scheduled", "one", "{n} scheduled")
+	msgImportPlatformScanAuthorsNone      = i18n.AM("admin.import.platform_scan_authors_none", "None named in the file")
+	msgImportPlatformScanAuthorsPick      = i18n.AM("admin.import.platform_scan_authors_pick", "None in the file: you pick the author below")
+	msgImportPlatformScanAuthors          = i18n.AP("admin.import.platform_scan_authors", "{n} people, bylines kept", "one", "{n} person, bylines kept")
+	msgImportPlatformScanRedirects        = i18n.AP("admin.import.platform_scan_redirects", "{n} redirects", "one", "{n} redirect")
+	msgImportPlatformScanRedirectsExample = i18n.AP("admin.import.platform_scan_redirects_example", "{n} redirects, {example} to your site's addresses", "one", "{n} redirect, {example} to your site's addresses")
+	msgImportPlatformScanImages           = i18n.AP("admin.import.platform_scan_images", "{n} to copy to your media library", "one", "{n} to copy to your media library")
+	msgImportPlatformScanAudio            = i18n.AP("admin.import.platform_scan_audio", "{n} items with audio, {size} declared", "one", "{n} item with audio, {size} declared")
+	msgImportPlatformRowTags              = i18n.AM("admin.import.platform_row_tags", "Tags")
+	msgImportPlatformRowImages            = i18n.AM("admin.import.platform_row_images", "Images")
+	msgImportPlatformRowOldAddresses      = i18n.AM("admin.import.platform_row_old_addresses", "Old addresses")
+	msgImportPlatformRowKept              = i18n.AM("admin.import.platform_row_kept", "Kept as is")
+	msgImportPlatformRowNotImported       = i18n.AM("admin.import.platform_row_not_imported", "Not imported")
+	msgImportPlatformRowAudio             = i18n.AM("admin.import.platform_row_audio", "Audio")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -514,34 +536,35 @@ func platformCount(n int, one, many string) string {
 }
 
 // platformScanRows are the rows of the scan report, as the blueprint shows them.
-func platformScanRows(rep *platformimport.Report) []platformRow {
+func platformScanRows(l i18n.Localizer, rep *platformimport.Report) []platformRow {
 	posts, pages := rep.Posts, rep.Pages
-	total := posts.Total + pages.Total
+	num := func(n int) i18n.Arg { return i18n.A("n", fmtNum(int64(n))) } // first match wins over Plural's own {n}
 	parts := []string{
-		fmt.Sprintf("%s paid", fmtNum(int64(posts.Paid+pages.Paid))),
-		fmt.Sprintf("%s members-only", fmtNum(int64(posts.Members+pages.Members))),
+		l.Plural(msgImportPlatformScanPaid, posts.Paid+pages.Paid, num(posts.Paid+pages.Paid)),
+		l.Plural(msgImportPlatformScanMembers, posts.Members+pages.Members, num(posts.Members+pages.Members)),
 	}
 	if n := posts.Tiers + pages.Tiers; n > 0 {
-		parts = append(parts, fmt.Sprintf("%s for tiers", fmtNum(int64(n))))
+		parts = append(parts, l.Plural(msgImportPlatformScanTiers, n, num(n)))
 	}
-	parts = append(parts, fmt.Sprintf("%s drafts", fmtNum(int64(posts.Drafts+pages.Drafts))))
+	parts = append(parts, l.Plural(msgImportPlatformScanDrafts, posts.Drafts+pages.Drafts, num(posts.Drafts+pages.Drafts)))
 	if n := posts.Scheduled + pages.Scheduled; n > 0 {
-		parts = append(parts, fmt.Sprintf("%s scheduled", fmtNum(int64(n))))
+		parts = append(parts, l.Plural(msgImportPlatformScanScheduled, n, num(n)))
 	}
-	postsText := fmtNum(int64(total)) + " (" + strings.Join(parts, ", ") + ")"
+	total, list := i18n.A("total", fmtNum(int64(posts.Total+pages.Total))), i18n.A("parts", strings.Join(parts, ", "))
+	postsText := l.T(msgImportPlatformScanPosts, total, list)
 	if pages.Total > 0 {
-		postsText += ", including " + platformCount(pages.Total, "page", "pages")
+		postsText = l.Plural(msgImportPlatformScanPostsPages, pages.Total, total, list)
 	}
-	authors := "None named in the file"
+	authors := l.T(msgImportPlatformScanAuthorsNone)
 	switch {
 	case rep.NeedsAuthor:
-		authors = "None in the file: you pick the author below"
+		authors = l.T(msgImportPlatformScanAuthorsPick)
 	case rep.Authors > 0:
-		authors = platformCount(rep.Authors, "person", "people") + ", bylines kept"
+		authors = l.Plural(msgImportPlatformScanAuthors, rep.Authors)
 	}
-	addresses := platformCount(rep.OldAddresses, "redirect", "redirects")
+	addresses := l.Plural(msgImportPlatformScanRedirects, rep.OldAddresses)
 	if rep.AddressExample != "" {
-		addresses += ", " + rep.AddressExample + " to your site's addresses"
+		addresses = l.Plural(msgImportPlatformScanRedirectsExample, rep.OldAddresses, i18n.A("example", rep.AddressExample))
 	}
 	var notImported []string
 	for _, n := range rep.NotImported {
@@ -552,16 +575,16 @@ func platformScanRows(rep *platformimport.Report) []platformRow {
 		}
 	}
 	rows := []platformRow{
-		{"Posts", postsText},
-		{"Authors", authors},
-		{"Tags", fmtNum(int64(rep.Tags))},
-		{"Images", fmtNum(int64(rep.Images)) + " to copy to your media library"},
-		{"Old addresses", addresses},
-		{"Kept as is", strings.Join(rep.KeptAsIs, ", ")},
-		{"Not imported", strings.Join(notImported, ", ")},
+		{l.T(msgImportStatPosts), postsText},
+		{l.T(msgImportStatAuthors), authors},
+		{l.T(msgImportPlatformRowTags), fmtNum(int64(rep.Tags))},
+		{l.T(msgImportPlatformRowImages), l.Plural(msgImportPlatformScanImages, rep.Images, num(rep.Images))},
+		{l.T(msgImportPlatformRowOldAddresses), addresses},
+		{l.T(msgImportPlatformRowKept), strings.Join(rep.KeptAsIs, ", ")},
+		{l.T(msgImportPlatformRowNotImported), strings.Join(notImported, ", ")},
 	}
 	if rep.Audio > 0 {
-		rows = append(rows, platformRow{"Audio", platformCount(rep.Audio, "item", "items") + " with audio, " + humanSize(rep.AudioBytes) + " declared"})
+		rows = append(rows, platformRow{l.T(msgImportPlatformRowAudio), l.Plural(msgImportPlatformScanAudio, rep.Audio, i18n.A("size", humanSize(rep.AudioBytes)))})
 	}
 	return rows
 }
@@ -643,7 +666,7 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, form platformScanForm) {
 	rep := run.Platform
 	l := a.requestLocalizer(r)
-	d := platformScanData{Steps: platformStepList(l, 1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
+	d := platformScanData{Steps: platformStepList(l, 1), Run: run, File: rep.File, Rows: platformScanRows(l, rep), Warnings: rep.Warnings,
 		Count: rep.Posts.Total + rep.Pages.Total, StartURL: a.platformRunURL(run.Source, run.ID) + "/start",
 		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Notice: form.Notice, Drafts: form.Drafts}
 	if d.File == "" {
