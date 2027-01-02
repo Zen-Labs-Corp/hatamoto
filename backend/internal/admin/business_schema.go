@@ -306,7 +306,7 @@ func localeDisplayName(tag string) string {
 
 // formErrors turns schemaform errors into error summary entries whose IDs are
 // the field ids of a form rendered with prefix. Entries are ordered by path.
-func formErrors(prefix string, errs schemaform.Errors) []ui.FieldError {
+func formErrors(l i18n.Localizer, prefix string, errs schemaform.Errors) []ui.FieldError {
 	paths := make([]string, 0, len(errs))
 	for p := range errs {
 		paths = append(paths, p)
@@ -316,7 +316,7 @@ func formErrors(prefix string, errs schemaform.Errors) []ui.FieldError {
 	for _, p := range paths {
 		out = append(out, ui.FieldError{
 			ID:      "sf-" + strings.ReplaceAll(prefix+tagListField(p), ".", "-"),
-			Label:   pathLabel(p),
+			Label:   pathLabel(l, p),
 			Message: strings.Join(errs[p], " "),
 		})
 	}
@@ -351,29 +351,23 @@ func profileErrors(msgs map[string]string) schemaform.Errors {
 	return out
 }
 
-// segmentLabels name the keys whose humanized form reads badly.
-var segmentLabels = map[string]string{
-	"tax_id": "Tax ID", "po_box": "PO box", "lat": "Latitude", "lng": "Longitude",
-	"vat_id": "VAT ID", "alternate_name": "Alternate name", "country_name": "Country name",
-	"employees_min": "Employees from", "employees_max": "Employees to", "count_type": "Count is",
-	"available_language": "Languages", "area_served": "Area served", "founding_date": "Founding date",
-	"map_url": "Map address", "gbp_url": "Business profile address", "sameas": "Profile address",
-	"hours_note": "Hours note", "geo_region": "Geo region", "state": "State or region",
-	"naics": "NAICS code", "isic": "ISIC code", "duns": "D-U-N-S number", "lei": "LEI", "gln": "GLN",
-	"parent_organisation": "Parent organisation", "service_radius_km": "Service radius (km)",
-	"booking_url": "Booking address", "order_url": "Online ordering address", "menu_url": "Menu address",
-	"knows_about": "Knows about", "url": "Web address", "price_min": "Price from", "price_max": "Price to", "unit_text": "Unit",
-	"min_value": "Lowest", "max_value": "Highest", "catalog_name": "Catalogue name", "wifi": "Wifi", "free_entry": "Free entry",
-}
-
-// pathLabel reads "opening_hours.0.opens" as "Opening hours 1 Opens".
-func pathLabel(path string) string {
-	var words []string
+// pathLabel reads "opening_hours.0.opens" as "Opening hours 1 Opens" in l's
+// language: each key's summary word, else its field label, else the humanised name.
+func pathLabel(l i18n.Localizer, path string) string {
+	var words, key []string
 	for _, seg := range strings.Split(path, ".") {
 		if n, err := strconv.Atoi(seg); err == nil {
 			words = append(words, strconv.Itoa(n+1))
-		} else if l, ok := segmentLabels[seg]; ok {
-			words = append(words, l)
+			continue
+		}
+		key = append(key, seg)
+		k := strings.Join(key, ".")
+		id, ok := summaryLabels[k]
+		if !ok {
+			id, ok = businessTitles[k]
+		}
+		if ok {
+			words = append(words, l.T(id))
 		} else {
 			words = append(words, schemaform.Humanize(seg))
 		}

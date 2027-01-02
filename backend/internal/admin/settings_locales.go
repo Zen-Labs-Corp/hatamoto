@@ -188,7 +188,7 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 		if edit != nil && edit.Tag == e.Tag {
 			vals, errs, open = edit.Vals, edit.Errs, edit.Open
 			c.Open = true
-			c.Summary = formErrors(locPrefix(anchor), errs)
+			c.Summary = formErrors(l, locPrefix(anchor), errs)
 			if edited, err := valuesProfile(vals); err == nil {
 				p = edited
 			}
@@ -204,7 +204,7 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 				cardPh = maps.Clone(ph)
 				for _, k := range p.NoInherit {
 					cardPh[k] = l.T(msgLocalesNotInherited)
-					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: l.T(msgLocalesInheritLabel, i18n.A("field", pathLabel(k)))})
+					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: l.T(msgLocalesInheritLabel, i18n.A("field", pathLabel(l, k)))})
 				}
 			}
 		}

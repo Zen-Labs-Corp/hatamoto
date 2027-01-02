@@ -2891,6 +2891,58 @@
       "text": "Rating value"
     },
     {
+      "id": "admin.business.seg_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.business.seg_amenity_presets",
+      "text": "Amenity presets"
+    },
+    {
+      "id": "admin.business.seg_best",
+      "text": "Best"
+    },
+    {
+      "id": "admin.business.seg_count",
+      "text": "Count"
+    },
+    {
+      "id": "admin.business.seg_logo_object",
+      "text": "Logo object"
+    },
+    {
+      "id": "admin.business.seg_no_office",
+      "text": "No office"
+    },
+    {
+      "id": "admin.business.seg_office",
+      "text": "Office"
+    },
+    {
+      "id": "admin.business.seg_public_access",
+      "text": "Public access"
+    },
+    {
+      "id": "admin.business.seg_rating",
+      "text": "Rating"
+    },
+    {
+      "id": "admin.business.seg_sameas",
+      "text": "Profile address"
+    },
+    {
+      "id": "admin.business.seg_service_provider",
+      "text": "Service provider"
+    },
+    {
+      "id": "admin.business.seg_special_hours",
+      "text": "Special hours"
+    },
+    {
+      "id": "admin.business.seg_worst",
+      "text": "Worst"
+    },
+    {
       "id": "admin.business.service_provider",
       "text": "Show the organisation as each service's provider"
     },

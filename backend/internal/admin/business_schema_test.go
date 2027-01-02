@@ -145,7 +145,7 @@ func TestBusinessValidationMessagesLandOnFieldIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	summary := formErrors("biz.", errs)
+	summary := formErrors(adminEnglish(), "biz.", errs)
 	for _, e := range summary {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q has no field in the form", e.ID)
@@ -174,7 +174,7 @@ func TestBusinessValidationPathsOfNewFieldsLandOnFieldIDs(t *testing.T) {
 	if len(msgs) < 10 {
 		t.Fatalf("only %d errors: %v", len(msgs), msgs)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q (%s) has no field in the site form", e.ID, e.Label)
 		}
@@ -316,7 +316,7 @@ func TestBusinessNamelessAmenityRowLandsOnFieldID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q has no field in the form", e.ID)
 		}
@@ -345,7 +345,7 @@ func TestBusinessExtendedValidationPathsLandOnFieldIDs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, e := range formErrors("biz.", errs) {
+		for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 			if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 				t.Errorf("%s form: summary id %q (%s) has no field", name, e.ID, e.Label)
 			}
@@ -620,12 +620,12 @@ func TestBusinessGapValidationPathsLandOnFieldIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q (%s) has no field in the site form", e.ID, e.Label)
 		}
 	}
-	if got := pathLabel("services.0.price_min"); got != "Services 1 Price from" {
+	if got := pathLabel(adminEnglish(), "services.0.price_min"); got != "Services 1 Price from" {
 		t.Errorf("label = %q", got)
 	}
 }

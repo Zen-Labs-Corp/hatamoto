@@ -10,6 +10,8 @@ var (
 	msgBizOpens      = i18n.AM("admin.business.opens", "Opens")
 	msgBizCloses     = i18n.AM("admin.business.closes", "Closes")
 	msgBizUnit       = i18n.AM("admin.business.unit", "Unit")
+	msgBizValue      = i18n.AM("admin.business.value", "Value")
+	msgBizAmenities  = i18n.AM("admin.business.amenities", "Amenities")
 )
 
 // businessTitles names the label id of every titled field of the business form
@@ -90,13 +92,13 @@ var businessTitles = map[string]string{
 	"services.unit_text":                msgBizUnit,
 	"additional_properties.unit_text":   msgBizUnit,
 	"additional_properties":             i18n.AM("admin.business.additional_properties", "Additional properties"),
-	"additional_properties.value":       i18n.AM("admin.business.value", "Value"),
+	"additional_properties.value":       msgBizValue,
 	"additional_properties.min_value":   i18n.AM("admin.business.lowest", "Lowest"),
 	"additional_properties.max_value":   i18n.AM("admin.business.highest", "Highest"),
 	"knows_about":                       i18n.AM("admin.business.knows_about", "Knows about"),
 	"awards":                            i18n.AM("admin.business.awards", "Awards"),
 	"memberships":                       i18n.AM("admin.business.memberships", "Memberships"),
-	"amenity_presets":                   i18n.AM("admin.business.amenities", "Amenities"),
+	"amenity_presets":                   msgBizAmenities,
 	"amenity_presets.parking":           i18n.AM("admin.business.parking", "Parking"),
 	"amenity_presets.wheelchair_access": i18n.AM("admin.business.wheelchair_access", "Wheelchair access"),
 	"amenity_presets.wifi":              i18n.AM("admin.business.wifi", "Wifi"),
@@ -217,3 +219,25 @@ var (
 	msgBizHelpDefaultRadius = i18n.AM("admin.business.help_default_service_radius", "Kilometres around the coordinates. Needs both coordinates.")
 	msgBizHelpDefaultImage  = i18n.AM("admin.business.help_default_image", "A photo of this business.")
 )
+
+// summaryLabels name the fields whose word in an error summary or an inherit
+// switch differs from the field label, by dotted path without indices.
+var summaryLabels = map[string]string{
+	"name":             msgCommonName,
+	"logo_object":      i18n.AM("admin.business.seg_logo_object", "Logo object"),
+	"no_office":        i18n.AM("admin.business.seg_no_office", "No office"),
+	"office":           i18n.AM("admin.business.seg_office", "Office"),
+	"address":          i18n.AM("admin.business.seg_address", "Address"),
+	"special_hours":    i18n.AM("admin.business.seg_special_hours", "Special hours"),
+	"service_provider": i18n.AM("admin.business.seg_service_provider", "Service provider"),
+	"amenity_presets":  i18n.AM("admin.business.seg_amenity_presets", "Amenity presets"),
+	"amenities":        msgBizAmenities,
+	"amenities.value":  msgBizValue,
+	"public_access":    i18n.AM("admin.business.seg_public_access", "Public access"),
+	"sameas":           i18n.AM("admin.business.seg_sameas", "Profile address"),
+	"rating":           i18n.AM("admin.business.seg_rating", "Rating"),
+	"rating.value":     msgBizValue,
+	"rating.best":      i18n.AM("admin.business.seg_best", "Best"),
+	"rating.worst":     i18n.AM("admin.business.seg_worst", "Worst"),
+	"rating.count":     i18n.AM("admin.business.seg_count", "Count"),
+}

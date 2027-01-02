@@ -150,7 +150,7 @@ func (a *Admin) renderEmbeds(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	d := embedsData{Form: form, EnvHosts: strings.TrimSpace(os.Getenv(entity.EmbedHostsEnv))}
-	d.Summary = formErrors("", errs)
+	d.Summary = formErrors(adminEnglish(), "", errs)
 	view := a.NewView(w, r, "Embeds")
 	view.Section, view.Tab = "embeds", "embeds"
 	view.Width = "narrow"

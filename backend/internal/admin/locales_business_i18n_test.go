@@ -77,8 +77,8 @@ func TestBusinessTabFollowsUserLanguage(t *testing.T) {
 		w(`<legend class="hm-field__label">`, escaped("Not inherited, empty"), `</legend>`)
 		w(`placeholder="`, P("Not inherited, empty"), `"`)
 		w(`id="sf-loc_nl-hours_note-help">`, escaped("Not inherited, empty."), `</p>`)
-		// The field name is data (English until the form's own words move).
-		w(`<span>`, escaped("{field}: use the default locale's value", i18n.A("field", "Hours note")), `</span>`)
+		// The field name in the switch label comes from the same pack.
+		w(`<span>`, escaped("{field}: use the default locale's value", i18n.A("field", P("Hours note"))), `</span>`)
 		w(`id="sf-loc_nl-business_type-help">`, escaped("Empty prints {type}.", i18n.A("type", "LocalBusiness")), `</p>`)
 		w(`id="sf-loc_nl-vat_id-help">`, escaped("Empty uses the default locale's VAT ID."), `</p>`)
 		w(`id="sf-loc_nl-name-help">`, escaped("Names this locale's local business and is printed as its legal name. Empty uses the site name."), `</p>`)
@@ -99,9 +99,10 @@ func TestBusinessTabFollowsUserLanguage(t *testing.T) {
 		wantRaw(t, body, `<h2 class="hm-formerrors__title">`, escaped("There is a problem with this form"), `</h2>`)
 		wantRaw(t, body, `: `, escaped("Enter a whole number"), `</a></li>`)
 		wantRaw(t, body, `aria-hidden="true">`, escaped("Save {name}", i18n.A("name", "English")), `</button>`)
-		// Rules of the business details themselves stay English.
+		// The summary words are the pack's; the rules of the business details
+		// themselves stay English until the validation row.
 		rec = g.do("POST", path+"/nl", "owner-token", url.Values{"loc_nl.rating.count": {"ten"}}, nil)
-		wantRaw(t, rec.Body.String(), `">Rating Count: Enter a whole number of 1 or more.</a></li>`)
+		wantRaw(t, rec.Body.String(), `">`, escaped("Rating")+" "+escaped("Count"), `: Enter a whole number of 1 or more.</a></li>`)
 	})
 
 	t.Run("single locale", func(t *testing.T) {
