@@ -17534,12 +17534,208 @@
       "text": "{text} (id {id})"
     },
     {
+      "id": "admin.locales.add_fail",
+      "text": "The locale could not be added."
+    },
+    {
       "id": "admin.locales.add_submit",
       "text": "Add locale"
     },
     {
       "id": "admin.locales.add_title",
       "text": "Add a locale"
+    },
+    {
+      "id": "admin.locales.added",
+      "text": "Added {name}."
+    },
+    {
+      "id": "admin.locales.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.locales.badge_default_xdefault",
+      "text": "Default, also for search engines"
+    },
+    {
+      "id": "admin.locales.badge_defaults",
+      "text": "Defaults"
+    },
+    {
+      "id": "admin.locales.badge_hidden",
+      "text": "Hidden, not public yet"
+    },
+    {
+      "id": "admin.locales.badge_no_office",
+      "text": "No office"
+    },
+    {
+      "id": "admin.locales.badge_organisation",
+      "text": "Organisation"
+    },
+    {
+      "id": "admin.locales.badge_own_office",
+      "text": "Own office"
+    },
+    {
+      "id": "admin.locales.badge_xdefault",
+      "text": "Search engine default"
+    },
+    {
+      "id": "admin.locales.col_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.locales.col_business",
+      "text": "Business details"
+    },
+    {
+      "id": "admin.locales.col_locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.locales.col_visitors",
+      "text": "Visitors"
+    },
+    {
+      "id": "admin.locales.convert_body",
+      "text": "If your site keeps each region in its own page tree, convert it once instead of creating the pages again. Addresses do not change."
+    },
+    {
+      "id": "admin.locales.convert_title",
+      "text": "Moving from region page trees?"
+    },
+    {
+      "id": "admin.locales.countries",
+      "text": "Countries"
+    },
+    {
+      "id": "admin.locales.countries_help",
+      "text": "Two-letter country codes separated by commas, for example FR, DE. A country can belong to one locale."
+    },
+    {
+      "id": "admin.locales.empty_body",
+      "text": "Add a locale to publish your site in another language."
+    },
+    {
+      "id": "admin.locales.empty_title",
+      "text": "No locales"
+    },
+    {
+      "id": "admin.locales.entry_add_path",
+      "text": "Add path"
+    },
+    {
+      "id": "admin.locales.entry_cookie",
+      "text": "Old cookie name (optional)"
+    },
+    {
+      "id": "admin.locales.entry_cookie_help",
+      "text": "A cookie your previous site set, holding a locale address segment. It is read only when the visitor has no saved choice."
+    },
+    {
+      "id": "admin.locales.entry_cookie_short",
+      "text": "Old cookie name"
+    },
+    {
+      "id": "admin.locales.entry_desc",
+      "text": "Send visitors who open your site's home page, or a path below, to the locale that suits them. Off by default: nothing changes until you turn it on."
+    },
+    {
+      "id": "admin.locales.entry_enabled",
+      "text": "Send visitors of / to their locale"
+    },
+    {
+      "id": "admin.locales.entry_enabled_help",
+      "text": "Saved choice, then country, then the default locale."
+    },
+    {
+      "id": "admin.locales.entry_keep",
+      "text": "Keep visitors in their locale"
+    },
+    {
+      "id": "admin.locales.entry_keep_help",
+      "text": "Adds the locale to links that point to other pages."
+    },
+    {
+      "id": "admin.locales.entry_path",
+      "text": "Entry path {n}"
+    },
+    {
+      "id": "admin.locales.entry_paths",
+      "text": "Entry paths"
+    },
+    {
+      "id": "admin.locales.entry_paths_note",
+      "text": "Entry paths go to {pattern}, for example /contact-form."
+    },
+    {
+      "id": "admin.locales.entry_remove_path",
+      "text": "Remove {path}"
+    },
+    {
+      "id": "admin.locales.entry_save_fail",
+      "text": "The visitor entry settings could not be saved."
+    },
+    {
+      "id": "admin.locales.entry_saved",
+      "text": "Visitor entry saved."
+    },
+    {
+      "id": "admin.locales.entry_second_locale",
+      "text": "Add a second locale first: visitor entry applies to sites with two or more locales."
+    },
+    {
+      "id": "admin.locales.entry_title",
+      "text": "Visitor entry"
+    },
+    {
+      "id": "admin.locales.err_name_long",
+      "text": "Use at most 80 characters."
+    },
+    {
+      "id": "admin.locales.err_no_language",
+      "text": "Set the site language in {place} first."
+    },
+    {
+      "id": "admin.locales.err_tag_exists",
+      "text": "That locale is already on your site."
+    },
+    {
+      "id": "admin.locales.err_tag_invalid",
+      "text": "Enter a language code like fr, or a language and region like fr-FR."
+    },
+    {
+      "id": "admin.locales.form_unreadable",
+      "text": "The form could not be read."
+    },
+    {
+      "id": "admin.locales.hide",
+      "text": "Hide from visitors"
+    },
+    {
+      "id": "admin.locales.locale_save_fail",
+      "text": "The locale could not be saved."
+    },
+    {
+      "id": "admin.locales.make_public",
+      "text": "Make public"
+    },
+    {
+      "id": "admin.locales.move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.locales.move_up",
+      "text": "Move up"
+    },
+    {
+      "id": "admin.locales.moved_down",
+      "text": "Moved {name} down."
+    },
+    {
+      "id": "admin.locales.moved_up",
+      "text": "Moved {name} up."
     },
     {
       "id": "admin.locales.name",
@@ -17554,12 +17750,112 @@
       "text": "Nothing is public until you switch it on."
     },
     {
+      "id": "admin.locales.no_prefix",
+      "text": "no prefix"
+    },
+    {
+      "id": "admin.locales.no_such",
+      "text": "That locale is not on your site."
+    },
+    {
+      "id": "admin.locales.not_removed",
+      "text": "Not removed"
+    },
+    {
+      "id": "admin.locales.not_saved",
+      "text": "Not saved"
+    },
+    {
+      "id": "admin.locales.not_saved_reason",
+      "text": "Not saved: {reason}"
+    },
+    {
+      "id": "admin.locales.order_invalid",
+      "text": "The order must list each of your locales once. Reload the page and try again."
+    },
+    {
+      "id": "admin.locales.order_saved",
+      "text": "Locale order saved."
+    },
+    {
+      "id": "admin.locales.packs_desc",
+      "text": "Core text of your public pages in another language. One pack per language."
+    },
+    {
+      "id": "admin.locales.packs_install",
+      "text": "Install a pack"
+    },
+    {
+      "id": "admin.locales.packs_note",
+      "text": "Owner texts you edited still win over a pack. Packs are plain text. English is used for anything a pack does not cover."
+    },
+    {
+      "id": "admin.locales.packs_retry",
+      "text": "Retry"
+    },
+    {
+      "id": "admin.locales.packs_title",
+      "text": "Language packs"
+    },
+    {
+      "id": "admin.locales.packs_unavailable",
+      "text": "Not available"
+    },
+    {
       "id": "admin.locales.public",
       "text": "Public"
     },
     {
+      "id": "admin.locales.public_default_help",
+      "text": "The default locale is always public."
+    },
+    {
+      "id": "admin.locales.public_edit_help",
+      "text": "Off: the address answers not found and the locale is left out of sitemaps and hreflang links."
+    },
+    {
       "id": "admin.locales.public_help",
       "text": "Off: the address answers not found and the locale is left out of sitemaps and hreflang links until you are ready."
+    },
+    {
+      "id": "admin.locales.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.locales.remove_default_refused",
+      "text": "The default locale is your site language and cannot be removed. Change the site language in {place} first."
+    },
+    {
+      "id": "admin.locales.remove_locale",
+      "text": "Remove locale"
+    },
+    {
+      "id": "admin.locales.remove_title",
+      "text": "Remove {name}?"
+    },
+    {
+      "id": "admin.locales.remove_warning",
+      "text": "Pages in {name} stop being reachable on your site. They are not deleted."
+    },
+    {
+      "id": "admin.locales.remove_xdefault_refused",
+      "text": "{name} is the default for search engines. Pick another one in Addresses and search engines first."
+    },
+    {
+      "id": "admin.locales.removed",
+      "text": "Removed {name}."
+    },
+    {
+      "id": "admin.locales.save_fail",
+      "text": "The locales could not be saved."
+    },
+    {
+      "id": "admin.locales.save_submit",
+      "text": "Save locale"
+    },
+    {
+      "id": "admin.locales.saved",
+      "text": "Saved {name}."
     },
     {
       "id": "admin.locales.segment",
@@ -17570,6 +17866,14 @@
       "text": "Lowercase letters, digits and hyphens, like fr. Empty uses the full code, like fr-ca for fr-CA."
     },
     {
+      "id": "admin.locales.segment_help_default",
+      "text": "Lowercase letters, digits and hyphens. Empty keeps this locale at the root of the site. Changing it moves every page of this locale to the new address."
+    },
+    {
+      "id": "admin.locales.segment_help_other",
+      "text": "Lowercase letters, digits and hyphens. Empty uses the full code. Changing it moves every page of this locale to the new address."
+    },
+    {
       "id": "admin.locales.start",
       "text": "Start with"
     },
@@ -17578,12 +17882,60 @@
       "text": "Draft copies of the home page and header menu pages"
     },
     {
+      "id": "admin.locales.start_created",
+      "text": "{n} draft copies created.",
+      "plural": {
+        "one": "{n} draft copy created."
+      }
+    },
+    {
+      "id": "admin.locales.start_created_failed",
+      "text": "{n} draft copies created, {failed} failed.",
+      "plural": {
+        "one": "{n} draft copy created, {failed} failed."
+      }
+    },
+    {
+      "id": "admin.locales.start_created_skipped",
+      "text": "{n} draft copies created, {skipped} skipped.",
+      "plural": {
+        "one": "{n} draft copy created, {skipped} skipped."
+      }
+    },
+    {
+      "id": "admin.locales.start_created_skipped_failed",
+      "text": "{n} draft copies created, {skipped} skipped, {failed} failed.",
+      "plural": {
+        "one": "{n} draft copy created, {skipped} skipped, {failed} failed."
+      }
+    },
+    {
       "id": "admin.locales.start_help",
       "text": "Draft copies of your home page and the pages in your header menu are made in the new language. Nothing is published."
     },
     {
+      "id": "admin.locales.start_no_second",
+      "text": "No draft copies were made: the site needs a second language first."
+    },
+    {
       "id": "admin.locales.start_none",
       "text": "Nothing"
+    },
+    {
+      "id": "admin.locales.start_nothing",
+      "text": "Nothing copied: the home page and the header menu have no pages to copy."
+    },
+    {
+      "id": "admin.locales.switcher_link",
+      "text": "Switcher link: {link}"
+    },
+    {
+      "id": "admin.locales.tab_desc",
+      "text": "The order below is the order of the language switcher and of hreflang links. Nothing is public until you switch it on."
+    },
+    {
+      "id": "admin.locales.table_caption",
+      "text": "Your locales"
     },
     {
       "id": "admin.locales.tag",
@@ -17592,6 +17944,10 @@
     {
       "id": "admin.locales.tag_help",
       "text": "A language code like fr covers every region. Add a region, like fr-CA, for one country. Pick a suggestion or type your own."
+    },
+    {
+      "id": "admin.locales.unavailable",
+      "text": "Locales are not available here"
     },
     {
       "id": "admin.media.access_help",

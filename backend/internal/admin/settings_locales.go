@@ -62,15 +62,22 @@ func localeAnchor(e siteconfig.LocaleEntry) string {
 	return strings.ToLower(e.Tag)
 }
 
-// localeBadge says where a locale's output comes from.
-func localeBadge(p bizprofile.Profile) (label, kind string) {
+// localeBadgeID says where a locale's output comes from, as a text id.
+func localeBadgeID(p bizprofile.Profile) (id, kind string) {
 	switch {
 	case p.NoOffice:
-		return "No office", "neutral"
+		return msgLocalesBadgeNoOffice, "neutral"
 	case p.Address.Street != "" || p.Address.City != "":
-		return "Own office", "success"
+		return msgLocalesBadgeOwnOffice, "success"
 	}
-	return "Defaults", "neutral"
+	return msgLocalesBadgeDefaults, "neutral"
+}
+
+// localeBadge is localeBadgeID in English, for the Business details cards and
+// the knowledge graph count (it compares against "Defaults").
+func localeBadge(p bizprofile.Profile) (label, kind string) {
+	id, kind := localeBadgeID(p)
+	return adminEnglish().T(id), kind
 }
 
 // localePlaceholders are the default locale's values an empty locale field falls back

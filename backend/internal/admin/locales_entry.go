@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -39,20 +40,20 @@ type visitorEntryForm struct {
 // newVisitorEntryForm lays out paths as one input each, plus one blank row to
 // type a new path into. errMsg is the validation message to show, placed on
 // the cookie field when it is about the cookie and on the first path otherwise.
-func (a *Admin) newVisitorEntryForm(enabled, keepLocale bool, paths []string, cookie, errMsg string) visitorEntryForm {
+func (a *Admin) newVisitorEntryForm(l i18n.Localizer, enabled, keepLocale bool, paths []string, cookie, errMsg string) visitorEntryForm {
 	f := visitorEntryForm{Enabled: enabled, KeepLocale: keepLocale, Cookie: cookie, Action: a.url("settings", "locales", "entry")}
 	for i, p := range append(slices.Clone(paths), "") {
 		n := strconv.Itoa(i)
-		row := entryRow{ID: "entry-path-" + n, Label: "Entry path " + strconv.Itoa(i+1), Value: p, Index: n, Removable: p != ""}
+		row := entryRow{ID: "entry-path-" + n, Label: l.T(msgLocalesEntryPath, i18n.A("n", strconv.Itoa(i+1))), Value: p, Index: n, Removable: p != ""}
 		f.Rows = append(f.Rows, row)
 	}
 	if errMsg != "" {
 		if strings.HasPrefix(errMsg, "the old cookie name") {
 			f.CookieError = errMsg
-			f.Summary = []ui.FieldError{{ID: "entry-cookie", Label: "Old cookie name", Message: errMsg}}
+			f.Summary = []ui.FieldError{{ID: "entry-cookie", Label: l.T(msgLocalesEntryCookieShort), Message: errMsg}}
 		} else {
 			f.Rows[0].Error = errMsg
-			f.Summary = []ui.FieldError{{ID: f.Rows[0].ID, Label: "Entry paths", Message: errMsg}}
+			f.Summary = []ui.FieldError{{ID: f.Rows[0].ID, Label: l.T(msgLocalesEntryPaths), Message: errMsg}}
 		}
 	}
 	return f
@@ -73,17 +74,18 @@ func postedEntryPaths(r *http.Request) []string {
 // path buttons only re-render the panel with the row taken out or one more
 // blank row, so the panel works without JavaScript; Save validates and stores.
 func (a *Admin) handleVisitorEntrySave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	if r.ParseForm() != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocalesFormUnreadable)
 		return
 	}
 	if len(cfg.Locales) < 2 || a.deps.ValidateVisitorEntry == nil {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not saved", "Add a second locale first: visitor entry applies to sites with two or more locales.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotSaved, msgLocalesEntrySecondLocale)
 		return
 	}
 	enabled, cookie := r.PostFormValue("enabled") == "true", strings.TrimSpace(r.PostFormValue("legacy_cookie"))
@@ -101,31 +103,31 @@ func (a *Admin) handleVisitorEntrySave(w http.ResponseWriter, r *http.Request) {
 				paths = append(paths, p)
 			}
 		}
-		a.renderLocalesEntry(w, r, http.StatusOK, cfg, a.newVisitorEntryForm(enabled, keep, paths, cookie, ""))
+		a.renderLocalesEntry(w, r, http.StatusOK, cfg, a.newVisitorEntryForm(l, enabled, keep, paths, cookie, ""))
 		return
 	}
 	if r.PostForm.Has("add_entry_path") {
 		// The blank row the panel always ends with is already there: keep what
 		// was typed and add one more blank row beside it.
-		f := a.newVisitorEntryForm(enabled, keep, paths, cookie, "")
-		f.Rows = append(f.Rows, entryRow{ID: "entry-path-" + strconv.Itoa(len(f.Rows)), Label: "Entry path " + strconv.Itoa(len(f.Rows)+1), Index: strconv.Itoa(len(f.Rows))})
+		f := a.newVisitorEntryForm(l, enabled, keep, paths, cookie, "")
+		f.Rows = append(f.Rows, entryRow{ID: "entry-path-" + strconv.Itoa(len(f.Rows)), Label: l.T(msgLocalesEntryPath, i18n.A("n", strconv.Itoa(len(f.Rows)+1))), Index: strconv.Itoa(len(f.Rows))})
 		a.renderLocalesEntry(w, r, http.StatusOK, cfg, f)
 		return
 	}
 	v, err := a.deps.ValidateVisitorEntry(r.Context(), cfg.Locales, localeSetOf(cfg).Default(), cfg.PrefixAll, siteconfig.VisitorEntry{Enabled: enabled, Paths: paths, LegacyCookie: cookie, KeepLocale: keep})
 	if err != nil {
-		a.renderLocalesEntry(w, r, http.StatusUnprocessableEntity, cfg, a.newVisitorEntryForm(enabled, keep, paths, cookie, err.Error()))
+		a.renderLocalesEntry(w, r, http.StatusUnprocessableEntity, cfg, a.newVisitorEntryForm(l, enabled, keep, paths, cookie, err.Error()))
 		return
 	}
 	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{VisitorEntry: &v}); err != nil {
 		a.logger().Error("save visitor entry failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The visitor entry settings could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesEntrySaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "visitor-entry", map[string]any{"changed": postedFields(r, "enabled", "keep_locale", "entry_path", "legacy_cookie")})
-	a.SetFlash(w, r, "success", "Visitor entry saved.")
+	a.flashT(w, r, "success", msgLocalesEntrySaved)
 	http.Redirect(w, r, a.url("settings", "locales"), http.StatusSeeOther)
 }
