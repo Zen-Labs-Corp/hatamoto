@@ -123,3 +123,42 @@ var (
 func settingsPlace(l i18n.Localizer, tabID string) string {
 	return l.T(msgNavSettings) + " > " + l.T(tabID)
 }
+
+// The Business details tab: the organisation address card, the locale cards
+// and their replies. The form's own field titles and helps are in
+// business_schema.go (a later row).
+var (
+	msgLocalesNotInherited      = i18n.AM("admin.locales.not_inherited", "Not inherited, empty")
+	msgLocalesNotInheritedHelp  = i18n.AM("admin.locales.not_inherited_help", "Not inherited, empty.")
+	msgLocalesHelpBusinessType  = i18n.AM("admin.locales.help_business_type", "Empty prints {type}.")
+	msgLocalesHelpNoOffice      = i18n.AM("admin.locales.help_no_office", "This locale prints the organisation only, no local business.")
+	msgLocalesHelpName          = i18n.AM("admin.locales.help_name", "Names this locale's local business and is printed as its legal name. Empty uses the site name.")
+	msgLocalesHelpDescription   = i18n.AM("admin.locales.help_description", "Describes this locale's local business. Empty uses the default locale's description.")
+	msgLocalesHelpCatalogName   = i18n.AM("admin.locales.help_catalog_name", "Empty uses the default locale's value, or \"Services\" when that is empty too.")
+	msgLocalesHelpVATID         = i18n.AM("admin.locales.help_vat_id", "Empty uses the default locale's VAT ID.")
+	msgLocalesHelpCountryName   = i18n.AM("admin.locales.help_country_name", "The country name printed in the areas served, like France.")
+	msgLocalesHelpServiceRadius = i18n.AM("admin.locales.help_service_radius", "Kilometres around this locale's coordinates. Needs both coordinates.")
+	msgLocalesHelpImage         = i18n.AM("admin.locales.help_image", "A photo of this locale's business.")
+	msgLocalesHelpInherits      = i18n.AM("admin.locales.help_inherits", "Empty uses the default locale's value.")
+	msgLocalesHelpNotStated     = i18n.AM("admin.locales.help_not_stated_inherits", "Not stated uses the default locale's value.")
+	msgLocalesInheritLabel      = i18n.AM("admin.locales.inherit_label", "{field}: use the default locale's value")
+	msgLocalesBusinessSaveFail  = i18n.AM("admin.locales.business_save_fail", "The business details could not be saved.")
+	msgLocalesOrgChoiceSite     = i18n.AM("admin.locales.org_choice_site", "The default locale's address on every page")
+	msgLocalesOrgChoiceLocale   = i18n.AM("admin.locales.org_choice_locale", "The locale's office; none without one")
+	msgLocalesOrgChoiceEither   = i18n.AM("admin.locales.org_choice_locale_or_site", "The locale's office; the default locale's address without one")
+	msgLocalesOrgChoose         = i18n.AM("admin.locales.org_choose", "Choose one of the options.")
+	msgLocalesNothingSaved      = i18n.AM("admin.locales.nothing_saved", "Nothing was saved")
+	msgLocalesOrgUnreadable     = i18n.AM("admin.locales.org_profile_unreadable", "The stored business details cannot be read, so nothing was saved. Fix them on the default locale's card first.")
+	msgLocalesSettingSaveFail   = i18n.AM("admin.locales.setting_save_fail", "The setting could not be saved.")
+	msgLocalesOrgSaved          = i18n.AM("admin.locales.org_saved", "Organisation address saved.")
+	msgLocalesShowFail          = i18n.AM("admin.locales.show_fail", "The settings could not be shown.")
+	_                           = i18n.AM("admin.locales.org_title", "Organisation address")
+	_                           = i18n.AM("admin.locales.org_desc", "Which address the organisation prints on locale pages. Shared pages and single-language sites always use the default locale's address.")
+	_                           = i18n.AM("admin.locales.org_field", "Organisation address on locale pages")
+	_                           = i18n.AM("admin.locales.org_save", "Save organisation address")
+	_                           = i18n.AM("admin.locales.business_desc_multi", "Each locale is its own business. The default locale is also your organisation; other locales use its values for empty fields (grey text). Changing the Language in {place} swaps the roles: the old default's own details move to its card here, and the new default's card becomes the organisation.")
+	_                           = i18n.AM("admin.locales.business_desc", "Each locale is its own business. The default locale is also your organisation; other locales use its values for empty fields (grey text).")
+	_                           = i18n.AM("admin.locales.badge_office", "Office")
+	_                           = i18n.AM("admin.locales.business_save", "Save {name}")
+	_                           = i18n.AM("admin.locales.business_is_org", "This is also your organisation.")
+)

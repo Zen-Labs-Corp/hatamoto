@@ -94,7 +94,7 @@ func (a *Admin) seoKGTable(r *http.Request) ui.Table {
 			}
 			stored, _ := bizprofile.ParseLocales(cfg.LocaleProfiles)
 			for tag, p := range stored {
-				if label, _ := localeBadge(p); tag != def && label != "Defaults" {
+				if id, _ := localeBadgeID(p); tag != def && id != msgLocalesBadgeDefaults {
 					localeCards++
 				}
 			}
