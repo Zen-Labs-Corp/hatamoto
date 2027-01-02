@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -126,11 +127,6 @@ type convertReport struct {
 	ApplyHref       string
 }
 
-const (
-	convertApplyDescription  = "Confirm this change to your region pages. You can revert it afterwards."
-	convertRevertDescription = "Confirm that you want to undo this conversion."
-)
-
 // convertConfirmData is the typed confirm page of Apply and Revert.
 type convertConfirmData struct {
 	// Description is the line under the page title.
@@ -147,12 +143,12 @@ func (a *Admin) convertURL(parts ...string) string {
 // limitConvertBody caps what a Convert form may post before anything reads it
 // (the CSRF check parses the body). base is the Convert page URL. A declared
 // size over the cap is refused with a clear message.
-func limitConvertBody(base string) func(http.Handler) http.Handler {
+func limitConvertBody(base string, loc func(*http.Request) i18n.Localizer) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, base) {
 				if r.ContentLength > convertBodyLimit {
-					http.Error(w, "The plan is larger than 1 MiB. Split it into smaller plans.", http.StatusRequestEntityTooLarge)
+					http.Error(w, loc(r).T(msgLocaleConvBodyTooLarge), http.StatusRequestEntityTooLarge)
 					return
 				}
 				r.Body = http.MaxBytesReader(w, r.Body, convertBodyLimit)
@@ -181,28 +177,29 @@ func (a *Admin) mountLocaleConvert(owner *httpx.Group) {
 // convertReady answers 503 when there is no conversion service.
 func (a *Admin) convertReady(w http.ResponseWriter, r *http.Request) bool {
 	if a.deps.LocaleConvert == nil {
-		a.unavailable(w, r, "Converting region pages")
+		a.unavailableT(w, r, msgLocaleConvUnavailable)
 		return false
 	}
 	return true
 }
 
 func (a *Admin) renderConvert(w http.ResponseWriter, r *http.Request, status int, d convertData) {
+	l := a.requestLocalizer(r)
 	hist, err := a.deps.LocaleConvert.History(r.Context())
 	if err != nil {
 		a.logger().Error("locale conversion history failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The conversion history could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleConvHistoryLoadFail)
 		return
 	}
-	d.History = a.convertHistory(hist)
+	d.History = a.convertHistory(l, hist)
 	d.ReportURL, d.SuggestURL = a.convertURL("report"), a.convertURL("suggest")
 	d.BackURL = a.url("settings", "locales")
 	if d.PlanError != "" {
-		d.Summary = append(d.Summary, ui.FieldError{ID: "plan", Label: "Plan", Message: d.PlanError})
+		d.Summary = append(d.Summary, ui.FieldError{ID: "plan", Label: l.T(msgLocaleConvPlan), Message: d.PlanError})
 	}
-	v := a.NewView(w, r, "Convert region pages")
+	v := a.newViewT(w, r, msgLocaleConvTitle)
 	v.Section, v.Tab = "general", "general"
-	v.Crumbs = a.areaCrumbs("general", Crumb{Label: "Convert regions"})
+	v.Crumbs = a.areaCrumbs("general", Crumb{Label: v.T(msgLocaleConvCrumb)})
 	v.Data = d
 	a.Render(w, r, status, "settings/locale-convert", v)
 }
@@ -230,28 +227,29 @@ func isTooLarge(err error) bool {
 
 // convertFormError answers a form that could not be read: 413 when it ran past
 // the body cap, 400 for anything else (a malformed body).
-func (a *Admin) convertFormError(w http.ResponseWriter, r *http.Request, err error, tooLarge string) {
+func (a *Admin) convertFormError(w http.ResponseWriter, r *http.Request, err error, tooLargeID string) {
 	if isTooLarge(err) {
-		a.Error(w, r, http.StatusRequestEntityTooLarge, "Too large", tooLarge)
+		a.errorT(w, r, http.StatusRequestEntityTooLarge, msgLocaleConvTooLarge, tooLargeID)
 		return
 	}
-	a.Error(w, r, http.StatusBadRequest, "Bad request", "The request could not be read.")
+	a.errorT(w, r, http.StatusBadRequest, msgLocaleConvBadRequest, msgLocaleConvRequestUnreadable)
 }
 
 // convertPlanText reads the posted plan. It reports false, with the page already
 // answered, when the plan is too large.
 func (a *Admin) convertPlanText(w http.ResponseWriter, r *http.Request) (string, bool) {
+	l := a.requestLocalizer(r)
 	if err := parseConvertForm(r); err != nil {
 		if isTooLarge(err) {
-			a.renderConvert(w, r, http.StatusRequestEntityTooLarge, convertData{PlanError: "The plan is larger than 1 MiB"})
+			a.renderConvert(w, r, http.StatusRequestEntityTooLarge, convertData{PlanError: l.T(msgLocaleConvErrPlanTooLarge)})
 		} else {
-			a.renderConvert(w, r, http.StatusBadRequest, convertData{PlanError: "The request could not be read"})
+			a.renderConvert(w, r, http.StatusBadRequest, convertData{PlanError: l.T(msgLocaleConvErrRequestUnreadable)})
 		}
 		return "", false
 	}
 	plan := strings.TrimSpace(r.PostFormValue("plan"))
 	if len(plan) > convertMaxPlan {
-		a.renderConvert(w, r, http.StatusRequestEntityTooLarge, convertData{PlanError: "The plan is larger than 1 MiB"})
+		a.renderConvert(w, r, http.StatusRequestEntityTooLarge, convertData{PlanError: l.T(msgLocaleConvErrPlanTooLarge)})
 		return "", false
 	}
 	return plan, true
@@ -269,7 +267,7 @@ func (a *Admin) handleConvertSuggest(w http.ResponseWriter, r *http.Request) {
 	plan, warnings, err := a.deps.LocaleConvert.Suggest(r.Context())
 	d := convertData{Warnings: convertIssues(warnings)}
 	if errors.Is(err, localeconv.ErrNoRegionTree) {
-		a.renderConvert(w, r, http.StatusOK, convertData{Notice: "This site has no region pages to convert."})
+		a.renderConvert(w, r, http.StatusOK, convertData{Notice: a.T(r, msgLocaleConvNoRegionPages)})
 		return
 	}
 	if err != nil {
@@ -287,7 +285,7 @@ func (a *Admin) handleConvertSuggest(w http.ResponseWriter, r *http.Request) {
 	text, err := jsonx.Indent(plan)
 	if err != nil {
 		a.logger().Error("locale conversion suggestion could not be shown", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The suggestion could not be shown.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleConvSuggestFail)
 		return
 	}
 	d.Plan = string(text)
@@ -304,7 +302,7 @@ func (a *Admin) handleConvertReport(w http.ResponseWriter, r *http.Request) {
 	}
 	d := convertData{Plan: text}
 	if text == "" {
-		d.PlanError = "Paste a plan, or use Suggest to start from your pages"
+		d.PlanError = a.T(r, msgLocaleConvErrPlanEmpty)
 		a.renderConvert(w, r, http.StatusUnprocessableEntity, d)
 		return
 	}
@@ -329,9 +327,9 @@ func (a *Admin) handleConvertReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rep != nil {
-		if d.Report, err = a.convertReportView(rep); err != nil {
+		if d.Report, err = a.convertReportView(a.requestLocalizer(r), rep); err != nil {
 			a.logger().Error("locale conversion report could not be shown", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The report could not be shown.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleConvReportFail)
 			return
 		}
 		if be == nil {
@@ -339,7 +337,7 @@ func (a *Admin) handleConvertReport(w http.ResponseWriter, r *http.Request) {
 		}
 		d.Warnings = convertIssues(rep.Warnings)
 		if rep.OK && len(d.Issues) == 0 && rep.DataFingerprint == "" {
-			d.Issues = []convertIssue{{Message: "The report has no data fingerprint, so the apply cannot be tied to it. Run the dry run again"}}
+			d.Issues = []convertIssue{{Message: a.T(r, msgLocaleConvErrNoFingerprint)}}
 		}
 		if rep.OK && len(d.Issues) == 0 {
 			a.convertReviews.put(rep.PlanSHA256, text, rep.DataFingerprint)
@@ -360,11 +358,11 @@ func (a *Admin) convertFailed(w http.ResponseWriter, r *http.Request, err error)
 		return false
 	}
 	if errors.Is(err, localeconv.ErrNotImplemented) {
-		a.unavailable(w, r, "Converting region pages")
+		a.unavailableT(w, r, msgLocaleConvUnavailable)
 		return true
 	}
 	a.logger().Error("locale conversion failed", "err", err)
-	a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The conversion could not run. Nothing changed.")
+	a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleConvRunFail)
 	return true
 }
 
@@ -376,7 +374,7 @@ func convertIssues(in []localeconv.Issue) []convertIssue {
 	return out
 }
 
-func (a *Admin) convertReportView(rep *localeconv.Report) (*convertReport, error) {
+func (a *Admin) convertReportView(loc i18n.Localizer, rep *localeconv.Report) (*convertReport, error) {
 	schemas := map[string]bool{}
 	for _, l := range rep.Locales {
 		for s := range l.CountsBySchema {
@@ -398,24 +396,24 @@ func (a *Admin) convertReportView(rep *localeconv.Report) (*convertReport, error
 		}
 		return append(cells, strconv.Itoa(total))
 	}
-	cols := append(append([]string{"Locale", "Home found"}, names...), "Total")
-	t := ui.DataTable{Caption: "Pages by locale and type", Columns: cols}
+	cols := append(append([]string{loc.T(msgLocaleConvColLocale), loc.T(msgLocaleConvColHome)}, names...), loc.T(msgLocaleConvColTotal))
+	t := ui.DataTable{Caption: loc.T(msgLocaleConvLocalesCaption), Columns: cols, L: loc}
 	for _, l := range rep.Locales {
 		home := l.Home.OldPath
 		if l.Home.NewPath != "" && l.Home.NewPath != l.Home.OldPath {
-			home += " to " + l.Home.NewPath
+			home = loc.T(msgLocaleConvPathTo, i18n.A("old", home), i18n.A("new", l.Home.NewPath))
 		}
 		if l.Home.ID != "" {
-			home += " (id " + shortID(l.Home.ID) + ")"
+			home = loc.T(msgLocaleConvWithID, i18n.A("text", home), i18n.A("id", shortID(l.Home.ID)))
 		}
 		t.Rows = append(t.Rows, ui.DataRow{Label: l.Tag, Cells: append([]string{home}, counts(l.CountsBySchema, l.Total)...)})
 	}
-	t.Rows = append(t.Rows, ui.DataRow{Label: "shared (und)", Cells: append([]string{"none"}, counts(rep.Shared.CountsBySchema, rep.Shared.Total)...)})
+	t.Rows = append(t.Rows, ui.DataRow{Label: loc.T(msgLocaleConvSharedRow), Cells: append([]string{loc.T(msgLocaleConvNone)}, counts(rep.Shared.CountsBySchema, rep.Shared.Total)...)})
 	locales, err := a.RenderPartial("hm/datatable", t)
 	if err != nil {
 		return nil, err
 	}
-	checks, err := a.RenderPartial("hm/datatable", convertChecks(rep))
+	checks, err := a.RenderPartial("hm/datatable", convertChecks(loc, rep))
 	if err != nil {
 		return nil, err
 	}
@@ -430,26 +428,26 @@ func shortID(id string) string {
 }
 
 // convertChecks is the summary table under the locale table.
-func convertChecks(rep *localeconv.Report) ui.DataTable {
+func convertChecks(l i18n.Localizer, rep *localeconv.Report) ui.DataTable {
 	sample := func(items []string, total int) string {
 		if len(items) == 0 {
-			return "none"
+			return l.T(msgLocaleConvNone)
 		}
 		s := strings.Join(items, ", ")
 		if total > len(items) {
-			s += ", and more"
+			s = l.T(msgLocaleConvAndMore, i18n.A("items", s))
 		}
 		return s
 	}
 	var paths, renamed, overrides, redirects, unmatched []string
 	for i, p := range rep.PathChanges.Items {
 		if i < 3 {
-			paths = append(paths, p.Old+" to "+p.New)
+			paths = append(paths, l.T(msgLocaleConvPathTo, i18n.A("old", p.Old), i18n.A("new", p.New)))
 		}
 	}
 	for i, c := range rep.RenamedCollisions {
 		if i < 3 {
-			renamed = append(renamed, c.Schema+": "+c.OldSlug+" to "+c.NewSlug)
+			renamed = append(renamed, l.T(msgLocaleConvRenamedItem, i18n.A("schema", c.Schema), i18n.A("old", c.OldSlug), i18n.A("new", c.NewSlug)))
 		}
 	}
 	for _, o := range rep.Overrides.SitemapGroupRemoved {
@@ -463,41 +461,42 @@ func convertChecks(rep *localeconv.Report) ui.DataTable {
 	for _, u := range rep.UnmatchedValues {
 		unmatched = append(unmatched, fmt.Sprintf("%s=%s (%d)", u.Attribute, u.Value, u.Count))
 	}
-	naming, namingReason := rep.SiteSettings.SitemapNaming[1], "one file per locale and group"
+	naming, namingReason := rep.SiteSettings.SitemapNaming[1], l.T(msgLocaleConvNamingDefault)
 	switch naming {
 	case localeconv.NamingLegacy:
-		namingReason = "the conversion removed per-locale sitemap groups; keeps the previous file names"
+		namingReason = l.T(msgLocaleConvNamingLegacy)
 	case "":
 		// A report stored before the setting existed.
-		naming, namingReason = "not recorded", "this conversion ran before the setting existed"
+		naming, namingReason = l.T(msgLocaleConvNamingNotRecorded), l.T(msgLocaleConvNamingBefore)
 	}
-	groups := fmt.Sprintf("%d singletons, %d conflicts", rep.Groups.Singletons, len(rep.Groups.Conflicts))
+	groups := l.T(msgLocaleConvGroupsDetail, i18n.A("singletons", strconv.Itoa(rep.Groups.Singletons)), i18n.A("conflicts", strconv.Itoa(len(rep.Groups.Conflicts))))
 	return ui.DataTable{
-		Caption: "Checks",
-		Columns: []string{"Check", "Count", "Detail"},
+		Caption: l.T(msgLocaleConvChecks),
+		Columns: []string{l.T(msgLocaleConvColCheck), l.T(msgLocaleConvColCount), l.T(msgLocaleConvColDetail)},
+		L:       l,
 		Rows: []ui.DataRow{
-			{Label: "Path changes", Cells: []string{strconv.Itoa(rep.PathChanges.Count), sample(paths, rep.PathChanges.Count)}},
-			{Label: "Renamed collisions", Cells: []string{strconv.Itoa(len(rep.RenamedCollisions)), sample(renamed, len(rep.RenamedCollisions))}},
-			{Label: "Groups formed", Cells: []string{strconv.Itoa(rep.Groups.Formed), groups}},
-			{Label: "Overrides updated (sitemap group dropped)", Cells: []string{strconv.Itoa(len(rep.Overrides.SitemapGroupRemoved)), sample(overrides, len(overrides))}},
-			{Label: "Sitemap file names", Cells: []string{naming, namingReason}},
-			{Label: "Redirects under segments", Cells: []string{strconv.Itoa(rep.Redirects.Count), "for information; " + sample(redirects, rep.Redirects.Count)}},
-			{Label: "Unmatched values", Cells: []string{strconv.Itoa(len(rep.UnmatchedValues)), sample(unmatched, len(unmatched))}},
+			{Label: l.T(msgLocaleConvRowPathChanges), Cells: []string{strconv.Itoa(rep.PathChanges.Count), sample(paths, rep.PathChanges.Count)}},
+			{Label: l.T(msgLocaleConvRowRenamed), Cells: []string{strconv.Itoa(len(rep.RenamedCollisions)), sample(renamed, len(rep.RenamedCollisions))}},
+			{Label: l.T(msgLocaleConvRowGroups), Cells: []string{strconv.Itoa(rep.Groups.Formed), groups}},
+			{Label: l.T(msgLocaleConvRowOverrides), Cells: []string{strconv.Itoa(len(rep.Overrides.SitemapGroupRemoved)), sample(overrides, len(overrides))}},
+			{Label: l.T(msgLocaleConvRowNaming), Cells: []string{naming, namingReason}},
+			{Label: l.T(msgLocaleConvRowRedirects), Cells: []string{strconv.Itoa(rep.Redirects.Count), l.T(msgLocaleConvRedirectsDetail, i18n.A("sample", sample(redirects, rep.Redirects.Count)))}},
+			{Label: l.T(msgLocaleConvRowUnmatched), Cells: []string{strconv.Itoa(len(rep.UnmatchedValues)), sample(unmatched, len(unmatched))}},
 		},
 	}
 }
 
-func (a *Admin) convertHistory(items []localeconv.HistoryItem) []convertHistoryRow {
+func (a *Admin) convertHistory(l i18n.Localizer, items []localeconv.HistoryItem) []convertHistoryRow {
 	var rows []convertHistoryRow
 	for _, h := range items {
 		id := strconv.FormatInt(h.ID, 10)
 		row := convertHistoryRow{
-			Name:   "Conversion #" + id,
-			Detail: fmt.Sprintf("Applied %s by %s. %s, %d pages.", fmtDateTime(h.AppliedAt), h.AppliedBy, strings.Join(h.Locales, ", "), h.Rows),
-			Status: ui.Badge{Label: "Applied", Kind: "success"},
+			Name:   l.T(msgLocaleConvHistoryName, i18n.A("id", id)),
+			Detail: l.Plural(msgLocaleConvHistoryDetail, h.Rows, i18n.A("when", fmtDateTime(h.AppliedAt)), i18n.A("by", h.AppliedBy), i18n.A("tags", strings.Join(h.Locales, ", ")), i18n.A("n", strconv.Itoa(h.Rows))),
+			Status: ui.Badge{Label: l.T(msgLocaleConvBadgeApplied), Kind: "success"},
 		}
 		if h.Status == "reverted" {
-			row.Status = ui.Badge{Label: "Reverted"}
+			row.Status = ui.Badge{Label: l.T(msgLocaleConvBadgeReverted)}
 		} else {
 			row.RevertHref = a.convertURL("history", id, "revert")
 		}
@@ -509,30 +508,31 @@ func (a *Admin) convertHistory(items []localeconv.HistoryItem) []convertHistoryR
 // convertApplyDanger is the typed confirm of Apply; it re-posts the reviewed
 // plan and the report hashes.
 func (a *Admin) convertApplyDanger(r *http.Request, plan, sha, fp string) ui.DangerConfirm {
+	l := a.requestLocalizer(r)
 	return ui.DangerConfirm{
 		ID:     "dc-convert",
-		Title:  "Convert region pages to locales",
+		Title:  l.T(msgLocaleConvApplyTitle),
 		Phrase: convertApplyPhrase,
-		Prompt: "To convert, type " + convertApplyPhrase + " below.",
+		Prompt: l.T(msgLocaleConvApplyPrompt, i18n.A("phrase", convertApplyPhrase)),
 		Action: a.convertURL("apply"),
 		Back:   a.convertURL(),
-		Label:  "Convert now",
+		Label:  l.T(msgLocaleConvApplyLabel),
 		Tone:   "ink",
 		CSRF:   csrfToken(r.Context()),
 		Hidden: []ui.ConfirmHidden{{Name: "plan", Value: plan}, {Name: "plan_sha256", Value: sha}, {Name: "data_fingerprint", Value: fp}},
 		Body: []ui.DangerText{
-			{Parts: []ui.DangerPart{{Text: "This retags your pages, groups translations, moves region children to the top level and saves the Locales settings, all at once. Public addresses stay the same."}}},
-			{Parts: []ui.DangerPart{{Text: "Editors who save a page while it runs wait a few seconds. You can undo it from the history on the previous page. Servers running the old settings pick the change up within a minute."}}},
+			{Parts: []ui.DangerPart{{Text: l.T(msgLocaleConvApplyBodyWhat)}}},
+			{Parts: []ui.DangerPart{{Text: l.T(msgLocaleConvApplyBodyWait)}}},
 		},
 	}
 }
 
-func (a *Admin) renderConvertConfirm(w http.ResponseWriter, r *http.Request, status int, dc ui.DangerConfirm, issues []convertIssue, title, description string) {
-	v := a.NewView(w, r, title)
+func (a *Admin) renderConvertConfirm(w http.ResponseWriter, r *http.Request, status int, dc ui.DangerConfirm, issues []convertIssue, titleID, descriptionID string) {
+	v := a.newViewT(w, r, titleID)
 	v.Section, v.Tab = "general", "general"
 	v.Width = "compact"
-	v.Crumbs = a.areaCrumbs("general", Crumb{Label: "Convert regions", Href: a.convertURL()}, Crumb{Label: "Confirm"})
-	v.Data = convertConfirmData{Description: description, Danger: dc, Issues: issues}
+	v.Crumbs = a.areaCrumbs("general", Crumb{Label: v.T(msgLocaleConvCrumb), Href: a.convertURL()}, Crumb{Label: v.T(msgCommonConfirm)})
+	v.Data = convertConfirmData{Description: v.T(descriptionID), Danger: dc, Issues: issues}
 	a.Render(w, r, status, "settings/locale-convert-confirm", v)
 }
 
@@ -543,11 +543,11 @@ func (a *Admin) handleConvertApplyConfirm(w http.ResponseWriter, r *http.Request
 	sha := r.URL.Query().Get("plan")
 	plan, fp, ok := a.convertReviews.get(sha)
 	if !ok || fp == "" {
-		a.SetFlash(w, r, "warning", "That dry run is no longer available. Run it again.")
+		a.flashT(w, r, "warning", msgLocaleConvDryRunGone)
 		http.Redirect(w, r, a.convertURL(), http.StatusSeeOther)
 		return
 	}
-	a.renderConvertConfirm(w, r, http.StatusOK, a.convertApplyDanger(r, plan, sha, fp), nil, "Convert region pages", convertApplyDescription)
+	a.renderConvertConfirm(w, r, http.StatusOK, a.convertApplyDanger(r, plan, sha, fp), nil, msgLocaleConvTitle, msgLocaleConvApplyDesc)
 }
 
 func (a *Admin) handleConvertApply(w http.ResponseWriter, r *http.Request) {
@@ -555,27 +555,27 @@ func (a *Admin) handleConvertApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := parseConvertForm(r); err != nil {
-		a.convertFormError(w, r, err, "The plan is larger than 1 MiB.")
+		a.convertFormError(w, r, err, msgLocaleConvPlanTooLarge)
 		return
 	}
 	text, sha, fp := r.PostFormValue("plan"), r.PostFormValue("plan_sha256"), r.PostFormValue("data_fingerprint")
 	if len(text) > convertMaxPlan {
-		a.Error(w, r, http.StatusRequestEntityTooLarge, "Too large", "The plan is larger than 1 MiB.")
+		a.errorT(w, r, http.StatusRequestEntityTooLarge, msgLocaleConvTooLarge, msgLocaleConvPlanTooLarge)
 		return
 	}
 	dc := a.convertApplyDanger(r, text, sha, fp)
 	dc, ok := CheckDangerPhrase(r, dc)
 	if !ok {
-		a.renderConvertConfirm(w, r, http.StatusUnprocessableEntity, dc, nil, "Convert region pages", convertApplyDescription)
+		a.renderConvertConfirm(w, r, http.StatusUnprocessableEntity, dc, nil, msgLocaleConvTitle, msgLocaleConvApplyDesc)
 		return
 	}
 	plan, err := localeconv.ParsePlan(strings.NewReader(text))
 	if err != nil {
-		a.renderConvert(w, r, http.StatusUnprocessableEntity, convertData{Plan: text, PlanError: "The plan could not be read. Run the dry run again"})
+		a.renderConvert(w, r, http.StatusUnprocessableEntity, convertData{Plan: text, PlanError: a.T(r, msgLocaleConvErrPlanUnreadable)})
 		return
 	}
 	if fp == "" || localeconv.PlanSHA256(plan) != sha {
-		a.renderConvert(w, r, http.StatusUnprocessableEntity, convertData{Plan: text, PlanError: "This plan is not the one that was reviewed. Run the dry run again"})
+		a.renderConvert(w, r, http.StatusUnprocessableEntity, convertData{Plan: text, PlanError: a.T(r, msgLocaleConvErrPlanNotReviewed)})
 		return
 	}
 	rec, rep, err := a.deps.LocaleConvert.Apply(r.Context(), plan, localeconv.ApplyOpts{By: userLabel(userFrom(r.Context())), Fingerprint: fp})
@@ -598,9 +598,10 @@ func (a *Admin) handleConvertApply(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
-	msg := fmt.Sprintf("Converted %d pages to locales.", rec.Rows)
+	l := a.requestLocalizer(r)
+	msg := l.Plural(msgLocaleConvConverted, rec.Rows, i18n.A("n", strconv.Itoa(rec.Rows)))
 	if rep != nil && len(rep.Warnings) > 0 {
-		msg += fmt.Sprintf(" %d warnings, see the report.", len(rep.Warnings))
+		msg += " " + l.Plural(msgLocaleConvConvertedWarnings, len(rep.Warnings), i18n.A("n", strconv.Itoa(len(rep.Warnings))))
 	}
 	a.SetFlash(w, r, "success", msg)
 	http.Redirect(w, r, a.convertURL(), http.StatusSeeOther)
@@ -609,24 +610,25 @@ func (a *Admin) handleConvertApply(w http.ResponseWriter, r *http.Request) {
 // convertRevertDanger is the typed confirm of Revert. force carries the
 // owner's choice to revert past refusals.
 func (a *Admin) convertRevertDanger(r *http.Request, id int64, force bool) ui.DangerConfirm {
+	l := a.requestLocalizer(r)
 	n := strconv.FormatInt(id, 10)
 	dc := ui.DangerConfirm{
 		ID:     "dc-convert-revert",
-		Title:  "Revert conversion #" + n,
+		Title:  l.T(msgLocaleConvRevertTitle, i18n.A("id", n)),
 		Phrase: convertRevertPhrase,
-		Prompt: "To revert, type " + convertRevertPhrase + " below.",
+		Prompt: l.T(msgLocaleConvRevertPrompt, i18n.A("phrase", convertRevertPhrase)),
 		Action: a.convertURL("history", n, "revert"),
 		Back:   a.convertURL(),
-		Label:  "Revert conversion",
+		Label:  l.T(msgLocaleConvRevertConversion),
 		CSRF:   csrfToken(r.Context()),
 		Body: []ui.DangerText{
-			{Parts: []ui.DangerPart{{Text: "This puts back the locales, groups, parents, slugs and Locales settings the conversion recorded."}}},
+			{Parts: []ui.DangerPart{{Text: l.T(msgLocaleConvRevertBody)}}},
 		},
 	}
 	if force {
-		dc.Label = "Revert anyway"
+		dc.Label = l.T(msgLocaleConvRevertAnyway)
 		dc.Hidden = []ui.ConfirmHidden{{Name: "force", Value: "1"}}
-		dc.Body = append(dc.Body, ui.DangerText{Parts: []ui.DangerPart{{Text: "Pages changed since the conversion keep your later edits wherever they can; the ones listed above are overwritten.", Strong: true}}})
+		dc.Body = append(dc.Body, ui.DangerText{Parts: []ui.DangerPart{{Text: l.T(msgLocaleConvRevertForceBody), Strong: true}}})
 	}
 	return dc
 }
@@ -642,10 +644,10 @@ func (a *Admin) handleConvertRevertConfirm(w http.ResponseWriter, r *http.Reques
 	}
 	id, ok := convertID(r)
 	if !ok {
-		a.Error(w, r, http.StatusNotFound, "Not found", "There is no such conversion.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLocaleConvNoSuch)
 		return
 	}
-	a.renderConvertConfirm(w, r, http.StatusOK, a.convertRevertDanger(r, id, false), nil, "Revert conversion", convertRevertDescription)
+	a.renderConvertConfirm(w, r, http.StatusOK, a.convertRevertDanger(r, id, false), nil, msgLocaleConvRevertConversion, msgLocaleConvRevertDesc)
 }
 
 func (a *Admin) handleConvertRevert(w http.ResponseWriter, r *http.Request) {
@@ -654,17 +656,17 @@ func (a *Admin) handleConvertRevert(w http.ResponseWriter, r *http.Request) {
 	}
 	id, ok := convertID(r)
 	if !ok {
-		a.Error(w, r, http.StatusNotFound, "Not found", "There is no such conversion.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLocaleConvNoSuch)
 		return
 	}
 	if err := parseConvertForm(r); err != nil {
-		a.convertFormError(w, r, err, "The request is larger than 1 MiB.")
+		a.convertFormError(w, r, err, msgLocaleConvRequestTooLarge)
 		return
 	}
 	force := r.PostFormValue("force") == "1"
 	dc, ok := CheckDangerPhrase(r, a.convertRevertDanger(r, id, force))
 	if !ok {
-		a.renderConvertConfirm(w, r, http.StatusUnprocessableEntity, dc, nil, "Revert conversion", convertRevertDescription)
+		a.renderConvertConfirm(w, r, http.StatusUnprocessableEntity, dc, nil, msgLocaleConvRevertConversion, msgLocaleConvRevertDesc)
 		return
 	}
 	res, err := a.deps.LocaleConvert.Revert(r.Context(), id, force, userLabel(userFrom(r.Context())))
@@ -678,7 +680,7 @@ func (a *Admin) handleConvertRevert(w http.ResponseWriter, r *http.Request) {
 				canForce = false
 			}
 		}
-		a.renderConvertConfirm(w, r, http.StatusConflict, a.convertRevertDanger(r, id, canForce), convertIssues(be.Issues), "Revert conversion", convertRevertDescription)
+		a.renderConvertConfirm(w, r, http.StatusConflict, a.convertRevertDanger(r, id, canForce), convertIssues(be.Issues), msgLocaleConvRevertConversion, msgLocaleConvRevertDesc)
 		return
 	}
 	if err != nil {
@@ -689,9 +691,10 @@ func (a *Admin) handleConvertRevert(w http.ResponseWriter, r *http.Request) {
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
-	msg := fmt.Sprintf("Reverted conversion #%d: %d pages restored.", id, res.Restored)
+	l := a.requestLocalizer(r)
+	msg := l.Plural(msgLocaleConvReverted, res.Restored, i18n.A("id", strconv.FormatInt(id, 10)), i18n.A("n", strconv.Itoa(res.Restored)))
 	if res.Stranded > 0 {
-		msg += fmt.Sprintf(" %d pages made since then keep their locale.", res.Stranded)
+		msg += " " + l.Plural(msgLocaleConvStranded, res.Stranded, i18n.A("n", strconv.Itoa(res.Stranded)))
 	}
 	a.SetFlash(w, r, "success", msg)
 	http.Redirect(w, r, a.convertURL(), http.StatusSeeOther)

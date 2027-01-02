@@ -17143,6 +17143,457 @@
       "text": "Internal linking is not available on this server."
     },
     {
+      "id": "admin.localeconv.and_more",
+      "text": "{items}, and more"
+    },
+    {
+      "id": "admin.localeconv.apply_body_wait",
+      "text": "Editors who save a page while it runs wait a few seconds. You can undo it from the history on the previous page. Servers running the old settings pick the change up within a minute."
+    },
+    {
+      "id": "admin.localeconv.apply_body_what",
+      "text": "This retags your pages, groups translations, moves region children to the top level and saves the Locales settings, all at once. Public addresses stay the same."
+    },
+    {
+      "id": "admin.localeconv.apply_desc",
+      "text": "Confirm this change to your region pages. You can revert it afterwards."
+    },
+    {
+      "id": "admin.localeconv.apply_label",
+      "text": "Convert now"
+    },
+    {
+      "id": "admin.localeconv.apply_prompt",
+      "text": "To convert, type {phrase} below."
+    },
+    {
+      "id": "admin.localeconv.apply_title",
+      "text": "Convert region pages to locales"
+    },
+    {
+      "id": "admin.localeconv.back",
+      "text": "Back to Locales"
+    },
+    {
+      "id": "admin.localeconv.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.localeconv.badge_applied",
+      "text": "Applied"
+    },
+    {
+      "id": "admin.localeconv.badge_reverted",
+      "text": "Reverted"
+    },
+    {
+      "id": "admin.localeconv.body_too_large",
+      "text": "The plan is larger than 1 MiB. Split it into smaller plans."
+    },
+    {
+      "id": "admin.localeconv.cannot_apply",
+      "text": "This cannot be applied yet"
+    },
+    {
+      "id": "admin.localeconv.check_these",
+      "text": "Check these"
+    },
+    {
+      "id": "admin.localeconv.checks",
+      "text": "Checks"
+    },
+    {
+      "id": "admin.localeconv.col_check",
+      "text": "Check"
+    },
+    {
+      "id": "admin.localeconv.col_count",
+      "text": "Count"
+    },
+    {
+      "id": "admin.localeconv.col_detail",
+      "text": "Detail"
+    },
+    {
+      "id": "admin.localeconv.col_home",
+      "text": "Home found"
+    },
+    {
+      "id": "admin.localeconv.col_locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.localeconv.col_total",
+      "text": "Total"
+    },
+    {
+      "id": "admin.localeconv.converted",
+      "text": "Converted {n} pages to locales.",
+      "plural": {
+        "one": "Converted {n} pages to locales."
+      }
+    },
+    {
+      "id": "admin.localeconv.converted_warnings",
+      "text": "{n} warnings, see the report.",
+      "plural": {
+        "one": "{n} warnings, see the report."
+      }
+    },
+    {
+      "id": "admin.localeconv.crumb",
+      "text": "Convert regions"
+    },
+    {
+      "id": "admin.localeconv.dry_run",
+      "text": "Dry run"
+    },
+    {
+      "id": "admin.localeconv.dry_run_gone",
+      "text": "That dry run is no longer available. Run it again."
+    },
+    {
+      "id": "admin.localeconv.empty_body",
+      "text": "A conversion you apply shows up here, and can be reverted."
+    },
+    {
+      "id": "admin.localeconv.empty_title",
+      "text": "No conversions yet"
+    },
+    {
+      "id": "admin.localeconv.err_no_fingerprint",
+      "text": "The report has no data fingerprint, so the apply cannot be tied to it. Run the dry run again"
+    },
+    {
+      "id": "admin.localeconv.err_plan_empty",
+      "text": "Paste a plan, or use Suggest to start from your pages"
+    },
+    {
+      "id": "admin.localeconv.err_plan_not_reviewed",
+      "text": "This plan is not the one that was reviewed. Run the dry run again"
+    },
+    {
+      "id": "admin.localeconv.err_plan_too_large",
+      "text": "The plan is larger than 1 MiB"
+    },
+    {
+      "id": "admin.localeconv.err_plan_unreadable",
+      "text": "The plan could not be read. Run the dry run again"
+    },
+    {
+      "id": "admin.localeconv.err_request_unreadable",
+      "text": "The request could not be read"
+    },
+    {
+      "id": "admin.localeconv.groups_detail",
+      "text": "{singletons} singletons, {conflicts} conflicts"
+    },
+    {
+      "id": "admin.localeconv.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.localeconv.history_desc",
+      "text": "Conversions applied to this site. A conversion can be reverted until something else changes the same pages."
+    },
+    {
+      "id": "admin.localeconv.history_detail",
+      "text": "Applied {when} by {by}. {tags}, {n} pages.",
+      "plural": {
+        "one": "Applied {when} by {by}. {tags}, {n} pages."
+      }
+    },
+    {
+      "id": "admin.localeconv.history_load_fail",
+      "text": "The conversion history could not be loaded."
+    },
+    {
+      "id": "admin.localeconv.history_name",
+      "text": "Conversion #{id}"
+    },
+    {
+      "id": "admin.localeconv.locales_caption",
+      "text": "Pages by locale and type"
+    },
+    {
+      "id": "admin.localeconv.naming_before",
+      "text": "this conversion ran before the setting existed"
+    },
+    {
+      "id": "admin.localeconv.naming_default",
+      "text": "one file per locale and group"
+    },
+    {
+      "id": "admin.localeconv.naming_legacy",
+      "text": "the conversion removed per-locale sitemap groups; keeps the previous file names"
+    },
+    {
+      "id": "admin.localeconv.naming_not_recorded",
+      "text": "not recorded"
+    },
+    {
+      "id": "admin.localeconv.no_region_pages",
+      "text": "This site has no region pages to convert."
+    },
+    {
+      "id": "admin.localeconv.no_such",
+      "text": "There is no such conversion."
+    },
+    {
+      "id": "admin.localeconv.none",
+      "text": "none"
+    },
+    {
+      "id": "admin.localeconv.not_ok_to_apply",
+      "text": "Not OK to apply"
+    },
+    {
+      "id": "admin.localeconv.ok_to_apply",
+      "text": "OK to apply"
+    },
+    {
+      "id": "admin.localeconv.page_desc",
+      "text": "Move region pages into real locales. Review a dry run before anything changes."
+    },
+    {
+      "id": "admin.localeconv.path_to",
+      "text": "{old} to {new}"
+    },
+    {
+      "id": "admin.localeconv.plan",
+      "text": "Plan"
+    },
+    {
+      "id": "admin.localeconv.plan_help",
+      "text": "Up to 1 MiB. Leave it empty and press Suggest to start from your pages."
+    },
+    {
+      "id": "admin.localeconv.plan_json",
+      "text": "Plan (JSON)"
+    },
+    {
+      "id": "admin.localeconv.plan_too_large",
+      "text": "The plan is larger than 1 MiB."
+    },
+    {
+      "id": "admin.localeconv.redirects_detail",
+      "text": "for information; {sample}"
+    },
+    {
+      "id": "admin.localeconv.refused",
+      "text": "This was refused"
+    },
+    {
+      "id": "admin.localeconv.renamed_item",
+      "text": "{schema}: {old} to {new}"
+    },
+    {
+      "id": "admin.localeconv.report_fail",
+      "text": "The report could not be shown."
+    },
+    {
+      "id": "admin.localeconv.request_too_large",
+      "text": "The request is larger than 1 MiB."
+    },
+    {
+      "id": "admin.localeconv.request_unreadable",
+      "text": "The request could not be read."
+    },
+    {
+      "id": "admin.localeconv.revert",
+      "text": "Revert"
+    },
+    {
+      "id": "admin.localeconv.revert_anyway",
+      "text": "Revert anyway"
+    },
+    {
+      "id": "admin.localeconv.revert_body",
+      "text": "This puts back the locales, groups, parents, slugs and Locales settings the conversion recorded."
+    },
+    {
+      "id": "admin.localeconv.revert_conversion",
+      "text": "Revert conversion"
+    },
+    {
+      "id": "admin.localeconv.revert_desc",
+      "text": "Confirm that you want to undo this conversion."
+    },
+    {
+      "id": "admin.localeconv.revert_force_body",
+      "text": "Pages changed since the conversion keep your later edits wherever they can; the ones listed above are overwritten."
+    },
+    {
+      "id": "admin.localeconv.revert_prompt",
+      "text": "To revert, type {phrase} below."
+    },
+    {
+      "id": "admin.localeconv.revert_title",
+      "text": "Revert conversion #{id}"
+    },
+    {
+      "id": "admin.localeconv.reverted",
+      "text": "Reverted conversion #{id}: {n} pages restored.",
+      "plural": {
+        "one": "Reverted conversion #{id}: {n} pages restored."
+      }
+    },
+    {
+      "id": "admin.localeconv.review_apply",
+      "text": "Review and apply"
+    },
+    {
+      "id": "admin.localeconv.row_groups",
+      "text": "Groups formed"
+    },
+    {
+      "id": "admin.localeconv.row_naming",
+      "text": "Sitemap file names"
+    },
+    {
+      "id": "admin.localeconv.row_overrides",
+      "text": "Overrides updated (sitemap group dropped)"
+    },
+    {
+      "id": "admin.localeconv.row_path_changes",
+      "text": "Path changes"
+    },
+    {
+      "id": "admin.localeconv.row_redirects",
+      "text": "Redirects under segments"
+    },
+    {
+      "id": "admin.localeconv.row_renamed",
+      "text": "Renamed collisions"
+    },
+    {
+      "id": "admin.localeconv.row_unmatched",
+      "text": "Unmatched values"
+    },
+    {
+      "id": "admin.localeconv.run_fail",
+      "text": "The conversion could not run. Nothing changed."
+    },
+    {
+      "id": "admin.localeconv.shared_row",
+      "text": "shared (und)"
+    },
+    {
+      "id": "admin.localeconv.step_apply",
+      "text": "Step 3: Apply"
+    },
+    {
+      "id": "admin.localeconv.step_apply_desc",
+      "text": "You confirm with your password and by typing a word. The conversion is recorded and can be reverted."
+    },
+    {
+      "id": "admin.localeconv.step_plan",
+      "text": "Step 1: Plan"
+    },
+    {
+      "id": "admin.localeconv.step_plan_desc",
+      "text": "Turn the region pages of your site into locales. Suggest reads your pages and writes a plan you can edit, then the dry run shows what would change. Nothing is saved until step 3."
+    },
+    {
+      "id": "admin.localeconv.step_report",
+      "text": "Step 2: Report"
+    },
+    {
+      "id": "admin.localeconv.step_report_desc",
+      "text": "What the conversion would do to your site."
+    },
+    {
+      "id": "admin.localeconv.stranded",
+      "text": "{n} pages made since then keep their locale.",
+      "plural": {
+        "one": "{n} pages made since then keep their locale."
+      }
+    },
+    {
+      "id": "admin.localeconv.suggest",
+      "text": "Suggest"
+    },
+    {
+      "id": "admin.localeconv.suggest_fail",
+      "text": "The suggestion could not be shown."
+    },
+    {
+      "id": "admin.localeconv.title",
+      "text": "Convert region pages"
+    },
+    {
+      "id": "admin.localeconv.too_large",
+      "text": "Too large"
+    },
+    {
+      "id": "admin.localeconv.unavailable",
+      "text": "Converting region pages is not available on this server."
+    },
+    {
+      "id": "admin.localeconv.with_id",
+      "text": "{text} (id {id})"
+    },
+    {
+      "id": "admin.locales.add_submit",
+      "text": "Add locale"
+    },
+    {
+      "id": "admin.locales.add_title",
+      "text": "Add a locale"
+    },
+    {
+      "id": "admin.locales.name",
+      "text": "Display name"
+    },
+    {
+      "id": "admin.locales.name_help",
+      "text": "Shown in the admin. Themes can use it later."
+    },
+    {
+      "id": "admin.locales.new_desc",
+      "text": "Nothing is public until you switch it on."
+    },
+    {
+      "id": "admin.locales.public",
+      "text": "Public"
+    },
+    {
+      "id": "admin.locales.public_help",
+      "text": "Off: the address answers not found and the locale is left out of sitemaps and hreflang links until you are ready."
+    },
+    {
+      "id": "admin.locales.segment",
+      "text": "Address prefix"
+    },
+    {
+      "id": "admin.locales.segment_help",
+      "text": "Lowercase letters, digits and hyphens, like fr. Empty uses the full code, like fr-ca for fr-CA."
+    },
+    {
+      "id": "admin.locales.start",
+      "text": "Start with"
+    },
+    {
+      "id": "admin.locales.start_copies",
+      "text": "Draft copies of the home page and header menu pages"
+    },
+    {
+      "id": "admin.locales.start_help",
+      "text": "Draft copies of your home page and the pages in your header menu are made in the new language. Nothing is published."
+    },
+    {
+      "id": "admin.locales.start_none",
+      "text": "Nothing"
+    },
+    {
+      "id": "admin.locales.tag",
+      "text": "Language and region"
+    },
+    {
+      "id": "admin.locales.tag_help",
+      "text": "A language code like fr covers every region. Add a region, like fr-CA, for one country. Pick a suggestion or type your own."
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },

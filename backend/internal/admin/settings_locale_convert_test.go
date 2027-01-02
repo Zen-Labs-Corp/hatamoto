@@ -674,7 +674,7 @@ func convertH1(body string) string {
 // recorded, not as a blank value with a group reason.
 func TestConvertChecks_NamingNotRecorded(t *testing.T) {
 	t.Parallel()
-	table := convertChecks(&localeconv.Report{})
+	table := convertChecks(adminEnglish(), &localeconv.Report{})
 	for _, row := range table.Rows {
 		if row.Label != "Sitemap file names" {
 			continue

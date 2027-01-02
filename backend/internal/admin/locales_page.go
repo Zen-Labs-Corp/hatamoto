@@ -253,7 +253,7 @@ func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, statu
 func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm, languageInvalid bool) {
 	d := localesData{
 		Table:       a.localesTable(r, cfg),
-		Form:        a.newLocaleForm(r.Context(), false),
+		Form:        a.newLocaleForm(r, false),
 		Actions:     []ui.Button{{Label: "Add locale", Variant: "primary", Icon: "plus", Href: a.url("settings", "locales", "new"), Attrs: map[string]string{"data-hm-open": "add-locale"}}},
 		ShowConvert: a.convertCandidates(r, cfg),
 		ConvertHref: a.convertURL(),
@@ -269,21 +269,22 @@ func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int
 	a.Render(w, r, status, "settings/locales", v)
 }
 
-func (a *Admin) newLocaleForm(ctx context.Context, public bool) localeForm {
-	return localeForm{Public: public, Start: "none", HasContent: a.hasEntities(ctx), Action: a.url("settings", "locales", "add"), Catalog: commonLocales(), Title: "Add a locale", Submit: "Add locale"}
+func (a *Admin) newLocaleForm(r *http.Request, public bool) localeForm {
+	l := a.requestLocalizer(r)
+	return localeForm{Public: public, Start: "none", HasContent: a.hasEntities(r.Context()), Action: a.url("settings", "locales", "add"), Catalog: commonLocales(), Title: l.T(msgLocalesAddTitle), Submit: l.T(msgLocalesAddSubmit)}
 }
 
 // handleLocaleNew is the page behind the header's Add locale link: what a
 // browser without JavaScript sees instead of the dialog.
 func (a *Admin) handleLocaleNew(w http.ResponseWriter, r *http.Request) {
-	a.renderLocaleNew(w, r, http.StatusOK, a.newLocaleForm(r.Context(), false))
+	a.renderLocaleNew(w, r, http.StatusOK, a.newLocaleForm(r, false))
 }
 
 func (a *Admin) renderLocaleNew(w http.ResponseWriter, r *http.Request, status int, f localeForm) {
-	v := a.NewView(w, r, "Add a locale")
+	v := a.newViewT(w, r, msgLocalesAddTitle)
 	v.Width = "narrow"
 	v.Section, v.Tab = "locales", "locales"
-	v.Crumbs = a.areaCrumbs("locales", Crumb{Label: "Add a locale"})
+	v.Crumbs = a.areaCrumbs("locales", Crumb{Label: v.T(msgLocalesAddTitle)})
 	v.Data = f
 	a.Render(w, r, status, "settings/locale-new", v)
 }
@@ -323,7 +324,7 @@ func (a *Admin) handleLocaleAdd(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
-	f := a.newLocaleForm(r.Context(), r.PostFormValue("public") == "true")
+	f := a.newLocaleForm(r, r.PostFormValue("public") == "true")
 	f.Start = r.PostFormValue("start")
 	f.Tag, f.Segment, f.Name = strings.TrimSpace(r.PostFormValue("tag")), strings.TrimSpace(r.PostFormValue("segment")), strings.TrimSpace(r.PostFormValue("name"))
 	fail := func(errs map[string]string) {
