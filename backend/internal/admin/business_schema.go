@@ -20,11 +20,22 @@ import (
 )
 
 // businessEnumLabels labels the options of the business selects in l's language;
-// business types keep bizprofile.TypeLabel.
+// business types by businessTypeIDs (a code without a row keeps bizprofile.TypeLabel),
+// yes/no and ratings/reviews by their words.
 func businessEnumLabels(l i18n.Localizer) map[string]func(string) string {
 	words := map[string]string{"yes": l.T(msgBizOptionYes), "no": l.T(msgBizOptionNo), "ratings": l.T(msgBizOptionRatings), "reviews": l.T(msgBizOptionReviews)}
 	word := func(v string) string { return words[v] }
-	m := map[string]func(string) string{"business_type": bizprofile.TypeLabel, "rating.count_type": word}
+	types := make(map[string]string, len(businessTypeIDs))
+	for v, id := range businessTypeIDs {
+		types[v] = l.T(id)
+	}
+	typeWord := func(v string) string {
+		if s, ok := types[v]; ok {
+			return s
+		}
+		return bizprofile.TypeLabel(v)
+	}
+	m := map[string]func(string) string{"business_type": typeWord, "rating.count_type": word}
 	for _, p := range triPaths {
 		m[strings.Join(p, ".")] = word
 	}
