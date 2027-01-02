@@ -8068,8 +8068,20 @@
       "text": "Keep the original addresses"
     },
     {
+      "id": "admin.import.platform_audio_legend",
+      "text": "Audio files"
+    },
+    {
       "id": "admin.import.platform_audio_title",
       "text": "Audio kept at its address"
+    },
+    {
+      "id": "admin.import.platform_author_help",
+      "text": "The file names no author for its posts. The person you pick is credited on all of them."
+    },
+    {
+      "id": "admin.import.platform_author_label",
+      "text": "Author for every post"
     },
     {
       "id": "admin.import.platform_check_not_run",
@@ -8092,8 +8104,20 @@
       "text": "Choose a content type from the list."
     },
     {
+      "id": "admin.import.platform_col_feed_field",
+      "text": "Feed field"
+    },
+    {
+      "id": "admin.import.platform_col_goes_into",
+      "text": "Goes into"
+    },
+    {
       "id": "admin.import.platform_col_original",
       "text": "Original address"
+    },
+    {
+      "id": "admin.import.platform_counts_title",
+      "text": "What is in the file"
     },
     {
       "id": "admin.import.platform_crumb",
@@ -8102,6 +8126,14 @@
     {
       "id": "admin.import.platform_download_report",
       "text": "Download report"
+    },
+    {
+      "id": "admin.import.platform_drafts_help",
+      "text": "Drafts stay drafts. Switch this off to leave them behind."
+    },
+    {
+      "id": "admin.import.platform_drafts_label",
+      "text": "Import drafts"
     },
     {
       "id": "admin.import.platform_export_card",
@@ -8122,6 +8154,14 @@
     {
       "id": "admin.import.platform_feed_fetch_fail",
       "text": "The feed could not be fetched."
+    },
+    {
+      "id": "admin.import.platform_feed_fields_caption",
+      "text": "Feed fields and the attribute each goes into"
+    },
+    {
+      "id": "admin.import.platform_feed_fields_label",
+      "text": "Feed fields"
     },
     {
       "id": "admin.import.platform_feed_help",
@@ -8152,6 +8192,14 @@
       "plural": {
         "one": "Feed: {title}, {n} item, {audio} with audio"
       }
+    },
+    {
+      "id": "admin.import.platform_feed_target_desc",
+      "text": "Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report."
+    },
+    {
+      "id": "admin.import.platform_feed_target_title",
+      "text": "Import into"
     },
     {
       "id": "admin.import.platform_feed_too_large",
@@ -8222,8 +8270,16 @@
       "text": "Do not import"
     },
     {
+      "id": "admin.import.platform_no_types",
+      "text": "There is no content type to import into, or the list could not be loaded. Create a content type, then reload this page."
+    },
+    {
       "id": "admin.import.platform_not_both",
       "text": "Give a file or a feed address, not both."
+    },
+    {
+      "id": "admin.import.platform_nothing_written",
+      "text": "Nothing has been written yet."
     },
     {
       "id": "admin.import.platform_phase_authors",
@@ -8407,6 +8463,10 @@
       "text": "Scanning the file"
     },
     {
+      "id": "admin.import.platform_show_fields",
+      "text": "Show the fields of this type"
+    },
+    {
       "id": "admin.import.platform_source_desc",
       "text": "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report."
     },
@@ -8489,6 +8549,10 @@
     {
       "id": "admin.import.platform_url_check",
       "text": "URL check"
+    },
+    {
+      "id": "admin.import.platform_use_another",
+      "text": "Use another file"
     },
     {
       "id": "admin.import.platform_your_export",
