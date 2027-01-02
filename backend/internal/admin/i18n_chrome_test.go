@@ -8,13 +8,14 @@ import (
 )
 
 func TestChromeFollowsAdminLanguage(t *testing.T) {
-	body := pseudoRig(t).do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String()
+	g := pseudoRig(t)
+	body := g.do("GET", "/admin/settings/general", "owner-token", nil, nil).Body.String()
 	for _, en := range []string{"Skip to content", "Home", "Sign out", "Switch theme", "Are you sure?", "Stand close. Serve well."} {
 		if !strings.Contains(body, i18ntest.Pseudo(en)) {
 			t.Errorf("missing pseudo %q", en)
 		}
 	}
-	if !strings.Contains(body, "General") {
+	if page := g.do("GET", "/admin/theme/additional-css", "owner-token", nil, nil).Body.String(); !strings.Contains(page, `id="additional-css-card-title">Additional CSS</h2>`) {
 		t.Error("an unconverted page string should still read English")
 	}
 }

@@ -307,7 +307,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1163,
+      "total": 1128,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -336,7 +336,7 @@
         "fonts-google.html": 10,
         "fonts-upload.html": 10,
         "fonts.html": 2,
-        "general.html": 36,
+        "general.html": 1,
         "hosting.html": 79,
         "jobs.html": 4,
         "kits.html": 16,

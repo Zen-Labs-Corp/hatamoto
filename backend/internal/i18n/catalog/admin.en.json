@@ -6118,6 +6118,162 @@
       "text": "Urgent"
     },
     {
+      "id": "admin.general.branch_read_fail",
+      "text": "Failed to read the branch settings."
+    },
+    {
+      "id": "admin.general.custom_domain",
+      "text": "Custom domain"
+    },
+    {
+      "id": "admin.general.custom_domain_help",
+      "text": "A note for yourself, like www.example.com. It does not connect a domain: point DNS at the server and set the Site address above."
+    },
+    {
+      "id": "admin.general.email_desc",
+      "text": "Password resets, invitations and form notifications."
+    },
+    {
+      "id": "admin.general.favicon",
+      "text": "Favicon"
+    },
+    {
+      "id": "admin.general.favicon_help",
+      "text": "The small icon in browser tabs and bookmarks. Use a square PNG, SVG or ICO, ideally 512 by 512 pixels. Empty uses the theme's icon."
+    },
+    {
+      "id": "admin.general.homepage",
+      "text": "Homepage"
+    },
+    {
+      "id": "admin.general.homepage_desc",
+      "text": "Choose which page is shown at the root of your site."
+    },
+    {
+      "id": "admin.general.ident_note",
+      "text": "The name, address and language of your site. Brand colours live in Theme › {link}."
+    },
+    {
+      "id": "admin.general.identity",
+      "text": "Identity"
+    },
+    {
+      "id": "admin.general.language",
+      "text": "Language"
+    },
+    {
+      "id": "admin.general.legacy_wp",
+      "text": "Forward old WordPress addresses"
+    },
+    {
+      "id": "admin.general.legacy_wp_help",
+      "text": "For a site moved from WordPress. Old feeds, page numbers and dated addresses (/feed/, /page/2/, /2025/03/a-post/) answer with a 301 to the matching page here. Leave it off on a site that never ran WordPress."
+    },
+    {
+      "id": "admin.general.load_fail",
+      "text": "The settings could not be loaded."
+    },
+    {
+      "id": "admin.general.logo",
+      "text": "Logo"
+    },
+    {
+      "id": "admin.general.logo_help",
+      "text": "Shown in the site header and in search results. Choose an image from the media library, or enter a web address."
+    },
+    {
+      "id": "admin.general.mail_off",
+      "text": "Email is not set up"
+    },
+    {
+      "id": "admin.general.mail_off_note",
+      "text": "Without email, password resets use the command line and invitations show you a link to send yourself."
+    },
+    {
+      "id": "admin.general.mail_on",
+      "text": "Email is set up"
+    },
+    {
+      "id": "admin.general.manage_email",
+      "text": "Manage email"
+    },
+    {
+      "id": "admin.general.notify_help",
+      "text": "Where form messages and alerts go."
+    },
+    {
+      "id": "admin.general.notify_label",
+      "text": "Notification email"
+    },
+    {
+      "id": "admin.general.on_this_page",
+      "text": "On this page"
+    },
+    {
+      "id": "admin.general.save_homepage",
+      "text": "Save homepage"
+    },
+    {
+      "id": "admin.general.save_identity",
+      "text": "Save identity"
+    },
+    {
+      "id": "admin.general.save_notify",
+      "text": "Save notification email"
+    },
+    {
+      "id": "admin.general.save_urls",
+      "text": "Save URLs"
+    },
+    {
+      "id": "admin.general.site_address",
+      "text": "Site address"
+    },
+    {
+      "id": "admin.general.site_address_help",
+      "text": "The public address, like https://example.com. Used in links, emails, the sitemap and what search engines are told. Change it when you move to your real domain."
+    },
+    {
+      "id": "admin.general.site_load_fail",
+      "text": "Failed to load the site settings."
+    },
+    {
+      "id": "admin.general.site_name",
+      "text": "Site name"
+    },
+    {
+      "id": "admin.general.status",
+      "text": "Status"
+    },
+    {
+      "id": "admin.general.tagline",
+      "text": "Tagline"
+    },
+    {
+      "id": "admin.general.timezone",
+      "text": "Time zone"
+    },
+    {
+      "id": "admin.general.trailing_slash",
+      "text": "Trailing slash"
+    },
+    {
+      "id": "admin.general.url_pinned",
+      "text": "Set by the server environment (PUBLIC_BASE_URL: {address})."
+    },
+    {
+      "id": "admin.general.url_pinned_kept",
+      "text": "Your saved address is kept but not used."
+    },
+    {
+      "id": "admin.general.urls_desc",
+      "text": "Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it."
+    },
+    {
+      "id": "admin.general.urls_title",
+      "text": "URLs"
+    },
+    {
       "id": "admin.health.delivery_off",
       "text": "Delivery is off"
     },

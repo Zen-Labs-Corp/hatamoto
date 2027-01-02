@@ -10,6 +10,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/changeset"
+	"hatamoto.dev/core/internal/i18n"
 )
 
 // generalData is the General settings page: identity, homepage and email on
@@ -59,24 +60,26 @@ func (a *Admin) handleGeneral(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int, g generalData) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	eff, view, err := a.branchSiteConfig(r.Context(), cfg)
 	if err != nil {
-		a.serverError(w, r, "failed to read the branch settings", err)
+		a.serverErrorT(w, r, msgGeneralBranchReadFail, err)
 		return
 	}
 	g.Branch = view
+	v := a.newViewT(w, r, msgSetNavGeneral)
+	l := v.localizer()
 	if g.Ident == nil {
 		d := settingsData{Site: siteFormFrom(&eff), LogoURL: eff.LogoURL, FaviconURL: eff.FaviconURL, Tagline: eff.Tagline, Domain: eff.CustomDomain}
 		d.Languages, d.Timezones = languageOptions(d.Site.Language), timezoneOptions(d.Site.Timezone)
 		g.Ident = &d
 	}
 	if pin := a.pinnedBaseURL(); pin != "" {
-		help := "Set by the server environment (PUBLIC_BASE_URL: " + pin + ")."
+		help := l.T(msgGeneralURLPinned, i18n.A("address", pin))
 		if saved := strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/"); saved != "" && saved != pin {
-			help += " Your saved address is kept but not used."
+			help += " " + l.T(msgGeneralURLPinnedKept)
 		}
 		g.Ident.URLHelp = help
 	}
@@ -97,13 +100,12 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 	g.MailOn = a.mailConfigured()
 
 	g.Tabs = []ui.Tab{
-		{Label: "Identity", Href: "#identity", Active: true},
-		{Label: "Homepage", Href: "#homepage-section"},
+		{Label: l.T(msgGeneralIdentity), Href: "#identity", Active: true},
+		{Label: l.T(msgGeneralHomepage), Href: "#homepage-section"},
 	}
-	g.IdentNote = template.HTML("The name, address and language of your site. Brand colours live in Theme › <a href=\"" +
-		html.EscapeString(a.url("theme", "colours")) + "\">Colours and fonts</a>.")
+	link := `<a href="` + html.EscapeString(a.url("theme", "colours")) + `">` + html.EscapeString(l.T(msgThemeNavColours)) + `</a>`
+	g.IdentNote = template.HTML(strings.Replace(html.EscapeString(l.T(msgGeneralIdentNote)), "{link}", link, 1)) //nolint:gosec // pack and English text escaped above; only the link markup is ours
 
-	v := a.NewView(w, r, "General")
 	v.Width = "compact"
 	v.Section, v.Tab = "general", "general"
 	v.Data = g
@@ -116,7 +118,7 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 func (a *Admin) lockSiteFields(w http.ResponseWriter, r *http.Request, f *siteForm, d *settingsData) bool {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.serverError(w, r, "failed to load the site settings", err)
+		a.serverErrorT(w, r, msgGeneralSiteLoadFail, err)
 		return false
 	}
 	live := siteFormFrom(cfg)
@@ -152,12 +154,12 @@ func (a *Admin) saveSiteOnBranch(w http.ResponseWriter, r *http.Request, f siteF
 	}
 	live, err := a.loadSite(r.Context())
 	if err != nil {
-		a.serverError(w, r, "failed to load the site settings", err)
+		a.serverErrorT(w, r, msgGeneralSiteLoadFail, err)
 		return
 	}
 	eff, _, err := a.branchSiteConfig(r.Context(), live)
 	if err != nil {
-		a.serverError(w, r, "failed to read the branch settings", err)
+		a.serverErrorT(w, r, msgGeneralBranchReadFail, err)
 		return
 	}
 	posted := map[string]string{"company_name": f.Name, "tagline": d.Tagline, "logo_url": d.LogoURL, "favicon_url": d.FaviconURL}
