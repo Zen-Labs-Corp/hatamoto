@@ -11,7 +11,7 @@ var (
 	msgCommonDefault = i18n.AM("admin.common.default", "Default")
 	msgCommonView    = i18n.AM("admin.common.view", "View")
 	msgCommonBack    = i18n.AM("admin.common.back", "Back")
-	_                = i18n.AM("admin.common.confirm", "Confirm")
+	msgCommonConfirm = i18n.AM("admin.common.confirm", "Confirm")
 	_                = i18n.AM("admin.common.continue", "Continue")
 	_                = i18n.AM("admin.common.copy", "Copy")
 	_                = i18n.AM("admin.common.email", "Email")
