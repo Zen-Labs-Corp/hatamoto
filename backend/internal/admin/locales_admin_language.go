@@ -63,7 +63,7 @@ func (a *Admin) handleAdminLanguageDefault(w http.ResponseWriter, r *http.Reques
 	}
 	tag, ok := a.adminLanguageChoice(ctx, r.PostFormValue("admin_language"))
 	if !ok {
-		a.renderLocales(w, r, http.StatusUnprocessableEntity, cfg, a.newVisitorEntryForm(cfg.VisitorEntry.Enabled, cfg.VisitorEntry.KeepLocale, cfg.VisitorEntry.Paths, cfg.VisitorEntry.LegacyCookie, ""), true)
+		a.renderLocales(w, r, http.StatusUnprocessableEntity, cfg, a.newVisitorEntryForm(a.requestLocalizer(r), cfg.VisitorEntry.Enabled, cfg.VisitorEntry.KeepLocale, cfg.VisitorEntry.Paths, cfg.VisitorEntry.LegacyCookie, ""), true)
 		return
 	}
 	if tag == "en" {

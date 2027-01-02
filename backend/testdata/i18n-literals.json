@@ -301,7 +301,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1079,
+      "total": 1052,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -340,7 +340,6 @@
         "locale-texts.html": 4,
         "locales-addresses.html": 11,
         "locales-business.html": 14,
-        "locales.html": 27,
         "media-limits.html": 7,
         "packageconfirm.html": 3,
         "performance-memory.html": 12,

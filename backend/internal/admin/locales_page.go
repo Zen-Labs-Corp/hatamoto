@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/bizprofile"
 	"hatamoto.dev/core/internal/entity"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -140,10 +141,10 @@ type localesData struct {
 }
 
 // localeRowActions are the row menu entries of the locale at index i of n.
-func (a *Admin) localeRowActions(entries []siteconfig.LocaleEntry, i int, def string) []ui.Action {
+func (a *Admin) localeRowActions(l i18n.Localizer, entries []siteconfig.LocaleEntry, i int, def string) []ui.Action {
 	e := entries[i]
 	base := a.url("settings", "locales")
-	acts := []ui.Action{{Label: "Edit", Href: base + "/edit/" + e.Tag}}
+	acts := []ui.Action{{Label: l.T(msgCommonEdit), Href: base + "/edit/" + e.Tag}}
 	move := func(label, dir string, to int) {
 		order := make([]string, len(entries))
 		for k, x := range entries {
@@ -153,24 +154,25 @@ func (a *Admin) localeRowActions(entries []siteconfig.LocaleEntry, i int, def st
 		acts = append(acts, ui.Action{Label: label, Post: base + "/order", Fields: map[string]string{"order": strings.Join(order, ","), "moved": e.Tag, "dir": dir}})
 	}
 	if i > 0 {
-		move("Move up", "up", i-1)
+		move(l.T(msgLocalesMoveUp), "up", i-1)
 	}
 	if i < len(entries)-1 {
-		move("Move down", "down", i+1)
+		move(l.T(msgLocalesMoveDown), "down", i+1)
 	}
 	if e.Tag != def {
-		pub := ui.Action{Label: "Make public", Post: base + "/update/" + e.Tag, Fields: map[string]string{"public": "true"}}
+		pub := ui.Action{Label: l.T(msgLocalesMakePublic), Post: base + "/update/" + e.Tag, Fields: map[string]string{"public": "true"}}
 		if !e.Hidden {
-			pub = ui.Action{Label: "Hide from visitors", Post: base + "/update/" + e.Tag, Fields: map[string]string{"public": "false"}}
+			pub = ui.Action{Label: l.T(msgLocalesHide), Post: base + "/update/" + e.Tag, Fields: map[string]string{"public": "false"}}
 		}
 		acts = append(acts, pub)
 		remove := base + "/remove/" + e.Tag
-		acts = append(acts, ui.Action{Label: "Remove", Href: remove, Post: remove, ConfirmLabel: "Remove locale", Danger: true, Confirm: removeLocaleWarning(e.Tag)})
+		acts = append(acts, ui.Action{Label: l.T(msgLocalesRemove), Href: remove, Post: remove, ConfirmLabel: l.T(msgLocalesRemoveLocale), Danger: true, Confirm: removeLocaleWarning(l, e.Tag)})
 	}
 	return acts
 }
 
 func (a *Admin) localesTable(r *http.Request, cfg *siteconfig.Config) ui.Table {
+	l := a.requestLocalizer(r)
 	set := localeSetOf(cfg)
 	multi := set.Multi()
 	entries := cfg.Locales
@@ -189,9 +191,9 @@ func (a *Admin) localesTable(r *http.Request, cfg *siteconfig.Config) ui.Table {
 		stored = nil
 	}
 	t := ui.Table{
-		ID: "locales", Caption: "Your locales", BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "locale", Label: "Locale"}, {Key: "address", Label: "Address"}, {Key: "status", Label: "Visitors"}, {Key: "countries", Label: "Countries"}, {Key: "business", Label: "Business details"}},
-		Empty:   ui.Empty{Icon: "globe", Title: "No locales", Body: "Add a locale to publish your site in another language."},
+		ID: "locales", Caption: l.T(msgLocalesTableCaption), BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "locale", Label: l.T(msgLocalesColLocale)}, {Key: "address", Label: l.T(msgLocalesColAddress)}, {Key: "status", Label: l.T(msgLocalesColVisitors)}, {Key: "countries", Label: l.T(msgLocalesCountries)}, {Key: "business", Label: l.T(msgLocalesColBusiness)}},
+		Empty:   ui.Empty{Icon: "globe", Title: l.T(msgLocalesEmptyTitle), Body: l.T(msgLocalesEmptyBody)},
 	}
 	for i, e := range entries {
 		name := e.Name
@@ -201,32 +203,33 @@ func (a *Admin) localesTable(r *http.Request, cfg *siteconfig.Config) ui.Table {
 		first := ui.Cell{Text: name, Sub: e.Tag}
 		switch isXDefault := e.Tag == cfg.XDefaultLocale; {
 		case e.Tag == defTag && isXDefault:
-			first.Tag = &ui.Badge{Label: "Default, also for search engines", Kind: "neutral"}
+			first.Tag = &ui.Badge{Label: l.T(msgLocalesBadgeDefaultXDefault), Kind: "neutral"}
 		case e.Tag == defTag:
-			first.Tag = &ui.Badge{Label: "Default", Kind: "neutral"}
+			first.Tag = &ui.Badge{Label: l.T(msgCommonDefault), Kind: "neutral"}
 		case isXDefault:
-			first.Tag = &ui.Badge{Label: "Search engine default", Kind: "neutral"}
+			first.Tag = &ui.Badge{Label: l.T(msgLocalesBadgeXDefault), Kind: "neutral"}
 		}
 		if multi {
 			first.Link = a.url("settings", "locales", "edit", e.Tag)
 		}
-		addr := ui.Cell{Text: "/", Sub: "no prefix"}
+		addr := ui.Cell{Text: "/", Sub: l.T(msgLocalesNoPrefix)}
 		if p := set.Prefix(e.Tag); p != "" {
 			addr = ui.Cell{Text: p + "/"}
 		} else if !multi && e.Segment != "" {
 			addr = ui.Cell{Text: "/" + e.Segment + "/"}
 		}
-		vis := ui.Badge{Label: "Public", Kind: "success"}
+		vis := ui.Badge{Label: l.T(msgLocalesPublic), Kind: "success"}
 		if e.Hidden {
-			vis = ui.Badge{Label: "Hidden, not public yet", Kind: "warning"}
+			vis = ui.Badge{Label: l.T(msgLocalesBadgeHidden), Kind: "warning"}
 		}
-		label, kind := localeBadge(stored[e.Tag])
+		badgeID, kind := localeBadgeID(stored[e.Tag])
+		label := l.T(badgeID)
 		if e.Tag == defTag {
-			label, kind = "Organisation", "success" // the default locale's business is the organisation
+			label, kind = l.T(msgLocalesBadgeOrganisation), "success" // the default locale's business is the organisation
 		}
 		row := ui.Row{ID: e.Tag, Label: name, Cells: []ui.Cell{first, addr, {Badge: &vis}, {Text: strings.Join(e.Countries, ", ")}, {Badge: &ui.Badge{Label: label, Kind: kind}}}}
 		if multi {
-			row.Actions = a.localeRowActions(entries, i, defTag)
+			row.Actions = a.localeRowActions(l, entries, i, defTag)
 		}
 		t.Rows = append(t.Rows, row)
 	}
@@ -239,7 +242,7 @@ func (a *Admin) handleLocales(w http.ResponseWriter, r *http.Request) {
 		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
 		return
 	}
-	a.renderLocalesEntry(w, r, http.StatusOK, cfg, a.newVisitorEntryForm(cfg.VisitorEntry.Enabled, cfg.VisitorEntry.KeepLocale, cfg.VisitorEntry.Paths, cfg.VisitorEntry.LegacyCookie, ""))
+	a.renderLocalesEntry(w, r, http.StatusOK, cfg, a.newVisitorEntryForm(a.requestLocalizer(r), cfg.VisitorEntry.Enabled, cfg.VisitorEntry.KeepLocale, cfg.VisitorEntry.Paths, cfg.VisitorEntry.LegacyCookie, ""))
 }
 
 // renderLocalesEntry renders the Locales tab with entry as the Visitor entry
@@ -251,10 +254,11 @@ func (a *Admin) renderLocalesEntry(w http.ResponseWriter, r *http.Request, statu
 // renderLocales is renderLocalesEntry, with the Admin language card showing its
 // refusal when languageInvalid is set.
 func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, entry visitorEntryForm, languageInvalid bool) {
+	l := a.requestLocalizer(r)
 	d := localesData{
 		Table:       a.localesTable(r, cfg),
 		Form:        a.newLocaleForm(r, false),
-		Actions:     []ui.Button{{Label: "Add locale", Variant: "primary", Icon: "plus", Href: a.url("settings", "locales", "new"), Attrs: map[string]string{"data-hm-open": "add-locale"}}},
+		Actions:     []ui.Button{{Label: l.T(msgLocalesAddSubmit), Variant: "primary", Icon: "plus", Href: a.url("settings", "locales", "new"), Attrs: map[string]string{"data-hm-open": "add-locale"}}},
 		ShowConvert: a.convertCandidates(r, cfg),
 		ConvertHref: a.convertURL(),
 		Packs:       a.languagePacksCard(r),
@@ -262,7 +266,7 @@ func (a *Admin) renderLocales(w http.ResponseWriter, r *http.Request, status int
 	if len(cfg.Locales) >= 2 {
 		d.Entry = &entry
 	}
-	v := a.NewView(w, r, "Locales")
+	v := a.newViewT(w, r, msgSetNavLocales)
 	v.Section, v.Tab = "locales", "locales"
 	d.AdminLanguage = a.adminLanguageCard(r, v, cfg, languageInvalid)
 	v.Data = d
@@ -528,8 +532,8 @@ func (a *Admin) handleLocaleUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 // removeLocaleWarning is what removing a locale does, shown before it happens.
-func removeLocaleWarning(tag string) string {
-	return "Pages in " + localeDisplayName(tag) + " stop being reachable on your site. They are not deleted."
+func removeLocaleWarning(l i18n.Localizer, tag string) string {
+	return l.T(msgLocalesRemoveWarning, i18n.A("name", localeDisplayName(tag)))
 }
 
 // removableLocale finds the locale of the request and refuses the two that
@@ -558,7 +562,7 @@ func (a *Admin) handleLocaleRemoveConfirm(w http.ResponseWriter, r *http.Request
 	}
 	tag := cfg.Locales[i].Tag
 	a.renderConfirm(w, r, confirmData{
-		Title: "Remove " + localeDisplayName(tag) + "?", Label: "Remove locale", Danger: true, Message: removeLocaleWarning(tag),
+		Title: "Remove " + localeDisplayName(tag) + "?", Label: "Remove locale", Danger: true, Message: removeLocaleWarning(a.requestLocalizer(r), tag),
 		Post: a.url("settings", "locales", "remove", tag), Back: a.url("settings", "locales"),
 	})
 }

@@ -17542,6 +17542,142 @@
       "text": "Add a locale"
     },
     {
+      "id": "admin.locales.badge_default_xdefault",
+      "text": "Default, also for search engines"
+    },
+    {
+      "id": "admin.locales.badge_defaults",
+      "text": "Defaults"
+    },
+    {
+      "id": "admin.locales.badge_hidden",
+      "text": "Hidden, not public yet"
+    },
+    {
+      "id": "admin.locales.badge_no_office",
+      "text": "No office"
+    },
+    {
+      "id": "admin.locales.badge_organisation",
+      "text": "Organisation"
+    },
+    {
+      "id": "admin.locales.badge_own_office",
+      "text": "Own office"
+    },
+    {
+      "id": "admin.locales.badge_xdefault",
+      "text": "Search engine default"
+    },
+    {
+      "id": "admin.locales.col_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.locales.col_business",
+      "text": "Business details"
+    },
+    {
+      "id": "admin.locales.col_locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.locales.col_visitors",
+      "text": "Visitors"
+    },
+    {
+      "id": "admin.locales.convert_body",
+      "text": "If your site keeps each region in its own page tree, convert it once instead of creating the pages again. Addresses do not change."
+    },
+    {
+      "id": "admin.locales.convert_title",
+      "text": "Moving from region page trees?"
+    },
+    {
+      "id": "admin.locales.countries",
+      "text": "Countries"
+    },
+    {
+      "id": "admin.locales.empty_body",
+      "text": "Add a locale to publish your site in another language."
+    },
+    {
+      "id": "admin.locales.empty_title",
+      "text": "No locales"
+    },
+    {
+      "id": "admin.locales.entry_add_path",
+      "text": "Add path"
+    },
+    {
+      "id": "admin.locales.entry_cookie",
+      "text": "Old cookie name (optional)"
+    },
+    {
+      "id": "admin.locales.entry_cookie_help",
+      "text": "A cookie your previous site set, holding a locale address segment. It is read only when the visitor has no saved choice."
+    },
+    {
+      "id": "admin.locales.entry_cookie_short",
+      "text": "Old cookie name"
+    },
+    {
+      "id": "admin.locales.entry_desc",
+      "text": "Send visitors who open your site's home page, or a path below, to the locale that suits them. Off by default: nothing changes until you turn it on."
+    },
+    {
+      "id": "admin.locales.entry_enabled",
+      "text": "Send visitors of / to their locale"
+    },
+    {
+      "id": "admin.locales.entry_enabled_help",
+      "text": "Saved choice, then country, then the default locale."
+    },
+    {
+      "id": "admin.locales.entry_keep",
+      "text": "Keep visitors in their locale"
+    },
+    {
+      "id": "admin.locales.entry_keep_help",
+      "text": "Adds the locale to links that point to other pages."
+    },
+    {
+      "id": "admin.locales.entry_path",
+      "text": "Entry path {n}"
+    },
+    {
+      "id": "admin.locales.entry_paths",
+      "text": "Entry paths"
+    },
+    {
+      "id": "admin.locales.entry_paths_note",
+      "text": "Entry paths go to {pattern}, for example /contact-form."
+    },
+    {
+      "id": "admin.locales.entry_remove_path",
+      "text": "Remove {path}"
+    },
+    {
+      "id": "admin.locales.entry_title",
+      "text": "Visitor entry"
+    },
+    {
+      "id": "admin.locales.hide",
+      "text": "Hide from visitors"
+    },
+    {
+      "id": "admin.locales.make_public",
+      "text": "Make public"
+    },
+    {
+      "id": "admin.locales.move_down",
+      "text": "Move down"
+    },
+    {
+      "id": "admin.locales.move_up",
+      "text": "Move up"
+    },
+    {
       "id": "admin.locales.name",
       "text": "Display name"
     },
@@ -17554,12 +17690,52 @@
       "text": "Nothing is public until you switch it on."
     },
     {
+      "id": "admin.locales.no_prefix",
+      "text": "no prefix"
+    },
+    {
+      "id": "admin.locales.packs_desc",
+      "text": "Core text of your public pages in another language. One pack per language."
+    },
+    {
+      "id": "admin.locales.packs_install",
+      "text": "Install a pack"
+    },
+    {
+      "id": "admin.locales.packs_note",
+      "text": "Owner texts you edited still win over a pack. Packs are plain text. English is used for anything a pack does not cover."
+    },
+    {
+      "id": "admin.locales.packs_retry",
+      "text": "Retry"
+    },
+    {
+      "id": "admin.locales.packs_title",
+      "text": "Language packs"
+    },
+    {
+      "id": "admin.locales.packs_unavailable",
+      "text": "Not available"
+    },
+    {
       "id": "admin.locales.public",
       "text": "Public"
     },
     {
       "id": "admin.locales.public_help",
       "text": "Off: the address answers not found and the locale is left out of sitemaps and hreflang links until you are ready."
+    },
+    {
+      "id": "admin.locales.remove",
+      "text": "Remove"
+    },
+    {
+      "id": "admin.locales.remove_locale",
+      "text": "Remove locale"
+    },
+    {
+      "id": "admin.locales.remove_warning",
+      "text": "Pages in {name} stop being reachable on your site. They are not deleted."
     },
     {
       "id": "admin.locales.segment",
@@ -17584,6 +17760,18 @@
     {
       "id": "admin.locales.start_none",
       "text": "Nothing"
+    },
+    {
+      "id": "admin.locales.switcher_link",
+      "text": "Switcher link: {link}"
+    },
+    {
+      "id": "admin.locales.tab_desc",
+      "text": "The order below is the order of the language switcher and of hreflang links. Nothing is public until you switch it on."
+    },
+    {
+      "id": "admin.locales.table_caption",
+      "text": "Your locales"
     },
     {
       "id": "admin.locales.tag",
