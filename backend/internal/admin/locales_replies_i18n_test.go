@@ -105,7 +105,7 @@ func TestLocaleRepliesFollowUserLanguage(t *testing.T) {
 		errPage(t, g.do("POST", "/admin/settings/locales/update/fr?a=%zz", "owner-token", url.Values{"public": {"true"}}, nil), 400, "Bad request", "The form could not be read.")
 		errPage(t, postLocales(g, "/remove/en", url.Values{}), 422, "Not removed", "The default locale is your site language and cannot be removed. Change the site language in {place} first.", i18n.A("place", place))
 		site.cfg.Locales[1].Hidden, site.cfg.XDefaultLocale = false, "fr"
-		errPage(t, postLocales(g, "/remove/fr", url.Values{}), 422, "Not removed", "{name} is the default for search engines. Pick another one in Addresses and search engines first.", i18n.A("name", "French"))
+		errPage(t, postLocales(g, "/remove/fr", url.Values{}), 422, "Not removed", "{name} is the default for search engines. Pick another one in {place} first.", i18n.A("name", "French"), i18n.A("place", P("Addresses and search engines")))
 		g.a.deps.ValidateLocales = func(context.Context, string, []siteconfig.LocaleEntry, bool, string) ([]siteconfig.LocaleEntry, string, error) {
 			return nil, "", fieldErr{"locales", "default must be first"}
 		}

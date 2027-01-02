@@ -17550,6 +17550,26 @@
       "text": "Added {name}."
     },
     {
+      "id": "admin.locales.addresses_desc",
+      "text": "How each locale is addressed, and what search engines show visitors who match none."
+    },
+    {
+      "id": "admin.locales.addresses_empty_body",
+      "text": "Address prefixes and the search engine default apply once your site has two or more locales."
+    },
+    {
+      "id": "admin.locales.addresses_empty_title",
+      "text": "Add a second locale first"
+    },
+    {
+      "id": "admin.locales.addresses_saved",
+      "text": "Address settings saved."
+    },
+    {
+      "id": "admin.locales.addresses_second_locale",
+      "text": "Add a second locale first: these settings apply to sites with two or more locales."
+    },
+    {
       "id": "admin.locales.bad_request",
       "text": "Bad request"
     },
@@ -17570,6 +17590,10 @@
       "text": "No office"
     },
     {
+      "id": "admin.locales.badge_office",
+      "text": "Office"
+    },
+    {
       "id": "admin.locales.badge_organisation",
       "text": "Organisation"
     },
@@ -17580,6 +17604,26 @@
     {
       "id": "admin.locales.badge_xdefault",
       "text": "Search engine default"
+    },
+    {
+      "id": "admin.locales.business_desc",
+      "text": "Each locale is its own business. The default locale is also your organisation; other locales use its values for empty fields (grey text)."
+    },
+    {
+      "id": "admin.locales.business_desc_multi",
+      "text": "Each locale is its own business. The default locale is also your organisation; other locales use its values for empty fields (grey text). Changing the Language in {place} swaps the roles: the old default's own details move to its card here, and the new default's card becomes the organisation."
+    },
+    {
+      "id": "admin.locales.business_is_org",
+      "text": "This is also your organisation."
+    },
+    {
+      "id": "admin.locales.business_save",
+      "text": "Save {name}"
+    },
+    {
+      "id": "admin.locales.business_save_fail",
+      "text": "The business details could not be saved."
     },
     {
       "id": "admin.locales.col_address",
@@ -17612,6 +17656,14 @@
     {
       "id": "admin.locales.countries_help",
       "text": "Two-letter country codes separated by commas, for example FR, DE. A country can belong to one locale."
+    },
+    {
+      "id": "admin.locales.default_locale",
+      "text": "Default locale"
+    },
+    {
+      "id": "admin.locales.default_locale_help",
+      "text": "The site language, set in {place}. It is always public."
     },
     {
       "id": "admin.locales.empty_body",
@@ -17710,8 +17762,56 @@
       "text": "The form could not be read."
     },
     {
+      "id": "admin.locales.help_business_type",
+      "text": "Empty prints {type}."
+    },
+    {
+      "id": "admin.locales.help_catalog_name",
+      "text": "Empty uses the default locale's value, or \"Services\" when that is empty too."
+    },
+    {
+      "id": "admin.locales.help_country_name",
+      "text": "The country name printed in the areas served, like France."
+    },
+    {
+      "id": "admin.locales.help_description",
+      "text": "Describes this locale's local business. Empty uses the default locale's description."
+    },
+    {
+      "id": "admin.locales.help_image",
+      "text": "A photo of this locale's business."
+    },
+    {
+      "id": "admin.locales.help_inherits",
+      "text": "Empty uses the default locale's value."
+    },
+    {
+      "id": "admin.locales.help_name",
+      "text": "Names this locale's local business and is printed as its legal name. Empty uses the site name."
+    },
+    {
+      "id": "admin.locales.help_no_office",
+      "text": "This locale prints the organisation only, no local business."
+    },
+    {
+      "id": "admin.locales.help_not_stated_inherits",
+      "text": "Not stated uses the default locale's value."
+    },
+    {
+      "id": "admin.locales.help_service_radius",
+      "text": "Kilometres around this locale's coordinates. Needs both coordinates."
+    },
+    {
+      "id": "admin.locales.help_vat_id",
+      "text": "Empty uses the default locale's VAT ID."
+    },
+    {
       "id": "admin.locales.hide",
       "text": "Hide from visitors"
+    },
+    {
+      "id": "admin.locales.inherit_label",
+      "text": "{field}: use the default locale's value"
     },
     {
       "id": "admin.locales.locale_save_fail",
@@ -17746,6 +17846,22 @@
       "text": "Shown in the admin. Themes can use it later."
     },
     {
+      "id": "admin.locales.naming_choose",
+      "text": "Choose Group or Legacy"
+    },
+    {
+      "id": "admin.locales.naming_group",
+      "text": "Group (sitemap-fr-blog.xml)"
+    },
+    {
+      "id": "admin.locales.naming_legacy",
+      "text": "Legacy (sitemap-fr.xml)"
+    },
+    {
+      "id": "admin.locales.naming_segment_clash",
+      "text": "The locale segment {segment} is also a sitemap file name ({file}). Rename that segment first, or keep Group"
+    },
+    {
       "id": "admin.locales.new_desc",
       "text": "Nothing is public until you switch it on."
     },
@@ -17756,6 +17872,14 @@
     {
       "id": "admin.locales.no_such",
       "text": "That locale is not on your site."
+    },
+    {
+      "id": "admin.locales.not_inherited",
+      "text": "Not inherited, empty"
+    },
+    {
+      "id": "admin.locales.not_inherited_help",
+      "text": "Not inherited, empty."
     },
     {
       "id": "admin.locales.not_removed",
@@ -17770,12 +17894,56 @@
       "text": "Not saved: {reason}"
     },
     {
+      "id": "admin.locales.nothing_saved",
+      "text": "Nothing was saved"
+    },
+    {
       "id": "admin.locales.order_invalid",
       "text": "The order must list each of your locales once. Reload the page and try again."
     },
     {
       "id": "admin.locales.order_saved",
       "text": "Locale order saved."
+    },
+    {
+      "id": "admin.locales.org_choice_locale",
+      "text": "The locale's office; none without one"
+    },
+    {
+      "id": "admin.locales.org_choice_locale_or_site",
+      "text": "The locale's office; the default locale's address without one"
+    },
+    {
+      "id": "admin.locales.org_choice_site",
+      "text": "The default locale's address on every page"
+    },
+    {
+      "id": "admin.locales.org_choose",
+      "text": "Choose one of the options."
+    },
+    {
+      "id": "admin.locales.org_desc",
+      "text": "Which address the organisation prints on locale pages. Shared pages and single-language sites always use the default locale's address."
+    },
+    {
+      "id": "admin.locales.org_field",
+      "text": "Organisation address on locale pages"
+    },
+    {
+      "id": "admin.locales.org_profile_unreadable",
+      "text": "The stored business details cannot be read, so nothing was saved. Fix them on the default locale's card first."
+    },
+    {
+      "id": "admin.locales.org_save",
+      "text": "Save organisation address"
+    },
+    {
+      "id": "admin.locales.org_saved",
+      "text": "Organisation address saved."
+    },
+    {
+      "id": "admin.locales.org_title",
+      "text": "Organisation address"
     },
     {
       "id": "admin.locales.packs_desc",
@@ -17800,6 +17968,14 @@
     {
       "id": "admin.locales.packs_unavailable",
       "text": "Not available"
+    },
+    {
+      "id": "admin.locales.prefix_all",
+      "text": "Give the default locale its own address prefix too"
+    },
+    {
+      "id": "admin.locales.prefix_all_help",
+      "text": "Off keeps the default locale at the root of the site."
     },
     {
       "id": "admin.locales.public",
@@ -17839,7 +18015,7 @@
     },
     {
       "id": "admin.locales.remove_xdefault_refused",
-      "text": "{name} is the default for search engines. Pick another one in Addresses and search engines first."
+      "text": "{name} is the default for search engines. Pick another one in {place} first."
     },
     {
       "id": "admin.locales.removed",
@@ -17872,6 +18048,22 @@
     {
       "id": "admin.locales.segment_help_other",
       "text": "Lowercase letters, digits and hyphens. Empty uses the full code. Changing it moves every page of this locale to the new address."
+    },
+    {
+      "id": "admin.locales.setting_save_fail",
+      "text": "The setting could not be saved."
+    },
+    {
+      "id": "admin.locales.show_fail",
+      "text": "The settings could not be shown."
+    },
+    {
+      "id": "admin.locales.sitemap_naming",
+      "text": "Sitemap file names"
+    },
+    {
+      "id": "admin.locales.sitemap_naming_help",
+      "text": "Group: one file per locale and group. Legacy: the file names the site used before locales. Old names redirect to the index."
     },
     {
       "id": "admin.locales.start",
@@ -17948,6 +18140,18 @@
     {
       "id": "admin.locales.unavailable",
       "text": "Locales are not available here"
+    },
+    {
+      "id": "admin.locales.xdefault",
+      "text": "Default for search engines"
+    },
+    {
+      "id": "admin.locales.xdefault_automatic",
+      "text": "Automatic"
+    },
+    {
+      "id": "admin.locales.xdefault_help",
+      "text": "Shown to visitors who match no language. Automatic picks from the available translations. Hidden locales are not offered."
     },
     {
       "id": "admin.media.access_help",

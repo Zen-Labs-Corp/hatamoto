@@ -349,7 +349,7 @@ func TestLocaleEditFollowsUserLanguage(t *testing.T) {
 	})
 }
 
-func TestLocaleBadgeStaysEnglish(t *testing.T) {
+func TestLocaleBadgeID(t *testing.T) {
 	t.Parallel()
 	pl := pseudoL(t)
 	for name, tc := range map[string]struct {
@@ -360,10 +360,11 @@ func TestLocaleBadgeStaysEnglish(t *testing.T) {
 		"own office": {bizprofile.Profile{Address: bizprofile.Address{Street: "1 Example Street"}}, "Own office", "success"},
 		"defaults":   {bizprofile.Profile{}, "Defaults", "neutral"},
 	} {
-		if label, kind := localeBadge(tc.p); label != tc.label || kind != tc.kind {
-			t.Errorf("%s: localeBadge = %q, %q; want %q, %q", name, label, kind, tc.label, tc.kind)
+		id, kind := localeBadgeID(tc.p)
+		if label := adminEnglish().T(id); label != tc.label || kind != tc.kind {
+			t.Errorf("%s: localeBadgeID = %q, %q; want %q, %q", name, label, kind, tc.label, tc.kind)
 		}
-		if id, _ := localeBadgeID(tc.p); pl.T(id) != i18ntest.Pseudo(tc.label) {
+		if pl.T(id) != i18ntest.Pseudo(tc.label) {
 			t.Errorf("%s: localeBadgeID under the pack = %q", name, pl.T(id))
 		}
 	}

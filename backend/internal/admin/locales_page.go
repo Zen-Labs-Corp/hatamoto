@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -78,7 +77,7 @@ func (a *Admin) saveLocales(ctx context.Context, cfg *siteconfig.Config, entries
 	}
 	if naming != nil && *naming == "legacy" {
 		if seg := siteconfig.SitemapFileSegment(entries); seg != "" {
-			return map[string]string{"sitemap_naming": fmt.Sprintf("The locale segment %q is also a sitemap file name (sitemap-%s.xml). Rename that segment first, or keep Group", seg, seg)}, nil
+			return map[string]string{"sitemap_naming": a.ctxLocalizer(ctx).T(msgLocalesNamingSegmentClash, i18n.A("segment", strconv.Quote(seg)), i18n.A("file", "sitemap-"+seg+".xml"))}, nil
 		}
 	}
 	in := siteconfig.UpdateInput{Locales: &entries, PrefixAll: &prefixAll, XDefaultLocale: &xdef, SitemapNaming: naming}
@@ -556,7 +555,7 @@ func (a *Admin) removableLocale(w http.ResponseWriter, r *http.Request) (*siteco
 	case tag == localeSetOf(cfg).Default():
 		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotRemoved, msgLocalesRemoveDefaultRefused, i18n.A("place", settingsPlace(l, msgSetNavGeneral)))
 	case tag == cfg.XDefaultLocale:
-		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotRemoved, msgLocalesRemoveXDefaultRefused, i18n.A("name", localeDisplayName(tag)))
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotRemoved, msgLocalesRemoveXDefaultRefused, i18n.A("name", localeDisplayName(tag)), i18n.A("place", l.T(msgSetTabLocaleAddresses)))
 	default:
 		return cfg, i, true
 	}
@@ -601,19 +600,21 @@ type addressesData struct {
 	Summary       []ui.FieldError
 	Multi         bool
 	Empty         ui.Empty
+	// Place names Settings > General in the reader's language.
+	Place string
 }
 
 // sitemapNamingOptions offers the two sitemap file layouts.
-func sitemapNamingOptions(current string) []ui.Option {
+func sitemapNamingOptions(l i18n.Localizer, current string) []ui.Option {
 	return []ui.Option{
-		{Value: "group", Label: "Group (sitemap-fr-blog.xml)", Selected: current == "group"},
-		{Value: "legacy", Label: "Legacy (sitemap-fr.xml)", Selected: current == "legacy"},
+		{Value: "group", Label: l.T(msgLocalesNamingGroup), Selected: current == "group"},
+		{Value: "legacy", Label: l.T(msgLocalesNamingLegacy), Selected: current == "legacy"},
 	}
 }
 
 // xDefaultOptions offers Automatic and every public locale, never a hidden one.
-func xDefaultOptions(cfg *siteconfig.Config, current string) []ui.Option {
-	out := []ui.Option{{Value: "", Label: "Automatic", Selected: current == ""}}
+func xDefaultOptions(l i18n.Localizer, cfg *siteconfig.Config, current string) []ui.Option {
+	out := []ui.Option{{Value: "", Label: l.T(msgLocalesXDefaultAutomatic), Selected: current == ""}}
 	for _, e := range cfg.Locales {
 		if !e.Hidden {
 			out = append(out, ui.Option{Value: e.Tag, Label: localeDisplayName(e.Tag) + " (" + e.Tag + ")", Selected: e.Tag == current})
@@ -623,19 +624,20 @@ func xDefaultOptions(cfg *siteconfig.Config, current string) []ui.Option {
 }
 
 func (a *Admin) renderAddresses(w http.ResponseWriter, r *http.Request, status int, cfg *siteconfig.Config, prefixAll bool, xdef, naming string, errs map[string]string) {
+	l := a.requestLocalizer(r)
 	d := addressesData{
-		Default: localeDisplayName(localeSetOf(cfg).Default()), PrefixAll: prefixAll, XDefault: xDefaultOptions(cfg, xdef), SitemapNaming: sitemapNamingOptions(naming),
-		Errs: errs, Multi: len(cfg.Locales) > 1,
-		Empty: ui.Empty{Icon: "globe", Title: "Add a second locale first",
-			Body:    "Address prefixes and the search engine default apply once your site has two or more locales.",
-			Actions: []ui.Button{{Label: "Add a locale", Variant: "primary", Href: a.url("settings", "locales", "new")}}},
+		Default: localeDisplayName(localeSetOf(cfg).Default()), PrefixAll: prefixAll, XDefault: xDefaultOptions(l, cfg, xdef), SitemapNaming: sitemapNamingOptions(l, naming),
+		Errs: errs, Multi: len(cfg.Locales) > 1, Place: settingsPlace(l, msgSetNavGeneral),
+		Empty: ui.Empty{Icon: "globe", Title: l.T(msgLocalesAddressesEmptyHead),
+			Body:    l.T(msgLocalesAddressesEmptyBody),
+			Actions: []ui.Button{{Label: l.T(msgLocalesAddTitle), Variant: "primary", Href: a.url("settings", "locales", "new")}}},
 	}
-	for _, k := range []struct{ key, label string }{{"locales", "Address prefix"}, {"xdefault", "Default for search engines"}, {"sitemap_naming", "Sitemap file names"}} {
+	for _, k := range []struct{ key, id string }{{"locales", msgLocalesSegment}, {"xdefault", msgLocalesXDefault}, {"sitemap_naming", msgLocalesSitemapNaming}} {
 		if m := errs[k.key]; m != "" {
-			d.Summary = append(d.Summary, ui.FieldError{ID: "locale-" + k.key, Label: k.label, Message: m})
+			d.Summary = append(d.Summary, ui.FieldError{ID: "locale-" + k.key, Label: l.T(k.id), Message: m})
 		}
 	}
-	v := a.NewView(w, r, "Addresses and search engines")
+	v := a.newViewT(w, r, msgSetTabLocaleAddresses)
 	v.Section, v.Tab = "locales", "locale-addresses"
 	v.Data = d
 	a.Render(w, r, status, "settings/locales-addresses", v)
@@ -644,7 +646,7 @@ func (a *Admin) renderAddresses(w http.ResponseWriter, r *http.Request, status i
 func (a *Admin) handleAddresses(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	a.renderAddresses(w, r, http.StatusOK, cfg, cfg.PrefixAll, cfg.XDefaultLocale, cmp.Or(cfg.SitemapNaming, "group"), nil)
@@ -655,11 +657,11 @@ func (a *Admin) handleAddresses(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) handleAddressesSave(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	if len(cfg.Locales) < 2 {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not saved", "Add a second locale first: these settings apply to sites with two or more locales.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotSaved, msgLocalesAddressesSecond)
 		return
 	}
 	prefixAll, xdef := r.PostFormValue("prefix_all") == "true", strings.TrimSpace(r.PostFormValue("xdefault"))
@@ -668,13 +670,13 @@ func (a *Admin) handleAddressesSave(w http.ResponseWriter, r *http.Request) {
 		naming = cmp.Or(cfg.SitemapNaming, "group")
 	}
 	if naming != "group" && naming != "legacy" {
-		a.renderAddresses(w, r, http.StatusUnprocessableEntity, cfg, prefixAll, xdef, naming, map[string]string{"sitemap_naming": "Choose Group or Legacy"})
+		a.renderAddresses(w, r, http.StatusUnprocessableEntity, cfg, prefixAll, xdef, naming, map[string]string{"sitemap_naming": a.T(r, msgLocalesNamingChoose)})
 		return
 	}
 	errs, err := a.saveLocales(r.Context(), cfg, cfg.Locales, prefixAll, xdef, &naming)
 	if err != nil {
 		a.logger().Error("save addresses failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralSaveFail)
 		return
 	}
 	if len(errs) > 0 {
@@ -685,6 +687,6 @@ func (a *Admin) handleAddressesSave(w http.ResponseWriter, r *http.Request) {
 		settingChange{"prefix_all", strconv.FormatBool(cfg.PrefixAll), strconv.FormatBool(prefixAll)},
 		settingChange{"xdefault", cfg.XDefaultLocale, xdef},
 		settingChange{"sitemap_naming", cmp.Or(cfg.SitemapNaming, "group"), naming})})
-	a.SetFlash(w, r, "success", "Address settings saved.")
+	a.flashT(w, r, "success", msgLocalesAddressesSaved)
 	http.Redirect(w, r, a.url("settings", "locales", "addresses"), http.StatusSeeOther)
 }

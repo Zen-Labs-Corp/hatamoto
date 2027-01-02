@@ -13,6 +13,7 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -46,10 +47,6 @@ type localeCard struct {
 // inheritChoice is one field of a card that does not inherit.
 type inheritChoice struct{ ID, Key, Label string }
 
-// notInherited is what a field of a card shows when it is left empty on
-// purpose instead of falling back to the default locale.
-const notInherited = "Not inherited, empty"
-
 // locPrefix namespaces the fields of one locale's form.
 func locPrefix(anchor string) string { return "loc_" + anchor + "." }
 
@@ -71,13 +68,6 @@ func localeBadgeID(p bizprofile.Profile) (id, kind string) {
 		return msgLocalesBadgeOwnOffice, "success"
 	}
 	return msgLocalesBadgeDefaults, "neutral"
-}
-
-// localeBadge is localeBadgeID in English, for the Business details cards and
-// the knowledge graph count (it compares against "Defaults").
-func localeBadge(p bizprofile.Profile) (label, kind string) {
-	id, kind := localeBadgeID(p)
-	return adminEnglish().T(id), kind
 }
 
 // localePlaceholders are the default locale's values an empty locale field falls back
@@ -106,33 +96,33 @@ var inheritedFields = []string{
 }
 
 // localeUI is businessUI plus the help only a locale card needs.
-func localeUI() map[string]schemaform.UIHint {
+func localeUI(l i18n.Localizer) map[string]schemaform.UIHint {
 	h := make(map[string]schemaform.UIHint, len(businessUI)+7+len(inheritedFields))
 	for k, v := range businessUI {
 		h[k] = v
 	}
-	h["business_type"] = schemaform.UIHint{Help: "Empty prints " + bizprofile.DefaultType + "."}
-	h["no_office"] = schemaform.UIHint{Help: "This locale prints the organisation only, no local business."}
-	h["name"] = schemaform.UIHint{Help: "Names this locale's local business and is printed as its legal name. Empty uses the site name."}
-	h["description"] = schemaform.UIHint{Help: "Describes this locale's local business. Empty uses the default locale's description."}
-	h["catalog_name"] = schemaform.UIHint{Help: "Empty uses the default locale's value, or \"Services\" when that is empty too."}
-	h["vat_id"] = schemaform.UIHint{Help: "Empty uses the default locale's VAT ID."}
-	h["country_name"] = schemaform.UIHint{Help: "The country name printed in the areas served, like France."}
-	h["service_radius_km"] = schemaform.UIHint{Help: "Kilometres around this locale's coordinates. Needs both coordinates."}
-	h["image"] = schemaform.UIHint{Help: "A photo of this locale's business."}
+	h["business_type"] = schemaform.UIHint{Help: l.T(msgLocalesHelpBusinessType, i18n.A("type", bizprofile.DefaultType))}
+	h["no_office"] = schemaform.UIHint{Help: l.T(msgLocalesHelpNoOffice)}
+	h["name"] = schemaform.UIHint{Help: l.T(msgLocalesHelpName)}
+	h["description"] = schemaform.UIHint{Help: l.T(msgLocalesHelpDescription)}
+	h["catalog_name"] = schemaform.UIHint{Help: l.T(msgLocalesHelpCatalogName)}
+	h["vat_id"] = schemaform.UIHint{Help: l.T(msgLocalesHelpVATID)}
+	h["country_name"] = schemaform.UIHint{Help: l.T(msgLocalesHelpCountryName)}
+	h["service_radius_km"] = schemaform.UIHint{Help: l.T(msgLocalesHelpServiceRadius)}
+	h["image"] = schemaform.UIHint{Help: l.T(msgLocalesHelpImage)}
 	for _, k := range inheritedFields {
 		help := h[k].Help
 		if help != "" {
 			help += " "
 		}
 		hint := h[k]
-		hint.Help = help + "Empty uses the default locale's value."
+		hint.Help = help + l.T(msgLocalesHelpInherits)
 		h[k] = hint
 	}
 	// A tri-state's empty choice is "Not stated": on a card it inherits.
 	for _, k := range []string{"accepts_reservations", "service_provider", "public_access", "free_entry", "amenity_presets"} {
 		hint := h[k]
-		hint.Help = notStated + " uses the default locale's value."
+		hint.Help = l.T(msgLocalesHelpNotStated)
 		h[k] = hint
 	}
 	return h
@@ -149,14 +139,14 @@ func defaultTag(cfg *siteconfig.Config, entries []siteconfig.LocaleEntry) string
 
 // notInheritedUI is hints with the help of every field in keys replaced: the
 // card leaves it empty on purpose.
-func notInheritedUI(hints map[string]schemaform.UIHint, keys []string) map[string]schemaform.UIHint {
+func notInheritedUI(l i18n.Localizer, hints map[string]schemaform.UIHint, keys []string) map[string]schemaform.UIHint {
 	out := make(map[string]schemaform.UIHint, len(hints))
 	for k, v := range hints {
 		out[k] = v
 	}
 	for _, k := range keys {
 		hint := out[k]
-		hint.Help = notInherited + "."
+		hint.Help = l.T(msgLocalesNotInheritedHelp)
 		out[k] = hint
 	}
 	return out
@@ -164,7 +154,7 @@ func notInheritedUI(hints map[string]schemaform.UIHint, keys []string) map[strin
 
 // localeCards builds the cards of the Business details tab, the default
 // locale's first. edit, when set, replaces one card's values.
-func (a *Admin) localeCards(cfg *siteconfig.Config, edit *localeEdit) ([]localeCard, error) {
+func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *localeEdit) ([]localeCard, error) {
 	entries, err := localeEntries(cfg)
 	if err != nil {
 		return nil, err
@@ -182,7 +172,7 @@ func (a *Admin) localeCards(cfg *siteconfig.Config, edit *localeEdit) ([]localeC
 	slices.SortStableFunc(entries, func(x, y siteconfig.LocaleEntry) int {
 		return b2i(y.Tag == def) - b2i(x.Tag == def)
 	})
-	ph, hints := localePlaceholders(site, cfg.CompanyName), localeUI()
+	ph, hints := localePlaceholders(site, cfg.CompanyName), localeUI(l)
 	cards := make([]localeCard, 0, len(entries))
 	for _, e := range entries {
 		anchor := localeAnchor(e)
@@ -203,20 +193,21 @@ func (a *Admin) localeCards(cfg *siteconfig.Config, edit *localeEdit) ([]localeC
 			}
 		}
 		if isDefault {
-			c.Badge, c.BadgeKind = "Default", "success"
+			c.Badge, c.BadgeKind = l.T(msgCommonDefault), "success"
 			c.Office = p.Office
 		} else {
-			c.Badge, c.BadgeKind = localeBadge(p)
+			id, kind := localeBadgeID(p)
+			c.Badge, c.BadgeKind = l.T(id), kind
 			if len(p.NoInherit) > 0 {
-				cardHints = notInheritedUI(hints, p.NoInherit)
+				cardHints = notInheritedUI(l, hints, p.NoInherit)
 				cardPh = maps.Clone(ph)
 				for _, k := range p.NoInherit {
-					cardPh[k] = notInherited
-					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: pathLabel(k) + ": use the default locale's value"})
+					cardPh[k] = l.T(msgLocalesNotInherited)
+					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: l.T(msgLocalesInheritLabel, i18n.A("field", pathLabel(k)))})
 				}
 			}
 		}
-		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels})
+		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels, Localizer: l})
 		if err != nil {
 			return nil, err
 		}
@@ -281,24 +272,25 @@ func profileKeySet(m map[string]any, key string) bool {
 }
 
 func (a *Admin) handleBusinessSave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocalesFormUnreadable)
 		return
 	}
 	tag := r.PathValue("tag")
 	entries, err := localeEntries(cfg)
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	i := slices.IndexFunc(entries, func(e siteconfig.LocaleEntry) bool { return e.Tag == tag })
 	if i < 0 {
-		a.Error(w, r, http.StatusNotFound, "Not found", "That locale is not on your site.")
+		a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLocalesNoSuch)
 		return
 	}
 	entry, isDefault := entries[i], tag == defaultTag(cfg, entries)
@@ -312,7 +304,7 @@ func (a *Admin) handleBusinessSave(w http.ResponseWriter, r *http.Request) {
 		}
 		prev, schema = site, defaultSchema()
 	}
-	vals, perrs := schemaform.Decode(schema, r.PostForm, profileValues(prev), schemaform.Options{Prefix: prefix})
+	vals, perrs := schemaform.Decode(schema, r.PostForm, profileValues(prev), schemaform.Options{Prefix: prefix, Localizer: l})
 	p, perr := valuesProfile(vals)
 	p.Lei = strings.ToUpper(p.Lei)
 	edit := &localeEdit{Tag: tag, Vals: vals, Open: openAfterAdd(r.PostForm, prefix, vals)}
@@ -346,14 +338,14 @@ func (a *Admin) handleBusinessSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.logger().Error("save locale business details failed", "locale", tag, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The business details could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesBusinessSaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "business:"+tag, map[string]any{"changed": postedBusinessFields(r)})
-	a.SetFlash(w, r, "success", "Saved "+localeDisplayName(tag)+".")
+	a.flashT(w, r, "success", msgLocalesSaved, i18n.A("name", localeDisplayName(tag)))
 	http.Redirect(w, r, a.url("settings", "locales", "business")+"#locale-"+localeAnchor(entry), http.StatusSeeOther)
 }
 
@@ -368,20 +360,22 @@ func (a *Admin) saveDefaultBusiness(ctx context.Context, p bizprofile.Profile) e
 	return err
 }
 
+// orgAddressChoice is one radio: the stored value and the id of its text.
+type orgAddressChoice struct{ value, id string }
+
 // orgAddressChoices are the settings of the Organisation address radios, in
 // display order. The empty value is today's behaviour.
-var orgAddressChoices = []ui.Option{
-	{Value: "", Label: "The default locale's address on every page"},
-	{Value: bizprofile.OrgAddressLocale, Label: "The locale's office; none without one"},
-	{Value: bizprofile.OrgAddressLocaleOrSite, Label: "The locale's office; the default locale's address without one"},
+var orgAddressChoices = []orgAddressChoice{
+	{"", msgLocalesOrgChoiceSite},
+	{bizprofile.OrgAddressLocale, msgLocalesOrgChoiceLocale},
+	{bizprofile.OrgAddressLocaleOrSite, msgLocalesOrgChoiceEither},
 }
 
 // orgAddressOptions marks the stored choice.
-func orgAddressOptions(selected string) []ui.Option {
+func orgAddressOptions(l i18n.Localizer, selected string) []ui.Option {
 	out := make([]ui.Option, len(orgAddressChoices))
 	for i, o := range orgAddressChoices {
-		o.Selected = o.Value == selected
-		out[i] = o
+		out[i] = ui.Option{Value: o.value, Label: l.T(o.id), Selected: o.value == selected}
 	}
 	return out
 }
@@ -394,6 +388,8 @@ type businessData struct {
 	Multi           bool
 	OrgAddress      []ui.Option
 	OrgAddressError string
+	// Place names Settings > General in the reader's language.
+	Place string
 }
 
 // handleOrgAddressSave stores which address the Organization prints on locale
@@ -413,24 +409,25 @@ func postedBusinessFields(r *http.Request) []string {
 }
 
 func (a *Admin) handleOrgAddressSave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocalesFormUnreadable)
 		return
 	}
 	v := r.PostForm.Get("org_address")
-	if !slices.ContainsFunc(orgAddressChoices, func(o ui.Option) bool { return o.Value == v }) {
-		a.renderBusinessWith(w, r, http.StatusUnprocessableEntity, nil, "Choose one of the options.")
+	if !slices.ContainsFunc(orgAddressChoices, func(o orgAddressChoice) bool { return o.value == v }) {
+		a.renderBusinessWith(w, r, http.StatusUnprocessableEntity, nil, l.T(msgLocalesOrgChoose))
 		return
 	}
 	p, err := siteProfile(cfg)
 	if err != nil {
 		a.logger().Error("save organisation address: stored business profile unreadable", "err", err)
-		a.Error(w, r, http.StatusUnprocessableEntity, "Nothing was saved", "The stored business details cannot be read, so nothing was saved. Fix them on the default locale's card first.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNothingSaved, msgLocalesOrgUnreadable)
 		return
 	}
 	p.OrgAddress = v
@@ -440,14 +437,14 @@ func (a *Admin) handleOrgAddressSave(w http.ResponseWriter, r *http.Request) {
 	raw, _ := jsonx.Marshal(stored)
 	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{BusinessProfile: raw}); err != nil {
 		a.logger().Error("save organisation address failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The setting could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesSettingSaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "organisation", map[string]any{"changed": []string{"org_address"}})
-	a.SetFlash(w, r, "success", "Organisation address saved.")
+	a.flashT(w, r, "success", msgLocalesOrgSaved)
 	http.Redirect(w, r, a.url("settings", "locales", "business")+"#organisation-address", http.StatusSeeOther)
 }
 
@@ -460,22 +457,23 @@ func (a *Admin) renderBusiness(w http.ResponseWriter, r *http.Request, status in
 // renderBusinessWith is renderBusiness with an error on the organisation
 // address choice.
 func (a *Admin) renderBusinessWith(w http.ResponseWriter, r *http.Request, status int, edit *localeEdit, orgErr string) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
-	cards, err := a.localeCards(cfg, edit)
+	cards, err := a.localeCards(l, cfg, edit)
 	if err != nil {
 		a.logger().Error("locale cards failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be shown.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesShowFail)
 		return
 	}
 	site, _ := siteProfile(cfg)
-	v := a.NewView(w, r, "Business details")
+	v := a.newViewT(w, r, msgSetTabLocaleBusiness)
 	v.Width = "compact"
 	v.Section, v.Tab = "locales", "locale-business"
-	v.Data = businessData{Locales: cards, Multi: localeSetOf(cfg).Multi(), OrgAddress: orgAddressOptions(site.OrgAddress), OrgAddressError: orgErr}
+	v.Data = businessData{Locales: cards, Multi: localeSetOf(cfg).Multi(), OrgAddress: orgAddressOptions(l, site.OrgAddress), OrgAddressError: orgErr, Place: settingsPlace(l, msgSetNavGeneral)}
 	a.Render(w, r, status, "settings/locales-business", v)
 }
 
