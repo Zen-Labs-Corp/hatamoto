@@ -24067,6 +24067,10 @@
       }
     },
     {
+      "id": "admin.sf.item_n",
+      "text": "Item {n}"
+    },
+    {
       "id": "admin.sf.move_down",
       "text": "Move down"
     },
@@ -24083,6 +24087,10 @@
       "text": "Move up"
     },
     {
+      "id": "admin.sf.one_per_line",
+      "text": "One item per line"
+    },
+    {
       "id": "admin.sf.remove",
       "text": "Remove"
     },
@@ -24095,8 +24103,16 @@
       "text": "Required"
     },
     {
+      "id": "admin.sf.secret_again",
+      "text": "Enter this value again"
+    },
+    {
       "id": "admin.sf.secret_lost",
       "text": "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin."
+    },
+    {
+      "id": "admin.sf.secret_stored",
+      "text": "Stored. Leave blank to keep it."
     },
     {
       "id": "admin.sf.select_label",

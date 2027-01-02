@@ -23,10 +23,14 @@ var (
 	_ = i18n.AM("admin.sf.clear_secret", "Clear the stored value")
 )
 
-// Words Render builds in Go (placeholders around a field label).
+// Words Render builds in Go (placeholders and row previews).
 var (
-	msgSfEnterLabel  = i18n.AM("admin.sf.enter_label", "Enter {label}")
-	msgSfSelectLabel = i18n.AM("admin.sf.select_label", "Select {label}")
+	msgSfItemN        = i18n.AM("admin.sf.item_n", "Item {n}")
+	msgSfOnePerLine   = i18n.AM("admin.sf.one_per_line", "One item per line")
+	msgSfSecretAgain  = i18n.AM("admin.sf.secret_again", "Enter this value again")
+	msgSfSecretStored = i18n.AM("admin.sf.secret_stored", "Stored. Leave blank to keep it.")
+	msgSfEnterLabel   = i18n.AM("admin.sf.enter_label", "Enter {label}")
+	msgSfSelectLabel  = i18n.AM("admin.sf.select_label", "Select {label}")
 )
 
 // Messages of Decode and Validate (field errors), read through the form's
