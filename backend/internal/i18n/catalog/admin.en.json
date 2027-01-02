@@ -2475,6 +2475,206 @@
       "text": "GLN"
     },
     {
+      "id": "admin.business.group_additional_properties",
+      "text": "Additional properties"
+    },
+    {
+      "id": "admin.business.group_address",
+      "text": "Address"
+    },
+    {
+      "id": "admin.business.group_commerce",
+      "text": "Commerce"
+    },
+    {
+      "id": "admin.business.group_expertise_amenities",
+      "text": "Expertise & amenities"
+    },
+    {
+      "id": "admin.business.group_opening_hours",
+      "text": "Opening hours"
+    },
+    {
+      "id": "admin.business.group_organisation",
+      "text": "Organisation"
+    },
+    {
+      "id": "admin.business.group_profiles_rating",
+      "text": "Profiles & rating"
+    },
+    {
+      "id": "admin.business.group_reach",
+      "text": "Reach"
+    },
+    {
+      "id": "admin.business.group_services",
+      "text": "Services"
+    },
+    {
+      "id": "admin.business.help_additional_properties",
+      "text": "Extra facts printed on the organisation, like a score. Lowest and Highest are optional numbers."
+    },
+    {
+      "id": "admin.business.help_amenities",
+      "text": "Features beyond the list above."
+    },
+    {
+      "id": "admin.business.help_amenity_presets",
+      "text": "Choose {choice} on a line to say nothing about it."
+    },
+    {
+      "id": "admin.business.help_area_served",
+      "text": "Places this business serves, separated by commas."
+    },
+    {
+      "id": "admin.business.help_available_language",
+      "text": "A language name, like English. Empty uses the locale's language."
+    },
+    {
+      "id": "admin.business.help_awards",
+      "text": "One award per line. Commas stay part of the title."
+    },
+    {
+      "id": "admin.business.help_brands",
+      "text": "Brand names, separated by commas."
+    },
+    {
+      "id": "admin.business.help_catalog_name",
+      "text": "Empty prints \"Services\"."
+    },
+    {
+      "id": "admin.business.help_choose_not_stated",
+      "text": "Choose {choice} to say nothing."
+    },
+    {
+      "id": "admin.business.help_currency",
+      "text": "A three letter code, like USD"
+    },
+    {
+      "id": "admin.business.help_days",
+      "text": "Day names separated by commas, like Monday, Tuesday."
+    },
+    {
+      "id": "admin.business.help_default_image",
+      "text": "A photo of this business."
+    },
+    {
+      "id": "admin.business.help_default_name",
+      "text": "Names your organisation and is printed as its legal name. Empty uses the site name."
+    },
+    {
+      "id": "admin.business.help_default_service_radius",
+      "text": "Kilometres around the coordinates. Needs both coordinates."
+    },
+    {
+      "id": "admin.business.help_description",
+      "text": "Empty uses the tagline."
+    },
+    {
+      "id": "admin.business.help_duns",
+      "text": "Nine digits."
+    },
+    {
+      "id": "admin.business.help_founding_date",
+      "text": "A year, like 2009, or a full date, like 2009-04-30"
+    },
+    {
+      "id": "admin.business.help_geo_region",
+      "text": "Printed as a geo.region tag on this locale's pages."
+    },
+    {
+      "id": "admin.business.help_gln",
+      "text": "Thirteen digits."
+    },
+    {
+      "id": "admin.business.help_hours_note",
+      "text": "Free text, like Mon to Fri 9 to 5. Themes and the contact point show it as written."
+    },
+    {
+      "id": "admin.business.help_isic",
+      "text": "Four digits, ISIC revision 4."
+    },
+    {
+      "id": "admin.business.help_knows_about",
+      "text": "Topics this business is expert in, one per line."
+    },
+    {
+      "id": "admin.business.help_lat",
+      "text": "Between -90 and 90"
+    },
+    {
+      "id": "admin.business.help_lei",
+      "text": "Twenty letters and digits."
+    },
+    {
+      "id": "admin.business.help_lng",
+      "text": "Between -180 and 180"
+    },
+    {
+      "id": "admin.business.help_logo_object",
+      "text": "Only when the logo size is known. Otherwise the logo prints as an address."
+    },
+    {
+      "id": "admin.business.help_naics",
+      "text": "Two to six digits."
+    },
+    {
+      "id": "admin.business.help_office",
+      "text": "Prints a LocalBusiness of the business type on this locale's pages when it has a street or city, on a one-language site too."
+    },
+    {
+      "id": "admin.business.help_payment_methods",
+      "text": "Like Cash or Visa, separated by commas."
+    },
+    {
+      "id": "admin.business.help_property_unit",
+      "text": "For example POINTS or PERCENT."
+    },
+    {
+      "id": "admin.business.help_property_value",
+      "text": "A number, like 9.6, or text."
+    },
+    {
+      "id": "admin.business.help_rating_best",
+      "text": "The top of your scale. Empty means 5."
+    },
+    {
+      "id": "admin.business.help_rating_value",
+      "text": "Within your best and worst rating, 0 to 5 when those are empty. Search engines may ignore a rating you state yourself."
+    },
+    {
+      "id": "admin.business.help_rating_worst",
+      "text": "The bottom of your scale. Empty means 0."
+    },
+    {
+      "id": "admin.business.help_sameas",
+      "text": "Social and directory profile addresses."
+    },
+    {
+      "id": "admin.business.help_service_radius",
+      "text": "Kilometres around the coordinates of each locale card. Applies to locale cards that have both coordinates."
+    },
+    {
+      "id": "admin.business.help_service_unit",
+      "text": "For example MONTH or HOUR."
+    },
+    {
+      "id": "admin.business.help_service_url",
+      "text": "Full address, or a path such as /services/seo: on a locale page it opens under that locale."
+    },
+    {
+      "id": "admin.business.help_special_closed",
+      "text": "Closed all day; the times are ignored."
+    },
+    {
+      "id": "admin.business.help_special_to",
+      "text": "Leave empty for a single day"
+    },
+    {
+      "id": "admin.business.help_tax_id",
+      "text": "The tax or company number printed on invoices."
+    },
+    {
       "id": "admin.business.highest",
       "text": "Highest"
     },
@@ -2489,6 +2689,54 @@
     {
       "id": "admin.business.isic_code",
       "text": "ISIC code"
+    },
+    {
+      "id": "admin.business.item_amenity",
+      "text": "amenity"
+    },
+    {
+      "id": "admin.business.item_area",
+      "text": "area"
+    },
+    {
+      "id": "admin.business.item_brand",
+      "text": "brand"
+    },
+    {
+      "id": "admin.business.item_contact_point",
+      "text": "contact point"
+    },
+    {
+      "id": "admin.business.item_founder",
+      "text": "founder"
+    },
+    {
+      "id": "admin.business.item_membership",
+      "text": "membership"
+    },
+    {
+      "id": "admin.business.item_opening_hours",
+      "text": "opening hours"
+    },
+    {
+      "id": "admin.business.item_payment_method",
+      "text": "payment method"
+    },
+    {
+      "id": "admin.business.item_profile_address",
+      "text": "profile address"
+    },
+    {
+      "id": "admin.business.item_property",
+      "text": "property"
+    },
+    {
+      "id": "admin.business.item_service",
+      "text": "service"
+    },
+    {
+      "id": "admin.business.item_special_hours",
+      "text": "special opening hours"
     },
     {
       "id": "admin.business.knows_about",
@@ -2543,6 +2791,10 @@
       "text": "No office in this locale"
     },
     {
+      "id": "admin.business.not_stated",
+      "text": "Not stated"
+    },
+    {
       "id": "admin.business.number_of_ratings",
       "text": "Number of ratings"
     },
@@ -2565,6 +2817,22 @@
     {
       "id": "admin.business.opens",
       "text": "Opens"
+    },
+    {
+      "id": "admin.business.option_no",
+      "text": "No"
+    },
+    {
+      "id": "admin.business.option_ratings",
+      "text": "Ratings"
+    },
+    {
+      "id": "admin.business.option_reviews",
+      "text": "Reviews"
+    },
+    {
+      "id": "admin.business.option_yes",
+      "text": "Yes"
     },
     {
       "id": "admin.business.other_amenities",
@@ -18151,7 +18419,7 @@
     },
     {
       "id": "admin.locales.help_not_stated_inherits",
-      "text": "Not stated uses the default locale's value."
+      "text": "{choice} uses the default locale's value."
     },
     {
       "id": "admin.locales.help_service_radius",

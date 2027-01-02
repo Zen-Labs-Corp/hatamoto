@@ -19,8 +19,17 @@ import (
 	"hatamoto.dev/core/internal/jsonx"
 )
 
-// businessEnumLabels labels the business type options (bizprofile.TypeLabel).
-var businessEnumLabels = map[string]func(string) string{"business_type": bizprofile.TypeLabel}
+// businessEnumLabels labels the options of the business selects in l's language;
+// business types keep bizprofile.TypeLabel.
+func businessEnumLabels(l i18n.Localizer) map[string]func(string) string {
+	words := map[string]string{"yes": l.T(msgBizOptionYes), "no": l.T(msgBizOptionNo), "ratings": l.T(msgBizOptionRatings), "reviews": l.T(msgBizOptionReviews)}
+	word := func(v string) string { return words[v] }
+	m := map[string]func(string) string{"business_type": bizprofile.TypeLabel, "rating.count_type": word}
+	for _, p := range triPaths {
+		m[strings.Join(p, ".")] = word
+	}
+	return m
+}
 
 // businessSchemaTpl describes one business profile as a form. Property names
 // are the JSON keys of bizprofile.Profile, so a decoded form parses straight
@@ -148,10 +157,6 @@ var siteOnlyProps = []string{"alternate_name", "slogan", "founding_date", "emplo
 // locale's pages also print a local business.
 var defaultOnlyProps = []string{"office"}
 
-// notStated labels the empty choice of a tri-state field: unset, so nothing is
-// printed (and a locale card inherits the site-wide answer).
-const notStated = "Not stated"
-
 // triPaths are the tri-state fields (*bool in the profile). The form edits them
 // as selects: empty is unset, "yes" is true, "no" is false.
 var triPaths = [][]string{
@@ -190,55 +195,24 @@ func triConvert(vals map[string]any, toForm func(bool) any) {
 	}
 }
 
-// businessUI holds the help text of the fields that need one. It is a hint map
+// businessUI holds the help text of the fields that need one, in l's language,
+// and the "Not stated" empty choice of the tri-state selects. It is a hint map
 // rather than schema descriptions because a text field shows its description
 // as the placeholder.
-var businessUI = map[string]schemaform.UIHint{
-	"tax_id":                            {Help: "The tax or company number printed on invoices."},
-	"description":                       {Help: "Empty uses the tagline."},
-	"founding_date":                     {Help: "A year, like 2009, or a full date, like 2009-04-30"},
-	"logo_object":                       {Help: "Only when the logo size is known. Otherwise the logo prints as an address."},
-	"contact_points.available_language": {Help: "A language name, like English. Empty uses the locale's language."},
-	"rating.best":                       {Help: "The top of your scale. Empty means 5."},
-	"rating.worst":                      {Help: "The bottom of your scale. Empty means 0."},
-	"hours_note":                        {Help: "Free text, like Mon to Fri 9 to 5. Themes and the contact point show it as written."},
-	"opening_hours.days":                {Help: "Day names separated by commas, like Monday, Tuesday."},
-	"special_hours.to":                  {Help: "Leave empty for a single day"},
-	"special_hours.closed":              {Help: "Closed all day; the times are ignored."},
-	"rating.value":                      {Help: "Within your best and worst rating, 0 to 5 when those are empty. Search engines may ignore a rating you state yourself."},
-	"currency":                          {Help: "A three letter code, like USD"},
-	"geo_region":                        {Help: "Printed as a geo.region tag on this locale's pages."},
-	"area_served":                       {Help: "Places this business serves, separated by commas."},
-	"sameas":                            {Help: "Social and directory profile addresses."},
-	"naics":                             {Help: "Two to six digits."},
-	"isic":                              {Help: "Four digits, ISIC revision 4."},
-	"duns":                              {Help: "Nine digits."},
-	"lei":                               {Help: "Twenty letters and digits."},
-	"gln":                               {Help: "Thirteen digits."},
-	"service_radius_km":                 {Help: "Kilometres around the coordinates of each locale card. Applies to locale cards that have both coordinates."},
-	"brands":                            {Help: "Brand names, separated by commas."},
-	"payment_methods":                   {Help: "Like Cash or Visa, separated by commas."},
-	"accepts_reservations":              {Help: "Choose Not stated to say nothing.", Placeholder: notStated},
-	"service_provider":                  {Help: "Choose Not stated to say nothing.", Placeholder: notStated},
-	"catalog_name":                      {Help: "Empty prints \"Services\"."},
-	"services.url":                      {Help: "Full address, or a path such as /services/seo: on a locale page it opens under that locale."},
-	"services.unit_text":                {Help: "For example MONTH or HOUR."},
-	"additional_properties":             {Help: "Extra facts printed on the organisation, like a score. Lowest and Highest are optional numbers."},
-	"additional_properties.value":       {Help: "A number, like 9.6, or text."},
-	"additional_properties.unit_text":   {Help: "For example POINTS or PERCENT."},
-	"amenity_presets":                   {Help: "Choose Not stated on a line to say nothing about it."},
-	"amenity_presets.parking":           {Placeholder: notStated},
-	"amenity_presets.wheelchair_access": {Placeholder: notStated},
-	"amenity_presets.wifi":              {Placeholder: notStated},
-	"amenity_presets.toilets":           {Placeholder: notStated},
-	"amenity_presets.air_conditioning":  {Placeholder: notStated},
-	"public_access":                     {Placeholder: notStated},
-	"free_entry":                        {Placeholder: notStated},
-	"awards":                            {Help: "One award per line. Commas stay part of the title."},
-	"amenities":                         {Help: "Features beyond the list above."},
-	"knows_about":                       {Help: "Topics this business is expert in, one per line."},
-	"address.lat":                       {Help: "Between -90 and 90"},
-	"address.lng":                       {Help: "Between -180 and 180"},
+func businessUI(l i18n.Localizer) map[string]schemaform.UIHint {
+	notStated := l.T(msgBizNotStated)
+	choice := i18n.A("choice", notStated)
+	h := make(map[string]schemaform.UIHint, len(businessHelps)+len(triPaths))
+	for k, id := range businessHelps {
+		h[k] = schemaform.UIHint{Help: l.T(id, choice)} // choice is ignored by texts without it
+	}
+	for _, p := range triPaths {
+		k := strings.Join(p, ".")
+		hint := h[k]
+		hint.Placeholder = notStated
+		h[k] = hint
+	}
+	return h
 }
 
 // plusIcon is the glyph of the Add buttons in the business forms.
@@ -276,17 +250,14 @@ func businessSchemaWith(addressProps string) jsontext.Value {
 // defaultUI is businessUI plus the help the default card needs: the fields a
 // locale card describes as inheriting are plain fields here, and the office
 // switch only exists on this card.
-func defaultUI() map[string]schemaform.UIHint {
-	h := make(map[string]schemaform.UIHint, len(businessUI)+7)
-	for k, v := range businessUI {
-		h[k] = v
-	}
-	h["business_type"] = schemaform.UIHint{Help: "Empty prints " + bizprofile.DefaultType + "."}
-	h["office"] = schemaform.UIHint{Help: "Prints a LocalBusiness of the business type on this locale's pages when it has a street or city, on a one-language site too."}
-	h["name"] = schemaform.UIHint{Help: "Names your organisation and is printed as its legal name. Empty uses the site name."}
-	h["country_name"] = schemaform.UIHint{Help: "The country name printed in the areas served, like France."}
-	h["service_radius_km"] = schemaform.UIHint{Help: "Kilometres around the coordinates. Needs both coordinates."}
-	h["image"] = schemaform.UIHint{Help: "A photo of this business."}
+func defaultUI(l i18n.Localizer) map[string]schemaform.UIHint {
+	h := businessUI(l)
+	h["business_type"] = schemaform.UIHint{Help: l.T(msgLocalesHelpBusinessType, i18n.A("type", bizprofile.DefaultType))}
+	h["office"] = schemaform.UIHint{Help: l.T(msgBizHelpOffice)}
+	h["name"] = schemaform.UIHint{Help: l.T(msgBizHelpDefaultName)}
+	h["country_name"] = schemaform.UIHint{Help: l.T(msgLocalesHelpCountryName)}
+	h["service_radius_km"] = schemaform.UIHint{Help: l.T(msgBizHelpDefaultRadius)}
+	h["image"] = schemaform.UIHint{Help: l.T(msgBizHelpDefaultImage)}
 	return h
 }
 
@@ -295,6 +266,26 @@ func defaultUI() map[string]schemaform.UIHint {
 func businessLabels(l i18n.Localizer) map[string]string {
 	out := make(map[string]string, len(businessTitles))
 	for path, id := range businessTitles {
+		out[path] = l.T(id)
+	}
+	return out
+}
+
+// businessGroups are the business form's section headings in l's language,
+// by their schema text (schemaform.Options.Groups).
+func businessGroups(l i18n.Localizer) map[string]string {
+	out := make(map[string]string, len(businessGroupIDs))
+	for heading, id := range businessGroupIDs {
+		out[heading] = l.T(id)
+	}
+	return out
+}
+
+// businessItemLabels are what the business lists' Add buttons add, in l's
+// language, by dotted path (schemaform.Options.ItemLabels).
+func businessItemLabels(l i18n.Localizer) map[string]string {
+	out := make(map[string]string, len(businessItemIDs))
+	for path, id := range businessItemIDs {
 		out[path] = l.T(id)
 	}
 	return out

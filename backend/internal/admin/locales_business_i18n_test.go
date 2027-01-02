@@ -63,8 +63,8 @@ func TestBusinessTabFollowsUserLanguage(t *testing.T) {
 			w(`<span>`, escaped("Save {name}", i18n.A("name", name)), `</span></button>`)
 		}
 		w(`<p class="hm-muted">`, escaped("This is also your organisation."), `</p>`)
-		// A schemaform word comes from the same pack.
-		w(escaped("Add {name}", i18n.A("name", "founder")), `</button>`)
+		// The Add button and its item word come from the same pack.
+		w(escaped("Add {name}", i18n.A("name", P("founder"))), `</button>`)
 	})
 
 	t.Run("card fields", func(t *testing.T) {
@@ -83,7 +83,7 @@ func TestBusinessTabFollowsUserLanguage(t *testing.T) {
 		w(`id="sf-loc_nl-vat_id-help">`, escaped("Empty uses the default locale's VAT ID."), `</p>`)
 		w(`id="sf-loc_nl-name-help">`, escaped("Names this locale's local business and is printed as its legal name. Empty uses the site name."), `</p>`)
 		w(`id="sf-loc_nl-founders-help">`, escaped("Empty uses the default locale's value."), `</p>`)
-		w(`id="sf-loc_nl-accepts_reservations-help">`, escaped("Not stated uses the default locale's value."), `</p>`)
+		w(`id="sf-loc_nl-accepts_reservations-help">`, escaped("{choice} uses the default locale's value.", i18n.A("choice", P("Not stated"))), `</p>`)
 		_, fr, _ := strings.Cut(body, `id="locale-fr"`)
 		wantRaw(t, fr, `id="sf-loc_fr-no_office-help">`, escaped("This locale prints the organisation only, no local business."), `</p>`)
 	})

@@ -140,7 +140,7 @@ var (
 	msgLocalesHelpServiceRadius = i18n.AM("admin.locales.help_service_radius", "Kilometres around this locale's coordinates. Needs both coordinates.")
 	msgLocalesHelpImage         = i18n.AM("admin.locales.help_image", "A photo of this locale's business.")
 	msgLocalesHelpInherits      = i18n.AM("admin.locales.help_inherits", "Empty uses the default locale's value.")
-	msgLocalesHelpNotStated     = i18n.AM("admin.locales.help_not_stated_inherits", "Not stated uses the default locale's value.")
+	msgLocalesHelpNotStated     = i18n.AM("admin.locales.help_not_stated_inherits", "{choice} uses the default locale's value.")
 	msgLocalesInheritLabel      = i18n.AM("admin.locales.inherit_label", "{field}: use the default locale's value")
 	msgLocalesBusinessSaveFail  = i18n.AM("admin.locales.business_save_fail", "The business details could not be saved.")
 	msgLocalesOrgChoiceSite     = i18n.AM("admin.locales.org_choice_site", "The default locale's address on every page")
