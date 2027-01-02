@@ -3,12 +3,13 @@ package admin
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 
 	"hatamoto.dev/core/internal/entity"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/menu"
 )
 
@@ -72,9 +73,10 @@ func (a *Admin) startSources(ctx context.Context) []uuid.UUID {
 // It always has something to say: the user asked for copies.
 func (a *Admin) startWithCopies(r *http.Request, tag string) (msg, kind string) {
 	ctx := r.Context()
+	l := a.requestLocalizer(r)
 	set, ok := a.multiLocale(ctx)
 	if !ok || a.deps.Content.Copier == nil {
-		return "No draft copies were made: the site needs a second language first.", "warning"
+		return l.T(msgLocalesStartNoSecond), "warning"
 	}
 	uid := uuid.Nil
 	if u := actorID(r); u != nil {
@@ -107,24 +109,25 @@ func (a *Admin) startWithCopies(r *http.Request, tag string) (msg, kind string) 
 	skipped := taken + unsupported
 	if created == 0 && failed == 0 {
 		if skipped == 0 {
-			return "Nothing copied: the home page and the header menu have no pages to copy.", "warning"
+			return l.T(msgLocalesStartNothing), "warning"
 		}
-		return nothingCopied(a.requestLocalizer(r), taken, unsupported, tag, msgEntitiesCopyNoneOne), "warning"
+		return nothingCopied(l, taken, unsupported, tag, msgEntitiesCopyNoneOne), "warning"
 	}
-	msg = fmt.Sprintf("%d draft copies created", created)
-	if created == 1 {
-		msg = "1 draft copy created"
-	}
-	if skipped > 0 {
-		msg += fmt.Sprintf(", %d skipped", skipped)
+	id := msgLocalesStartCreated
+	switch {
+	case skipped > 0 && failed > 0:
+		id = msgLocalesStartCreatedSkippedFailed
+	case skipped > 0:
+		id = msgLocalesStartCreatedSkipped
+	case failed > 0:
+		id = msgLocalesStartCreatedFailed
 	}
 	kind = "success"
 	if failed > 0 {
-		msg += fmt.Sprintf(", %d failed", failed)
 		kind = "warning"
 		if created == 0 {
 			kind = "error"
 		}
 	}
-	return msg + ".", kind
+	return l.Plural(id, created, i18n.A("n", strconv.Itoa(created)), i18n.A("skipped", strconv.Itoa(skipped)), i18n.A("failed", strconv.Itoa(failed))), kind
 }

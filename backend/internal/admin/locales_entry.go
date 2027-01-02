@@ -77,15 +77,15 @@ func (a *Admin) handleVisitorEntrySave(w http.ResponseWriter, r *http.Request) {
 	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	if r.ParseForm() != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocalesFormUnreadable)
 		return
 	}
 	if len(cfg.Locales) < 2 || a.deps.ValidateVisitorEntry == nil {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not saved", "Add a second locale first: visitor entry applies to sites with two or more locales.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotSaved, msgLocalesEntrySecondLocale)
 		return
 	}
 	enabled, cookie := r.PostFormValue("enabled") == "true", strings.TrimSpace(r.PostFormValue("legacy_cookie"))
@@ -121,13 +121,13 @@ func (a *Admin) handleVisitorEntrySave(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{VisitorEntry: &v}); err != nil {
 		a.logger().Error("save visitor entry failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The visitor entry settings could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesEntrySaveFail)
 		return
 	}
 	if a.deps.Invalidate != nil {
 		a.deps.Invalidate(r.Context())
 	}
 	a.audit(r, AuditSettingsUpdated, "visitor-entry", map[string]any{"changed": postedFields(r, "enabled", "keep_locale", "entry_path", "legacy_cookie")})
-	a.SetFlash(w, r, "success", "Visitor entry saved.")
+	a.flashT(w, r, "success", msgLocalesEntrySaved)
 	http.Redirect(w, r, a.url("settings", "locales"), http.StatusSeeOther)
 }

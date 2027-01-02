@@ -59,7 +59,7 @@ func (a *Admin) saveLocales(ctx context.Context, cfg *siteconfig.Config, entries
 		entries, xdef, prefixAll = []siteconfig.LocaleEntry{}, "", false
 	} else {
 		if a.deps.ValidateLocales == nil {
-			return map[string]string{"locales": "Locales are not available here"}, nil
+			return map[string]string{"locales": a.ctxLocalizer(ctx).T(msgLocalesUnavailable)}, nil
 		}
 		var err error
 		if entries, xdef, err = a.deps.ValidateLocales(ctx, cfg.Language, entries, prefixAll, xdef); err != nil {
@@ -239,7 +239,7 @@ func (a *Admin) localesTable(r *http.Request, cfg *siteconfig.Config) ui.Table {
 func (a *Admin) handleLocales(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	a.renderLocalesEntry(w, r, http.StatusOK, cfg, a.newVisitorEntryForm(a.requestLocalizer(r), cfg.VisitorEntry.Enabled, cfg.VisitorEntry.KeepLocale, cfg.VisitorEntry.Paths, cfg.VisitorEntry.LegacyCookie, ""))
@@ -312,9 +312,9 @@ func localeFormErrs(errs map[string]string, xdefaultField string) map[string]str
 }
 
 // localeSummary lists the errors of f the way the form shows them.
-func localeSummary(errs map[string]string) []ui.FieldError {
+func localeSummary(l i18n.Localizer, errs map[string]string) []ui.FieldError {
 	var out []ui.FieldError
-	for _, k := range []struct{ key, label string }{{"tag", "Language and region"}, {"segment", "Address prefix"}, {"name", "Display name"}, {"countries", "Countries"}, {"public", "Public"}} {
+	for _, k := range []struct{ key, label string }{{"tag", l.T(msgLocalesTag)}, {"segment", l.T(msgLocalesSegment)}, {"name", l.T(msgLocalesName)}, {"countries", l.T(msgLocalesCountries)}, {"public", l.T(msgLocalesPublic)}} {
 		if m := errs[k.key]; m != "" {
 			out = append(out, ui.FieldError{ID: "locale-" + k.key, Label: k.label, Message: m})
 		}
@@ -323,36 +323,37 @@ func localeSummary(errs map[string]string) []ui.FieldError {
 }
 
 func (a *Admin) handleLocaleAdd(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	f := a.newLocaleForm(r, r.PostFormValue("public") == "true")
 	f.Start = r.PostFormValue("start")
 	f.Tag, f.Segment, f.Name = strings.TrimSpace(r.PostFormValue("tag")), strings.TrimSpace(r.PostFormValue("segment")), strings.TrimSpace(r.PostFormValue("name"))
 	fail := func(errs map[string]string) {
-		f.Errs, f.Summary = errs, localeSummary(errs)
+		f.Errs, f.Summary = errs, localeSummary(l, errs)
 		a.renderLocaleNew(w, r, http.StatusUnprocessableEntity, f)
 	}
 	tag, nerr := entity.NormalizeLocale(f.Tag)
 	if nerr != nil {
-		fail(map[string]string{"tag": "Enter a language code like fr, or a language and region like fr-FR."})
+		fail(map[string]string{"tag": l.T(msgLocalesErrTagInvalid)})
 		return
 	}
 	entries, err := localeEntries(cfg)
 	if err != nil {
-		fail(map[string]string{"tag": "Set the site language in Settings > General first."})
+		fail(map[string]string{"tag": l.T(msgLocalesErrNoLanguage, i18n.A("place", settingsPlace(l, msgSetNavGeneral)))})
 		return
 	}
 	for _, e := range entries {
 		if e.Tag == tag {
-			fail(map[string]string{"tag": "That locale is already on your site."})
+			fail(map[string]string{"tag": l.T(msgLocalesErrTagExists)})
 			return
 		}
 	}
 	if utf8.RuneCountInString(f.Name) > 80 {
-		fail(map[string]string{"name": "Use at most 80 characters."})
+		fail(map[string]string{"name": l.T(msgLocalesErrNameLong)})
 		return
 	}
 	seg := strings.ToLower(f.Segment)
@@ -363,14 +364,14 @@ func (a *Admin) handleLocaleAdd(w http.ResponseWriter, r *http.Request) {
 	errs, err := a.saveLocales(r.Context(), cfg, entries, cfg.PrefixAll, cfg.XDefaultLocale, nil)
 	if err != nil {
 		a.logger().Error("add locale failed", "locale", tag, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The locale could not be added.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesAddFail)
 		return
 	}
 	if len(errs) > 0 {
 		fail(localeFormErrs(errs, "tag"))
 		return
 	}
-	msg, kind := "Added "+localeDisplayName(tag)+".", "success"
+	msg, kind := l.T(msgLocalesAdded, i18n.A("name", localeDisplayName(tag))), "success"
 	if f.Start == "copies" && f.HasContent {
 		more, k := a.startWithCopies(r, tag)
 		msg, kind = msg+" "+more, k
@@ -380,9 +381,10 @@ func (a *Admin) handleLocaleAdd(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) handleLocaleOrder(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	order := strings.Split(r.PostFormValue("order"), ",")
@@ -402,12 +404,16 @@ func (a *Admin) handleLocaleOrder(w http.ResponseWriter, r *http.Request) {
 		entries = append(entries, e)
 	}
 	if len(cfg.Locales) < 2 || !known || len(entries) != len(cfg.Locales) || len(byTag) != 0 {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not saved", "The order must list each of your locales once. Reload the page and try again.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotSaved, msgLocalesOrderInvalid)
 		return
 	}
-	done := "Locale order saved."
+	done := l.T(msgLocalesOrderSaved)
 	if moved, dir := r.PostFormValue("moved"), r.PostFormValue("dir"); (dir == "up" || dir == "down") && slices.ContainsFunc(entries, func(e siteconfig.LocaleEntry) bool { return e.Tag == moved }) {
-		done = "Moved " + localeDisplayName(moved) + " " + dir + "."
+		id := msgLocalesMovedUp
+		if dir == "down" {
+			id = msgLocalesMovedDown
+		}
+		done = l.T(id, i18n.A("name", localeDisplayName(moved)))
 	}
 	a.saveLocaleList(w, r, cfg, entries, done, "locales", map[string]any{"op": "order"})
 }
@@ -418,11 +424,11 @@ func (a *Admin) saveLocaleList(w http.ResponseWriter, r *http.Request, cfg *site
 	errs, err := a.saveLocales(r.Context(), cfg, entries, cfg.PrefixAll, cfg.XDefaultLocale, nil)
 	if err != nil {
 		a.logger().Error("save locales failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The locales could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesSaveFail)
 		return
 	}
 	if msg := errs["locales"] + errs["xdefault"] + errs["countries"]; msg != "" {
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not saved", msg)
+		a.Error(w, r, http.StatusUnprocessableEntity, a.T(r, msgLocalesNotSaved), msg)
 		return
 	}
 	a.audit(r, AuditSettingsUpdated, target, detail)
@@ -435,7 +441,7 @@ func (a *Admin) saveLocaleList(w http.ResponseWriter, r *http.Request, cfg *site
 func (a *Admin) localeIndex(w http.ResponseWriter, r *http.Request) (*siteconfig.Config, int, bool) {
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return nil, 0, false
 	}
 	if localeSetOf(cfg).Multi() {
@@ -446,14 +452,14 @@ func (a *Admin) localeIndex(w http.ResponseWriter, r *http.Request) (*siteconfig
 			}
 		}
 	}
-	a.Error(w, r, http.StatusNotFound, "Not found", "That locale is not on your site.")
+	a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgLocalesNoSuch)
 	return nil, 0, false
 }
 
-func (a *Admin) editLocaleForm(cfg *siteconfig.Config, e siteconfig.LocaleEntry) localeForm {
+func (a *Admin) editLocaleForm(l i18n.Localizer, cfg *siteconfig.Config, e siteconfig.LocaleEntry) localeForm {
 	return localeForm{
 		Tag: e.Tag, Segment: e.Segment, Name: e.Name, Countries: strings.Join(e.Countries, ", "), Public: !e.Hidden, Default: e.Tag == localeSetOf(cfg).Default(),
-		Action: a.url("settings", "locales", "update", e.Tag), Title: localeDisplayName(e.Tag), Submit: "Save locale", Cancel: a.url("settings", "locales"),
+		Action: a.url("settings", "locales", "update", e.Tag), Title: localeDisplayName(e.Tag), Submit: l.T(msgLocalesSaveSubmit), Cancel: a.url("settings", "locales"),
 	}
 }
 
@@ -471,7 +477,7 @@ func (a *Admin) handleLocaleEdit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderLocaleEdit(w, r, http.StatusOK, a.editLocaleForm(cfg, cfg.Locales[i]))
+	a.renderLocaleEdit(w, r, http.StatusOK, a.editLocaleForm(a.requestLocalizer(r), cfg, cfg.Locales[i]))
 }
 
 // handleLocaleUpdate changes the fields the request carries: the edit page
@@ -481,8 +487,9 @@ func (a *Admin) handleLocaleUpdate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	if r.ParseForm() != nil {
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocalesFormUnreadable)
 		return
 	}
 	entries := slices.Clone(cfg.Locales)
@@ -510,24 +517,25 @@ func (a *Admin) handleLocaleUpdate(w http.ResponseWriter, r *http.Request) {
 	errs, err := a.saveLocales(r.Context(), cfg, entries, cfg.PrefixAll, cfg.XDefaultLocale, nil)
 	if err != nil {
 		a.logger().Error("update locale failed", "locale", e.Tag, "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The locale could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocalesLocaleSaveFail)
 		return
 	}
 	if len(errs) > 0 {
 		if !r.PostForm.Has("segment") && !r.PostForm.Has("name") {
 			// A row menu action: there is no form to show the message on.
-			a.SetFlash(w, r, "error", fullStop("Not saved: "+errs["locales"]+errs["xdefault"]+errs["countries"]))
+			notSaved := l.T(msgLocalesNotSavedReason, i18n.A("reason", errs["locales"]+errs["xdefault"]+errs["countries"]))
+			a.SetFlash(w, r, "error", fullStop(notSaved))
 			http.Redirect(w, r, a.url("settings", "locales"), http.StatusSeeOther)
 			return
 		}
-		f := a.editLocaleForm(cfg, *e)
+		f := a.editLocaleForm(l, cfg, *e)
 		f.Errs = localeFormErrs(errs, "public")
-		f.Summary = localeSummary(f.Errs)
+		f.Summary = localeSummary(l, f.Errs)
 		a.renderLocaleEdit(w, r, http.StatusUnprocessableEntity, f)
 		return
 	}
 	a.audit(r, AuditSettingsUpdated, "locale:"+e.Tag, map[string]any{"op": "update", "changed": postedFields(r, "name", "segment", "countries", "public")})
-	a.SetFlash(w, r, "success", "Saved "+localeDisplayName(e.Tag)+".")
+	a.flashT(w, r, "success", msgLocalesSaved, i18n.A("name", localeDisplayName(e.Tag)))
 	http.Redirect(w, r, a.url("settings", "locales"), http.StatusSeeOther)
 }
 
@@ -544,11 +552,11 @@ func (a *Admin) removableLocale(w http.ResponseWriter, r *http.Request) (*siteco
 		return nil, 0, false
 	}
 	tag := cfg.Locales[i].Tag
-	switch {
+	switch l := a.requestLocalizer(r); {
 	case tag == localeSetOf(cfg).Default():
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not removed", "The default locale is your site language and cannot be removed. Change the site language in Settings > General first.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotRemoved, msgLocalesRemoveDefaultRefused, i18n.A("place", settingsPlace(l, msgSetNavGeneral)))
 	case tag == cfg.XDefaultLocale:
-		a.Error(w, r, http.StatusUnprocessableEntity, "Not removed", localeDisplayName(tag)+" is the default for search engines. Pick another one in Addresses and search engines first.")
+		a.errorT(w, r, http.StatusUnprocessableEntity, msgLocalesNotRemoved, msgLocalesRemoveXDefaultRefused, i18n.A("name", localeDisplayName(tag)))
 	default:
 		return cfg, i, true
 	}
@@ -561,8 +569,9 @@ func (a *Admin) handleLocaleRemoveConfirm(w http.ResponseWriter, r *http.Request
 		return
 	}
 	tag := cfg.Locales[i].Tag
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: "Remove " + localeDisplayName(tag) + "?", Label: "Remove locale", Danger: true, Message: removeLocaleWarning(a.requestLocalizer(r), tag),
+		Title: l.T(msgLocalesRemoveTitle, i18n.A("name", localeDisplayName(tag))), Label: l.T(msgLocalesRemoveLocale), Danger: true, Message: removeLocaleWarning(l, tag),
 		Post: a.url("settings", "locales", "remove", tag), Back: a.url("settings", "locales"),
 	})
 }
@@ -579,7 +588,7 @@ func (a *Admin) handleLocaleRemove(w http.ResponseWriter, r *http.Request) {
 	if len(entries) < 2 {
 		entries = nil
 	}
-	a.saveLocaleList(w, r, cfg, entries, "Removed "+localeDisplayName(tag)+".", "locale:"+tag, map[string]any{"op": "remove"})
+	a.saveLocaleList(w, r, cfg, entries, a.T(r, msgLocalesRemoved, i18n.A("name", localeDisplayName(tag))), "locale:"+tag, map[string]any{"op": "remove"})
 }
 
 // addressesData is the Addresses and search engines tab.

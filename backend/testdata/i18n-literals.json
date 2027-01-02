@@ -2,7 +2,7 @@
   "about": "Admin user-facing text outside the i18n catalog, counted per directory (#792). Totals may only shrink. Regenerate after removing literals with: go test ./internal/admin/designcheck -run TestAdminLiteralRatchet -update",
   "dirs": {
     "internal/admin": {
-      "total": 318,
+      "total": 315,
       "files": {
         "additional_css.go": 1,
         "address_apply.go": 3,
@@ -37,8 +37,7 @@
         "layout_parts.go": 2,
         "locale_texts.go": 4,
         "locale_texts_import.go": 16,
-        "locales_entry.go": 1,
-        "locales_page.go": 3,
+        "locales_page.go": 1,
         "mcp_grants.go": 1,
         "mcp_signin_settings.go": 2,
         "media_limits_settings.go": 3,
@@ -301,7 +300,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1052,
+      "total": 1039,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -335,7 +334,6 @@
         "kits.html": 16,
         "language-pack-install.html": 6,
         "layoutparts.html": 7,
-        "locale-edit.html": 13,
         "locale-texts-import.html": 8,
         "locale-texts.html": 4,
         "locales-addresses.html": 11,
