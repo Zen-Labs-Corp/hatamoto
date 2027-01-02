@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/i18n"
@@ -90,34 +91,35 @@ func (a *Admin) languagePacksCard(r *http.Request) *languagePacksCard {
 	if lp == nil {
 		return nil
 	}
+	l := a.requestLocalizer(r)
 	c := &languagePacksCard{Install: a.url("settings", "locales", "packs", "install"), Retry: a.url("settings", "locales") + "#language-packs"}
 	packs, err := lp.LanguagePacks(r.Context())
 	if err != nil {
 		a.logger().Error("language packs", "err", logLine(err))
-		c.Error = "The language packs could not be read. Try again in a moment."
+		c.Error = l.T(msgPackListFailRetry)
 	}
 	c.Table = ui.Table{
-		ID: "language-packs-table", Caption: "Installed language packs", BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
-		Columns: []ui.Col{{Key: "language", Label: "Language"}, {Key: "version", Label: "Version"}, {Key: "signer", Label: "Signed by"}, {Key: "public", Label: "Public text"}, {Key: "admin", Label: "Admin text"}},
-		Empty:   ui.Empty{Icon: "globe", Title: "No language packs", Body: "Install a pack to show core text of your public pages in another language."},
+		ID: "language-packs-table", Caption: l.T(msgPackCaption), BaseURL: a.url("settings", "locales"), CSRF: csrfToken(r.Context()),
+		Columns: []ui.Col{{Key: "language", Label: l.T(msgPackColLanguage)}, {Key: "version", Label: l.T(msgPackColVersion)}, {Key: "signer", Label: l.T(msgPackColSigner)}, {Key: "public", Label: l.T(msgPackColPublic)}, {Key: "admin", Label: l.T(msgPackColAdmin)}},
+		Empty:   ui.Empty{Icon: "globe", Title: l.T(msgPackEmptyTitle), Body: l.T(msgPackEmptyBody)},
 	}
 	for _, p := range packs {
-		c.Table.Rows = append(c.Table.Rows, a.languagePackRow(p, c.Install))
+		c.Table.Rows = append(c.Table.Rows, a.languagePackRow(l, p, c.Install))
 	}
 	return c
 }
 
-func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
+func (a *Admin) languagePackRow(l i18n.Localizer, p LanguagePackInfo, install string) ui.Row {
 	name := localeDisplayName(p.Tag)
 	first := ui.Cell{Text: name, Sub: p.Tag}
 	if !p.Loaded {
-		first.Tag = &ui.Badge{Label: "Not loaded", Kind: "warning"}
-		first.Notes = []string{"English is used instead."}
+		first.Tag = &ui.Badge{Label: l.T(msgPackNotLoaded), Kind: "warning"}
+		first.Notes = []string{l.T(msgPackEnglishUsed)}
 		if p.Unread {
-			first.Notes = []string{"Could not be read just now."}
+			first.Notes = []string{l.T(msgPackUnread)}
 		}
 	}
-	signer := ui.Cell{Badge: &ui.Badge{Label: "Unsigned", Kind: "warning"}}
+	signer := ui.Cell{Badge: &ui.Badge{Label: l.T(msgPackUnsigned), Kind: "warning"}}
 	if p.Signed {
 		signer = ui.Cell{Text: p.Signer}
 	}
@@ -125,15 +127,15 @@ func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
 	if p.Loaded && p.Public.Present && p.Public.Available {
 		public = ui.Cell{Text: fmt.Sprintf("%d%%", p.Public.Percent)}
 		if n := p.Public.Outdated; n > 0 {
-			public.Tag = &ui.Badge{Label: fmt.Sprintf("%d outdated", n), Kind: "warning"}
+			public.Tag = &ui.Badge{Label: l.Plural(msgPackOutdated, n), Kind: "warning"}
 		}
 	}
 	adminText := ui.Cell{Text: "—"}
 	if p.Loaded && p.Admin.Present {
 		if p.Admin.Used {
-			adminText = ui.Cell{Text: "In use", Notes: []string{fmt.Sprintf("%d%% of the admin text", p.Admin.Percent)}}
+			adminText = ui.Cell{Text: l.T(msgPackInUse), Notes: []string{l.T(msgPackAdminPercent, i18n.A("percent", strconv.Itoa(p.Admin.Percent)))}}
 		} else {
-			adminText = ui.Cell{Text: "Not used", Notes: []string{"None of its admin text matches this version."}}
+			adminText = ui.Cell{Text: l.T(msgPackNotUsed), Notes: []string{l.T(msgPackAdminNoMatch)}}
 		}
 	}
 	remove := a.url("settings", "locales", "packs", "remove", p.Name)
@@ -141,14 +143,14 @@ func (a *Admin) languagePackRow(p LanguagePackInfo, install string) ui.Row {
 		ID: p.Name, Label: name,
 		Cells: []ui.Cell{first, {Text: p.Version, Nowrap: true}, signer, public, adminText},
 		Actions: []ui.Action{
-			{Label: "Update", Href: install + "?name=" + url.QueryEscape(p.Name)},
-			{Label: "Remove", Href: remove, Post: remove, ConfirmLabel: "Remove pack", Danger: true, Confirm: removePackWarning(p.Tag)},
+			{Label: l.T(msgPackUpdate), Href: install + "?name=" + url.QueryEscape(p.Name)},
+			{Label: l.T(msgLocalesRemove), Href: remove, Post: remove, ConfirmLabel: l.T(msgPackRemovePack), Danger: true, Confirm: removePackWarning(l, p.Tag)},
 		},
 	}
 }
 
-func removePackWarning(tag string) string {
-	return "Core text in " + localeDisplayName(tag) + " falls back to English or your own edits. Your pages are not changed."
+func removePackWarning(l i18n.Localizer, tag string) string {
+	return l.T(msgPackRemoveWarning, i18n.A("name", localeDisplayName(tag)))
 }
 
 // maxLanguagePackUpload is the largest pack the form takes (the catalog cap).
@@ -180,7 +182,7 @@ type languagePackConfirm struct {
 func (a *Admin) languagePacks(w http.ResponseWriter, r *http.Request) (LanguagePackAdmin, bool) {
 	lp := a.deps.Growth.LanguagePacks
 	if lp == nil {
-		a.unavailable(w, r, "Language packs")
+		a.unavailableT(w, r, msgPackUnavailable)
 		return nil, false
 	}
 	return lp, true
@@ -207,7 +209,7 @@ func (a *Admin) installedPack(w http.ResponseWriter, r *http.Request, lp Languag
 	packs, err := lp.LanguagePacks(r.Context())
 	if err != nil {
 		a.logger().Error("language packs", "err", logLine(err))
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language packs could not be read.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgPackListFail)
 		return LanguagePackInfo{}, false
 	}
 	for _, p := range packs {
@@ -215,7 +217,7 @@ func (a *Admin) installedPack(w http.ResponseWriter, r *http.Request, lp Languag
 			return p, true
 		}
 	}
-	a.Error(w, r, http.StatusNotFound, "Not found", "No language pack of that name is installed.")
+	a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgPackNotInstalled)
 	return LanguagePackInfo{}, false
 }
 
@@ -417,8 +419,9 @@ func (a *Admin) handleLanguagePackRemoveConfirm(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
+	l := a.requestLocalizer(r)
 	a.renderConfirm(w, r, confirmData{
-		Title: "Remove the " + localeDisplayName(p.Tag) + " language pack?", Label: "Remove pack", Danger: true, Message: removePackWarning(p.Tag),
+		Title: l.T(msgPackRemoveTitle, i18n.A("name", localeDisplayName(p.Tag))), Label: l.T(msgPackRemovePack), Danger: true, Message: removePackWarning(l, p.Tag),
 		Post: a.url("settings", "locales", "packs", "remove", name), Back: a.url("settings", "locales") + "#language-packs",
 	})
 }
@@ -439,15 +442,15 @@ func (a *Admin) handleLanguagePackRemove(w http.ResponseWriter, r *http.Request)
 		var ref *Refusal
 		switch {
 		case errors.Is(err, ErrLanguagePackNotFound):
-			a.Error(w, r, http.StatusNotFound, "Not found", "No language pack of that name is installed.")
+			a.errorT(w, r, http.StatusNotFound, msgErrNotFoundShort, msgPackNotInstalled)
 		case errors.As(err, &ref):
-			a.ErrorBack(w, r, http.StatusUnprocessableEntity, "Not removed", sentence(ref.Msg), back, "Back to locales")
+			a.ErrorBack(w, r, http.StatusUnprocessableEntity, a.T(r, msgLocalesNotRemoved), sentence(ref.Msg), back, a.T(r, msgPackBack))
 		default:
 			a.logger().Error("language pack remove", "err", logLine(err))
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language pack could not be removed.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgPackRemoveFail)
 		}
 		return
 	}
-	a.SetFlash(w, r, "success", fmt.Sprintf("Language pack “%s” removed.", localeDisplayName(p.Tag)))
+	a.flashT(w, r, "success", msgPackRemoved, i18n.A("name", localeDisplayName(p.Tag)))
 	http.Redirect(w, r, back+"#language-packs", http.StatusSeeOther)
 }

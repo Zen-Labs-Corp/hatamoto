@@ -322,7 +322,7 @@ func TestLanguagePackRemoveConfirmPage(t *testing.T) {
 	g, _ := packsFixture(t, LanguagePackInfo{Name: "nl", Tag: "nl", Version: "1.0.0", Loaded: true})
 	rec := g.do("GET", "/admin/settings/locales/packs/remove/nl", "owner-token", nil, nil)
 	body := rec.Body.String()
-	if rec.Code != 200 || !strings.Contains(body, removePackWarning("nl")) || !strings.Contains(body, `action="/admin/settings/locales/packs/remove/nl"`) {
+	if rec.Code != 200 || !strings.Contains(body, removePackWarning(adminEnglish(), "nl")) || !strings.Contains(body, `action="/admin/settings/locales/packs/remove/nl"`) {
 		t.Fatalf("confirm page = %d: %s", rec.Code, body)
 	}
 	a11yOK(t, body)

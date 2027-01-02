@@ -17395,6 +17395,121 @@
       "text": "There is no birth, no death, no one bound, no one seeking freedom."
     },
     {
+      "id": "admin.langpacks.admin_percent",
+      "text": "{percent}% of the admin text"
+    },
+    {
+      "id": "admin.langpacks.admin_unmatched",
+      "text": "None of its admin text matches this version."
+    },
+    {
+      "id": "admin.langpacks.back",
+      "text": "Back to locales"
+    },
+    {
+      "id": "admin.langpacks.caption",
+      "text": "Installed language packs"
+    },
+    {
+      "id": "admin.langpacks.col_admin",
+      "text": "Admin text"
+    },
+    {
+      "id": "admin.langpacks.col_language",
+      "text": "Language"
+    },
+    {
+      "id": "admin.langpacks.col_public",
+      "text": "Public text"
+    },
+    {
+      "id": "admin.langpacks.col_signer",
+      "text": "Signed by"
+    },
+    {
+      "id": "admin.langpacks.col_version",
+      "text": "Version"
+    },
+    {
+      "id": "admin.langpacks.empty_body",
+      "text": "Install a pack to show core text of your public pages in another language."
+    },
+    {
+      "id": "admin.langpacks.empty_title",
+      "text": "No language packs"
+    },
+    {
+      "id": "admin.langpacks.english_used",
+      "text": "English is used instead."
+    },
+    {
+      "id": "admin.langpacks.in_use",
+      "text": "In use"
+    },
+    {
+      "id": "admin.langpacks.list_fail",
+      "text": "The language packs could not be read."
+    },
+    {
+      "id": "admin.langpacks.list_fail_retry",
+      "text": "The language packs could not be read. Try again in a moment."
+    },
+    {
+      "id": "admin.langpacks.not_installed",
+      "text": "No language pack of that name is installed."
+    },
+    {
+      "id": "admin.langpacks.not_loaded",
+      "text": "Not loaded"
+    },
+    {
+      "id": "admin.langpacks.not_used",
+      "text": "Not used"
+    },
+    {
+      "id": "admin.langpacks.outdated",
+      "text": "{n} outdated",
+      "plural": {
+        "one": "{n} outdated"
+      }
+    },
+    {
+      "id": "admin.langpacks.remove_fail",
+      "text": "The language pack could not be removed."
+    },
+    {
+      "id": "admin.langpacks.remove_pack",
+      "text": "Remove pack"
+    },
+    {
+      "id": "admin.langpacks.remove_title",
+      "text": "Remove the {name} language pack?"
+    },
+    {
+      "id": "admin.langpacks.remove_warning",
+      "text": "Core text in {name} falls back to English or your own edits. Your pages are not changed."
+    },
+    {
+      "id": "admin.langpacks.removed",
+      "text": "Language pack “{name}” removed."
+    },
+    {
+      "id": "admin.langpacks.unavailable",
+      "text": "Language packs is not available on this server."
+    },
+    {
+      "id": "admin.langpacks.unread",
+      "text": "Could not be read just now."
+    },
+    {
+      "id": "admin.langpacks.unsigned",
+      "text": "Unsigned"
+    },
+    {
+      "id": "admin.langpacks.update",
+      "text": "Update"
+    },
+    {
       "id": "admin.language.english",
       "text": "English"
     },
