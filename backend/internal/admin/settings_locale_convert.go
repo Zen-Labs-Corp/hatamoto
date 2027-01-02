@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/authz"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 	"hatamoto.dev/core/internal/localeconv"
 	"hatamoto.dev/core/internal/siteconfig"
@@ -188,21 +189,22 @@ func (a *Admin) convertReady(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func (a *Admin) renderConvert(w http.ResponseWriter, r *http.Request, status int, d convertData) {
+	l := a.requestLocalizer(r)
 	hist, err := a.deps.LocaleConvert.History(r.Context())
 	if err != nil {
 		a.logger().Error("locale conversion history failed", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The conversion history could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleConvHistoryLoadFail)
 		return
 	}
-	d.History = a.convertHistory(hist)
+	d.History = a.convertHistory(l, hist)
 	d.ReportURL, d.SuggestURL = a.convertURL("report"), a.convertURL("suggest")
 	d.BackURL = a.url("settings", "locales")
 	if d.PlanError != "" {
-		d.Summary = append(d.Summary, ui.FieldError{ID: "plan", Label: "Plan", Message: d.PlanError})
+		d.Summary = append(d.Summary, ui.FieldError{ID: "plan", Label: l.T(msgLocaleConvPlan), Message: d.PlanError})
 	}
-	v := a.NewView(w, r, "Convert region pages")
+	v := a.newViewT(w, r, msgLocaleConvTitle)
 	v.Section, v.Tab = "general", "general"
-	v.Crumbs = a.areaCrumbs("general", Crumb{Label: "Convert regions"})
+	v.Crumbs = a.areaCrumbs("general", Crumb{Label: v.T(msgLocaleConvCrumb)})
 	v.Data = d
 	a.Render(w, r, status, "settings/locale-convert", v)
 }
@@ -329,7 +331,7 @@ func (a *Admin) handleConvertReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rep != nil {
-		if d.Report, err = a.convertReportView(rep); err != nil {
+		if d.Report, err = a.convertReportView(a.requestLocalizer(r), rep); err != nil {
 			a.logger().Error("locale conversion report could not be shown", "err", err)
 			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The report could not be shown.")
 			return
@@ -376,7 +378,7 @@ func convertIssues(in []localeconv.Issue) []convertIssue {
 	return out
 }
 
-func (a *Admin) convertReportView(rep *localeconv.Report) (*convertReport, error) {
+func (a *Admin) convertReportView(loc i18n.Localizer, rep *localeconv.Report) (*convertReport, error) {
 	schemas := map[string]bool{}
 	for _, l := range rep.Locales {
 		for s := range l.CountsBySchema {
@@ -398,24 +400,24 @@ func (a *Admin) convertReportView(rep *localeconv.Report) (*convertReport, error
 		}
 		return append(cells, strconv.Itoa(total))
 	}
-	cols := append(append([]string{"Locale", "Home found"}, names...), "Total")
-	t := ui.DataTable{Caption: "Pages by locale and type", Columns: cols}
+	cols := append(append([]string{loc.T(msgLocaleConvColLocale), loc.T(msgLocaleConvColHome)}, names...), loc.T(msgLocaleConvColTotal))
+	t := ui.DataTable{Caption: loc.T(msgLocaleConvLocalesCaption), Columns: cols, L: loc}
 	for _, l := range rep.Locales {
 		home := l.Home.OldPath
 		if l.Home.NewPath != "" && l.Home.NewPath != l.Home.OldPath {
-			home += " to " + l.Home.NewPath
+			home = loc.T(msgLocaleConvPathTo, i18n.A("old", home), i18n.A("new", l.Home.NewPath))
 		}
 		if l.Home.ID != "" {
-			home += " (id " + shortID(l.Home.ID) + ")"
+			home = loc.T(msgLocaleConvWithID, i18n.A("text", home), i18n.A("id", shortID(l.Home.ID)))
 		}
 		t.Rows = append(t.Rows, ui.DataRow{Label: l.Tag, Cells: append([]string{home}, counts(l.CountsBySchema, l.Total)...)})
 	}
-	t.Rows = append(t.Rows, ui.DataRow{Label: "shared (und)", Cells: append([]string{"none"}, counts(rep.Shared.CountsBySchema, rep.Shared.Total)...)})
+	t.Rows = append(t.Rows, ui.DataRow{Label: loc.T(msgLocaleConvSharedRow), Cells: append([]string{loc.T(msgLocaleConvNone)}, counts(rep.Shared.CountsBySchema, rep.Shared.Total)...)})
 	locales, err := a.RenderPartial("hm/datatable", t)
 	if err != nil {
 		return nil, err
 	}
-	checks, err := a.RenderPartial("hm/datatable", convertChecks(rep))
+	checks, err := a.RenderPartial("hm/datatable", convertChecks(loc, rep))
 	if err != nil {
 		return nil, err
 	}
@@ -430,26 +432,26 @@ func shortID(id string) string {
 }
 
 // convertChecks is the summary table under the locale table.
-func convertChecks(rep *localeconv.Report) ui.DataTable {
+func convertChecks(l i18n.Localizer, rep *localeconv.Report) ui.DataTable {
 	sample := func(items []string, total int) string {
 		if len(items) == 0 {
-			return "none"
+			return l.T(msgLocaleConvNone)
 		}
 		s := strings.Join(items, ", ")
 		if total > len(items) {
-			s += ", and more"
+			s = l.T(msgLocaleConvAndMore, i18n.A("items", s))
 		}
 		return s
 	}
 	var paths, renamed, overrides, redirects, unmatched []string
 	for i, p := range rep.PathChanges.Items {
 		if i < 3 {
-			paths = append(paths, p.Old+" to "+p.New)
+			paths = append(paths, l.T(msgLocaleConvPathTo, i18n.A("old", p.Old), i18n.A("new", p.New)))
 		}
 	}
 	for i, c := range rep.RenamedCollisions {
 		if i < 3 {
-			renamed = append(renamed, c.Schema+": "+c.OldSlug+" to "+c.NewSlug)
+			renamed = append(renamed, l.T(msgLocaleConvRenamedItem, i18n.A("schema", c.Schema), i18n.A("old", c.OldSlug), i18n.A("new", c.NewSlug)))
 		}
 	}
 	for _, o := range rep.Overrides.SitemapGroupRemoved {
@@ -463,41 +465,42 @@ func convertChecks(rep *localeconv.Report) ui.DataTable {
 	for _, u := range rep.UnmatchedValues {
 		unmatched = append(unmatched, fmt.Sprintf("%s=%s (%d)", u.Attribute, u.Value, u.Count))
 	}
-	naming, namingReason := rep.SiteSettings.SitemapNaming[1], "one file per locale and group"
+	naming, namingReason := rep.SiteSettings.SitemapNaming[1], l.T(msgLocaleConvNamingDefault)
 	switch naming {
 	case localeconv.NamingLegacy:
-		namingReason = "the conversion removed per-locale sitemap groups; keeps the previous file names"
+		namingReason = l.T(msgLocaleConvNamingLegacy)
 	case "":
 		// A report stored before the setting existed.
-		naming, namingReason = "not recorded", "this conversion ran before the setting existed"
+		naming, namingReason = l.T(msgLocaleConvNamingNotRecorded), l.T(msgLocaleConvNamingBefore)
 	}
-	groups := fmt.Sprintf("%d singletons, %d conflicts", rep.Groups.Singletons, len(rep.Groups.Conflicts))
+	groups := l.T(msgLocaleConvGroupsDetail, i18n.A("singletons", strconv.Itoa(rep.Groups.Singletons)), i18n.A("conflicts", strconv.Itoa(len(rep.Groups.Conflicts))))
 	return ui.DataTable{
-		Caption: "Checks",
-		Columns: []string{"Check", "Count", "Detail"},
+		Caption: l.T(msgLocaleConvChecks),
+		Columns: []string{l.T(msgLocaleConvColCheck), l.T(msgLocaleConvColCount), l.T(msgLocaleConvColDetail)},
+		L:       l,
 		Rows: []ui.DataRow{
-			{Label: "Path changes", Cells: []string{strconv.Itoa(rep.PathChanges.Count), sample(paths, rep.PathChanges.Count)}},
-			{Label: "Renamed collisions", Cells: []string{strconv.Itoa(len(rep.RenamedCollisions)), sample(renamed, len(rep.RenamedCollisions))}},
-			{Label: "Groups formed", Cells: []string{strconv.Itoa(rep.Groups.Formed), groups}},
-			{Label: "Overrides updated (sitemap group dropped)", Cells: []string{strconv.Itoa(len(rep.Overrides.SitemapGroupRemoved)), sample(overrides, len(overrides))}},
-			{Label: "Sitemap file names", Cells: []string{naming, namingReason}},
-			{Label: "Redirects under segments", Cells: []string{strconv.Itoa(rep.Redirects.Count), "for information; " + sample(redirects, rep.Redirects.Count)}},
-			{Label: "Unmatched values", Cells: []string{strconv.Itoa(len(rep.UnmatchedValues)), sample(unmatched, len(unmatched))}},
+			{Label: l.T(msgLocaleConvRowPathChanges), Cells: []string{strconv.Itoa(rep.PathChanges.Count), sample(paths, rep.PathChanges.Count)}},
+			{Label: l.T(msgLocaleConvRowRenamed), Cells: []string{strconv.Itoa(len(rep.RenamedCollisions)), sample(renamed, len(rep.RenamedCollisions))}},
+			{Label: l.T(msgLocaleConvRowGroups), Cells: []string{strconv.Itoa(rep.Groups.Formed), groups}},
+			{Label: l.T(msgLocaleConvRowOverrides), Cells: []string{strconv.Itoa(len(rep.Overrides.SitemapGroupRemoved)), sample(overrides, len(overrides))}},
+			{Label: l.T(msgLocaleConvRowNaming), Cells: []string{naming, namingReason}},
+			{Label: l.T(msgLocaleConvRowRedirects), Cells: []string{strconv.Itoa(rep.Redirects.Count), l.T(msgLocaleConvRedirectsDetail, i18n.A("sample", sample(redirects, rep.Redirects.Count)))}},
+			{Label: l.T(msgLocaleConvRowUnmatched), Cells: []string{strconv.Itoa(len(rep.UnmatchedValues)), sample(unmatched, len(unmatched))}},
 		},
 	}
 }
 
-func (a *Admin) convertHistory(items []localeconv.HistoryItem) []convertHistoryRow {
+func (a *Admin) convertHistory(l i18n.Localizer, items []localeconv.HistoryItem) []convertHistoryRow {
 	var rows []convertHistoryRow
 	for _, h := range items {
 		id := strconv.FormatInt(h.ID, 10)
 		row := convertHistoryRow{
-			Name:   "Conversion #" + id,
-			Detail: fmt.Sprintf("Applied %s by %s. %s, %d pages.", fmtDateTime(h.AppliedAt), h.AppliedBy, strings.Join(h.Locales, ", "), h.Rows),
-			Status: ui.Badge{Label: "Applied", Kind: "success"},
+			Name:   l.T(msgLocaleConvHistoryName, i18n.A("id", id)),
+			Detail: l.Plural(msgLocaleConvHistoryDetail, h.Rows, i18n.A("when", fmtDateTime(h.AppliedAt)), i18n.A("by", h.AppliedBy), i18n.A("tags", strings.Join(h.Locales, ", ")), i18n.A("n", strconv.Itoa(h.Rows))),
+			Status: ui.Badge{Label: l.T(msgLocaleConvBadgeApplied), Kind: "success"},
 		}
 		if h.Status == "reverted" {
-			row.Status = ui.Badge{Label: "Reverted"}
+			row.Status = ui.Badge{Label: l.T(msgLocaleConvBadgeReverted)}
 		} else {
 			row.RevertHref = a.convertURL("history", id, "revert")
 		}

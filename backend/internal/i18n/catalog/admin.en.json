@@ -17143,6 +17143,237 @@
       "text": "Internal linking is not available on this server."
     },
     {
+      "id": "admin.localeconv.and_more",
+      "text": "{items}, and more"
+    },
+    {
+      "id": "admin.localeconv.back",
+      "text": "Back to Locales"
+    },
+    {
+      "id": "admin.localeconv.badge_applied",
+      "text": "Applied"
+    },
+    {
+      "id": "admin.localeconv.badge_reverted",
+      "text": "Reverted"
+    },
+    {
+      "id": "admin.localeconv.cannot_apply",
+      "text": "This cannot be applied yet"
+    },
+    {
+      "id": "admin.localeconv.check_these",
+      "text": "Check these"
+    },
+    {
+      "id": "admin.localeconv.checks",
+      "text": "Checks"
+    },
+    {
+      "id": "admin.localeconv.col_check",
+      "text": "Check"
+    },
+    {
+      "id": "admin.localeconv.col_count",
+      "text": "Count"
+    },
+    {
+      "id": "admin.localeconv.col_detail",
+      "text": "Detail"
+    },
+    {
+      "id": "admin.localeconv.col_home",
+      "text": "Home found"
+    },
+    {
+      "id": "admin.localeconv.col_locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.localeconv.col_total",
+      "text": "Total"
+    },
+    {
+      "id": "admin.localeconv.crumb",
+      "text": "Convert regions"
+    },
+    {
+      "id": "admin.localeconv.dry_run",
+      "text": "Dry run"
+    },
+    {
+      "id": "admin.localeconv.empty_body",
+      "text": "A conversion you apply shows up here, and can be reverted."
+    },
+    {
+      "id": "admin.localeconv.empty_title",
+      "text": "No conversions yet"
+    },
+    {
+      "id": "admin.localeconv.groups_detail",
+      "text": "{singletons} singletons, {conflicts} conflicts"
+    },
+    {
+      "id": "admin.localeconv.history",
+      "text": "History"
+    },
+    {
+      "id": "admin.localeconv.history_desc",
+      "text": "Conversions applied to this site. A conversion can be reverted until something else changes the same pages."
+    },
+    {
+      "id": "admin.localeconv.history_detail",
+      "text": "Applied {when} by {by}. {tags}, {n} pages.",
+      "plural": {
+        "one": "Applied {when} by {by}. {tags}, {n} pages."
+      }
+    },
+    {
+      "id": "admin.localeconv.history_load_fail",
+      "text": "The conversion history could not be loaded."
+    },
+    {
+      "id": "admin.localeconv.history_name",
+      "text": "Conversion #{id}"
+    },
+    {
+      "id": "admin.localeconv.locales_caption",
+      "text": "Pages by locale and type"
+    },
+    {
+      "id": "admin.localeconv.naming_before",
+      "text": "this conversion ran before the setting existed"
+    },
+    {
+      "id": "admin.localeconv.naming_default",
+      "text": "one file per locale and group"
+    },
+    {
+      "id": "admin.localeconv.naming_legacy",
+      "text": "the conversion removed per-locale sitemap groups; keeps the previous file names"
+    },
+    {
+      "id": "admin.localeconv.naming_not_recorded",
+      "text": "not recorded"
+    },
+    {
+      "id": "admin.localeconv.none",
+      "text": "none"
+    },
+    {
+      "id": "admin.localeconv.not_ok_to_apply",
+      "text": "Not OK to apply"
+    },
+    {
+      "id": "admin.localeconv.ok_to_apply",
+      "text": "OK to apply"
+    },
+    {
+      "id": "admin.localeconv.page_desc",
+      "text": "Move region pages into real locales. Review a dry run before anything changes."
+    },
+    {
+      "id": "admin.localeconv.path_to",
+      "text": "{old} to {new}"
+    },
+    {
+      "id": "admin.localeconv.plan",
+      "text": "Plan"
+    },
+    {
+      "id": "admin.localeconv.plan_help",
+      "text": "Up to 1 MiB. Leave it empty and press Suggest to start from your pages."
+    },
+    {
+      "id": "admin.localeconv.plan_json",
+      "text": "Plan (JSON)"
+    },
+    {
+      "id": "admin.localeconv.redirects_detail",
+      "text": "for information; {sample}"
+    },
+    {
+      "id": "admin.localeconv.renamed_item",
+      "text": "{schema}: {old} to {new}"
+    },
+    {
+      "id": "admin.localeconv.revert",
+      "text": "Revert"
+    },
+    {
+      "id": "admin.localeconv.review_apply",
+      "text": "Review and apply"
+    },
+    {
+      "id": "admin.localeconv.row_groups",
+      "text": "Groups formed"
+    },
+    {
+      "id": "admin.localeconv.row_naming",
+      "text": "Sitemap file names"
+    },
+    {
+      "id": "admin.localeconv.row_overrides",
+      "text": "Overrides updated (sitemap group dropped)"
+    },
+    {
+      "id": "admin.localeconv.row_path_changes",
+      "text": "Path changes"
+    },
+    {
+      "id": "admin.localeconv.row_redirects",
+      "text": "Redirects under segments"
+    },
+    {
+      "id": "admin.localeconv.row_renamed",
+      "text": "Renamed collisions"
+    },
+    {
+      "id": "admin.localeconv.row_unmatched",
+      "text": "Unmatched values"
+    },
+    {
+      "id": "admin.localeconv.shared_row",
+      "text": "shared (und)"
+    },
+    {
+      "id": "admin.localeconv.step_apply",
+      "text": "Step 3: Apply"
+    },
+    {
+      "id": "admin.localeconv.step_apply_desc",
+      "text": "You confirm with your password and by typing a word. The conversion is recorded and can be reverted."
+    },
+    {
+      "id": "admin.localeconv.step_plan",
+      "text": "Step 1: Plan"
+    },
+    {
+      "id": "admin.localeconv.step_plan_desc",
+      "text": "Turn the region pages of your site into locales. Suggest reads your pages and writes a plan you can edit, then the dry run shows what would change. Nothing is saved until step 3."
+    },
+    {
+      "id": "admin.localeconv.step_report",
+      "text": "Step 2: Report"
+    },
+    {
+      "id": "admin.localeconv.step_report_desc",
+      "text": "What the conversion would do to your site."
+    },
+    {
+      "id": "admin.localeconv.suggest",
+      "text": "Suggest"
+    },
+    {
+      "id": "admin.localeconv.title",
+      "text": "Convert region pages"
+    },
+    {
+      "id": "admin.localeconv.with_id",
+      "text": "{text} (id {id})"
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },
