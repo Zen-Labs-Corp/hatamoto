@@ -233,3 +233,47 @@ func localizeAreaNav(secs []SettingsSection, l i18n.Localizer) {
 		}
 	}
 }
+
+// localizeAreaCrumbs returns cs with the crumbs areaCrumbsIn makes (the area,
+// a section, a tab: label and href both as in the registry) in l's language.
+// Every other crumb, and a registry label under another href, is kept.
+func localizeAreaCrumbs(areas []*adminArea, prefix string, cs []Crumb, l i18n.Localizer) []Crumb {
+	if len(cs) == 0 {
+		return cs
+	}
+	out := make([]Crumb, len(cs))
+	copy(out, cs)
+	for i, c := range out {
+		if c.Href == "" {
+			continue
+		}
+		if id := areaCrumbID(areas, prefix, c); id != "" {
+			out[i].Label = l.T(id)
+		}
+	}
+	return out
+}
+
+// areaCrumbID is the catalog id of a crumb areaCrumbsIn made, or "".
+func areaCrumbID(areas []*adminArea, prefix string, c Crumb) string {
+	for _, ar := range areas {
+		if c.Href == prefix+ar.Entry && c.Label == ar.Label {
+			return ar.labelID
+		}
+		for _, sd := range ar.Registry {
+			t, core := areaSectionText[sd.ID]
+			for _, td := range sd.Tabs {
+				if c.Href != prefix+td.Final {
+					continue
+				}
+				if id := areaTabText[td.ID]; id != "" && c.Label == td.Label {
+					return id
+				}
+				if core && c.Label == sd.Label {
+					return t.label
+				}
+			}
+		}
+	}
+	return ""
+}
