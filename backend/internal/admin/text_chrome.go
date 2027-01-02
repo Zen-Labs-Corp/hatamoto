@@ -14,7 +14,7 @@ var (
 	msgCommonConfirm = i18n.AM("admin.common.confirm", "Confirm")
 	_                = i18n.AM("admin.common.continue", "Continue")
 	_                = i18n.AM("admin.common.copy", "Copy")
-	_                = i18n.AM("admin.common.email", "Email")
+	msgCommonEmail   = i18n.AM("admin.common.email", "Email")
 	_                = i18n.AM("admin.common.password", "Password")
 	msgCommonSignIn  = i18n.AM("admin.common.sign_in", "Sign in")
 

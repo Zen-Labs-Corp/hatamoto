@@ -172,7 +172,7 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 	slices.SortStableFunc(entries, func(x, y siteconfig.LocaleEntry) int {
 		return b2i(y.Tag == def) - b2i(x.Tag == def)
 	})
-	ph, hints := localePlaceholders(site, cfg.CompanyName), localeUI(l)
+	ph, hints, labels := localePlaceholders(site, cfg.CompanyName), localeUI(l), businessLabels(l)
 	cards := make([]localeCard, 0, len(entries))
 	for _, e := range entries {
 		anchor := localeAnchor(e)
@@ -207,7 +207,7 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 				}
 			}
 		}
-		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels, Localizer: l})
+		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels, Labels: labels, Localizer: l})
 		if err != nil {
 			return nil, err
 		}

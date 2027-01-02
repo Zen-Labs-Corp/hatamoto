@@ -2339,6 +2339,362 @@
       "text": "This cannot be undone"
     },
     {
+      "id": "admin.business.accepts_reservations",
+      "text": "Accepts reservations"
+    },
+    {
+      "id": "admin.business.additional_properties",
+      "text": "Additional properties"
+    },
+    {
+      "id": "admin.business.aggregate_rating",
+      "text": "Aggregate rating"
+    },
+    {
+      "id": "admin.business.air_conditioning",
+      "text": "Air conditioning"
+    },
+    {
+      "id": "admin.business.alternate_name",
+      "text": "Alternate name"
+    },
+    {
+      "id": "admin.business.amenities",
+      "text": "Amenities"
+    },
+    {
+      "id": "admin.business.area_served",
+      "text": "Area served"
+    },
+    {
+      "id": "admin.business.available",
+      "text": "Available"
+    },
+    {
+      "id": "admin.business.awards",
+      "text": "Awards"
+    },
+    {
+      "id": "admin.business.best_rating",
+      "text": "Best rating"
+    },
+    {
+      "id": "admin.business.booking_address",
+      "text": "Booking address"
+    },
+    {
+      "id": "admin.business.brands",
+      "text": "Brands"
+    },
+    {
+      "id": "admin.business.business_profile_address",
+      "text": "Business profile address"
+    },
+    {
+      "id": "admin.business.business_type",
+      "text": "Business type"
+    },
+    {
+      "id": "admin.business.catalogue_name",
+      "text": "Catalogue name"
+    },
+    {
+      "id": "admin.business.city",
+      "text": "City"
+    },
+    {
+      "id": "admin.business.closed",
+      "text": "Closed"
+    },
+    {
+      "id": "admin.business.closes",
+      "text": "Closes"
+    },
+    {
+      "id": "admin.business.contact_points",
+      "text": "Contact points"
+    },
+    {
+      "id": "admin.business.count_is",
+      "text": "Count is"
+    },
+    {
+      "id": "admin.business.country",
+      "text": "Country"
+    },
+    {
+      "id": "admin.business.country_name",
+      "text": "Country name"
+    },
+    {
+      "id": "admin.business.currency",
+      "text": "Currency"
+    },
+    {
+      "id": "admin.business.days",
+      "text": "Days"
+    },
+    {
+      "id": "admin.business.duns_number",
+      "text": "D-U-N-S number"
+    },
+    {
+      "id": "admin.business.employees_from",
+      "text": "Employees from"
+    },
+    {
+      "id": "admin.business.employees_to",
+      "text": "Employees to"
+    },
+    {
+      "id": "admin.business.fax",
+      "text": "Fax"
+    },
+    {
+      "id": "admin.business.founders",
+      "text": "Founders"
+    },
+    {
+      "id": "admin.business.founding_date",
+      "text": "Founding date"
+    },
+    {
+      "id": "admin.business.free_entry",
+      "text": "Free entry"
+    },
+    {
+      "id": "admin.business.from",
+      "text": "From"
+    },
+    {
+      "id": "admin.business.geo_region",
+      "text": "Geo region"
+    },
+    {
+      "id": "admin.business.gln",
+      "text": "GLN"
+    },
+    {
+      "id": "admin.business.highest",
+      "text": "Highest"
+    },
+    {
+      "id": "admin.business.hours_note",
+      "text": "Hours note"
+    },
+    {
+      "id": "admin.business.image",
+      "text": "Image"
+    },
+    {
+      "id": "admin.business.isic_code",
+      "text": "ISIC code"
+    },
+    {
+      "id": "admin.business.knows_about",
+      "text": "Knows about"
+    },
+    {
+      "id": "admin.business.languages",
+      "text": "Languages"
+    },
+    {
+      "id": "admin.business.latitude",
+      "text": "Latitude"
+    },
+    {
+      "id": "admin.business.legal_name",
+      "text": "Legal name"
+    },
+    {
+      "id": "admin.business.lei",
+      "text": "LEI"
+    },
+    {
+      "id": "admin.business.logo_object",
+      "text": "Print the logo with its width and height"
+    },
+    {
+      "id": "admin.business.longitude",
+      "text": "Longitude"
+    },
+    {
+      "id": "admin.business.lowest",
+      "text": "Lowest"
+    },
+    {
+      "id": "admin.business.map_address",
+      "text": "Map address"
+    },
+    {
+      "id": "admin.business.memberships",
+      "text": "Memberships"
+    },
+    {
+      "id": "admin.business.menu_address",
+      "text": "Menu address"
+    },
+    {
+      "id": "admin.business.naics_code",
+      "text": "NAICS code"
+    },
+    {
+      "id": "admin.business.no_office",
+      "text": "No office in this locale"
+    },
+    {
+      "id": "admin.business.number_of_ratings",
+      "text": "Number of ratings"
+    },
+    {
+      "id": "admin.business.office",
+      "text": "This locale has an office"
+    },
+    {
+      "id": "admin.business.online_ordering_address",
+      "text": "Online ordering address"
+    },
+    {
+      "id": "admin.business.open_to_the_public",
+      "text": "Open to the public"
+    },
+    {
+      "id": "admin.business.opening_hours",
+      "text": "Opening hours"
+    },
+    {
+      "id": "admin.business.opens",
+      "text": "Opens"
+    },
+    {
+      "id": "admin.business.other_amenities",
+      "text": "Other amenities"
+    },
+    {
+      "id": "admin.business.parent_organisation",
+      "text": "Parent organisation"
+    },
+    {
+      "id": "admin.business.parking",
+      "text": "Parking"
+    },
+    {
+      "id": "admin.business.payment_methods",
+      "text": "Payment methods"
+    },
+    {
+      "id": "admin.business.phone",
+      "text": "Phone"
+    },
+    {
+      "id": "admin.business.po_box",
+      "text": "PO box"
+    },
+    {
+      "id": "admin.business.postal_address",
+      "text": "Postal address"
+    },
+    {
+      "id": "admin.business.postal_code",
+      "text": "Postal code"
+    },
+    {
+      "id": "admin.business.price",
+      "text": "Price"
+    },
+    {
+      "id": "admin.business.price_from",
+      "text": "Price from"
+    },
+    {
+      "id": "admin.business.price_range",
+      "text": "Price range"
+    },
+    {
+      "id": "admin.business.price_to",
+      "text": "Price to"
+    },
+    {
+      "id": "admin.business.profile_addresses",
+      "text": "Profile addresses"
+    },
+    {
+      "id": "admin.business.rating_value",
+      "text": "Rating value"
+    },
+    {
+      "id": "admin.business.service_provider",
+      "text": "Show the organisation as each service's provider"
+    },
+    {
+      "id": "admin.business.service_radius_km",
+      "text": "Service radius (km)"
+    },
+    {
+      "id": "admin.business.services",
+      "text": "Services"
+    },
+    {
+      "id": "admin.business.slogan",
+      "text": "Slogan"
+    },
+    {
+      "id": "admin.business.special_opening_hours",
+      "text": "Special opening hours"
+    },
+    {
+      "id": "admin.business.state_or_region",
+      "text": "State or region"
+    },
+    {
+      "id": "admin.business.street",
+      "text": "Street"
+    },
+    {
+      "id": "admin.business.tax_id",
+      "text": "Tax ID"
+    },
+    {
+      "id": "admin.business.to",
+      "text": "To"
+    },
+    {
+      "id": "admin.business.toilets",
+      "text": "Toilets"
+    },
+    {
+      "id": "admin.business.type",
+      "text": "Type"
+    },
+    {
+      "id": "admin.business.unit",
+      "text": "Unit"
+    },
+    {
+      "id": "admin.business.value",
+      "text": "Value"
+    },
+    {
+      "id": "admin.business.vat_id",
+      "text": "VAT ID"
+    },
+    {
+      "id": "admin.business.web_address",
+      "text": "Web address"
+    },
+    {
+      "id": "admin.business.wheelchair_access",
+      "text": "Wheelchair access"
+    },
+    {
+      "id": "admin.business.wifi",
+      "text": "Wifi"
+    },
+    {
+      "id": "admin.business.worst_rating",
+      "text": "Worst rating"
+    },
+    {
       "id": "admin.callout.dismiss",
       "text": "Dismiss"
     },
@@ -23577,6 +23933,10 @@
       "text": "Clear the stored value"
     },
     {
+      "id": "admin.sf.enter_label",
+      "text": "Enter {label}"
+    },
+    {
       "id": "admin.sf.entity_ids",
       "text": "Entity IDs, separated by commas"
     },
@@ -23737,6 +24097,10 @@
     {
       "id": "admin.sf.secret_lost",
       "text": "The stored value cannot be read (the server's secret changed). Enter it again to use this plugin."
+    },
+    {
+      "id": "admin.sf.select_label",
+      "text": "Select {label}"
     },
     {
       "id": "admin.sf.separate_commas",

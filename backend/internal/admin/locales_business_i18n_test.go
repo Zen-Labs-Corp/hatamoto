@@ -18,7 +18,7 @@ func businessRig(t *testing.T, pseudo bool) (*ownerRig, *fakeSite) {
 	t.Helper()
 	g, site := localeRig(t, siteconfig.LocaleEntry{Tag: "en"}, siteconfig.LocaleEntry{Tag: "nl", Segment: "nl"},
 		siteconfig.LocaleEntry{Tag: "fr", Segment: "fr"}, siteconfig.LocaleEntry{Tag: "es", Segment: "es"})
-	site.cfg.BusinessProfile = []byte(`{"hours_note":"Mon to Fri","office":true}`)
+	site.cfg.BusinessProfile = []byte(`{"hours_note":"Mon to Fri","office":true,"sameas":["https://example.test/profile"]}`)
 	site.cfg.LocaleProfiles = []byte(`{"nl":{"hours_note":"","no_inherit":["hours_note","amenity_presets.wifi"]},"fr":{"no_office":true},"es":{"address":{"street":"1 Example Street"}}}`)
 	if pseudo {
 		g.a.deps.AdminLanguages = shippedLanguages(t)

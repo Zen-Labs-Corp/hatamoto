@@ -15,6 +15,7 @@ import (
 	"hatamoto.dev/core/internal/admin/schemaform"
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/jsonx"
 )
 
@@ -287,6 +288,16 @@ func defaultUI() map[string]schemaform.UIHint {
 	h["service_radius_km"] = schemaform.UIHint{Help: "Kilometres around the coordinates. Needs both coordinates."}
 	h["image"] = schemaform.UIHint{Help: "A photo of this business."}
 	return h
+}
+
+// businessLabels are the business form's field labels in l's language, by
+// dotted path without indices (schemaform.Options.Labels).
+func businessLabels(l i18n.Localizer) map[string]string {
+	out := make(map[string]string, len(businessTitles))
+	for path, id := range businessTitles {
+		out[path] = l.T(id)
+	}
+	return out
 }
 
 // localeDisplayName is the English name of a BCP 47 tag ("French (Canada)"), or
