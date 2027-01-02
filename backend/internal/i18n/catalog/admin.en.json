@@ -6134,6 +6134,42 @@
       "text": "Password resets, invitations and form notifications."
     },
     {
+      "id": "admin.general.err_choose_language",
+      "text": "Choose a language"
+    },
+    {
+      "id": "admin.general.err_choose_timezone",
+      "text": "Choose a time zone"
+    },
+    {
+      "id": "admin.general.err_domain",
+      "text": "Enter a domain like www.example.com"
+    },
+    {
+      "id": "admin.general.err_language_locales",
+      "text": "This language does not fit your locales: {reason}. Manage them in Settings {sep} Locales."
+    },
+    {
+      "id": "admin.general.err_logo_url",
+      "text": "Enter a web address or a path starting with /"
+    },
+    {
+      "id": "admin.general.err_max_chars",
+      "text": "Use at most {max} characters"
+    },
+    {
+      "id": "admin.general.err_notify_email",
+      "text": "Enter a valid email address"
+    },
+    {
+      "id": "admin.general.err_site_name",
+      "text": "Enter a site name"
+    },
+    {
+      "id": "admin.general.err_site_url",
+      "text": "Enter the address as https://example.com (no path)"
+    },
+    {
       "id": "admin.general.favicon",
       "text": "Favicon"
     },
@@ -6206,8 +6242,20 @@
       "text": "Notification email"
     },
     {
+      "id": "admin.general.notify_save_fail",
+      "text": "The notification email could not be saved."
+    },
+    {
+      "id": "admin.general.notify_saved",
+      "text": "Notification email saved."
+    },
+    {
       "id": "admin.general.on_this_page",
       "text": "On this page"
+    },
+    {
+      "id": "admin.general.save_fail",
+      "text": "The settings could not be saved."
     },
     {
       "id": "admin.general.save_homepage",
@@ -6224,6 +6272,10 @@
     {
       "id": "admin.general.save_urls",
       "text": "Save URLs"
+    },
+    {
+      "id": "admin.general.saved",
+      "text": "Site settings saved."
     },
     {
       "id": "admin.general.site_address",

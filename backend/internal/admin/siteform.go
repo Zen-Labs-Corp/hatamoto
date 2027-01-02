@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -11,6 +12,7 @@ import (
 	"golang.org/x/text/language/display"
 
 	"hatamoto.dev/core/internal/admin/ui"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/render"
 	"hatamoto.dev/core/internal/siteconfig"
 )
@@ -31,30 +33,38 @@ func siteFormFrom(c *siteconfig.Config) siteForm {
 	return f
 }
 
-// validate returns field errors keyed by field name; f is normalised in place.
-func (f *siteForm) validate() map[string]string {
+// validate is validateIn in English (the setup wizard, not converted yet).
+func (f *siteForm) validate() map[string]string { return f.validateIn(adminEnglish()) }
+
+// maxChars is the "use at most n characters" error; n is always over 1, so no plural.
+func maxChars(l i18n.Localizer, n int) string {
+	return l.T(msgGeneralErrMaxChars, i18n.A("max", strconv.Itoa(n)))
+}
+
+// validateIn returns field errors keyed by field name, worded in l; f is normalised in place.
+func (f *siteForm) validateIn(l i18n.Localizer) map[string]string {
 	errs := map[string]string{}
 	f.Name = strings.TrimSpace(f.Name)
 	switch n := utf8.RuneCountInString(f.Name); {
 	case n == 0:
-		errs["name"] = "Enter a site name"
+		errs["name"] = l.T(msgGeneralErrSiteName)
 	case n > 120:
-		errs["name"] = "Use at most 120 characters"
+		errs["name"] = maxChars(l, 120)
 	}
 	f.URL = strings.TrimRight(strings.TrimSpace(f.URL), "/")
 	if f.URL != "" {
 		u, err := url.Parse(f.URL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
-			errs["url"] = "Enter the address as https://example.com (no path)"
+			errs["url"] = l.T(msgGeneralErrSiteURL)
 		}
 	}
 	if tag, err := language.Parse(strings.TrimSpace(f.Language)); err != nil || tag == language.Und {
-		errs["language"] = "Choose a language"
+		errs["language"] = l.T(msgGeneralErrChooseLanguage)
 	} else {
 		f.Language = tag.String()
 	}
 	if _, err := time.LoadLocation(strings.TrimSpace(f.Timezone)); err != nil || strings.TrimSpace(f.Timezone) == "" {
-		errs["timezone"] = "Choose a time zone"
+		errs["timezone"] = l.T(msgGeneralErrChooseTimezone)
 	} else {
 		f.Timezone = strings.TrimSpace(f.Timezone)
 	}
