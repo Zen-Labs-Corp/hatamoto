@@ -32,6 +32,6 @@
 {{template "hm/card-end"}}{{else}}{{template "hm/table" .Table}}
 {{template "hm/card-foot"}}<span class="hm-muted hm-card__foot-note">Owner texts you edited still win over a pack. Packs are plain text. English is used for anything a pack does not cover.</span>{{template "hm/button" dict "Label" "Install a pack" "Icon" "upload" "Href" .Install}}{{template "hm/card-foot-end"}}{{end}}{{end}}</section>
 {{with .Form}}{{template "hm/dialog-start" dict "ID" "add-locale" "Title" .Title "Static" true "Description" "Nothing is public until you switch it on."}}
-<form id="add-locale-form" method="post" action="{{.Action}}">{{template "hm/csrf" $}}{{template "hm/form-locale" .}}</form>
+<form id="add-locale-form" method="post" action="{{.Action}}">{{template "hm/csrf" $}}{{template "hm/form-locale" (dict "P" . "V" $)}}</form>
 {{template "hm/dialog-end" dict "CloseLabel" "Cancel" "Primary" .Submit "PrimaryAttrs" (attrmap "form" "add-locale-form")}}{{end}}
 {{end}}{{end}}

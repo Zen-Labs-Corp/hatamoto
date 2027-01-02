@@ -301,7 +301,7 @@
       }
     },
     "web/admin/pages/settings": {
-      "total": 1081,
+      "total": 1079,
       "files": {
         "additional-css.html": 5,
         "age-confirm.html": 19,
@@ -336,7 +336,6 @@
         "language-pack-install.html": 6,
         "layoutparts.html": 7,
         "locale-edit.html": 13,
-        "locale-new.html": 2,
         "locale-texts-import.html": 8,
         "locale-texts.html": 4,
         "locales-addresses.html": 11,
@@ -429,7 +428,7 @@
       }
     },
     "web/admin/partials": {
-      "total": 354,
+      "total": 342,
       "files": {
         "aia-chart.html": 7,
         "aia-policy.html": 10,
@@ -441,7 +440,6 @@
         "emailfields.html": 20,
         "form-apikey.html": 5,
         "form-invite.html": 7,
-        "form-locale.html": 12,
         "form-person.html": 2,
         "form-tracking-tag.html": 17,
         "form-upload-pkg.html": 1,

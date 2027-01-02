@@ -17534,6 +17534,66 @@
       "text": "{text} (id {id})"
     },
     {
+      "id": "admin.locales.add_submit",
+      "text": "Add locale"
+    },
+    {
+      "id": "admin.locales.add_title",
+      "text": "Add a locale"
+    },
+    {
+      "id": "admin.locales.name",
+      "text": "Display name"
+    },
+    {
+      "id": "admin.locales.name_help",
+      "text": "Shown in the admin. Themes can use it later."
+    },
+    {
+      "id": "admin.locales.new_desc",
+      "text": "Nothing is public until you switch it on."
+    },
+    {
+      "id": "admin.locales.public",
+      "text": "Public"
+    },
+    {
+      "id": "admin.locales.public_help",
+      "text": "Off: the address answers not found and the locale is left out of sitemaps and hreflang links until you are ready."
+    },
+    {
+      "id": "admin.locales.segment",
+      "text": "Address prefix"
+    },
+    {
+      "id": "admin.locales.segment_help",
+      "text": "Lowercase letters, digits and hyphens, like fr. Empty uses the full code, like fr-ca for fr-CA."
+    },
+    {
+      "id": "admin.locales.start",
+      "text": "Start with"
+    },
+    {
+      "id": "admin.locales.start_copies",
+      "text": "Draft copies of the home page and header menu pages"
+    },
+    {
+      "id": "admin.locales.start_help",
+      "text": "Draft copies of your home page and the pages in your header menu are made in the new language. Nothing is published."
+    },
+    {
+      "id": "admin.locales.start_none",
+      "text": "Nothing"
+    },
+    {
+      "id": "admin.locales.tag",
+      "text": "Language and region"
+    },
+    {
+      "id": "admin.locales.tag_help",
+      "text": "A language code like fr covers every region. Add a region, like fr-CA, for one country. Pick a suggestion or type your own."
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },
