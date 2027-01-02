@@ -6,7 +6,7 @@ import (
 )
 
 func TestGapFieldHelp(t *testing.T) {
-	if got := businessUI["additional_properties.unit_text"].Help; got == "" {
+	if got := businessUI(adminEnglish())["additional_properties.unit_text"].Help; got == "" {
 		t.Error("property unit has no help")
 	}
 	if got := localeUI(adminEnglish())["catalog_name"].Help; !strings.Contains(got, "default locale") {

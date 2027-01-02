@@ -97,8 +97,8 @@ var inheritedFields = []string{
 
 // localeUI is businessUI plus the help only a locale card needs.
 func localeUI(l i18n.Localizer) map[string]schemaform.UIHint {
-	h := make(map[string]schemaform.UIHint, len(businessUI)+7+len(inheritedFields))
-	for k, v := range businessUI {
+	h := make(map[string]schemaform.UIHint, len(businessHelps)+7+len(inheritedFields))
+	for k, v := range businessUI(l) {
 		h[k] = v
 	}
 	h["business_type"] = schemaform.UIHint{Help: l.T(msgLocalesHelpBusinessType, i18n.A("type", bizprofile.DefaultType))}
@@ -122,7 +122,7 @@ func localeUI(l i18n.Localizer) map[string]schemaform.UIHint {
 	// A tri-state's empty choice is "Not stated": on a card it inherits.
 	for _, k := range []string{"accepts_reservations", "service_provider", "public_access", "free_entry", "amenity_presets"} {
 		hint := h[k]
-		hint.Help = l.T(msgLocalesHelpNotStated)
+		hint.Help = l.T(msgLocalesHelpNotStated, i18n.A("choice", l.T(msgBizNotStated)))
 		h[k] = hint
 	}
 	return h
@@ -173,6 +173,7 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 		return b2i(y.Tag == def) - b2i(x.Tag == def)
 	})
 	ph, hints, labels := localePlaceholders(site, cfg.CompanyName), localeUI(l), businessLabels(l)
+	groups, items, enums := businessGroups(l), businessItemLabels(l), businessEnumLabels(l)
 	cards := make([]localeCard, 0, len(entries))
 	for _, e := range entries {
 		anchor := localeAnchor(e)
@@ -181,13 +182,13 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 			Action: a.url("settings", "locales", "business", e.Tag), InheritName: locPrefix(anchor) + "inherit"}
 		p, schema, cardHints, cardPh := stored[e.Tag], businessSchema(), hints, ph
 		if isDefault {
-			p, schema, cardHints, cardPh = site, defaultSchema(), defaultUI(), map[string]string{"name": cfg.CompanyName}
+			p, schema, cardHints, cardPh = site, defaultSchema(), defaultUI(l), map[string]string{"name": cfg.CompanyName}
 		}
 		vals, errs, open := profileValues(p), schemaform.Errors(nil), ""
 		if edit != nil && edit.Tag == e.Tag {
 			vals, errs, open = edit.Vals, edit.Errs, edit.Open
 			c.Open = true
-			c.Summary = formErrors(locPrefix(anchor), errs)
+			c.Summary = formErrors(l, locPrefix(anchor), errs)
 			if edited, err := valuesProfile(vals); err == nil {
 				p = edited
 			}
@@ -203,11 +204,11 @@ func (a *Admin) localeCards(l i18n.Localizer, cfg *siteconfig.Config, edit *loca
 				cardPh = maps.Clone(ph)
 				for _, k := range p.NoInherit {
 					cardPh[k] = l.T(msgLocalesNotInherited)
-					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: l.T(msgLocalesInheritLabel, i18n.A("field", pathLabel(k)))})
+					c.Inherit = append(c.Inherit, inheritChoice{ID: "inherit-" + anchor + "-" + strings.ReplaceAll(k, ".", "-"), Key: k, Label: l.T(msgLocalesInheritLabel, i18n.A("field", pathLabel(l, k)))})
 				}
 			}
 		}
-		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: businessEnumLabels, Labels: labels, Localizer: l})
+		form, err := schemaform.Render(schema, vals, schemaform.Options{Sections: true, AddIcon: plusIcon(), Prefix: locPrefix(anchor), UI: cardHints, Placeholders: cardPh, Errors: errs, OpenPath: open, EnumLabels: enums, Labels: labels, Groups: groups, ItemLabels: items, Localizer: l})
 		if err != nil {
 			return nil, err
 		}

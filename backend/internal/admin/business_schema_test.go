@@ -145,7 +145,7 @@ func TestBusinessValidationMessagesLandOnFieldIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	summary := formErrors("biz.", errs)
+	summary := formErrors(adminEnglish(), "biz.", errs)
 	for _, e := range summary {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q has no field in the form", e.ID)
@@ -174,7 +174,7 @@ func TestBusinessValidationPathsOfNewFieldsLandOnFieldIDs(t *testing.T) {
 	if len(msgs) < 10 {
 		t.Fatalf("only %d errors: %v", len(msgs), msgs)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q (%s) has no field in the site form", e.ID, e.Label)
 		}
@@ -316,7 +316,7 @@ func TestBusinessNamelessAmenityRowLandsOnFieldID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q has no field in the form", e.ID)
 		}
@@ -345,7 +345,7 @@ func TestBusinessExtendedValidationPathsLandOnFieldIDs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, e := range formErrors("biz.", errs) {
+		for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 			if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 				t.Errorf("%s form: summary id %q (%s) has no field", name, e.ID, e.Label)
 			}
@@ -402,7 +402,7 @@ func TestBusinessFormTriStateReturnsToUnset(t *testing.T) {
 	schema := defaultSchema()
 	no := false
 	prev := bizprofile.Profile{AcceptsReservations: &no, PublicAccess: &no, AmenityPresets: bizprofile.AmenityPresets{Wifi: &no}}
-	opt := schemaform.Options{Prefix: "biz.", UI: businessUI}
+	opt := schemaform.Options{Prefix: "biz.", UI: businessUI(adminEnglish())}
 	out, err := schemaform.Render(schema, profileValues(prev), opt)
 	if err != nil {
 		t.Fatal(err)
@@ -486,7 +486,7 @@ func TestAwardsAndTopicsKeepCommas(t *testing.T) {
 // save, like a blank row of any other repeater.
 func TestUntouchedAddedAmenityRowIsDropped(t *testing.T) {
 	schema := defaultSchema()
-	opt := schemaform.Options{Prefix: "biz.", UI: businessUI}
+	opt := schemaform.Options{Prefix: "biz.", UI: businessUI(adminEnglish())}
 	vals, _ := schemaform.Decode(schema, url.Values{"_present.biz.amenities": {"1"}, "_add.biz.amenities": {"1"}}, nil, opt)
 	if items, _ := vals["amenities"].([]any); len(items) != 1 {
 		t.Fatalf("add button left %v", vals["amenities"])
@@ -620,12 +620,12 @@ func TestBusinessGapValidationPathsLandOnFieldIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range formErrors("biz.", errs) {
+	for _, e := range formErrors(adminEnglish(), "biz.", errs) {
 		if !strings.Contains(string(out), `id="`+e.ID+`"`) {
 			t.Errorf("summary id %q (%s) has no field in the site form", e.ID, e.Label)
 		}
 	}
-	if got := pathLabel("services.0.price_min"); got != "Services 1 Price from" {
+	if got := pathLabel(adminEnglish(), "services.0.price_min"); got != "Services 1 Price from" {
 		t.Errorf("label = %q", got)
 	}
 }
@@ -640,7 +640,7 @@ func TestDefaultSchemaHasEverythingButNoOffice(t *testing.T) {
 		Rating:       bizprofile.Rating{Value: "4.5", Best: "5"},
 		BusinessType: "Restaurant", CountryName: "Exampleland",
 	}
-	html, err := schemaform.Render(defaultSchema(), profileMap(t, prev), schemaform.Options{Prefix: "loc_x.", UI: defaultUI()})
+	html, err := schemaform.Render(defaultSchema(), profileMap(t, prev), schemaform.Options{Prefix: "loc_x.", UI: defaultUI(adminEnglish())})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -675,7 +675,7 @@ func TestDefaultSchemaHasEverythingButNoOffice(t *testing.T) {
 }
 
 func TestBusinessTypeOptionsHaveLabels(t *testing.T) {
-	out, err := schemaform.Render(defaultSchema(), nil, schemaform.Options{Prefix: "biz.", EnumLabels: businessEnumLabels})
+	out, err := schemaform.Render(defaultSchema(), nil, schemaform.Options{Prefix: "biz.", EnumLabels: businessEnumLabels(adminEnglish())})
 	if err != nil {
 		t.Fatal(err)
 	}

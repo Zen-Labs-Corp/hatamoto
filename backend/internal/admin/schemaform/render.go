@@ -97,6 +97,13 @@ type Options struct {
 	// also labels its scalar rows (their placeholder), like UI. Render only:
 	// Decode and Validate messages keep the schema title.
 	Labels map[string]string
+	// Groups override a section heading (x-hm-group) by its schema text, so a
+	// caller can show a built-in schema's headings in the admin language. A
+	// missing or empty entry keeps the text; grouping still compares the schema text.
+	Groups map[string]string
+	// ItemLabels override what a repeater's Add button adds (x-hm-item-label),
+	// by dotted path without indices. A missing or empty entry keeps the schema word.
+	ItemLabels map[string]string
 	// Localizer reads the form's own words (Required, Add, Move up, ...) in the
 	// admin language; zero is English.
 	Localizer i18n.Localizer
@@ -234,7 +241,7 @@ func Render(schema jsontext.Value, values map[string]any, opt Options) (template
 				}
 			}
 			heading = g
-			if err := t.ExecuteTemplate(&out, open, heading); err != nil {
+			if err := t.ExecuteTemplate(&out, open, firstNonEmpty(opt.Groups[heading], heading)); err != nil {
 				return "", err
 			}
 		}
@@ -484,9 +491,9 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 			switch {
 			case f.SecretLost:
 				f.SecretSet = true // keeps the clear box
-				f.Placeholder = "Enter this value again"
+				f.Placeholder = b.t(msgSfSecretAgain)
 			case f.SecretSet:
-				f.Placeholder = "Stored. Leave blank to keep it."
+				f.Placeholder = b.t(msgSfSecretStored)
 			}
 		}
 		if f.InputType == "text" {
@@ -555,7 +562,7 @@ func (b *builder) field(name string, n *Node, v any, required bool, path, errPat
 		f.Value = strings.Join(f.Values, "\n")
 		f.Rows = 4
 		f.Dir = b.opt.Dir
-		f.Placeholder = "One item per line"
+		f.Placeholder = b.t(msgSfOnePerLine)
 	case "entityref":
 		f.Values = stringList(v)
 		f.Value = strings.Join(f.Values, ", ")
@@ -649,7 +656,7 @@ func (n *Node) unknown(key string, _ any) bool {
 func (b *builder) repeater(f *fld, n *Node, v any, hint UIHint) {
 	items, _ := v.([]any)
 	f.Count = len(items)
-	f.ItemLabel = n.ItemLabel
+	f.ItemLabel = firstNonEmpty(b.opt.ItemLabels[hintKey(f.Path)], n.ItemLabel)
 	f.AddIcon = b.opt.AddIcon
 	f.Orderable = !hint.Unorderable && !b.opt.Disabled
 	it := n.Items
@@ -666,7 +673,7 @@ func (b *builder) repeater(f *fld, n *Node, v any, hint UIHint) {
 	}
 	for i, raw := range items {
 		ipath := f.Path + "." + strconv.Itoa(i)
-		x := &item{Index: i, Name: b.opt.Prefix + ipath, Preview: fmt.Sprintf("Item %d", i+1)}
+		x := &item{Index: i, Name: b.opt.Prefix + ipath}
 		if f.ItemScalar {
 			x.Scalar = b.field(lastSeg(f.Path), it, raw, false, ipath, ipath)
 			x.Scalar.Label = fmt.Sprintf("%s %d", f.Label, i+1)
@@ -685,6 +692,9 @@ func (b *builder) repeater(f *fld, n *Node, v any, hint UIHint) {
 					break
 				}
 			}
+		}
+		if x.Preview == "" {
+			x.Preview = b.t(msgSfItemN, i18n.A("n", strconv.Itoa(i+1)))
 		}
 		x.Open = i == openIdx || hasErrorUnder(b.opt.Errors, ipath)
 		f.Items = append(f.Items, x)

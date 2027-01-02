@@ -10,6 +10,8 @@ var (
 	msgBizOpens      = i18n.AM("admin.business.opens", "Opens")
 	msgBizCloses     = i18n.AM("admin.business.closes", "Closes")
 	msgBizUnit       = i18n.AM("admin.business.unit", "Unit")
+	msgBizValue      = i18n.AM("admin.business.value", "Value")
+	msgBizAmenities  = i18n.AM("admin.business.amenities", "Amenities")
 )
 
 // businessTitles names the label id of every titled field of the business form
@@ -90,13 +92,13 @@ var businessTitles = map[string]string{
 	"services.unit_text":                msgBizUnit,
 	"additional_properties.unit_text":   msgBizUnit,
 	"additional_properties":             i18n.AM("admin.business.additional_properties", "Additional properties"),
-	"additional_properties.value":       i18n.AM("admin.business.value", "Value"),
+	"additional_properties.value":       msgBizValue,
 	"additional_properties.min_value":   i18n.AM("admin.business.lowest", "Lowest"),
 	"additional_properties.max_value":   i18n.AM("admin.business.highest", "Highest"),
 	"knows_about":                       i18n.AM("admin.business.knows_about", "Knows about"),
 	"awards":                            i18n.AM("admin.business.awards", "Awards"),
 	"memberships":                       i18n.AM("admin.business.memberships", "Memberships"),
-	"amenity_presets":                   i18n.AM("admin.business.amenities", "Amenities"),
+	"amenity_presets":                   msgBizAmenities,
 	"amenity_presets.parking":           i18n.AM("admin.business.parking", "Parking"),
 	"amenity_presets.wheelchair_access": i18n.AM("admin.business.wheelchair_access", "Wheelchair access"),
 	"amenity_presets.wifi":              i18n.AM("admin.business.wifi", "Wifi"),
@@ -124,4 +126,118 @@ var businessTitles = map[string]string{
 	"amenities.name":                    msgCommonName,
 	"email":                             msgCommonEmail,
 	"contact_points.email":              msgCommonEmail,
+}
+
+// Section headings of the business form (x-hm-group), by their schema text.
+var businessGroupIDs = map[string]string{
+	"Organisation":          i18n.AM("admin.business.group_organisation", "Organisation"),
+	"Address":               i18n.AM("admin.business.group_address", "Address"),
+	"Reach":                 i18n.AM("admin.business.group_reach", "Reach"),
+	"Opening hours":         i18n.AM("admin.business.group_opening_hours", "Opening hours"),
+	"Commerce":              i18n.AM("admin.business.group_commerce", "Commerce"),
+	"Services":              i18n.AM("admin.business.group_services", "Services"),
+	"Additional properties": i18n.AM("admin.business.group_additional_properties", "Additional properties"),
+	"Expertise & amenities": i18n.AM("admin.business.group_expertise_amenities", "Expertise & amenities"),
+	"Profiles & rating":     i18n.AM("admin.business.group_profiles_rating", "Profiles & rating"),
+}
+
+// What the Add button of each business list adds (x-hm-item-label, inside "Add {name}"), by path.
+var businessItemIDs = map[string]string{
+	"founders":              i18n.AM("admin.business.item_founder", "founder"),
+	"brands":                i18n.AM("admin.business.item_brand", "brand"),
+	"contact_points":        i18n.AM("admin.business.item_contact_point", "contact point"),
+	"opening_hours":         i18n.AM("admin.business.item_opening_hours", "opening hours"),
+	"special_hours":         i18n.AM("admin.business.item_special_hours", "special opening hours"),
+	"area_served":           i18n.AM("admin.business.item_area", "area"),
+	"payment_methods":       i18n.AM("admin.business.item_payment_method", "payment method"),
+	"services":              i18n.AM("admin.business.item_service", "service"),
+	"additional_properties": i18n.AM("admin.business.item_property", "property"),
+	"memberships":           i18n.AM("admin.business.item_membership", "membership"),
+	"amenities":             i18n.AM("admin.business.item_amenity", "amenity"),
+	"sameas":                i18n.AM("admin.business.item_profile_address", "profile address"),
+}
+
+// The choices of the business form's selects. The not stated choice is the empty
+// option of a tri-state field: unset, so nothing is printed (and a locale card
+// inherits the site-wide answer).
+var (
+	msgBizNotStated           = i18n.AM("admin.business.not_stated", "Not stated")
+	msgBizOptionYes           = i18n.AM("admin.business.option_yes", "Yes")
+	msgBizOptionNo            = i18n.AM("admin.business.option_no", "No")
+	msgBizOptionRatings       = i18n.AM("admin.business.option_ratings", "Ratings")
+	msgBizOptionReviews       = i18n.AM("admin.business.option_reviews", "Reviews")
+	msgBizHelpChooseNotStated = i18n.AM("admin.business.help_choose_not_stated", "Choose {choice} to say nothing.")
+)
+
+// businessHelps names the help id of each business field that has one, by dotted
+// path without indices. {choice} is the "Not stated" option.
+var businessHelps = map[string]string{
+	"tax_id":                            i18n.AM("admin.business.help_tax_id", "The tax or company number printed on invoices."),
+	"description":                       i18n.AM("admin.business.help_description", "Empty uses the tagline."),
+	"founding_date":                     i18n.AM("admin.business.help_founding_date", "A year, like 2009, or a full date, like 2009-04-30"),
+	"logo_object":                       i18n.AM("admin.business.help_logo_object", "Only when the logo size is known. Otherwise the logo prints as an address."),
+	"contact_points.available_language": i18n.AM("admin.business.help_available_language", "A language name, like English. Empty uses the locale's language."),
+	"rating.best":                       i18n.AM("admin.business.help_rating_best", "The top of your scale. Empty means 5."),
+	"rating.worst":                      i18n.AM("admin.business.help_rating_worst", "The bottom of your scale. Empty means 0."),
+	"hours_note":                        i18n.AM("admin.business.help_hours_note", "Free text, like Mon to Fri 9 to 5. Themes and the contact point show it as written."),
+	"opening_hours.days":                i18n.AM("admin.business.help_days", "Day names separated by commas, like Monday, Tuesday."),
+	"special_hours.to":                  i18n.AM("admin.business.help_special_to", "Leave empty for a single day"),
+	"special_hours.closed":              i18n.AM("admin.business.help_special_closed", "Closed all day; the times are ignored."),
+	"rating.value":                      i18n.AM("admin.business.help_rating_value", "Within your best and worst rating, 0 to 5 when those are empty. Search engines may ignore a rating you state yourself."),
+	"currency":                          i18n.AM("admin.business.help_currency", "A three letter code, like USD"),
+	"geo_region":                        i18n.AM("admin.business.help_geo_region", "Printed as a geo.region tag on this locale's pages."),
+	"area_served":                       i18n.AM("admin.business.help_area_served", "Places this business serves, separated by commas."),
+	"sameas":                            i18n.AM("admin.business.help_sameas", "Social and directory profile addresses."),
+	"naics":                             i18n.AM("admin.business.help_naics", "Two to six digits."),
+	"isic":                              i18n.AM("admin.business.help_isic", "Four digits, ISIC revision 4."),
+	"duns":                              i18n.AM("admin.business.help_duns", "Nine digits."),
+	"lei":                               i18n.AM("admin.business.help_lei", "Twenty letters and digits."),
+	"gln":                               i18n.AM("admin.business.help_gln", "Thirteen digits."),
+	"service_radius_km":                 i18n.AM("admin.business.help_service_radius", "Kilometres around the coordinates of each locale card. Applies to locale cards that have both coordinates."),
+	"brands":                            i18n.AM("admin.business.help_brands", "Brand names, separated by commas."),
+	"payment_methods":                   i18n.AM("admin.business.help_payment_methods", "Like Cash or Visa, separated by commas."),
+	"accepts_reservations":              msgBizHelpChooseNotStated,
+	"service_provider":                  msgBizHelpChooseNotStated,
+	"catalog_name":                      i18n.AM("admin.business.help_catalog_name", "Empty prints \"Services\"."),
+	"services.url":                      i18n.AM("admin.business.help_service_url", "Full address, or a path such as /services/seo: on a locale page it opens under that locale."),
+	"services.unit_text":                i18n.AM("admin.business.help_service_unit", "For example MONTH or HOUR."),
+	"additional_properties":             i18n.AM("admin.business.help_additional_properties", "Extra facts printed on the organisation, like a score. Lowest and Highest are optional numbers."),
+	"additional_properties.value":       i18n.AM("admin.business.help_property_value", "A number, like 9.6, or text."),
+	"additional_properties.unit_text":   i18n.AM("admin.business.help_property_unit", "For example POINTS or PERCENT."),
+	"amenity_presets":                   i18n.AM("admin.business.help_amenity_presets", "Choose {choice} on a line to say nothing about it."),
+	"awards":                            i18n.AM("admin.business.help_awards", "One award per line. Commas stay part of the title."),
+	"amenities":                         i18n.AM("admin.business.help_amenities", "Features beyond the list above."),
+	"knows_about":                       i18n.AM("admin.business.help_knows_about", "Topics this business is expert in, one per line."),
+	"address.lat":                       i18n.AM("admin.business.help_lat", "Between -90 and 90"),
+	"address.lng":                       i18n.AM("admin.business.help_lng", "Between -180 and 180"),
+}
+
+// Helps only the default card has.
+var (
+	msgBizHelpOffice        = i18n.AM("admin.business.help_office", "Prints a LocalBusiness of the business type on this locale's pages when it has a street or city, on a one-language site too.")
+	msgBizHelpDefaultName   = i18n.AM("admin.business.help_default_name", "Names your organisation and is printed as its legal name. Empty uses the site name.")
+	msgBizHelpDefaultRadius = i18n.AM("admin.business.help_default_service_radius", "Kilometres around the coordinates. Needs both coordinates.")
+	msgBizHelpDefaultImage  = i18n.AM("admin.business.help_default_image", "A photo of this business.")
+)
+
+// summaryLabels name the fields whose word in an error summary or an inherit
+// switch differs from the field label, by dotted path without indices.
+var summaryLabels = map[string]string{
+	"name":             msgCommonName,
+	"logo_object":      i18n.AM("admin.business.seg_logo_object", "Logo object"),
+	"no_office":        i18n.AM("admin.business.seg_no_office", "No office"),
+	"office":           i18n.AM("admin.business.seg_office", "Office"),
+	"address":          i18n.AM("admin.business.seg_address", "Address"),
+	"special_hours":    i18n.AM("admin.business.seg_special_hours", "Special hours"),
+	"service_provider": i18n.AM("admin.business.seg_service_provider", "Service provider"),
+	"amenity_presets":  i18n.AM("admin.business.seg_amenity_presets", "Amenity presets"),
+	"amenities":        msgBizAmenities,
+	"amenities.value":  msgBizValue,
+	"public_access":    i18n.AM("admin.business.seg_public_access", "Public access"),
+	"sameas":           i18n.AM("admin.business.seg_sameas", "Profile address"),
+	"rating":           i18n.AM("admin.business.seg_rating", "Rating"),
+	"rating.value":     msgBizValue,
+	"rating.best":      i18n.AM("admin.business.seg_best", "Best"),
+	"rating.worst":     i18n.AM("admin.business.seg_worst", "Worst"),
+	"rating.count":     i18n.AM("admin.business.seg_count", "Count"),
 }
