@@ -6,6 +6,7 @@ import (
 
 	"hatamoto.dev/core/internal/admin/ui"
 	"hatamoto.dev/core/internal/httpx"
+	"hatamoto.dev/core/internal/i18n"
 	"hatamoto.dev/core/internal/siteconfig"
 )
 
@@ -24,21 +25,22 @@ type urlsData struct {
 }
 
 // urlsCards are the two address forms, the saved one checked.
-func urlsCards(on bool) []ui.RadioCardItem {
+func urlsCards(l i18n.Localizer, on bool) []ui.RadioCardItem {
 	return []ui.RadioCardItem{
-		{Value: "off", Title: "No slash", Description: "/about. Both /about and /about/ keep working, as before.", Checked: !on, Tag: &ui.Badge{Label: "Default", Kind: "neutral"}},
-		{Value: "on", Title: "Slash", Description: "/about/. The address without the slash answers with a 301 to it, query string kept.", Checked: on},
+		{Value: "off", Title: l.T(msgGeneralSlashOff), Description: l.T(msgGeneralSlashOffDesc), Checked: !on, Tag: &ui.Badge{Label: l.T(msgCommonDefault), Kind: "neutral"}},
+		{Value: "on", Title: l.T(msgGeneralSlashOn), Description: l.T(msgGeneralSlashOnDesc), Checked: on},
 	}
 }
 
 func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
+	l := a.requestLocalizer(r)
 	var on bool
 	switch r.PostFormValue("trailing_slash") {
 	case "on":
 		on = true
 	case "off":
 	default:
-		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{URLs: &urlsData{Error: "Choose No slash or Slash."}})
+		a.renderGeneral(w, r, http.StatusUnprocessableEntity, generalData{URLs: &urlsData{Error: l.T(msgGeneralErrSlash)}})
 		return
 	}
 	// The switch posts "on" or "off"; a form without it leaves the setting alone.
@@ -53,14 +55,14 @@ func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The settings could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralLoadFail)
 		return
 	}
 	var changed []string
 	if legacy != nil && cfg.LegacyWPRedirects != *legacy {
 		if _, err := a.deps.Site.Update(r.Context(), siteconfig.UpdateInput{LegacyWPRedirects: legacy}); err != nil {
 			a.logger().Error("save url settings failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The URL settings could not be saved.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralURLsSaveFail)
 			return
 		}
 		changed = append(changed, "legacy_wp_redirects")
@@ -72,7 +74,7 @@ func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := a.deps.Site.PatchThemeExtra(r.Context(), siteconfig.TrailingSlashKey, raw); err != nil {
 			a.logger().Error("save url settings failed", "err", err)
-			a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The URL settings could not be saved.")
+			a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgGeneralURLsSaveFail)
 			return
 		}
 		changed = append(changed, "trailing_slash")
@@ -81,6 +83,6 @@ func (a *Admin) handleURLsSave(w http.ResponseWriter, r *http.Request) {
 		a.invalidate(r.Context())
 		a.audit(r, AuditSettingsUpdated, "urls", map[string]any{"changed": changed})
 	}
-	a.SetFlash(w, r, "success", "URL settings saved.")
+	a.flashT(w, r, "success", msgGeneralURLsSaved)
 	http.Redirect(w, r, a.adminPath+"/settings/general#urls", http.StatusSeeOther)
 }

@@ -6146,6 +6146,18 @@
       "text": "Enter a domain like www.example.com"
     },
     {
+      "id": "admin.general.err_homepage_choose",
+      "text": "Choose the page that should be your homepage"
+    },
+    {
+      "id": "admin.general.err_homepage_gone",
+      "text": "That page no longer exists. Choose another one."
+    },
+    {
+      "id": "admin.general.err_homepage_unpublished",
+      "text": "Publish that page first: visitors cannot see a {status} page."
+    },
+    {
       "id": "admin.general.err_language_locales",
       "text": "This language does not fit your locales: {reason}. Manage them in Settings {sep} Locales."
     },
@@ -6170,6 +6182,10 @@
       "text": "Enter the address as https://example.com (no path)"
     },
     {
+      "id": "admin.general.err_slash",
+      "text": "Choose No slash or Slash."
+    },
+    {
       "id": "admin.general.favicon",
       "text": "Favicon"
     },
@@ -6184,6 +6200,14 @@
     {
       "id": "admin.general.homepage_desc",
       "text": "Choose which page is shown at the root of your site."
+    },
+    {
+      "id": "admin.general.homepage_save_fail",
+      "text": "The homepage could not be saved."
+    },
+    {
+      "id": "admin.general.homepage_saved",
+      "text": "Homepage saved."
     },
     {
       "id": "admin.general.ident_note",
@@ -6294,6 +6318,22 @@
       "text": "Site name"
     },
     {
+      "id": "admin.general.slash_off",
+      "text": "No slash"
+    },
+    {
+      "id": "admin.general.slash_off_desc",
+      "text": "/about. Both /about and /about/ keep working, as before."
+    },
+    {
+      "id": "admin.general.slash_on",
+      "text": "Slash"
+    },
+    {
+      "id": "admin.general.slash_on_desc",
+      "text": "/about/. The address without the slash answers with a 301 to it, query string kept."
+    },
+    {
       "id": "admin.general.status",
       "text": "Status"
     },
@@ -6320,6 +6360,14 @@
     {
       "id": "admin.general.urls_desc",
       "text": "Choose the one address form every page uses. Canonical, sitemap, og:url, hreflang, menus, llms.txt and static export follow it."
+    },
+    {
+      "id": "admin.general.urls_save_fail",
+      "text": "The URL settings could not be saved."
+    },
+    {
+      "id": "admin.general.urls_saved",
+      "text": "URL settings saved."
     },
     {
       "id": "admin.general.urls_title",

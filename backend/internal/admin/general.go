@@ -94,7 +94,7 @@ func (a *Admin) renderGeneral(w http.ResponseWriter, r *http.Request, status int
 		g.URLs = &urlsData{}
 	}
 	if g.URLs.Cards == nil {
-		g.URLs.Cards = urlsCards(cfg.TrailingSlash())
+		g.URLs.Cards = urlsCards(l, cfg.TrailingSlash())
 		g.URLs.LegacyWP = cfg.LegacyWPRedirects
 	}
 	g.MailOn = a.mailConfigured()

@@ -60,4 +60,18 @@ var (
 	msgGeneralErrSiteURL         = i18n.AM("admin.general.err_site_url", "Enter the address as https://example.com (no path)")
 	msgGeneralErrChooseLanguage  = i18n.AM("admin.general.err_choose_language", "Choose a language")
 	msgGeneralErrChooseTimezone  = i18n.AM("admin.general.err_choose_timezone", "Choose a time zone")
+
+	// Homepage and URLs (settings_more.go, settings_urls.go).
+	msgGeneralErrHomepageChoose      = i18n.AM("admin.general.err_homepage_choose", "Choose the page that should be your homepage")
+	msgGeneralErrHomepageGone        = i18n.AM("admin.general.err_homepage_gone", "That page no longer exists. Choose another one.")
+	msgGeneralErrHomepageUnpublished = i18n.AM("admin.general.err_homepage_unpublished", "Publish that page first: visitors cannot see a {status} page.")
+	msgGeneralHomepageSaveFail       = i18n.AM("admin.general.homepage_save_fail", "The homepage could not be saved.")
+	msgGeneralHomepageSaved          = i18n.AM("admin.general.homepage_saved", "Homepage saved.")
+	msgGeneralSlashOff               = i18n.AM("admin.general.slash_off", "No slash")
+	msgGeneralSlashOffDesc           = i18n.AM("admin.general.slash_off_desc", "/about. Both /about and /about/ keep working, as before.")
+	msgGeneralSlashOn                = i18n.AM("admin.general.slash_on", "Slash")
+	msgGeneralSlashOnDesc            = i18n.AM("admin.general.slash_on_desc", "/about/. The address without the slash answers with a 301 to it, query string kept.")
+	msgGeneralErrSlash               = i18n.AM("admin.general.err_slash", "Choose No slash or Slash.")
+	msgGeneralURLsSaveFail           = i18n.AM("admin.general.urls_save_fail", "The URL settings could not be saved.")
+	msgGeneralURLsSaved              = i18n.AM("admin.general.urls_saved", "URL settings saved.")
 )
