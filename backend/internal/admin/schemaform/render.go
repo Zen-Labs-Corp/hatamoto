@@ -93,7 +93,8 @@ type Options struct {
 	EnumLabels map[string]func(string) string
 	// Labels override the field label (the schema title) by dotted path without
 	// indices ("faqs.question"), so a caller can show a built-in schema in the
-	// admin language. A missing or empty entry keeps the title. Render only:
+	// admin language. A missing or empty entry keeps the title. A list's entry
+	// also labels its scalar rows (their placeholder), like UI. Render only:
 	// Decode and Validate messages keep the schema title.
 	Labels map[string]string
 	// Localizer reads the form's own words (Required, Add, Move up, ...) in the

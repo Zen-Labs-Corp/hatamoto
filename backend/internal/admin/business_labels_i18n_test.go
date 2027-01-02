@@ -90,6 +90,7 @@ func TestBusinessLabelsEnglish(t *testing.T) {
 	en, nl := businessCards(t, false)
 	for _, want := range []string{
 		`for="sf-loc_en-slogan">Slogan</label>`, `placeholder="Enter Slogan"`,
+		`placeholder="Enter Profile addresses"`,
 		`<option value="">Select Business type</option>`, `<span>This locale has an office</span>`,
 		`<legend class="hm-field__label">Postal address</legend>`, `for="sf-loc_en-address-street">Street</label>`,
 		`<legend class="hm-field__label">Founders <span`,
