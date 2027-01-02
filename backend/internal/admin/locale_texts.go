@@ -78,19 +78,19 @@ type localeTextsCtx struct {
 
 func (a *Admin) localeTextsContext(w http.ResponseWriter, r *http.Request) (*localeTextsCtx, bool) {
 	if a.deps.I18n == nil || a.deps.Site == nil {
-		a.unavailable(w, r, "Language texts")
+		a.unavailableT(w, r, msgLocaleTextsUnavailable)
 		return nil, false
 	}
 	cfg, err := a.loadSite(r.Context())
 	if err != nil {
 		a.logger().Error("language texts", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleTextsLoadFail)
 		return nil, false
 	}
 	entries, err := localeEntries(cfg)
 	if err != nil {
 		a.logger().Error("language texts locales", "err", err)
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The site's locales could not be read.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleTextsLocalesFail)
 		return nil, false
 	}
 	return &localeTextsCtx{
@@ -130,7 +130,7 @@ func (a *Admin) handleLocaleTexts(w http.ResponseWriter, r *http.Request) {
 	stored, err := c.store.List(r.Context(), tag)
 	if err != nil {
 		a.logger().Error("language texts list", "err", logLine(err))
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleTextsLoadFail)
 		return
 	}
 	a.renderLocaleTexts(w, r, http.StatusOK, c, tag, stored, stored, nil)
@@ -142,21 +142,22 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil { // a cut-off body must not read as a partial save
-		a.Error(w, r, http.StatusBadRequest, "Bad request", "The form could not be read. Nothing was saved.")
+		a.errorT(w, r, http.StatusBadRequest, msgLocalesBadRequest, msgLocaleTextsFormUnreadable)
 		return
 	}
+	l := a.requestLocalizer(r)
 	tag := r.PostForm.Get("locale")
 	if !c.has(tag) {
 		def := c.pick("")
 		stored, _ := c.store.List(r.Context(), def)
 		a.renderLocaleTexts(w, r, http.StatusUnprocessableEntity, c, def, stored, stored,
-			[]ui.FieldError{{ID: localeTextsForm, Label: "Locale", Message: "That locale is not configured on this site."}})
+			[]ui.FieldError{{ID: localeTextsForm, Label: l.T(msgLocaleTextsLocale), Message: l.T(msgLocaleTextsLocaleUnknown)}})
 		return
 	}
 	stored, err := c.store.List(r.Context(), tag)
 	if err != nil {
 		a.logger().Error("language texts list", "err", logLine(err))
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be loaded.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleTextsLoadFail)
 		return
 	}
 	byKey := map[string]textRow{}
@@ -176,7 +177,7 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 		id := localeTextsForm + "-" + name
 		row, known := byKey[key]
 		if !known {
-			errs = append(errs, ui.FieldError{ID: id, Label: key, Message: "This is not a core text of this version."})
+			errs = append(errs, ui.FieldError{ID: id, Label: key, Message: l.T(msgLocaleTextsKeyUnknown)})
 			continue
 		}
 		text := strings.TrimSpace(vals[0])
@@ -187,7 +188,7 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 			origs[key] = strings.TrimSpace(orig[0]) // a refused page keeps the baseline the owner edited from
 			posted[key] = text
 			if stored[key] != origs[key] && stored[key] != text {
-				errs = append(errs, ui.FieldError{ID: id, Label: rowLabel(key), Message: "This text was changed by someone else since you opened the page. Nothing was saved; reload and try again."})
+				errs = append(errs, ui.FieldError{ID: id, Label: rowLabel(key), Message: l.T(msgLocaleTextsConflict)})
 				continue
 			}
 		}
@@ -235,30 +236,31 @@ func (a *Admin) handleLocaleTextsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	back := a.adminPath + localeTextsPath + "?locale=" + url.QueryEscape(tag)
 	if len(set) == 0 && len(clear) == 0 {
-		a.SetFlash(w, r, "success", "No changes to save.")
+		a.flashT(w, r, "success", msgLocaleTextsNoChanges)
 		http.Redirect(w, r, back, http.StatusSeeOther)
 		return
 	}
 	slices.Sort(clear)
 	if err := c.store.Apply(r.Context(), tag, set, clear); err != nil {
 		a.logger().Error("language texts save", "err", logLine(err))
-		a.Error(w, r, http.StatusInternalServerError, "Something went wrong", "The language texts could not be saved.")
+		a.errorT(w, r, http.StatusInternalServerError, msgErrSomething, msgLocaleTextsSaveFail)
 		return
 	}
 	// Counts only: the owner's text stays out of the audit log.
 	a.audit(r, "i18n.texts", tag, map[string]any{"set": len(set), "cleared": len(clear)})
 	a.invalidate(r.Context())
-	a.SetFlash(w, r, "success", "Language texts saved.")
+	a.flashT(w, r, "success", msgLocaleTextsSaved)
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
 // renderLocaleTexts shows the table of tag. values are the field values (the
 // posted ones after a refusal), stored the saved overrides.
 func (a *Admin) renderLocaleTexts(w http.ResponseWriter, r *http.Request, status int, c *localeTextsCtx, tag string, values, stored map[string]string, errs []ui.FieldError) {
+	l := a.requestLocalizer(r)
 	locale := localeDisplayName(tag)
 	d := localeTextsData{
 		Summary: errs,
-		Actions: []ui.Button{{Label: "Import catalog file", Href: a.adminPath + localeTextsPath + "/import?locale=" + url.QueryEscape(tag), Icon: "upload"}},
+		Actions: []ui.Button{{Label: l.T(msgLocaleTextsImportTitle), Href: a.adminPath + localeTextsPath + "/import?locale=" + url.QueryEscape(tag), Icon: "upload"}},
 		Multi:   c.multi,
 		Tag:     tag,
 		Action:  a.adminPath + localeTextsPath,
@@ -274,10 +276,10 @@ func (a *Admin) renderLocaleTexts(w http.ResponseWriter, r *http.Request, status
 	}
 	d.Table = ui.Table{
 		ID:      "locale-texts-table",
-		Caption: "Core text for " + locale,
+		Caption: l.T(msgLocaleTextsCaption, i18n.A("name", locale)),
 		Columns: []ui.Col{
-			{Key: "id", Label: "ID", Role: "plain"},
-			{Key: "english", Label: "English", Role: "plain"},
+			{Key: "id", Label: l.T(msgLocaleTextsColID), Role: "plain"},
+			{Key: "english", Label: l.T(msgLocaleTextsColEnglish), Role: "plain"},
 			{Key: "text", Label: locale, Role: "title"},
 		},
 	}
@@ -298,7 +300,7 @@ func (a *Admin) renderLocaleTexts(w http.ResponseWriter, r *http.Request, status
 			},
 		})
 	}
-	v := a.NewView(w, r, "Language texts")
+	v := a.newViewT(w, r, msgSetTabLocaleTexts)
 	v.Section, v.Tab = "locales", "locale-texts"
 	v.Data = d
 	a.Render(w, r, status, "settings/locale-texts", v)

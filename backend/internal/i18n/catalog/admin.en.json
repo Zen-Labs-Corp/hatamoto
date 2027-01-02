@@ -19232,6 +19232,151 @@
       "text": "Shown to visitors who match no language. Automatic picks from the available translations. Hidden locales are not offered."
     },
     {
+      "id": "admin.localetexts.caption",
+      "text": "Core text for {name}"
+    },
+    {
+      "id": "admin.localetexts.catalog_file",
+      "text": "Catalog file"
+    },
+    {
+      "id": "admin.localetexts.catalog_file_help",
+      "text": "A catalog file from {command} with the texts translated. Up to 4 MiB."
+    },
+    {
+      "id": "admin.localetexts.col_english",
+      "text": "English"
+    },
+    {
+      "id": "admin.localetexts.col_id",
+      "text": "ID"
+    },
+    {
+      "id": "admin.localetexts.conflict",
+      "text": "This text was changed by someone else since you opened the page. Nothing was saved; reload and try again."
+    },
+    {
+      "id": "admin.localetexts.file",
+      "text": "File"
+    },
+    {
+      "id": "admin.localetexts.file_other_locale",
+      "text": "This file is for the locale {tag}. Choose that locale or change \"locale\" in the file."
+    },
+    {
+      "id": "admin.localetexts.file_too_large",
+      "text": "The file is larger than 4 MiB."
+    },
+    {
+      "id": "admin.localetexts.file_unreadable",
+      "text": "The file could not be read. Try again."
+    },
+    {
+      "id": "admin.localetexts.form_unreadable",
+      "text": "The form could not be read. Nothing was saved."
+    },
+    {
+      "id": "admin.localetexts.help_body",
+      "text": "A blank text, or one equal to the English text, resets the string to English. Keep placeholders in braces, such as {example}, as they are."
+    },
+    {
+      "id": "admin.localetexts.help_title",
+      "text": "Leave a text blank to show the English text"
+    },
+    {
+      "id": "admin.localetexts.import_fail",
+      "text": "The language texts could not be imported."
+    },
+    {
+      "id": "admin.localetexts.import_help_body",
+      "text": "Texts in the file replace the saved ones. Empty texts and texts equal to the English text are skipped, so to reset a string to English, clear it on the Language texts page."
+    },
+    {
+      "id": "admin.localetexts.import_help_title",
+      "text": "Import adds and replaces texts"
+    },
+    {
+      "id": "admin.localetexts.import_skipped",
+      "text": "{n} empty or English texts kept the saved text.",
+      "plural": {
+        "one": "{n} empty or English text kept the saved text."
+      }
+    },
+    {
+      "id": "admin.localetexts.import_submit",
+      "text": "Import"
+    },
+    {
+      "id": "admin.localetexts.import_title",
+      "text": "Import catalog file"
+    },
+    {
+      "id": "admin.localetexts.import_unreadable",
+      "text": "The form could not be read. Nothing was imported."
+    },
+    {
+      "id": "admin.localetexts.imported",
+      "text": "Imported {n} texts for {name}.",
+      "plural": {
+        "one": "Imported {n} text for {name}."
+      }
+    },
+    {
+      "id": "admin.localetexts.key_unknown",
+      "text": "This is not a core text of this version."
+    },
+    {
+      "id": "admin.localetexts.load_fail",
+      "text": "The language texts could not be loaded."
+    },
+    {
+      "id": "admin.localetexts.locale",
+      "text": "Locale"
+    },
+    {
+      "id": "admin.localetexts.locale_unknown",
+      "text": "That locale is not configured on this site."
+    },
+    {
+      "id": "admin.localetexts.locales_fail",
+      "text": "The site's locales could not be read."
+    },
+    {
+      "id": "admin.localetexts.more_problems",
+      "text": "And {n} more problems.",
+      "plural": {
+        "one": "And {n} more problems."
+      }
+    },
+    {
+      "id": "admin.localetexts.no_changes",
+      "text": "No changes to save."
+    },
+    {
+      "id": "admin.localetexts.no_file",
+      "text": "Choose a catalog file."
+    },
+    {
+      "id": "admin.localetexts.one_file",
+      "text": "Choose one catalog file."
+    },
+    {
+      "id": "admin.localetexts.plural_unused",
+      "text": "{id}: plural form {form} is not used by {name}"
+    },
+    {
+      "id": "admin.localetexts.save_fail",
+      "text": "The language texts could not be saved."
+    },
+    {
+      "id": "admin.localetexts.saved",
+      "text": "Language texts saved."
+    },
+    {
+      "id": "admin.localetexts.unavailable",
+      "text": "Language texts is not available on this server."
+    },
+    {
       "id": "admin.media.access_help",
       "text": "Visitors without access get the sign-in page of the access provider."
     },
