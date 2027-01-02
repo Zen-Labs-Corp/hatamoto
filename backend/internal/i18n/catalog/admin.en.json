@@ -8048,6 +8048,26 @@
       "text": "Audio files kept at their address, with the reason"
     },
     {
+      "id": "admin.import.platform_audio_copy",
+      "text": "Copies about {size} as declared by the feed."
+    },
+    {
+      "id": "admin.import.platform_audio_copy_limit",
+      "text": "Copies about {size} as declared by the feed. Files over {mb} MB stay linked."
+    },
+    {
+      "id": "admin.import.platform_audio_copy_title",
+      "text": "Copy into the media library"
+    },
+    {
+      "id": "admin.import.platform_audio_keep_desc",
+      "text": "The audio stays where it is; entries point to it."
+    },
+    {
+      "id": "admin.import.platform_audio_keep_title",
+      "text": "Keep the original addresses"
+    },
+    {
       "id": "admin.import.platform_audio_title",
       "text": "Audio kept at its address"
     },
@@ -8112,8 +8132,58 @@
       "text": "Enter the feed address starting with http:// or https://."
     },
     {
+      "id": "admin.import.platform_feed_summary",
+      "text": "Feed: {title}, {n} items",
+      "plural": {
+        "one": "Feed: {title}, {n} item"
+      }
+    },
+    {
+      "id": "admin.import.platform_feed_summary_audio",
+      "text": "Feed: {title}, {n} items, {audio} with audio",
+      "plural": {
+        "one": "Feed: {title}, {n} item, {audio} with audio"
+      }
+    },
+    {
       "id": "admin.import.platform_feed_too_large",
       "text": "The feed is larger than {mb} MB."
+    },
+    {
+      "id": "admin.import.platform_field_audio_length",
+      "text": "Audio size (bytes)"
+    },
+    {
+      "id": "admin.import.platform_field_audio_type",
+      "text": "Audio type"
+    },
+    {
+      "id": "admin.import.platform_field_audio_url",
+      "text": "Audio address"
+    },
+    {
+      "id": "admin.import.platform_field_duration",
+      "text": "Duration"
+    },
+    {
+      "id": "admin.import.platform_field_episode",
+      "text": "Episode number"
+    },
+    {
+      "id": "admin.import.platform_field_episode_type",
+      "text": "Episode type"
+    },
+    {
+      "id": "admin.import.platform_field_explicit",
+      "text": "Explicit"
+    },
+    {
+      "id": "admin.import.platform_field_guid",
+      "text": "GUID"
+    },
+    {
+      "id": "admin.import.platform_field_season",
+      "text": "Season"
     },
     {
       "id": "admin.import.platform_images_body",
@@ -8126,6 +8196,10 @@
     {
       "id": "admin.import.platform_images_title",
       "text": "Images that could not be copied"
+    },
+    {
+      "id": "admin.import.platform_map_skip",
+      "text": "Do not import"
     },
     {
       "id": "admin.import.platform_not_both",

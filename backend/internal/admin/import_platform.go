@@ -106,6 +106,25 @@ var (
 	msgImportPlatformRowKept              = i18n.AM("admin.import.platform_row_kept", "Kept as is")
 	msgImportPlatformRowNotImported       = i18n.AM("admin.import.platform_row_not_imported", "Not imported")
 	msgImportPlatformRowAudio             = i18n.AM("admin.import.platform_row_audio", "Audio")
+
+	msgImportPlatformFeedSummary      = i18n.AP("admin.import.platform_feed_summary", "Feed: {title}, {n} items", "one", "Feed: {title}, {n} item")
+	msgImportPlatformFeedSummaryAudio = i18n.AP("admin.import.platform_feed_summary_audio", "Feed: {title}, {n} items, {audio} with audio", "one", "Feed: {title}, {n} item, {audio} with audio")
+	msgImportPlatformMapSkip          = i18n.AM("admin.import.platform_map_skip", "Do not import")
+	msgImportPlatformAudioCopy        = i18n.AM("admin.import.platform_audio_copy", "Copies about {size} as declared by the feed.")
+	msgImportPlatformAudioCopyLimit   = i18n.AM("admin.import.platform_audio_copy_limit", "Copies about {size} as declared by the feed. Files over {mb} MB stay linked.")
+	msgImportPlatformAudioKeepTitle   = i18n.AM("admin.import.platform_audio_keep_title", "Keep the original addresses")
+	msgImportPlatformAudioKeepDesc    = i18n.AM("admin.import.platform_audio_keep_desc", "The audio stays where it is; entries point to it.")
+	msgImportPlatformAudioCopyTitle   = i18n.AM("admin.import.platform_audio_copy_title", "Copy into the media library")
+
+	msgImportPlatformFieldAudioURL    = i18n.AM("admin.import.platform_field_audio_url", "Audio address")
+	msgImportPlatformFieldAudioLength = i18n.AM("admin.import.platform_field_audio_length", "Audio size (bytes)")
+	msgImportPlatformFieldAudioType   = i18n.AM("admin.import.platform_field_audio_type", "Audio type")
+	msgImportPlatformFieldGUID        = i18n.AM("admin.import.platform_field_guid", "GUID")
+	msgImportPlatformFieldDuration    = i18n.AM("admin.import.platform_field_duration", "Duration")
+	msgImportPlatformFieldSeason      = i18n.AM("admin.import.platform_field_season", "Season")
+	msgImportPlatformFieldEpisode     = i18n.AM("admin.import.platform_field_episode", "Episode number")
+	msgImportPlatformFieldEpisodeType = i18n.AM("admin.import.platform_field_episode_type", "Episode type")
+	msgImportPlatformFieldExplicit    = i18n.AM("admin.import.platform_field_explicit", "Explicit")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -528,13 +547,6 @@ type platformScanData struct {
 	AudioOptions []ui.RadioCardItem
 }
 
-func platformCount(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return strconv.Itoa(n) + " " + many
-}
-
 // platformScanRows are the rows of the scan report, as the blueprint shows them.
 func platformScanRows(l i18n.Localizer, rep *platformimport.Report) []platformRow {
 	posts, pages := rep.Posts, rep.Pages
@@ -609,12 +621,24 @@ func feedTargetFor(schemas []*entity.EntitySchema, chosen string) *entity.Entity
 	return nil
 }
 
+// platformFeedFieldLabels name the mappable feed fields by catalog id; an
+// unknown key keeps the engine's English label.
+var platformFeedFieldLabels = map[string]string{
+	platformimport.FieldAudioURL: msgImportPlatformFieldAudioURL, platformimport.FieldAudioLength: msgImportPlatformFieldAudioLength,
+	platformimport.FieldAudioType: msgImportPlatformFieldAudioType, platformimport.FieldGUID: msgImportPlatformFieldGUID,
+	platformimport.FieldDuration: msgImportPlatformFieldDuration, platformimport.FieldSeason: msgImportPlatformFieldSeason,
+	platformimport.FieldEpisode: msgImportPlatformFieldEpisode, platformimport.FieldEpisodeType: msgImportPlatformFieldEpisodeType,
+	platformimport.FieldExplicit: msgImportPlatformFieldExplicit,
+}
+
 // feedScanData fills the content type, mapping and audio choice of a feed scan page.
 func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platformimport.Report, form platformScanForm) {
+	l := a.requestLocalizer(r)
 	d.Feed = true
-	d.FeedSummary = "Feed: " + rep.Title + ", " + platformCount(rep.Posts.Total+rep.Pages.Total, "item", "items")
+	n := rep.Posts.Total + rep.Pages.Total
+	d.FeedSummary = l.Plural(msgImportPlatformFeedSummary, n, i18n.A("title", rep.Title))
 	if rep.Audio > 0 {
-		d.FeedSummary += ", " + strconv.Itoa(rep.Audio) + " with audio"
+		d.FeedSummary = l.Plural(msgImportPlatformFeedSummaryAudio, n, i18n.A("title", rep.Title), i18n.A("audio", strconv.Itoa(rep.Audio)))
 	}
 	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
 	if err != nil {
@@ -638,7 +662,11 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 				if form.Mapped {
 					want = form.Fields[f.Key]
 				}
-				row := platformMapRow{ID: "map_" + f.Key, Label: f.Label, Options: []ui.Option{{Value: "", Label: "Do not import", Selected: true}}}
+				label := f.Label
+				if id := platformFeedFieldLabels[f.Key]; id != "" {
+					label = l.T(id)
+				}
+				row := platformMapRow{ID: "map_" + f.Key, Label: label, Options: []ui.Option{{Value: "", Label: l.T(msgImportPlatformMapSkip), Selected: true}}}
 				for _, p := range props {
 					sel := p.Name == want
 					row.Options = append(row.Options, ui.Option{Value: p.Name, Label: p.Name, Selected: sel})
@@ -652,13 +680,13 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 	}
 	d.NoTypes = len(d.Types) == 0
 	if rep.Audio > 0 && !d.NoTypes {
-		copyText := "Copies about " + humanSize(rep.AudioBytes) + " as declared by the feed."
+		copyText := l.T(msgImportPlatformAudioCopy, i18n.A("size", humanSize(rep.AudioBytes)))
 		if m := a.deps.Content.Media; m != nil {
-			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Limits(r.Context()).LimitMBFor("audio/mpeg"))
+			copyText = l.T(msgImportPlatformAudioCopyLimit, i18n.A("size", humanSize(rep.AudioBytes)), i18n.A("mb", strconv.Itoa(m.Limits(r.Context()).LimitMBFor("audio/mpeg"))))
 		}
 		d.AudioOptions = []ui.RadioCardItem{
-			{Value: "keep", Title: "Keep the original addresses", Description: "The audio stays where it is; entries point to it.", Checked: !form.CopyAudio},
-			{Value: "copy", Title: "Copy into the media library", Description: copyText, Checked: form.CopyAudio},
+			{Value: "keep", Title: l.T(msgImportPlatformAudioKeepTitle), Description: l.T(msgImportPlatformAudioKeepDesc), Checked: !form.CopyAudio},
+			{Value: "copy", Title: l.T(msgImportPlatformAudioCopyTitle), Description: copyText, Checked: form.CopyAudio},
 		}
 	}
 }
