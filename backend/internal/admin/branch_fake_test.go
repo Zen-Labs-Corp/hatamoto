@@ -229,6 +229,21 @@ func (f *fakeBranches) Conflicts(ctx context.Context, id uuid.UUID) ([]changeset
 	return list, nil
 }
 
+// ItemConflict returns the matching conflict for itemID from the branch's set conflicts.
+func (f *fakeBranches) ItemConflict(ctx context.Context, id uuid.UUID, itemID int64) (*changeset.BranchConflict, error) {
+	list, err := f.Conflicts(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		if list[i].ItemID == itemID {
+			c := list[i]
+			return &c, nil
+		}
+	}
+	return nil, nil
+}
+
 // Rebase re-bases the item like changeset.Engine.RebaseBranchItem: the token must be its revision, the revision goes
 // up, the base token becomes "rebased" and the item's conflict goes away.
 func (f *fakeBranches) Rebase(_ context.Context, id uuid.UUID, kind changeset.Kind, key, token, seenLive string, by uuid.UUID) (changeset.BranchItem, error) {

@@ -46,15 +46,10 @@ func (a *Admin) branchLivePanel(r *http.Request, e *entity.Entity) *branchLivePa
 		return nil
 	}
 	p := &branchLivePanel{Rows: d.Rows, BranchHref: a.adminPath + "/branches/" + br.B.ID.String()}
-	// The check covers the whole branch, so it gets the same time limit as the list; past it the label is left out.
 	ctx, cancel := context.WithTimeout(r.Context(), branchConflictBudget)
 	defer cancel()
-	if list, err := a.deps.Branches.Conflicts(ctx, br.B.ID); err == nil {
-		for _, c := range list {
-			if c.ItemID == it.ID {
-				p.Conflict = a.buildConflictView(r, br.B, *it, c).Label
-			}
-		}
+	if c, err := a.deps.Branches.ItemConflict(ctx, br.B.ID, it.ID); err == nil && c != nil {
+		p.Conflict = a.buildConflictView(r, br.B, *it, *c).Label
 	}
 	if len(p.Rows) == 0 && p.Conflict == "" {
 		return nil
