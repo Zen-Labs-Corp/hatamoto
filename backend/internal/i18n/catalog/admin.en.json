@@ -8084,6 +8084,14 @@
       "text": "Choose the export file or enter a feed address."
     },
     {
+      "id": "admin.import.platform_choose_author",
+      "text": "Choose an author from the list."
+    },
+    {
+      "id": "admin.import.platform_choose_type",
+      "text": "Choose a content type from the list."
+    },
+    {
       "id": "admin.import.platform_col_original",
       "text": "Original address"
     },
@@ -8196,6 +8204,18 @@
     {
       "id": "admin.import.platform_images_title",
       "text": "Images that could not be copied"
+    },
+    {
+      "id": "admin.import.platform_import_posts",
+      "text": "Import posts"
+    },
+    {
+      "id": "admin.import.platform_map_not_fields",
+      "text": "Some chosen attributes are not fields of {type}. Check the mapping against its fields, then import."
+    },
+    {
+      "id": "admin.import.platform_map_once",
+      "text": "Choose each attribute once."
     },
     {
       "id": "admin.import.platform_map_skip",

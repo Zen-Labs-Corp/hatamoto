@@ -125,6 +125,12 @@ var (
 	msgImportPlatformFieldEpisode     = i18n.AM("admin.import.platform_field_episode", "Episode number")
 	msgImportPlatformFieldEpisodeType = i18n.AM("admin.import.platform_field_episode_type", "Episode type")
 	msgImportPlatformFieldExplicit    = i18n.AM("admin.import.platform_field_explicit", "Explicit")
+
+	msgImportPlatformImportPosts  = i18n.AM("admin.import.platform_import_posts", "Import posts")
+	msgImportPlatformChooseAuthor = i18n.AM("admin.import.platform_choose_author", "Choose an author from the list.")
+	msgImportPlatformChooseType   = i18n.AM("admin.import.platform_choose_type", "Choose a content type from the list.")
+	msgImportPlatformMapNotFields = i18n.AM("admin.import.platform_map_not_fields", "Some chosen attributes are not fields of {type}. Check the mapping against its fields, then import.")
+	msgImportPlatformMapOnce      = i18n.AM("admin.import.platform_map_once", "Choose each attribute once.")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -704,11 +710,11 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 		a.feedScanData(r, &d, rep, form)
 	}
 	// No count: the drafts switch changes it in the browser, so a number here could be wrong.
-	d.ImportLabel = "Import posts"
+	d.ImportLabel = l.T(msgImportPlatformImportPosts)
 	if rep.NeedsAuthor && a.deps.Content.Authors != nil {
 		if list, err := a.deps.Content.Authors.List(r.Context()); err == nil {
 			d.ShowAuthor = true
-			d.AuthorOptions = []ui.Option{{Value: "", Label: "No author", Selected: form.Author == ""}}
+			d.AuthorOptions = []ui.Option{{Value: "", Label: l.T(msgEntitiesAuthorNone), Selected: form.Author == ""}}
 			for _, p := range list {
 				d.AuthorOptions = append(d.AuthorOptions, ui.Option{Value: p.ID.String(), Label: p.Name, Selected: form.Author == p.ID.String()})
 			}
@@ -742,7 +748,7 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if !known {
-			form.Author, form.Error = "", "Choose an author from the list."
+			form.Author, form.Error = "", a.T(r, msgImportPlatformChooseAuthor)
 			a.renderPlatformScan(w, r, http.StatusUnprocessableEntity, run, form)
 			return
 		}
@@ -764,6 +770,7 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 // feed run into o. It reports true when it has already answered: the page is
 // shown again for the type's fields, or the post was refused.
 func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *importjob.Run, form *platformScanForm, o *importjob.Options) bool {
+	l := a.requestLocalizer(r)
 	form.Schema = strings.TrimSpace(r.PostFormValue("schema"))
 	form.CopyAudio = r.PostFormValue("audio") == "copy"
 	form.Fields, form.Mapped = map[string]string{}, true
@@ -782,7 +789,7 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 	}
 	sc := a.orderSchema(r, form.Schema)
 	if sc == nil {
-		return refuse("Choose a content type from the list.")
+		return refuse(l.T(msgImportPlatformChooseType))
 	}
 	known := map[string]bool{}
 	for _, p := range platformimport.SchemaProps(sc.Schema) {
@@ -799,11 +806,11 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 		case !known[t]:
 			// the mapping was made for another type: offer this type's fields instead
 			form.Mapped = false
-			form.Notice = "Some chosen attributes are not fields of " + sc.Name + ". Check the mapping against its fields, then import."
+			form.Notice = l.T(msgImportPlatformMapNotFields, i18n.A("type", sc.Name))
 			a.renderPlatformScan(w, r, http.StatusOK, run, *form)
 			return true
 		case used[t]:
-			return refuse("Choose each attribute once.")
+			return refuse(l.T(msgImportPlatformMapOnce))
 		}
 		used[t], fields[f.Key] = true, t
 	}
