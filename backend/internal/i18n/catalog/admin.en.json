@@ -8048,8 +8048,40 @@
       "text": "Audio files kept at their address, with the reason"
     },
     {
+      "id": "admin.import.platform_audio_copy",
+      "text": "Copies about {size} as declared by the feed."
+    },
+    {
+      "id": "admin.import.platform_audio_copy_limit",
+      "text": "Copies about {size} as declared by the feed. Files over {mb} MB stay linked."
+    },
+    {
+      "id": "admin.import.platform_audio_copy_title",
+      "text": "Copy into the media library"
+    },
+    {
+      "id": "admin.import.platform_audio_keep_desc",
+      "text": "The audio stays where it is; entries point to it."
+    },
+    {
+      "id": "admin.import.platform_audio_keep_title",
+      "text": "Keep the original addresses"
+    },
+    {
+      "id": "admin.import.platform_audio_legend",
+      "text": "Audio files"
+    },
+    {
       "id": "admin.import.platform_audio_title",
       "text": "Audio kept at its address"
+    },
+    {
+      "id": "admin.import.platform_author_help",
+      "text": "The file names no author for its posts. The person you pick is credited on all of them."
+    },
+    {
+      "id": "admin.import.platform_author_label",
+      "text": "Author for every post"
     },
     {
       "id": "admin.import.platform_check_not_run",
@@ -8064,8 +8096,28 @@
       "text": "Choose the export file or enter a feed address."
     },
     {
+      "id": "admin.import.platform_choose_author",
+      "text": "Choose an author from the list."
+    },
+    {
+      "id": "admin.import.platform_choose_type",
+      "text": "Choose a content type from the list."
+    },
+    {
+      "id": "admin.import.platform_col_feed_field",
+      "text": "Feed field"
+    },
+    {
+      "id": "admin.import.platform_col_goes_into",
+      "text": "Goes into"
+    },
+    {
       "id": "admin.import.platform_col_original",
       "text": "Original address"
+    },
+    {
+      "id": "admin.import.platform_counts_title",
+      "text": "What is in the file"
     },
     {
       "id": "admin.import.platform_crumb",
@@ -8074,6 +8126,14 @@
     {
       "id": "admin.import.platform_download_report",
       "text": "Download report"
+    },
+    {
+      "id": "admin.import.platform_drafts_help",
+      "text": "Drafts stay drafts. Switch this off to leave them behind."
+    },
+    {
+      "id": "admin.import.platform_drafts_label",
+      "text": "Import drafts"
     },
     {
       "id": "admin.import.platform_export_card",
@@ -8096,6 +8156,14 @@
       "text": "The feed could not be fetched."
     },
     {
+      "id": "admin.import.platform_feed_fields_caption",
+      "text": "Feed fields and the attribute each goes into"
+    },
+    {
+      "id": "admin.import.platform_feed_fields_label",
+      "text": "Feed fields"
+    },
+    {
       "id": "admin.import.platform_feed_help",
       "text": "Or the address of an RSS or Atom feed, instead of a file. Give a file or an address, not both. Up to {mb} MB; private network addresses are refused."
     },
@@ -8112,8 +8180,66 @@
       "text": "Enter the feed address starting with http:// or https://."
     },
     {
+      "id": "admin.import.platform_feed_summary",
+      "text": "Feed: {title}, {n} items",
+      "plural": {
+        "one": "Feed: {title}, {n} item"
+      }
+    },
+    {
+      "id": "admin.import.platform_feed_summary_audio",
+      "text": "Feed: {title}, {n} items, {audio} with audio",
+      "plural": {
+        "one": "Feed: {title}, {n} item, {audio} with audio"
+      }
+    },
+    {
+      "id": "admin.import.platform_feed_target_desc",
+      "text": "Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report."
+    },
+    {
+      "id": "admin.import.platform_feed_target_title",
+      "text": "Import into"
+    },
+    {
       "id": "admin.import.platform_feed_too_large",
       "text": "The feed is larger than {mb} MB."
+    },
+    {
+      "id": "admin.import.platform_field_audio_length",
+      "text": "Audio size (bytes)"
+    },
+    {
+      "id": "admin.import.platform_field_audio_type",
+      "text": "Audio type"
+    },
+    {
+      "id": "admin.import.platform_field_audio_url",
+      "text": "Audio address"
+    },
+    {
+      "id": "admin.import.platform_field_duration",
+      "text": "Duration"
+    },
+    {
+      "id": "admin.import.platform_field_episode",
+      "text": "Episode number"
+    },
+    {
+      "id": "admin.import.platform_field_episode_type",
+      "text": "Episode type"
+    },
+    {
+      "id": "admin.import.platform_field_explicit",
+      "text": "Explicit"
+    },
+    {
+      "id": "admin.import.platform_field_guid",
+      "text": "GUID"
+    },
+    {
+      "id": "admin.import.platform_field_season",
+      "text": "Season"
     },
     {
       "id": "admin.import.platform_images_body",
@@ -8128,8 +8254,32 @@
       "text": "Images that could not be copied"
     },
     {
+      "id": "admin.import.platform_import_posts",
+      "text": "Import posts"
+    },
+    {
+      "id": "admin.import.platform_map_not_fields",
+      "text": "Some chosen attributes are not fields of {type}. Check the mapping against its fields, then import."
+    },
+    {
+      "id": "admin.import.platform_map_once",
+      "text": "Choose each attribute once."
+    },
+    {
+      "id": "admin.import.platform_map_skip",
+      "text": "Do not import"
+    },
+    {
+      "id": "admin.import.platform_no_types",
+      "text": "There is no content type to import into, or the list could not be loaded. Create a content type, then reload this page."
+    },
+    {
       "id": "admin.import.platform_not_both",
       "text": "Give a file or a feed address, not both."
+    },
+    {
+      "id": "admin.import.platform_nothing_written",
+      "text": "Nothing has been written yet."
     },
     {
       "id": "admin.import.platform_phase_authors",
@@ -8184,20 +8334,137 @@
       "text": "This is not the same kind of file as the first upload. Upload the same export again."
     },
     {
+      "id": "admin.import.platform_row_audio",
+      "text": "Audio"
+    },
+    {
+      "id": "admin.import.platform_row_images",
+      "text": "Images"
+    },
+    {
+      "id": "admin.import.platform_row_kept",
+      "text": "Kept as is"
+    },
+    {
+      "id": "admin.import.platform_row_not_imported",
+      "text": "Not imported"
+    },
+    {
+      "id": "admin.import.platform_row_old_addresses",
+      "text": "Old addresses"
+    },
+    {
+      "id": "admin.import.platform_row_tags",
+      "text": "Tags"
+    },
+    {
       "id": "admin.import.platform_run_label",
       "text": "{source}, {file}"
+    },
+    {
+      "id": "admin.import.platform_scan_audio",
+      "text": "{n} items with audio, {size} declared",
+      "plural": {
+        "one": "{n} item with audio, {size} declared"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_authors",
+      "text": "{n} people, bylines kept",
+      "plural": {
+        "one": "{n} person, bylines kept"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_authors_none",
+      "text": "None named in the file"
+    },
+    {
+      "id": "admin.import.platform_scan_authors_pick",
+      "text": "None in the file: you pick the author below"
+    },
+    {
+      "id": "admin.import.platform_scan_drafts",
+      "text": "{n} drafts",
+      "plural": {
+        "one": "{n} drafts"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_images",
+      "text": "{n} to copy to your media library",
+      "plural": {
+        "one": "{n} to copy to your media library"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_members",
+      "text": "{n} members-only",
+      "plural": {
+        "one": "{n} members-only"
+      }
     },
     {
       "id": "admin.import.platform_scan_now",
       "text": "Now: {phase}. A large export can take several minutes."
     },
     {
+      "id": "admin.import.platform_scan_paid",
+      "text": "{n} paid",
+      "plural": {
+        "one": "{n} paid"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_posts",
+      "text": "{total} ({parts})"
+    },
+    {
+      "id": "admin.import.platform_scan_posts_pages",
+      "text": "{total} ({parts}), including {n} pages",
+      "plural": {
+        "one": "{total} ({parts}), including {n} page"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_redirects",
+      "text": "{n} redirects",
+      "plural": {
+        "one": "{n} redirect"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_redirects_example",
+      "text": "{n} redirects, {example} to your site's addresses",
+      "plural": {
+        "one": "{n} redirect, {example} to your site's addresses"
+      }
+    },
+    {
+      "id": "admin.import.platform_scan_scheduled",
+      "text": "{n} scheduled",
+      "plural": {
+        "one": "{n} scheduled"
+      }
+    },
+    {
       "id": "admin.import.platform_scan_source",
       "text": "Scan the source"
     },
     {
+      "id": "admin.import.platform_scan_tiers",
+      "text": "{n} for tiers",
+      "plural": {
+        "one": "{n} for tiers"
+      }
+    },
+    {
       "id": "admin.import.platform_scanning_title",
       "text": "Scanning the file"
+    },
+    {
+      "id": "admin.import.platform_show_fields",
+      "text": "Show the fields of this type"
     },
     {
       "id": "admin.import.platform_source_desc",
@@ -8282,6 +8549,10 @@
     {
       "id": "admin.import.platform_url_check",
       "text": "URL check"
+    },
+    {
+      "id": "admin.import.platform_use_another",
+      "text": "Use another file"
     },
     {
       "id": "admin.import.platform_your_export",

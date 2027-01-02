@@ -220,9 +220,8 @@
       }
     },
     "web/admin/pages/import": {
-      "total": 36,
+      "total": 12,
       "files": {
-        "platform-scan.html": 24,
         "report.html": 4,
         "scan.html": 8
       }

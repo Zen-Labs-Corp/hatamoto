@@ -283,7 +283,7 @@ var (
 	_ = i18n.AM("admin.import.csv_another", "Import another file")
 	_ = i18n.AM("admin.import.csv_open_list", "Open the list")
 
-	// The platform import (platform-source.html, platform-progress.html; the scan page is 8b17b).
+	// The platform import (platform-source.html, platform-progress.html).
 	_ = i18n.AM("admin.import.platform_steps_label", "Import steps")
 	_ = i18n.AM("admin.import.platform_source_desc", "Move your archive here and keep every old address working. Nothing is written until you have seen the scan report.")
 	_ = i18n.AM("admin.import.platform_export_card", "Your export")
@@ -306,4 +306,22 @@ var (
 	_ = i18n.AM("admin.import.platform_check_not_run", "The check did not run.")
 	_ = i18n.AM("admin.import.platform_check_not_run_failed", "The check did not run: the import did not finish.")
 	_ = i18n.AM("admin.import.platform_download_report", "Download report")
+
+	// The platform scan page (platform-scan.html).
+	_ = i18n.AM("admin.import.platform_author_label", "Author for every post")
+	_ = i18n.AM("admin.import.platform_author_help", "The file names no author for its posts. The person you pick is credited on all of them.")
+	_ = i18n.AM("admin.import.platform_feed_target_title", "Import into")
+	_ = i18n.AM("admin.import.platform_feed_target_desc", "Pick the content type and the attribute each feed field goes into. Fields set to Do not import are listed in the report.")
+	_ = i18n.AM("admin.import.platform_no_types", "There is no content type to import into, or the list could not be loaded. Create a content type, then reload this page.")
+	_ = i18n.AM("admin.import.platform_feed_fields_label", "Feed fields")
+	_ = i18n.AM("admin.import.platform_feed_fields_caption", "Feed fields and the attribute each goes into")
+	_ = i18n.AM("admin.import.platform_col_feed_field", "Feed field")
+	_ = i18n.AM("admin.import.platform_col_goes_into", "Goes into")
+	_ = i18n.AM("admin.import.platform_show_fields", "Show the fields of this type")
+	_ = i18n.AM("admin.import.platform_audio_legend", "Audio files")
+	_ = i18n.AM("admin.import.platform_counts_title", "What is in the file")
+	_ = i18n.AM("admin.import.platform_drafts_label", "Import drafts")
+	_ = i18n.AM("admin.import.platform_drafts_help", "Drafts stay drafts. Switch this off to leave them behind.")
+	_ = i18n.AM("admin.import.platform_nothing_written", "Nothing has been written yet.")
+	_ = i18n.AM("admin.import.platform_use_another", "Use another file")
 )

@@ -36,7 +36,7 @@ const (
 	platformFormLimit = 64 << 10
 )
 
-// The platform import: its pages, replies and 413 texts (the scan page body is 8b17b).
+// The platform import: its pages, replies and 413 texts.
 var (
 	msgImportPlatformFeed               = i18n.AM("admin.import.platform_feed", "RSS or Atom feed")
 	msgImportPlatformStepImport         = i18n.AM("admin.import.platform_step_import", "Import")
@@ -84,6 +84,53 @@ var (
 	msgImportPlatformSumRedirectsRemoved = i18n.AM("admin.import.platform_sum_redirects_removed", "Redirects removed")
 	msgImportPlatformSumAudioCopied      = i18n.AM("admin.import.platform_sum_audio_copied", "Audio files copied")
 	msgImportPlatformSumAudioLinked      = i18n.AM("admin.import.platform_sum_audio_linked", "Audio files kept at their address")
+
+	// The scan page (platform-scan.html and the rows, feed mapping and start replies behind it).
+	msgImportPlatformScanPosts            = i18n.AM("admin.import.platform_scan_posts", "{total} ({parts})")
+	msgImportPlatformScanPostsPages       = i18n.AP("admin.import.platform_scan_posts_pages", "{total} ({parts}), including {n} pages", "one", "{total} ({parts}), including {n} page")
+	msgImportPlatformScanPaid             = i18n.AP("admin.import.platform_scan_paid", "{n} paid", "one", "{n} paid")
+	msgImportPlatformScanMembers          = i18n.AP("admin.import.platform_scan_members", "{n} members-only", "one", "{n} members-only")
+	msgImportPlatformScanTiers            = i18n.AP("admin.import.platform_scan_tiers", "{n} for tiers", "one", "{n} for tiers")
+	msgImportPlatformScanDrafts           = i18n.AP("admin.import.platform_scan_drafts", "{n} drafts", "one", "{n} drafts")
+	msgImportPlatformScanScheduled        = i18n.AP("admin.import.platform_scan_scheduled", "{n} scheduled", "one", "{n} scheduled")
+	msgImportPlatformScanAuthorsNone      = i18n.AM("admin.import.platform_scan_authors_none", "None named in the file")
+	msgImportPlatformScanAuthorsPick      = i18n.AM("admin.import.platform_scan_authors_pick", "None in the file: you pick the author below")
+	msgImportPlatformScanAuthors          = i18n.AP("admin.import.platform_scan_authors", "{n} people, bylines kept", "one", "{n} person, bylines kept")
+	msgImportPlatformScanRedirects        = i18n.AP("admin.import.platform_scan_redirects", "{n} redirects", "one", "{n} redirect")
+	msgImportPlatformScanRedirectsExample = i18n.AP("admin.import.platform_scan_redirects_example", "{n} redirects, {example} to your site's addresses", "one", "{n} redirect, {example} to your site's addresses")
+	msgImportPlatformScanImages           = i18n.AP("admin.import.platform_scan_images", "{n} to copy to your media library", "one", "{n} to copy to your media library")
+	msgImportPlatformScanAudio            = i18n.AP("admin.import.platform_scan_audio", "{n} items with audio, {size} declared", "one", "{n} item with audio, {size} declared")
+	msgImportPlatformRowTags              = i18n.AM("admin.import.platform_row_tags", "Tags")
+	msgImportPlatformRowImages            = i18n.AM("admin.import.platform_row_images", "Images")
+	msgImportPlatformRowOldAddresses      = i18n.AM("admin.import.platform_row_old_addresses", "Old addresses")
+	msgImportPlatformRowKept              = i18n.AM("admin.import.platform_row_kept", "Kept as is")
+	msgImportPlatformRowNotImported       = i18n.AM("admin.import.platform_row_not_imported", "Not imported")
+	msgImportPlatformRowAudio             = i18n.AM("admin.import.platform_row_audio", "Audio")
+
+	msgImportPlatformFeedSummary      = i18n.AP("admin.import.platform_feed_summary", "Feed: {title}, {n} items", "one", "Feed: {title}, {n} item")
+	msgImportPlatformFeedSummaryAudio = i18n.AP("admin.import.platform_feed_summary_audio", "Feed: {title}, {n} items, {audio} with audio", "one", "Feed: {title}, {n} item, {audio} with audio")
+	msgImportPlatformMapSkip          = i18n.AM("admin.import.platform_map_skip", "Do not import")
+	msgImportPlatformAudioCopy        = i18n.AM("admin.import.platform_audio_copy", "Copies about {size} as declared by the feed.")
+	msgImportPlatformAudioCopyLimit   = i18n.AM("admin.import.platform_audio_copy_limit", "Copies about {size} as declared by the feed. Files over {mb} MB stay linked.")
+	msgImportPlatformAudioKeepTitle   = i18n.AM("admin.import.platform_audio_keep_title", "Keep the original addresses")
+	msgImportPlatformAudioKeepDesc    = i18n.AM("admin.import.platform_audio_keep_desc", "The audio stays where it is; entries point to it.")
+	msgImportPlatformAudioCopyTitle   = i18n.AM("admin.import.platform_audio_copy_title", "Copy into the media library")
+
+	msgImportPlatformFieldAudioURL    = i18n.AM("admin.import.platform_field_audio_url", "Audio address")
+	msgImportPlatformFieldAudioLength = i18n.AM("admin.import.platform_field_audio_length", "Audio size (bytes)")
+	msgImportPlatformFieldAudioType   = i18n.AM("admin.import.platform_field_audio_type", "Audio type")
+	msgImportPlatformFieldGUID        = i18n.AM("admin.import.platform_field_guid", "GUID")
+	msgImportPlatformFieldDuration    = i18n.AM("admin.import.platform_field_duration", "Duration")
+	msgImportPlatformFieldSeason      = i18n.AM("admin.import.platform_field_season", "Season")
+	msgImportPlatformFieldEpisode     = i18n.AM("admin.import.platform_field_episode", "Episode number")
+	msgImportPlatformFieldEpisodeType = i18n.AM("admin.import.platform_field_episode_type", "Episode type")
+	msgImportPlatformFieldExplicit    = i18n.AM("admin.import.platform_field_explicit", "Explicit")
+
+	msgImportPlatformImportPosts  = i18n.AM("admin.import.platform_import_posts", "Import posts")
+	msgImportPlatformChooseAuthor = i18n.AM("admin.import.platform_choose_author", "Choose an author from the list.")
+	msgImportPlatformChooseType   = i18n.AM("admin.import.platform_choose_type", "Choose a content type from the list.")
+	msgImportPlatformMapNotFields = i18n.AM("admin.import.platform_map_not_fields", "Some chosen attributes are not fields of {type}. Check the mapping against its fields, then import.")
+	msgImportPlatformMapOnce      = i18n.AM("admin.import.platform_map_once", "Choose each attribute once.")
 )
 
 // platformSourceDef is how an import source is named on screen: a product
@@ -506,42 +553,36 @@ type platformScanData struct {
 	AudioOptions []ui.RadioCardItem
 }
 
-func platformCount(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-	return strconv.Itoa(n) + " " + many
-}
-
 // platformScanRows are the rows of the scan report, as the blueprint shows them.
-func platformScanRows(rep *platformimport.Report) []platformRow {
+func platformScanRows(l i18n.Localizer, rep *platformimport.Report) []platformRow {
 	posts, pages := rep.Posts, rep.Pages
-	total := posts.Total + pages.Total
+	num := func(n int) i18n.Arg { return i18n.A("n", fmtNum(int64(n))) } // first match wins over Plural's own {n}
 	parts := []string{
-		fmt.Sprintf("%s paid", fmtNum(int64(posts.Paid+pages.Paid))),
-		fmt.Sprintf("%s members-only", fmtNum(int64(posts.Members+pages.Members))),
+		l.Plural(msgImportPlatformScanPaid, posts.Paid+pages.Paid, num(posts.Paid+pages.Paid)),
+		l.Plural(msgImportPlatformScanMembers, posts.Members+pages.Members, num(posts.Members+pages.Members)),
 	}
 	if n := posts.Tiers + pages.Tiers; n > 0 {
-		parts = append(parts, fmt.Sprintf("%s for tiers", fmtNum(int64(n))))
+		parts = append(parts, l.Plural(msgImportPlatformScanTiers, n, num(n)))
 	}
-	parts = append(parts, fmt.Sprintf("%s drafts", fmtNum(int64(posts.Drafts+pages.Drafts))))
+	parts = append(parts, l.Plural(msgImportPlatformScanDrafts, posts.Drafts+pages.Drafts, num(posts.Drafts+pages.Drafts)))
 	if n := posts.Scheduled + pages.Scheduled; n > 0 {
-		parts = append(parts, fmt.Sprintf("%s scheduled", fmtNum(int64(n))))
+		parts = append(parts, l.Plural(msgImportPlatformScanScheduled, n, num(n)))
 	}
-	postsText := fmtNum(int64(total)) + " (" + strings.Join(parts, ", ") + ")"
+	total, list := i18n.A("total", fmtNum(int64(posts.Total+pages.Total))), i18n.A("parts", strings.Join(parts, ", "))
+	postsText := l.T(msgImportPlatformScanPosts, total, list)
 	if pages.Total > 0 {
-		postsText += ", including " + platformCount(pages.Total, "page", "pages")
+		postsText = l.Plural(msgImportPlatformScanPostsPages, pages.Total, total, list)
 	}
-	authors := "None named in the file"
+	authors := l.T(msgImportPlatformScanAuthorsNone)
 	switch {
 	case rep.NeedsAuthor:
-		authors = "None in the file: you pick the author below"
+		authors = l.T(msgImportPlatformScanAuthorsPick)
 	case rep.Authors > 0:
-		authors = platformCount(rep.Authors, "person", "people") + ", bylines kept"
+		authors = l.Plural(msgImportPlatformScanAuthors, rep.Authors)
 	}
-	addresses := platformCount(rep.OldAddresses, "redirect", "redirects")
+	addresses := l.Plural(msgImportPlatformScanRedirects, rep.OldAddresses)
 	if rep.AddressExample != "" {
-		addresses += ", " + rep.AddressExample + " to your site's addresses"
+		addresses = l.Plural(msgImportPlatformScanRedirectsExample, rep.OldAddresses, i18n.A("example", rep.AddressExample))
 	}
 	var notImported []string
 	for _, n := range rep.NotImported {
@@ -552,16 +593,16 @@ func platformScanRows(rep *platformimport.Report) []platformRow {
 		}
 	}
 	rows := []platformRow{
-		{"Posts", postsText},
-		{"Authors", authors},
-		{"Tags", fmtNum(int64(rep.Tags))},
-		{"Images", fmtNum(int64(rep.Images)) + " to copy to your media library"},
-		{"Old addresses", addresses},
-		{"Kept as is", strings.Join(rep.KeptAsIs, ", ")},
-		{"Not imported", strings.Join(notImported, ", ")},
+		{l.T(msgImportStatPosts), postsText},
+		{l.T(msgImportStatAuthors), authors},
+		{l.T(msgImportPlatformRowTags), fmtNum(int64(rep.Tags))},
+		{l.T(msgImportPlatformRowImages), l.Plural(msgImportPlatformScanImages, rep.Images, num(rep.Images))},
+		{l.T(msgImportPlatformRowOldAddresses), addresses},
+		{l.T(msgImportPlatformRowKept), strings.Join(rep.KeptAsIs, ", ")},
+		{l.T(msgImportPlatformRowNotImported), strings.Join(notImported, ", ")},
 	}
 	if rep.Audio > 0 {
-		rows = append(rows, platformRow{"Audio", platformCount(rep.Audio, "item", "items") + " with audio, " + humanSize(rep.AudioBytes) + " declared"})
+		rows = append(rows, platformRow{l.T(msgImportPlatformRowAudio), l.Plural(msgImportPlatformScanAudio, rep.Audio, i18n.A("size", humanSize(rep.AudioBytes)))})
 	}
 	return rows
 }
@@ -586,12 +627,24 @@ func feedTargetFor(schemas []*entity.EntitySchema, chosen string) *entity.Entity
 	return nil
 }
 
+// platformFeedFieldLabels name the mappable feed fields by catalog id; an
+// unknown key keeps the engine's English label.
+var platformFeedFieldLabels = map[string]string{
+	platformimport.FieldAudioURL: msgImportPlatformFieldAudioURL, platformimport.FieldAudioLength: msgImportPlatformFieldAudioLength,
+	platformimport.FieldAudioType: msgImportPlatformFieldAudioType, platformimport.FieldGUID: msgImportPlatformFieldGUID,
+	platformimport.FieldDuration: msgImportPlatformFieldDuration, platformimport.FieldSeason: msgImportPlatformFieldSeason,
+	platformimport.FieldEpisode: msgImportPlatformFieldEpisode, platformimport.FieldEpisodeType: msgImportPlatformFieldEpisodeType,
+	platformimport.FieldExplicit: msgImportPlatformFieldExplicit,
+}
+
 // feedScanData fills the content type, mapping and audio choice of a feed scan page.
 func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platformimport.Report, form platformScanForm) {
+	l := a.requestLocalizer(r)
 	d.Feed = true
-	d.FeedSummary = "Feed: " + rep.Title + ", " + platformCount(rep.Posts.Total+rep.Pages.Total, "item", "items")
+	n := rep.Posts.Total + rep.Pages.Total
+	d.FeedSummary = l.Plural(msgImportPlatformFeedSummary, n, i18n.A("title", rep.Title))
 	if rep.Audio > 0 {
-		d.FeedSummary += ", " + strconv.Itoa(rep.Audio) + " with audio"
+		d.FeedSummary = l.Plural(msgImportPlatformFeedSummaryAudio, n, i18n.A("title", rep.Title), i18n.A("audio", strconv.Itoa(rep.Audio)))
 	}
 	schemas, err := a.deps.Content.Entities.ListSchemas(r.Context())
 	if err != nil {
@@ -615,7 +668,11 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 				if form.Mapped {
 					want = form.Fields[f.Key]
 				}
-				row := platformMapRow{ID: "map_" + f.Key, Label: f.Label, Options: []ui.Option{{Value: "", Label: "Do not import", Selected: true}}}
+				label := f.Label
+				if id := platformFeedFieldLabels[f.Key]; id != "" {
+					label = l.T(id)
+				}
+				row := platformMapRow{ID: "map_" + f.Key, Label: label, Options: []ui.Option{{Value: "", Label: l.T(msgImportPlatformMapSkip), Selected: true}}}
 				for _, p := range props {
 					sel := p.Name == want
 					row.Options = append(row.Options, ui.Option{Value: p.Name, Label: p.Name, Selected: sel})
@@ -629,13 +686,13 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 	}
 	d.NoTypes = len(d.Types) == 0
 	if rep.Audio > 0 && !d.NoTypes {
-		copyText := "Copies about " + humanSize(rep.AudioBytes) + " as declared by the feed."
+		copyText := l.T(msgImportPlatformAudioCopy, i18n.A("size", humanSize(rep.AudioBytes)))
 		if m := a.deps.Content.Media; m != nil {
-			copyText += fmt.Sprintf(" Files over %d MB stay linked.", m.Limits(r.Context()).LimitMBFor("audio/mpeg"))
+			copyText = l.T(msgImportPlatformAudioCopyLimit, i18n.A("size", humanSize(rep.AudioBytes)), i18n.A("mb", strconv.Itoa(m.Limits(r.Context()).LimitMBFor("audio/mpeg"))))
 		}
 		d.AudioOptions = []ui.RadioCardItem{
-			{Value: "keep", Title: "Keep the original addresses", Description: "The audio stays where it is; entries point to it.", Checked: !form.CopyAudio},
-			{Value: "copy", Title: "Copy into the media library", Description: copyText, Checked: form.CopyAudio},
+			{Value: "keep", Title: l.T(msgImportPlatformAudioKeepTitle), Description: l.T(msgImportPlatformAudioKeepDesc), Checked: !form.CopyAudio},
+			{Value: "copy", Title: l.T(msgImportPlatformAudioCopyTitle), Description: copyText, Checked: form.CopyAudio},
 		}
 	}
 }
@@ -643,7 +700,7 @@ func (a *Admin) feedScanData(r *http.Request, d *platformScanData, rep *platform
 func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, status int, run *importjob.Run, form platformScanForm) {
 	rep := run.Platform
 	l := a.requestLocalizer(r)
-	d := platformScanData{Steps: platformStepList(l, 1), Run: run, File: rep.File, Rows: platformScanRows(rep), Warnings: rep.Warnings,
+	d := platformScanData{Steps: platformStepList(l, 1), Run: run, File: rep.File, Rows: platformScanRows(l, rep), Warnings: rep.Warnings,
 		Count: rep.Posts.Total + rep.Pages.Total, StartURL: a.platformRunURL(run.Source, run.ID) + "/start",
 		ReportURL: a.platformRunURL(run.Source, run.ID) + "/report.json", Error: form.Error, Notice: form.Notice, Drafts: form.Drafts}
 	if d.File == "" {
@@ -653,11 +710,11 @@ func (a *Admin) renderPlatformScan(w http.ResponseWriter, r *http.Request, statu
 		a.feedScanData(r, &d, rep, form)
 	}
 	// No count: the drafts switch changes it in the browser, so a number here could be wrong.
-	d.ImportLabel = "Import posts"
+	d.ImportLabel = l.T(msgImportPlatformImportPosts)
 	if rep.NeedsAuthor && a.deps.Content.Authors != nil {
 		if list, err := a.deps.Content.Authors.List(r.Context()); err == nil {
 			d.ShowAuthor = true
-			d.AuthorOptions = []ui.Option{{Value: "", Label: "No author", Selected: form.Author == ""}}
+			d.AuthorOptions = []ui.Option{{Value: "", Label: l.T(msgEntitiesAuthorNone), Selected: form.Author == ""}}
 			for _, p := range list {
 				d.AuthorOptions = append(d.AuthorOptions, ui.Option{Value: p.ID.String(), Label: p.Name, Selected: form.Author == p.ID.String()})
 			}
@@ -691,7 +748,7 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if !known {
-			form.Author, form.Error = "", "Choose an author from the list."
+			form.Author, form.Error = "", a.T(r, msgImportPlatformChooseAuthor)
 			a.renderPlatformScan(w, r, http.StatusUnprocessableEntity, run, form)
 			return
 		}
@@ -713,6 +770,7 @@ func (a *Admin) handlePlatformStart(w http.ResponseWriter, r *http.Request) {
 // feed run into o. It reports true when it has already answered: the page is
 // shown again for the type's fields, or the post was refused.
 func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *importjob.Run, form *platformScanForm, o *importjob.Options) bool {
+	l := a.requestLocalizer(r)
 	form.Schema = strings.TrimSpace(r.PostFormValue("schema"))
 	form.CopyAudio = r.PostFormValue("audio") == "copy"
 	form.Fields, form.Mapped = map[string]string{}, true
@@ -731,7 +789,7 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 	}
 	sc := a.orderSchema(r, form.Schema)
 	if sc == nil {
-		return refuse("Choose a content type from the list.")
+		return refuse(l.T(msgImportPlatformChooseType))
 	}
 	known := map[string]bool{}
 	for _, p := range platformimport.SchemaProps(sc.Schema) {
@@ -748,11 +806,11 @@ func (a *Admin) feedStartOptions(w http.ResponseWriter, r *http.Request, run *im
 		case !known[t]:
 			// the mapping was made for another type: offer this type's fields instead
 			form.Mapped = false
-			form.Notice = "Some chosen attributes are not fields of " + sc.Name + ". Check the mapping against its fields, then import."
+			form.Notice = l.T(msgImportPlatformMapNotFields, i18n.A("type", sc.Name))
 			a.renderPlatformScan(w, r, http.StatusOK, run, *form)
 			return true
 		case used[t]:
-			return refuse("Choose each attribute once.")
+			return refuse(l.T(msgImportPlatformMapOnce))
 		}
 		used[t], fields[f.Key] = true, t
 	}
