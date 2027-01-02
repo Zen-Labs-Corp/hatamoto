@@ -2987,6 +2987,262 @@
       "text": "Type"
     },
     {
+      "id": "admin.business.type_accounting_service",
+      "text": "Accounting service"
+    },
+    {
+      "id": "admin.business.type_aquarium",
+      "text": "Aquarium"
+    },
+    {
+      "id": "admin.business.type_auto_repair",
+      "text": "Auto repair"
+    },
+    {
+      "id": "admin.business.type_bakery",
+      "text": "Bakery"
+    },
+    {
+      "id": "admin.business.type_bar_or_pub",
+      "text": "Bar or pub"
+    },
+    {
+      "id": "admin.business.type_beauty_salon",
+      "text": "Beauty salon"
+    },
+    {
+      "id": "admin.business.type_book_store",
+      "text": "Book store"
+    },
+    {
+      "id": "admin.business.type_brewery",
+      "text": "Brewery"
+    },
+    {
+      "id": "admin.business.type_buddhist_temple",
+      "text": "Buddhist temple"
+    },
+    {
+      "id": "admin.business.type_cafe_or_coffee_shop",
+      "text": "Cafe or coffee shop"
+    },
+    {
+      "id": "admin.business.type_catholic_church",
+      "text": "Catholic church"
+    },
+    {
+      "id": "admin.business.type_child_care",
+      "text": "Child care"
+    },
+    {
+      "id": "admin.business.type_church",
+      "text": "Church"
+    },
+    {
+      "id": "admin.business.type_clothing_store",
+      "text": "Clothing store"
+    },
+    {
+      "id": "admin.business.type_day_spa",
+      "text": "Day spa"
+    },
+    {
+      "id": "admin.business.type_dentist",
+      "text": "Dentist"
+    },
+    {
+      "id": "admin.business.type_distillery",
+      "text": "Distillery"
+    },
+    {
+      "id": "admin.business.type_electrician",
+      "text": "Electrician"
+    },
+    {
+      "id": "admin.business.type_employment_agency",
+      "text": "Employment agency"
+    },
+    {
+      "id": "admin.business.type_event_venue",
+      "text": "Event venue"
+    },
+    {
+      "id": "admin.business.type_fast_food_restaurant",
+      "text": "Fast food restaurant"
+    },
+    {
+      "id": "admin.business.type_financial_service",
+      "text": "Financial service"
+    },
+    {
+      "id": "admin.business.type_fitness_center",
+      "text": "Fitness center"
+    },
+    {
+      "id": "admin.business.type_florist",
+      "text": "Florist"
+    },
+    {
+      "id": "admin.business.type_general_contractor",
+      "text": "General contractor"
+    },
+    {
+      "id": "admin.business.type_hair_salon",
+      "text": "Hair salon"
+    },
+    {
+      "id": "admin.business.type_hardware_store",
+      "text": "Hardware store"
+    },
+    {
+      "id": "admin.business.type_health_club",
+      "text": "Health club"
+    },
+    {
+      "id": "admin.business.type_hindu_temple",
+      "text": "Hindu temple"
+    },
+    {
+      "id": "admin.business.type_home_and_construction_business",
+      "text": "Home and construction business"
+    },
+    {
+      "id": "admin.business.type_hvac_business",
+      "text": "HVAC business"
+    },
+    {
+      "id": "admin.business.type_ice_cream_shop",
+      "text": "Ice cream shop"
+    },
+    {
+      "id": "admin.business.type_insurance_agency",
+      "text": "Insurance agency"
+    },
+    {
+      "id": "admin.business.type_legal_service",
+      "text": "Legal service"
+    },
+    {
+      "id": "admin.business.type_library",
+      "text": "Library"
+    },
+    {
+      "id": "admin.business.type_local_business",
+      "text": "Local business"
+    },
+    {
+      "id": "admin.business.type_lodging_business",
+      "text": "Lodging business"
+    },
+    {
+      "id": "admin.business.type_medical_business",
+      "text": "Medical business"
+    },
+    {
+      "id": "admin.business.type_medical_clinic",
+      "text": "Medical clinic"
+    },
+    {
+      "id": "admin.business.type_mosque",
+      "text": "Mosque"
+    },
+    {
+      "id": "admin.business.type_moving_company",
+      "text": "Moving company"
+    },
+    {
+      "id": "admin.business.type_museum",
+      "text": "Museum"
+    },
+    {
+      "id": "admin.business.type_notary",
+      "text": "Notary"
+    },
+    {
+      "id": "admin.business.type_optician",
+      "text": "Optician"
+    },
+    {
+      "id": "admin.business.type_park",
+      "text": "Park"
+    },
+    {
+      "id": "admin.business.type_performing_arts_theater",
+      "text": "Performing arts theater"
+    },
+    {
+      "id": "admin.business.type_physician",
+      "text": "Physician"
+    },
+    {
+      "id": "admin.business.type_physiotherapy",
+      "text": "Physiotherapy"
+    },
+    {
+      "id": "admin.business.type_place_of_worship",
+      "text": "Place of worship"
+    },
+    {
+      "id": "admin.business.type_plumber",
+      "text": "Plumber"
+    },
+    {
+      "id": "admin.business.type_professional_service",
+      "text": "Professional service"
+    },
+    {
+      "id": "admin.business.type_real_estate_agent",
+      "text": "Real estate agent"
+    },
+    {
+      "id": "admin.business.type_restaurant",
+      "text": "Restaurant"
+    },
+    {
+      "id": "admin.business.type_roofing_contractor",
+      "text": "Roofing contractor"
+    },
+    {
+      "id": "admin.business.type_self_storage",
+      "text": "Self storage"
+    },
+    {
+      "id": "admin.business.type_shopping_center",
+      "text": "Shopping center"
+    },
+    {
+      "id": "admin.business.type_sports_activity_location",
+      "text": "Sports activity location"
+    },
+    {
+      "id": "admin.business.type_store",
+      "text": "Store"
+    },
+    {
+      "id": "admin.business.type_synagogue",
+      "text": "Synagogue"
+    },
+    {
+      "id": "admin.business.type_tourist_attraction",
+      "text": "Tourist attraction"
+    },
+    {
+      "id": "admin.business.type_travel_agency",
+      "text": "Travel agency"
+    },
+    {
+      "id": "admin.business.type_veterinary_care",
+      "text": "Veterinary care"
+    },
+    {
+      "id": "admin.business.type_winery",
+      "text": "Winery"
+    },
+    {
+      "id": "admin.business.type_zoo",
+      "text": "Zoo"
+    },
+    {
       "id": "admin.business.unit",
       "text": "Unit"
     },
