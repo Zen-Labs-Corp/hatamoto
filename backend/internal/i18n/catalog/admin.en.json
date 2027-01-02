@@ -1497,6 +1497,138 @@
       "text": "Withdrawn."
     },
     {
+      "id": "admin.branding.accent",
+      "text": "Accent colour"
+    },
+    {
+      "id": "admin.branding.accent_help",
+      "text": "A hex colour like #1f4e9a, used for links, focus rings and the sign-in button. It must be dark enough to read (4.5:1) on both the white admin background and the tinted highlight; the dark theme gets a lighter shade of it. Empty keeps the default."
+    },
+    {
+      "id": "admin.branding.accent_ratios",
+      "text": "Light theme: {light}:1 on white. Dark theme uses {hex}: {dark}:1 on the dark background."
+    },
+    {
+      "id": "admin.branding.bad_request",
+      "text": "Bad request"
+    },
+    {
+      "id": "admin.branding.err_accent",
+      "text": "Enter a colour like #1f4e9a."
+    },
+    {
+      "id": "admin.branding.err_accent_light",
+      "text": "That colour is too light to read. Needs 4.5:1 on both the admin background and the tinted highlight, this measures {surface}:1 and {tinted}:1. Try a darker shade."
+    },
+    {
+      "id": "admin.branding.err_logo",
+      "text": "Choose a PNG, JPEG or WebP image from the media library."
+    },
+    {
+      "id": "admin.branding.err_managed_link_text",
+      "text": "Add the text the link should show."
+    },
+    {
+      "id": "admin.branding.err_managed_url",
+      "text": "Enter a web address starting with https:// or http://."
+    },
+    {
+      "id": "admin.branding.err_max",
+      "text": "Use at most {max} characters."
+    },
+    {
+      "id": "admin.branding.err_max_line",
+      "text": "Use at most {max} characters, without line breaks."
+    },
+    {
+      "id": "admin.branding.form_unreadable",
+      "text": "The form could not be read. Nothing was saved."
+    },
+    {
+      "id": "admin.branding.identity_desc",
+      "text": "Shown on the sign-in page and in the admin. The public site and the emails keep the site name and logo from General."
+    },
+    {
+      "id": "admin.branding.identity_title",
+      "text": "Admin identity"
+    },
+    {
+      "id": "admin.branding.load_fail",
+      "text": "The branding settings could not be loaded."
+    },
+    {
+      "id": "admin.branding.logo",
+      "text": "Logo"
+    },
+    {
+      "id": "admin.branding.logo_help",
+      "text": "PNG, JPEG or WebP from the media library. Empty shows the Hatamoto seal."
+    },
+    {
+      "id": "admin.branding.managed_text",
+      "text": "Managed by text"
+    },
+    {
+      "id": "admin.branding.managed_text_help",
+      "text": "A short line under the sign-in form and in the admin footer, for example Managed by Example Studio."
+    },
+    {
+      "id": "admin.branding.managed_url",
+      "text": "Managed by link"
+    },
+    {
+      "id": "admin.branding.managed_url_help",
+      "text": "Optional. Makes the text a link (https:// or http://)."
+    },
+    {
+      "id": "admin.branding.name",
+      "text": "Admin name"
+    },
+    {
+      "id": "admin.branding.name_help",
+      "text": "Empty uses the site name."
+    },
+    {
+      "id": "admin.branding.preview_aria",
+      "text": "Preview of the sign-in page"
+    },
+    {
+      "id": "admin.branding.preview_desc",
+      "text": "The saved branding as people see it when they sign in. Save to update it."
+    },
+    {
+      "id": "admin.branding.preview_title",
+      "text": "Sign-in preview"
+    },
+    {
+      "id": "admin.branding.remove_logo",
+      "text": "Remove the logo"
+    },
+    {
+      "id": "admin.branding.reset_desc",
+      "text": "Clears the admin name, logo, accent colour and managed-by line."
+    },
+    {
+      "id": "admin.branding.reset_done",
+      "text": "Branding reset to the default."
+    },
+    {
+      "id": "admin.branding.reset_fail",
+      "text": "The branding could not be reset."
+    },
+    {
+      "id": "admin.branding.reset_title",
+      "text": "Reset to default"
+    },
+    {
+      "id": "admin.branding.save_fail",
+      "text": "The branding could not be saved."
+    },
+    {
+      "id": "admin.branding.saved",
+      "text": "Branding saved."
+    },
+    {
       "id": "admin.builder.action",
       "text": "Action"
     },
