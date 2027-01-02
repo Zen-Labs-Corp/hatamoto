@@ -74,6 +74,7 @@ var settingsLive = map[string]bool{
 // by every Admin, so the prefix is joined in at use time.
 type adminArea struct {
 	ID, Label, Entry string
+	labelID          string // catalog id of Label ("" keeps Label)
 	Registry         []settingsSectionDef
 }
 
@@ -218,11 +219,11 @@ var themeRegistry = []settingsSectionDef{
 	}},
 }
 
-var themeArea = &adminArea{ID: "theme", Label: "Theme", Entry: "/theme", Registry: themeRegistry}
+var themeArea = &adminArea{ID: "theme", Label: "Theme", Entry: "/theme", labelID: msgNavTheme, Registry: themeRegistry}
 
 func themeFor(prefix string, v viewer) []SettingsSection { return themeArea.forPrefix(prefix, v) }
 
-var settingsArea = &adminArea{ID: "settings", Label: "Settings", Entry: "/settings", Registry: settingsRegistry}
+var settingsArea = &adminArea{ID: "settings", Label: "Settings", Entry: "/settings", labelID: msgNavSettings, Registry: settingsRegistry}
 
 // analyticsRegistry is the Analytics sidebar: one tab per section, no role
 // gate (the pages are open to every signed-in role).
@@ -256,7 +257,7 @@ var analyticsRegistry = []settingsSectionDef{
 	}},
 }
 
-var analyticsArea = &adminArea{ID: "analytics", Label: "Analytics", Entry: "/analytics", Registry: analyticsRegistry}
+var analyticsArea = &adminArea{ID: "analytics", Label: "Analytics", Entry: "/analytics", labelID: msgNavAnalytics, Registry: analyticsRegistry}
 
 // adminAreas are the areas with a secondary sidebar.
 var adminAreas = []*adminArea{settingsArea, themeArea, analyticsArea}
@@ -277,7 +278,7 @@ func moduleSettingsArea(ps []adminpagestate.Page) *adminArea {
 			{ID: id, Label: p.Label, Final: "/settings/modules/" + p.ID, Cap: authz.ActionSettingsManage, Live: true},
 		}})
 	}
-	return &adminArea{ID: settingsArea.ID, Label: settingsArea.Label, Entry: settingsArea.Entry, Registry: reg}
+	return &adminArea{ID: settingsArea.ID, Label: settingsArea.Label, Entry: settingsArea.Entry, labelID: settingsArea.labelID, Registry: reg}
 }
 
 // areaOfSection is the area that owns section, or nil.
@@ -482,6 +483,7 @@ func (v *View) AreaNav() []SettingsSection {
 		return nil
 	}
 	secs := ar.forPrefix(v.prefix(), v.viewer())
+	localizeAreaNav(secs, v.localizer())
 	if v.localeCount > 0 {
 		for i := range secs {
 			if secs[i].ID == "locales" {
@@ -504,8 +506,14 @@ func (v *View) AreaNav() []SettingsSection {
 }
 
 // AreaID, AreaLabel and AreaEntry name the area of the sidebar.
-func (v *View) AreaID() string    { return v.area().ID }
-func (v *View) AreaLabel() string { return v.area().Label }
+func (v *View) AreaID() string { return v.area().ID }
+func (v *View) AreaLabel() string {
+	ar := v.area()
+	if ar.labelID != "" {
+		return v.T(ar.labelID)
+	}
+	return ar.Label
+}
 func (v *View) AreaEntry() string { return v.prefix() + v.area().Entry }
 
 // CurrentSection is the section the page belongs to, if the role may see it.

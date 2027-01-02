@@ -696,6 +696,7 @@ func (a *Admin) render(w http.ResponseWriter, r *http.Request, status int, page 
 	if len(v.Crumbs) == 0 {
 		v.Crumbs = defaultAreaCrumbsIn(a.areaSet(), a.adminPath, v.Path, v.Section, v.Tab, v.Title)
 	}
+	v.Crumbs = localizeAreaCrumbs(a.areaSet(), a.adminPath, v.Crumbs, v.localizer())
 	name := "page"
 	if isFragment(r) {
 		name = "main"
