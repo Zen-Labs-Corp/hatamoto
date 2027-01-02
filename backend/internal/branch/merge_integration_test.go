@@ -36,12 +36,12 @@ type countingEngine struct {
 }
 
 // PublishWhole counts the call and runs the real one.
-func (c *countingEngine) PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string) (changeset.Result, error) {
+func (c *countingEngine) PublishWhole(ctx context.Context, csID int64, check changeset.BranchItemCheck, branchStatus string, afterPublish changeset.BranchPublishHook) (changeset.Result, error) {
 	c.publishes.Add(1)
 	if c.before != nil {
 		c.before()
 	}
-	return c.Engine.PublishWhole(ctx, csID, check, branchStatus)
+	return c.Engine.PublishWhole(ctx, csID, check, branchStatus, afterPublish)
 }
 
 // DecideStage runs beforeDecide and then the real decision.

@@ -33,15 +33,21 @@ var ErrBranchStatus = errors.New("branch changed status during the publish")
 // BranchItemCheck refuses a publish of branch items the caller may not apply; nil allows every item.
 type BranchItemCheck func(ctx context.Context, items []BranchItem) error
 
+// BranchPublishHook runs inside PublishWhole's transaction after every item is applied and the changeset
+// is marked published, while the branch row lock is still held; an error rolls the entire publish back.
+type BranchPublishHook func(ctx context.Context, tx pgx.Tx, res Result) error
+
 // PublishWhole publishes like Publish, but all or nothing: an item whose live object moved since it was
 // staged rolls the whole transaction back with ErrConflictsOpen and the changeset stays staged. check, when
 // set, runs over the changeset's items inside the transaction after the changeset is locked, so no branch
 // save can slip in between; its error rolls the publish back and is returned wrapped.
 // branchStatus, when set, locks the branch row of the changeset before the changeset itself and refuses with
 // ErrBranchStatus unless the branch has that status, so Discard and Withdraw cannot slip in between.
+// afterPublish, when set, runs inside the same transaction after the changeset is marked published, so
+// callers such as branch merge can mark the branch merged and write its audit row atomically.
 // A branch merge uses it after its own conflict check, so a live edit in between cannot split the merge.
-func (e *Engine) PublishWhole(ctx context.Context, csID int64, check BranchItemCheck, branchStatus string) (Result, error) {
-	res, _, err := e.publishWith(ctx, csID, publishOpts{mode: publishWhole, check: check, branchStatus: branchStatus})
+func (e *Engine) PublishWhole(ctx context.Context, csID int64, check BranchItemCheck, branchStatus string, afterPublish BranchPublishHook) (Result, error) {
+	res, _, err := e.publishWith(ctx, csID, publishOpts{mode: publishWhole, check: check, branchStatus: branchStatus, afterPublish: afterPublish})
 	return res, err
 }
 
@@ -74,6 +80,7 @@ type publishOpts struct {
 	check      BranchItemCheck
 	// branchStatus is the status the branch of the changeset must have; "" skips the branch lock.
 	branchStatus string
+	afterPublish BranchPublishHook
 }
 
 // publish runs publishWith for the callers that need no item check.
@@ -199,6 +206,11 @@ func (e *Engine) publishWith(ctx context.Context, csID int64, o publishOpts) (Re
 			detail["plugin"] = cs.Plugin
 			if err := e.AuditTx(ctx, tx, publishAction(cs.Kind), fmt.Sprintf("changeset:%d", csID), detail); err != nil {
 				return fmt.Errorf("audit: %w", err)
+			}
+		}
+		if o.afterPublish != nil {
+			if err := o.afterPublish(ctx, tx, res); err != nil {
+				return err
 			}
 		}
 		return nil

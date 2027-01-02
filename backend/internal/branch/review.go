@@ -170,8 +170,13 @@ func (s *Store) Approve(ctx context.Context, id uuid.UUID, by Actor, comment str
 		if err := s.eng().DecideStage(ctx, b.ChangesetID, d); err != nil {
 			if errors.Is(err, changeset.ErrStageOrder) || errors.Is(err, changeset.ErrNotStaged) {
 				// Another request decided this stage first, as when Approve is double clicked.
-				if cur, gerr := s.Get(ctx, id); gerr == nil && cur.Status == StatusMerged {
-					return ApproveResult{Merge: MergeResult{Branch: cur, Already: true}}, nil
+				if cur, gerr := s.Get(ctx, id); gerr == nil {
+					if cur.Status == StatusMerged {
+						return ApproveResult{Merge: MergeResult{Branch: cur, Already: true}}, nil
+					}
+					if cur.Status == StatusInReview && errors.Is(err, changeset.ErrStageOrder) {
+						return ApproveResult{Pending: true}, nil
+					}
 				}
 				return ApproveResult{}, ErrNotInReview
 			}
