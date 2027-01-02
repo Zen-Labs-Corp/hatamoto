@@ -137,7 +137,7 @@ func TestBusinessValidationMessagesLandOnFieldIDs(t *testing.T) {
 		Address:      bizprofile.Address{Lat: "999", Lng: "10"},
 		OpeningHours: []bizprofile.Hours{{Opens: "9am"}},
 	}
-	errs := profileErrors(bizprofile.Validate(p))
+	errs := profileErrors(adminEnglish(), bizprofile.Check(p))
 	if len(errs["address.lat"]) == 0 || len(errs["opening_hours.0.opens"]) == 0 {
 		t.Fatalf("errors = %v", errs)
 	}
@@ -166,7 +166,7 @@ func TestBusinessValidationPathsOfNewFieldsLandOnFieldIDs(t *testing.T) {
 		Rating:        bizprofile.Rating{Value: "0x1p3", Best: "NaN", Worst: "Inf", CountType: "both"},
 	}
 	msgs := bizprofile.Validate(p)
-	errs := profileErrors(msgs)
+	errs := profileErrors(adminEnglish(), bizprofile.Check(p))
 	out, err := schemaform.Render(site, profileMap(t, p), schemaform.Options{Prefix: "biz.", Errors: errs})
 	if err != nil {
 		t.Fatal(err)
@@ -308,7 +308,7 @@ func TestBusinessFormUntouchedSwitchesStayUnset(t *testing.T) {
 // an id the form has.
 func TestBusinessNamelessAmenityRowLandsOnFieldID(t *testing.T) {
 	p := bizprofile.Profile{Amenities: []bizprofile.Amenity{{Value: true}}}
-	errs := profileErrors(bizprofile.Validate(p))
+	errs := profileErrors(adminEnglish(), bizprofile.Check(p))
 	if len(errs["amenities.0.name"]) == 0 {
 		t.Fatalf("errors = %v", errs)
 	}
@@ -335,7 +335,7 @@ func TestBusinessExtendedValidationPathsLandOnFieldIDs(t *testing.T) {
 		Amenities: []bizprofile.Amenity{{Value: true}},
 	}
 	msgs := bizprofile.Validate(p)
-	errs := profileErrors(msgs)
+	errs := profileErrors(adminEnglish(), bizprofile.Check(p))
 	if len(msgs) < 10 {
 		t.Fatalf("only %d errors: %v", len(msgs), msgs)
 	}
@@ -615,7 +615,7 @@ func TestBusinessGapValidationPathsLandOnFieldIDs(t *testing.T) {
 			t.Fatalf("no error on %s: %v", path, msgs)
 		}
 	}
-	errs := profileErrors(msgs)
+	errs := profileErrors(adminEnglish(), bizprofile.Check(p))
 	out, err := schemaform.Render(site, profileMap(t, p), schemaform.Options{Prefix: "biz.", Errors: errs})
 	if err != nil {
 		t.Fatal(err)

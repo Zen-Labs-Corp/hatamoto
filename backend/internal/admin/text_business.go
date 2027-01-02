@@ -1,6 +1,9 @@
 package admin
 
-import "hatamoto.dev/core/internal/i18n"
+import (
+	"hatamoto.dev/core/internal/bizprofile"
+	"hatamoto.dev/core/internal/i18n"
+)
 
 // Field labels of the business form used on more than one path.
 var (
@@ -310,4 +313,45 @@ var businessTypeIDs = map[string]string{
 	"VeterinaryCare":              i18n.AM("admin.business.type_veterinary_care", "Veterinary care"),
 	"Winery":                      i18n.AM("admin.business.type_winery", "Winery"),
 	"Zoo":                         i18n.AM("admin.business.type_zoo", "Zoo"),
+}
+
+// profileMessageIDs names the message id of every bizprofile rule, by its Code.
+// The English of each id is the rule's bizprofile message with its Args as
+// placeholders (TestProfileMessagesEnglish).
+var profileMessageIDs = map[bizprofile.Code]string{
+	bizprofile.CodeInheritOnce:     i18n.AM("admin.business.err_inherit_once", "Use each inheritable field at most once."),
+	bizprofile.CodeTooLong:         i18n.AP("admin.business.err_too_long", "Use at most {n} characters.", "one", "Use at most {n} character."),
+	bizprofile.CodeEmail:           i18n.AM("admin.business.err_email", "Enter a valid email address."),
+	bizprofile.CodeWebAddress:      i18n.AM("admin.business.err_web_address", "Enter a full web address starting with http:// or https://."),
+	bizprofile.CodeTime:            i18n.AM("admin.business.err_time", "Use a 24 hour time such as 09:00."),
+	bizprofile.CodeDate:            i18n.AM("admin.business.err_date", "Use a date such as 2030-01-31."),
+	bizprofile.CodeRange:           i18n.AM("admin.business.err_range", "Enter a number between {min} and {max}."),
+	bizprofile.CodeName:            i18n.AM("admin.business.err_name", "Enter a name."),
+	bizprofile.CodePrice:           i18n.AM("admin.business.err_price", "Enter a price of 0 or more, such as 49.90."),
+	bizprofile.CodeTooMany:         i18n.AP("admin.business.err_too_many", "Add at most {n} items.", "one", "Add at most {n} item."),
+	bizprofile.CodeFoundingDate:    i18n.AM("admin.business.err_founding_date", "Use a year or a date such as 2009, 2009-05 or 2009-05-17."),
+	bizprofile.CodeWholeFromZero:   i18n.AM("admin.business.err_whole_from_zero", "Enter a whole number of 0 or more."),
+	bizprofile.CodeNotBelowMin:     i18n.AM("admin.business.err_not_below_min", "Enter a number that is not lower than the minimum."),
+	bizprofile.CodeOrgAddress:      i18n.AM("admin.business.err_org_address", "Choose one of the listed address options."),
+	bizprofile.CodeBusinessType:    i18n.AM("admin.business.err_business_type", "Choose a business type from the list."),
+	bizprofile.CodeLatLng:          i18n.AM("admin.business.err_lat_lng", "Enter both latitude and longitude."),
+	bizprofile.CodeDays:            i18n.AM("admin.business.err_days", "Choose days of the week."),
+	bizprofile.CodeTimesOrClosed:   i18n.AM("admin.business.err_times_or_closed", "Enter the times, or tick Closed."),
+	bizprofile.CodeCurrency:        i18n.AM("admin.business.err_currency", "Use a three letter currency code."),
+	bizprofile.CodeNAICS:           i18n.AM("admin.business.err_naics", "Enter 2 to 6 digits."),
+	bizprofile.CodeISIC:            i18n.AM("admin.business.err_isic", "Enter 4 digits."),
+	bizprofile.CodeDUNS:            i18n.AM("admin.business.err_duns", "Enter 9 digits."),
+	bizprofile.CodeLEI:             i18n.AM("admin.business.err_lei", "Enter 20 letters or digits."),
+	bizprofile.CodeGLN:             i18n.AM("admin.business.err_gln", "Enter 13 digits."),
+	bizprofile.CodeRadius:          i18n.AM("admin.business.err_radius", "Enter a distance in kilometres."),
+	bizprofile.CodeServiceURL:      i18n.AM("admin.business.err_service_url", "Enter a full web address starting with http:// or https://, or a path starting with a single /, such as /services/seo."),
+	bizprofile.CodePriceOrder:      i18n.AM("admin.business.err_price_order", "Price from must not be higher than Price to."),
+	bizprofile.CodeValue:           i18n.AM("admin.business.err_value", "Enter a value."),
+	bizprofile.CodeNumber:          i18n.AM("admin.business.err_number", "Enter a number, such as 9.6."),
+	bizprofile.CodeWholeFromOne:    i18n.AM("admin.business.err_whole_from_one", "Enter a whole number of 1 or more."),
+	bizprofile.CodeRatingValue:     i18n.AM("admin.business.err_rating_value", "Enter the rating value."),
+	bizprofile.CodeDefaultInherits: i18n.AM("admin.business.err_default_inherits", "The default business inherits nothing."),
+	bizprofile.CodeRatingNumber:    i18n.AM("admin.business.err_rating_number", "Enter a number such as 5."),
+	bizprofile.CodeRatingBounds:    i18n.AM("admin.business.err_rating_bounds", "Enter a best rating higher than the worst."),
+	bizprofile.CodeCountType:       i18n.AM("admin.business.err_count_type", "Choose ratings or reviews."),
 }

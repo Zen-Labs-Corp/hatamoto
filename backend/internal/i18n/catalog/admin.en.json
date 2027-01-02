@@ -2447,6 +2447,152 @@
       "text": "Employees to"
     },
     {
+      "id": "admin.business.err_business_type",
+      "text": "Choose a business type from the list."
+    },
+    {
+      "id": "admin.business.err_count_type",
+      "text": "Choose ratings or reviews."
+    },
+    {
+      "id": "admin.business.err_currency",
+      "text": "Use a three letter currency code."
+    },
+    {
+      "id": "admin.business.err_date",
+      "text": "Use a date such as 2030-01-31."
+    },
+    {
+      "id": "admin.business.err_days",
+      "text": "Choose days of the week."
+    },
+    {
+      "id": "admin.business.err_default_inherits",
+      "text": "The default business inherits nothing."
+    },
+    {
+      "id": "admin.business.err_duns",
+      "text": "Enter 9 digits."
+    },
+    {
+      "id": "admin.business.err_email",
+      "text": "Enter a valid email address."
+    },
+    {
+      "id": "admin.business.err_founding_date",
+      "text": "Use a year or a date such as 2009, 2009-05 or 2009-05-17."
+    },
+    {
+      "id": "admin.business.err_gln",
+      "text": "Enter 13 digits."
+    },
+    {
+      "id": "admin.business.err_inherit_once",
+      "text": "Use each inheritable field at most once."
+    },
+    {
+      "id": "admin.business.err_isic",
+      "text": "Enter 4 digits."
+    },
+    {
+      "id": "admin.business.err_lat_lng",
+      "text": "Enter both latitude and longitude."
+    },
+    {
+      "id": "admin.business.err_lei",
+      "text": "Enter 20 letters or digits."
+    },
+    {
+      "id": "admin.business.err_naics",
+      "text": "Enter 2 to 6 digits."
+    },
+    {
+      "id": "admin.business.err_name",
+      "text": "Enter a name."
+    },
+    {
+      "id": "admin.business.err_not_below_min",
+      "text": "Enter a number that is not lower than the minimum."
+    },
+    {
+      "id": "admin.business.err_number",
+      "text": "Enter a number, such as 9.6."
+    },
+    {
+      "id": "admin.business.err_org_address",
+      "text": "Choose one of the listed address options."
+    },
+    {
+      "id": "admin.business.err_price",
+      "text": "Enter a price of 0 or more, such as 49.90."
+    },
+    {
+      "id": "admin.business.err_price_order",
+      "text": "Price from must not be higher than Price to."
+    },
+    {
+      "id": "admin.business.err_radius",
+      "text": "Enter a distance in kilometres."
+    },
+    {
+      "id": "admin.business.err_range",
+      "text": "Enter a number between {min} and {max}."
+    },
+    {
+      "id": "admin.business.err_rating_bounds",
+      "text": "Enter a best rating higher than the worst."
+    },
+    {
+      "id": "admin.business.err_rating_number",
+      "text": "Enter a number such as 5."
+    },
+    {
+      "id": "admin.business.err_rating_value",
+      "text": "Enter the rating value."
+    },
+    {
+      "id": "admin.business.err_service_url",
+      "text": "Enter a full web address starting with http:// or https://, or a path starting with a single /, such as /services/seo."
+    },
+    {
+      "id": "admin.business.err_time",
+      "text": "Use a 24 hour time such as 09:00."
+    },
+    {
+      "id": "admin.business.err_times_or_closed",
+      "text": "Enter the times, or tick Closed."
+    },
+    {
+      "id": "admin.business.err_too_long",
+      "text": "Use at most {n} characters.",
+      "plural": {
+        "one": "Use at most {n} character."
+      }
+    },
+    {
+      "id": "admin.business.err_too_many",
+      "text": "Add at most {n} items.",
+      "plural": {
+        "one": "Add at most {n} item."
+      }
+    },
+    {
+      "id": "admin.business.err_value",
+      "text": "Enter a value."
+    },
+    {
+      "id": "admin.business.err_web_address",
+      "text": "Enter a full web address starting with http:// or https://."
+    },
+    {
+      "id": "admin.business.err_whole_from_one",
+      "text": "Enter a whole number of 1 or more."
+    },
+    {
+      "id": "admin.business.err_whole_from_zero",
+      "text": "Enter a whole number of 0 or more."
+    },
+    {
       "id": "admin.business.fax",
       "text": "Fax"
     },
